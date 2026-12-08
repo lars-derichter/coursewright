@@ -14,7 +14,7 @@ const {
   selectModule,
   selectTargetDir,
 } = require('./item-utils');
-const { recordRenames } = require('./sync-renames');
+const { applyRenames } = require('./sync-renames');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
 
@@ -90,7 +90,7 @@ async function renameItem(options = {}) {
       oldEntryName,
       options.name,
     );
-    recordRenames([
+    await applyRenames([
       {
         fromDir: targetDir,
         renames: [{ from: oldEntryName, to: newEntryName }],
@@ -139,7 +139,7 @@ async function renameItem(options = {}) {
   }
 
   const newEntryName = await renameEntry(targetDir, item.name, newName);
-  recordRenames([
+  await applyRenames([
     { fromDir: targetDir, renames: [{ from: item.name, to: newEntryName }] },
   ]);
   console.log(`[rename-item] Renamed ${item.name} -> ${newEntryName}`);

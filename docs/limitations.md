@@ -417,6 +417,26 @@ The scanner is strict, and quiet about most of it:
 See [User guide](user-guide.md#course-structure) for the layout the scanner
 expects.
 
+## Links Follow Only the Tool's Own Renames
+
+The commands that rename or move an item rewrite the links to it
+([Links Follow a Rename](user-guide.md#links-follow-a-rename)). Renames made
+elsewhere and three kinds of link fall outside that:
+
+- **Renames made elsewhere.** A file renamed in the VS Code Explorer, in Finder,
+  with `git mv` or by a merge from a colleague is not seen until the next sync,
+  and the sync re-keys its row without touching a link. `npx course check` lists
+  the links it broke.
+- **Raw HTML.** An `<a href>` or `<img src>` written as HTML in a page is not
+  followed; only markdown links, images and reference definitions are.
+- **An href with a parenthesis in it.** `[notes](week(1).md)` is not matched, so
+  it is not rewritten. Wrapping the href in angle brackets,
+  `[notes](<week(1).md>)`, makes it followable.
+- **Code.** A link inside a fenced block or an inline code span is an example
+  and is left alone on purpose. An indented code block, or a fence inside a
+  blockquote, is not recognised as code, so links in it are rewritten like any
+  other.
+
 ## Two Identical Files Can Trade Places with a Deleted One
 
 A curiosity rather than a fault, and worth knowing only because it looks like a

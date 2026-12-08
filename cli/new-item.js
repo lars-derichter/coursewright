@@ -18,7 +18,7 @@ const {
 const { renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
-const { recordRenames } = require('./sync-renames');
+const { applyRenames } = require('./sync-renames');
 
 const VALID_TYPES = [
   'page',
@@ -180,7 +180,7 @@ async function createEntry(
 ) {
   const items = getItems(targetDir);
   if (items.some((i) => i.prefix >= position)) {
-    recordRenames([
+    await applyRenames([
       { fromDir: targetDir, renames: renumberUp(targetDir, items, position) },
     ]);
   }

@@ -11,7 +11,7 @@ const {
   printModules,
   safeReadJSON,
 } = require('./module-utils');
-const { recordRenames } = require('./sync-renames');
+const { applyRenames } = require('./sync-renames');
 
 async function renameModule(options = {}) {
   let sourceModule;
@@ -99,7 +99,7 @@ async function renameModule(options = {}) {
     );
   }
 
-  recordRenames([
+  await applyRenames([
     {
       fromDir: COURSE_DIR,
       renames: [{ from: sourceModule.folderName, to: newFolderName }],

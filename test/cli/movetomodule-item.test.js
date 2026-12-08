@@ -52,10 +52,10 @@ describe('moveEntry (movetomodule-item)', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it('moves a subsection into an empty destination and aligns its _category_.json position', () => {
+  it('moves a subsection into an empty destination and aligns its _category_.json position', async () => {
     createSubsection(sourceDir, '02-week-two', 2);
 
-    _moveEntry(sourceDir, '02-week-two', destDir, 1);
+    await _moveEntry(sourceDir, '02-week-two', destDir, 1);
 
     assert.deepStrictEqual(listEntries(destDir), ['01-week-two']);
     assert.ok(!fs.existsSync(path.join(sourceDir, '02-week-two')));
@@ -63,11 +63,11 @@ describe('moveEntry (movetomodule-item)', () => {
     assert.equal(readPosition(path.join(destDir, '01-week-two')), 1);
   });
 
-  it('shifts existing destination subsections up and fixes their positions', () => {
+  it('shifts existing destination subsections up and fixes their positions', async () => {
     createSubsection(destDir, '01-existing', 1, 'Existing');
     createSubsection(sourceDir, '01-incoming', 1, 'Incoming');
 
-    _moveEntry(sourceDir, '01-incoming', destDir, 1);
+    await _moveEntry(sourceDir, '01-incoming', destDir, 1);
 
     assert.deepStrictEqual(listEntries(destDir), [
       '01-incoming',
@@ -77,22 +77,22 @@ describe('moveEntry (movetomodule-item)', () => {
     assert.equal(readPosition(path.join(destDir, '02-existing')), 2);
   });
 
-  it('renumbers the source to close the gap after a move', () => {
+  it('renumbers the source to close the gap after a move', async () => {
     createSubsection(sourceDir, '01-keep', 1, 'Keep');
     createSubsection(sourceDir, '02-move', 2, 'Move');
     createSubsection(sourceDir, '03-tail', 3, 'Tail');
 
-    _moveEntry(sourceDir, '02-move', destDir, 1);
+    await _moveEntry(sourceDir, '02-move', destDir, 1);
 
     assert.deepStrictEqual(listEntries(sourceDir), ['01-keep', '02-tail']);
     assert.equal(readPosition(path.join(sourceDir, '01-keep')), 1);
     assert.equal(readPosition(path.join(sourceDir, '02-tail')), 2);
   });
 
-  it('moves a plain file without a _category_.json', () => {
+  it('moves a plain file without a _category_.json', async () => {
     fs.writeFileSync(path.join(sourceDir, '01-page.md'), '# Page\n', 'utf8');
 
-    _moveEntry(sourceDir, '01-page.md', destDir, 1);
+    await _moveEntry(sourceDir, '01-page.md', destDir, 1);
 
     assert.deepStrictEqual(listEntries(destDir), ['01-page.md']);
     assert.ok(!fs.existsSync(path.join(sourceDir, '01-page.md')));

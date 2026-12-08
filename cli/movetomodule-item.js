@@ -21,7 +21,7 @@ const {
   renumberUp,
   updateCategoryPosition,
 } = require('./renumber');
-const { recordRenames } = require('./sync-renames');
+const { applyRenames } = require('./sync-renames');
 
 /**
  * Where a path is now, after a batch of sibling renames inside `dir` — the
@@ -42,8 +42,11 @@ function followRenames(p, dir, renames) {
 /**
  * Core move: shift destination items to make room, move the file, renumber
  * the source directory to close the gap.
+ *
+ * Async because carrying the renames ends in the relinker, which formats every
+ * page it rewrites.
  */
-function moveEntry(sourceDir, entryName, destDir, position) {
+async function moveEntry(sourceDir, entryName, destDir, position) {
   const destItems = getItems(destDir);
 
   // Make room at destination
@@ -73,7 +76,7 @@ function moveEntry(sourceDir, entryName, destDir, position) {
   const batches = [{ fromDir: destDir, renames: destRenames }];
 
   if (fs.existsSync(destPath)) {
-    recordRenames(batches);
+    await applyRenames(batches);
     console.error(
       `[movetomodule] Error: ${newName} already exists in the destination.`,
     );
@@ -101,11 +104,11 @@ function moveEntry(sourceDir, entryName, destDir, position) {
     sourceRenames = renumberSequential(sourceDir, getItems);
     batches.push({ fromDir: sourceDir, renames: sourceRenames });
   } catch (err) {
-    recordRenames(batches);
+    await applyRenames(batches);
     throw err;
   }
 
-  recordRenames(batches);
+  await applyRenames(batches);
 
   // Closing the source gap can in turn rename destDir itself — a move into a
   // subsection of the same module — so the reported path is re-derived the
@@ -167,7 +170,7 @@ async function moveToModule(options = {}) {
       );
       process.exit(1);
     }
-    moveEntry(
+    await moveEntry(
       path.dirname(itemPath),
       path.basename(itemPath),
       destDir,
@@ -243,7 +246,7 @@ async function moveToModule(options = {}) {
   }
   rl.close();
 
-  moveEntry(sourceDir, item.name, destDir, position);
+  await moveEntry(sourceDir, item.name, destDir, position);
 }
 
 module.exports = moveToModule;

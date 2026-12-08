@@ -412,6 +412,18 @@ Bidirectional link resolution happens in `lib/convert/link-resolver.js`:
 Fragment identifiers (`#section`) are preserved in both directions. External
 URLs, fragment-only links, and non-`.md` links pass through unchanged.
 
+The relative links themselves are kept right by the relinker, which runs on the
+local side only. Every command that renames or moves an item, renumbering
+included, ends in `applyRenames` (`cli/sync-renames.js`), which re-keys the sync
+state with `recordRenames` and then hands the same batches to `relinkCourse`
+(`lib/sync/relink-files.js`). That walks every `*.md` under `course/` and the
+TOC files, works out where each file was from the batches, and respells any link
+whose target or starting folder moved; the pure respelling lives in
+`lib/convert/relink.js`. It reads nothing from `.canvas-sync.json`, so a course
+that has never been pushed is relinked the same way. For a command that removes
+a file, `findLinksTo` uses the same link matching to report what still points at
+it, before the relink runs.
+
 ## Content Conversion
 
 **Markdown to HTML** (`lib/convert/markdown-to-html.js`):

@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Renaming or moving an item no longer breaks the links to it. Every command
+  that renames, moves or renumbers (`rename-item`, `rename-module`, `move-item`,
+  `move-module`, `movetomodule-item`, and the renumbering in `new-item`,
+  `new-module`, `split-item`, `delete-item`, `delete-module` and `merge-items`)
+  now rewrites each relative link that pointed at an old path in every markdown
+  file under `course/`, `course/index.md` included, along with the moved item's
+  own outgoing links and the item paths in `exports/toc.md` and
+  `sources/study-packs/*.toc.md`. Course Manager runs these commands, so its
+  rename, move and drag actions do the same. The output names each file it
+  rewrote, and the next sync pushes those pages like any other edit. A course
+  with no `.canvas-sync.json` is relinked too. `delete-item`, `delete-module`
+  and `merge-items` leave links to the removed file as they are and warn, naming
+  every file that still has one; after a merge the warning names the file that
+  now holds the content. A rename made outside the tool, in the VS Code
+  Explorer, in Finder or with `git mv`, is still not followed;
+  `npx course check` finds what it broke. See
+  [Links Follow a Rename](docs/user-guide.md#links-follow-a-rename).
+
 ## 1.8.1 (2026-11-23)
 
 - A fill-in table in a PDF export now has room to write in. A body row whose

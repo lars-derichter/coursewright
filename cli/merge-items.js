@@ -12,7 +12,11 @@ const { renumberSequential } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
 const { displayTitle } = require('../lib/convert/course-scanner');
-const { dropRowsRenumberedOver, recordRenames } = require('./sync-renames');
+const {
+  applyRenames,
+  dropRowsRenumberedOver,
+  warnLinksToRemoved,
+} = require('./sync-renames');
 
 /**
  * The blank lines at either end of a body, gone. What matters when two bodies
@@ -99,7 +103,7 @@ async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
   // Renumber remaining items. A merge closes the gap the source left, so it
   // can slide a sibling sharing that slug onto the source's own path — the
   // same collision `delete-item` has, and settled the same way, before
-  // `recordRenames` resolves it the wrong way round.
+  // `applyRenames` resolves it the wrong way round.
   const renames = renumberSequential(targetDir, getItems);
   dropRowsRenumberedOver(
     [
@@ -111,7 +115,16 @@ async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
     ],
     { tag: 'merge-items', courseDir, file },
   );
-  recordRenames([{ fromDir: targetDir, renames }], { courseDir, file });
+  // A link at the source has nothing left to point at: its content is now a
+  // section of the target, and which heading a link should land on is the
+  // author's call, so the linking files are named rather than rewritten.
+  const batches = [{ fromDir: targetDir, renames }];
+  warnLinksToRemoved(sourcePath, batches, {
+    tag: 'merge-items',
+    mergedInto: targetPath,
+    courseDir,
+  });
+  await applyRenames(batches, { courseDir, file });
   if (renames.length > 0) {
     console.log('[merge-items] Renumbered remaining items:');
     for (const r of renames) {

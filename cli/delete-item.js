@@ -8,7 +8,11 @@ const {
   selectTargetDir,
 } = require('./item-utils');
 const { renumberSequential } = require('./renumber');
-const { dropRowsRenumberedOver, recordRenames } = require('./sync-renames');
+const {
+  applyRenames,
+  dropRowsRenumberedOver,
+  warnLinksToRemoved,
+} = require('./sync-renames');
 
 /**
  * Core delete: removes the entry and renumbers the remaining siblings.
@@ -24,8 +28,12 @@ const { dropRowsRenumberedOver, recordRenames } = require('./sync-renames');
  *
  * A directory is the same story, one level up: every row underneath it stays,
  * and each becomes an orphan of its own.
+ *
+ * Links to the deleted entry stay too, and are listed: there is nothing for
+ * them to point at, so `warnLinksToRemoved` names the files that hold them and
+ * leaves the rewording to the author.
  */
-function deleteEntry(targetDir, entryName) {
+async function deleteEntry(targetDir, entryName) {
   const itemPath = path.join(targetDir, entryName);
   const isDirectory = fs.statSync(itemPath).isDirectory();
 
@@ -40,7 +48,7 @@ function deleteEntry(targetDir, entryName) {
   const renames = renumberSequential(targetDir, getItems);
   // Before the renames are carried into the state, not after: the row left
   // behind sits on the path a sibling sharing its slug is about to take, and
-  // `recordRenames` would resolve that by rolling the mover back and crossing
+  // `applyRenames` would resolve that by rolling the mover back and crossing
   // the two items' Canvas ids in silence.
   dropRowsRenumberedOver(
     [{ fromDir: targetDir, deleted: entryName, renames }],
@@ -48,7 +56,9 @@ function deleteEntry(targetDir, entryName) {
       tag: 'delete-item',
     },
   );
-  recordRenames([{ fromDir: targetDir, renames }]);
+  const batches = [{ fromDir: targetDir, renames }];
+  warnLinksToRemoved(itemPath, batches, { tag: 'delete-item' });
+  await applyRenames(batches);
   if (renames.length > 0) {
     console.log('[delete-item] Renumbered remaining items:');
     for (const r of renames) {
@@ -88,7 +98,7 @@ async function deleteItem(options = {}) {
       );
       process.exit(1);
     }
-    deleteEntry(path.dirname(itemPath), path.basename(itemPath));
+    await deleteEntry(path.dirname(itemPath), path.basename(itemPath));
     return;
   }
 
@@ -131,7 +141,7 @@ async function deleteItem(options = {}) {
     return;
   }
 
-  deleteEntry(targetDir, item.name);
+  await deleteEntry(targetDir, item.name);
 }
 
 module.exports = deleteItem;

@@ -10,8 +10,15 @@ const {
   renameFolders,
   renamePaths,
   saveState,
+  toPosixPath,
 } = require('../lib/sync/state');
-const { courseRelativePath } = require('../lib/sync/relink-files');
+const { buildRenameMap } = require('../lib/convert/relink');
+const {
+  courseRelativeBatches,
+  courseRelativePath,
+  findLinksTo,
+  relinkCourse,
+} = require('../lib/sync/relink-files');
 
 /**
  * Carry the renames a command has just applied to disk into the sync state.
@@ -20,9 +27,13 @@ const { courseRelativePath } = require('../lib/sync/relink-files');
  * re-keying leaves a row addressing nothing: the next push reads that as a
  * deletion at the old path and a create at the new one, and `--prune` offers to
  * delete a live Canvas object the author only renamed. Every command that
- * renames therefore ends here — including the ones that only renumber, since
- * `renumber` runs as a side effect of creating, deleting, splitting and moving
- * items, and an author who never types it still hits this.
+ * renames therefore ends here, through `applyRenames` — including the ones that
+ * only renumber, since `renumber` runs as a side effect of creating, deleting,
+ * splitting and moving items, and an author who never types it still hits this.
+ *
+ * No command calls this directly any more: `applyRenames` below is the entry
+ * point, and runs this and the relinker as one step. It stays exported for the
+ * tests that pin what a batch does to the state.
  *
  * Batches rather than one list, because a single command can rename in more
  * than one directory: `movetomodule-item` makes room at the destination, moves
@@ -34,11 +45,17 @@ const { courseRelativePath } = require('../lib/sync/relink-files');
  *   renames: Array<{from: string, to: string}>}>} batches - `fromDir` and
  *   `toDir` are absolute directories; `renames` name entries inside them.
  * @param {object} [options]
+ * @param {object} [options.state]     - A state already in hand, edited in
+ *   place and left unsaved, for a command that holds one and writes once at the
+ *   end (`cli/delete-module.js`), the way `dropRowsRenumberedOver` takes one.
  * @param {string} [options.courseDir] - Injection point for tests.
  * @param {string} [options.file]      - Injection point for tests.
  * @returns {number} How many rows moved.
  */
-function recordRenames(batches, { courseDir = COURSE_DIR, file } = {}) {
+function recordRenames(
+  batches,
+  { state: held, courseDir = COURSE_DIR, file } = {},
+) {
   const groups = (batches || []).filter(
     (batch) => batch && batch.renames && batch.renames.length > 0,
   );
@@ -46,7 +63,7 @@ function recordRenames(batches, { courseDir = COURSE_DIR, file } = {}) {
 
   // A course that has never been synced has no rows to carry, and inventing a
   // state file here would claim it had.
-  const state = loadState({ allowNull: true, file });
+  const state = held || loadState({ allowNull: true, file });
   if (!state) return 0;
 
   let moved = 0;
@@ -66,9 +83,106 @@ function recordRenames(batches, { courseDir = COURSE_DIR, file } = {}) {
       : renamePaths(state, moves);
   }
 
-  // One write per command, however many directories it renamed in.
-  if (moved > 0) saveState(state, file);
+  // One write per command, however many directories it renamed in, and none
+  // when the caller handed its own state in and is saving it itself.
+  if (moved > 0 && !held) saveState(state, file);
   return moved;
+}
+
+/**
+ * Carry the renames a command has just applied to disk into everything that
+ * names a path: the sync state, and every link and TOC entry in the course.
+ *
+ * The one entry point for both, so a command cannot do half of it. A rename
+ * breaks the two in the same stroke: the state row keyed by the old path, and
+ * every relative link written to it or, for a moved file, from where it was.
+ * `recordRenames` repairs the first and `relinkCourse` the second; called
+ * separately, the next command to rename would have to remember both, and the
+ * one that forgot would leave a course whose sync state is right and whose
+ * pages link to nothing.
+ *
+ * The state first, then the links, at the end of the command, once the disk
+ * has stopped moving: the relinker walks the course as it is now and works out
+ * where each file was from the batches. It does not read the state, so a
+ * course that has never been pushed, where `recordRenames` does nothing, is
+ * relinked all the same.
+ *
+ * Every file the relinker rewrites is an edit like any other: the next sync
+ * sees a changed hash and pushes it, which is what puts the corrected links on
+ * Canvas.
+ *
+ * @param {Array<{fromDir: string, toDir?: string,
+ *   renames: Array<{from: string, to: string}>}>} batches - As
+ *   `recordRenames` takes them.
+ * @param {object} [options]
+ * @param {object} [options.state]     - Forwarded to `recordRenames`.
+ * @param {string} [options.courseDir] - Injection point for tests; forwarded
+ *   to both halves.
+ * @param {string} [options.file]      - Injection point for tests; forwarded
+ *   to `recordRenames`.
+ * @returns {Promise<{moved: number, relinked: string[]}>} How many state rows
+ *   moved, and the files the relinker rewrote, relative to the repository.
+ */
+async function applyRenames(
+  batches,
+  { state, courseDir = COURSE_DIR, file } = {},
+) {
+  const moved = recordRenames(batches, { state, courseDir, file });
+  const relinked = await relinkCourse(
+    courseRelativeBatches(batches, courseDir),
+    { courseDir, log },
+  );
+  return { moved, relinked };
+}
+
+/**
+ * Warn about every file still linking at an entry a command has just removed.
+ *
+ * `delete-item`, `delete-module` and `merge-items` remove a file, and the
+ * relinker cannot follow a link to something that is no longer anywhere. Those
+ * links are left as they are, on purpose: deleting one would take the author's
+ * sentence around it with it, and for a merge the right new target is a
+ * heading in the merged file that only the author can choose. So the command
+ * says where they are, one line per linking file, and the author decides.
+ *
+ * **Before `applyRenames`, not after.** `findLinksTo` explains why: once the
+ * relinker has run, a link at a deleted `02-alerts.md` and a link at the
+ * `03-alerts.md` renumbered onto its name read the same.
+ *
+ * @param {string} removedPath - Absolute path of the removed entry.
+ * @param {Array<{fromDir: string, toDir?: string,
+ *   renames: Array<{from: string, to: string}>}>} batches - The renames the
+ *   command made after the removal, as `applyRenames` will receive them.
+ * @param {object} [options]
+ * @param {string} [options.tag]        - Command name the lines carry.
+ * @param {string} [options.mergedInto] - Absolute path, before the renumber,
+ *   of the file the removed one was merged into.
+ * @param {string} [options.courseDir]  - Injection point for tests.
+ * @returns {Array<{file: string, count: number}>} What was reported.
+ */
+function warnLinksToRemoved(
+  removedPath,
+  batches,
+  { tag = 'sync-state', mergedInto, courseDir = COURSE_DIR } = {},
+) {
+  const removed = toPosixPath(path.relative(courseDir, removedPath));
+  const relBatches = courseRelativeBatches(batches, courseDir);
+  const found = findLinksTo([removed], { courseDir, batches: relBatches });
+  if (found.length === 0) return found;
+
+  let why = `${removed}, which was deleted`;
+  if (mergedInto) {
+    const target = buildRenameMap(relBatches).lookup(
+      toPosixPath(path.relative(courseDir, mergedInto)),
+    );
+    why = `${removed}, whose content now lives in ${target}`;
+  }
+  for (const { file, count } of found) {
+    log.warn(
+      `[${tag}] ${file}: ${count} link${count === 1 ? '' : 's'} to ${why}`,
+    );
+  }
+  return found;
 }
 
 /**
@@ -280,4 +394,9 @@ function dropRowsRenumberedOver(
   return stranded;
 }
 
-module.exports = { dropRowsRenumberedOver, recordRenames };
+module.exports = {
+  applyRenames,
+  dropRowsRenumberedOver,
+  recordRenames,
+  warnLinksToRemoved,
+};

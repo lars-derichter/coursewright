@@ -9,8 +9,12 @@ const {
   printModules,
 } = require('./module-utils');
 const { renumberSequential } = require('./renumber');
-const { dropRowsRenumberedOver } = require('./sync-renames');
-const { loadState, renameFolders, saveState } = require('../lib/sync/state');
+const {
+  applyRenames,
+  dropRowsRenumberedOver,
+  warnLinksToRemoved,
+} = require('./sync-renames');
+const { loadState, saveState } = require('../lib/sync/state');
 
 /**
  * Get module entries in the format expected by renumberSequential.
@@ -162,16 +166,24 @@ async function deleteModule(options = {}) {
     );
   }
 
+  // Before the relink, for the reason `findLinksTo` gives, and whether or not
+  // anything was renumbered: deleting the last module still strands every link
+  // into it.
+  const batches = [{ fromDir: COURSE_DIR, renames }];
+  warnLinksToRemoved(folderPath, batches, { tag: 'delete-module' });
+
   if (renames.length > 0) {
     console.log('[delete-module] Renumbered remaining modules:');
     for (const r of renames) {
       console.log(`  ${r.from} -> ${r.to}`);
     }
-    // A renumbered folder is a renamed one: its key, the paths of every item
-    // inside it and its embedded-file rows all move together. In one batch,
-    // because closing the gap slides every module into its neighbour's slot.
-    if (syncData) renameFolders(syncData, renames);
   }
+  // A renumbered folder is a renamed one: its key, the paths of every item
+  // inside it and its embedded-file rows all move together, and so does every
+  // link into it. In one batch, because closing the gap slides every module
+  // into its neighbour's slot. The state is handed in, edited in place and
+  // saved once below; a course with none is relinked all the same.
+  await applyRenames(batches, { state: syncData || undefined });
 
   if (syncData) {
     saveState(syncData);

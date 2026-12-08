@@ -7,6 +7,7 @@ const path = require('path');
 const {
   courseRelativeBatches,
   courseRelativePath,
+  findLinksTo,
   relinkCourse,
 } = require('../../lib/sync/relink-files');
 const { seedPrettierConfig } = require('../helpers/prettier-config');
@@ -239,8 +240,94 @@ describe('courseRelativeBatches', () => {
     ]);
   });
 
+  it('drops a rename outside courseDir, and a batch it empties', () => {
+    // The tests drive `_moveEntry` and friends in a temp directory with
+    // `courseDir` left at the project's own course: such a rename must not
+    // send the relinker over the repository's pages.
+    const courseDir = path.join(os.tmpdir(), 'cw-x', 'course');
+    const elsewhere = path.join(os.tmpdir(), 'cw-y', 'mod');
+    assert.deepEqual(
+      courseRelativeBatches(
+        [
+          { fromDir: elsewhere, renames: [{ from: '02-a.md', to: '01-a.md' }] },
+          {
+            fromDir: courseDir,
+            renames: [{ from: '02-m', to: '01-m' }],
+          },
+        ],
+        courseDir,
+      ),
+      [[{ from: '02-m', to: '01-m' }]],
+    );
+  });
+
   it('names a module folder by itself', () => {
     const courseDir = path.join(os.tmpdir(), 'course');
     assert.equal(courseRelativePath(courseDir, courseDir, '01-a'), '01-a');
+  });
+});
+
+describe('findLinksTo', () => {
+  let repoDir;
+  let courseDir;
+
+  function write(rel, text) {
+    const file = path.join(repoDir, rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text, 'utf8');
+  }
+
+  beforeEach(() => {
+    repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-findlinks-'));
+    courseDir = path.join(repoDir, 'course');
+  });
+
+  afterEach(() => {
+    fs.rmSync(repoDir, { recursive: true, force: true });
+  });
+
+  it('counts links at a removed file or under a removed folder, per file', () => {
+    write(
+      'course/index.md',
+      '[a](01-a/02-gone.md) [b](01-a/02-gone.md#x) [c](01-a/01-stay.md)\n',
+    );
+    write('course/01-a/01-stay.md', '---\nfile_ref: 02-gone.md\n---\n\nNo.\n');
+    write('course/02-b/01-in.md', '[old](../03-old/01-p.md)\n');
+    write('course/02-b/02-none.md', '[fine](01-in.md)\n');
+    write('exports/toc.md', '- 01-a/02-gone.md\n- 03-old/01-p.md\n');
+
+    assert.deepEqual(
+      findLinksTo(['01-a/02-gone.md', '03-old'], { courseDir, repoDir }),
+      [
+        { file: 'course/01-a/01-stay.md', count: 1 },
+        { file: 'course/02-b/01-in.md', count: 1 },
+        { file: 'course/index.md', count: 2 },
+        { file: 'exports/toc.md', count: 2 },
+      ],
+    );
+  });
+
+  it('reads each file from where it was before the renames', () => {
+    // 03-p.md was renumbered onto the deleted 02-p.md's name, and the page
+    // that links to both moved with the same renumber. Before the relink, its
+    // links still say where things were.
+    write('course/01-a/02-p.md', 'survivor\n');
+    write('course/01-a/03-links.md', '[old](02-p.md) [new](03-p.md)\n');
+    const batches = [
+      [
+        { from: '01-a/03-p.md', to: '01-a/02-p.md' },
+        { from: '01-a/04-links.md', to: '01-a/03-links.md' },
+      ],
+    ];
+
+    assert.deepEqual(
+      findLinksTo(['01-a/02-p.md'], { courseDir, repoDir, batches }),
+      [{ file: 'course/01-a/03-links.md', count: 1 }],
+    );
+  });
+
+  it('finds nothing when nothing was removed', () => {
+    write('course/index.md', '[a](01-a/01-x.md)\n');
+    assert.deepEqual(findLinksTo([], { courseDir, repoDir }), []);
   });
 });

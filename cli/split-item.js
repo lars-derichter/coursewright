@@ -11,7 +11,7 @@ const {
 const { renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
-const { recordRenames } = require('./sync-renames');
+const { applyRenames } = require('./sync-renames');
 
 /**
  * Count the number of lines occupied by frontmatter in the raw file.
@@ -76,9 +76,9 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
 
   // Renumber items at newPosition and above to make room
   const items = getItems(targetDir);
+  let renames = [];
   if (items.some((i) => i.prefix >= newPosition)) {
-    const renames = renumberUp(targetDir, items, newPosition);
-    recordRenames([{ fromDir: targetDir, renames }]);
+    renames = renumberUp(targetDir, items, newPosition);
     if (renames.length > 0) {
       console.log('[split-item] Renumbered items to make room:');
       for (const r of renames) {
@@ -87,19 +87,30 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     }
   }
 
-  // Create new file with second part. Its frontmatter is the original's with a
-  // new title: identity lives in `.canvas-sync.json`, keyed by path, so the new
-  // path is a new item and nothing here has to be cleared to make that true.
-  const newFrontmatter = { ...parsed.data, title: newTitle };
-  const slug = toSlug(newTitle);
-  const newFileName = `${pad(newPosition)}-${slug}.md`;
-  const newFilePath = path.join(targetDir, newFileName);
-  const secondResult = serializeFrontmatter(
-    newFrontmatter,
-    '\n' + secondPart + '\n',
-  );
-  await writeMarkdown(newFilePath, secondResult);
-  console.log(`[split-item] Created ${newFileName} (remaining lines)`);
+  // The renames are carried once the second half is on disk, not as soon as
+  // they land. That half comes out of memory, with the links the file held
+  // before the renumber, so a relink run earlier would miss it, and a link it
+  // holds to the sibling the renumber just shifted along would be left pointing
+  // at the name that sibling no longer has. `finally`, so that a failed write
+  // still leaves the sync state agreeing with the renumber that did land.
+  try {
+    // Create new file with second part. Its frontmatter is the original's with
+    // a new title: identity lives in `.canvas-sync.json`, keyed by path, so the
+    // new path is a new item and nothing here has to be cleared to make that
+    // true.
+    const newFrontmatter = { ...parsed.data, title: newTitle };
+    const slug = toSlug(newTitle);
+    const newFileName = `${pad(newPosition)}-${slug}.md`;
+    const newFilePath = path.join(targetDir, newFileName);
+    const secondResult = serializeFrontmatter(
+      newFrontmatter,
+      '\n' + secondPart + '\n',
+    );
+    await writeMarkdown(newFilePath, secondResult);
+    console.log(`[split-item] Created ${newFileName} (remaining lines)`);
+  } finally {
+    await applyRenames([{ fromDir: targetDir, renames }]);
+  }
 }
 
 async function splitItem(options) {

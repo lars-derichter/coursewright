@@ -6,6 +6,7 @@ const path = require('path');
 
 const log = require('../../cli/logger');
 const {
+  applyRenames,
   dropRowsRenumberedOver,
   recordRenames,
 } = require('../../cli/sync-renames');
@@ -310,14 +311,135 @@ describe('recordRenames', () => {
       0,
     );
   });
+
+  it('edits a state handed in, in place, and leaves the saving to the caller', () => {
+    // delete-module: it holds the state it loaded before deleting anything,
+    // and writes it once at the end.
+    const state = writeState({
+      '02-mod': { id: 200, items: { '02-mod/01-a.md': pageRow(1, 'a') } },
+    });
+    const before = fs.readFileSync(file, 'utf8');
+
+    const moved = recordRenames(
+      [{ fromDir: courseDir, renames: [{ from: '02-mod', to: '01-mod' }] }],
+      { ...opts(), state },
+    );
+
+    assert.equal(moved, 1);
+    assert.equal(state.modules['01-mod'].canvas_module_id, 200);
+    assert.ok(state.modules['01-mod'].items['01-mod/01-a.md']);
+    assert.equal(state.modules['02-mod'], undefined);
+    assert.equal(fs.readFileSync(file, 'utf8'), before, 'nothing written');
+  });
+});
+
+describe('applyRenames', () => {
+  let root;
+  let courseDir;
+  let file;
+  const at = (...parts) => path.join(courseDir, ...parts);
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-renames-'));
+    courseDir = path.join(root, 'course');
+    file = path.join(root, '.canvas-sync.json');
+    fs.mkdirSync(at('01-mod'), { recursive: true });
+  });
+
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  it('carries one batch into the state it was pointed at and the links under courseDir', async () => {
+    fs.writeFileSync(at('01-mod', '02-new.md'), 'Renamed.\n', 'utf8');
+    fs.writeFileSync(at('index.md'), 'See [it](01-mod/02-old.md).\n', 'utf8');
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        schema_version: 4,
+        canvas_base_url: '',
+        course_id: 0,
+        last_sync: null,
+        modules: {
+          '01-mod': {
+            canvas_module_id: 100,
+            item_order: ['01-mod/02-old.md'],
+            items: {
+              '01-mod/02-old.md': { canvas_type: 'page', canvas_id: 7 },
+            },
+          },
+        },
+        icons: {},
+        files: {},
+      }) + '\n',
+      'utf8',
+    );
+    const lines = [];
+    const info = log.info;
+    log.info = (line) => lines.push(line);
+    let result;
+    try {
+      result = await applyRenames(
+        [
+          {
+            fromDir: at('01-mod'),
+            renames: [{ from: '02-old.md', to: '02-new.md' }],
+          },
+        ],
+        { courseDir, file },
+      );
+    } finally {
+      log.info = info;
+    }
+
+    assert.deepEqual(result, { moved: 1, relinked: ['course/index.md'] });
+    const items = JSON.parse(fs.readFileSync(file, 'utf8')).modules['01-mod']
+      .items;
+    assert.equal(items['01-mod/02-new.md'].canvas_id, 7);
+    assert.equal(
+      fs.readFileSync(at('index.md'), 'utf8'),
+      'See [it](01-mod/02-new.md).\n',
+    );
+    assert.deepEqual(lines, ['[relink] course/index.md: 1 link']);
+  });
+
+  it('relinks without a state file, and creates none', async () => {
+    fs.writeFileSync(at('01-mod', '01-b.md'), 'B.\n', 'utf8');
+    fs.writeFileSync(at('01-mod', '02-c.md'), '[b](01-a.md)\n', 'utf8');
+    const info = log.info;
+    log.info = () => {};
+    let result;
+    try {
+      result = await applyRenames(
+        [
+          {
+            fromDir: at('01-mod'),
+            renames: [{ from: '01-a.md', to: '01-b.md' }],
+          },
+        ],
+        { courseDir, file },
+      );
+    } finally {
+      log.info = info;
+    }
+
+    assert.equal(result.moved, 0);
+    assert.deepEqual(result.relinked, ['course/01-mod/02-c.md']);
+    assert.equal(
+      fs.readFileSync(at('01-mod', '02-c.md'), 'utf8'),
+      '[b](01-b.md)\n',
+    );
+    assert.equal(fs.existsSync(file), false);
+  });
 });
 
 describe('the commands that rename', () => {
   // A rename that does not reach the sync state leaves a row addressing a file
   // that is gone: the next push reads it as a deletion at the old path and a
-  // create at the new one. Six commands rename directly, and three more do it
-  // through `renumber` as a side effect of creating, deleting or splitting an
-  // item — so the check is on all nine.
+  // create at the new one, and one that does not reach the links leaves every
+  // page that pointed at it pointing at nothing. Six commands rename directly,
+  // and the rest do it through a renumber as a side effect of creating,
+  // deleting, merging or splitting — so the check is on all of them, and on
+  // the one entry point that does both halves: a command calling
+  // `recordRenames` itself would get the state right and the links wrong.
   const callers = [
     'move-item.js',
     'rename-item.js',
@@ -328,25 +450,28 @@ describe('the commands that rename', () => {
     'merge-items.js',
     'split-item.js',
     'new-item.js',
+    'new-module.js',
+    'delete-module.js',
   ];
 
   for (const caller of callers) {
-    it(`${caller} carries its renames into the sync state`, () => {
+    it(`${caller} carries its renames into the sync state and the links`, () => {
       const source = fs.readFileSync(
         path.join(__dirname, '..', '..', 'cli', caller),
         'utf8',
       );
       assert.match(source, /require\('\.\/sync-renames'\)/);
-      assert.match(source, /recordRenames\(/);
+      assert.match(source, /await applyRenames\(/);
+      assert.doesNotMatch(source, /recordRenames\(/);
     });
   }
 
-  it('delete-module carries its own, holding the state it already loaded', () => {
+  it('delete-module hands applyRenames the state it already loaded', () => {
     const source = fs.readFileSync(
       path.join(__dirname, '..', '..', 'cli', 'delete-module.js'),
       'utf8',
     );
-    assert.match(source, /renameFolders\(syncData, renames\)/);
+    assert.match(source, /applyRenames\(batches, \{ state: syncData/);
   });
 });
 

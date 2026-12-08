@@ -2,6 +2,8 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   buildRenameMap,
+  linkTargets,
+  tocTargets,
   relinkFileRef,
   relinkHref,
   relinkMarkdown,
@@ -419,5 +421,44 @@ describe('relinkToc', () => {
     const { lookup } = buildRenameMap([[{ from: '09-z', to: '10-z' }]]);
     const toc = '- 01-a/01-welcome.md  # Welcome\n';
     assert.deepEqual(relinkToc(toc, lookup), { text: toc, changed: 0 });
+  });
+});
+
+describe('linkTargets and tocTargets', () => {
+  it('resolves every link a rename would follow, and nothing else', () => {
+    const body = [
+      'See [a](02-a.md#top), ![img](_files/x.png) and [up](../02-b/01-c.md).',
+      '',
+      '[ref]: ./03-d.md',
+      '',
+      '[web](https://example.com), [here](#heading), [root](/abs.md).',
+      '',
+      '`[code](04-e.md)`',
+      '',
+      '```',
+      '[fenced](05-f.md)',
+      '```',
+    ].join('\n');
+    assert.deepEqual(
+      linkTargets(body, { file_ref: '_files/y.zip' }, '01-a/01-x.md'),
+      [
+        '01-a/02-a.md',
+        '01-a/_files/x.png',
+        '02-b/01-c.md',
+        '01-a/03-d.md',
+        '01-a/_files/y.zip',
+      ],
+    );
+  });
+
+  it('reads no file_ref without frontmatter', () => {
+    assert.deepEqual(linkTargets('[a](b.md)', null, '01-a/01-x.md'), [
+      '01-a/b.md',
+    ]);
+  });
+
+  it('names each TOC item path, the frontmatter skipped', () => {
+    const toc = '---\ntags:\n  - 09-no.md\n---\n\n- 01-a/01-x.md  # X\n';
+    assert.deepEqual(tocTargets(toc), ['01-a/01-x.md']);
   });
 });

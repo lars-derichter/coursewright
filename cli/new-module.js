@@ -10,7 +10,7 @@ const {
   createRL,
   printModules,
 } = require('./module-utils');
-const { recordRenames } = require('./sync-renames');
+const { applyRenames } = require('./sync-renames');
 
 /**
  * Renumber modules at or above the given position by incrementing their prefix by 1.
@@ -30,13 +30,14 @@ const { recordRenames } = require('./sync-renames');
  * folders read as new modules to create on Canvas, the pages are moved out of
  * the live Canvas modules they were in and into the new ones, and those live
  * modules are left orphaned for `--prune-canvas` to delete along with any
- * embedded file whose row moved with none of them.
+ * embedded file whose row moved with none of them. The links break the same
+ * way, every one into a shifted module, so `applyRenames` respells those too.
  *
  * `COURSE_DIR` as `fromDir` is what picks `renameFolders` over `renamePaths`: a
  * module folder has a key of its own, and it has to move together with
  * everything filed under it.
  */
-function renumberModulesUp(modules, fromPosition) {
+async function renumberModulesUp(modules, fromPosition) {
   const toRenumber = modules
     .filter((m) => m.prefix >= fromPosition)
     .sort((a, b) => b.prefix - a.prefix); // rename highest first to avoid collisions
@@ -47,7 +48,7 @@ function renumberModulesUp(modules, fromPosition) {
     if (result) renamed.push(result);
   }
 
-  recordRenames([{ fromDir: COURSE_DIR, renames: renamed }]);
+  await applyRenames([{ fromDir: COURSE_DIR, renames: renamed }]);
 
   return renamed;
 }
@@ -55,12 +56,12 @@ function renumberModulesUp(modules, fromPosition) {
 /**
  * Core creation shared by interactive and flag-driven paths.
  */
-function createModuleFolder(modules, name, position) {
+async function createModuleFolder(modules, name, position) {
   // Renumber if there's a conflict
   const conflicting = modules.some((m) => m.prefix >= position);
   let renamed = [];
   if (conflicting) {
-    renamed = renumberModulesUp(modules, position);
+    renamed = await renumberModulesUp(modules, position);
   }
 
   // Create the new module folder and _category_.json
@@ -105,7 +106,7 @@ async function newModule(options = {}) {
       );
       process.exit(1);
     }
-    createModuleFolder(modules, options.name, position);
+    await createModuleFolder(modules, options.name, position);
     return;
   }
 
@@ -137,7 +138,7 @@ async function newModule(options = {}) {
   }
   rl.close();
 
-  createModuleFolder(modules, name, position);
+  await createModuleFolder(modules, name, position);
 }
 
 module.exports = newModule;

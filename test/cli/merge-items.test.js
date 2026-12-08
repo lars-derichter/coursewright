@@ -30,6 +30,12 @@ function createMdFile(dir, name, frontmatter, body) {
  * Given to every `_mergeFiles` call, not only the one that renumbers: the
  * others are safe today because an empty rename batch returns before the load,
  * which makes their safety a property of the arguments rather than of the test.
+ *
+ * `courseDir` is the fixture's own `course/`, which is why each test's module
+ * folder sits in one rather than directly in the temp directory: the relinker
+ * walks every markdown file under `courseDir` after a renumber, and the parent
+ * of a bare `mkdtemp` folder is the system temp directory, every other test's
+ * fixtures included.
  */
 function isolated(dir) {
   return {
@@ -39,14 +45,17 @@ function isolated(dir) {
 }
 
 describe('_mergeFiles', () => {
+  let root;
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-items-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'merge-items-'));
+    tmpDir = path.join(root, 'course', '01-mod');
+    fs.mkdirSync(tmpDir, { recursive: true });
   });
 
   afterEach(() => {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true });
   });
 
   it('appends source body into target file', async () => {

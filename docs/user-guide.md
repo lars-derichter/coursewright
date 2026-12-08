@@ -323,6 +323,46 @@ Item commands auto-detect the current module when run from inside a module
 folder. Items can be added to the module root or into subsections. See
 [CLI reference](cli-reference.md#items) for the full flag list.
 
+### Links Follow a Rename
+
+Every link in `course/` is relative, so renaming or moving a page breaks two
+kinds at once: the links elsewhere that point at it, and the moved page's own
+links, which now start from a different folder. The commands above repair both.
+Whenever one renames or moves something, including the renumbering that
+creating, deleting, merging or splitting an item sets off, it rewrites every
+link that pointed at the old path in every markdown file under `course/`,
+`course/index.md` and anything prefixed with `_` included, and the item paths in
+`exports/toc.md` and `sources/study-packs/*.toc.md`. It works whether or not the
+course has ever been synced. Each file it rewrites gets a line in the output,
+which Course Manager writes to the **Coursewright** output channel (View >
+Output):
+
+```
+[relink] course/index.md: 1 link
+[relink] course/01-intro/01-welcome.md: 2 links
+```
+
+A rewritten page is a local change like any other, so the next sync pushes it,
+and that is what puts the corrected links on Canvas. Commit it together with the
+rename.
+
+A delete or a merge removes a file, and a link to it has nowhere left to go.
+**Course: Delete Item**, **Course: Delete Module** and a merge leave those links
+as they are and name every file that still has one, which Course Manager
+announces with a warning and a **Show Log** button; after a merge, the warning
+names the file the content went into, so you can point the links at the right
+heading there:
+
+```
+[delete-item] course/index.md: 1 link to 01-intro/02-setup.md, which was deleted
+```
+
+Only renames these commands make are followed. A file renamed in the VS Code
+Explorer, in Finder or with `git mv` breaks its links the old way, and
+`npx course check` (see [Pre-Ship Checks](#pre-ship-checks)) finds them.
+[What Coursewright does not do](limitations.md#links-follow-only-the-tools-own-renames)
+lists the link forms the repair skips.
+
 ### Generated Glossary Pages
 
 ```bash
