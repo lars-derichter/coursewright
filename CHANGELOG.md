@@ -97,6 +97,16 @@
   markdown image or an MDX `import` outside `course/` is still bundled, as
   Docusaurus always does; `npx course validate` reports the markdown ones. See
   [What Coursewright Does Not Do](docs/limitations.md#the-website-and-the-exports-have-less-small-print).
+- The Canvas token is sent only to the configured Canvas instance. A pagination
+  link or an upload confirmation that points at any other host is now refused
+  before a request is made, and the run says which address it refused. A
+  `CANVAS_API_URL` that does not use `https://` is refused, by `init` before it
+  asks for the token and by every Canvas command before it sends one;
+  `http://localhost` and `http://127.0.0.1` stay allowed for a local test
+  server. `--verbose` lines and error messages leave the query string out of a
+  URL. The client used to attach the token to any absolute URL it was handed,
+  including the address an upload server named in its redirect. See
+  [Canvas API URL](docs/canvas-setup.md#canvas-api-url).
 
 ## 1.8.1 (2026-11-23)
 

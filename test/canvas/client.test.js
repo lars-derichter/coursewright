@@ -107,15 +107,175 @@ describe('canvasRequest', () => {
       assert.equal(result, null);
     });
 
-    it('uses full URL when path starts with http', async () => {
+    it('uses a full URL on the configured instance as given', async () => {
       fetchMock = mock.method(global, 'fetch', async () =>
         fakeResponse({ id: 1 }),
       );
 
-      await canvasRequest('GET', 'https://other.example.com/api/v1/courses/1');
+      await canvasRequest(
+        'GET',
+        'https://canvas.example.com/api/v1/files/1/create_success?uuid=x',
+      );
 
-      const [url] = fetchMock.mock.calls[0].arguments;
-      assert.equal(url, 'https://other.example.com/api/v1/courses/1');
+      const [url, opts] = fetchMock.mock.calls[0].arguments;
+      assert.equal(
+        url,
+        'https://canvas.example.com/api/v1/files/1/create_success?uuid=x',
+      );
+      assert.equal(opts.headers.Authorization, 'Bearer test-token-123');
+    });
+  });
+
+  // The token is the teacher's whole Canvas account. A destination that is
+  // not the configured instance must receive no request at all, so these
+  // tests count the calls rather than inspecting one.
+  describe('origin check', () => {
+    it('refuses a full URL on another host before any request', async () => {
+      fetchMock = mock.method(global, 'fetch', async () =>
+        fakeResponse({ id: 1 }),
+      );
+
+      await assert.rejects(
+        () =>
+          canvasRequest('GET', 'https://other.example.com/api/v1/courses/1'),
+        (err) =>
+          err.name === 'RefusalError' &&
+          /https:\/\/other\.example\.com/.test(err.message) &&
+          /not the configured Canvas instance/.test(err.message),
+      );
+      assert.equal(fetchMock.mock.calls.length, 0);
+    });
+
+    it('refuses the same host on another scheme or port', async () => {
+      fetchMock = mock.method(global, 'fetch', async () =>
+        fakeResponse({ id: 1 }),
+      );
+
+      for (const url of [
+        'http://canvas.example.com/api/v1/courses/1',
+        'https://canvas.example.com:8443/api/v1/courses/1',
+        'https://canvas.example.com.evil.test/api/v1/courses/1',
+      ]) {
+        await assert.rejects(() => canvasRequest('GET', url), {
+          name: 'RefusalError',
+        });
+      }
+      assert.equal(fetchMock.mock.calls.length, 0);
+    });
+
+    it('stops pagination at a next link on another host', async () => {
+      fetchMock = mock.method(global, 'fetch', async (url) => {
+        if (url.startsWith('https://canvas.example.com/')) {
+          return fakeResponse([{ id: 1 }], {
+            headers: {
+              link: '<https://attacker.example.net/api/v1/courses/42/modules?page=2>; rel="next"',
+            },
+          });
+        }
+        return fakeResponse([{ id: 2 }]);
+      });
+
+      await assert.rejects(
+        () => canvasRequest('GET', '/api/v1/courses/42/modules'),
+        /attacker\.example\.net/,
+      );
+      const elsewhere = fetchMock.mock.calls.filter(
+        (call) => !call.arguments[0].startsWith('https://canvas.example.com/'),
+      );
+      assert.deepEqual(elsewhere, [], 'the other host receives no request');
+    });
+  });
+
+  describe('base URL scheme', () => {
+    let originalUrl;
+
+    beforeEach(() => {
+      originalUrl = process.env.CANVAS_API_URL;
+    });
+
+    afterEach(() => {
+      process.env.CANVAS_API_URL = originalUrl;
+    });
+
+    it('refuses a plain http:// instance before sending the token', async () => {
+      process.env.CANVAS_API_URL = 'http://canvas.example.com';
+      fetchMock = mock.method(global, 'fetch', async () =>
+        fakeResponse({ id: 1 }),
+      );
+
+      await assert.rejects(
+        () => canvasRequest('GET', '/api/v1/courses/42'),
+        (err) => err.name === 'RefusalError' && /https:\/\//.test(err.message),
+      );
+      assert.equal(fetchMock.mock.calls.length, 0);
+    });
+
+    it('refuses an address that does not parse', async () => {
+      process.env.CANVAS_API_URL = 'canvas.example.com';
+      fetchMock = mock.method(global, 'fetch', async () =>
+        fakeResponse({ id: 1 }),
+      );
+
+      await assert.rejects(() => canvasRequest('GET', '/api/v1/courses/42'), {
+        name: 'RefusalError',
+      });
+      assert.equal(fetchMock.mock.calls.length, 0);
+    });
+
+    it('accepts http:// on a loopback host, where a test server listens', async () => {
+      for (const base of [
+        'http://localhost:3000',
+        'http://127.0.0.1:8080',
+        'http://[::1]:9000',
+      ]) {
+        process.env.CANVAS_API_URL = base;
+        fetchMock = mock.method(global, 'fetch', async () =>
+          fakeResponse({ id: 1 }),
+        );
+        await canvasRequest('GET', '/api/v1/courses/42');
+        assert.equal(
+          fetchMock.mock.calls[0].arguments[0],
+          `${base}/api/v1/courses/42`,
+        );
+        mock.restoreAll();
+        mock.method(console, 'log', () => {});
+      }
+    });
+  });
+
+  describe('logged URLs', () => {
+    it('leaves the query string out of verbose lines', async () => {
+      const log = require('../../cli/logger');
+      log.configure({ verbose: true });
+      const lines = [];
+      mock.method(console, 'log', (...args) => lines.push(args.join(' ')));
+      fetchMock = mock.method(global, 'fetch', async (url) =>
+        url.includes('page=2')
+          ? fakeResponse([{ id: 2 }])
+          : fakeResponse([{ id: 1 }], {
+              headers: {
+                link: '<https://canvas.example.com/api/v1/x?page=2&bookmark=secret>; rel="next"',
+              },
+            }),
+      );
+      try {
+        await canvasRequest(
+          'GET',
+          'https://canvas.example.com/api/v1/files/1/create_success?uuid=one-time',
+        );
+      } finally {
+        log.configure({ verbose: false });
+      }
+
+      assert.ok(lines.some((line) => line.includes('/create_success')));
+      assert.ok(
+        lines.some((line) =>
+          line.includes('GET https://canvas.example.com/api/v1/x'),
+        ),
+      );
+      for (const line of lines) {
+        assert.doesNotMatch(line, /one-time|bookmark|secret/);
+      }
     });
   });
 

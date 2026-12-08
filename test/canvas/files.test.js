@@ -96,3 +96,115 @@ describe('MIME_TYPES', () => {
     }
   });
 });
+
+describe('uploadFile step 3, the authenticated confirmation', () => {
+  const { mock, afterEach, beforeEach } = require('node:test');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { uploadFile } = require('../../lib/canvas/files');
+
+  let dir;
+  let filePath;
+  let previous;
+
+  beforeEach(() => {
+    previous = {
+      url: process.env.CANVAS_API_URL,
+      token: process.env.CANVAS_API_TOKEN,
+    };
+    process.env.CANVAS_API_URL = 'https://canvas.example.com';
+    process.env.CANVAS_API_TOKEN = 'test-token-123';
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'upload-confirm-'));
+    filePath = path.join(dir, 'notes.pdf');
+    fs.writeFileSync(filePath, 'PDF');
+    mock.method(console, 'log', () => {});
+  });
+
+  afterEach(() => {
+    mock.restoreAll();
+    fs.rmSync(dir, { recursive: true, force: true });
+    process.env.CANVAS_API_URL = previous.url;
+    process.env.CANVAS_API_TOKEN = previous.token;
+  });
+
+  /**
+   * A fetch that grants the upload, redirects step 2 to `location`, and
+   * answers anything else with the file. Every call is recorded with whether
+   * it carried the token.
+   */
+  function mockUpload(location) {
+    const calls = [];
+    mock.method(global, 'fetch', async (url, opts = {}) => {
+      const headers = opts.headers || {};
+      calls.push({ url, authorized: 'Authorization' in headers });
+      const respond = (status, body, extra = {}) => ({
+        ok: status >= 200 && status < 300,
+        status,
+        headers: { get: (name) => extra[name.toLowerCase()] ?? null },
+        json: async () => body,
+        text: async () => JSON.stringify(body),
+      });
+      if (url.endsWith('/api/v1/courses/1/files')) {
+        return respond(200, {
+          upload_url: 'https://inst-fs.example.org/upload',
+          upload_params: {},
+        });
+      }
+      if (url === 'https://inst-fs.example.org/upload') {
+        return respond(302, null, { location });
+      }
+      return respond(200, { id: 9, display_name: 'notes.pdf' });
+    });
+    return calls;
+  }
+
+  it('confirms on the configured instance with the token', async () => {
+    const calls = mockUpload(
+      'https://canvas.example.com/api/v1/files/9/create_success?uuid=abc',
+    );
+
+    const result = await uploadFile(1, filePath);
+
+    assert.equal(result.id, 9);
+    const confirm = calls[calls.length - 1];
+    assert.match(
+      confirm.url,
+      /^https:\/\/canvas\.example\.com\/api\/v1\/files\/9/,
+    );
+    assert.equal(confirm.authorized, true);
+  });
+
+  it('refuses a confirmation on another host, sending it no token', async () => {
+    const calls = mockUpload(
+      'https://collector.example.net/api/v1/files/9/create_success?uuid=abc',
+    );
+
+    await assert.rejects(
+      () => uploadFile(1, filePath),
+      (err) =>
+        err.name === 'RefusalError' &&
+        /collector\.example\.net/.test(err.message) &&
+        !/uuid=abc/.test(err.message) &&
+        /CANVAS_API_URL/.test(err.message),
+    );
+    assert.deepEqual(
+      calls.filter((call) => call.url.includes('collector.example.net')),
+      [],
+      'the other host receives no request at all',
+    );
+  });
+
+  it('resolves a relative Location against the upload server, and refuses it', async () => {
+    const calls = mockUpload('/api/v1/files/9/create_success');
+
+    await assert.rejects(() => uploadFile(1, filePath), {
+      name: 'RefusalError',
+    });
+    assert.equal(
+      calls.filter((call) => call.authorized && call.url.includes('inst-fs'))
+        .length,
+      0,
+    );
+  });
+});

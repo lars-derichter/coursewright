@@ -847,3 +847,29 @@ describe('npx course init on a course id that is not one', () => {
     assert.equal(after.state.course_id, 45083);
   });
 });
+
+describe('npx course init on a Canvas URL the token must not go to', () => {
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'init-url-'));
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      '{ "name": "fixture", "private": true }\n',
+      'utf8',
+    );
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('refuses plain http:// before asking for the token', async () => {
+    const result = await runInit(dir, ['http://school.instructure.com']);
+
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /does not use https:\/\//);
+    assert.doesNotMatch(result.out, /Canvas API token/);
+    assert.equal(result.raw, null, 'nothing is written');
+  });
+});

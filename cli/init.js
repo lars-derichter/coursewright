@@ -4,7 +4,7 @@ const dotenv = require('dotenv');
 
 const { PROJECT_ROOT } = require('./project-root');
 const { createRL, prompt } = require('./module-utils');
-const { normaliseBaseUrl } = require('../lib/canvas/client');
+const { instanceOrigin, normaliseBaseUrl } = require('../lib/canvas/client');
 const { RefusalError } = require('../lib/errors');
 const {
   emptyState,
@@ -372,6 +372,20 @@ async function init() {
     'Canvas URL (e.g. https://school.instructure.com)',
     existingEnv.url,
   );
+
+  // Checked before the token is asked for: an address the client would refuse
+  // to send the token to is not worth storing next to it, and saying so now
+  // spares the author typing a token for a run that cannot use it.
+  if (canvasUrl) {
+    try {
+      instanceOrigin(normaliseBaseUrl(canvasUrl));
+    } catch (err) {
+      rl.close();
+      console.error(`[init] Error: ${err.message} Nothing was written.`);
+      process.exit(1);
+    }
+  }
+
   const apiToken = await prompt(rl, 'Canvas API token', existingEnv.token);
 
   // A default exists to be accepted with Enter, so one that is refused when it
