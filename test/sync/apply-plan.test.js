@@ -241,6 +241,118 @@ describe('the fingerprint invariant, Canvas direction', () => {
   });
 });
 
+describe('a new Canvas item in a module renamed on Canvas', () => {
+  it('lands in the folder the module is bound to, and the next run is quiet', async () => {
+    silence();
+    // Issue #4, through the real gather. The module was pulled as `01-intro/`
+    // and then renamed on Canvas, so its name now derives a different folder;
+    // the item added to it after the rename must still land in `01-intro/`.
+    const courseDir = tempCourse();
+    const state = emptyState();
+    const page = {
+      page_id: 501,
+      url: 'welcome',
+      title: 'Welcome',
+      body: '<p>Hello there.</p>',
+      updated_at: '2026-08-20T11:00:00.000Z',
+    };
+    const item = {
+      id: 91,
+      type: 'Page',
+      title: 'Welcome',
+      page_url: 'welcome',
+      content_id: 501,
+      position: 1,
+      indent: 0,
+    };
+    const link = {
+      id: 92,
+      type: 'ExternalUrl',
+      title: 'Docs',
+      external_url: 'https://example.com/docs',
+      position: 2,
+      indent: 0,
+    };
+    const canvasRoutes = (name, items) => [
+      { method: 'GET', path: '/modules/10/items', body: items },
+      {
+        method: 'GET',
+        path: '/modules',
+        body: [{ id: 10, name, position: 1 }],
+      },
+      { method: 'GET', path: '/pages/welcome', body: page },
+      {
+        method: 'GET',
+        path: '/pages',
+        body: [
+          {
+            page_id: 501,
+            url: 'welcome',
+            title: 'Welcome',
+            updated_at: page.updated_at,
+          },
+        ],
+      },
+    ];
+    const pullOnce = async (name, items) => {
+      mock.restoreAll();
+      silence();
+      mockCanvas(canvasRoutes(name, items));
+      const canvas = await gatherCanvas({ courseId: COURSE_ID, base: state });
+      const planned = plan({
+        base: state,
+        local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+        canvas,
+        policy: { write: { canvas: false, local: true } },
+      });
+      const outcome = await run(planned, {
+        courseDir,
+        state,
+        canvasContent: canvas.content,
+      });
+      assert.deepEqual(outcome.errors, []);
+      return planned;
+    };
+
+    await pullOnce('Intro', [item]);
+    assert.ok(fs.existsSync(path.join(courseDir, '01-intro/01-welcome.md')));
+
+    const second = await pullOnce('Intro: the long version', [item, link]);
+    const creates = second.actions.filter(
+      (action) => action.type === 'create-local-item',
+    );
+    assert.deepEqual(
+      creates.map((action) => action.itemPath),
+      ['01-intro/02-docs.md'],
+    );
+    assert.ok(fs.existsSync(path.join(courseDir, '01-intro/02-docs.md')));
+    assert.deepEqual(
+      fs.readdirSync(courseDir).filter((name) => name.startsWith('01-')),
+      ['01-intro'],
+      'no second folder for the same module',
+    );
+    assert.deepEqual(state.modules['01-intro'].item_order, [
+      '01-intro/01-welcome.md',
+      '01-intro/02-docs.md',
+    ]);
+
+    mock.restoreAll();
+    silence();
+    mockCanvas(canvasRoutes('Intro: the long version', [item, link]));
+    const canvas = await gatherCanvas({ courseId: COURSE_ID, base: null });
+    const again = plan({
+      base: state,
+      local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+      canvas,
+    });
+    assert.deepEqual(
+      again.actions,
+      [],
+      'a sync after the pull must do nothing',
+    );
+  });
+});
+
 describe('the fingerprint invariant, local direction', () => {
   it('records both hashes after a local write, so the next plan is empty', async () => {
     silence();

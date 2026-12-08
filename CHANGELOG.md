@@ -58,6 +58,15 @@
   deleted even when the same run renumbers the module to Canvas's order. The
   renumber used to rename the item first, so the delete missed it and the file
   stayed under its new number.
+- A pull or sync now writes an item that is new on Canvas into the folder its
+  module already has, even when that folder's name differs from the one the
+  Canvas module name derives. A module whose folder was shortened locally, or
+  that was renamed in Canvas after it was first pulled, used to get its new
+  items in a second folder named after the Canvas module, with
+  `.canvas-sync.json` filing them under the right module and the wrong path. The
+  same holds for an item under a text header: it lands in the header's own
+  subfolder. See
+  [What a Run Writes into Your Tree](docs/architecture.md#what-a-run-writes-into-your-tree).
 
 ## 1.8.1 (2026-11-23)
 

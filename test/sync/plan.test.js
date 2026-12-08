@@ -903,6 +903,149 @@ describe('plan: what the write policy forbids is withheld, not lost', () => {
   });
 });
 
+describe('plan: where a Canvas item new to this module lands', () => {
+  // Issue #4. The module is bound to `03-short/` by its Canvas id, while its
+  // Canvas name derives `03-long-name/`, which is what `gatherCanvas` puts in
+  // every suggested path.
+  const SHORT = '03-short';
+  const LONG = '03-long-name';
+  const KNOWN = `${SHORT}/01-a.md`;
+  const PULL = { write: { canvas: false, local: true } };
+
+  function header(itemPath, suggestedPath, moduleItemId) {
+    return {
+      row: {
+        canvas_type: 'sub_header',
+        canvas_id: null,
+        page_url: null,
+        module_item_id: moduleItemId,
+        local_hash: 'L:header',
+        canvas_hash: 'C:header',
+        title: 'Theory',
+      },
+      local: lItem(itemPath, {
+        title: 'Theory',
+        canvasType: 'sub_header',
+        localHash: 'L:header',
+      }),
+      canvas: cItem(itemPath, {
+        moduleItemId,
+        canvasType: 'sub_header',
+        rawType: 'SubHeader',
+        canvasId: null,
+        pageUrl: null,
+        title: 'Theory',
+        canvasHash: 'C:header',
+        suggestedPath,
+      }),
+    };
+  }
+
+  function boundModule({ baseRows = {}, localItems = [], canvasItems = [] }) {
+    const base = bMod([KNOWN], { canvasModuleId: 100 });
+    Object.assign(base.items, baseRows);
+    base.item_order = Object.keys(base.items);
+    const local = lMod(SHORT, [KNOWN]);
+    local.items.push(...localItems);
+    const canvas = cMod([], { canvasModuleId: 100, suggestedFolder: LONG });
+    canvas.items = [
+      cItem(KNOWN, { position: 1, suggestedPath: `${LONG}/01-a.md` }),
+      ...canvasItems,
+    ];
+    return {
+      base: { modules: { [SHORT]: base } },
+      local: { modules: [local] },
+      canvas: { modules: [canvas] },
+    };
+  }
+
+  function created(result) {
+    return result.actions
+      .filter((action) => action.type === 'create-local-item')
+      .map((action) => [action.folder, action.itemPath]);
+  }
+
+  it('goes into the folder the module is bound to, not the derived one', () => {
+    const result = plan({
+      ...boundModule({
+        canvasItems: [
+          cItem(`${SHORT}/02-x.md`, {
+            position: 2,
+            suggestedPath: `${LONG}/02-x.md`,
+          }),
+        ],
+      }),
+      policy: PULL,
+    });
+
+    assert.deepEqual(created(result), [[SHORT, `${SHORT}/02-x.md`]]);
+  });
+
+  it('goes into a tracked header’s own subfolder, whatever its title derives', () => {
+    const theory = header(`${SHORT}/02-mine`, `${LONG}/02-theory`, 7001);
+    const result = plan({
+      ...boundModule({
+        baseRows: { [`${SHORT}/02-mine`]: theory.row },
+        localItems: [theory.local],
+        canvasItems: [
+          { ...theory.canvas, position: 2 },
+          cItem(`${SHORT}/09-n.md`, {
+            moduleItemId: 9001,
+            canvasId: 9001,
+            pageUrl: 'n',
+            position: 3,
+            indent: 1,
+            suggestedPath: `${LONG}/02-theory/01-n.md`,
+          }),
+        ],
+      }),
+      policy: PULL,
+    });
+
+    assert.deepEqual(created(result), [[SHORT, `${SHORT}/02-mine/01-n.md`]]);
+  });
+
+  it('puts a new header and its items under the bound folder', () => {
+    const theory = header(`${SHORT}/02-theory`, `${LONG}/02-theory`, 7002);
+    const result = plan({
+      ...boundModule({
+        canvasItems: [
+          { ...theory.canvas, position: 2 },
+          cItem(`${SHORT}/09-n.md`, {
+            moduleItemId: 9001,
+            canvasId: 9001,
+            pageUrl: 'n',
+            position: 3,
+            indent: 1,
+            suggestedPath: `${LONG}/02-theory/01-n.md`,
+          }),
+        ],
+      }),
+      policy: PULL,
+    });
+
+    assert.deepEqual(created(result), [
+      [SHORT, `${SHORT}/02-theory`],
+      [SHORT, `${SHORT}/02-theory/01-n.md`],
+    ]);
+  });
+
+  it('leaves a module new to this tree exactly where the gather put it', () => {
+    const fresh = cMod([], { canvasModuleId: 200, suggestedFolder: '04-new' });
+    fresh.items = [
+      cItem('04-new/01-x.md', { position: 1, suggestedPath: '04-new/01-x.md' }),
+    ];
+    const result = plan({
+      base: { modules: {} },
+      local: { modules: [] },
+      canvas: { modules: [fresh] },
+      policy: PULL,
+    });
+
+    assert.deepEqual(created(result), [['04-new', '04-new/01-x.md']]);
+  });
+});
+
 describe('plan: ordering', () => {
   it('leaves an item pruned locally out of the renumber', () => {
     // Canvas deleted B and moved C ahead of A, so Canvas wins the order and
