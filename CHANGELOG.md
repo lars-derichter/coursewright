@@ -201,6 +201,16 @@
   row written by hand with only `canvas_type` and `canvas_id`, for an object no
   module holds, is placed the same way rather than read as deleted. See
   [Adopting an Item You Made by Hand in Canvas](docs/frontmatter.md#adopting-an-item-you-made-by-hand-in-canvas).
+- A push no longer leaves a renamed binary's file item without a link when
+  Canvas fails halfway. It deleted the old module item before creating the one
+  that points at the new Canvas file, so a create that failed in between took
+  the link away from students and placed the new file nowhere. The new item now
+  goes in first, at the old item's position, and is recorded and saved before
+  the old one is removed. If Canvas refuses that removal, the push names both
+  module items, keeps the old file the old item still shows, and asks you to
+  remove the old item by hand; an old item already gone is no longer an error.
+  See
+  [Push Reconciles a Module's Item List](docs/limitations.md#push-reconciles-a-modules-item-list).
 
 ## 1.8.1 (2026-11-23)
 

@@ -166,21 +166,21 @@ function liveItemRoute(contentId, { position = 1 } = {}) {
 
 /**
  * What a renamed binary costs the module item: the read that finds it still on
- * the old file, then a delete and a create, because a module item's content id
+ * the old file, then a create and a delete, because a module item's content id
  * cannot be changed.
  */
 function recreateItemRoutes() {
   return [
     liveItemRoute(OLD_FILE_ID),
     {
-      method: 'DELETE',
-      path: `/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`,
-      body: {},
-    },
-    {
       method: 'POST',
       path: `/modules/${MODULE_ID}/items`,
       body: { id: 92, title: 'Syllabus', indent: 0 },
+    },
+    {
+      method: 'DELETE',
+      path: `/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`,
+      body: {},
     },
   ];
 }
@@ -898,14 +898,14 @@ describe('an upload that comes back under a new file id', () => {
       ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
       liveItemRoute(OLD_FILE_ID, { position: 3 }),
       {
-        method: 'DELETE',
-        path: `/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`,
-        body: {},
-      },
-      {
         method: 'POST',
         path: `/modules/${MODULE_ID}/items`,
         body: { id: 92, title: 'Syllabus', indent: 0, position: 3 },
+      },
+      {
+        method: 'DELETE',
+        path: `/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`,
+        body: {},
       },
       {
         method: 'GET',
@@ -925,14 +925,16 @@ describe('an upload that comes back under a new file id', () => {
     const writes = moduleItemWrites(calls);
     assert.deepEqual(
       writes.map((call) => call.method),
-      ['DELETE', 'POST'],
+      ['POST', 'DELETE'],
+      'the new item lands before the old one goes, so the module is never ' +
+        'without a link',
     );
     assert.equal(
-      writes[1].body.module_item.position,
+      writes[0].body.module_item.position,
       3,
       'the item goes back where it was, not to the end of the module',
     );
-    assert.equal(writes[1].body.module_item.content_id, NEW_FILE_ID);
+    assert.equal(writes[0].body.module_item.content_id, NEW_FILE_ID);
 
     // The rename's own cleanup is unchanged: the old name was read, and the
     // file it named deleted.
@@ -1025,6 +1027,156 @@ describe('an upload that comes back under a new file id', () => {
     assert.deepEqual(moduleItemWrites(calls), []);
     assert.deepEqual(fileDeletes(calls), []);
     assert.deepEqual(state.modules['01-intro'].items[WRAPPER], rowBefore);
+  });
+});
+
+/**
+ * The renamed binary's module item is replaced by a create and a delete, and
+ * the order decides what a failure in between leaves behind. Deleting first
+ * meant a create that failed took the students' link away and placed the new
+ * file nowhere; creating first means the worst case is two links side by side,
+ * the old one named in the error so the author can remove it.
+ */
+describe('a renamed binary’s module item replaced one request at a time', () => {
+  const itemPost = (status) => ({
+    method: 'POST',
+    path: `/modules/${MODULE_ID}/items`,
+    body:
+      status != null
+        ? { errors: [{ message: 'Internal server error' }] }
+        : { id: 92, title: 'Syllabus', indent: 0 },
+    ...(status != null ? { status } : {}),
+  });
+  const itemDelete = (status) => ({
+    method: 'DELETE',
+    path: `/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`,
+    body:
+      status != null
+        ? { errors: [{ message: 'The specified resource does not exist.' }] }
+        : {},
+    ...(status != null ? { status } : {}),
+  });
+  const oldFileRoutes = () => [
+    {
+      method: 'GET',
+      path: `/api/v1/files/${OLD_FILE_ID}`,
+      body: { id: OLD_FILE_ID, display_name: 'syllabus.pdf' },
+    },
+    { method: 'DELETE', path: `/api/v1/files/${OLD_FILE_ID}`, body: {} },
+  ];
+
+  it('removes nothing when the new module item cannot be created', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithFileItem();
+    const rowBefore = { ...state.modules['01-intro'].items[WRAPPER] };
+    const calls = mockCanvas([
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
+      liveItemRoute(OLD_FILE_ID),
+      itemPost(500),
+    ]);
+
+    const outcome = await run([updateAction()], { courseDir, state });
+
+    assert.equal(outcome.errors.length, 1);
+    assert.deepEqual(
+      calls.filter((call) => call.method === 'DELETE'),
+      [],
+      'the old item and the old file stay: they are still the only link',
+    );
+    assert.deepEqual(state.modules['01-intro'].items[WRAPPER], rowBefore);
+  });
+
+  it('records the new item and keeps the old file when the old item cannot be removed', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithFileItem();
+    const saved = [];
+    const calls = mockCanvas([
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
+      liveItemRoute(OLD_FILE_ID),
+      itemPost(),
+      { ...itemDelete(403), body: { message: 'user not authorized' } },
+    ]);
+
+    const outcome = await run([updateAction()], {
+      courseDir,
+      state,
+      save: (s) => saved.push(structuredClone(s)),
+    });
+
+    assert.equal(outcome.errors.length, 1);
+    assert.match(outcome.errors[0].error, /module item 92/);
+    assert.match(
+      outcome.errors[0].error,
+      new RegExp(`module item ${MODULE_ITEM_ID}\\b`),
+    );
+    assert.match(
+      outcome.errors[0].error,
+      new RegExp(`Canvas file ${OLD_FILE_ID}\\b`),
+    );
+    assert.match(outcome.errors[0].error, /by hand/);
+    assert.deepEqual(
+      fileDeletes(calls),
+      [],
+      'the old item still shows the old file, so the file stays',
+    );
+
+    const row = state.modules['01-intro'].items[WRAPPER];
+    assert.equal(row.canvas_id, NEW_FILE_ID);
+    assert.equal(row.module_item_id, 92);
+    assert.ok(
+      saved.some(
+        (s) => s.modules['01-intro'].items[WRAPPER].module_item_id === 92,
+      ),
+      'the new item is saved before the delete is tried',
+    );
+  });
+
+  it('carries on to the file cleanup when the old item is already gone', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithFileItem();
+    const calls = mockCanvas([
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
+      liveItemRoute(OLD_FILE_ID),
+      itemPost(),
+      itemDelete(404),
+      ...oldFileRoutes(),
+    ]);
+
+    const outcome = await run([updateAction()], { courseDir, state });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(fileDeletes(calls).length, 1);
+    const row = state.modules['01-intro'].items[WRAPPER];
+    assert.equal(row.canvas_id, NEW_FILE_ID);
+    assert.equal(row.module_item_id, 92);
+  });
+
+  it('keeps the new item recorded when the old file cannot be deleted', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithFileItem();
+    mockCanvas([
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
+      liveItemRoute(OLD_FILE_ID),
+      itemPost(),
+      itemDelete(),
+      oldFileRoutes()[0],
+      {
+        method: 'DELETE',
+        path: `/api/v1/files/${OLD_FILE_ID}`,
+        status: 500,
+        body: { errors: [{ message: 'Internal server error' }] },
+      },
+    ]);
+
+    await run([updateAction()], { courseDir, state });
+
+    const row = state.modules['01-intro'].items[WRAPPER];
+    assert.equal(row.canvas_id, NEW_FILE_ID);
+    assert.equal(row.module_item_id, 92);
   });
 });
 

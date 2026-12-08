@@ -179,12 +179,15 @@ only what differs is written.
   reordering a module sends new positions to the items already in it. One
   exception: a file item whose binary you renamed. Canvas keys an upload on the
   filename, so a new name is a new Canvas file, and the module item is recreated
-  to point at it. The file it replaces is deleted, because nothing points at it
-  any more and nothing else would ever clear it out. Push checks all three parts
-  of that before it does: Canvas came back with a different file id, the name
-  Canvas holds the old file under really did change, and no other row in
-  `.canvas-sync.json` still names it. Miss any one and the old file stays where
-  it is.
+  to point at it: the new item first, then the old one removed, so the module is
+  never without the link. If Canvas refuses that removal, the push reports both
+  module item ids, keeps the old file the old item still shows, and leaves the
+  old item for you to delete by hand. The file it replaces is deleted, because
+  nothing points at it any more and nothing else would ever clear it out. Push
+  checks all three parts of that before it does: Canvas came back with a
+  different file id, the name Canvas holds the old file under really did change,
+  and no other row in `.canvas-sync.json` still names it. Miss any one and the
+  old file stays where it is.
 - **A text header is an ordinary item.** It is matched on its module item id
   like anything else, so one added by hand in Canvas is adopted or left alone by
   the same rules. Push never regenerates the set from your subfolder names.
