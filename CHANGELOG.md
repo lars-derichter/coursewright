@@ -47,6 +47,8 @@
   pruned file item's module item is now always removed by its own request, and
   the Canvas file is looked up under its current id before anything is deleted,
   so a file a page still links is never deleted under an id that has gone stale.
+  The sync state now follows such a replacement as well: every row that named
+  the replaced file, the page's or a second file item's, moves onto the new id.
   See [Prune Semantics](docs/architecture.md#prune-semantics).
 
 ## 1.8.1 (2026-11-23)

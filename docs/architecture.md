@@ -179,7 +179,10 @@ module item, naming the row that kept the file in the verbose log. The module
 item is removed by its own request either way. The file's id is first resolved
 against Canvas, because new bytes uploaded under the same name replace a Canvas
 file under a new id and the old id then answers with the replacement: the sweep
-asks about both ids, and only the current one is ever deleted.
+asks about both ids, and only the current one is ever deleted. The upload that
+causes such a replacement also moves every other row in `.canvas-sync.json` that
+named the old id onto the new one, the way Canvas moves the module items, once a
+read of the old id confirms it now answers with the replacement.
 
 Before it asks for confirmation, prune checks whether the items on its list
 already hold student submissions, because deleting an assignment or a graded

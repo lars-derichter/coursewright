@@ -9,7 +9,11 @@ const { mockCanvas, silence } = require('../helpers/canvas-mock');
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 
-const { applyPlan } = require('../../lib/sync/apply');
+const {
+  applyPlan,
+  _repointReplacedFile: repointReplacedFile,
+  _uploadEmbeddedFiles: uploadEmbeddedFiles,
+} = require('../../lib/sync/apply');
 const { gatherCanvas, gatherLocal } = require('../../lib/sync/gather');
 const { plan } = require('../../lib/sync/plan');
 const {
@@ -1282,6 +1286,182 @@ describe('pruning a file item whose Canvas file something else still names', () 
     assert.deepEqual(outcome.errors, []);
     assert.equal(fileDeletes(calls).length, 1);
     assert.equal(state.modules['01-intro'].items[WRAPPER], undefined);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Rows that name a file an upload replaced
+// ---------------------------------------------------------------------------
+
+/**
+ * Issue #5's root cause. A page that embeds a binary and a file item that wraps
+ * the same binary share one Canvas file. New bytes under the same name replace
+ * it under a new id, Canvas repoints every module item on the old id, and the
+ * old id answers with the replacement. Whichever row did not do the upload used
+ * to keep the dead id, and a prune swept under it found nothing holding the
+ * file.
+ */
+describe('rows that name a file an upload replaced', () => {
+  const COPY = '01-intro/04-copy.md';
+  const EMBED = '01-intro/_files/handbook.pdf';
+
+  function quietCtx(state, courseDir) {
+    return {
+      state,
+      courseDir,
+      courseId: COURSE_ID,
+      log: { info() {}, warn() {}, error() {}, verbose() {} },
+      invalidate() {},
+    };
+  }
+
+  it('moves a second wrapper onto the replacement, so its prune keeps the file', async () => {
+    silence();
+    const state = stateWithFileItem();
+    state.modules['01-intro'].items[COPY] = {
+      canvas_type: 'file',
+      canvas_id: OLD_FILE_ID,
+      module_item_id: 92,
+      title: 'Copy',
+    };
+    const calls = mockCanvas([
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf', REPLACEMENT),
+      liveItemRoute(NEW_FILE_ID),
+      {
+        method: 'GET',
+        path: `/api/v1/files/${NEW_FILE_ID}`,
+        body: REPLACEMENT,
+      },
+      { method: 'DELETE', path: `/modules/${MODULE_ID}/items/92`, body: {} },
+    ]);
+
+    const outcome = await run(
+      [
+        updateAction(),
+        {
+          type: 'delete-canvas-item',
+          folder: '01-intro',
+          canvasModuleId: MODULE_ID,
+          itemPath: COPY,
+          moduleItemId: 92,
+          canvasType: 'file',
+          // What the plan read, before the upload replaced the file.
+          canvasId: OLD_FILE_ID,
+        },
+      ],
+      { courseDir: tempCourse(), state, canvasContent: gatheredBeforeUpload() },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(fileDeletes(calls), [], 'the kept wrapper still uses it');
+    assert.equal(state.modules['01-intro'].items[COPY], undefined);
+    assert.equal(
+      state.modules['01-intro'].items[WRAPPER].canvas_id,
+      NEW_FILE_ID,
+    );
+  });
+
+  it('moves the page’s row when a wrapper upload replaces the binary it embeds', async () => {
+    silence();
+    const state = stateWithFileItem();
+    state.files[EMBED] = {
+      canvas_file_id: OLD_FILE_ID,
+      canvas_url: `/courses/${COURSE_ID}/files/${OLD_FILE_ID}/preview`,
+      sha256: 'what-the-page-uploaded',
+    };
+    mockCanvas([
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf', REPLACEMENT),
+      {
+        method: 'GET',
+        path: `/api/v1/files/${OLD_FILE_ID}`,
+        body: REPLACEMENT,
+      },
+      liveItemRoute(NEW_FILE_ID),
+    ]);
+
+    const outcome = await run([updateAction()], {
+      courseDir: tempCourse(),
+      state,
+      canvasContent: gatheredBeforeUpload(),
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(state.files[EMBED].canvas_file_id, NEW_FILE_ID);
+    assert.equal(
+      state.files[EMBED].canvas_url,
+      `/courses/${COURSE_ID}/files/${NEW_FILE_ID}/preview`,
+    );
+    assert.equal(
+      state.files[EMBED].sha256,
+      'what-the-page-uploaded',
+      'the hash describes what that row’s own upload sent',
+    );
+  });
+
+  it('moves a wrapper’s row when a page’s upload replaces the binary it wraps', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithFileItem();
+    state.files[EMBED] = {
+      canvas_file_id: OLD_FILE_ID,
+      canvas_url: `/courses/${COURSE_ID}/files/${OLD_FILE_ID}/preview`,
+      sha256: 'the-bytes-before-the-edit',
+    };
+    mockCanvas([
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf', REPLACEMENT),
+      {
+        method: 'GET',
+        path: `/api/v1/files/${OLD_FILE_ID}`,
+        body: REPLACEMENT,
+      },
+    ]);
+
+    await uploadEmbeddedFiles(
+      quietCtx(state, courseDir),
+      '01-intro/02-welcome.md',
+      '[Handbook](_files/handbook.pdf)\n',
+      '01-intro',
+    );
+
+    assert.equal(state.files[EMBED].canvas_file_id, NEW_FILE_ID);
+    assert.equal(
+      state.modules['01-intro'].items[WRAPPER].canvas_id,
+      NEW_FILE_ID,
+    );
+  });
+
+  it('leaves every row alone when the upload made a separate file', async () => {
+    silence();
+    // A renamed binary, or an old file moved to another folder by hand: the old
+    // id answers with itself, the old file is real, and the rows on it are right.
+    const state = stateWithFileItem();
+    mockCanvas([
+      {
+        method: 'GET',
+        path: `/api/v1/files/${OLD_FILE_ID}`,
+        body: { id: OLD_FILE_ID, display_name: 'syllabus.pdf' },
+      },
+    ]);
+
+    await repointReplacedFile(quietCtx(state), OLD_FILE_ID, NEW_FILE_ID);
+
+    assert.equal(
+      state.modules['01-intro'].items[WRAPPER].canvas_id,
+      OLD_FILE_ID,
+    );
+  });
+
+  it('leaves every row alone when the old file cannot be read', async () => {
+    silence();
+    const state = stateWithFileItem();
+    mockCanvas([]);
+
+    await repointReplacedFile(quietCtx(state), OLD_FILE_ID, NEW_FILE_ID);
+
+    assert.equal(
+      state.modules['01-intro'].items[WRAPPER].canvas_id,
+      OLD_FILE_ID,
+    );
   });
 });
 
