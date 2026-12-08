@@ -114,6 +114,13 @@
   place, readable by your account alone. If you ran `init` with a token in place
   before, that token may be in a terminal's scrollback: see
   [If an Earlier `init` Showed Your Token](docs/canvas-setup.md#if-an-earlier-init-showed-your-token).
+- `SECURITY.md` now names every place a course file can run code: the CLI's
+  frontmatter parser, including the three item commands that call gray-matter
+  directly; the website build's own frontmatter parser, which has the same
+  JavaScript engine; and MDX, since every `.md` page is compiled as MDX and its
+  `import`, `export` and `{…}` run at build time and in the reader's browser. It
+  used to say there was one parser. The risk stays accepted. See
+  [Markdown in `course/` Is Executable](SECURITY.md#markdown-in-course-is-executable).
 
 ## 1.8.1 (2026-11-23)
 

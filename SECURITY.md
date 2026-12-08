@@ -66,16 +66,28 @@ you can edit, and for an admin it means considerably more.
 
 ## Markdown in `course/` Is Executable
 
-The frontmatter parser this project uses, gray-matter, ships with its JavaScript
-engine enabled. A file whose frontmatter block opens with `---js` rather than
-`---` has that block **executed** when the file is parsed, with whatever
-permissions the person who typed the command has.
+A course file can run code in three places, and none of them needs anything to
+be pushed or to reach Canvas.
 
-There is one frontmatter parser here and every path that reads a course file
-goes through it, so nothing has to be pushed and nothing has to reach Canvas.
-`npx course search` is enough. So is `validate`.
+- **The CLI's frontmatter parser.** gray-matter ships with its JavaScript engine
+  enabled. A file whose frontmatter block opens with `---js` rather than `---`
+  has that block **executed** when the file is parsed, with whatever permissions
+  the person who typed the command has. Most commands read course files through
+  `parseFrontmatter` in `lib/convert/frontmatter.js`; `merge-items`,
+  `rename-item` and `split-item` call gray-matter directly, with the same
+  engine. `npx course search` is enough to run such a block. So is `validate`.
+- **The website build's frontmatter parser.** Docusaurus reads frontmatter with
+  its own copy, `@11ty/gray-matter`, a fork that keeps the same JavaScript
+  engine. `npm start` and `npm run build` therefore run a `---js` block too,
+  independently of the CLI.
+- **MDX.** `docusaurus.config.js` leaves `markdown.format` at its default, so
+  every `.md` page is compiled as MDX. An `import` or `export` line and a `{…}`
+  expression in a page are JavaScript: they run in Node when `npm run build`
+  renders each page, and in the browser of everyone who opens the page, in the
+  preview and on the published site alike.
 
-Two details, both verified rather than reasoned about:
+Two details about the frontmatter route, both verified rather than reasoned
+about:
 
 - The executed block does not have to yield usable frontmatter. A block whose
   side effect is the whole point parses to an empty object and runs anyway, so
@@ -85,17 +97,19 @@ Two details, both verified rather than reasoned about:
 
 This is accepted rather than fixed. Everything under `course/` is written by
 whoever owns the repository, and anyone who can write a file there can already
-edit an npm script, add a git hook, or simply run the CLI. Turning the engine
-off would raise no wall that is not already down, and it would break nobody's
-course either way, since nothing in this project needs the feature.
+edit an npm script, add a git hook, or simply run the CLI. Turning the engines
+off would raise no wall that is not already down, and MDX is what lets a page
+use a component at all. Nothing in this project needs a `---js` block, so
+turning that engine off would break nobody's course either way.
 
 What follows from it is a habit rather than a setting. Treat a course tree the
 way you treat a repository you are about to install dependencies in:
 
-- Read the frontmatter of course material you did not write before running any
-  `npx course` command over it: a pull request against a public course
+- Read course material you did not write before running any `npx course` command
+  over it, or starting the preview: a pull request against a public course
   repository, a folder a colleague sent you, a course that came from somewhere
-  else.
+  else. Look at the frontmatter, and at any `import`, `export` or `{…}` in the
+  body.
 - Nothing here needs a `---js` block, so finding one is reason enough to delete
   it.
 
