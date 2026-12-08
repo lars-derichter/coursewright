@@ -37,14 +37,19 @@ const path = require('path');
  *    reports itself skipped there rather than passing quietly;
  * 5. the seven context-menu-only commands are gated out of the palette in the
  *    manifest the host loaded, and are still registered so the menus that do
- *    show them work.
+ *    show them work;
+ * 6. the background runner starts the real CLI and it exits cleanly. That is
+ *    `course --version` through the installed extension's own `runCli`, which
+ *    reads nothing and writes nothing. It is the case that would have caught
+ *    the runner starting the CLI on the editor's bundled Node, which on the
+ *    VS Code this runs by default cannot load the CLI at all.
  *
- * What it is not: an end-to-end test of the commands. Nothing here runs the
- * CLI, and nothing writes to Canvas or to `course/`. The workspace is this
- * repository, `.env` and all, so a case that executed a sync would sync a real
- * course. Keep it that way: `course.refreshTree` is the only command invoked,
- * because re-reading the `course/` folder is the only thing any of the
- * thirty-nine does that is safe to do unasked.
+ * What it is not: an end-to-end test of the commands. Nothing here writes to
+ * Canvas or to `course/`. The workspace is this repository, `.env` and all, so
+ * a case that executed a sync would sync a real course. Keep it that way:
+ * `course.refreshTree` is the only command invoked, because re-reading the
+ * `course/` folder is the only thing any of the thirty-nine does that is safe
+ * to do unasked, and `--version` is the only CLI run.
  */
 
 /** The identifier the packaged extension installs under: publisher.name. */
@@ -510,6 +515,35 @@ check('keeps the context-menu-only commands out of the palette', async () => {
   );
 });
 
+check('runs the real CLI through the installed background runner', async () => {
+  // The runner's own helper says which `node` it will use, so a machine with
+  // none on PATH fails here with the message an author would get, rather than
+  // with a bare `false` below.
+  const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
+  const { resolveCliNode, cliChildEnv } = extensionModule('helpers.js');
+  const node = await resolveCliNode({
+    env: cliChildEnv(process.env),
+    workspaceRoot: root,
+    configuredPath:
+      vscode.workspace.getConfiguration('courseManager').get('nodePath') || '',
+    childProcess: require('child_process'),
+  });
+  assert.ok(node.ok, node.message);
+
+  // `runCli` is the one the extension activated, with the workspace it was
+  // given. It resolves true only for a child that exited 0, so this is the
+  // CLI loading all of its dependencies and answering, on the `node` above.
+  const { runCli } = extensionModule('runner.js');
+  const ok = await runCli(['--version']);
+  assert.equal(
+    ok,
+    true,
+    `course --version failed through the background runner on ${node.nodePath} ` +
+      `(${node.version}). The Coursewright output channel in the test window ` +
+      'has the error the CLI printed.',
+  );
+});
+
 /**
  * What VS Code calls. Runs every case in order, reports each one as it goes so
  * a hang names the case it hung in, and throws a summary if any failed.
@@ -525,9 +559,9 @@ exports.run = async function run() {
   // floor too, and it is asserted before the first case rather than after the
   // last, because a run that registered nothing has nothing to report.
   assert.ok(
-    cases.length >= 9,
+    cases.length >= 10,
     `only ${cases.length} smoke cases registered, and this file has held at ` +
-      'least 9 since it was written. If cases were removed on purpose, lower ' +
+      'least 10 since the CLI run was added. If cases were removed on purpose, lower ' +
       'the floor here in that commit.',
   );
   for (const [index, testCase] of cases.entries()) {

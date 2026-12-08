@@ -296,12 +296,16 @@ Every other test of the VS Code extension either reads its source as text or
 executes it against `test/vscode/`'s own stub of the `vscode` API. Both are
 worth having, and neither can tell you what the real editor does: where the stub
 and the host disagree, the stub wins and nobody finds out. This one boots a real
-VS Code, installs the extension, and asserts five things inside it: the
-extension activates, every command the manifest declares is registered in the
-host and no `course.` command is registered that it does not declare, the tree
-returns the tutorial module, the provider `activate()` built is bound to a tree
-view and the contributed `courseTree` sidebar is the view it is bound to, and
-the seven context-menu-only commands are gated out of the palette.
+VS Code, installs the extension, and asserts six things inside it: the extension
+activates, every command the manifest declares is registered in the host and no
+`course.` command is registered that it does not declare, the tree returns the
+tutorial module, the provider `activate()` built is bound to a tree view and the
+contributed `courseTree` sidebar is the view it is bound to, the seven
+context-menu-only commands are gated out of the palette, and the background
+runner starts the real CLI. That last one runs `course --version` through the
+installed extension's own `runCli` and requires a clean exit, so it needs a
+Node.js 24 or later on the PATH the test window inherits. It reads and writes
+nothing, which is why it is the one CLI command the smoke test runs.
 
 It is not part of `npm test`. The first run downloads about 130MB of VS Code
 into `.vscode-test/` (gitignored, and cached in CI); after that a run is about
@@ -365,20 +369,24 @@ neither `runTests()` nor Electron has a timeout.
 
 Two environment variables steer it. `CW_VSCODE_VERSION` picks the VS Code to
 run, defaulting to `1.93.0`, the floor in the extension's `engines.vscode`, so
-CI is reproducible and the floor is a claim the test actually makes rather than
-a number in a manifest. Running it against `stable` now and then is how you find
-out that the newest editor broke something. `CW_VSCODE_TIMEOUT_MS` moves the
-bound on the host run, which defaults to three minutes.
+CI is reproducible. What the run backs up about that floor is what the cases
+check: the extension installs, activates, registers its commands, draws its tree
+and runs a CLI command in 1.93. It does not exercise every command, and the CLI
+itself runs on the `node` from PATH rather than on the editor's bundled Node, so
+the editor's version says nothing about which Node the CLI needs. Running it
+against `stable` now and then is how you find out that the newest editor broke
+something. `CW_VSCODE_TIMEOUT_MS` moves the bound on the host run, which
+defaults to three minutes.
 
 **One case does not run on Windows, and says so.** Proving that the contributed
 sidebar is bound to the tree the extension builds means catching the read VS
 Code makes when it draws that sidebar, and a Windows CI runner has no desktop to
 draw on: the pane never appeared, and the case sat through its whole bound
-waiting for a read on a machine that had run the other eight cases in 120ms.
-Linux is fine because it goes through xvfb, which is a display even if nobody is
-looking at it. So the check is split. One case proves the binding with no pixels
-at all (handing a provider to `createTreeView` makes VS Code subscribe to its
-`onDidChangeTreeData` there and then, and nothing else in the extension
+waiting for a read on a machine that had run the eight cases it had then in
+120ms. Linux is fine because it goes through xvfb, which is a display even if
+nobody is looking at it. So the check is split. One case proves the binding with
+no pixels at all (handing a provider to `createTreeView` makes VS Code subscribe
+to its `onDidChangeTreeData` there and then, and nothing else in the extension
 subscribes to that emitter), and that one runs everywhere. The other reveals the
 view and catches the read, and where the pane never draws it reports itself as
 `skip`, with the reason, its own line in the summary and a
