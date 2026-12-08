@@ -59,9 +59,10 @@ dist/
 .env.tmp
 
 ### Course CLI ###
-# The sync state itself is committed; only the half-written file an interrupted
-# save leaves behind is not.
-.canvas-sync.json.tmp
+# The sync state itself is committed. Not the half-written temp files an
+# interrupted save leaves behind, and not the lock a running command holds.
+.canvas-sync.json.tmp*
+.canvas-sync.lock
 exports/
 tmp/
 

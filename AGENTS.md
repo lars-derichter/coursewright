@@ -178,8 +178,12 @@ alerts, link resolution and embedded files.
   `course/`, plus the ids of modules, icons and embedded files
   (`lib/sync/state.js`). No markdown file carries an id, so a push or a pull
   leaves a change here to commit alongside the content that caused it. Only
-  `.canvas-sync.json.tmp`, the half-written file an interrupted save leaves
-  behind, is ignored.
+  `.canvas-sync.json.tmp-*`, the half-written temp file an interrupted save
+  leaves behind, is ignored.
+- `.canvas-sync.lock`: gitignored. The project lock a writing command holds
+  while it runs (`lib/sync/lock.js`, with the list of commands that take it in
+  `cli/project-lock.js`), so two runs cannot each save a sync state that drops
+  the other's ids. A lock whose process is gone is taken over.
 
 ### Course Configuration
 

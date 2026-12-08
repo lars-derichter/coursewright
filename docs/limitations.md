@@ -667,10 +667,14 @@ Collaboration here is git collaboration. Two colleagues can share the
 repository, branch and review each other's changes, and the website and the
 exports rebuild from whatever is merged; what does not exist is real-time
 co-editing, or an in-browser editor for a colleague who will not touch git. On
-the Canvas side the assumption is stronger: one person owns the markdown. There
-is no locking, and if you both push to the same Canvas course, the last push
-wins. Sort out who owns which module the way you would sort out who owns which
-file.
+the Canvas side the assumption is stronger: one person owns the markdown. The
+only lock is local: within one project folder, a second command that writes
+refuses while another runs, so a push in one terminal and a pull in another
+cannot each save a sync state that drops the other's ids (see
+[Another Command Is Running](troubleshooting.md#another-command-is-running-in-this-project)).
+Nothing locks the Canvas course, and if two of you push to it from your own
+clones, the last push wins. Sort out who owns which module the way you would
+sort out who owns which file.
 
 ## What to Do Instead
 

@@ -313,6 +313,26 @@ command that never opens the file is not stopped at all: `setup`, `validate`,
 deletes everything in the course `.env` names, and a mismatch is the situation
 in which `.env` may not be naming the course you think it is.
 
+### "Another Command Is Running in This Project"
+
+A command that writes the sync state, the course folder or Canvas found
+`.canvas-sync.lock`, the lock another such command holds while it runs, and
+stopped before it did anything. The message names that command, its process id
+and when it started. Two of them at once would each save a sync state that drops
+the other's ids, so the next push would create those Canvas objects again.
+
+Let the other command finish, then run yours again. It may be in another
+terminal, in a second VS Code window, or still running in the Course Manager.
+`status` and any `--dry-run` never take the lock, so they work in the meantime.
+
+A lock whose process has ended is taken over without a word, so a crash or a
+closed terminal does not leave the project shut. Two cases the tool cannot
+check, and refuses on instead: a lock taken on another computer, when the
+project sits on a shared drive, and a process id the system has since handed to
+an unrelated program. If you are sure nothing is running, delete
+`.canvas-sync.lock` from the project root. It is gitignored and holds nothing
+else.
+
 ### Starting Fresh, or Switching Canvas Courses
 
 Both are covered by [Advanced commands](advanced-commands.md) and, for the

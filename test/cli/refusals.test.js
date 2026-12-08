@@ -192,3 +192,71 @@ describe('an error the tool did not mean', () => {
     );
   });
 });
+
+describe('a writing command while another holds the project lock', () => {
+  /** Run the CLI in `dir` with `.env` naming the course the state describes. */
+  function runMatching(dir, args) {
+    return spawnSync(process.execPath, [CLI, ...args], {
+      cwd: dir,
+      input: '',
+      encoding: 'utf8',
+      timeout: 30000,
+      env: {
+        ...process.env,
+        CANVAS_API_URL: CANVAS_URL,
+        CANVAS_API_TOKEN: 'test-token',
+        CANVAS_COURSE_ID: String(STATE_COURSE),
+      },
+    });
+  }
+
+  /** A lock held by this test process, which is alive for as long as it runs. */
+  function holdLock(dir, command) {
+    const file = path.join(dir, '.canvas-sync.lock');
+    const text = JSON.stringify({
+      pid: process.pid,
+      host: os.hostname(),
+      command,
+      started_at: '2026-12-09T10:00:00.000Z',
+      token: 'theirs',
+    });
+    fs.writeFileSync(file, text, 'utf8');
+    return { file, text };
+  }
+
+  it('refuses before it writes anything, naming the command that holds it', () => {
+    const dir = project();
+    const lock = holdLock(dir, 'pull');
+    const stateBefore = fs.readFileSync(
+      path.join(dir, '.canvas-sync.json'),
+      'utf8',
+    );
+
+    for (const args of [['push'], ['new-module', '-n', 'Extra']]) {
+      const result = runMatching(dir, args);
+      assert.equal(result.status, 1, `${args[0]}: ${result.stderr}`);
+      assert.match(result.stderr, /`npx course pull`/);
+      assert.doesNotMatch(result.stderr, /\n\s+at /, 'no stack trace');
+    }
+    assert.equal(fs.readFileSync(lock.file, 'utf8'), lock.text);
+    assert.equal(
+      fs.readFileSync(path.join(dir, '.canvas-sync.json'), 'utf8'),
+      stateBefore,
+    );
+    assert.deepEqual(fs.readdirSync(path.join(dir, 'course')), ['01-intro']);
+  });
+
+  it('lets a command that writes nothing a sync reads run beside it', () => {
+    const dir = project();
+    holdLock(dir, 'push');
+    const result = runMatching(dir, ['validate']);
+    assert.doesNotMatch(result.stderr, /Another command is running/);
+  });
+
+  it('removes its own lock when it finishes', () => {
+    const dir = project();
+    const result = runMatching(dir, ['new-module', '-n', 'Extra']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.existsSync(path.join(dir, '.canvas-sync.lock')), false);
+  });
+});

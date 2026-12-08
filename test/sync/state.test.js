@@ -458,6 +458,43 @@ describe('loadState and saveState', () => {
     saveState(replacement, file);
     assert.deepEqual(loadState({ file, env: ENV }), replacement);
   });
+
+  it('writes through a temp file of its own, never the fixed .tmp name', () => {
+    // A fixed name let two saves at once write into one temp file. A file
+    // still sitting at the old name, from an older version's interrupted
+    // save, is neither written through nor in the way.
+    fs.writeFileSync(file + '.tmp', 'left by an older version', 'utf8');
+    const renames = [];
+    const realRename = fs.renameSync;
+    fs.renameSync = (from, to) => {
+      renames.push(path.basename(from));
+      return realRename(from, to);
+    };
+    try {
+      saveState(twoModules(), file);
+    } finally {
+      fs.renameSync = realRename;
+    }
+    assert.equal(renames.length, 1);
+    assert.match(renames[0], /^\.canvas-sync\.json\.tmp-\d+-[0-9a-f]{8}$/);
+    assert.equal(
+      fs.readFileSync(file + '.tmp', 'utf8'),
+      'left by an older version',
+    );
+    assert.deepEqual(loadState({ file, env: ENV }), twoModules());
+  });
+
+  it('leaves no temp file behind when the rename fails', () => {
+    // The destination is a directory with something in it, which no rename
+    // can replace.
+    fs.mkdirSync(file);
+    fs.writeFileSync(path.join(file, 'x'), '');
+    assert.throws(() => saveState(twoModules(), file));
+    assert.deepEqual(
+      fs.readdirSync(dir).filter((name) => name.includes('.tmp')),
+      [],
+    );
+  });
 });
 
 describe('ensureModule', () => {

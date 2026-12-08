@@ -317,7 +317,12 @@ describe('guardCourseMatch', () => {
     const before = fs.readFileSync(file, 'utf8');
     assert.throws(() => guardCourseMatch('push', { file, env }));
     assert.equal(fs.readFileSync(file, 'utf8'), before);
-    assert.equal(fs.existsSync(file + '.tmp'), false);
+    assert.deepEqual(
+      fs
+        .readdirSync(path.dirname(file))
+        .filter((name) => name.includes('.tmp')),
+      [],
+    );
   });
 
   it('guards a command the table has never heard of', () => {

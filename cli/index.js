@@ -11,6 +11,10 @@ const pkg = require('../package.json');
 const log = require('./logger');
 const { RefusalError } = require('../lib/errors');
 const { guardCourseMatch } = require('./sync-state-guard');
+const { lockForCommand } = require('./project-lock');
+
+/** The release for the lock this run took, if it took one. */
+let releaseProjectLock = null;
 
 const program = new Command();
 
@@ -33,6 +37,21 @@ program
   // configured if this one throws.
   .hook('preAction', (_program, actionCommand) => {
     guardCourseMatch(actionCommand.name());
+  })
+  // Third: one writing command at a time per project, so two runs cannot each
+  // save a sync state that drops the other's ids. After the course check, so a
+  // command that refuses on that never takes the lock. `cli/project-lock.js`
+  // says which commands take it; the release is in `postAction`, and on exit
+  // and the terminal's signals for a run that never gets there.
+  .hook('preAction', (_program, actionCommand) => {
+    releaseProjectLock = lockForCommand(
+      actionCommand.name(),
+      actionCommand.opts(),
+    );
+  })
+  .hook('postAction', () => {
+    if (releaseProjectLock) releaseProjectLock();
+    releaseProjectLock = null;
   });
 
 program

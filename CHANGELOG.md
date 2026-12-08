@@ -211,6 +211,20 @@
   remove the old item by hand; an old item already gone is no longer an error.
   See
   [Push Reconciles a Module's Item List](docs/limitations.md#push-reconciles-a-modules-item-list).
+- Two commands that write no longer run side by side in one project. A push in
+  one terminal and a pull in another each loaded `.canvas-sync.json` and saved
+  it at the end, so the second save dropped the first run's ids and the next
+  push created those Canvas objects again; an item command renaming files under
+  a running push did the same damage. `sync`, `push`, `pull`, every item and
+  module command, `setup`, `init`, `reset-sync-state` and `reset-canvas` now
+  take a project lock, `.canvas-sync.lock`, and a second one refuses with the
+  command that holds it named. `status` and every `--dry-run` never take it. A
+  lock whose process has ended is taken over, so a crash does not leave the
+  project shut. The sync state is also saved through a temp file of its own,
+  `.canvas-sync.json.tmp-<pid>-<random>`, where every save used to share one
+  `.tmp` name; both are gitignored, so a course repository that pulls this
+  release picks up the two `.gitignore` lines. See
+  ["Another Command Is Running in This Project"](docs/troubleshooting.md#another-command-is-running-in-this-project).
 
 ## 1.8.1 (2026-11-23)
 

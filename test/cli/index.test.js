@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { COMMAND_SYNC_STATE_POLICY } = require('../../cli/sync-state-guard');
+const { COMMAND_LOCK_POLICY } = require('../../cli/project-lock');
 
 const CLI_DIR = path.join(__dirname, '..', '..', 'cli');
 const INDEX = path.join(CLI_DIR, 'index.js');
@@ -89,6 +90,24 @@ describe('the CLI command table', () => {
     const registered = registeredCommands().sort();
     const classified = Object.keys(COMMAND_SYNC_STATE_POLICY).sort();
     assert.deepEqual(classified, registered);
+  });
+
+  it('says of every command whether it takes the project lock', () => {
+    // The same rule for `COMMAND_LOCK_POLICY`: a command missing from it takes
+    // the lock anyway, but whether it should is a decision made here.
+    const registered = registeredCommands().sort();
+    const classified = Object.keys(COMMAND_LOCK_POLICY).sort();
+    assert.deepEqual(classified, registered);
+  });
+
+  it('takes the project lock only once the course check has passed', () => {
+    // A command that refuses on the course check must not leave a lock behind,
+    // so the lock hook has to come after it.
+    const source = fs.readFileSync(path.join(CLI_DIR, 'index.js'), 'utf8');
+    const guard = source.indexOf('guardCourseMatch(actionCommand.name())');
+    const lock = source.indexOf('lockForCommand(');
+    assert.ok(guard > 0 && lock > guard);
+    assert.match(source, /\.hook\('postAction'/);
   });
 });
 

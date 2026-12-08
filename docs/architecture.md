@@ -621,5 +621,17 @@ relative link.
   soon as Canvas hands it out. A row with a content id and no `module_item_id`
   is one the next push places, writing the file over the object it names, rather
   than one it creates again. Only the end-of-run save stamps `last_sync`.
-- **Atomic writes**: the sync state is saved write-to-tmp-then-rename to prevent
-  corruption.
+- **Atomic writes**: the sync state is saved write-to-temp-then-rename to
+  prevent corruption, through a temp file named for that one write (pid and a
+  random suffix), so two saves at once can never write into the same temp file.
+- **One writing command at a time**: `sync`, `push` and `pull` (unless run with
+  `--dry-run`), every item and module command, `setup`, `init`,
+  `reset-sync-state` and `reset-canvas` take a project lock, a
+  `.canvas-sync.lock` file beside the sync state created with an exclusive open.
+  It records the pid, the host, the command and when it started, and a second
+  writing command refuses with those named instead of running alongside and
+  saving a state that drops the first one's ids. It is released when the command
+  ends, on exit and on Ctrl-C, and a lock whose process is gone is taken over,
+  so a crash never leaves the project shut. `status`, dry runs and the commands
+  that write nothing a sync reads never take it. `cli/project-lock.js` holds the
+  list, and `lib/sync/lock.js` the mechanism.
