@@ -4345,6 +4345,58 @@ describe('applyPlan, per action type', () => {
     ]);
   });
 
+  it('keeps an item the reorder does not name in item_order', async () => {
+    silence();
+    // A pull that creates an item and takes Canvas's order in the same run:
+    // the create records its row and appends it to item_order at rank 3, and
+    // the reorder at rank 6 names only the items the planner already knew.
+    // Rewriting item_order from the reorder alone dropped the new row, so the
+    // next run compared against a base that had never heard of it.
+    const courseDir = tempCourse({
+      '01-intro/01-a.md': 'a\n',
+      '01-intro/02-b.md': 'b\n',
+      '01-intro/03-new.md': 'new\n',
+    });
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: [
+        '01-intro/01-a.md',
+        '01-intro/02-b.md',
+        '01-intro/03-new.md',
+      ],
+      items: {
+        '01-intro/01-a.md': { canvas_type: 'page', canvas_id: 1 },
+        '01-intro/02-b.md': { canvas_type: 'page', canvas_id: 2 },
+        '01-intro/03-new.md': { canvas_type: 'page', canvas_id: 3 },
+      },
+    };
+    mockCanvas([]);
+
+    await run(
+      {
+        actions: [
+          {
+            type: 'reorder-local-module',
+            folder: '01-intro',
+            canvasModuleId: 10,
+            order: [
+              { itemPath: '01-intro/02-b.md', position: 1 },
+              { itemPath: '01-intro/01-a.md', position: 2 },
+            ],
+          },
+        ],
+      },
+      { courseDir, state },
+    );
+
+    assert.deepEqual(state.modules['01-intro'].item_order, [
+      '01-intro/01-b.md',
+      '01-intro/02-a.md',
+      '01-intro/03-new.md',
+    ]);
+  });
+
   it('renumbers a text header and the children its rename carries along', async () => {
     silence();
     // Parking the whole module up front looked for the children under the

@@ -50,6 +50,10 @@
   The sync state now follows such a replacement as well: every row that named
   the replaced file, the page's or a second file item's, moves onto the new id.
   See [Prune Semantics](docs/architecture.md#prune-semantics).
+- A sync or pull that both creates a local item and renumbers the module to
+  Canvas's order now keeps the new item in the recorded order. The item was left
+  out of `item_order` in `.canvas-sync.json`, so a later reorder of it on either
+  side went unnoticed until some other change brought it back in.
 
 ## 1.8.1 (2026-11-23)
 
