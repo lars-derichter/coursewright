@@ -959,32 +959,210 @@ function cliEntryPoint(workspaceRoot) {
 }
 
 /**
- * The environment the CLI child runs with: this process's, plus
+ * The environment the CLI child runs with: this process's, minus
  * `ELECTRON_RUN_AS_NODE`.
  *
- * The runner starts the CLI as `process.execPath <cli/index.js>`, and in a
- * desktop VS Code `process.execPath` is not node: it is the Electron helper
- * binary the extension host itself runs as. That binary behaves as node only
- * when `ELECTRON_RUN_AS_NODE` is set in its environment. Without it, it boots
- * as an Electron app instead and the CLI never runs.
- *
- * It works today without this line, and not for a reason worth leaning on. The
- * extension host's own OS-level environment does *not* carry the variable —
- * `ps eww` on a live host shows it absent, while every language server the host
- * spawns has it, because each of those sets it explicitly. What supplies it is
- * VS Code's own extension-host bootstrap, which assigns
- * `process.env.ELECTRON_RUN_AS_NODE = '1'` at runtime, so a child inheriting
- * `process.env` picks it up. That assignment is an implementation detail inside
- * a minified bundle, with no API promising it and nothing in the process
- * environment showing it, and it stops reaching the child the moment a caller
- * passes a filtered environment. Setting it here makes the child's behaviour a
- * property of this code instead.
- *
- * A remote or server extension host runs on plain node, where the variable
- * means nothing and setting it is inert.
+ * The child is the author's own `node` (see `resolveCliNode`), not the editor's
+ * Electron binary, so it needs nothing telling it to behave as node. The
+ * variable is taken out rather than left in because the extension host has it:
+ * VS Code's bootstrap assigns it to `process.env` at runtime, and a child that
+ * inherited it would hand it on to anything Electron-based the CLI ever
+ * started, which would then boot as a node interpreter instead of itself.
  */
 function cliChildEnv(env) {
-  return { ...env, ELECTRON_RUN_AS_NODE: '1' };
+  const child = { ...env };
+  delete child.ELECTRON_RUN_AS_NODE;
+  return child;
+}
+
+/** The executable names `findNodeOnPath` looks for, by platform. */
+function nodeExecutableNames(platform) {
+  return platform === 'win32' ? ['node.exe'] : ['node'];
+}
+
+/**
+ * The first `node` on `env`'s PATH that is an executable file, or null.
+ *
+ * The same lookup a shell makes for `node`, done by hand because nothing here
+ * may start a shell and `execFile` would only report ENOENT. A mise, nvm or
+ * Volta shim counts: it is an executable file, and running it picks the
+ * version the project pins, which is the point. On Windows the name is
+ * `node.exe`: a `node.cmd` shim cannot be started without a shell, which this
+ * runner never uses.
+ *
+ * @param {object} env - The environment whose PATH to search; Windows spells
+ *   the key `Path`, so either casing is read.
+ * @param {string} [platform]
+ * @returns {string|null}
+ */
+function findNodeOnPath(env, platform = process.platform) {
+  const key = Object.keys(env || {}).find((k) => k.toLowerCase() === 'path');
+  const entries = key ? String(env[key]).split(path.delimiter) : [];
+  for (const dir of entries) {
+    if (!dir) continue;
+    for (const name of nodeExecutableNames(platform)) {
+      const candidate = path.join(dir, name);
+      if (isExecutableFile(candidate, platform)) return candidate;
+    }
+  }
+  return null;
+}
+
+/** Whether `file` is a regular file this process may execute. */
+function isExecutableFile(file, platform = process.platform) {
+  try {
+    if (!fs.statSync(file).isFile()) return false;
+    if (platform !== 'win32') fs.accessSync(file, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The lowest Node version an `engines.node` range allows, as `[major, minor,
+ * patch]`, or null when the range is not the simple `>=X.Y.Z` this project
+ * writes. A range this cannot read is not checked at all: refusing to run over
+ * a manifest the author edited would be worse than letting the CLI say so.
+ */
+function minimumNodeVersion(range) {
+  const match = /^\s*>=\s*v?(\d+)(?:\.(\d+))?(?:\.(\d+))?\s*$/.exec(
+    String(range || ''),
+  );
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2] || 0), Number(match[3] || 0)];
+}
+
+/** `v26.13.0` as `[26, 13, 0]`, or null for anything else. */
+function parseNodeVersion(text) {
+  const match = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(text || '').trim());
+  return match ? match.slice(1).map(Number) : null;
+}
+
+/** Whether version `a` is at least `b`; both `[major, minor, patch]`. */
+function versionAtLeast(a, b) {
+  for (let i = 0; i < 3; i++) {
+    if (a[i] !== b[i]) return a[i] > b[i];
+  }
+  return true;
+}
+
+/** The project's `engines.node`, read from its own package.json, or null. */
+function projectNodeRange(workspaceRoot) {
+  try {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(workspaceRoot, 'package.json'), 'utf8'),
+    );
+    return (pkg.engines && pkg.engines.node) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** What `resolveCliNode` asks the node it found. */
+const NODE_VERSION_FLAG = '--version';
+
+/** The advice every refusal below ends with. */
+const NODE_FIX =
+  'Install Node.js {min} or later, make sure `node` is on the PATH VS Code ' +
+  'starts with, and restart VS Code, or set courseManager.nodePath to the ' +
+  'node executable.';
+
+/**
+ * The `node` the background runner starts the CLI with, checked against the
+ * project's `engines.node` before anything runs.
+ *
+ * The editor's own Electron binary used to run it, and that was the bug: its
+ * Node is whatever the editor bundles (20.15 in VS Code 1.93, the declared
+ * floor), and the CLI's dependencies need a newer one, so every background
+ * command failed on `ERR_REQUIRE_ESM` before the CLI printed a line. The
+ * author's own `node` is the one `npx course` uses in their terminal, so the
+ * two routes now agree on what runs. `courseManager.nodePath` overrides the
+ * PATH lookup, for an editor started without the PATH the terminal has.
+ *
+ * `node --version` runs in the workspace, so a version manager's shim answers
+ * with the version the project pins. `childProcess` is passed in, so the
+ * caller's `child_process` is the one used and a test can stand in for it.
+ *
+ * @param {object} options
+ * @param {object} options.env - The environment the child will run with.
+ * @param {string} options.workspaceRoot
+ * @param {string} [options.configuredPath] - `courseManager.nodePath`.
+ * @param {object} options.childProcess - `child_process`, for `execFile`.
+ * @param {string} [options.platform]
+ * @returns {Promise<{ok: true, nodePath: string, version: string} |
+ *   {ok: false, message: string}>}
+ */
+function resolveCliNode({
+  env,
+  workspaceRoot,
+  configuredPath,
+  childProcess,
+  platform = process.platform,
+}) {
+  const range = projectNodeRange(workspaceRoot);
+  const minimum = minimumNodeVersion(range);
+  const shownMin = minimum ? minimum.join('.') : '24';
+  const fix = NODE_FIX.replace('{min}', shownMin);
+
+  let nodePath;
+  if (configuredPath) {
+    if (!isExecutableFile(configuredPath, platform)) {
+      return Promise.resolve({
+        ok: false,
+        message:
+          `courseManager.nodePath is ${configuredPath}, which is not an ` +
+          'executable file, so the course CLI cannot run. Point it at the ' +
+          'node executable, or clear it to use the `node` on PATH.',
+      });
+    }
+    nodePath = configuredPath;
+  } else {
+    nodePath = findNodeOnPath(env, platform);
+    if (!nodePath) {
+      return Promise.resolve({
+        ok: false,
+        message:
+          'No `node` found on the PATH VS Code was started with. Course ' +
+          'Manager runs the course CLI with your own Node.js, the one ' +
+          `\`npx course\` uses in a terminal. ${fix}`,
+      });
+    }
+  }
+
+  return new Promise((resolve) => {
+    // The flag is named rather than written as a literal array: this is
+    // node's own `--version`, not a CLI argv, and the extension's CLI
+    // contract scan (`test/vscode/cli-contract.test.js`) reads any array
+    // with a string literal at its head as a command it has to check.
+    childProcess.execFile(
+      nodePath,
+      [NODE_VERSION_FLAG],
+      { cwd: workspaceRoot, env, timeout: 30 * 1000 },
+      (err, stdout) => {
+        const version = parseNodeVersion(stdout);
+        if (err || !version) {
+          const reason = err ? err.message.split('\n')[0] : 'no version';
+          resolve({
+            ok: false,
+            message: `${nodePath} --version failed (${reason}). ${fix}`,
+          });
+          return;
+        }
+        const shown = `v${version.join('.')}`;
+        if (minimum && !versionAtLeast(version, minimum)) {
+          resolve({
+            ok: false,
+            message:
+              `The \`node\` Course Manager found, ${nodePath}, is ${shown}, ` +
+              `and the course CLI needs ${shownMin} or later. ${fix}`,
+          });
+          return;
+        }
+        resolve({ ok: true, nodePath, version: shown });
+      },
+    );
+  });
 }
 
 /**
@@ -1364,6 +1542,10 @@ module.exports = {
   UnquotableValue,
   cliEntryPoint,
   cliChildEnv,
+  findNodeOnPath,
+  minimumNodeVersion,
+  parseNodeVersion,
+  resolveCliNode,
   createSerialQueue,
   announceIfSlow,
   createProgressGate,

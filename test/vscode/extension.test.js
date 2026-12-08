@@ -1873,7 +1873,18 @@ describe('VS Code extension: CLI runner', () => {
     // typed. The extension ships inside the template, so the CLI is either
     // right there or the open folder is not a course project.
     assert.match(runner, /cliEntryPoint\(workspaceRoot\)/);
-    assert.match(runner, /cp\.execFile\(\s*process\.execPath/);
+    // The author's own node, resolved and version-checked first. The
+    // editor's `process.execPath` is Electron, whose bundled Node (20.15 in
+    // VS Code 1.93) cannot load the CLI's ESM-only dependencies.
+    assert.match(runner, /cp\.execFile\(\s*node\.nodePath/);
+    assert.ok(
+      !runner.includes('process.execPath'),
+      'the silent runner must not run the CLI on the editor binary',
+    );
+    assert.ok(
+      runner.indexOf('ensureCliNode(') < runner.indexOf('cp.execFile('),
+      'the node check has to come before the spawn',
+    );
     assert.ok(
       !runner.includes("'npx'"),
       'the silent runner must not shell out to npx',
@@ -1889,14 +1900,9 @@ describe('VS Code extension: CLI runner', () => {
     );
   });
 
-  it('tells the child to behave as node, rather than hoping it was told', () => {
-    // process.execPath in a desktop extension host is the Electron helper
-    // binary the host itself runs as, and it only behaves as node when
-    // ELECTRON_RUN_AS_NODE is in its environment. Measured on a live host:
-    // that variable is not in the extension host's OS-level environment. What
-    // supplies it is VS Code's own bootstrap writing it into process.env at
-    // runtime — an implementation detail of a minified bundle, which a
-    // filtered environment would drop without a word.
+  it('builds the child environment in one place', () => {
+    // cliChildEnv takes ELECTRON_RUN_AS_NODE out of what the extension host
+    // hands on: the child is plain node and needs none of it.
     assert.match(runner, /env: cliChildEnv\(process\.env\)/);
   });
 

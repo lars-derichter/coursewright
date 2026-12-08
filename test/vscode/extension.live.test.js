@@ -53,6 +53,10 @@ const EXT_DIR = path.join(
   'course-manager',
 );
 
+// Node built-ins only, so it loads outside the host; the spawn test asks it
+// which node the runner should have found.
+const { findNodeOnPath } = require(path.join(EXT_DIR, 'helpers.js'));
+
 /** The manifest, which is what the palette offers and therefore what has to work. */
 const packageJson = JSON.parse(
   fs.readFileSync(path.join(EXT_DIR, 'package.json'), 'utf8'),
@@ -65,6 +69,10 @@ let progressPeak = 0;
 
 /** Every execFile call the runner made, with the options it passed. */
 let spawns = [];
+
+/** Every `node --version` the runner asked, and what the stub answers. */
+let versionChecks = [];
+let nodeVersion = 'v26.13.0\n';
 
 /**
  * The command handlers `activate` registered, by id. The palette and the menus
@@ -263,6 +271,13 @@ const of = (kind) => events.filter((event) => event.kind === kind);
  */
 function installExecFileStub() {
   cp.execFile = (file, args, options, callback) => {
+    // The runner's `node --version` check, before its first CLI run: answered
+    // from `nodeVersion` and kept out of `spawns`, which are CLI runs.
+    if (args.length === 1 && args[0] === '--version') {
+      versionChecks.push({ file, args, options });
+      setTimeout(() => callback(null, nodeVersion, ''), 0);
+      return { pid: 1 };
+    }
     spawns.push({ file, args, options });
     const scripted = plan(args, options);
     setTimeout(
@@ -282,6 +297,7 @@ describe('VS Code extension: activated, and run', () => {
   let workspace;
   let extension;
   let runCli;
+  let runner;
   let realExecFile;
   let realHttpGet;
   let realResolve;
@@ -293,6 +309,12 @@ describe('VS Code extension: activated, and run', () => {
     fs.mkdirSync(path.join(workspace, 'cli'));
     fs.mkdirSync(path.join(workspace, 'course'));
     fs.writeFileSync(path.join(workspace, 'cli', 'index.js'), '', 'utf8');
+    // The floor the runner checks `node --version` against.
+    fs.writeFileSync(
+      path.join(workspace, 'package.json'),
+      JSON.stringify({ engines: { node: '>=24.0.0' } }),
+      'utf8',
+    );
     vscodeStub.workspace.workspaceFolders = [{ uri: { fsPath: workspace } }];
 
     // `require('vscode')` has nothing to resolve to outside the host, so it is
@@ -327,6 +349,7 @@ describe('VS Code extension: activated, and run', () => {
     extension = require(path.join(EXT_DIR, 'extension.js'));
     extension.activate({ subscriptions: [] });
     assert.ok(runCli, 'activate() must hand runCli to the tree provider');
+    runner = require(path.join(EXT_DIR, 'runner.js'));
 
     // Deliberate, and it has a cost worth naming: while this listener is
     // installed, node --test no longer fails the process on an unhandled
@@ -345,9 +368,11 @@ describe('VS Code extension: activated, and run', () => {
     fs.rmSync(workspace, { recursive: true, force: true });
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     events = [];
     spawns = [];
+    versionChecks = [];
+    nodeVersion = 'v26.13.0\n';
     progressOpen = 0;
     progressPeak = 0;
     plan = () => ({ stdout: 'ok\n' });
@@ -356,6 +381,13 @@ describe('VS Code extension: activated, and run', () => {
     unhandled.length = 0;
     http.get = realHttpGet;
     installExecFileStub();
+    // Resolve the runner's `node` once under the default stub, so a test that
+    // takes over `cp.execFile` outright sees only the CLI run it is about.
+    runner._forgetCliNode();
+    await runCli(['validate']);
+    events = [];
+    spawns = [];
+    versionChecks = [];
   });
 
   // The preview polls for two minutes before it gives up, and it is fired
@@ -536,11 +568,14 @@ describe('VS Code extension: activated, and run', () => {
 
     assert.equal(spawns.length, 1);
     const [spawn] = spawns;
-    assert.equal(spawn.file, process.execPath);
+    // The author's own node from PATH, never the editor's Electron binary,
+    // whose bundled Node cannot load the CLI on the supported VS Code floor.
+    assert.equal(spawn.file, findNodeOnPath(process.env));
+    assert.notEqual(spawn.file, null);
     assert.equal(spawn.args[0], path.join(workspace, 'cli', 'index.js'));
     assert.deepEqual(spawn.args.slice(1), ['rename-item', '--path', 'x']);
     assert.equal(spawn.options.cwd, workspace);
-    assert.equal(spawn.options.env.ELECTRON_RUN_AS_NODE, '1');
+    assert.equal('ELECTRON_RUN_AS_NODE' in spawn.options.env, false);
     // The rest of the environment reaches the child. Not asserted through
     // `PATH`: Windows spells that key `Path`, and a plain object keeps whatever
     // casing it was given, while `process.env` answers either — so the obvious
@@ -570,6 +605,41 @@ describe('VS Code extension: activated, and run', () => {
       spawn.options.timeout >= 60 * 1000,
       'a run that hangs has to be killed, and not before a real one finishes',
     );
+  });
+
+  it('checks the node version once, then reuses the answer', async () => {
+    runner._forgetCliNode();
+    await runCli(['rename-item', '--path', 'a']);
+    await runCli(['rename-item', '--path', 'b']);
+
+    assert.equal(versionChecks.length, 1);
+    assert.equal(versionChecks[0].options.cwd, workspace);
+    assert.equal(spawns.length, 2);
+  });
+
+  it('refuses to start the CLI on a node older than the project allows', async () => {
+    runner._forgetCliNode();
+    nodeVersion = 'v20.15.1\n';
+
+    assert.equal(await runCli(['rename-item', '--path', 'x']), false);
+    assert.deepEqual(spawns, [], 'the CLI itself never starts');
+    const [error] = of('error');
+    assert.match(error.text, /v20\.15\.1/);
+    assert.match(error.text, /24\.0\.0 or later/);
+
+    // A refusal is not kept: once a good node answers, the next run goes.
+    nodeVersion = 'v26.13.0\n';
+    assert.equal(await runCli(['rename-item', '--path', 'x']), true);
+    assert.equal(spawns.length, 1);
+  });
+
+  it('names courseManager.nodePath when it points at nothing', async () => {
+    runner._forgetCliNode();
+    settings['courseManager.nodePath'] = path.join(workspace, 'no-such-node');
+
+    assert.equal(await runCli(['rename-item', '--path', 'x']), false);
+    assert.deepEqual(spawns, []);
+    assert.match(of('error')[0].text, /courseManager\.nodePath is /);
   });
 
   it('says nothing while a quick run is quick', async () => {

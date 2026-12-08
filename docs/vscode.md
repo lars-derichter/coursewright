@@ -31,6 +31,13 @@ npm run vscode:install
 This packages the extension with `@vscode/vsce` and installs it into VS Code.
 Requires the `code` CLI to be available on your PATH.
 
+The extension runs the course CLI with your own Node.js, the `node` that
+`npx course` finds in a terminal, so that has to be Node.js 24 or later and
+visible on the PATH VS Code starts with. On macOS, VS Code started from the Dock
+or Finder reads your login shell's environment, so a `node` that mise, nvm or
+Homebrew puts on your shell's PATH is found there too. If VS Code does not see
+it, set `courseManager.nodePath` (see [Settings](#settings)).
+
 ## Sidebar
 
 The extension adds a **Course Manager** panel to the VS Code activity bar (book
@@ -276,11 +283,12 @@ Palette only, by design: see the top of this page. Read
 
 ## Settings
 
-One setting, under **Course Manager** in the settings UI:
+Two settings, under **Course Manager** in the settings UI:
 
-| Setting                     | Default | What it does                 |
-| --------------------------- | ------- | ---------------------------- |
-| `courseManager.previewPort` | `3000`  | The port the preview runs on |
+| Setting                     | Default | What it does                                         |
+| --------------------------- | ------- | ---------------------------------------------------- |
+| `courseManager.previewPort` | `3000`  | The port the preview runs on                         |
+| `courseManager.nodePath`    | empty   | The `node` the background runner starts the CLI with |
 
 **Course: Preview** starts the dev server with `npm start -- --port <port>` and
 opens that port in the browser, so set it when something else on the machine
@@ -290,6 +298,16 @@ between 1 and 65535 (a float, a boolean, `0`, a string like `"007"`) draws a
 warning naming the value, and the preview falls back to 3000; a plain digit
 string such as `"3001"` is accepted, because that is the mistake a settings file
 invites.
+
+Left empty, `courseManager.nodePath` means the first `node` on the PATH VS Code
+started with. Set it to the full path of a node executable when VS Code is
+started without the PATH your terminal has, which can happen on Linux and
+Windows when it is launched from a desktop menu. Whichever `node` it is, the
+background runner asks it for its version, in the project folder so a version
+manager's shim answers for the version the project pins, and refuses to start
+the CLI when that is older than `engines.node` in `package.json`. The error
+names the `node` it found, its version and the version needed. A change to the
+setting takes effect on the next run; a change to PATH needs VS Code restarted.
 
 ## How It Works
 
@@ -327,6 +345,13 @@ invites.
   something has been running (or waiting) for longer than three quarters of a
   second, and goes away when the last run settles. A run that has not finished
   in five minutes is killed.
+- The background runner starts `node cli/index.js <command>` with your own
+  `node`, checked once per session against the project's `engines.node`. It used
+  to run the CLI on VS Code's own Electron binary, whose bundled Node (20.15 in
+  VS Code 1.93, the oldest version the extension supports) cannot load the CLI's
+  dependencies, so every background command failed there before the CLI printed
+  a line. Terminal commands were never affected: they run `npx course` in your
+  shell.
 - The background runner needs `cli/index.js` in the open folder and says so by
   name when there is none: "No cli/index.js in this workspace, so there is no
   course CLI to run. Open the course project folder itself." Nothing is spawned

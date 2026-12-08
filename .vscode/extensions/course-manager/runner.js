@@ -5,6 +5,7 @@ const {
   cliEntryPoint,
   createProgressGate,
   createSerialQueue,
+  resolveCliNode,
 } = require('./helpers');
 
 /**
@@ -121,27 +122,70 @@ function runCli(args) {
   return run;
 }
 
-/** One run of the CLI, once the queue has given it its turn. */
-function execCli(args) {
-  return new Promise((resolve) => {
-    const cliPath = cliEntryPoint(workspaceRoot);
-    if (!cliPath) {
-      vscode.window.showErrorMessage(
-        'Coursewright: No cli/index.js in this workspace, so there is no course CLI to run. Open the course project folder itself.',
-      );
-      resolve(false);
-      return;
-    }
+/**
+ * The `node` this session runs the CLI with, resolved once and kept.
+ *
+ * Only a success is kept, keyed by the `courseManager.nodePath` it was found
+ * under: a refusal is asked again on the next run, so an author who fixes the
+ * setting does not have to restart, and one who changes it gets the new one.
+ * A PATH fix still needs a restart, because the extension host's PATH is the
+ * one VS Code started with, and the message says so.
+ */
+let cliNode = null;
 
-    outputChannel.appendLine(`$ course ${args.join(' ')}`);
-    const options = {
-      cwd: workspaceRoot,
-      env: cliChildEnv(process.env),
-      maxBuffer: CLI_MAX_BUFFER,
-      timeout: CLI_TIMEOUT_MS,
-    };
+async function ensureCliNode(env) {
+  const configuredPath =
+    vscode.workspace.getConfiguration('courseManager').get('nodePath') || '';
+  if (cliNode && cliNode.configuredPath === configuredPath) {
+    return cliNode.result;
+  }
+  const result = await resolveCliNode({
+    env,
+    workspaceRoot,
+    configuredPath,
+    // The same module the runner spawns with, so a test that stands in for
+    // `cp.execFile` sees both calls.
+    childProcess: cp,
+  });
+  cliNode = result.ok ? { configuredPath, result } : null;
+  return result;
+}
+
+/** One run of the CLI, once the queue has given it its turn. */
+async function execCli(args) {
+  const cliPath = cliEntryPoint(workspaceRoot);
+  if (!cliPath) {
+    vscode.window.showErrorMessage(
+      'Coursewright: No cli/index.js in this workspace, so there is no course CLI to run. Open the course project folder itself.',
+    );
+    return false;
+  }
+
+  outputChannel.appendLine(`$ course ${args.join(' ')}`);
+  const options = {
+    cwd: workspaceRoot,
+    env: cliChildEnv(process.env),
+    maxBuffer: CLI_MAX_BUFFER,
+    timeout: CLI_TIMEOUT_MS,
+  };
+
+  // Before the spawn, and with the reason the run cannot start: a `node`
+  // that is missing or too old would otherwise fail inside the CLI's first
+  // `require`, with an error that names a dependency rather than the fix.
+  const node = await ensureCliNode(options.env);
+  if (!node.ok) {
+    outputChannel.appendLine(node.message);
+    vscode.window
+      .showErrorMessage(`Coursewright: ${node.message}`, 'Show Log')
+      .then((choice) => {
+        if (choice === 'Show Log') outputChannel.show();
+      });
+    return false;
+  }
+
+  return new Promise((resolve) => {
     cp.execFile(
-      process.execPath,
+      node.nodePath,
       [cliPath, ...args],
       options,
       (err, stdout, stderr) => {
@@ -220,4 +264,9 @@ function execCli(args) {
   });
 }
 
-module.exports = { initRunner, runCli };
+/** Forget the resolved `node`, so the next run looks again. For tests. */
+function _forgetCliNode() {
+  cliNode = null;
+}
+
+module.exports = { initRunner, runCli, _forgetCliNode };

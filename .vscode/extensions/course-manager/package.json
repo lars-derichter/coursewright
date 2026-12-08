@@ -27,6 +27,11 @@
           "minimum": 1,
           "maximum": 65535,
           "markdownDescription": "Port the preview runs on. `Course: Preview` starts the Docusaurus dev server with `npm start -- --port <port>` and opens this port in the browser, so set it to match when something else on this machine already uses 3000."
+        },
+        "courseManager.nodePath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The `node` executable Course Manager runs the course CLI with in the background. Leave it empty to use the first `node` on the PATH VS Code started with, the same one `npx course` uses in a terminal. Set it when VS Code does not see that PATH; it must be Node.js 24 or later."
         }
       }
     },

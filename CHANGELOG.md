@@ -136,6 +136,16 @@
   [Known Dependency Advisories](docs/contributing.md#known-dependency-advisories).
   The raised range also stops a plain `npm audit fix` from resolving them by
   downgrading Docusaurus to 3.7.0.
+- Course Manager's background commands (new, rename, move, delete, merge, split
+  and every drag and drop) run the CLI with your own `node`, the one
+  `npx course` uses in a terminal, instead of VS Code's built-in one. On VS Code
+  1.93, the oldest the extension supports, the built-in Node is 20.15, which
+  cannot load the CLI, so every one of those commands failed there. Before the
+  first run the extension checks that `node` against `engines.node` in
+  `package.json` and, when it is missing or too old, says which `node` it found,
+  its version and what to do instead of starting the command. A new setting,
+  `courseManager.nodePath`, points it at a specific `node`. See
+  [VS Code Integration](docs/vscode.md#settings).
 
 ## 1.8.1 (2026-11-23)
 

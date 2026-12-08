@@ -35,6 +35,9 @@ That panel is the shorter route to everything below. Each section names the
 button or menu entry first and the command second, because the panel runs the
 same CLI underneath. Node.js 24+ is the only requirement, and `npx` runs the
 `course` tool that ships with the project, so there is nothing else to install.
+The panel runs that same `node`, so it has to be on the PATH VS Code starts
+with; [VS Code Integration](vscode.md#installation) says what to do when it is
+not.
 
 > [!WARNING]
 >

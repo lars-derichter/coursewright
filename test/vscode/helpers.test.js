@@ -43,6 +43,10 @@ const {
   UnquotableValue,
   cliEntryPoint,
   cliChildEnv,
+  findNodeOnPath,
+  minimumNodeVersion,
+  parseNodeVersion,
+  resolveCliNode,
   createSerialQueue,
   announceIfSlow,
   createProgressGate,
@@ -3288,34 +3292,209 @@ describe('helpers: cliEntryPoint', () => {
 });
 
 describe('helpers: cliChildEnv', () => {
-  it('sets ELECTRON_RUN_AS_NODE, which decides whether the CLI runs at all', () => {
-    // process.execPath in a desktop extension host is the Electron helper
-    // binary, not node; it behaves as node only for a child whose environment
-    // carries this. Measured on a live host: the variable is absent from the
-    // extension host's own OS-level environment, and present only because
-    // VS Code's bootstrap assigns it to process.env at runtime.
-    assert.equal(cliChildEnv({}).ELECTRON_RUN_AS_NODE, '1');
-    assert.equal(cliChildEnv({ PATH: '/usr/bin' }).ELECTRON_RUN_AS_NODE, '1');
-  });
-
-  it('wins over a value already in the environment', () => {
+  it('takes ELECTRON_RUN_AS_NODE out, since the child is plain node', () => {
+    // The extension host's process.env carries it (VS Code's bootstrap assigns
+    // it at runtime); the author's own node needs nothing of the kind, and a
+    // child that kept it would hand it to anything Electron-based it started.
+    assert.equal('ELECTRON_RUN_AS_NODE' in cliChildEnv({}), false);
     assert.equal(
-      cliChildEnv({ ELECTRON_RUN_AS_NODE: '0' }).ELECTRON_RUN_AS_NODE,
-      '1',
+      'ELECTRON_RUN_AS_NODE' in cliChildEnv({ ELECTRON_RUN_AS_NODE: '1' }),
+      false,
     );
   });
 
   it('keeps the rest of the environment and copies rather than mutates', () => {
     // The child needs PATH, HOME and the rest to behave like a hand-run
     // command, and process.env itself must not be edited on the way past.
-    const source = { PATH: '/usr/bin', CANVAS_API_URL: 'https://example.test' };
+    const source = {
+      PATH: '/usr/bin',
+      CANVAS_API_URL: 'https://example.test',
+      ELECTRON_RUN_AS_NODE: '1',
+    };
     const child = cliChildEnv(source);
     assert.equal(child.PATH, '/usr/bin');
     assert.equal(child.CANVAS_API_URL, 'https://example.test');
     assert.deepStrictEqual(source, {
       PATH: '/usr/bin',
       CANVAS_API_URL: 'https://example.test',
+      ELECTRON_RUN_AS_NODE: '1',
     });
+  });
+});
+
+/**
+ * The `node` the background runner starts the CLI with. The editor's own
+ * Electron binary used to run it, and VS Code 1.93 bundles Node 20.15, which
+ * cannot load the CLI's ESM-only dependencies. A fixture directory stands in
+ * for PATH, holding a fake `node` script; `execFile` is a stub that answers
+ * `--version` with whatever the test says.
+ */
+describe('helpers: resolveCliNode', () => {
+  let root;
+  let binDir;
+  let fakeNode;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-node-'));
+    binDir = path.join(root, 'bin');
+    fs.mkdirSync(binDir);
+    fakeNode = path.join(
+      binDir,
+      process.platform === 'win32' ? 'node.exe' : 'node',
+    );
+    fs.writeFileSync(fakeNode, '#!/bin/sh\n', { mode: 0o755 });
+    fs.writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({ engines: { node: '>=24.0.0' } }),
+    );
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  /** A `child_process` stand-in answering `--version`, recording its calls. */
+  function answering(stdout, err = null) {
+    const calls = [];
+    const childProcess = {
+      execFile: (file, args, options, callback) => {
+        calls.push({ file, args, options });
+        setImmediate(() => callback(err, stdout, ''));
+      },
+    };
+    return { calls, childProcess };
+  }
+
+  it('finds node on PATH and accepts a version the project allows', async () => {
+    const { calls, childProcess } = answering('v26.13.0\n');
+    const result = await resolveCliNode({
+      env: { PATH: binDir },
+      workspaceRoot: root,
+      childProcess,
+    });
+
+    assert.deepEqual(result, {
+      ok: true,
+      nodePath: fakeNode,
+      version: 'v26.13.0',
+    });
+    // Run in the workspace, so a version manager's shim answers for the
+    // version the project pins.
+    assert.equal(calls[0].file, fakeNode);
+    assert.deepEqual(calls[0].args, ['--version']);
+    assert.equal(calls[0].options.cwd, root);
+  });
+
+  it('refuses a node older than engines.node, naming both versions', async () => {
+    const { childProcess } = answering('v20.15.1\n');
+    const result = await resolveCliNode({
+      env: { PATH: binDir },
+      workspaceRoot: root,
+      childProcess,
+    });
+
+    assert.equal(result.ok, false);
+    assert.match(result.message, /v20\.15\.1/);
+    assert.match(result.message, /24\.0\.0 or later/);
+    assert.match(result.message, /restart VS Code/);
+    assert.match(result.message, /courseManager\.nodePath/);
+  });
+
+  it('says plainly when there is no node on PATH, and spawns nothing', async () => {
+    const { calls, childProcess } = answering('v26.13.0\n');
+    const result = await resolveCliNode({
+      env: { PATH: path.join(root, 'empty') },
+      workspaceRoot: root,
+      childProcess,
+    });
+
+    assert.equal(result.ok, false);
+    assert.match(result.message, /No `node` found on the PATH/);
+    assert.deepEqual(calls, []);
+  });
+
+  it('reads PATH under the casing Windows gives it', async () => {
+    const { childProcess } = answering('v24.0.0\n');
+    const result = await resolveCliNode({
+      env: { Path: binDir },
+      workspaceRoot: root,
+      childProcess,
+    });
+    assert.equal(result.ok, true);
+  });
+
+  it('takes courseManager.nodePath over PATH', async () => {
+    const other = path.join(root, 'other-node');
+    fs.writeFileSync(other, '#!/bin/sh\n', { mode: 0o755 });
+    const { calls, childProcess } = answering('v26.0.0\n');
+    const result = await resolveCliNode({
+      env: { PATH: binDir },
+      workspaceRoot: root,
+      configuredPath: other,
+      childProcess,
+    });
+
+    assert.equal(result.ok, true);
+    assert.equal(calls[0].file, other);
+  });
+
+  it('refuses a courseManager.nodePath that is not an executable file', async () => {
+    const { calls, childProcess } = answering('v26.0.0\n');
+    const result = await resolveCliNode({
+      env: { PATH: binDir },
+      workspaceRoot: root,
+      configuredPath: path.join(root, 'missing'),
+      childProcess,
+    });
+
+    assert.equal(result.ok, false);
+    assert.match(result.message, /courseManager\.nodePath is .*missing/);
+    assert.deepEqual(calls, []);
+  });
+
+  it('reports a node that cannot say its version', async () => {
+    const { childProcess } = answering('', new Error('spawn EACCES'));
+    const result = await resolveCliNode({
+      env: { PATH: binDir },
+      workspaceRoot: root,
+      childProcess,
+    });
+
+    assert.equal(result.ok, false);
+    assert.match(result.message, /--version failed \(spawn EACCES\)/);
+  });
+
+  it('runs any version when engines.node is not a range it can read', async () => {
+    fs.writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({ engines: { node: '^24 || ^26' } }),
+    );
+    const { childProcess } = answering('v18.0.0\n');
+    const result = await resolveCliNode({
+      env: { PATH: binDir },
+      workspaceRoot: root,
+      childProcess,
+    });
+    assert.equal(result.ok, true);
+  });
+});
+
+describe('helpers: node version arithmetic', () => {
+  it('reads the simple minimum this project writes', () => {
+    assert.deepEqual(minimumNodeVersion('>=24.0.0'), [24, 0, 0]);
+    assert.deepEqual(minimumNodeVersion('>= 22.12'), [22, 12, 0]);
+    assert.equal(minimumNodeVersion('^24'), null);
+    assert.equal(minimumNodeVersion(undefined), null);
+  });
+
+  it('reads node --version output', () => {
+    assert.deepEqual(parseNodeVersion('v26.13.0\n'), [26, 13, 0]);
+    assert.equal(parseNodeVersion('garbage'), null);
+  });
+
+  it('finds nothing on an empty PATH', () => {
+    assert.equal(findNodeOnPath({}), null);
+    assert.equal(findNodeOnPath({ PATH: '' }), null);
   });
 });
 
