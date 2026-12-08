@@ -625,7 +625,12 @@ relative link.
   prune candidates, local edits inside its folder parked for the run. The
   refusal lands as one skipped entry naming the module and the failure, which
   fails the run the way every skip does. A module that could not be read is
-  never treated as one that was deleted.
+  never treated as one that was deleted. A page Canvas lists in a module and
+  then will not return walls that module the same way, with the page named in
+  the skipped entry: its fingerprint is missing, so a Canvas edit to it could be
+  neither seen nor protected. A page that answers 404 is not unreadable but gone
+  behind its module item: it reads as unchanged on Canvas, so a push of the
+  local file reaches the stale-id recovery above.
 - **Saving the state**: the sync state is written once the alert icons are
   uploaded, after every action that was applied or failed, and again at the end
   of the run. However a run stops, an error or an outright kill alike, it loses

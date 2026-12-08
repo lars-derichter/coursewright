@@ -149,6 +149,10 @@ says so as it goes:
 The label is `Page`, `Assignment` or `Discussion`, and the number is the id that
 went stale. No manual action needed.
 
+If the module item outlived its page, the gather meets the same 404 when it
+reads the page, warns that Canvas answers 404 for it, and treats it as unchanged
+on Canvas, so the next push of the file runs the recovery above.
+
 That recovery is an update that came back 404, so it only runs while Canvas
 still lists the module item; deleting the object usually takes the item with it,
 and once the item is gone there is nothing to update, so the run writes nothing

@@ -5309,3 +5309,83 @@ describe('plan: a local write carries the file as the gather read it', () => {
     assert.equal(only(result, 'update-local-item').readHash, null);
   });
 });
+
+describe('plan: a page Canvas lists but will not return walls its module', () => {
+  // `gatherCanvas` flags a page whose fetch failed (anything but a 404) as
+  // `unreadable`, with no fingerprint. A Canvas edit to it is invisible, so
+  // the module is walled the way one whose items could not be listed is.
+  const FAILURE = 'Canvas API GET /pages/page-1-1 failed with status 500: {}';
+  const OTHER = '02-basics';
+  const OTHER_PATH = '02-basics/01-start.md';
+
+  function course({ localA = {}, prunePaths = [A, B] } = {}) {
+    return {
+      base: {
+        modules: {
+          [FOLDER]: bMod([A, B]),
+          [OTHER]: bMod([OTHER_PATH], { canvasModuleId: 200, position: 2 }),
+        },
+      },
+      local: {
+        modules: [
+          lMod(FOLDER, prunePaths, { items: { [A]: localA } }),
+          lMod(OTHER, [OTHER_PATH], {
+            position: 2,
+            items: { [OTHER_PATH]: { localHash: `edited:${OTHER_PATH}` } },
+          }),
+        ],
+      },
+      canvas: {
+        modules: [
+          cMod([A, B], {
+            items: { [A]: { canvasHash: null, unreadable: FAILURE } },
+          }),
+          cMod([OTHER_PATH], { canvasModuleId: 200, position: 2 }),
+        ],
+      },
+    };
+  }
+
+  function walled(result) {
+    const skips = result.skipped.filter((skip) => skip.moduleFolder === FOLDER);
+    assert.equal(skips.length, 1);
+    assert.equal(skips[0].reason, 'canvas-unreadable');
+    assert.match(skips[0].remedy, /would not return one of its pages/);
+    assert.match(skips[0].remedy, /status 500/);
+    assert.deepEqual(
+      result.actions.filter((action) => action.folder === FOLDER),
+      [],
+    );
+  }
+
+  it('pushes no local edit over the page it could not read', () => {
+    const result = plan({
+      ...course({ localA: { localHash: `edited:${A}` } }),
+      policy: { write: { canvas: true, local: false }, conflict: 'local' },
+    });
+    walled(result);
+  });
+
+  it('prunes nothing in the module, on either side', () => {
+    // B was deleted locally; the Canvas side of its module was only partly
+    // seen, so neither prune may act on it.
+    const result = plan({
+      ...course({ prunePaths: [A] }),
+      policy: { pruneCanvas: true, pruneLocal: true },
+    });
+    walled(result);
+    assert.deepEqual(result.orphans.canvas, []);
+    assert.deepEqual(result.orphans.local, []);
+  });
+
+  it('still plans the modules it read whole', () => {
+    const result = plan({ ...course(), policy: {} });
+    walled(result);
+    assert.deepEqual(
+      result.actions
+        .filter((action) => action.folder === OTHER)
+        .map((action) => action.type),
+      ['update-canvas-item'],
+    );
+  });
+});

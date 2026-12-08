@@ -1259,6 +1259,110 @@ describe('gatherCanvas', () => {
       1,
     );
   });
+
+  describe('a page Canvas lists but will not return', () => {
+    /** Two modules of one page each; the first page answers with `status`. */
+    function routes(status) {
+      const pageItem = (id, title, url) => ({
+        id,
+        type: 'Page',
+        title,
+        page_url: url,
+        position: 1,
+        indent: 0,
+      });
+      return [
+        {
+          method: 'GET',
+          path: '/modules/10/items',
+          body: [pageItem(91, 'Welcome', 'welcome')],
+        },
+        {
+          method: 'GET',
+          path: '/modules/20/items',
+          body: [pageItem(92, 'Basics', 'basics')],
+        },
+        {
+          method: 'GET',
+          path: '/modules',
+          body: [
+            { id: 10, name: 'Intro', position: 1 },
+            { id: 20, name: 'Basics', position: 2 },
+          ],
+        },
+        {
+          method: 'GET',
+          path: '/pages/welcome',
+          status,
+          body: { message: 'nope' },
+        },
+        {
+          method: 'GET',
+          path: '/pages/basics',
+          body: {
+            page_id: 502,
+            url: 'basics',
+            title: 'Basics',
+            body: '<p>B</p>',
+            updated_at: '2026-08-20T08:00:00.000Z',
+          },
+        },
+        {
+          method: 'GET',
+          path: '/pages',
+          body: [
+            { page_id: 501, url: 'welcome', title: 'Welcome' },
+            { page_id: 502, url: 'basics', title: 'Basics' },
+          ],
+        },
+      ];
+    }
+
+    it('flags it unreadable and reads the rest of the course', async () => {
+      // A plain 403 is not retried, so the failure is one request. It used to
+      // throw out of the whole gather, and every command with it.
+      silence();
+      mockCanvas(routes(403));
+
+      const { modules, warnings } = await gatherCanvas({
+        courseId: COURSE_ID,
+        base: null,
+      });
+
+      const [intro, basics] = modules;
+      assert.equal(intro.items.length, 1);
+      assert.match(intro.items[0].unreadable, /403/);
+      assert.equal(intro.items[0].canvasHash, null);
+      assert.equal(intro.items[0].moduleItemId, 91);
+      assert.equal(basics.items[0].unreadable, undefined);
+      assert.ok(basics.items[0].canvasHash);
+      assert.ok(
+        warnings.some((line) =>
+          /Could not read Canvas page "Welcome"/.test(line),
+        ),
+      );
+    });
+
+    it('reads a 404 as gone behind its item, not as unreadable', async () => {
+      silence();
+      mockCanvas(routes(404));
+
+      const { modules, warnings } = await gatherCanvas({
+        courseId: COURSE_ID,
+        base: null,
+      });
+
+      const [item] = modules[0].items;
+      assert.equal(item.unreadable, undefined);
+      assert.equal(
+        item.canvasHash,
+        null,
+        'unchanged on Canvas, as far as a plan reads',
+      );
+      assert.equal(item.pageUrl, 'welcome');
+      assert.ok(warnings.some((line) => /answers 404/.test(line)));
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -253,6 +253,16 @@
   changed. Before, it went up only when the text next changed, and the page
   linked to nothing on Canvas until then. See
   [Sync State](docs/architecture.md#sync-state).
+- One Canvas page that will not load no longer stops every command. A page
+  listed in a module whose own fetch failed threw out of the whole Canvas read,
+  so `sync`, `push`, `pull` and `status` all failed for the entire course. A
+  page that answers 404 now reads as unchanged on Canvas, so the next push of
+  the file recreates it, as the stale-id recovery already does for an update.
+  Any other failure walls off that page's module for the run, the way a module
+  whose items could not be listed is walled: nothing in it is written, created
+  or pruned on either side, the skipped entry names the page, and the rest of
+  the course syncs. See
+  [A Stale ID on the Sync Row](docs/troubleshooting.md#a-stale-id-on-the-sync-row-404-on-update).
 
 ## 1.8.1 (2026-11-23)
 
