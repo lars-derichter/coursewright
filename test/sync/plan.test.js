@@ -904,6 +904,27 @@ describe('plan: what the write policy forbids is withheld, not lost', () => {
 });
 
 describe('plan: ordering', () => {
+  it('leaves an item pruned locally out of the renumber', () => {
+    // Canvas deleted B and moved C ahead of A, so Canvas wins the order and
+    // `--prune-local` deletes B. The reorder used to keep B as a trailing local
+    // item and renumber it to 03 at rank 6, so the delete at rank 7 looked for
+    // 02-b.md, found nothing, and B survived under its new name.
+    const result = plan({
+      ...ordered({ canvas: [C, A] }),
+      policy: { write: { canvas: false, local: true }, pruneLocal: true },
+    });
+
+    assert.deepEqual(types(result), [
+      'reorder-local-module',
+      'delete-local-item',
+    ]);
+    assert.deepEqual(only(result, 'reorder-local-module').order, [
+      { itemPath: C, position: 1 },
+      { itemPath: A, position: 2 },
+    ]);
+    assert.equal(only(result, 'delete-local-item').itemPath, B);
+  });
+
   it('says nothing when neither side moved', () => {
     const result = plan({ ...ordered(), policy: { order: 'ask' } });
 

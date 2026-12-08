@@ -54,6 +54,10 @@
   Canvas's order now keeps the new item in the recorded order. The item was left
   out of `item_order` in `.canvas-sync.json`, so a later reorder of it on either
   side went unnoticed until some other change brought it back in.
+- `sync --prune-local` and `pull --prune-local` now delete a local item Canvas
+  deleted even when the same run renumbers the module to Canvas's order. The
+  renumber used to rename the item first, so the delete missed it and the file
+  stayed under its new number.
 
 ## 1.8.1 (2026-11-23)
 
