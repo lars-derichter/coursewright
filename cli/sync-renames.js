@@ -10,13 +10,8 @@ const {
   renameFolders,
   renamePaths,
   saveState,
-  toPosixPath,
 } = require('../lib/sync/state');
-
-/** An entry inside a directory, spelled the way the sync state keys it. */
-function relativeTo(courseDir, dir, entryName) {
-  return toPosixPath(path.relative(courseDir, path.join(dir, entryName)));
-}
+const { courseRelativePath } = require('../lib/sync/relink-files');
 
 /**
  * Carry the renames a command has just applied to disk into the sync state.
@@ -58,8 +53,8 @@ function recordRenames(batches, { courseDir = COURSE_DIR, file } = {}) {
   for (const group of groups) {
     const { fromDir, toDir = fromDir, renames } = group;
     const moves = renames.map(({ from, to }) => ({
-      from: relativeTo(courseDir, fromDir, from),
-      to: relativeTo(courseDir, toDir, to),
+      from: courseRelativePath(courseDir, fromDir, from),
+      to: courseRelativePath(courseDir, toDir, to),
     }));
     // A module folder sits directly under course/ and has a key of its own;
     // anything deeper is an item or a subsection, which are only paths.
@@ -247,7 +242,7 @@ function dropRowsRenumberedOver(
   const stranded = [];
   let dropped = 0;
   for (const { fromDir, deleted, movedFrom } of collisions) {
-    const itemPath = relativeTo(courseDir, fromDir, deleted);
+    const itemPath = courseRelativePath(courseDir, fromDir, deleted);
     const result = clearRowsAt(held, itemPath);
     dropped += result.dropped;
     if (result.dropped === 0) continue;

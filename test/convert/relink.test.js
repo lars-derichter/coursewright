@@ -1,0 +1,423 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  buildRenameMap,
+  relinkFileRef,
+  relinkHref,
+  relinkMarkdown,
+  relinkToc,
+} = require('../../lib/convert/relink');
+
+describe('buildRenameMap', () => {
+  it('maps a renamed path and leaves the rest as they were', () => {
+    const { lookup, reverse } = buildRenameMap([
+      [{ from: '01-intro/02-setup.md', to: '01-intro/02-install.md' }],
+    ]);
+    assert.equal(lookup('01-intro/02-setup.md'), '01-intro/02-install.md');
+    assert.equal(reverse('01-intro/02-install.md'), '01-intro/02-setup.md');
+    assert.equal(lookup('01-intro/01-welcome.md'), '01-intro/01-welcome.md');
+  });
+
+  it('expands a folder rename to everything under it, on a / boundary', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '02-basics', to: '03-basics' }],
+    ]);
+    assert.equal(lookup('02-basics/01-a.md'), '03-basics/01-a.md');
+    assert.equal(lookup('02-basics/_files/x.png'), '03-basics/_files/x.png');
+    assert.equal(lookup('02-basics'), '03-basics');
+    assert.equal(lookup('02-basics-extra/01-a.md'), '02-basics-extra/01-a.md');
+  });
+
+  it('applies the renames in one batch simultaneously: a swap stays a swap', () => {
+    const { lookup, reverse } = buildRenameMap([
+      [
+        { from: '01-m/01-a.md', to: '01-m/02-a.md' },
+        { from: '01-m/02-a.md', to: '01-m/01-a.md' },
+      ],
+    ]);
+    assert.equal(lookup('01-m/01-a.md'), '01-m/02-a.md');
+    assert.equal(lookup('01-m/02-a.md'), '01-m/01-a.md');
+    assert.equal(reverse('01-m/02-a.md'), '01-m/01-a.md');
+  });
+
+  it('does not carry a shifted sibling twice when a renumber chains slots', () => {
+    // renumberUp lists highest first, but the order must not matter.
+    const { lookup } = buildRenameMap([
+      [
+        { from: '01-m/02-x.md', to: '01-m/03-x.md' },
+        { from: '01-m/03-x.md', to: '01-m/04-x.md' },
+      ],
+    ]);
+    assert.equal(lookup('01-m/02-x.md'), '01-m/03-x.md');
+    assert.equal(lookup('01-m/03-x.md'), '01-m/04-x.md');
+  });
+
+  it('composes movetomodule-item’s three batches in order', () => {
+    // Destination 02-dest gets room at 02, 01-src/03-move.md lands there, and
+    // the source closes the gap behind it.
+    const batches = [
+      [
+        { from: '02-dest/03-c.md', to: '02-dest/04-c.md' },
+        { from: '02-dest/02-b.md', to: '02-dest/03-b.md' },
+      ],
+      [{ from: '01-src/03-move.md', to: '02-dest/02-move.md' }],
+      [
+        { from: '01-src/04-d.md', to: '01-src/03-d.md' },
+        { from: '01-src/05-e', to: '01-src/04-e' },
+      ],
+    ];
+    const { lookup, reverse } = buildRenameMap(batches);
+    assert.equal(lookup('02-dest/02-b.md'), '02-dest/03-b.md');
+    assert.equal(lookup('02-dest/03-c.md'), '02-dest/04-c.md');
+    assert.equal(lookup('01-src/03-move.md'), '02-dest/02-move.md');
+    assert.equal(lookup('01-src/04-d.md'), '01-src/03-d.md');
+    assert.equal(lookup('01-src/05-e/01-x.md'), '01-src/04-e/01-x.md');
+    assert.equal(reverse('02-dest/02-move.md'), '01-src/03-move.md');
+    assert.equal(reverse('01-src/03-d.md'), '01-src/04-d.md');
+    assert.equal(reverse('01-src/04-e/01-x.md'), '01-src/05-e/01-x.md');
+  });
+
+  it('maps a path renamed in one batch and again in a later one to its final name', () => {
+    // A same-module move: the entry is shifted by the first batch, moved by the
+    // second, and its new folder renumbered by the third.
+    const { lookup, reverse } = buildRenameMap([
+      [{ from: '01-m/02-a.md', to: '01-m/03-a.md' }],
+      [{ from: '01-m/03-a.md', to: '01-m/05-sub/01-a.md' }],
+      [{ from: '01-m/05-sub', to: '01-m/04-sub' }],
+    ]);
+    assert.equal(lookup('01-m/02-a.md'), '01-m/04-sub/01-a.md');
+    assert.equal(reverse('01-m/04-sub/01-a.md'), '01-m/02-a.md');
+  });
+
+  it('is empty for no batches, or for batches that rename nothing', () => {
+    assert.equal(buildRenameMap([]).isEmpty, true);
+    assert.equal(
+      buildRenameMap([[{ from: 'a.md', to: 'a.md' }]]).isEmpty,
+      true,
+    );
+    assert.equal(
+      buildRenameMap([[{ from: 'a.md', to: 'b.md' }]]).isEmpty,
+      false,
+    );
+  });
+});
+
+describe('relinkHref', () => {
+  const { lookup } = buildRenameMap([
+    [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],
+  ]);
+
+  it('leaves external, mailto, fragment-only and site-absolute links alone', () => {
+    for (const href of [
+      'https://example.com/01-a/02-old.md',
+      '//cdn.example.com/x.md',
+      'mailto:someone@example.com',
+      '#02-old',
+      '/01-a/02-old.md',
+    ]) {
+      assert.equal(relinkHref(href, '01-a', '02-b', lookup), null, href);
+    }
+  });
+
+  it('keeps a leading ./ and a query', () => {
+    assert.equal(
+      relinkHref('./02-old.md?x=1#top', '01-a', '01-a', lookup),
+      './02-new.md?x=1#top',
+    );
+  });
+
+  it('decodes for resolution and re-encodes when the original was encoded', () => {
+    const map = buildRenameMap([
+      [{ from: '01-a/my notes.md', to: '01-a/our notes.md' }],
+    ]);
+    assert.equal(
+      relinkHref('my%20notes.md', '01-a', '01-a', map.lookup),
+      'our%20notes.md',
+    );
+  });
+
+  it('leaves an href that will not decode alone', () => {
+    assert.equal(relinkHref('100%.md', '01-a', '02-b', lookup), null);
+  });
+});
+
+describe('relinkMarkdown', () => {
+  it('follows a rename within the same directory', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],
+    ]);
+    const md = 'See [the old page](02-old.md) and [this](./02-old.md).\n';
+    const result = relinkMarkdown(md, '01-a/01-x.md', '01-a/01-x.md', lookup);
+    assert.equal(
+      result.text,
+      'See [the old page](02-new.md) and [this](./02-new.md).\n',
+    );
+    assert.equal(result.changed, 2);
+  });
+
+  it('follows a module rename seen from another module', () => {
+    const { lookup } = buildRenameMap([[{ from: '02-b', to: '03-b' }]]);
+    const md = '[Next](../02-b/01-start.md) and ![pic](../02-b/_files/p.png)';
+    const result = relinkMarkdown(md, '01-a/01-x.md', '01-a/01-x.md', lookup);
+    assert.equal(
+      result.text,
+      '[Next](../03-b/01-start.md) and ![pic](../03-b/_files/p.png)',
+    );
+  });
+
+  it('leaves links inside a renamed module between its own pages as written', () => {
+    const { lookup } = buildRenameMap([[{ from: '02-b', to: '03-b' }]]);
+    const md = '[Sibling](./02-y.md) and [up](../01-a/01-x.md)';
+    const result = relinkMarkdown(md, '02-b/01-x.md', '03-b/01-x.md', lookup);
+    assert.equal(result.changed, 0);
+    assert.equal(result.text, md);
+  });
+
+  it('follows a nested subsection rename', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-sub', to: '01-a/03-sub' }],
+    ]);
+    const result = relinkMarkdown(
+      '[Deep](02-sub/01-page.md)',
+      '01-a/01-x.md',
+      '01-a/01-x.md',
+      lookup,
+    );
+    assert.equal(result.text, '[Deep](03-sub/01-page.md)');
+  });
+
+  it('fixes the moved file’s own outgoing .md and _files/ links', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/03-move.md', to: '02-b/01-move.md' }],
+    ]);
+    const md = [
+      '[Sibling](02-sib.md)',
+      '![Image](_files/diagram.png)',
+      '[Shared](../_files/syllabus.pdf)',
+      '[Self](03-move.md#top)',
+      '[External](https://example.com)',
+    ].join('\n');
+    const result = relinkMarkdown(
+      md,
+      '01-a/03-move.md',
+      '02-b/01-move.md',
+      lookup,
+    );
+    assert.equal(
+      result.text,
+      [
+        '[Sibling](../01-a/02-sib.md)',
+        '![Image](../01-a/_files/diagram.png)',
+        '[Shared](../_files/syllabus.pdf)',
+        '[Self](01-move.md#top)',
+        '[External](https://example.com)',
+      ].join('\n'),
+    );
+    assert.equal(result.changed, 3);
+  });
+
+  it('keeps fragments, titles and angle brackets', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],
+    ]);
+    const md = [
+      '[A](02-old.md#section-two)',
+      '[B](02-old.md "The title")',
+      "[C](<02-old.md> 't')",
+    ].join('\n');
+    const result = relinkMarkdown(md, '01-a/01-x.md', '01-a/01-x.md', lookup);
+    assert.equal(
+      result.text,
+      [
+        '[A](02-new.md#section-two)',
+        '[B](02-new.md "The title")',
+        "[C](<02-new.md> 't')",
+      ].join('\n'),
+    );
+  });
+
+  it('follows .html targets and reference-style definitions', () => {
+    const { lookup } = buildRenameMap([[{ from: '02-b', to: '03-b' }]]);
+    const md = [
+      '[Demo](../02-b/_files/demo.html)',
+      '',
+      '[ref]: ../02-b/01-start.md#intro',
+      '[^1]: ../02-b/01-start.md is a footnote, not a definition',
+    ].join('\n');
+    const result = relinkMarkdown(md, '01-a/01-x.md', '01-a/01-x.md', lookup);
+    assert.equal(
+      result.text,
+      [
+        '[Demo](../03-b/_files/demo.html)',
+        '',
+        '[ref]: ../03-b/01-start.md#intro',
+        '[^1]: ../02-b/01-start.md is a footnote, not a definition',
+      ].join('\n'),
+    );
+  });
+
+  it('relinks both halves of a linked image', () => {
+    const { lookup } = buildRenameMap([[{ from: '02-b', to: '03-b' }]]);
+    const result = relinkMarkdown(
+      '[![Cover](../02-b/_files/c.png)](../02-b/01-start.md)',
+      '01-a/01-x.md',
+      '01-a/01-x.md',
+      lookup,
+    );
+    assert.equal(
+      result.text,
+      '[![Cover](../03-b/_files/c.png)](../03-b/01-start.md)',
+    );
+    assert.equal(result.changed, 2);
+  });
+
+  it('follows a link whose text Prettier wrapped onto two lines', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],
+    ]);
+    const result = relinkMarkdown(
+      'Read [the long\nlink text](02-old.md).',
+      '01-a/01-x.md',
+      '01-a/01-x.md',
+      lookup,
+    );
+    assert.equal(result.text, 'Read [the long\nlink text](02-new.md).');
+  });
+
+  it('leaves links in fenced and inline code alone', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],
+    ]);
+    const md = [
+      '```markdown',
+      '[Example](02-old.md)',
+      '```',
+      '',
+      'Write `[x](02-old.md)` like this: [real](02-old.md).',
+    ].join('\n');
+    const result = relinkMarkdown(md, '01-a/01-x.md', '01-a/01-x.md', lookup);
+    assert.equal(
+      result.text,
+      [
+        '```markdown',
+        '[Example](02-old.md)',
+        '```',
+        '',
+        'Write `[x](02-old.md)` like this: [real](02-new.md).',
+      ].join('\n'),
+    );
+    assert.equal(result.changed, 1);
+  });
+
+  it('leaves an already-dead link alone when neither end moved', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],
+    ]);
+    const md = '[Gone](./99-never-existed.md) and [also](../nowhere/x.md)';
+    const result = relinkMarkdown(md, '01-a/01-x.md', '01-a/01-x.md', lookup);
+    assert.equal(result.changed, 0);
+    assert.equal(result.text, md);
+  });
+});
+
+describe('relinkFileRef', () => {
+  it('follows a renamed binary', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/_files/old.pdf', to: '01-a/_files/new.pdf' }],
+    ]);
+    assert.equal(
+      relinkFileRef(
+        { canvas_type: 'file', file_ref: '_files/old.pdf' },
+        '01-a/02-wrapper.md',
+        '01-a/02-wrapper.md',
+        lookup,
+      ),
+      '_files/new.pdf',
+    );
+  });
+
+  it('follows a moved wrapper back to the binary it left behind', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-wrapper.md', to: '02-b/01-wrapper.md' }],
+    ]);
+    assert.equal(
+      relinkFileRef(
+        { file_ref: '_files/syllabus.pdf' },
+        '01-a/02-wrapper.md',
+        '02-b/01-wrapper.md',
+        lookup,
+      ),
+      '../01-a/_files/syllabus.pdf',
+    );
+  });
+
+  it('returns null when nothing changes or there is no string file_ref', () => {
+    const { lookup } = buildRenameMap([[{ from: '02-b', to: '03-b' }]]);
+    assert.equal(
+      relinkFileRef(
+        { file_ref: '_files/x.pdf' },
+        '01-a/x.md',
+        '01-a/x.md',
+        lookup,
+      ),
+      null,
+    );
+    assert.equal(
+      relinkFileRef({ file_ref: 2024 }, 'a.md', 'b/a.md', lookup),
+      null,
+    );
+    assert.equal(relinkFileRef({}, 'a.md', 'b/a.md', lookup), null);
+  });
+});
+
+describe('relinkToc', () => {
+  it('maps item paths and keeps frontmatter, headings and comments byte for byte', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],
+      [{ from: '02-b', to: '03-b' }],
+    ]);
+    const toc = [
+      '---',
+      'title: "Pack"',
+      'tags:',
+      '- 01-a/02-old.md',
+      '---',
+      '',
+      '# Delete the item lines you do not want',
+      '',
+      '## Intro',
+      '',
+      '- 01-a/01-welcome.md  # Welcome',
+      '- 01-a/02-old.md  # Old page',
+      '  -   02-b/01-start.md # indented',
+      '',
+    ].join('\n');
+    const result = relinkToc(toc, lookup);
+    assert.equal(
+      result.text,
+      [
+        '---',
+        'title: "Pack"',
+        'tags:',
+        '- 01-a/02-old.md',
+        '---',
+        '',
+        '# Delete the item lines you do not want',
+        '',
+        '## Intro',
+        '',
+        '- 01-a/01-welcome.md  # Welcome',
+        '- 01-a/02-new.md  # Old page',
+        '  -   03-b/01-start.md # indented',
+        '',
+      ].join('\n'),
+    );
+    assert.equal(result.changed, 2);
+  });
+
+  it('returns the same string when nothing in it moved', () => {
+    const { lookup } = buildRenameMap([[{ from: '09-z', to: '10-z' }]]);
+    const toc = '- 01-a/01-welcome.md  # Welcome\n';
+    assert.deepEqual(relinkToc(toc, lookup), { text: toc, changed: 0 });
+  });
+});

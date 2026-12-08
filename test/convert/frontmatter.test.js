@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
   insertFrontmatterKey,
   parseFrontmatter,
+  replaceFrontmatterKey,
   serializeFrontmatter,
 } = require('../../lib/convert/frontmatter');
 
@@ -275,5 +276,68 @@ describe('insertFrontmatterKey', () => {
     const result = insertFrontmatterKey('----\nBody.\n', 'title', 'Welcome');
     assert.equal(result, '---\ntitle: Welcome\n---\n\n----\nBody.\n');
     assert.deepEqual(parseFrontmatter(result).data, { title: 'Welcome' });
+  });
+});
+
+describe('replaceFrontmatterKey', () => {
+  it('replaces one line and leaves comments and spacing elsewhere alone', () => {
+    const original =
+      '---\n# a comment\ntitle:   Spaced\nfile_ref: _files/a.pdf # old\ntags: [ a , b ]\n---\n\nBody.\n';
+    assert.equal(
+      replaceFrontmatterKey(original, 'file_ref', '../_files/b.pdf'),
+      '---\n# a comment\ntitle:   Spaced\nfile_ref: ../_files/b.pdf\ntags: [ a , b ]\n---\n\nBody.\n',
+    );
+  });
+
+  it('escapes the new value the way serializeFrontmatter would', () => {
+    const result = replaceFrontmatterKey(
+      '---\ntitle: Old\n---\n',
+      'title',
+      'Yes: a colon',
+    );
+    assert.equal(parseFrontmatter(result).data.title, 'Yes: a colon');
+  });
+
+  it('keeps CRLF line endings', () => {
+    assert.equal(
+      replaceFrontmatterKey(
+        '---\r\nfile_ref: a.pdf\r\n---\r\n',
+        'file_ref',
+        'b.pdf',
+      ),
+      '---\r\nfile_ref: b.pdf\r\n---\r\n',
+    );
+  });
+
+  it('returns null for a missing, repeated or multi-line key, or no block', () => {
+    assert.equal(
+      replaceFrontmatterKey('---\ntitle: A\n---\n', 'file_ref', 'x'),
+      null,
+    );
+    assert.equal(
+      replaceFrontmatterKey(
+        '---\nfile_ref: a\nfile_ref: b\n---\n',
+        'file_ref',
+        'x',
+      ),
+      null,
+    );
+    assert.equal(
+      replaceFrontmatterKey(
+        '---\nfile_ref: >\n  a.pdf\n---\n',
+        'file_ref',
+        'x',
+      ),
+      null,
+    );
+    assert.equal(
+      replaceFrontmatterKey(
+        '---\nfile_ref:\n  - a.pdf\n---\n',
+        'file_ref',
+        'x',
+      ),
+      null,
+    );
+    assert.equal(replaceFrontmatterKey('Body only.\n', 'file_ref', 'x'), null);
   });
 });
