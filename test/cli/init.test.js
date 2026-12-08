@@ -873,3 +873,91 @@ describe('npx course init on a Canvas URL the token must not go to', () => {
     assert.equal(result.raw, null, 'nothing is written');
   });
 });
+
+describe('npx course init and the token', () => {
+  const OLD = 'OLD-PLACEHOLDER-TOKEN';
+  const NEW = 'NEW-PLACEHOLDER-TOKEN';
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'init-token-'));
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      '{ "name": "fixture", "private": true }\n',
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(dir, '.env'),
+      `CANVAS_API_URL=https://x.test\nCANVAS_API_TOKEN=${OLD}\nCANVAS_COURSE_ID=45083\n`,
+      { encoding: 'utf8', mode: 0o644 },
+    );
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('never prints the current token, and Enter keeps it', async () => {
+    const result = await runInit(dir);
+
+    assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+    assert.equal(result.values.CANVAS_API_TOKEN, OLD);
+    assert.match(result.out, /press Enter to keep the current token/);
+    assert.doesNotMatch(result.out + result.stderr, new RegExp(OLD));
+  });
+
+  it('prints neither the current token nor the one typed', async () => {
+    const result = await runInit(dir, ['', NEW, '']);
+
+    assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+    assert.equal(result.values.CANVAS_API_TOKEN, NEW);
+    assert.doesNotMatch(
+      result.out + result.stderr,
+      new RegExp(`${OLD}|${NEW}`),
+    );
+  });
+
+  it(
+    'leaves .env readable by its owner alone',
+    {
+      skip: process.platform === 'win32' && 'Windows has no POSIX modes',
+    },
+    async () => {
+      await runInit(dir);
+
+      assert.equal(fs.statSync(path.join(dir, '.env')).mode & 0o777, 0o600);
+      assert.equal(fs.existsSync(path.join(dir, '.env.tmp')), false);
+    },
+  );
+});
+
+describe('writeEnvFile', () => {
+  const { _writeEnvFile: writeEnvFile } = init;
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'init-envfile-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it(
+    'replaces a looser .env and a stale temp file, leaving neither behind',
+    {
+      skip: process.platform === 'win32' && 'Windows has no POSIX modes',
+    },
+    () => {
+      const file = path.join(dir, '.env');
+      fs.writeFileSync(file, 'OLD=1\n', { mode: 0o644 });
+      fs.writeFileSync(`${file}.tmp`, 'HALF', { mode: 0o666 });
+
+      writeEnvFile('NEW=1\n', file);
+
+      assert.equal(fs.readFileSync(file, 'utf8'), 'NEW=1\n');
+      assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+      assert.equal(fs.existsSync(`${file}.tmp`), false);
+    },
+  );
+});

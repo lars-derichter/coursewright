@@ -107,6 +107,13 @@
   URL. The client used to attach the token to any absolute URL it was handed,
   including the address an upload server named in its redirect. See
   [Canvas API URL](docs/canvas-setup.md#canvas-api-url).
+- `npx course init` no longer shows the Canvas token. The question no longer
+  prints the token already in `.env` as its default, only that Enter keeps it,
+  and what you type or paste is not echoed; Ctrl-C or an ended input puts the
+  terminal back. `.env` is now written through a temp file and renamed into
+  place, readable by your account alone. If you ran `init` with a token in place
+  before, that token may be in a terminal's scrollback: see
+  [If an Earlier `init` Showed Your Token](docs/canvas-setup.md#if-an-earlier-init-showed-your-token).
 
 ## 1.8.1 (2026-11-23)
 

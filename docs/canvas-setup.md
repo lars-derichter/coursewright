@@ -56,6 +56,20 @@ create one:
 For more information, see the Canvas documentation:
 [How do I manage API access tokens in my user account?](https://community.instructure.com/t5/Canvas-Basics-Guide/How-do-I-manage-API-access-tokens-in-my-user-account/ta-p/615312)
 
+`npx course init` hides the token while you type or paste it, and when `.env`
+already holds one it says only that Enter keeps it. It writes `.env` readable by
+your own account alone.
+
+### If an Earlier `init` Showed Your Token
+
+Before that change, `init` printed the token already in `.env` as the default of
+its question and showed a new token as you typed it. If you ever ran it with a
+token in place, that token may still be in a terminal's scrollback (VS Code
+keeps the integrated terminal's history across restarts), in a recorded session
+or in a screen share. Treat it as exposed: delete it under **Approved
+Integrations** in your Canvas **Settings**, generate a new one as above and run
+`npx course init` again to store it.
+
 ## Canvas Course ID
 
 The course ID is the numeric identifier Canvas uses for your course. To find it:
@@ -96,6 +110,9 @@ CANVAS_API_URL=https://school.instructure.com
 CANVAS_API_TOKEN=your-token-here
 CANVAS_COURSE_ID=12345
 ```
+
+On macOS or Linux, `chmod 600 .env` then makes the file readable by your account
+alone, which is what `init` does for you.
 
 Then pick up where you left off: the
 [Canvas route in your first course](first-course.md#canvas) walks the first

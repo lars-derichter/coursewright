@@ -353,6 +353,31 @@ function buildEnvFile(values) {
   );
 }
 
+/**
+ * Write `.env` so that it is never half there and never readable by others.
+ *
+ * Through a temp file and a rename, the pattern `saveState` uses: an
+ * interrupted run leaves the previous `.env` whole rather than a truncated one
+ * holding half a token. The temp file is created with mode 0600 and the rename
+ * carries that mode over an existing `.env` of any looser mode, so the token
+ * is readable by its owner alone where the filesystem supports modes. A stale
+ * temp file from an earlier interrupted run is removed first, since `wx`
+ * refuses to open one and its mode is not this run's to trust.
+ *
+ * @param {string} content
+ * @param {string} [file] - Injection point for tests.
+ */
+function writeEnvFile(content, file = ENV_FILE) {
+  const tmpFile = `${file}.tmp`;
+  fs.rmSync(tmpFile, { force: true });
+  fs.writeFileSync(tmpFile, content, {
+    encoding: 'utf8',
+    mode: 0o600,
+    flag: 'wx',
+  });
+  fs.renameSync(tmpFile, file);
+}
+
 async function init() {
   // `init` has no flags at all, so a run that cannot answer has nowhere to put
   // the three values and is told the only thing left to do: run it in a
@@ -386,7 +411,10 @@ async function init() {
     }
   }
 
-  const apiToken = await prompt(rl, 'Canvas API token', existingEnv.token);
+  // Muted, and the current token never shown: see `secret` on `ask`.
+  const apiToken = await prompt(rl, 'Canvas API token', existingEnv.token, {
+    secret: 'token',
+  });
 
   // A default exists to be accepted with Enter, so one that is refused when it
   // is accepted is not a default — it is a loop with a keypress in it. What
@@ -474,7 +502,7 @@ async function init() {
     CANVAS_COURSE_ID: String(courseId),
   });
 
-  fs.writeFileSync(ENV_FILE, envContent, 'utf8');
+  writeEnvFile(envContent);
   console.log(`[init] Wrote ${ENV_FILE}`);
 
   // Create .canvas-sync.json. Starting from an empty v4 state rather than an
@@ -533,3 +561,4 @@ init._describeSyncTarget = describeSyncTarget;
 init._readExistingEnv = readExistingEnv;
 init._parseCourseId = parseCourseId;
 init._buildEnvFile = buildEnvFile;
+init._writeEnvFile = writeEnvFile;

@@ -55,6 +55,8 @@ dist/
 
 ### Environment ###
 .env
+# The half-written file an interrupted `npx course init` leaves behind.
+.env.tmp
 
 ### Course CLI ###
 # The sync state itself is committed; only the half-written file an interrupted

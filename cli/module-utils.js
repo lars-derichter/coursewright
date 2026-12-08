@@ -62,22 +62,89 @@ class UnanswerableError extends RefusalError {
  * `printf '1\n' | npx course new-item` has no terminal either, and piping the
  * answers in is a legitimate way to script this. What separates EOF from a real
  * answer is what arrived, not what is attached.
+ *
+ * **`secret`** is for a credential, and changes three things. The default is
+ * never printed: the hint says only that Enter keeps the current one, because
+ * a terminal's scrollback, a screen share or a recorded session would
+ * otherwise hold the token in full. What is typed is not echoed: readline
+ * writes every keystroke back through `_writeToOutput`, which is silenced from
+ * the moment the question is on screen until the answer or the end. And the
+ * answer is taken back out of readline's history, or the up arrow at the next
+ * question would put it on screen after all. Ctrl-C and an ended stream put
+ * the output back before anything else happens. The value is a noun for the
+ * hint (`'token'`), or `true` for "value".
+ *
+ * @param {object} rl - A readline interface from `createRL`.
+ * @param {string} question
+ * @param {string} [defaultValue]
+ * @param {{secret?: boolean|string}} [options]
  */
-function ask(rl, question, defaultValue) {
-  const suffix = defaultValue ? ` (${defaultValue})` : '';
+function ask(rl, question, defaultValue, { secret = false } = {}) {
+  const noun = typeof secret === 'string' ? secret : 'value';
+  let suffix = defaultValue ? ` (${defaultValue})` : '';
+  if (secret) {
+    suffix = defaultValue ? ` (press Enter to keep the current ${noun})` : '';
+  }
   return new Promise((resolve) => {
-    const onClose = () => resolve(EOF);
+    let restore = () => {};
+    const onClose = () => {
+      restore();
+      resolve(EOF);
+    };
     rl.once('close', onClose);
     try {
       rl.question(`${question}${suffix}: `, (answer) => {
         rl.removeListener('close', onClose);
+        if (secret) {
+          restore();
+          if (Array.isArray(rl.history) && rl.history[0] === answer) {
+            rl.history.shift();
+          }
+        }
         resolve(answer.trim() || defaultValue || '');
       });
+      if (secret) restore = muteEcho(rl);
     } catch {
       rl.removeListener('close', onClose);
       resolve(EOF);
     }
   });
+}
+
+/**
+ * Silence what readline writes back while a secret is typed, and hand back
+ * the function that undoes it.
+ *
+ * The prompt is already on screen when this runs, so everything silenced is
+ * the echo: each keystroke, and the line break Enter writes, which the undo
+ * puts back by hand so the next question starts on a line of its own. Ctrl-C
+ * undoes it, closes the interface (which takes the terminal out of raw mode)
+ * and exits with the conventional 130, rather than leaving a muted terminal
+ * behind a stopped prompt.
+ */
+function muteEcho(rl) {
+  const original = Object.prototype.hasOwnProperty.call(rl, '_writeToOutput')
+    ? rl._writeToOutput
+    : null;
+  rl._writeToOutput = () => {};
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    rl.removeListener('SIGINT', onSigint);
+    if (original) rl._writeToOutput = original;
+    else delete rl._writeToOutput;
+    if (rl.output && typeof rl.output.write === 'function') {
+      rl.output.write('\n');
+    }
+  };
+  const onSigint = () => {
+    restore();
+    rl.close();
+    process.exit(130);
+  };
+  rl.once('SIGINT', onSigint);
+  return restore;
 }
 
 /**
@@ -113,9 +180,12 @@ function unanswerableMessage(question, hint) {
  *
  * `confirm` in `backup-warning.js` deliberately does not use this — cancelling
  * is the safe answer to a destructive question, so it reads `ask` directly.
+ *
+ * `options` passes straight to `ask`; `{ secret: 'token' }` is the credential
+ * prompt.
  */
-async function prompt(rl, question, defaultValue) {
-  const answer = await ask(rl, question, defaultValue);
+async function prompt(rl, question, defaultValue, options) {
+  const answer = await ask(rl, question, defaultValue, options);
   if (answer !== EOF) return answer;
   throw new UnanswerableError(unanswerableMessage(question, hints.get(rl)));
 }

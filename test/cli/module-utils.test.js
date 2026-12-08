@@ -682,3 +682,94 @@ async function asStdin(fake, fn) {
     Object.defineProperty(process, 'stdin', original);
   }
 }
+
+/**
+ * The credential prompt. A real readline interface in terminal mode, on a
+ * stream pair the test owns, because the echo it must silence is readline's
+ * own: each keystroke written back through the output. Placeholder tokens
+ * only; the assertion is that neither the current one nor the one typed ever
+ * reaches the output.
+ */
+describe('ask with secret', () => {
+  const readline = require('readline');
+  const { PassThrough, Writable } = require('stream');
+  const OLD = 'OLD-PLACEHOLDER-TOKEN';
+  const NEW = 'NEW-PLACEHOLDER-TOKEN';
+
+  function terminal() {
+    const input = new PassThrough();
+    const written = [];
+    const output = new Writable({
+      write(chunk, _encoding, callback) {
+        written.push(String(chunk));
+        callback();
+      },
+    });
+    output.isTTY = true;
+    output.columns = 120;
+    const rl = readline.createInterface({ input, output, terminal: true });
+    return { rl, input, text: () => written.join('') };
+  }
+
+  it('never echoes a typed token, and returns it', async () => {
+    const { rl, input, text } = terminal();
+    const answer = ask(rl, 'Canvas API token', OLD, { secret: 'token' });
+    input.write(`${NEW}\r`);
+
+    assert.equal(await answer, NEW);
+    assert.match(
+      text(),
+      /Canvas API token \(press Enter to keep the current token\): /,
+    );
+    assert.doesNotMatch(text(), new RegExp(`${OLD}|${NEW}`));
+    rl.close();
+  });
+
+  it('keeps the current token on Enter without ever printing it', async () => {
+    const { rl, input, text } = terminal();
+    const answer = ask(rl, 'Canvas API token', OLD, { secret: 'token' });
+    input.write('\r');
+
+    assert.equal(await answer, OLD);
+    assert.doesNotMatch(text(), new RegExp(OLD));
+    rl.close();
+  });
+
+  it('takes the token back out of history, so the up arrow cannot show it', async () => {
+    const { rl, input, text } = terminal();
+    const answer = ask(rl, 'Canvas API token', '', { secret: 'token' });
+    input.write(`${NEW}\r`);
+    await answer;
+
+    assert.equal(rl.history.includes(NEW), false);
+    // The next question echoes again, and the up arrow brings nothing back.
+    const next = ask(rl, 'Canvas course ID', '');
+    input.write('\u001b[A');
+    input.write('45083\r');
+    assert.equal(await next, '45083');
+    assert.match(text(), /45083/);
+    assert.doesNotMatch(text(), new RegExp(NEW));
+    rl.close();
+  });
+
+  it('gives the output back when the stream ends mid-question', async () => {
+    const { rl, input, text } = terminal();
+    const answer = ask(rl, 'Canvas API token', OLD, { secret: 'token' });
+    input.write('NEW-PLAC');
+    input.end();
+
+    assert.equal(await answer, EOF);
+    assert.equal(Object.hasOwn(rl, '_writeToOutput'), false);
+    assert.doesNotMatch(text(), /NEW-PLAC|OLD-PLACEHOLDER/);
+  });
+
+  it('still shows an ordinary default', async () => {
+    const { rl, input, text } = terminal();
+    const answer = ask(rl, 'Canvas course ID', '45083');
+    input.write('\r');
+
+    assert.equal(await answer, '45083');
+    assert.match(text(), /Canvas course ID \(45083\): /);
+    rl.close();
+  });
+});
