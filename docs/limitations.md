@@ -13,9 +13,17 @@ of how the tool works today, not a list of bugs.
 
 Their short list, in full:
 
-- **Only `course/` is published.** The website and the exports read nothing
-  else: `evaluations/` and `sources/` never leave your repository, which is the
-  point of them.
+- **Only `course/` is published, and the boundary is checked rather than
+  assumed.** An asset reference that resolves outside `course/`, by a `../` path
+  or through a symlinked folder, is an error in `npx course validate`; a push
+  uploads nothing for the item that names it and reports it; an export leaves
+  the image out; and a pull never writes a download through a symlink that leads
+  out of `course/`. Keep shared assets in `course/_files/`. One route stays
+  open, because it is how Docusaurus itself works: a markdown image or link in a
+  page that points outside `course/`, or an MDX `import`, is still bundled into
+  the website when you build it. `validate` flags the markdown references, not
+  the imports, so `evaluations/` and `sources/` stay private only as long as
+  nothing in `course/` points at them.
 - **One level of nesting.** A subfolder inside a module becomes a section
   heading; a folder one level deeper is dropped, with a warning naming it. The
   scanner enforces this for every output, not just Canvas; see

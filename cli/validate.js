@@ -8,6 +8,7 @@ const {
   extractFileReferences,
   maskCodeRegions,
 } = require('../lib/convert/link-resolver');
+const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { hashBinaryFile } = require('../lib/sync/fingerprint');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
@@ -224,10 +225,23 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
             `${item.relativePath}: file type requires a file_ref field`,
           );
         } else {
+          // The same question push asks before it uploads, so an asset that
+          // would be refused there is an error here first. A reference that
+          // leaves course/, by `../` or through a symlink, is reported as
+          // that rather than as missing: moving the file is the fix either way.
           const refPath = path.resolve(path.dirname(filePath), data.file_ref);
-          if (!fs.existsSync(refPath)) {
+          const status = assetStatus(courseDir, refPath);
+          if (status === 'outside') {
+            errors.push(
+              `${item.relativePath}: file_ref ${outsideMessage(data.file_ref)}`,
+            );
+          } else if (status === 'missing') {
             errors.push(
               `${item.relativePath}: file_ref not found: ${data.file_ref}`,
+            );
+          } else if (status === 'not-a-file') {
+            errors.push(
+              `${item.relativePath}: file_ref names a folder, not a file: ${data.file_ref}`,
             );
           }
         }
@@ -278,8 +292,12 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       try {
         const refs = extractFileReferences(raw, item.relativePath);
         for (const ref of refs) {
-          const refPath = path.resolve(courseDir, ref);
-          if (!fs.existsSync(refPath)) {
+          const status = assetStatus(courseDir, path.resolve(courseDir, ref));
+          if (status === 'outside') {
+            errors.push(
+              `${item.relativePath}: referenced file ${outsideMessage(ref)}`,
+            );
+          } else if (status === 'missing') {
             errors.push(
               `${item.relativePath}: referenced file not found: ${ref}`,
             );

@@ -203,6 +203,34 @@ describe('embedded files land in the tree the run was pointed at', () => {
     );
   });
 
+  it('downloads nothing through a module _files/ symlinked out of the course', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'embedded-out-'));
+    fs.mkdirSync(path.join(courseDir, '01-intro'), { recursive: true });
+    fs.symlinkSync(outside, path.join(courseDir, '01-intro/_files'));
+    const state = stateWithModule();
+    const calls = mockCanvas(downloadRoutes());
+
+    const outcome = await run([writeAction('create-local-item')], {
+      courseDir,
+      state,
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(fs.readdirSync(outside), [], 'nothing written outside');
+    assert.equal(
+      calls.some((call) => call.url.includes(`/blob/${FILE_ID}`)),
+      false,
+      'the bytes are never fetched',
+    );
+    assert.equal(state.files[EMBEDDED_PATH], undefined);
+    assert.equal(
+      outcome.skipped.some((skip) => skip.reason === 'outside-course'),
+      true,
+    );
+  });
+
   it('refuses to download anything when no course directory was given', async () => {
     silence();
     const { downloadReferencedFiles } = require('../../lib/sync/local-write');

@@ -260,6 +260,22 @@ describe('buildCombinedMarkdown', () => {
       assert.match(md, /::: \{\.attachment name="gone\.png"\}/);
     });
 
+    it('embeds nothing for an image symlinked from outside course/', () => {
+      const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'assemble-out-'));
+      fs.writeFileSync(path.join(outside, 'secret.png'), 'x');
+      fs.symlinkSync(
+        path.join(outside, 'secret.png'),
+        path.join(fixtureCourseDir, '01-a', '_files', 'secret.png'),
+      );
+      try {
+        const md = render('secret.png');
+        assert.doesNotMatch(md, /!\[/);
+        assert.match(md, /::: \{\.attachment name="secret\.png"\}/);
+      } finally {
+        fs.rmSync(outside, { recursive: true, force: true });
+      }
+    });
+
     it('renders the attachment alone for video', () => {
       const md = render('clip.mp4');
       assert.doesNotMatch(md, /!\[/);

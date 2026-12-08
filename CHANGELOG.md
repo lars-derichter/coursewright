@@ -81,6 +81,16 @@
   final path after any renumber in the same run and a new module's folder, so a
   preview shows where files will be written before anything is. See
   [Global Flags](docs/cli-reference.md#global-flags).
+- An asset outside `course/` is no longer published. A file item's `file_ref`,
+  an embedded image or a linked file that resolves outside `course/`, by a `../`
+  path or through a symlinked folder, is now an error in `npx course validate`;
+  a push refuses the item that names it, uploads nothing and reports it; and an
+  export leaves the image out. A pull no longer writes a downloaded binary
+  through a `_files/` folder that is a symlink leading out of `course/`: it
+  skips the item and says why. A push used to upload such a file and record it
+  in the sync state, so a stray `../../sources/answers.pdf` reached Canvas.
+  Shared assets belong in `course/_files/`. See
+  [What Coursewright Does Not Do](docs/limitations.md#the-website-and-the-exports-have-less-small-print).
 
 ## 1.8.1 (2026-11-23)
 

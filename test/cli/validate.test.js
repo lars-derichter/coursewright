@@ -85,6 +85,72 @@ describe('validateModules — file items', () => {
     assert.deepEqual(errors, []);
   });
 
+  it('accepts a file_ref into the shared course/_files/ folder', () => {
+    fs.mkdirSync(path.join(tmpDir, '_files'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, '_files', 'rules.pdf'), 'binary');
+    writeItem(
+      '01-rules.md',
+      '---\ntitle: Rules\ncanvas_type: file\nfile_ref: ../_files/rules.pdf\n---\n',
+    );
+
+    assert.deepEqual(run().errors, []);
+  });
+
+  describe('assets outside course/', () => {
+    let outsideDir;
+
+    beforeEach(() => {
+      outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-out-'));
+      fs.writeFileSync(path.join(outsideDir, 'answers.pdf'), 'secret');
+    });
+
+    afterEach(() => {
+      fs.rmSync(outsideDir, { recursive: true, force: true });
+    });
+
+    it('reports a file_ref that walks out of the course as an error', () => {
+      const ref = path
+        .relative(moduleDir, path.join(outsideDir, 'answers.pdf'))
+        .split(path.sep)
+        .join('/');
+      writeItem(
+        '01-answers.md',
+        `---\ntitle: Answers\ncanvas_type: file\nfile_ref: ${ref}\n---\n`,
+      );
+
+      const { errors } = run();
+      assert.equal(errors.length, 1);
+      assert.match(errors[0], /^01-module\/01-answers\.md: file_ref /);
+      assert.match(errors[0], /resolves outside course\//);
+    });
+
+    it('reports a file_ref through a symlinked _files folder', () => {
+      fs.symlinkSync(outsideDir, path.join(moduleDir, '_files'));
+      writeItem(
+        '01-answers.md',
+        '---\ntitle: Answers\ncanvas_type: file\nfile_ref: _files/answers.pdf\n---\n',
+      );
+
+      const { errors } = run();
+      assert.equal(errors.length, 1);
+      assert.match(errors[0], /file_ref _files\/answers\.pdf resolves outside/);
+    });
+
+    it('reports an embedded image that walks out of the course', () => {
+      writeItem(
+        '01-page.md',
+        '---\ntitle: Page\n---\n\n![leak](../../sources/plan.png)\n',
+      );
+
+      const { errors } = run();
+      assert.equal(errors.length, 1);
+      assert.match(
+        errors[0],
+        /^01-module\/01-page\.md: referenced file \.\.\/sources\/plan\.png resolves outside course\//,
+      );
+    });
+  });
+
   it('skips raw binaries dropped in a module folder', () => {
     writeItem('slides.pptx', 'binary');
 

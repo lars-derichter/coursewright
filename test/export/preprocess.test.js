@@ -101,6 +101,17 @@ describe('rewriteImagePaths', () => {
     );
   });
 
+  it('replaces an image outside course/ with its alt text', () => {
+    assert.equal(
+      rewriteImagePaths(
+        'See ![the plan](../../sources/plan.png) here.',
+        '01-mod/01-page.md',
+        courseDir,
+      ),
+      'See the plan here.',
+    );
+  });
+
   it('does not rewrite images inside code', () => {
     const input = '```\n![a](./_files/img.svg)\n```';
     assert.equal(

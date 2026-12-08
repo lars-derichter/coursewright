@@ -2208,3 +2208,140 @@ describe('where a pulled file item’s binary lands', () => {
     assert.ok(state.modules['01-intro'].items[PACK_WRAPPER_PATH]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Assets outside course/
+// ---------------------------------------------------------------------------
+
+/**
+ * Push publishes only what lies under `course/`, as written and as the disk
+ * resolves it; pull writes only there. Every test here keeps a secret file in
+ * a second temp dir and points at it, by `../` or through a symlink, and the
+ * mock's empty route table is half the assertion: an upload or download that
+ * slipped through would find no route and fail differently.
+ */
+describe('assets that resolve outside course/', () => {
+  function outsideDir() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-outside-'));
+    fs.writeFileSync(path.join(dir, 'answers.pdf'), 'SECRET', 'utf8');
+    return dir;
+  }
+
+  function quiet(state, courseDir) {
+    return {
+      state,
+      courseDir,
+      courseId: COURSE_ID,
+      log: { info() {}, warn() {}, error() {}, verbose() {} },
+      invalidate() {},
+    };
+  }
+
+  it('refuses a page embed that walks out of the course, uploading nothing', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const outside = outsideDir();
+    const ref = path
+      .relative(path.join(courseDir, '01-intro'), outside)
+      .split(path.sep)
+      .join('/');
+    const state = stateWithFileItem();
+    const calls = mockCanvas([]);
+
+    await assert.rejects(
+      () =>
+        uploadEmbeddedFiles(
+          quiet(state, courseDir),
+          '01-intro/02-welcome.md',
+          `![Answers](${ref}/answers.pdf)\n`,
+          '01-intro',
+        ),
+      (err) =>
+        err.name === 'RefusalError' &&
+        /resolves outside course\//.test(err.message) &&
+        /Nothing was pushed/.test(err.message),
+    );
+    assert.deepEqual(calls, []);
+    assert.deepEqual(state.files, {});
+  });
+
+  it('refuses a page embed under a symlinked _files folder', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const outside = outsideDir();
+    fs.rmSync(path.join(courseDir, '01-intro/_files'), {
+      recursive: true,
+      force: true,
+    });
+    fs.symlinkSync(outside, path.join(courseDir, '01-intro/_files'));
+    const state = stateWithFileItem();
+    const calls = mockCanvas([]);
+
+    await assert.rejects(
+      () =>
+        uploadEmbeddedFiles(
+          quiet(state, courseDir),
+          '01-intro/02-welcome.md',
+          '[Answers](_files/answers.pdf)\n',
+          '01-intro',
+        ),
+      { name: 'RefusalError' },
+    );
+    assert.deepEqual(calls, []);
+    assert.deepEqual(state.files, {});
+  });
+
+  it('refuses a file item whose file_ref leaves the course, and reports it', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const outside = outsideDir();
+    const ref = path
+      .relative(path.join(courseDir, '01-intro'), outside)
+      .split(path.sep)
+      .join('/');
+    fs.writeFileSync(
+      path.join(courseDir, WRAPPER),
+      `---\ntitle: Syllabus\ncanvas_type: file\nfile_ref: ${ref}/answers.pdf\n---\n`,
+      'utf8',
+    );
+    const state = stateWithFileItem();
+    const calls = mockCanvas([]);
+
+    const outcome = await run([updateAction()], { courseDir, state });
+
+    assert.equal(outcome.errors.length, 1);
+    assert.match(outcome.errors[0].error, /resolves outside course\//);
+    assert.match(outcome.errors[0].error, /Nothing was uploaded/);
+    assert.deepEqual(calls, [], 'no upload may start');
+  });
+
+  it('downloads nothing through a symlinked _files folder on pull', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const outside = outsideDir();
+    fs.rmSync(path.join(courseDir, '01-intro/_files'), {
+      recursive: true,
+      force: true,
+    });
+    fs.symlinkSync(outside, path.join(courseDir, '01-intro/_files'));
+    const state = stateWithFileItem();
+    const calls = mockCanvas(pullRoutes());
+
+    const outcome = await run([pullAction()], {
+      courseDir,
+      state,
+      canvasContent: pullContent(),
+      gitDirty: CLEAN,
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(fetchedBytes(calls), false, 'no bytes may be pulled down');
+    assert.equal(outcome.skipped.length, 1);
+    assert.equal(outcome.skipped[0].reason, 'outside-course');
+    assert.deepEqual(fs.readdirSync(outside), ['answers.pdf']);
+    assert.equal(
+      fs.readFileSync(path.join(outside, 'answers.pdf'), 'utf8'),
+      'SECRET',
+    );
+  });
+});
