@@ -76,6 +76,11 @@
   placed to match. An item added at the end, or one that fits between gapped
   numbers such as 10 and 20, renames nothing. See
   [What a Run Writes into Your Tree](docs/architecture.md#what-a-run-writes-into-your-tree).
+- With `--verbose`, the closing report of `sync`, `push`, `pull` and `status`
+  now lists the path each local create lands at under its count, the item's
+  final path after any renumber in the same run and a new module's folder, so a
+  preview shows where files will be written before anything is. See
+  [Global Flags](docs/cli-reference.md#global-flags).
 
 ## 1.8.1 (2026-11-23)
 

@@ -1090,6 +1090,19 @@ describe('plan: a Canvas item new to this module takes its Canvas slot', () => {
     assert.match(result.ordering[0].reason, /new on Canvas/);
   });
 
+  it('says where the item ends up, past the reorder, for the report', () => {
+    const result = plan({
+      ...withNew({ slot: 2, suggested: '01-intro/02-n.md' }),
+      policy: { write: { canvas: false, local: false } },
+    });
+
+    const create = result.withheld.find(
+      (action) => action.type === 'create-local-item',
+    );
+    assert.equal(create.itemPath, '01-intro/04-n.md');
+    assert.equal(create.targetPath, '01-intro/02-n.md');
+  });
+
   it('appends an item at the end without renaming anything', () => {
     const result = plan({
       ...withNew({ slot: 4, suggested: '01-intro/04-n.md' }),

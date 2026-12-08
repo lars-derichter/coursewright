@@ -545,11 +545,11 @@ npx course reset-canvas [options]
 These sit before the subcommand: `npx course --verbose sync`, not
 `npx course sync --verbose`.
 
-| Flag            | Description                                     |
-| --------------- | ----------------------------------------------- |
-| `-V, --version` | Output the version number                       |
-| `-v, --verbose` | Show detailed output including API request info |
-| `-q, --quiet`   | Only show errors                                |
+| Flag            | Description                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-V, --version` | Output the version number                                                                                                                             |
+| `-v, --verbose` | Show detailed output including API request info, and in the closing report of `sync`, `push`, `pull` and `status` the path each local create lands at |
+| `-q, --quiet`   | Only show errors                                                                                                                                      |
 
 ```bash
 npx course --verbose sync   # show API request details

@@ -19,6 +19,14 @@ function configure({ verbose = false, quiet = false } = {}) {
   quietMode = quiet;
 }
 
+/**
+ * Whether `--verbose` is on, for output that is not a `[debug]` line but a
+ * longer form of a normal one: the report lists the paths behind a count.
+ */
+function isVerbose() {
+  return verboseMode;
+}
+
 function info(...args) {
   if (!quietMode) {
     console.log(...args);
@@ -73,6 +81,7 @@ function refusal(...args) {
 
 module.exports = {
   configure,
+  isVerbose,
   info,
   verbose,
   error,

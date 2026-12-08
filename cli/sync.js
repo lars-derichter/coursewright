@@ -382,6 +382,7 @@ async function sync(options = {}) {
     pruneLocal: pruningLocal,
     baseUrl: state.canvas_base_url,
     courseId,
+    verbose: log.isVerbose(),
   });
   if (lines.length > 0) {
     for (const line of lines) log.info(line);

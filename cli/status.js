@@ -160,6 +160,7 @@ async function status(options = {}) {
   const lines = buildReport(report, {
     baseUrl: state.canvas_base_url,
     courseId,
+    verbose: log.isVerbose(),
   });
   if (lines.length === 0) {
     log.info('[status] Nothing to do: course/ and the Canvas course agree.');
