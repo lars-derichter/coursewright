@@ -807,6 +807,93 @@ describe('gatherCanvas', () => {
     assert.equal(moved.canvasUpdatedAt, '2026-08-19T10:00:00.000Z');
   });
 
+  it('fetches a page a pull recorded as incomplete, though nothing about it moved', async () => {
+    // A pull whose embedded download failed records the page's canvas_hash
+    // under the incomplete: prefix so the next run reads Canvas as changed and
+    // retries. The pre-filter hands a row's stored hash straight back for a
+    // page whose updated_at and title did not move, which is every such page,
+    // so it has to step aside for one, or the retry never happens.
+    silence();
+    const base = {
+      modules: {
+        '01-intro': {
+          canvas_module_id: 10,
+          items: {
+            '01-intro/01-partial.md': {
+              canvas_type: 'page',
+              canvas_id: 501,
+              page_url: 'partial',
+              module_item_id: 91,
+              title: 'Partial',
+              canvas_hash: 'incomplete:stored-partial-hash',
+              canvas_updated_at: '2026-08-01T10:00:00.000Z',
+            },
+          },
+        },
+      },
+    };
+
+    const calls = mockCanvas([
+      {
+        method: 'GET',
+        path: '/modules/10/items',
+        body: [
+          {
+            id: 91,
+            type: 'Page',
+            title: 'Partial',
+            page_url: 'partial',
+            content_id: 501,
+            position: 1,
+            indent: 0,
+          },
+        ],
+      },
+      {
+        method: 'GET',
+        path: '/modules',
+        body: [{ id: 10, name: 'Intro', position: 1 }],
+      },
+      {
+        method: 'GET',
+        path: '/pages/partial',
+        body: {
+          page_id: 501,
+          url: 'partial',
+          title: 'Partial',
+          body: '<p><img src="/courses/1/files/7/preview"></p>',
+          updated_at: '2026-08-01T10:00:00.000Z',
+        },
+      },
+      {
+        method: 'GET',
+        path: '/pages',
+        body: [
+          {
+            page_id: 501,
+            url: 'partial',
+            title: 'Partial',
+            updated_at: '2026-08-01T10:00:00.000Z',
+          },
+        ],
+      },
+    ]);
+
+    const { modules, content } = await gatherCanvas({
+      courseId: COURSE_ID,
+      base,
+    });
+
+    assert.equal(countCalls(calls, '/pages/partial'), 1);
+    const [partial] = modules[0].items;
+    assert.notEqual(partial.canvasHash, 'incomplete:stored-partial-hash');
+    assert.ok(
+      partial.canvasHash,
+      'a real fingerprint, so Canvas reads as changed',
+    );
+    assert.ok(content.get('91').content, 'the body is there for the write');
+  });
+
   it('fetches a page whose module item was renamed even though the page did not move', async () => {
     silence();
     const base = {
@@ -1271,6 +1358,23 @@ describe('gatherLocal: what the whole course embeds', () => {
     );
     assert.equal(embedded.refs.has('01-intro/_files/missing.png'), true);
     assert.equal(embedded.refs.get('01-intro/_files/missing.png'), null);
+  });
+
+  it('records no hash for a binary that resolves outside course/', () => {
+    // The push refuses to publish it, so a hash would only have the planner ask
+    // for an upload that can never happen, on every run.
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gather-outside-'));
+    fs.writeFileSync(path.join(outside, 'logo.png'), 'PNG');
+    const dir = tempCourse({
+      '01-intro/01-welcome.md':
+        '---\ntitle: Welcome\n---\n\n![Logo](./_files/logo.png)\n',
+    });
+    fs.symlinkSync(outside, path.join(dir, '01-intro/_files'));
+
+    const { embedded } = gatherLocal({ courseDir: dir, gitDirty: CLEAN });
+
+    assert.equal(embedded.refs.has('01-intro/_files/logo.png'), true);
+    assert.equal(embedded.refs.get('01-intro/_files/logo.png'), null);
   });
 
   it('refuses to claim the set is whole when an item is still parked', () => {

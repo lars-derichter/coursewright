@@ -242,6 +242,17 @@
   file in a warning and leave it where it is; the next `sync`, `push` or `pull`
   that writes still puts it back first. See
   [Error Recovery](docs/architecture.md#error-recovery).
+- A pull whose download of an embedded image or attachment fails now says so.
+  The failure was one log line: the run exited 0 and recorded the page as in
+  step with Canvas, so no later pull asked for the file again. It is now a
+  skipped entry against the page, the run exits 1, and the page, written with
+  the Canvas link standing in, is recorded so the next pull writes it again and
+  retries the download. The other way round, a push now uploads a binary a page
+  embeds that has no `.canvas-sync.json` row, such as an image added after its
+  page was pushed, or one whose upload failed, even when the page's text has not
+  changed. Before, it went up only when the text next changed, and the page
+  linked to nothing on Canvas until then. See
+  [Sync State](docs/architecture.md#sync-state).
 
 ## 1.8.1 (2026-11-23)
 

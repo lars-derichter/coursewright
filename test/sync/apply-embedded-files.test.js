@@ -1401,3 +1401,133 @@ describe('two Canvas files whose names slug alike', () => {
     assert.deepEqual(state.files, {});
   });
 });
+
+// ---------------------------------------------------------------------------
+// An embedded download that fails
+// ---------------------------------------------------------------------------
+
+/**
+ * A failed download used to be one log line: the run exited 0, the page's row
+ * recorded it as in step with Canvas, and nothing asked for the file again.
+ */
+describe('an embedded download that fails', () => {
+  const PAGE = '01-intro/01-welcome.md';
+
+  function failingRoutes(status) {
+    return [
+      {
+        method: 'GET',
+        path: `/api/v1/files/${FILE_ID}`,
+        status,
+        body: { message: 'user not authorized to perform that action' },
+      },
+    ];
+  }
+
+  it('is reported as skipped, against the page that embeds it', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithModule();
+    mockCanvas(failingRoutes(403));
+
+    const outcome = await run([writeAction('create-local-item')], {
+      courseDir,
+      state,
+      gitDirty: CLEAN,
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(outcome.skipped.length, 1);
+    const [skip] = outcome.skipped;
+    assert.equal(skip.reason, 'download-failed');
+    assert.equal(skip.itemPath, PAGE);
+    assert.match(skip.remedy, new RegExp(`Canvas file ${FILE_ID}`));
+    assert.match(skip.remedy, /status 403/);
+    // The page is written all the same, with the Canvas link standing in.
+    assert.match(
+      fs.readFileSync(path.join(courseDir, PAGE), 'utf8'),
+      new RegExp(`/courses/${COURSE_ID}/files/${FILE_ID}`),
+    );
+    assert.equal(fs.existsSync(path.join(courseDir, EMBEDDED_PATH)), false);
+    assert.deepEqual(state.files, {});
+  });
+
+  it('leaves the page reading as changed on Canvas, so the next run retries', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithModule();
+    mockCanvas(failingRoutes(403));
+
+    await run([writeAction('create-local-item')], {
+      courseDir,
+      state,
+      gitDirty: CLEAN,
+    });
+
+    const row = state.modules['01-intro'].items[PAGE];
+    assert.ok(row, 'the row still records which Canvas object the file is');
+    assert.equal(row.module_item_id, 91);
+    assert.notEqual(row.canvas_hash, 'page-hash');
+    assert.equal(row.canvas_hash, 'incomplete:page-hash');
+
+    // The next plan, against the same Canvas page and the file as written.
+    const local = gatherLocal({ courseDir, gitDirty: CLEAN });
+    const item = local.modules[0].items[0];
+    assert.equal(item.localHash, row.local_hash, 'nothing moved locally');
+    const next = plan({
+      base: state,
+      local,
+      canvas: {
+        modules: [
+          {
+            canvasModuleId: 10,
+            name: 'Intro',
+            position: 1,
+            items: [
+              {
+                moduleItemId: 91,
+                canvasType: 'page',
+                rawType: 'Page',
+                canvasId: 501,
+                pageUrl: 'welcome',
+                title: 'Welcome',
+                indent: 0,
+                position: 1,
+                canvasHash: 'page-hash',
+                canvasUpdatedAt: '2026-08-20T11:00:00.000Z',
+                suggestedPath: PAGE,
+                recognised: true,
+              },
+            ],
+          },
+        ],
+      },
+      policy: { write: { canvas: false, local: true }, conflict: 'canvas' },
+    });
+    assert.deepEqual(
+      next.actions
+        .filter((action) => action.itemPath === PAGE)
+        .map((action) => action.type),
+      ['update-local-item'],
+    );
+  });
+
+  it('records the page as in step once the download goes through', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithModule();
+    mockCanvas(downloadRoutes());
+
+    const outcome = await run([writeAction('create-local-item')], {
+      courseDir,
+      state,
+      gitDirty: CLEAN,
+    });
+
+    assert.deepEqual(outcome.skipped, []);
+    assert.equal(
+      state.modules['01-intro'].items[PAGE].canvas_hash,
+      'page-hash',
+    );
+  });
+});

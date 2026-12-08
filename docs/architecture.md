@@ -139,8 +139,15 @@ Key properties:
   `course/_files/`, taken from the file's own path so every push resolves the
   same destination. A row vouches that the file lives in this course, so a pull
   that meets a file embedded from another course downloads the binary without
-  writing one; the next push of the embedding page uploads the file into this
-  course and records it then.
+  writing one; the next push uploads the file into this course and records it
+  then. A binary a page embeds with no row at all is read as a change to that
+  page, so a push uploads it even when the text did not move: an image added
+  after its page was pushed, an upload that failed, or that foreign file. A
+  binary that is missing, or resolves outside `course/`, has no hash and asks
+  for nothing. A pull whose download of an embedded file fails writes the page
+  with the Canvas link standing in, reports it as skipped, and records the
+  page's `canvas_hash` under an `incomplete:` prefix no gather ever produces, so
+  the next pull reads Canvas as changed and tries again.
 - **last_sync**: stamped at the end of any `sync`, `push` or `pull` that ran to
   completion, including one that found nothing to do. A `--dry-run` and a
   `status` never write it, and a run that stopped before the end leaves the

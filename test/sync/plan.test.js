@@ -3540,7 +3540,33 @@ describe('plan: a binary the body embeds that moved on its own', () => {
       types(embedding({ files: { [IMAGE]: { canvas_file_id: 770 } } })),
       [],
     );
-    assert.deepEqual(types(embedding({ files: {} })), []);
+    // And with no row at all, a binary that is not there (or resolves outside
+    // course/, which the gather does not hash) is still nothing to upload.
+    assert.deepEqual(
+      types(embedding({ files: {}, embedded: tree({ [IMAGE]: null }) })),
+      [],
+    );
+  });
+
+  it('pushes the page whose image is there but was never uploaded', () => {
+    // An image added to `_files/` after its page was pushed, or an upload that
+    // failed, left no `state.files` row, and the page went on linking to
+    // nothing on Canvas until its text happened to change. The push uploads a
+    // binary with no row and records one, so this plans it once.
+    const result = embedding({ files: {} });
+    assert.deepEqual(types(result), ['update-canvas-item']);
+    assert.equal(only(result, 'update-canvas-item').contentUnchanged, true);
+  });
+
+  it('plans nothing more once the upload has recorded the row', () => {
+    assert.deepEqual(
+      types(
+        embedding({
+          files: { [IMAGE]: { canvas_file_id: 771, sha256: NEW } },
+        }),
+      ),
+      [],
+    );
   });
 
   it('says nothing about a type whose body Canvas never receives', () => {
