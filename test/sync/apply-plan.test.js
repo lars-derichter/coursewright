@@ -1161,6 +1161,12 @@ describe('a file item recorded under the 1.5.1 fingerprint', () => {
     );
     mock.restoreAll();
     const calls = mockCanvas([
+      {
+        method: 'GET',
+        path: '/api/v1/files/770',
+        body: { id: 770, display_name: 'handbook.pdf' },
+      },
+      { method: 'DELETE', path: '/items/91', body: {} },
       { method: 'DELETE', path: '/api/v1/files/770', body: {} },
     ]);
     const outcome = await run(pruned.planned, {
@@ -1170,7 +1176,11 @@ describe('a file item recorded under the 1.5.1 fingerprint', () => {
       canvasContent: pruned.canvas.content,
     });
     assert.deepEqual(outcome.errors, []);
-    assert.equal(calls.length, 1);
+    assert.deepEqual(
+      calls.map((call) => call.method),
+      ['GET', 'DELETE', 'DELETE'],
+      'resolve the file, remove the module item, then delete the file',
+    );
     assert.equal(rowOf(state), undefined);
   });
 });

@@ -39,6 +39,15 @@
   next push sent the broken link to Canvas. `status` and `--dry-run` relink
   nothing. See
   [Links Follow a Rename](docs/user-guide.md#links-follow-a-rename).
+- Pruning a file item now removes its module item from Canvas even when the same
+  run replaced the binary behind it. A page that links the same binary uploads
+  it first, Canvas replaces the file under a new id and moves the module item
+  onto it, and the prune went on with the old id: it reported the item deleted
+  while the module item stayed, and the next `status` offered to pull it back. A
+  pruned file item's module item is now always removed by its own request, and
+  the Canvas file is looked up under its current id before anything is deleted,
+  so a file a page still links is never deleted under an id that has gone stale.
+  See [Prune Semantics](docs/architecture.md#prune-semantics).
 
 ## 1.8.1 (2026-11-23)
 

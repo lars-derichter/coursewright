@@ -1055,6 +1055,24 @@ describe('pruning a file item whose Canvas file something else still names', () 
     };
   }
 
+  /** The read that resolves which Canvas file a row's id names now. */
+  function resolveRoute(askedId, answerId = askedId) {
+    return {
+      method: 'GET',
+      path: `/api/v1/files/${askedId}`,
+      body: { id: answerId, display_name: 'handbook.pdf' },
+    };
+  }
+
+  function itemDeleteRoute(status) {
+    return {
+      method: 'DELETE',
+      path: `/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`,
+      body: {},
+      ...(status ? { status } : {}),
+    };
+  }
+
   /** The tree a prune sees: the wrapper is gone, which is what planned this. */
   function courseWithoutWrapper() {
     const dir = tempCourse();
@@ -1071,13 +1089,7 @@ describe('pruning a file item whose Canvas file something else still names', () 
       sha256: 'matches-the-binary-on-disk',
     };
     const lines = [];
-    const calls = mockCanvas([
-      {
-        method: 'DELETE',
-        path: `/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`,
-        body: {},
-      },
-    ]);
+    const calls = mockCanvas([resolveRoute(OLD_FILE_ID), itemDeleteRoute()]);
 
     const outcome = await run([deleteAction()], {
       courseDir: courseWithoutWrapper(),
@@ -1096,7 +1108,11 @@ describe('pruning a file item whose Canvas file something else still names', () 
       [],
       'the binary is the page’s as much as the wrapper’s',
     );
-    assert.equal(calls.length, 1, 'the module item is all that may go');
+    assert.equal(
+      calls.filter((call) => call.method === 'DELETE').length,
+      1,
+      'the module item is all that may go',
+    );
     // The wrapper's own row goes — it is the thing being pruned — while the
     // embed's row stays, sha256 and all, so the page keeps working.
     assert.equal(state.modules['01-intro'].items[WRAPPER], undefined);
@@ -1125,13 +1141,7 @@ describe('pruning a file item whose Canvas file something else still names', () 
       canvas_id: OLD_FILE_ID,
       module_item_id: 92,
     };
-    const calls = mockCanvas([
-      {
-        method: 'DELETE',
-        path: `/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`,
-        body: {},
-      },
-    ]);
+    const calls = mockCanvas([resolveRoute(OLD_FILE_ID), itemDeleteRoute()]);
 
     const outcome = await run([deleteAction()], {
       courseDir: courseWithoutWrapper(),
@@ -1155,6 +1165,8 @@ describe('pruning a file item whose Canvas file something else still names', () 
     // Files area would never be cleaned up again.
     const state = stateWithFileItem();
     const calls = mockCanvas([
+      resolveRoute(OLD_FILE_ID),
+      itemDeleteRoute(),
       { method: 'DELETE', path: `/api/v1/files/${OLD_FILE_ID}`, body: {} },
     ]);
 
@@ -1165,6 +1177,110 @@ describe('pruning a file item whose Canvas file something else still names', () 
 
     assert.deepEqual(outcome.errors, []);
     assert.equal(fileDeletes(calls).length, 1, 'the orphan is still swept');
+    assert.equal(state.modules['01-intro'].items[WRAPPER], undefined);
+  });
+
+  it('checks a replaced file under its current id, and keeps it for the page', async () => {
+    silence();
+    // Issue #5. Earlier in the same run the page's upload replaced the binary:
+    // Canvas minted NEW_FILE_ID, repointed the wrapper's module item at it, and
+    // the page's row moved to it. The wrapper's row still holds the old id,
+    // which no row names any more, and which answers with the replacement.
+    const state = stateWithFileItem();
+    state.files['01-intro/_files/handbook.pdf'] = {
+      canvas_file_id: NEW_FILE_ID,
+      canvas_url: `/courses/${COURSE_ID}/files/${NEW_FILE_ID}/preview`,
+      sha256: 'the-new-bytes',
+    };
+    const calls = mockCanvas([
+      resolveRoute(OLD_FILE_ID, NEW_FILE_ID),
+      itemDeleteRoute(),
+    ]);
+
+    const outcome = await run([deleteAction()], {
+      courseDir: courseWithoutWrapper(),
+      state,
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(
+      fileDeletes(calls),
+      [],
+      'the replacement is the page’s file; the stale id must not reach it',
+    );
+    assert.equal(
+      calls.some(
+        (call) =>
+          call.method === 'DELETE' &&
+          call.url.includes(`/modules/${MODULE_ID}/items/${MODULE_ITEM_ID}`),
+      ),
+      true,
+      'the module item is removed by its own request',
+    );
+    assert.equal(state.modules['01-intro'].items[WRAPPER], undefined);
+  });
+
+  it('deletes a replaced file by its current id, never the stale one', async () => {
+    silence();
+    const state = stateWithFileItem();
+    const calls = mockCanvas([
+      resolveRoute(OLD_FILE_ID, NEW_FILE_ID),
+      itemDeleteRoute(),
+      { method: 'DELETE', path: `/api/v1/files/${NEW_FILE_ID}`, body: {} },
+    ]);
+
+    const outcome = await run([deleteAction()], {
+      courseDir: courseWithoutWrapper(),
+      state,
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(
+      fileDeletes(calls).map((call) => call.url.replace(/^.*\/files\//, '')),
+      [String(NEW_FILE_ID)],
+    );
+    assert.equal(state.modules['01-intro'].items[WRAPPER], undefined);
+  });
+
+  it('still removes the module item when the file is already gone', async () => {
+    silence();
+    const state = stateWithFileItem();
+    const calls = mockCanvas([
+      { ...resolveRoute(OLD_FILE_ID), status: 404 },
+      itemDeleteRoute(),
+    ]);
+
+    const outcome = await run([deleteAction()], {
+      courseDir: courseWithoutWrapper(),
+      state,
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(fileDeletes(calls), []);
+    assert.equal(
+      calls.filter((call) => call.method === 'DELETE').length,
+      1,
+      'a 404 on the file is no proof the module item went with it',
+    );
+    assert.equal(state.modules['01-intro'].items[WRAPPER], undefined);
+  });
+
+  it('still deletes an unreferenced file when the module item is already gone', async () => {
+    silence();
+    const state = stateWithFileItem();
+    const calls = mockCanvas([
+      resolveRoute(OLD_FILE_ID),
+      itemDeleteRoute(404),
+      { method: 'DELETE', path: `/api/v1/files/${OLD_FILE_ID}`, body: {} },
+    ]);
+
+    const outcome = await run([deleteAction()], {
+      courseDir: courseWithoutWrapper(),
+      state,
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(fileDeletes(calls).length, 1);
     assert.equal(state.modules['01-intro'].items[WRAPPER], undefined);
   });
 });

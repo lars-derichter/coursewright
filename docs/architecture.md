@@ -175,7 +175,11 @@ the Canvas file behind a wrapper can be the same file a page embeds or a second
 wrapper names. Prune deletes the file only when no other row in
 `.canvas-sync.json` still holds its id (the same `fileStillReferenced` sweep
 every file delete in `lib/sync/apply.js` runs), and otherwise removes only the
-module item, naming the row that kept the file in the verbose log.
+module item, naming the row that kept the file in the verbose log. The module
+item is removed by its own request either way. The file's id is first resolved
+against Canvas, because new bytes uploaded under the same name replace a Canvas
+file under a new id and the old id then answers with the replacement: the sweep
+asks about both ids, and only the current one is ever deleted.
 
 Before it asks for confirmation, prune checks whether the items on its list
 already hold student submissions, because deleting an assignment or a graded
