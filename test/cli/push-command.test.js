@@ -464,6 +464,28 @@ describe('npx course push', () => {
     assert.match(printed(out), /^Would apply$/m);
     assert.doesNotMatch(printed(out), /^Applied$/m);
   });
+
+  it('--dry-run leaves a file a killed renumbering parked where it is', async () => {
+    silence();
+    const { courseDir, file } = syncedFixture();
+    const parked = path.join(courseDir, '01-intro/__cw_order_01-welcome.md');
+    fs.renameSync(path.join(courseDir, '01-intro/01-welcome.md'), parked);
+    mockCanvas(readRoutes());
+
+    await push({
+      courseDir,
+      syncFile: file,
+      gitDirty: CLEAN,
+      interactive: false,
+      dryRun: true,
+    });
+
+    assert.equal(fs.existsSync(parked), true, 'a dry run renames nothing');
+    assert.equal(
+      fs.existsSync(path.join(courseDir, '01-intro/01-welcome.md')),
+      false,
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------

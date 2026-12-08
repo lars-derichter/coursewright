@@ -235,6 +235,13 @@
   over it, and leaves one that changed since, reported as `changed-since-read`,
   even under `--force`. See
   [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
+- `status` and every `--dry-run` no longer rename files. A renumbering killed
+  halfway leaves files parked under a temporary `__cw_order_` name, and every
+  run, previews included, renamed them back before it read the tree, so a
+  command that promises to write nothing did. The previews now name each parked
+  file in a warning and leave it where it is; the next `sync`, `push` or `pull`
+  that writes still puts it back first. See
+  [Error Recovery](docs/architecture.md#error-recovery).
 
 ## 1.8.1 (2026-11-23)
 

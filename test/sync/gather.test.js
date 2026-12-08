@@ -472,6 +472,44 @@ describe('gatherLocal: recovering an interrupted renumbering', () => {
     assert.match(warnings[0], /Recovered 01-intro\/02-theory/);
   });
 
+  it('only reports a parked file on a run that writes nothing', () => {
+    // `status` and every dry run promise an untouched tree; a rename is a
+    // write. The file stays parked, the item reads as missing to that preview,
+    // and the reference set is fenced exactly as for one that could not be
+    // put back.
+    const dir = tempCourse({
+      '01-intro/__cw_order_01-welcome.md':
+        '---\ntitle: Welcome\n---\n\n![Logo](./_files/logo.png)\n',
+      '01-intro/02-theory.md': '---\ntitle: Theory\n---\n\nB.\n',
+    });
+
+    const { modules, warnings, embedded } = gatherLocal({
+      courseDir: dir,
+      gitDirty: CLEAN,
+      recoverParked: false,
+    });
+
+    assert.equal(
+      fs.existsSync(path.join(dir, '01-intro/__cw_order_01-welcome.md')),
+      true,
+      'the parked file is where it was',
+    );
+    assert.equal(
+      fs.existsSync(path.join(dir, '01-intro/01-welcome.md')),
+      false,
+    );
+    assert.deepEqual(pathsOf(modules[0]), ['01-intro/02-theory.md']);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /left where it is/);
+    assert.match(warnings[0], /01-intro\/01-welcome\.md/);
+    assert.equal(embedded.complete, false);
+
+    // And the next run that writes still recovers it.
+    const after = gatherLocal({ courseDir: dir, gitDirty: CLEAN });
+    assert.match(after.warnings[0], /Recovered 01-intro\/01-welcome\.md/);
+    assert.equal(after.embedded.complete, true);
+  });
+
   it('leaves a parked file alone when its own name is occupied, and says so', () => {
     // Deleting one of the two is how a recoverable interruption becomes lost
     // work, so neither is touched. The occupant is scanned as usual, which is

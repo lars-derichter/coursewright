@@ -652,6 +652,24 @@ describe('npx course sync', () => {
     assert.equal(readState(file).last_sync, null, 'a dry run saves nothing');
   });
 
+  it('--dry-run leaves a file a killed renumbering parked where it is', async () => {
+    silence();
+    const { courseDir, file } = syncedFixture();
+    const parked = path.join(courseDir, '01-intro/__cw_order_01-welcome.md');
+    fs.renameSync(path.join(courseDir, '01-intro/01-welcome.md'), parked);
+    mockCanvas(readRoutes());
+
+    await sync({
+      courseDir,
+      syncFile: file,
+      gitDirty: CLEAN,
+      interactive: false,
+      dryRun: true,
+    });
+
+    assert.equal(fs.existsSync(parked), true, 'a dry run renames nothing');
+  });
+
   describe('--prune-canvas', () => {
     /** A course whose second item was deleted locally but is still on Canvas. */
     function orphaned() {

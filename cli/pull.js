@@ -126,7 +126,8 @@ async function pull(options = {}) {
     );
   }
 
-  const local = gatherLocal({ courseDir, gitDirty });
+  // A dry run writes nothing, and putting a parked file back is a write.
+  const local = gatherLocal({ courseDir, gitDirty, recoverParked: !dryRun });
   for (const warning of local.warnings) log.warn(`[pull] ${warning}`);
 
   // Asked before Canvas is read, so a cancelled run costs no request at all:

@@ -629,6 +629,13 @@ relative link.
   soon as Canvas hands it out. A row with a content id and no `module_item_id`
   is one the next push places, writing the file over the object it names, rather
   than one it creates again. Only the end-of-run save stamps `last_sync`.
+- **Interrupted reorders**: a reorder parks each file it moves under a temporary
+  `__cw_order_<name>` before any lands. A process killed in between leaves files
+  parked, and the next `sync`, `push` or `pull` that writes renames them back
+  before it scans the tree, so the items never read as deleted. `status` and
+  every `--dry-run` write nothing, a rename included: they name each parked file
+  in a warning and leave it where it is, and a file still parked keeps the
+  embedded-file sweep from concluding anything.
 - **Atomic writes**: the sync state is saved write-to-temp-then-rename to
   prevent corruption, through a temp file named for that one write (pid and a
   random suffix), so two saves at once can never write into the same temp file.

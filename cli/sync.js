@@ -264,7 +264,8 @@ async function sync(options = {}) {
     );
   }
 
-  const local = gatherLocal({ courseDir, gitDirty });
+  // A dry run writes nothing, and putting a parked file back is a write.
+  const local = gatherLocal({ courseDir, gitDirty, recoverParked: !dryRun });
   for (const warning of local.warnings) log.warn(`[sync] ${warning}`);
 
   log.info(`[sync] Reading Canvas course ${courseId}...`);

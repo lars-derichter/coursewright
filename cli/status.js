@@ -97,7 +97,8 @@ async function status(options = {}) {
   // makes none.
   const gitDirty = options.gitDirty || gitDirtyPaths({ courseDir });
 
-  const local = gatherLocal({ courseDir, gitDirty });
+  // Status writes nothing, and putting a parked file back is a write.
+  const local = gatherLocal({ courseDir, gitDirty, recoverParked: false });
   for (const warning of local.warnings) log.warn(`[status] ${warning}`);
 
   log.info(`[status] Reading Canvas course ${courseId}...`);

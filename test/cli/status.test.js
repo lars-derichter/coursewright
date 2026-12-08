@@ -652,3 +652,25 @@ describe('npx course status, when it cannot answer', () => {
     });
   }
 });
+
+describe('npx course status over a renumbering a killed run left parked', () => {
+  it('reports the parked file and leaves the tree exactly as it was', async () => {
+    const out = silence();
+    const { courseDir, file } = syncedFixture();
+    fs.renameSync(
+      path.join(courseDir, SECOND),
+      path.join(courseDir, '01-intro/__cw_order_02-second.md'),
+    );
+    const before = snapshot(courseDir);
+    const calls = mockCanvas(readRoutes());
+
+    await status({ courseDir, syncFile: file, gitDirty: CLEAN });
+
+    assert.deepEqual(snapshot(courseDir), before, 'status renamed nothing');
+    assert.deepEqual(writes(calls), []);
+    const said =
+      printed(out) + errored(out) + JSON.stringify(out.warn.mock.calls);
+    assert.match(said, /__cw_order_02-second\.md/);
+    assert.match(said, /left where it is/);
+  });
+});
