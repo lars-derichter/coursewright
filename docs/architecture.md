@@ -326,6 +326,21 @@ than blaming Canvas for bad data. A Canvas `updated_at` (a file's `modified_at`)
 that is missing or unparseable gives it to local, and so does a tie, because of
 the two possible mistakes pushing over a remote edit is the one git can undo.
 
+### Which Canvas Item a Row Means
+
+A row is matched to Canvas across the whole course, not within its module, so an
+item dragged into another module in Canvas is still recognised as itself. The
+module item id decides first, for every type, and only when the item it finds
+holds the object the row names: the same type, and for a page, an assignment or
+a discussion the same content id. One page can sit in two modules as two module
+items, and only one of them is the row's. The content id is the fallback, for a
+row that names no module item or a stale one, and it is taken only when it finds
+one placement, or one in the module the row is tracked under. Anything else is
+ambiguous. The row is then matched to nothing and decided about not at all: it
+goes under "Needs a decision" with the modules that hold the candidates, the
+candidates are not read as new on Canvas, and the module's order is left as it
+is.
+
 ### Adoption, Not Duplication
 
 Under a pinned direction, `planAdoptions` pairs the items neither side has a

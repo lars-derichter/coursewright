@@ -157,6 +157,17 @@
   plain listing, no longer fails to resolve, and the script checks that no
   unmerged file remains before it commits. See
   [Resolving Conflicts](docs/updating-your-project.md#resolving-conflicts).
+- A page, an assignment or a discussion placed in more than one module no longer
+  binds to the wrong placement. The sync matched a tracked row to the first
+  module item Canvas listed for its content, so with the same page in two
+  modules, the result depended on module order: one way round, the run planned a
+  move that dragged the untracked placement into the tracked module. A row now
+  matches its own module item first, and only when that item holds the object
+  the row names. The content id is a fallback, used only when it finds one
+  placement, or one in the module the row is tracked under. Anything else is
+  listed under "Needs a decision" with the modules that hold the candidates, and
+  nothing is done about that item or its module's order until its row names a
+  module item id.
 
 ## 1.8.1 (2026-11-23)
 

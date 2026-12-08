@@ -2515,6 +2515,209 @@ describe('plan: renames', () => {
 });
 
 // ---------------------------------------------------------------------------
+// One Canvas object placed in more than one module
+// ---------------------------------------------------------------------------
+
+describe('plan: a row matches its own placement of a shared object', () => {
+  const OTHER = '02-basics';
+  const X = '02-basics/01-x.md';
+  // The same page as PATH, placed a second time in 02-basics by hand. Its
+  // module item is its own; the content behind it is page 1011.
+  const SECOND = cItem(PATH, {
+    moduleItemId: 9001,
+    position: 2,
+    canvasModuleId: 200,
+    suggestedPath: '02-basics/02-welcome.md',
+  });
+
+  /**
+   * Two tracked modules, with PATH's page placed in both on Canvas. `first`
+   * says which module Canvas lists first, which is the input order the old
+   * matching depended on.
+   */
+  function shared({ first = 'tracked', rowOverrides = {}, home = null } = {}) {
+    const tracked = cMod(home === null ? [PATH] : home, {});
+    const other = cMod([X], {
+      canvasModuleId: 200,
+      name: 'Basics',
+      position: 2,
+      extraItems: [SECOND],
+    });
+    return {
+      base: {
+        modules: {
+          [FOLDER]: bMod([PATH], { rows: { [PATH]: rowOverrides } }),
+          [OTHER]: bMod([X], {
+            canvasModuleId: 200,
+            name: 'Basics',
+            position: 2,
+          }),
+        },
+      },
+      local: {
+        modules: [
+          lMod(FOLDER, [PATH]),
+          lMod(OTHER, [X], { name: 'Basics', position: 2 }),
+        ],
+      },
+      canvas: {
+        modules: first === 'tracked' ? [tracked, other] : [other, tracked],
+      },
+    };
+  }
+
+  /** The plan with the one thing that legitimately differs, nothing. */
+  function bothOrders(options, policy = {}) {
+    return ['tracked', 'other'].map((first) =>
+      plan({ ...shared({ ...options, first }), policy }),
+    );
+  }
+
+  it('plans no move whichever module Canvas lists first', () => {
+    const [trackedFirst, otherFirst] = bothOrders({});
+    for (const result of [trackedFirst, otherFirst]) {
+      assert.ok(!types(result).includes('move-canvas-item'), types(result));
+      assert.deepEqual(result.orphans, { canvas: [], local: [] });
+      assert.deepEqual(result.decisions, []);
+    }
+    // The untracked placement is new to the state in both orders alike.
+    assert.deepEqual(types(trackedFirst), types(otherFirst));
+    const created = only(otherFirst, 'create-local-item');
+    assert.equal(created.moduleItemId, 9001);
+    assert.equal(created.folder, OTHER);
+  });
+
+  it('plans an edit against its own module item in both orders', () => {
+    const results = ['tracked', 'other'].map((first) => {
+      const input = shared({ first });
+      input.local.modules[0].items[0].localHash = 'edited';
+      return plan({ ...input, policy: { write: { local: false } } });
+    });
+    for (const result of results) {
+      const update = only(result, 'update-canvas-item');
+      assert.equal(update.moduleItemId, 5011);
+      assert.equal(update.canvasModuleId, 100);
+    }
+  });
+
+  it('falls back to the content id when the row has no module item id', () => {
+    // A row written by hand from docs/frontmatter.md: type and id, nothing
+    // else. The page is placed in its own module and in another, so the
+    // tracked module is what tells the two apart.
+    for (const result of bothOrders({
+      rowOverrides: { module_item_id: undefined },
+    })) {
+      assert.ok(!types(result).includes('move-canvas-item'), types(result));
+      assert.deepEqual(result.decisions, []);
+      assert.deepEqual(result.orphans, { canvas: [], local: [] });
+      assert.equal(only(result, 'create-local-item').moduleItemId, 9001);
+    }
+  });
+
+  it('takes the one placement there is, even in another module', () => {
+    // Its own module item is gone and the page sits in 02-basics alone: the
+    // one placement left is the row's, dragged there in Canvas.
+    for (const result of bothOrders({
+      home: [],
+      rowOverrides: { module_item_id: 4242 },
+    })) {
+      const move = only(result, 'move-canvas-item');
+      assert.equal(move.moduleItemId, 9001);
+      assert.equal(move.toCanvasModuleId, 100);
+    }
+  });
+
+  it('reports an ambiguous placement and plans nothing for it', () => {
+    // No module item id, and both placements are outside the tracked module:
+    // nothing says which is the row's.
+    const THIRD = { ...SECOND, moduleItemId: 9002, position: 3 };
+    for (const first of ['tracked', 'other']) {
+      const input = shared({
+        first,
+        home: [],
+        rowOverrides: { module_item_id: undefined },
+      });
+      input.canvas.modules
+        .find((module) => module.canvasModuleId === 200)
+        .items.push(THIRD);
+      const result = plan({
+        ...input,
+        policy: { pruneLocal: true, pruneCanvas: true },
+      });
+
+      assert.deepEqual(types(result), []);
+      assert.deepEqual(result.orphans, { canvas: [], local: [] });
+      assert.equal(result.decisions.length, 1);
+      const decision = result.decisions[0];
+      assert.equal(decision.kind, 'ambiguous-placement');
+      assert.equal(decision.itemPath, PATH);
+      assert.deepEqual(
+        decision.candidates.map((c) => c.moduleItemId).sort(),
+        [9001, 9002],
+      );
+      assert.match(decision.summary, /"Basics"/);
+      assert.match(decision.summary, /module_item_id/);
+      // The module's order is frozen rather than shuffled around a guess.
+      const ordering = result.ordering.find((o) => o.folder === FOLDER);
+      assert.equal(ordering && ordering.skipped, true);
+    }
+  });
+
+  it('does not trust a module item id whose content disagrees', () => {
+    // The row's module item id names placement 9001, which holds a different
+    // page. The content id is the better witness, and it finds 5011.
+    const input = shared({ rowOverrides: { module_item_id: 9001 } });
+    const other = input.canvas.modules.find((m) => m.canvasModuleId === 200);
+    other.items = other.items.map((item) =>
+      item.moduleItemId === 9001
+        ? { ...item, canvasId: 7777, pageUrl: 'some-other-page' }
+        : item,
+    );
+    const result = plan({ ...input, policy: {} });
+    assert.ok(!types(result).includes('move-canvas-item'), types(result));
+    assert.deepEqual(result.orphans, { canvas: [], local: [] });
+  });
+
+  it('keeps matching a file item whose content id Canvas repointed', () => {
+    // New bytes under the same name in Canvas: the file is replaced under a
+    // new id and the module item repointed. The row is still right.
+    const FILE = '01-intro/01-handout.pdf';
+    const result = plan({
+      base: {
+        modules: {
+          [FOLDER]: bMod([FILE], {
+            rows: { [FILE]: { canvas_type: 'file', page_url: null } },
+          }),
+        },
+      },
+      local: {
+        modules: [
+          lMod(FOLDER, [FILE], { items: { [FILE]: { canvasType: 'file' } } }),
+        ],
+      },
+      canvas: {
+        modules: [
+          cMod([FILE], {
+            items: {
+              [FILE]: {
+                canvasType: 'file',
+                rawType: 'File',
+                canvasId: 8888,
+                pageUrl: null,
+                canvasHash: 'C:replaced',
+              },
+            },
+          }),
+        ],
+      },
+      policy: {},
+    });
+    assert.equal(only(result, 'update-local-item').moduleItemId, 5011);
+    assert.deepEqual(result.orphans, { canvas: [], local: [] });
+  });
+});
+
+// ---------------------------------------------------------------------------
 // A title that moved on its own
 // ---------------------------------------------------------------------------
 
