@@ -183,6 +183,32 @@ automatically; to skip it locally too:
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
+## Known Dependency Advisories
+
+`npm audit` is not clean, and the advisories it reports have no fix this project
+can take without leaving the supported Docusaurus 3 line. Each is recorded here
+with what it reaches and when to look again. **Review by 8 March 2027**, or at
+the next Docusaurus release if that comes first: run `npm audit`, update what
+has moved, and delete every entry that no longer applies.
+
+The audit counts every package that depends on an affected one as an entry of
+its own, so the 25 entries it listed on 8 December 2026 (16 critical, 2 high, 7
+moderate) come from five root packages. Every Docusaurus package in the list is
+there only because it depends on `@docusaurus/core`.
+
+| Package                            | Pulled in by                                                                            | What it reaches                                                                                                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `tinypool` 1.1.1                   | `@docusaurus/core` 3.10.2, which asks for `^1.0.2`; the fix is in 2.1.2                 | The worker pool of `npm run build`. Exploiting it takes prototype pollution in code the build already runs with your permissions. |
+| `websocket-driver` 0.7.5, `uuid` 8 | `sockjs` 0.3.24, the latest, under `webpack-dev-server`                                 | The development server behind `npm start`, which listens on your own machine. The published site has no server at all.            |
+| `serialize-javascript` 6.0.2       | `copy-webpack-plugin` 11 and `css-minimizer-webpack-plugin` 5, in `@docusaurus/bundler` | The build, serialising the project's own configuration. Nothing a site reader sends reaches it.                                   |
+| `minimatch` 10                     | `@vscode/vsce` 4                                                                        | Packaging the VS Code extension, a development step. The fix the audit offers is a downgrade to `vsce` 3.                         |
+
+Two rules follow. Never run `npm audit fix --force`: it fixes nothing above
+without downgrading or replacing Docusaurus. And keep the `^3.10.2` ranges on
+the Docusaurus packages in `package.json`: under the old `^3.7.0`, a plain
+`npm audit fix` resolved these advisories by downgrading Docusaurus to 3.7.0,
+which brings back older ones.
+
 ## Documentation Style
 
 Everything in this project is written in English, and every heading takes its

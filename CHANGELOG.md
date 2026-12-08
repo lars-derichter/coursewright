@@ -127,6 +127,15 @@
   and build the course read the Pages settings and nothing more. No checkout
   leaves the token in `.git/config`. The build job used to hold the deployment
   rights while it ran `npm ci` and compiled course content.
+- The dependencies are refreshed within their ranges, and the Docusaurus
+  packages now ask for `^3.10.2` rather than `^3.7.0`. `npm audit` drops from 31
+  entries to 25: the `cross-spawn`, `ws`, `http-proxy-middleware` and `terser`
+  advisories are gone. The rest come from packages Docusaurus 3.10.2 itself
+  pins, all in the build or the development server rather than the published
+  site, and are recorded with an expiry under
+  [Known Dependency Advisories](docs/contributing.md#known-dependency-advisories).
+  The raised range also stops a plain `npm audit fix` from resolving them by
+  downgrading Docusaurus to 3.7.0.
 
 ## 1.8.1 (2026-11-23)
 
