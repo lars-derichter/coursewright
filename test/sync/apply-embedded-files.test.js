@@ -255,22 +255,26 @@ describe('embedded files land in the tree the run was pointed at', () => {
 /**
  * What stops a download landing on bytes git holds no copy of.
  *
- * The destination is the Canvas file's `display_name` joined to the module's
- * `_files/`, so an author's own `diagram.png` and a Canvas file called
- * `diagram.png` are the same path — and the Canvas one wins by simply being
- * written over it. Git is the undo for everything this tool writes; an
- * untracked image is precisely the case where the local copy is the only copy,
- * and `_files/` is where those live.
+ * The destination starts as the Canvas file's `display_name`, slugged, under
+ * the module's `_files/`, so an author's own `diagram.png` and a Canvas file
+ * called `diagram.png` want the same path. Two rules keep the author's bytes.
  *
- * The planner cannot make this call: the destination is not known until Canvas
- * has answered `GET /files/:id` with a `display_name`, and the planner never
- * touches the network. So the git answer the run already gathered is threaded
- * through to the executor, and the refusal is shaped like `guardDirty` — a
- * `skipped` entry with a reason and a remedy, not a failed run.
+ * - **A path is written only for the file that owns it.** An owner is a row
+ *   in `state.files`, a `file` item that names the path, or this run's own
+ *   earlier write (`createBinaryClaims` in `lib/sync/local-write.js`). A file
+ *   on disk that none of them explains is the author's: the same bytes are
+ *   reused, and different ones send the Canvas file to `<stem>-<id><ext>`
+ *   beside it, whatever git says.
+ * - **An owned path is written under the git guard.** Git is the undo for
+ *   everything this tool writes, so an untracked or modified binary is the
+ *   case where the local copy is the only copy, and the refusal is shaped like
+ *   `guardDirty`: a `skipped` entry with a reason and a remedy.
  *
- * The fence that matters most is the last two: a clean tree still downloads,
- * and a destination that does not exist yet is never guarded. A guard that
- * quietly turned embedded images off would pass every test above it.
+ * The planner cannot make either call: the destination is not known until
+ * Canvas has answered `GET /files/:id` with a `display_name`, and the planner
+ * never touches the network. A clean tree still downloads, and a destination
+ * that does not exist yet is never guarded: a guard that quietly turned
+ * embedded images off would pass every test below.
  */
 
 const AUTHOR_BYTES = 'MY-OWN-DIAGRAM';
@@ -302,12 +306,65 @@ function fetchedBytes(calls) {
   return calls.some((call) => call.url.includes(`/blob/${FILE_ID}`));
 }
 
-describe('an embedded download onto uncommitted work', () => {
-  it('leaves an untracked binary alone, and reports the download it did not make', async () => {
+describe('an embedded download onto a file it does not own', () => {
+  // The author's file at the slug has no row and no file item names it, so
+  // nothing says it is Canvas file 777. It is never written over, whatever
+  // git says about it: the Canvas file goes beside it, under its own id.
+  const SUFFIXED = '01-intro/_files/diagram-777.png';
+
+  for (const [label, gitDirty] of [
+    ['untracked', DIRTY_BINARY],
+    ['committed', CLEAN],
+    ['outside git', NO_GIT],
+    ['with no git answer at all', undefined],
+  ]) {
+    it(`keeps an author’s binary (${label}) and lands the Canvas file beside it`, async () => {
+      silence();
+      const courseDir = courseHolding(AUTHOR_BYTES);
+      const state = stateWithModule();
+      mockCanvas(downloadRoutes());
+
+      const outcome = await run([writeAction('create-local-item')], {
+        courseDir,
+        state,
+        ...(gitDirty ? { gitDirty } : {}),
+      });
+
+      assert.deepEqual(outcome.errors, []);
+      assert.deepEqual(outcome.skipped, []);
+      assert.equal(
+        fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
+        AUTHOR_BYTES,
+        'the author’s bytes must survive',
+      );
+      assert.equal(
+        fs.readFileSync(path.join(courseDir, SUFFIXED), 'utf8'),
+        BINARY,
+      );
+      assert.deepEqual(Object.keys(state.files), [SUFFIXED]);
+      assert.equal(state.files[SUFFIXED].canvas_file_id, FILE_ID);
+      const markdown = fs.readFileSync(
+        path.join(courseDir, '01-intro/01-welcome.md'),
+        'utf8',
+      );
+      assert.match(markdown, /_files\/diagram-777\.png/);
+      // No temporary download is left behind.
+      assert.deepEqual(
+        fs
+          .readdirSync(path.join(courseDir, '01-intro/_files'))
+          .filter((name) => name.startsWith('.')),
+        [],
+      );
+    });
+  }
+
+  it('reuses the path when the bytes on disk are already Canvas’s', async () => {
     silence();
-    const courseDir = courseHolding(AUTHOR_BYTES);
+    // A binary an earlier pull brought down for a page embedded from another
+    // course has no row by design, and the same bytes are the same file.
+    const courseDir = courseHolding(BINARY);
     const state = stateWithModule();
-    const calls = mockCanvas(downloadRoutes());
+    mockCanvas(downloadRoutes());
 
     const outcome = await run([writeAction('create-local-item')], {
       courseDir,
@@ -315,58 +372,12 @@ describe('an embedded download onto uncommitted work', () => {
       gitDirty: DIRTY_BINARY,
     });
 
-    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(outcome.skipped, []);
+    assert.deepEqual(Object.keys(state.files), [EMBEDDED_PATH]);
     assert.equal(
-      fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
-      AUTHOR_BYTES,
-      'the only copy of the author’s bytes must survive',
+      fs.existsSync(path.join(courseDir, '01-intro/_files/diagram-777.png')),
+      false,
     );
-    assert.equal(fetchedBytes(calls), false, 'no bytes may be pulled down');
-
-    // Shaped like `guardDirty`: the run does not fail, it says what it would
-    // not do and how to let it.
-    assert.equal(outcome.skipped.length, 1);
-    assert.equal(outcome.skipped[0].reason, 'git-dirty');
-    assert.equal(outcome.skipped[0].itemPath, EMBEDDED_PATH);
-    assert.match(outcome.skipped[0].remedy, /Commit or stash/);
-
-    // No row: it would claim a Canvas file id and a hash for bytes this run
-    // never wrote, and the next run's already-downloaded check would then find
-    // the author's file sitting there and skip the download for ever.
-    assert.deepEqual(Object.keys(state.files), []);
-
-    // And the page keeps the Canvas URL rather than a relative link to a
-    // binary that is not the one Canvas is showing.
-    const markdown = fs.readFileSync(
-      path.join(courseDir, '01-intro/01-welcome.md'),
-      'utf8',
-    );
-    assert.match(markdown, /\/courses\/4242\/files\/777\/preview/);
-    assert.doesNotMatch(markdown, /\.\/_files\/diagram\.png/);
-  });
-
-  it('leaves a modified binary alone too', async () => {
-    silence();
-    // Git spells untracked `??` and modified ` M`; `gitDirtyPaths` collapses
-    // both into the same set, and so does the guard. Committed-then-edited
-    // bytes are no more recoverable than never-committed ones.
-    const courseDir = courseHolding('EDITED-SINCE-COMMIT');
-    const state = stateWithModule();
-    const calls = mockCanvas(downloadRoutes());
-
-    const outcome = await run([writeAction('update-local-item')], {
-      courseDir,
-      state,
-      gitDirty: DIRTY_BINARY,
-    });
-
-    assert.deepEqual(outcome.errors, []);
-    assert.equal(
-      fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
-      'EDITED-SINCE-COMMIT',
-    );
-    assert.equal(fetchedBytes(calls), false);
-    assert.equal(outcome.skipped.length, 1);
   });
 
   it('downloads into a clean tree, so the guard has not turned the feature off', async () => {
@@ -390,70 +401,6 @@ describe('an embedded download onto uncommitted work', () => {
     assert.equal(state.files[EMBEDDED_PATH].canvas_file_id, FILE_ID);
   });
 
-  it('writes over a committed binary, because git can put that one back', async () => {
-    silence();
-    // The guard is about what git cannot restore, not about `_files/` being
-    // special. A tracked file with no uncommitted changes is one `git checkout`
-    // away, so Canvas wins it exactly as it wins a tracked markdown file.
-    const courseDir = courseHolding('LAST-YEARS-DIAGRAM');
-    const state = stateWithModule();
-    mockCanvas(downloadRoutes());
-
-    const outcome = await run([writeAction('update-local-item')], {
-      courseDir,
-      state,
-      gitDirty: CLEAN,
-    });
-
-    assert.deepEqual(outcome.skipped, []);
-    assert.equal(
-      fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
-      BINARY,
-    );
-  });
-
-  it('treats a binary already on disk as dirty when git cannot answer', async () => {
-    silence();
-    const courseDir = courseHolding(AUTHOR_BYTES);
-    const state = stateWithModule();
-    const calls = mockCanvas(downloadRoutes());
-
-    const outcome = await run([writeAction('update-local-item')], {
-      courseDir,
-      state,
-      gitDirty: NO_GIT,
-    });
-
-    assert.equal(fetchedBytes(calls), false);
-    assert.equal(outcome.skipped.length, 1);
-    assert.equal(
-      fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
-      AUTHOR_BYTES,
-    );
-  });
-
-  it('protects what is on disk when no git answer was handed in at all', async () => {
-    silence();
-    // The default is the refusal, not the write. A caller that forgets to pass
-    // the git answer must not be the one place in the engine where the guard is
-    // quietly off.
-    const courseDir = courseHolding(AUTHOR_BYTES);
-    const state = stateWithModule();
-    const calls = mockCanvas(downloadRoutes());
-
-    const outcome = await run([writeAction('update-local-item')], {
-      courseDir,
-      state,
-    });
-
-    assert.equal(fetchedBytes(calls), false);
-    assert.equal(outcome.skipped.length, 1);
-    assert.equal(
-      fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
-      AUTHOR_BYTES,
-    );
-  });
-
   it('still downloads a file that is not there at all when git cannot answer', async () => {
     silence();
     // "I cannot tell" is a reason to protect what exists, and nothing more.
@@ -475,6 +422,82 @@ describe('an embedded download onto uncommitted work', () => {
       fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
       BINARY,
     );
+  });
+});
+
+describe('an embedded download onto uncommitted work it owns', () => {
+  // A file item already names `_files/diagram.png` as Canvas file 777, so the
+  // embed is the same file and the same path. Writing it is an overwrite, and
+  // the git guard decides, as it does for any write into the tree.
+  function courseOwning(bytes) {
+    const courseDir = courseHolding(bytes);
+    fs.writeFileSync(
+      path.join(courseDir, '01-intro/02-diagram.md'),
+      '---\ntitle: Diagram\ncanvas_type: file\nfile_ref: _files/diagram.png\n---\n',
+      'utf8',
+    );
+    const state = stateWithModule();
+    state.modules['01-intro'].items['01-intro/02-diagram.md'] = {
+      canvas_type: 'file',
+      canvas_id: FILE_ID,
+      module_item_id: 92,
+    };
+    return { courseDir, state };
+  }
+
+  for (const [label, gitDirty] of [
+    ['untracked or modified', DIRTY_BINARY],
+    ['outside git', NO_GIT],
+    ['with no git answer at all', undefined],
+  ]) {
+    it(`leaves it alone (${label}) and reports the download it did not make`, async () => {
+      silence();
+      const { courseDir, state } = courseOwning(AUTHOR_BYTES);
+      const calls = mockCanvas(downloadRoutes());
+
+      const outcome = await run([writeAction('update-local-item')], {
+        courseDir,
+        state,
+        ...(gitDirty ? { gitDirty } : {}),
+      });
+
+      assert.deepEqual(outcome.errors, []);
+      assert.equal(
+        fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
+        AUTHOR_BYTES,
+      );
+      assert.equal(fetchedBytes(calls), false, 'no bytes may be pulled down');
+      assert.equal(outcome.skipped.length, 1);
+      assert.equal(outcome.skipped[0].reason, 'git-dirty');
+      assert.equal(outcome.skipped[0].itemPath, EMBEDDED_PATH);
+      assert.match(outcome.skipped[0].remedy, /Commit or stash/);
+      // No row, and the page keeps the Canvas URL.
+      assert.deepEqual(Object.keys(state.files), []);
+      const markdown = fs.readFileSync(
+        path.join(courseDir, '01-intro/01-welcome.md'),
+        'utf8',
+      );
+      assert.match(markdown, /\/courses\/4242\/files\/777\/preview/);
+    });
+  }
+
+  it('writes over a committed one, because git can put that one back', async () => {
+    silence();
+    const { courseDir, state } = courseOwning('LAST-YEARS-DIAGRAM');
+    mockCanvas(downloadRoutes());
+
+    const outcome = await run([writeAction('update-local-item')], {
+      courseDir,
+      state,
+      gitDirty: CLEAN,
+    });
+
+    assert.deepEqual(outcome.skipped, []);
+    assert.equal(
+      fs.readFileSync(path.join(courseDir, EMBEDDED_PATH), 'utf8'),
+      BINARY,
+    );
+    assert.deepEqual(Object.keys(state.files), [EMBEDDED_PATH]);
   });
 });
 
@@ -1152,5 +1175,229 @@ describe('the Canvas folder an embedded binary uploads into', () => {
       '_files/aias/n1.png',
       '_files/logo.png',
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Two Canvas files that slug to one name
+// ---------------------------------------------------------------------------
+
+/**
+ * `Study Guide.pdf` and `study-guide.pdf` are two Canvas files and one slug.
+ * The second used to land on the first: both ids mapped to the same path for
+ * the run, the second download replaced the bytes, and only its row survived.
+ * A path now belongs to one Canvas file, and the other goes to
+ * `<stem>-<id><ext>`; the same Canvas file reached two ways keeps one path.
+ */
+describe('two Canvas files whose names slug alike', () => {
+  const GUIDE = '01-intro/_files/study-guide.pdf';
+
+  function fileRoutes(id, displayName, bytes) {
+    const meta = {
+      id,
+      display_name: displayName,
+      url: `https://files.example.com/blob/${id}`,
+    };
+    return [
+      { method: 'GET', path: `/api/v1/files/${id}`, body: meta },
+      { method: 'GET', path: `/api/v1/files/${id}`, body: meta },
+      { method: 'GET', path: `/blob/${id}`, body: bytes },
+    ];
+  }
+
+  function embeddingPage(moduleItemId, ids) {
+    return {
+      item: { id: moduleItemId, type: 'Page', title: 'Welcome', indent: 0 },
+      content: {
+        page_id: 500 + moduleItemId,
+        url: `page-${moduleItemId}`,
+        title: `Page ${moduleItemId}`,
+        body: ids
+          .map(
+            (id) =>
+              `<p><a href="/courses/${COURSE_ID}/files/${id}/preview">f</a></p>`,
+          )
+          .join(''),
+        updated_at: '2026-08-20T11:00:00.000Z',
+      },
+    };
+  }
+
+  function pageAction(moduleItemId, file) {
+    return {
+      ...writeAction('create-local-item'),
+      itemPath: `01-intro/${file}`,
+      moduleItemId,
+      canvasId: 500 + moduleItemId,
+      pageUrl: `page-${moduleItemId}`,
+      title: `Page ${moduleItemId}`,
+    };
+  }
+
+  it('keeps both, with a row each, when one page embeds the two', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithModule();
+    mockCanvas([
+      ...fileRoutes(801, 'Study Guide.pdf', 'GUIDE-801'),
+      ...fileRoutes(802, 'study-guide.pdf', 'GUIDE-802'),
+    ]);
+
+    const outcome = await run([pageAction(91, '01-welcome.md')], {
+      courseDir,
+      state,
+      gitDirty: CLEAN,
+      canvasContent: new Map([['91', embeddingPage(91, [801, 802])]]),
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    const second = '01-intro/_files/study-guide-802.pdf';
+    assert.equal(
+      fs.readFileSync(path.join(courseDir, GUIDE), 'utf8'),
+      'GUIDE-801',
+    );
+    assert.equal(
+      fs.readFileSync(path.join(courseDir, second), 'utf8'),
+      'GUIDE-802',
+    );
+    assert.equal(state.files[GUIDE].canvas_file_id, 801);
+    assert.equal(state.files[second].canvas_file_id, 802);
+    const markdown = fs.readFileSync(
+      path.join(courseDir, '01-intro/01-welcome.md'),
+      'utf8',
+    );
+    assert.match(markdown, /_files\/study-guide\.pdf/);
+    assert.match(markdown, /_files\/study-guide-802\.pdf/);
+  });
+
+  it('keeps both across two pulls, the first path staying the first file’s', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithModule();
+    mockCanvas(fileRoutes(801, 'Study Guide.pdf', 'GUIDE-801'));
+    await run([pageAction(91, '01-welcome.md')], {
+      courseDir,
+      state,
+      gitDirty: CLEAN,
+      canvasContent: new Map([['91', embeddingPage(91, [801])]]),
+    });
+
+    mock.restoreAll();
+    silence();
+    mockCanvas(fileRoutes(802, 'study-guide.pdf', 'GUIDE-802'));
+    const outcome = await run([pageAction(92, '02-other.md')], {
+      courseDir,
+      state,
+      gitDirty: CLEAN,
+      canvasContent: new Map([['92', embeddingPage(92, [802])]]),
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(
+      fs.readFileSync(path.join(courseDir, GUIDE), 'utf8'),
+      'GUIDE-801',
+    );
+    assert.equal(state.files[GUIDE].canvas_file_id, 801);
+    assert.equal(
+      state.files['01-intro/_files/study-guide-802.pdf'].canvas_file_id,
+      802,
+    );
+  });
+
+  it('gives one Canvas file one path as an embed and as a file item', async () => {
+    for (const order of ['item first', 'page first']) {
+      mock.restoreAll();
+      silence();
+      const courseDir = tempCourse();
+      const state = stateWithModule();
+      const meta = {
+        id: 801,
+        display_name: 'Study Guide.pdf',
+        url: 'https://files.example.com/blob/801',
+      };
+      mockCanvas([
+        // The file item's download, then the embed's metadata read and
+        // download: the same bytes, so nothing is rewritten.
+        { method: 'GET', path: '/api/v1/files/801', body: meta },
+        { method: 'GET', path: '/blob/801', body: 'GUIDE-801' },
+        { method: 'GET', path: '/api/v1/files/801', body: meta },
+        { method: 'GET', path: '/api/v1/files/801', body: meta },
+        { method: 'GET', path: '/blob/801', body: 'GUIDE-801' },
+      ]);
+      const fileItem = {
+        type: 'create-local-item',
+        folder: '01-intro',
+        itemPath: '01-intro/02-guide.md',
+        canvasModuleId: 10,
+        moduleItemId: 95,
+        canvasType: 'file',
+        canvasId: 801,
+        title: 'Study Guide',
+        indent: 0,
+        position: 2,
+        canvasHash: 'file-hash',
+      };
+      const actions =
+        order === 'item first'
+          ? [fileItem, pageAction(91, '01-welcome.md')]
+          : [pageAction(91, '01-welcome.md'), fileItem];
+
+      const outcome = await run(actions, {
+        courseDir,
+        state,
+        gitDirty: CLEAN,
+        canvasContent: new Map([
+          ['91', embeddingPage(91, [801])],
+          [
+            '95',
+            {
+              item: { id: 95, type: 'File', title: 'Study Guide', indent: 0 },
+              content: { id: 801, display_name: 'Study Guide.pdf' },
+            },
+          ],
+        ]),
+      });
+
+      assert.deepEqual(outcome.errors, [], order);
+      assert.deepEqual(
+        fs.readdirSync(path.join(courseDir, '01-intro/_files')),
+        ['study-guide.pdf'],
+        order,
+      );
+      assert.match(
+        fs.readFileSync(path.join(courseDir, '01-intro/02-guide.md'), 'utf8'),
+        /file_ref: _files\/study-guide\.pdf/,
+      );
+      assert.equal(state.files[GUIDE].canvas_file_id, 801);
+    }
+  });
+
+  it('leaves no partial file behind when a download fails', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithModule();
+    const meta = {
+      id: 801,
+      display_name: 'Study Guide.pdf',
+      url: 'https://files.example.com/blob/801',
+    };
+    mockCanvas([
+      { method: 'GET', path: '/api/v1/files/801', body: meta },
+      { method: 'GET', path: '/api/v1/files/801', body: meta },
+      { method: 'GET', path: '/blob/801', body: 'gone', status: 500 },
+    ]);
+
+    await run([pageAction(91, '01-welcome.md')], {
+      courseDir,
+      state,
+      gitDirty: CLEAN,
+      canvasContent: new Map([['91', embeddingPage(91, [801])]]),
+    });
+
+    assert.deepEqual(
+      fs.readdirSync(path.join(courseDir, '01-intro/_files')),
+      [],
+    );
+    assert.deepEqual(state.files, {});
   });
 });

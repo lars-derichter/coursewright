@@ -1481,7 +1481,10 @@ describe('rows that name a file an upload replaced', () => {
  * which does not exist as a fact until Canvas has answered, while the planner
  * never touches the network. An author's own `handout.pdf` and a Canvas file
  * of that name are therefore one path, and the Canvas one won by simply being
- * written over it.
+ * written over it. Now a path is written only for the Canvas file that owns
+ * it (`createBinaryClaims` in `lib/sync/local-write.js`), and an unowned file
+ * of the author's sends the Canvas one beside it; the guard below is for the
+ * owned path.
  *
  * This is `downloadReferencedFiles`'s case (see `apply-embedded-files.test.js`)
  * with a different destination, and it takes the same remedy: the run's single
@@ -1670,11 +1673,22 @@ describe('a pulled file item onto an uncommitted binary', () => {
     // A row written here would be the whole identity of an item with no file
     // behind it — and the next run reads that as deleted locally, which under
     // `--prune-canvas` deletes the Canvas file.
+    //
+    // The binary is this Canvas file's own path, because a page embeds the same
+    // file and its `state.files` row says so; an unowned one would not be
+    // written over at all, and the item would land beside it instead.
     const courseDir = tempCourse();
     fs.writeFileSync(path.join(courseDir, BINARY_REF), AUTHOR_BYTES, 'utf8');
     fs.rmSync(path.join(courseDir, WRAPPER));
     const state = stateWithFileItem();
     delete state.modules['01-intro'].items[WRAPPER];
+    state.files = {
+      [BINARY_REF]: {
+        canvas_file_id: OLD_FILE_ID,
+        canvas_url: `/courses/4242/files/${OLD_FILE_ID}/preview`,
+        sha256: 'recorded',
+      },
+    };
     mockCanvas(pullRoutes());
 
     const outcome = await run([pullAction('create-local-item')], {
@@ -1767,13 +1781,15 @@ describe('a pulled file item onto an uncommitted binary', () => {
     assert.equal(bytesAt(courseDir), CANVAS_BYTES);
   });
 
-  it('guards the destination Canvas named for an item with no wrapper yet', async () => {
+  it('lands an item with no wrapper yet beside an author’s file at its name', async () => {
     silence();
     // The reason this cannot be a planner-side guard. A create has no wrapper
-    // whose `file_ref` could name a place for the bytes, so they land at
-    // Canvas's name for the file: "Course Notes.pdf", which slugs to
+    // whose `file_ref` could name a place for the bytes, so they want Canvas's
+    // name for the file: "Course Notes.pdf", which slugs to
     // `_files/course-notes.pdf`, and the author has an untracked file sitting
-    // exactly there. Nothing the planner can read names that path.
+    // exactly there. Nothing the planner can read names that path. Nothing in
+    // the state explains the author's file either, so it is not this Canvas
+    // file's to write over: the item lands beside it under its own id.
     const courseDir = tempCourse();
     fs.rmSync(path.join(courseDir, WRAPPER));
     const collision = '01-intro/_files/course-notes.pdf';
@@ -1783,7 +1799,7 @@ describe('a pulled file item onto an uncommitted binary', () => {
     const content = pullContent();
     content.get(String(MODULE_ITEM_ID)).content.display_name =
       'Course Notes.pdf';
-    const calls = mockCanvas(pullRoutes());
+    mockCanvas(pullRoutes());
 
     const outcome = await run([pullAction('create-local-item')], {
       courseDir,
@@ -1796,14 +1812,21 @@ describe('a pulled file item onto an uncommitted binary', () => {
       },
     });
 
-    assert.equal(fetchedBytes(calls), false);
-    assert.equal(outcome.skipped.length, 1);
-    assert.match(outcome.skipped[0].remedy, /course-notes\.pdf/);
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(outcome.skipped, []);
     assert.equal(
       fs.readFileSync(path.join(courseDir, collision), 'utf8'),
       AUTHOR_BYTES,
     );
-    assert.equal(fs.existsSync(path.join(courseDir, WRAPPER)), false);
+    const beside = `01-intro/_files/course-notes-${OLD_FILE_ID}.pdf`;
+    assert.equal(
+      fs.readFileSync(path.join(courseDir, beside), 'utf8'),
+      CANVAS_BYTES,
+    );
+    assert.match(
+      fs.readFileSync(path.join(courseDir, WRAPPER), 'utf8'),
+      new RegExp(`file_ref: _files/course-notes-${OLD_FILE_ID}\\.pdf`),
+    );
   });
 });
 

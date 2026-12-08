@@ -475,6 +475,44 @@ describe('npx course sync', () => {
       assert.match(warned, /nothing here is overwritten or deleted this run/);
     });
 
+    /**
+     * A synced course whose `_files/diagram.png` is the binary of a file item
+     * the state tracks as Canvas file 777, so a page embedding file 777 means
+     * that very path. The file item itself is gone from Canvas, which leaves
+     * it a decision the run reports and acts on nowhere.
+     */
+    function ownedBinaryFixture(bytes) {
+      const fixture = syncedFixture();
+      const embedded = '01-intro/_files/diagram.png';
+      fs.mkdirSync(path.join(fixture.courseDir, '01-intro/_files'), {
+        recursive: true,
+      });
+      fs.writeFileSync(path.join(fixture.courseDir, embedded), bytes);
+      fs.writeFileSync(
+        path.join(fixture.courseDir, '01-intro/02-diagram.md'),
+        '---\ntitle: Diagram\ncanvas_type: file\nfile_ref: _files/diagram.png\n---\n',
+      );
+      const state = readState(fixture.file);
+      state.modules['01-intro'].items['01-intro/02-diagram.md'] = {
+        canvas_type: 'file',
+        canvas_id: 777,
+        module_item_id: 92,
+        title: 'Diagram',
+      };
+      fs.writeFileSync(fixture.file, JSON.stringify(state, null, 2));
+      const embedding = {
+        ...PAGE,
+        body: '<p><img src="/courses/4242/files/777/preview" alt="Diagram"></p>',
+        updated_at: '2026-08-20T13:00:00.000Z',
+      };
+      const meta = {
+        id: 777,
+        display_name: 'diagram.png',
+        url: 'https://files.example.com/blob/777',
+      };
+      return { ...fixture, embedded, embedding, meta };
+    }
+
     it('refuses to download an embedded binary over uncommitted work', async () => {
       // The same rule for the one write the planner cannot guard: the binary
       // behind an embedded image, whose destination is not known until Canvas
@@ -482,25 +520,11 @@ describe('npx course sync', () => {
       // The refusal comes from the executor, so this is also the assertion that
       // sync merges those into the report the planner built.
       const out = silence();
-      const { courseDir, file } = syncedFixture();
-      const embedded = '01-intro/_files/diagram.png';
-      fs.mkdirSync(path.join(courseDir, '01-intro/_files'), {
-        recursive: true,
-      });
-      fs.writeFileSync(path.join(courseDir, embedded), 'MY-OWN-DIAGRAM');
-
-      const embedding = {
-        ...PAGE,
-        body: '<p><img src="/courses/4242/files/777/preview" alt="Diagram"></p>',
-        updated_at: '2026-08-20T13:00:00.000Z',
-      };
+      const { courseDir, file, embedded, embedding, meta } =
+        ownedBinaryFixture('MY-OWN-DIAGRAM');
       mockCanvas([
         ...readRoutes({ page: embedding }),
-        {
-          method: 'GET',
-          path: '/api/v1/files/777',
-          body: { id: 777, display_name: 'diagram.png' },
-        },
+        { method: 'GET', path: '/api/v1/files/777', body: meta },
       ]);
 
       await sync({
@@ -523,19 +547,47 @@ describe('npx course sync', () => {
       assert.equal(process.exitCode, 1);
     });
 
-    it('downloads an embedded binary over a committed one', async () => {
+    it('downloads an embedded binary over a committed one it owns', async () => {
       // The other half, and the one that proves sync hands the git answer down
       // rather than the executor defaulting to "I cannot tell": a tracked file
       // with no uncommitted changes is one `git checkout` away, so Canvas wins
       // it exactly as it wins a tracked markdown file.
+      silence();
+      const { courseDir, file, embedded, embedding, meta } =
+        ownedBinaryFixture('LAST-YEARS-DIAGRAM');
+      mockCanvas([
+        ...readRoutes({ page: embedding }),
+        { method: 'GET', path: '/api/v1/files/777', body: meta },
+        { method: 'GET', path: '/api/v1/files/777', body: meta },
+        { method: 'GET', path: '/blob/777', body: 'CANVAS-DIAGRAM' },
+      ]);
+
+      await sync({
+        courseDir,
+        syncFile: file,
+        interactive: false,
+        gitDirty: CLEAN,
+      });
+
+      assert.equal(
+        fs.readFileSync(path.join(courseDir, embedded), 'utf8'),
+        'CANVAS-DIAGRAM',
+      );
+      assert.equal(readState(file).files[embedded].canvas_file_id, 777);
+      assert.equal(process.exitCode, 0);
+    });
+
+    it('lands a Canvas file beside an author’s binary it does not own', async () => {
+      // No row and no file item explains the author's diagram, so nothing says
+      // it is Canvas file 777: it is kept whatever git says about it, and the
+      // Canvas file goes beside it under its own id.
       silence();
       const { courseDir, file } = syncedFixture();
       const embedded = '01-intro/_files/diagram.png';
       fs.mkdirSync(path.join(courseDir, '01-intro/_files'), {
         recursive: true,
       });
-      fs.writeFileSync(path.join(courseDir, embedded), 'LAST-YEARS-DIAGRAM');
-
+      fs.writeFileSync(path.join(courseDir, embedded), 'MY-OWN-DIAGRAM');
       const embedding = {
         ...PAGE,
         body: '<p><img src="/courses/4242/files/777/preview" alt="Diagram"></p>',
@@ -557,14 +609,23 @@ describe('npx course sync', () => {
         courseDir,
         syncFile: file,
         interactive: false,
-        gitDirty: CLEAN,
+        gitDirty: {
+          available: true,
+          paths: new Set(['01-intro', '01-intro/_files', embedded]),
+          reason: null,
+        },
       });
 
+      const beside = '01-intro/_files/diagram-777.png';
       assert.equal(
         fs.readFileSync(path.join(courseDir, embedded), 'utf8'),
+        'MY-OWN-DIAGRAM',
+      );
+      assert.equal(
+        fs.readFileSync(path.join(courseDir, beside), 'utf8'),
         'CANVAS-DIAGRAM',
       );
-      assert.equal(readState(file).files[embedded].canvas_file_id, 777);
+      assert.equal(readState(file).files[beside].canvas_file_id, 777);
       assert.equal(process.exitCode, 0);
     });
   });

@@ -605,6 +605,18 @@ to merge against even in principle.
   `file_ref: _files/<name>`. For a wrapper in a subfolder that is the
   subfolder's own `_files/`, not the module's. A file item first met on Canvas
   has no `file_ref` to keep, so its binary lands there too.
+- **A pull writes a binary path only for the Canvas file that owns it.** The
+  name a pull chooses is the Canvas file's name made lowercase and hyphenated,
+  so `Study Guide.pdf` and `study-guide.pdf` want the same path. The path
+  belongs to the file that has it already, by a row in `.canvas-sync.json`, a
+  file item that names it, or an earlier download in the same run, and the other
+  file goes beside it as `study-guide-<id>.pdf`, with the page or wrapper
+  pointing there. A file at that path that nothing in the state explains, an
+  image of your own, say, is never written over: when its bytes are Canvas's it
+  is reused, and otherwise the Canvas file goes beside it the same way. One
+  Canvas file that a page embeds and a file item names keeps one path. Every
+  download lands in a hidden temporary file in the same folder and is renamed
+  into place only once it is whole.
 - **Pull does not rename your files.** A Canvas title lands in the file's
   frontmatter as `title:` and a Canvas module name lands in the folder's
   `_category_.json`, while the filename stays as you wrote it, because that path

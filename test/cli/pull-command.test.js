@@ -804,12 +804,32 @@ describe('npx course pull, over uncommitted work', () => {
     reason: null,
   };
 
-  /** A synced course whose Canvas page now embeds an image the tree collides with. */
-  function canvasEmbedsAnImage() {
+  /**
+   * A synced course whose Canvas page now embeds an image the tree collides
+   * with. `owned` makes the colliding binary the one a tracked file item names
+   * as Canvas file 777, so it is that file's own path and writing it is an
+   * overwrite; without it nothing explains the binary, and the Canvas file
+   * goes beside it instead.
+   */
+  function canvasEmbedsAnImage({ owned = true } = {}) {
     const fixture = syncedFixture();
     const destination = path.join(fixture.courseDir, EMBEDDED_REF);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, 'MY-OWN-DIAGRAM', 'utf8');
+    if (owned) {
+      fs.writeFileSync(
+        path.join(fixture.courseDir, '01-intro/02-diagram.md'),
+        '---\ntitle: Diagram\ncanvas_type: file\nfile_ref: _files/diagram.png\n---\n',
+      );
+      const state = readState(fixture.file);
+      state.modules['01-intro'].items['01-intro/02-diagram.md'] = {
+        canvas_type: 'file',
+        canvas_id: EMBED_FILE_ID,
+        module_item_id: 92,
+        title: 'Diagram',
+      };
+      fs.writeFileSync(fixture.file, JSON.stringify(state, null, 2));
+    }
 
     const embedding = {
       ...PAGE,
@@ -837,6 +857,22 @@ describe('npx course pull, over uncommitted work', () => {
       ],
     };
   }
+
+  it('lands the Canvas file beside an untracked binary it does not own', async () => {
+    const out = silence();
+    const { courseDir, file, routes } = canvasEmbedsAnImage({ owned: false });
+    mockCanvas(routes);
+
+    await pull({ courseDir, syncFile: file, gitDirty: DIRTY_BINARY });
+
+    const beside = '01-intro/_files/diagram-777.png';
+    assert.equal(read(courseDir, EMBEDDED_REF), 'MY-OWN-DIAGRAM');
+    assert.equal(read(courseDir, beside), 'CANVAS-DIAGRAM');
+    assert.doesNotMatch(printed(out), /Skipped/);
+    assert.match(read(courseDir, '01-intro/01-welcome.md'), /diagram-777\.png/);
+    assert.equal(readState(file).files[beside].canvas_file_id, EMBED_FILE_ID);
+    assert.equal(process.exitCode, 0);
+  });
 
   it('refuses to download over an untracked binary in _files/', async () => {
     const out = silence();

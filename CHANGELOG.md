@@ -180,6 +180,18 @@
   `.canvas-sync.json` what else names it, which
   [Destructive Operations and Student Work](docs/limitations.md#destructive-operations-and-student-work)
   now says.
+- A pull no longer writes one Canvas file over another whose name comes out the
+  same. `Study Guide.pdf` and `study-guide.pdf` both became
+  `_files/study-guide.pdf`: the second download replaced the first file's bytes
+  and only its row was kept. A binary path now belongs to the Canvas file that
+  has it already, by its row, a file item that names it, or an earlier download
+  in the same run, and another file goes beside it as `study-guide-<id>.pdf`. An
+  image of your own at the path is no longer written over even when git has a
+  copy of it: the Canvas file goes beside it unless the bytes are the same. One
+  Canvas file that a page embeds and a file item names still shares one path.
+  Downloads now land in a temporary file in the same folder and are renamed into
+  place once whole, so a failed download leaves nothing half written. See
+  [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
 
 ## 1.8.1 (2026-11-23)
 
