@@ -168,6 +168,18 @@
   listed under "Needs a decision" with the modules that hold the candidates, and
   nothing is done about that item or its module's order until its row names a
   module item id.
+- `--prune-canvas` no longer deletes a page, an assignment or a discussion that
+  another module still links to. When a deleted file's Canvas object is placed
+  in a second module as well, the prune now removes only that file's module
+  item, leaves the object and its other placement in Canvas, and reports the
+  item as unlinked; the prune listing names the module that still holds it. A
+  file item is treated the same way when another module item names the same
+  Canvas file. While Canvas would not list one of the course's modules, every
+  such prune unlinks instead of deleting. A link from inside a page body is
+  still invisible to a prune, and every delete of a Canvas file still asks only
+  `.canvas-sync.json` what else names it, which
+  [Destructive Operations and Student Work](docs/limitations.md#destructive-operations-and-student-work)
+  now says.
 
 ## 1.8.1 (2026-11-23)
 

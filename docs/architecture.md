@@ -170,6 +170,14 @@ detection runs over the whole course before the `--module` filter narrows
 anything, so a row follows its file even into a module this run was not asked to
 touch.
 
+A page, an assignment, a discussion or a file item whose object another module
+item also points at is unlinked rather than deleted: the planner looks at every
+placement the gather read, across the whole course, and emits an
+`unlink-canvas-item` instead of a `delete-canvas-item`. Its executor removes the
+module item and the row and leaves the object. The same happens while any module
+in the course is unreadable, because that module could hold the other placement.
+A link from inside a page body is not a placement, and nothing here can see one.
+
 Pruning a `file` item has one more check in it. Canvas deduplicates uploads, so
 the Canvas file behind a wrapper can be the same file a page embeds or a second
 wrapper names. Prune deletes the file only when no other row in

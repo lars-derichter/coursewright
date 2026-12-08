@@ -3652,6 +3652,143 @@ describe('plan: pruning', () => {
   });
 });
 
+describe('plan: pruning an object placed in more than one module', () => {
+  const X = '02-basics/01-x.md';
+
+  /**
+   * B was deleted locally and is tracked in 01-intro. Its page is placed a
+   * second time in 02-basics, as module item 9001, by `secondType` for the
+   * object's type.
+   */
+  function sharedOrphan({
+    type = 'page',
+    second = true,
+    first = 'intro',
+  } = {}) {
+    const fields = {
+      canvasType: type,
+      rawType: type,
+      pageUrl: type === 'page' ? ids(B).pageUrl : null,
+    };
+    const intro = cMod([A, B], { items: { [B]: fields } });
+    const basics = cMod([X], {
+      canvasModuleId: 200,
+      name: 'Basics',
+      position: 2,
+      extraItems: second
+        ? [
+            cItem(B, {
+              ...fields,
+              moduleItemId: 9001,
+              position: 2,
+              suggestedPath: '02-basics/02-b.md',
+            }),
+          ]
+        : [],
+    });
+    return {
+      base: {
+        modules: {
+          [FOLDER]: bMod([A, B], {
+            rows: {
+              [B]: {
+                canvas_type: type,
+                page_url: type === 'page' ? ids(B).pageUrl : null,
+              },
+            },
+          }),
+          '02-basics': bMod([X], {
+            canvasModuleId: 200,
+            name: 'Basics',
+            position: 2,
+          }),
+        },
+      },
+      local: {
+        modules: [
+          lMod(FOLDER, [A]),
+          lMod('02-basics', [X], { name: 'Basics', position: 2 }),
+        ],
+      },
+      canvas: {
+        modules: first === 'intro' ? [intro, basics] : [basics, intro],
+      },
+    };
+  }
+
+  it('unlinks a shared page instead of deleting it, in both module orders', () => {
+    for (const first of ['intro', 'basics']) {
+      const result = plan({
+        ...sharedOrphan({ first }),
+        policy: { pruneCanvas: true, write: { local: false } },
+      });
+      assert.deepEqual(types(result), ['unlink-canvas-item']);
+      const unlink = only(result, 'unlink-canvas-item');
+      assert.equal(unlink.itemPath, B);
+      assert.equal(unlink.moduleItemId, ids(B).moduleItemId);
+      assert.deepEqual(unlink.keptBecause, {
+        modules: ['Basics'],
+        unreadable: [],
+      });
+      const orphan = result.orphans.canvas.find((o) => o.itemPath === B);
+      assert.equal(orphan.pruned, true);
+      assert.deepEqual(orphan.unlinkOnly.modules, ['Basics']);
+    }
+  });
+
+  it('unlinks a shared assignment and a shared discussion too', () => {
+    for (const type of ['assignment', 'discussion']) {
+      const result = plan({
+        ...sharedOrphan({ type }),
+        policy: { pruneCanvas: true, write: { local: false } },
+      });
+      assert.deepEqual(types(result), ['unlink-canvas-item'], type);
+    }
+  });
+
+  it('still deletes an object with no other placement', () => {
+    const result = plan({
+      ...sharedOrphan({ second: false }),
+      policy: { pruneCanvas: true, write: { local: false } },
+    });
+    assert.deepEqual(types(result), ['delete-canvas-item']);
+  });
+
+  it('only unlinks while another module could not be listed', () => {
+    const input = sharedOrphan({ second: false });
+    input.canvas.modules.push({
+      canvasModuleId: 300,
+      name: 'Throttled',
+      position: 3,
+      suggestedFolder: '03-throttled',
+      unreadable: 'status 503',
+    });
+    const result = plan({
+      ...input,
+      policy: { pruneCanvas: true, write: { local: false } },
+    });
+    const unlink = only(result, 'unlink-canvas-item');
+    assert.deepEqual(unlink.keptBecause, {
+      modules: [],
+      unreadable: ['Throttled'],
+    });
+  });
+
+  it('withholds the unlink from a run that does not write to Canvas', () => {
+    const result = plan({
+      ...sharedOrphan(),
+      policy: { pruneCanvas: true, write: { canvas: false, local: false } },
+    });
+    assert.deepEqual(types(result), []);
+    assert.deepEqual(
+      result.withheld
+        .filter((action) => action.itemPath === B)
+        .map((action) => action.type),
+      ['unlink-canvas-item'],
+    );
+  });
+});
+
 describe('plan: an unreadable Canvas module is a wall', () => {
   // What `gatherCanvas` hands over when `listModuleItems` failed for one
   // module: the module's identity, the failure, and no item list at all. An

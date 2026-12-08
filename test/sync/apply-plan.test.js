@@ -3988,6 +3988,119 @@ describe('applyPlan, per action type', () => {
     );
   });
 
+  it('unlinks a shared object: the module item goes, the object stays', async () => {
+    silence();
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: ['01-intro/02-hw.md'],
+      items: {
+        '01-intro/02-hw.md': {
+          canvas_type: 'assignment',
+          canvas_id: 500,
+          module_item_id: 93,
+        },
+      },
+    };
+    const calls = mockCanvas([
+      { method: 'DELETE', path: '/modules/10/items/93', body: {} },
+    ]);
+    const unlink = {
+      type: 'unlink-canvas-item',
+      folder: '01-intro',
+      canvasModuleId: 10,
+      itemPath: '01-intro/02-hw.md',
+      moduleItemId: 93,
+      canvasType: 'assignment',
+      canvasId: 500,
+      keptBecause: { modules: ['Week 9'], unreadable: [] },
+    };
+
+    const outcome = await run(
+      { actions: [unlink] },
+      { state, courseDir: tempCourse() },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(calls.length, 1);
+    assert.equal(calledWith(calls, 'DELETE', '/assignments').length, 0);
+    assert.equal(
+      state.modules['01-intro'].items['01-intro/02-hw.md'],
+      undefined,
+    );
+  });
+
+  it('keeps the row when the unlink fails, and takes a 404 as done', async () => {
+    silence();
+    const freshState = () => {
+      const state = emptyState();
+      state.modules['01-intro'] = {
+        canvas_module_id: 10,
+        item_order: ['01-intro/01-a.md'],
+        items: {
+          '01-intro/01-a.md': {
+            canvas_type: 'page',
+            canvas_id: 1,
+            page_url: 'a',
+            module_item_id: 93,
+          },
+        },
+      };
+      return state;
+    };
+    const unlink = {
+      type: 'unlink-canvas-item',
+      folder: '01-intro',
+      canvasModuleId: 10,
+      itemPath: '01-intro/01-a.md',
+      moduleItemId: 93,
+      canvasType: 'page',
+      canvasId: 1,
+      keptBecause: { modules: ['Week 9'], unreadable: [] },
+    };
+
+    let state = freshState();
+    mockCanvas([
+      {
+        method: 'DELETE',
+        path: '/modules/10/items/93',
+        body: { message: 'unauthorized' },
+        status: 403,
+      },
+    ]);
+    let outcome = await run(
+      { actions: [unlink] },
+      { state, courseDir: tempCourse() },
+    );
+    assert.equal(outcome.errors.length, 1);
+    assert.notEqual(
+      state.modules['01-intro'].items['01-intro/01-a.md'],
+      undefined,
+    );
+
+    mock.restoreAll();
+    silence();
+    state = freshState();
+    const calls = mockCanvas([
+      {
+        method: 'DELETE',
+        path: '/modules/10/items/93',
+        body: { message: 'not found' },
+        status: 404,
+      },
+    ]);
+    outcome = await run(
+      { actions: [unlink] },
+      { state, courseDir: tempCourse() },
+    );
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(calledWith(calls, 'DELETE', '/pages').length, 0);
+    assert.equal(
+      state.modules['01-intro'].items['01-intro/01-a.md'],
+      undefined,
+    );
+  });
+
   it('moves an item to another module without changing its id', async () => {
     silence();
     const state = emptyState();

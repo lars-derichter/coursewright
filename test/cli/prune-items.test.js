@@ -7,6 +7,7 @@ process.env.CANVAS_API_TOKEN = 'test-token-123';
 
 const {
   annotateSubmissions,
+  describeCanvasPrune,
   describeDoomedItem,
   submissionRiskNoun,
 } = require('../../cli/prune-warning');
@@ -797,5 +798,42 @@ describe('submissionRiskNoun', () => {
   it('handles an empty or missing list', () => {
     assert.equal(submissionRiskNoun([]), 'assignment');
     assert.equal(submissionRiskNoun(undefined), 'assignment');
+  });
+});
+
+describe('describeCanvasPrune: an unlink', () => {
+  afterEach(() => mock.restoreAll());
+
+  it('lists it with where the object stays, and checks no submissions', async () => {
+    const lines = [];
+    mock.method(console, 'log', (line) => lines.push(String(line)));
+    mock.method(console, 'warn', (line) => lines.push(String(line)));
+    const fetchMock = mock.method(global, 'fetch', async () => {
+      throw new Error('no request expected');
+    });
+
+    const { count, risk } = await describeCanvasPrune(
+      42,
+      [
+        {
+          type: 'unlink-canvas-item',
+          itemPath: '01-mod/02-hw.md',
+          canvasType: 'assignment',
+          canvasId: 500,
+          keptBecause: { modules: ['Week 9'], unreadable: [] },
+        },
+      ],
+      { tag: 'push' },
+    );
+
+    assert.equal(count, 1);
+    assert.deepEqual(risk, { graded: 0, unknown: 0, newQuizzes: 0 });
+    assert.equal(fetchMock.mock.callCount(), 0);
+    const text = lines.join('\n');
+    assert.match(text, /to unlink from its module only/);
+    assert.match(
+      text,
+      /01-mod\/02-hw\.md \(assignment, still placed in "Week 9"\)/,
+    );
   });
 });

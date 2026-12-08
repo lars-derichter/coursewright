@@ -262,12 +262,24 @@ function submissionRiskNoun(actions) {
     : 'assignment';
 }
 
+/** One unlink as the prune listing names it, with where the object stays. */
+function describeUnlink(action) {
+  const kept = action.keptBecause || {};
+  const where =
+    kept.modules && kept.modules.length > 0
+      ? `still placed in ${kept.modules.map((name) => `"${name}"`).join(', ')}`
+      : `possibly placed in ${(kept.unreadable || [])
+          .map((name) => `"${name}"`)
+          .join(', ')}, which Canvas would not list`;
+  return `  - ${action.itemPath} (${action.canvasType}, ${where})`;
+}
+
 /**
  * List everything a prune would remove from Canvas, name the student work
  * behind each item, and hand back the risk for the question to carry.
  *
  * @param {string|number} courseId
- * @param {object[]} actions   - The whole plan; the three Canvas delete types
+ * @param {object[]} actions   - The whole plan; the Canvas delete and unlink types
  *                               are picked out here.
  * @param {object} options
  * @param {string} options.tag - The calling command's log tag.
@@ -287,7 +299,17 @@ async function describeCanvasPrune(courseId, actions, { tag }) {
   const doomedFiles = actions.filter(
     (action) => action.type === 'delete-canvas-file',
   );
-  const count = doomedModules.length + doomedItems.length + doomedFiles.length;
+  // A module item whose object is placed elsewhere too: only the link goes, so
+  // no student work is at stake and no submission check is made, but it is
+  // still something the prune removes from Canvas and is listed with the rest.
+  const unlinks = actions.filter(
+    (action) => action.type === 'unlink-canvas-item',
+  );
+  const count =
+    doomedModules.length +
+    doomedItems.length +
+    doomedFiles.length +
+    unlinks.length;
   if (count === 0) {
     log.info(`\n[${tag}] Prune: nothing to remove from Canvas.`);
     return { count, risk: { graded: 0, unknown: 0, newQuizzes: 0 } };
@@ -330,6 +352,15 @@ async function describeCanvasPrune(courseId, actions, { tag }) {
         'to remove from Canvas:',
     );
     for (const action of doomedItems) log.info(describeDoomedItem(action));
+  }
+
+  if (unlinks.length > 0) {
+    log.info(
+      `\n[${tag}] Prune: ${plural(unlinks.length, 'locally-deleted item')} ` +
+        'to unlink from its module only, because the object behind it is ' +
+        'placed elsewhere and stays in Canvas:',
+    );
+    for (const action of unlinks) log.info(describeUnlink(action));
   }
 
   if (doomedFiles.length > 0) {

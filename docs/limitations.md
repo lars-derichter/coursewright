@@ -251,9 +251,10 @@ and only one of those kinds takes student work with it.
   prune deletes the topic itself when you delete its local file, and the replies
   go with it. `reset-canvas` leaves discussions alone.
 - **Deleting an assignment is not.** A prune calls `DELETE` on the assignment
-  object itself, and Canvas takes its gradebook column and every submission on
-  it. Canvas's `/undelete` sometimes brings the assignment back; the submissions
-  frequently do not come with it, so the grades are gone for good.
+  object itself, unless another module item also points at it (below), and
+  Canvas takes its gradebook column and every submission on it. Canvas's
+  `/undelete` sometimes brings the assignment back; the submissions frequently
+  do not come with it, so the grades are gone for good.
 - **`reset-canvas` does that to every assignment in the course**, alongside
   every module, page and file (except the assignments that are really quizzes,
   below). See [Advanced commands](advanced-commands.md#reset-canvas).
@@ -280,6 +281,28 @@ and only one of those kinds takes student work with it.
 
 Pages and files carry no grades, so pruning one costs you the content and
 nothing else, recoverable from git, or from a course export.
+
+A prune deletes the object behind a module item only when no other module item
+points at it. One page can sit in two modules, and an assignment can be linked
+from a second module by hand. Before a prune deletes a page, an assignment, a
+discussion or the file behind a file item, it looks at every module item the run
+read, and when another one names the same object it removes only the module item
+of the file you deleted: the object stays, with its other placement, its
+gradebook column and its submissions, and the run reports the item as unlinked
+rather than deleted. While Canvas would not list one of the course's modules,
+every such prune unlinks instead of deleting, because that module could hold a
+placement the run cannot see.
+
+What no prune can see is a link from inside a page. Canvas has no API that says
+what links to a page or a file short of reading every body in the course, so a
+link you added by hand in a Canvas page, an announcement or the syllabus, or in
+a page this repository does not track, counts for nothing. For a file the check
+is narrower still: every delete of a Canvas file (a pruned file item, an
+embedded binary nothing embeds any more, and the file a renamed binary orphaned
+in a plain push) asks only `.canvas-sync.json` whether anything else names that
+file, so a file linked from such a page is deleted all the same. Take a
+[backup](backups.md) before a prune if you link course files from content you
+edit in Canvas.
 
 One sweep sits out any run you narrow with `-m`. A prune also looks for embedded
 binaries nothing points at any more: the `_files/` image or PDF you renamed, or

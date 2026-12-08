@@ -57,6 +57,7 @@ const VERB_LABELS = {
   update: 'updated',
   move: 'moved',
   delete: 'deleted',
+  unlink: 'unlinked',
   reorder: 'reordered',
   rekey: 're-keyed',
   link: 'linked',
@@ -188,6 +189,7 @@ function orphanDeleted(orphan, side, run) {
   const where =
     orphan.kind === 'module' ? orphan.moduleFolder : orphan.itemPath;
   if (run.landed.has(`delete-${side}-${orphan.kind}|${where}`)) return true;
+  if (run.landed.has(`unlink-${side}-${orphan.kind}|${where}`)) return true;
   // An item inside a module being deleted never gets a delete of its own: the
   // module's takes it along, so the module's is the one to look for.
   if (orphan.kind === 'item' && orphan.coveredByModule) {
