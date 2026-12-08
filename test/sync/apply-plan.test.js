@@ -353,6 +353,92 @@ describe('a new Canvas item in a module renamed on Canvas', () => {
   });
 });
 
+describe('a Canvas item inserted mid-module', () => {
+  it('is numbered into its slot by the pull that brings it, and the next run is quiet', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = emptyState();
+    const link = (id, title, position) => ({
+      id,
+      type: 'ExternalUrl',
+      title,
+      external_url: `https://example.com/${title.toLowerCase()}`,
+      position,
+      indent: 0,
+    });
+    const routes = (items) => [
+      { method: 'GET', path: '/modules/10/items', body: items },
+      {
+        method: 'GET',
+        path: '/modules',
+        body: [{ id: 10, name: 'Intro', position: 1 }],
+      },
+    ];
+    const pullOnce = async (items) => {
+      mock.restoreAll();
+      silence();
+      mockCanvas(routes(items));
+      const canvas = await gatherCanvas({ courseId: COURSE_ID, base: state });
+      const planned = plan({
+        base: state,
+        local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+        canvas,
+        policy: { write: { canvas: false, local: true } },
+      });
+      const outcome = await run(planned, {
+        courseDir,
+        state,
+        canvasContent: canvas.content,
+      });
+      assert.deepEqual(outcome.errors, []);
+      return planned;
+    };
+    const files = () =>
+      fs
+        .readdirSync(path.join(courseDir, '01-intro'))
+        .filter((name) => name.endsWith('.md'))
+        .sort();
+
+    await pullOnce([link(91, 'A', 1), link(93, 'B', 2), link(94, 'C', 3)]);
+    assert.deepEqual(files(), ['01-a.md', '02-b.md', '03-c.md']);
+
+    const inserted = [
+      link(91, 'A', 1),
+      link(92, 'N', 2),
+      link(93, 'B', 3),
+      link(94, 'C', 4),
+    ];
+    await pullOnce(inserted);
+    assert.deepEqual(files(), ['01-a.md', '02-n.md', '03-b.md', '04-c.md']);
+    assert.deepEqual(state.modules['01-intro'].item_order, [
+      '01-intro/01-a.md',
+      '01-intro/02-n.md',
+      '01-intro/03-b.md',
+      '01-intro/04-c.md',
+    ]);
+    assert.equal(
+      state.modules['01-intro'].items['01-intro/02-n.md'].module_item_id,
+      92,
+    );
+
+    mock.restoreAll();
+    silence();
+    mockCanvas(routes(inserted));
+    const canvas = await gatherCanvas({ courseId: COURSE_ID, base: null });
+    const again = plan({
+      base: state,
+      local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+      canvas,
+    });
+    assert.deepEqual(
+      again.actions,
+      [],
+      'a sync after the pull must do nothing',
+    );
+    assert.deepEqual(again.ordering, []);
+  });
+});
+
 describe('the fingerprint invariant, local direction', () => {
   it('records both hashes after a local write, so the next plan is empty', async () => {
     silence();
@@ -4454,6 +4540,58 @@ describe('applyPlan, per action type', () => {
     assert.deepEqual(state.modules['01-intro'].item_order, [
       '01-intro/01-b.md',
       '01-intro/02-a.md',
+    ]);
+  });
+
+  it('passes over an item it was to create when the create did not land', async () => {
+    silence();
+    const courseDir = tempCourse({
+      '01-intro/01-a.md': 'a\n',
+      '01-intro/02-b.md': 'b\n',
+    });
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: ['01-intro/01-a.md', '01-intro/02-b.md'],
+      items: {
+        '01-intro/01-a.md': { canvas_type: 'page', canvas_id: 1 },
+        '01-intro/02-b.md': { canvas_type: 'page', canvas_id: 2 },
+      },
+    };
+    const warnings = [];
+    mockCanvas([]);
+
+    await run(
+      {
+        actions: [
+          {
+            type: 'reorder-local-module',
+            folder: '01-intro',
+            canvasModuleId: 10,
+            order: [
+              { itemPath: '01-intro/03-n.md', position: 2, created: true },
+              { itemPath: '01-intro/02-b.md', position: 3 },
+            ],
+          },
+        ],
+      },
+      {
+        courseDir,
+        state,
+        log: {
+          info() {},
+          verbose() {},
+          error() {},
+          warn: (line) => warnings.push(line),
+        },
+      },
+    );
+
+    assert.deepEqual(warnings, []);
+    assert.ok(fs.existsSync(path.join(courseDir, '01-intro/03-b.md')));
+    assert.deepEqual(state.modules['01-intro'].item_order, [
+      '01-intro/01-a.md',
+      '01-intro/03-b.md',
     ]);
   });
 

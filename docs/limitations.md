@@ -579,7 +579,9 @@ to merge against even in principle.
   is the key of the item's row. The numeric prefix is the one exception, because
   it _is_ the local order: a module reordered in Canvas has the files in that
   folder renumbered to match, and the links to them are updated with them
-  ([Links Follow a Rename](user-guide.md#links-follow-a-rename)).
+  ([Links Follow a Rename](user-guide.md#links-follow-a-rename)). So does an
+  item inserted in Canvas between two others: it is numbered into its slot, and
+  the files after it move up one.
 - **A plain pull deletes nothing.** `pull --prune-local` does, and only ever an
   item the sync state already tracked whose Canvas object is gone. A file the
   tool has never seen has no row, so it is never a candidate, and a module

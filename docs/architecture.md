@@ -368,9 +368,13 @@ so a module or header renamed on either side never gains a second folder. The
 one thing that still moves is the numeric prefix, which _is_ the local order: a
 Canvas-side reorder is a `reorder-local-module`, and it renames through
 temporary names one depth at a time, because a reorder routinely moves two files
-into each other's slots. `plan.js` has seven local action types in total:
-create, update and delete for an item, the same three for a module, and that
-reorder. No local move and no local rename among them.
+into each other's slots. An item new on Canvas takes its Canvas slot in the same
+run: it is written under a free number and moved into place by that reorder,
+with the files after it renumbered to make room, so a module whose order nobody
+changed can still be renumbered by a pull. An item appended at the end, or one
+that fits between gapped numbers, renames nothing. `plan.js` has seven local
+action types in total: create, update and delete for an item, the same three for
+a module, and that reorder. No local move and no local rename among them.
 
 Push writes to Canvas, and the only thing it ever puts into a file is a `title:`
 line, spliced in as text on an item it created or adopted that declares none. No

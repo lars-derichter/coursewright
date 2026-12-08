@@ -67,6 +67,15 @@
   same holds for an item under a text header: it lands in the header's own
   subfolder. See
   [What a Run Writes into Your Tree](docs/architecture.md#what-a-run-writes-into-your-tree).
+- An item inserted in Canvas between two others now takes its place in the local
+  order in the same pull or sync. It used to be named after its Canvas position,
+  next to the local file that already had that number, and the next run read
+  both sides as reordered and asked which one won. The new file now gets a free
+  number first, and the files after it are renumbered to make room, links
+  included; under `sync`, a local item going up to Canvas in the same run is
+  placed to match. An item added at the end, or one that fits between gapped
+  numbers such as 10 and 20, renames nothing. See
+  [What a Run Writes into Your Tree](docs/architecture.md#what-a-run-writes-into-your-tree).
 
 ## 1.8.1 (2026-11-23)
 

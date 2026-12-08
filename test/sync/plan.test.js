@@ -1046,6 +1046,276 @@ describe('plan: where a Canvas item new to this module lands', () => {
   });
 });
 
+describe('plan: a Canvas item new to this module takes its Canvas slot', () => {
+  const PULL = { write: { canvas: false, local: true } };
+  const PUSH = { write: { canvas: true, local: false } };
+  const N = '01-intro/09-n.md';
+
+  /** A Canvas item no side has a row for, at `position`, suggested `as`. */
+  function fresh(as, position, overrides = {}) {
+    return cItem(N, { position, suggestedPath: as, title: 'n', ...overrides });
+  }
+
+  /** Three known items, with a new one at a Canvas `slot` (1-based). */
+  function withNew({ base, local, canvas, slot, suggested, extra = [] }) {
+    const course = ordered({ base, local, canvas });
+    const items = course.canvas.modules[0].items;
+    items.splice(slot - 1, 0, fresh(suggested, slot), ...extra);
+    items.forEach((item, index) => {
+      item.position = index + 1;
+    });
+    return course;
+  }
+
+  function createPath(result) {
+    return only(result, 'create-local-item').itemPath;
+  }
+
+  it('numbers an item inserted mid-module into its slot, in the same run', () => {
+    const result = plan({
+      ...withNew({ slot: 2, suggested: '01-intro/02-n.md' }),
+      policy: PULL,
+    });
+
+    // Written to a free number first, because 02 is still B's when the create
+    // runs; the reorder then moves it into place and B and C up one.
+    assert.equal(createPath(result), '01-intro/04-n.md');
+    assert.deepEqual(only(result, 'reorder-local-module').order, [
+      { itemPath: '01-intro/04-n.md', position: 2, created: true },
+      { itemPath: B, position: 3 },
+      { itemPath: C, position: 4 },
+    ]);
+    assert.equal(result.ordering.length, 1);
+    assert.equal(result.ordering[0].winner, 'canvas');
+    assert.match(result.ordering[0].reason, /new on Canvas/);
+  });
+
+  it('appends an item at the end without renaming anything', () => {
+    const result = plan({
+      ...withNew({ slot: 4, suggested: '01-intro/04-n.md' }),
+      policy: PULL,
+    });
+
+    assert.equal(createPath(result), '01-intro/04-n.md');
+    assert.deepEqual(types(result), ['create-local-item']);
+    assert.deepEqual(result.ordering, []);
+  });
+
+  it('fits an item between gapped numbers without renaming anything', () => {
+    const ten = '01-intro/10-a.md';
+    const twenty = '01-intro/20-b.md';
+    const thirty = '01-intro/30-c.md';
+    const result = plan({
+      ...withNew({
+        base: [ten, twenty, thirty],
+        local: [ten, twenty, thirty],
+        canvas: [ten, twenty, thirty],
+        slot: 2,
+        suggested: '01-intro/02-n.md',
+      }),
+      policy: PULL,
+    });
+
+    assert.equal(createPath(result), '01-intro/11-n.md');
+    assert.deepEqual(types(result), ['create-local-item']);
+  });
+
+  it('puts a new item after a local-only one in its slot, and Canvas agrees', () => {
+    // Under sync X goes up to Canvas in the same run, at its index in the
+    // desired sequence. N lands after X locally, and Canvas, holding A, N, B
+    // before X arrives at position 2, ends on A, X, N, B as well.
+    const X = '01-intro/02-x.md';
+    const B3 = '01-intro/03-b.md';
+    const course = withNew({
+      base: [A, B3],
+      local: [A, X, B3],
+      canvas: [A, B3],
+      slot: 2,
+      suggested: '01-intro/02-n.md',
+    });
+    const result = plan({ ...course, policy: {} });
+
+    assert.equal(only(result, 'create-canvas-item').position, 2);
+    assert.equal(createPath(result), '01-intro/04-n.md');
+    assert.deepEqual(only(result, 'reorder-local-module').order, [
+      { itemPath: '01-intro/04-n.md', position: 3, created: true },
+      { itemPath: B3, position: 4 },
+    ]);
+  });
+
+  it('places a local-only item by the same sequence when a new item leads', () => {
+    const X = '01-intro/02-x.md';
+    const B3 = '01-intro/03-b.md';
+    const course = withNew({
+      base: [A, B3],
+      local: [A, X, B3],
+      canvas: [A, B3],
+      slot: 1,
+      suggested: '01-intro/01-n.md',
+    });
+    const result = plan({ ...course, policy: {} });
+
+    assert.equal(only(result, 'create-canvas-item').position, 3);
+    assert.deepEqual(only(result, 'reorder-local-module').order, [
+      { itemPath: '01-intro/04-n.md', position: 1, created: true },
+      { itemPath: A, position: 2 },
+      { itemPath: X, position: 3 },
+      { itemPath: B3, position: 4 },
+    ]);
+  });
+
+  it('folds the new item into the reorder Canvas wins', () => {
+    const result = plan({
+      ...withNew({
+        canvas: [C, A, B],
+        slot: 3,
+        suggested: '01-intro/03-n.md',
+      }),
+      policy: PULL,
+    });
+
+    assert.equal(createPath(result), '01-intro/04-n.md');
+    assert.deepEqual(only(result, 'reorder-local-module').order, [
+      { itemPath: C, position: 1 },
+      { itemPath: A, position: 2 },
+      { itemPath: '01-intro/04-n.md', position: 3, created: true },
+      { itemPath: B, position: 4 },
+    ]);
+  });
+
+  it('appends the new item and tells Canvas when the local order wins', () => {
+    const result = plan({
+      ...withNew({
+        local: [B, A, C],
+        slot: 3,
+        suggested: '01-intro/03-n.md',
+      }),
+      policy: {},
+    });
+
+    assert.equal(createPath(result), '01-intro/04-n.md');
+    assert.equal(
+      result.actions.some((action) => action.type === 'reorder-local-module'),
+      false,
+    );
+    const order = only(result, 'reorder-canvas-module').order;
+    assert.deepEqual(
+      order.map((entry) => [entry.itemPath, entry.position]),
+      [
+        [B, 1],
+        [A, 2],
+        [C, 3],
+        ['01-intro/04-n.md', 4],
+      ],
+    );
+    assert.equal(order[3].moduleItemId, ids(N).moduleItemId);
+  });
+
+  it('renames nothing under push, which writes no local file', () => {
+    const result = plan({
+      ...withNew({ slot: 2, suggested: '01-intro/02-n.md' }),
+      policy: PUSH,
+    });
+
+    const withheld = result.withheld.filter(
+      (action) => action.type === 'create-local-item',
+    );
+    assert.deepEqual(
+      withheld.map((action) => action.itemPath),
+      ['01-intro/04-n.md'],
+    );
+    assert.deepEqual(types(result), []);
+    assert.equal(
+      result.withheld.some((action) => action.type === 'reorder-local-module'),
+      false,
+    );
+  });
+
+  it('shows status the reorder a sync would make', () => {
+    const result = plan({
+      ...withNew({ slot: 2, suggested: '01-intro/02-n.md' }),
+      policy: { write: { canvas: false, local: false } },
+    });
+
+    assert.deepEqual(
+      result.withheld.map((action) => action.type),
+      ['create-local-item', 'reorder-local-module'],
+    );
+  });
+
+  it('leaves a module holding an item it cannot read in the order it has', () => {
+    const result = plan({
+      ...withNew({
+        slot: 2,
+        suggested: '01-intro/02-n.md',
+        extra: [
+          cItem('01-intro/08-odd.md', {
+            canvasType: null,
+            rawType: 'Mystery',
+            recognised: false,
+            suggestedPath: '01-intro/03-odd.md',
+          }),
+        ],
+      }),
+      policy: PULL,
+    });
+
+    assert.equal(createPath(result), '01-intro/04-n.md');
+    assert.deepEqual(types(result), ['create-local-item']);
+  });
+
+  it('keeps a new header’s items under it when the header is appended', () => {
+    // A module holding an item this version cannot read is never renumbered,
+    // so the new header goes at the end under a free number, and the item
+    // inside it has to follow it there rather than into the derived name.
+    const course = ordered();
+    course.canvas.modules[0].items.push(
+      cItem('01-intro/07-theory', {
+        canvasType: 'sub_header',
+        rawType: 'SubHeader',
+        canvasId: null,
+        pageUrl: null,
+        title: 'Theory',
+        suggestedPath: '01-intro/02-theory',
+      }),
+      fresh('01-intro/02-theory/01-n.md', 0, { indent: 1 }),
+      cItem('01-intro/08-odd.md', {
+        canvasType: null,
+        rawType: 'Mystery',
+        recognised: false,
+        suggestedPath: '01-intro/03-odd.md',
+      }),
+    );
+    course.canvas.modules[0].items.forEach((item, index) => {
+      item.position = index + 1;
+    });
+    const result = plan({ ...course, policy: PULL });
+
+    assert.deepEqual(
+      result.actions
+        .filter((action) => action.type === 'create-local-item')
+        .map((action) => action.itemPath),
+      ['01-intro/04-theory', '01-intro/04-theory/01-n.md'],
+    );
+  });
+
+  it('leaves an item pruned in the same run out of the renumber', () => {
+    const result = plan({
+      ...withNew({
+        canvas: [A, C],
+        slot: 2,
+        suggested: '01-intro/02-n.md',
+      }),
+      policy: { ...PULL, pruneLocal: true },
+    });
+
+    assert.equal(only(result, 'delete-local-item').itemPath, B);
+    assert.deepEqual(only(result, 'reorder-local-module').order, [
+      { itemPath: '01-intro/04-n.md', position: 2, created: true },
+    ]);
+  });
+});
+
 describe('plan: ordering', () => {
   it('leaves an item pruned locally out of the renumber', () => {
     // Canvas deleted B and moved C ahead of A, so Canvas wins the order and

@@ -347,11 +347,12 @@ and that is what puts the corrected links on Canvas. Commit it together with the
 rename.
 
 A sync or a pull that takes a module's order from Canvas renumbers the files in
-that folder, and it updates the links to them the same way, with the same
-`[relink]` lines. Every page it rewrites is a local change for the next sync to
-push, except one the same run has just pulled from Canvas, which is recorded
-with its corrected links. `status` and `--dry-run` rename nothing, so they
-relink nothing either.
+that folder, as does one that brings in an item inserted between two others in
+Canvas, and it updates the links to them the same way, with the same `[relink]`
+lines. Every page it rewrites is a local change for the next sync to push,
+except one the same run has just pulled from Canvas, which is recorded with its
+corrected links. `status` and `--dry-run` rename nothing, so they relink nothing
+either.
 
 Moving an item into another module, with **Course: Move Item to Module** or by
 dragging it there, also takes along the binaries it uses from its module's
