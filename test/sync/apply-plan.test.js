@@ -15,7 +15,10 @@ process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 
 const { applyPlan } = require('../../lib/sync/apply');
-const { parseFrontmatter } = require('../../lib/convert/frontmatter');
+const {
+  insertFrontmatterKey,
+  parseFrontmatter,
+} = require('../../lib/convert/frontmatter');
 const { plan } = require('../../lib/sync/plan');
 const {
   gatherCanvas,
@@ -25,6 +28,7 @@ const {
 const {
   canvasFingerprint,
   hashLocalFile,
+  hashText,
   legacyFileFingerprint,
 } = require('../../lib/sync/fingerprint');
 const { buildReport } = require('../../cli/report');
@@ -6082,5 +6086,284 @@ describe('a create interrupted between the object and its module item', () => {
     assert.equal(row.canvas_type, 'file');
     assert.equal(row.canvas_id, 333);
     assert.equal(row.module_item_id, undefined);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A file that changes while the run is writing it
+// ---------------------------------------------------------------------------
+
+/**
+ * A run reads the tree once and then spends a while on the network. An edit
+ * saved in that window used to be lost both ways: a push recorded a re-read of
+ * the file as what it had sent, so the edit read as already pushed and never
+ * went up, and a pull wrote Canvas's version straight over it.
+ */
+describe('a file that changes while the run is writing it', () => {
+  const PATH = '01-intro/01-welcome.md';
+  const SENT = '---\ntitle: Welcome\n---\n\nEdited.\n';
+  const SAVED = '---\ntitle: Welcome\n---\n\nEdited again, mid-push.\n';
+
+  function syncedPage() {
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: [PATH],
+      items: {
+        [PATH]: {
+          canvas_type: 'page',
+          canvas_id: 501,
+          page_url: 'welcome',
+          module_item_id: 91,
+          title: 'Welcome',
+          local_hash: 'before',
+        },
+      },
+    };
+    return state;
+  }
+
+  const sameItem = () =>
+    new Map([
+      ['91', { item: { id: 91, title: 'Welcome', indent: 0 }, content: null }],
+    ]);
+
+  const pageAnswer = (body) => ({
+    page_id: 501,
+    url: 'welcome',
+    title: 'Welcome',
+    body,
+    updated_at: '2026-08-20T11:00:00.000Z',
+  });
+
+  it('records the push of the bytes it sent, not a save that landed during it', async () => {
+    silence();
+    const courseDir = tempCourse({ [PATH]: SENT });
+    const state = syncedPage();
+    const file = path.join(courseDir, PATH);
+    mockCanvas([
+      ...iconCheckRoutes(),
+      {
+        method: 'PUT',
+        path: '/pages/501',
+        body: pageAnswer('<p>Edited.</p>'),
+        onMatch: () => fs.writeFileSync(file, SAVED, 'utf8'),
+      },
+    ]);
+
+    const outcome = await run(
+      {
+        actions: [
+          {
+            type: 'update-canvas-item',
+            folder: '01-intro',
+            canvasModuleId: 10,
+            itemPath: PATH,
+            title: 'Welcome',
+            canvasType: 'page',
+            canvasId: 501,
+            pageUrl: 'welcome',
+            moduleItemId: 91,
+            indent: 0,
+          },
+        ],
+      },
+      { courseDir, state, canvasContent: sameItem() },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    const row = state.modules['01-intro'].items[PATH];
+    assert.equal(row.local_hash, hashText(SENT));
+    assert.notEqual(
+      row.local_hash,
+      hashLocalFile(file),
+      'the save during the push has not reached Canvas, so it must read as ' +
+        'a local change next run',
+    );
+  });
+
+  it('applies the title it added to the bytes it sent, not to a re-read', async () => {
+    silence();
+    // No `title:` yet, so the create adds one after the content write. The
+    // author saves a new body while the page is being created.
+    const original = 'Hello there.\n';
+    const courseDir = tempCourse({ [PATH]: original });
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: [],
+      items: {},
+    };
+    const file = path.join(courseDir, PATH);
+    mockCanvas([
+      ...iconCheckRoutes(),
+      {
+        method: 'POST',
+        path: '/pages',
+        body: pageAnswer('<p>Hello there.</p>'),
+        onMatch: () => fs.writeFileSync(file, 'Hello, edited.\n', 'utf8'),
+      },
+      {
+        method: 'POST',
+        path: '/modules/10/items',
+        body: {
+          id: 91,
+          type: 'Page',
+          title: 'Welcome',
+          page_url: 'welcome',
+          position: 1,
+          indent: 0,
+        },
+      },
+    ]);
+
+    const outcome = await run(
+      {
+        actions: [
+          {
+            type: 'create-canvas-item',
+            folder: '01-intro',
+            canvasModuleId: 10,
+            itemPath: PATH,
+            title: 'Welcome',
+            canvasType: 'page',
+            indent: 0,
+            position: 1,
+          },
+        ],
+      },
+      { courseDir, state },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    // The title went into the file as it now is, edit and all.
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      '---\ntitle: Welcome\n---\n\nHello, edited.\n',
+    );
+    const row = state.modules['01-intro'].items[PATH];
+    assert.equal(
+      row.local_hash,
+      hashText(insertFrontmatterKey(original, 'title', 'Welcome')),
+    );
+    assert.notEqual(row.local_hash, hashLocalFile(file));
+  });
+
+  it('records the same hash it always did when nothing moved during the push', async () => {
+    silence();
+    const courseDir = tempCourse({ [PATH]: SENT });
+    const state = syncedPage();
+    mockCanvas([
+      ...iconCheckRoutes(),
+      { method: 'PUT', path: '/pages/501', body: pageAnswer('<p>Edited.</p>') },
+    ]);
+
+    await run(
+      {
+        actions: [
+          {
+            type: 'update-canvas-item',
+            folder: '01-intro',
+            canvasModuleId: 10,
+            itemPath: PATH,
+            title: 'Welcome',
+            canvasType: 'page',
+            canvasId: 501,
+            pageUrl: 'welcome',
+            moduleItemId: 91,
+            indent: 0,
+          },
+        ],
+      },
+      { courseDir, state, canvasContent: sameItem() },
+    );
+
+    assert.equal(
+      state.modules['01-intro'].items[PATH].local_hash,
+      localFileHash(path.join(courseDir, PATH), PATH),
+    );
+  });
+
+  /** A pull's update of the page, planned from a read of `readText`. */
+  function pullAction(readText) {
+    return {
+      type: 'update-local-item',
+      folder: '01-intro',
+      canvasModuleId: 10,
+      itemPath: PATH,
+      title: 'Welcome',
+      canvasType: 'page',
+      canvasId: 501,
+      pageUrl: 'welcome',
+      moduleItemId: 91,
+      indent: 0,
+      canvasHash: 'canvas-now',
+      readHash: hashText(readText),
+    };
+  }
+
+  const pulledContent = () =>
+    new Map([
+      [
+        '91',
+        {
+          item: { id: 91, type: 'Page', title: 'Welcome', indent: 0 },
+          content: pageAnswer('<p>From Canvas.</p>'),
+        },
+      ],
+    ]);
+
+  it('leaves a file saved after the pull read it, and says so', async () => {
+    silence();
+    // Planned from SENT; the author has saved SAVED since.
+    const courseDir = tempCourse({ [PATH]: SAVED });
+    const state = syncedPage();
+    const rowBefore = { ...state.modules['01-intro'].items[PATH] };
+    mockCanvas([]);
+
+    const outcome = await run(
+      { actions: [pullAction(SENT)] },
+      { courseDir, state, canvasContent: pulledContent() },
+    );
+
+    assert.equal(fs.readFileSync(path.join(courseDir, PATH), 'utf8'), SAVED);
+    assert.deepEqual(state.modules['01-intro'].items[PATH], rowBefore);
+    assert.equal(outcome.skipped.length, 1);
+    assert.equal(outcome.skipped[0].reason, 'changed-since-read');
+    assert.equal(outcome.skipped[0].itemPath, PATH);
+    assert.deepEqual(outcome.applied, []);
+  });
+
+  it('writes over a file that is still what the pull read', async () => {
+    silence();
+    const courseDir = tempCourse({ [PATH]: SENT });
+    const state = syncedPage();
+    mockCanvas([]);
+
+    const outcome = await run(
+      { actions: [pullAction(SENT)] },
+      { courseDir, state, canvasContent: pulledContent() },
+    );
+
+    assert.deepEqual(outcome.skipped, []);
+    assert.match(
+      fs.readFileSync(path.join(courseDir, PATH), 'utf8'),
+      /From Canvas\./,
+    );
+  });
+
+  it('leaves a file the author deleted after the pull read it', async () => {
+    silence();
+    const courseDir = tempCourse({ '01-intro/.keep': '' });
+    const state = syncedPage();
+    mockCanvas([]);
+
+    const outcome = await run(
+      { actions: [pullAction(SENT)] },
+      { courseDir, state, canvasContent: pulledContent() },
+    );
+
+    assert.equal(fs.existsSync(path.join(courseDir, PATH)), false);
+    assert.equal(outcome.skipped[0].reason, 'changed-since-read');
   });
 });

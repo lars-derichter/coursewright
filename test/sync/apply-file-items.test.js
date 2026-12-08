@@ -14,10 +14,16 @@ const {
   _repointReplacedFile: repointReplacedFile,
   _uploadEmbeddedFiles: uploadEmbeddedFiles,
 } = require('../../lib/sync/apply');
-const { gatherCanvas, gatherLocal } = require('../../lib/sync/gather');
+const {
+  fileItemHash,
+  gatherCanvas,
+  gatherLocal,
+  localFileHash,
+} = require('../../lib/sync/gather');
 const { plan } = require('../../lib/sync/plan');
 const {
   canvasFingerprint,
+  hashBinaryBytes,
   hashLocalFile,
 } = require('../../lib/sync/fingerprint');
 
@@ -2518,5 +2524,98 @@ describe('assets that resolve outside course/', () => {
       fs.readFileSync(path.join(outside, 'answers.pdf'), 'utf8'),
       'SECRET',
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A file item whose binary changes while the run is writing it
+// ---------------------------------------------------------------------------
+
+describe('a file item whose binary changes while the run is writing it', () => {
+  it('records the bytes the push uploaded, not the ones saved during it', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const state = stateWithFileItem();
+    const binary = path.join(courseDir, BINARY_REF);
+    const wrapper = path.join(courseDir, WRAPPER);
+    const calls = mockCanvas([
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf', REPLACEMENT).map((route) =>
+        route.path === '/upload/binary'
+          ? {
+              ...route,
+              onMatch: () => fs.writeFileSync(binary, 'PDF-SAVED-LATER'),
+            }
+          : route,
+      ),
+      liveItemRoute(NEW_FILE_ID),
+    ]);
+
+    const outcome = await run([updateAction()], {
+      courseDir,
+      state,
+      canvasContent: gatheredBeforeUpload(),
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    const grant = calls.find((call) =>
+      call.url.includes(`/courses/${COURSE_ID}/files`),
+    );
+    assert.equal(grant.body.size, 'PDF-BYTES'.length);
+    const row = state.modules['01-intro'].items[WRAPPER];
+    assert.equal(
+      row.local_hash,
+      fileItemHash(fs.readFileSync(wrapper, 'utf8'), wrapper, {
+        binaryHash: hashBinaryBytes(Buffer.from('PDF-BYTES')),
+      }),
+    );
+    assert.notEqual(
+      row.local_hash,
+      localFileHash(wrapper, WRAPPER),
+      'the binary saved during the push has not reached Canvas',
+    );
+  });
+
+  it('leaves a binary changed after the pull read it, and downloads nothing', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const wrapper = path.join(courseDir, WRAPPER);
+    const readHash = localFileHash(wrapper, WRAPPER);
+    fs.writeFileSync(path.join(courseDir, BINARY_REF), AUTHOR_BYTES, 'utf8');
+    const state = stateWithFileItem();
+    const rowBefore = { ...state.modules['01-intro'].items[WRAPPER] };
+    const calls = mockCanvas(pullRoutes());
+
+    const outcome = await run([{ ...pullAction(), readHash }], {
+      courseDir,
+      state,
+      canvasContent: pullContent(),
+      gitDirty: CLEAN,
+    });
+
+    assert.equal(fetchedBytes(calls), false);
+    assert.equal(bytesAt(courseDir), AUTHOR_BYTES);
+    assert.deepEqual(state.modules['01-intro'].items[WRAPPER], rowBefore);
+    assert.equal(outcome.skipped.length, 1);
+    assert.equal(outcome.skipped[0].reason, 'changed-since-read');
+  });
+
+  it('pulls over a file item that is still what the gather read', async () => {
+    silence();
+    const courseDir = tempCourse();
+    const wrapper = path.join(courseDir, WRAPPER);
+    const readHash = localFileHash(wrapper, WRAPPER);
+    const state = stateWithFileItem();
+    const calls = mockCanvas(pullRoutes());
+
+    const outcome = await run([{ ...pullAction(), readHash }], {
+      courseDir,
+      state,
+      canvasContent: pullContent(),
+      gitDirty: CLEAN,
+    });
+
+    assert.deepEqual(outcome.skipped, []);
+    assert.equal(fetchedBytes(calls), true);
+    assert.equal(bytesAt(courseDir), CANVAS_BYTES);
   });
 });

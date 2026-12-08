@@ -53,7 +53,10 @@ function readBody(body) {
  * this the right tool for proving a request is gone — a no-op push has to leave
  * the DELETE and POST routes untouched.
  *
- * @param {Array<{method: string, path: string, body?: object, status?: number}>} routes
+ * `onMatch`, when a route has one, runs as the request is answered, for a test
+ * that needs something to change on disk in the middle of a run.
+ *
+ * @param {Array<{method: string, path: string, body?: object, status?: number, onMatch?: Function}>} routes
  * @returns {Array<{url: string, method: string, body: object|null}>} Every call, in order.
  */
 function mockCanvas(routes) {
@@ -74,6 +77,9 @@ function mockCanvas(routes) {
       );
     }
     const [route] = remaining.splice(index, 1);
+    // What else happens while Canvas answers: an editor saving the file a
+    // push is in the middle of sending, say.
+    if (route.onMatch) await route.onMatch(url, opts);
     return fakeResponse(route.body, { status: route.status || 200 });
   });
   return calls;

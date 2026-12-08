@@ -540,6 +540,15 @@ to merge against even in principle.
   `pull --force` is the one lever that switches the guard off, for overwrites
   and deletes alike, and it asks before it does. Commit before you reach for it:
   git is the undo this tool is built around.
+- **A save that lands while a run is busy is not lost.** That `git status` and
+  the read of your files both happen before the run spends its time on Canvas,
+  so a file you save in the middle is one neither of them saw. Just before a
+  pull writes over a file, it hashes the file again, and one that changed since
+  the read is left as it is and reported as `changed-since-read`; even `--force`
+  does not write over it, because nothing has compared your new version with
+  Canvas yet. A push records the bytes it sent rather than the file as it is
+  afterwards, so an edit saved during the push still reads as yours to push next
+  time. Run the command again to take either one in.
 - **With no sync state, pull adopts rather than skips.** Right after a
   [`reset-sync-state`](advanced-commands.md), or on a clone that has never
   synced, no fingerprint is recorded for anything. Pull pairs each local file

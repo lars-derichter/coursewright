@@ -5240,3 +5240,46 @@ describe('plan: a file item recorded under the 1.5.1 fingerprint', () => {
     assert.deepEqual(types(result), ['update-local-item']);
   });
 });
+
+describe('plan: a local write carries the file as the gather read it', () => {
+  // The executor hashes the file again just before it writes, and leaves one
+  // that moved since the read (`stillAsRead` in `lib/sync/apply.js`). The plan
+  // is what hands it the read to compare with.
+  it('on a Canvas change written over an unchanged file', () => {
+    const result = plan({
+      ...single({ canvasFields: { canvasHash: 'edited' } }),
+      policy: {},
+    });
+    assert.equal(only(result, 'update-local-item').readHash, `L:${PATH}`);
+  });
+
+  it('on a conflict Canvas wins, where the local file differs from the row', () => {
+    const result = plan({
+      ...single({
+        localFields: { localHash: 'edited-locally' },
+        canvasFields: { canvasHash: 'edited' },
+      }),
+      policy: { conflict: 'canvas' },
+    });
+    assert.equal(only(result, 'update-local-item').readHash, 'edited-locally');
+  });
+
+  it('on an adoption Canvas wins', () => {
+    const result = plan({
+      ...single({ base: false }),
+      policy: { adopt: 'canvas' },
+    });
+    assert.equal(only(result, 'update-local-item').readHash, `L:${PATH}`);
+  });
+
+  it('as null when the gather could not hash the file, so nothing is compared', () => {
+    const result = plan({
+      ...single({
+        localFields: { localHash: null },
+        canvasFields: { canvasHash: 'edited' },
+      }),
+      policy: {},
+    });
+    assert.equal(only(result, 'update-local-item').readHash, null);
+  });
+});

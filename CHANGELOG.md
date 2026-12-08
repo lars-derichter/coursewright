@@ -225,6 +225,16 @@
   `.tmp` name; both are gitignored, so a course repository that pulls this
   release picks up the two `.gitignore` lines. See
   ["Another Command Is Running in This Project"](docs/troubleshooting.md#another-command-is-running-in-this-project).
+- A file saved while a push or a pull is busy with Canvas is no longer lost. A
+  push recorded a fresh read of the file, after Canvas had answered, as what it
+  had sent, so an edit saved during the push read as already pushed and never
+  went up; it now records the bytes it actually sent, and for a file item the
+  binary bytes it uploaded. A pull wrote Canvas's version over a file saved
+  after the run had read it, which the git check could not see because git is
+  asked before the run starts; it now hashes the file again just before writing
+  over it, and leaves one that changed since, reported as `changed-since-read`,
+  even under `--force`. See
+  [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
 
 ## 1.8.1 (2026-11-23)
 

@@ -321,6 +321,14 @@ will be. Canvas rewrites markup it is handed, which is why `canvas_hash` is
 taken from the response to a write and never from what was sent: hash the
 request and every later run reports a remote change nobody made.
 
+`local_hash` goes the other way, and for the mirror-image reason: a push records
+the bytes it read and sent, plus the `title:` line it may add afterwards,
+applied to those same bytes, and never a re-read of the file once Canvas has
+answered. A save landing during the push would otherwise be recorded as pushed
+and never go up. A pull hashes the bytes it wrote, and before it writes over a
+file it hashes that file again and compares it with the gather's read (the
+action's `readHash`), leaving one that moved since alone.
+
 Neither hash reads an mtime, so both survive a `git clone`, which stamps every
 file it checks out with the checkout time. An mtime-based comparison would read
 a fresh clone as an entirely modified course.
