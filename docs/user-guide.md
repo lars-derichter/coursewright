@@ -346,6 +346,29 @@ A rewritten page is a local change like any other, so the next sync pushes it,
 and that is what puts the corrected links on Canvas. Commit it together with the
 rename.
 
+Moving an item into another module, with **Course: Move Item to Module** or by
+dragging it there, also takes along the binaries it uses from its module's
+`_files/` folder: the images it embeds, the files it links to, and the binary
+behind a file item's `file_ref`. A binary goes only when nothing else in
+`course/` links to it and its name is free in the destination module's
+`_files/`; otherwise it stays where it is and the moved item's link is repointed
+at it, and a name clash is reported as a warning. The shared `course/_files/`
+never moves. A carried binary keeps its path below `_files/` and its sync-state
+row, so the next sync knows it as the file Canvas already holds and uploads
+nothing; on Canvas it stays in the old module's folder. Each one gets a line in
+the output:
+
+```
+[movetomodule] Moved _files/diagram.png along to 02-basics/_files/
+```
+
+A file item is the one case where the carrying matters on Canvas. Its
+fingerprint covers the text of the wrapper, so when its `file_ref` has to be
+respelt, because the binary stayed behind or because the item moved in or out of
+a subsection, the next push uploads the binary again as a new Canvas file, and
+the one students already link to stays behind, no longer tracked. The command
+warns when a move has set that up, so you can undo it before pushing.
+
 A delete or a merge removes a file, and a link to it has nowhere left to go.
 **Course: Delete Item**, **Course: Delete Module** and a merge leave those links
 as they are and name every file that still has one, which Course Manager

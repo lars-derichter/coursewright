@@ -19,6 +19,17 @@
   Explorer, in Finder or with `git mv`, is still not followed;
   `npx course check` finds what it broke. See
   [Links Follow a Rename](docs/user-guide.md#links-follow-a-rename).
+- `movetomodule-item` now takes an item's own binaries along into the
+  destination module's `_files/`: the images it embeds, the files it links to
+  and the binary behind a file item's `file_ref`, each keeping its path below
+  `_files/`. A binary moves only when no other markdown file in `course/` links
+  to it and its name is free at the destination; otherwise it stays and the
+  moved item's link is repointed at it, with a warning for a name clash. The
+  shared `course/_files/` never moves. A carried binary keeps its sync-state
+  row, so the next push uploads nothing and the Canvas file keeps its id. The
+  command also warns when a moved file item's `file_ref` has to be respelt,
+  because the next push then uploads its binary again as a new Canvas file. See
+  [Links Follow a Rename](docs/user-guide.md#links-follow-a-rename).
 
 ## 1.8.1 (2026-11-23)
 

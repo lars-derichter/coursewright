@@ -22,6 +22,12 @@ const {
   updateCategoryPosition,
 } = require('./renumber');
 const { applyRenames } = require('./sync-renames');
+const log = require('./logger');
+const {
+  fileRefsRewritten,
+  moveAssets,
+  planAssetCarry,
+} = require('../lib/sync/carry-assets');
 
 /**
  * Where a path is now, after a batch of sibling renames inside `dir` — the
@@ -47,6 +53,13 @@ function followRenames(p, dir, renames) {
  * page it rewrites.
  */
 async function moveEntry(sourceDir, entryName, destDir, position) {
+  // Which of the entry's binaries go with it, decided before anything moves:
+  // the plan reads every path as it is now. Only a move into another module
+  // carries any, and nothing above that module's `_files/` is renamed by the
+  // shift or the renumber below, so the plan's paths stay good throughout.
+  const assets = planAssetCarry(path.join(sourceDir, entryName), destDir, {
+    courseDir: COURSE_DIR,
+  });
   const destItems = getItems(destDir);
 
   // Make room at destination
@@ -108,6 +121,14 @@ async function moveEntry(sourceDir, entryName, destDir, position) {
     throw err;
   }
 
+  // The binaries last, once the entry is safely in its new place, so a failed
+  // move never leaves them in a module the item never reached. Their batch is
+  // the last of the four; the module `_files/` folders are outside every
+  // renumber above, so the composition is the same in any order.
+  const carried = moveAssets(assets, { courseDir: COURSE_DIR });
+  if (carried.batch) batches.push(carried.batch);
+  const rewritten = fileRefsRewritten(assets.wrappers, batches, COURSE_DIR);
+
   await applyRenames(batches);
 
   // Closing the source gap can in turn rename destDir itself — a move into a
@@ -122,6 +143,48 @@ async function moveEntry(sourceDir, entryName, destDir, position) {
     for (const r of sourceRenames) {
       console.log(`  ${r.from} -> ${r.to}`);
     }
+  }
+  reportAssets(assets, carried, rewritten);
+}
+
+/**
+ * Say which binaries went along, which stayed and why, and which moved
+ * wrappers will upload their binary again on the next push.
+ */
+function reportAssets(assets, carried, rewritten) {
+  const { sourceModule, destModule } = assets;
+  const failed = new Set(carried.failed.map((f) => f.asset));
+  for (const { asset } of assets.moves) {
+    if (failed.has(asset)) continue;
+    const dir = path.posix.dirname(asset);
+    console.log(`[movetomodule] Moved ${asset} along to ${destModule}/${dir}/`);
+  }
+  for (const { asset, error } of carried.failed) {
+    log.warn(
+      `[movetomodule] Could not move ${sourceModule}/${asset} along ` +
+        `(${error.message}); it stays where it is and the links to it are ` +
+        'repointed.',
+    );
+  }
+  for (const { asset, fileRef } of assets.collisions) {
+    let line =
+      `[movetomodule] ${destModule}/${asset} already exists, so ` +
+      `${sourceModule}/${asset} stays where it is and the links to it are ` +
+      'repointed.';
+    if (fileRef) {
+      line +=
+        ' On Canvas the clash remains: the next push uploads it into the ' +
+        `${destModule} folder, and a file already uploaded there under the ` +
+        'same name is overwritten. Rename one of the two before pushing.';
+    }
+    log.warn(line);
+  }
+  for (const { wrapper, from, to } of rewritten) {
+    log.warn(
+      `[movetomodule] ${wrapper}: file_ref changes from ${from} to ${to}, so ` +
+        'the next push uploads the file again as a new Canvas file, and the ' +
+        'one students link to now stays behind on Canvas, no longer tracked.',
+    );
   }
 }
 

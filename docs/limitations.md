@@ -437,6 +437,14 @@ elsewhere and three kinds of link fall outside that:
   blockquote, is not recognised as code, so links in it are rewritten like any
   other.
 
+Moving an item into another module carries along the binaries only it uses
+([Links Follow a Rename](user-guide.md#links-follow-a-rename)), and "only it" is
+decided from the same markdown links. A binary another page reaches only through
+raw HTML therefore counts as unused: it moves, and that page's `<img src>`
+breaks. On Canvas a carried binary stays in the old module's folder in Files,
+because the sync keeps the Canvas file rather than uploading it again; pages
+reach it by id, so nothing breaks, but anyone browsing Files sees it there.
+
 ## Two Identical Files Can Trade Places with a Deleted One
 
 A curiosity rather than a fault, and worth knowing only because it looks like a
