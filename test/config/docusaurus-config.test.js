@@ -79,6 +79,26 @@ describe('docusaurus.config.js remark plugins', () => {
   });
 });
 
+describe('docusaurus.config.js asset containment', () => {
+  // Without courseDir the two plugins check nothing, and a file_ref or .html
+  // link outside course/ is bundled into the public site.
+  it('hands course/ to the file-card and .html-link plugins', () => {
+    const config = loadConfig();
+    const [, options] = config.presets[0];
+    const courseDir = path.resolve(__dirname, '../../course');
+    for (const plugin of [
+      require('../../src/plugins/remark-file-item'),
+      require('../../src/plugins/remark-html-links'),
+    ]) {
+      const entry = options.docs.beforeDefaultRemarkPlugins.find(
+        (item) => Array.isArray(item) && item[0] === plugin,
+      );
+      assert.ok(entry, `${plugin.name} is registered with options`);
+      assert.equal(entry[1].courseDir, courseDir);
+    }
+  });
+});
+
 describe('docusaurus.config.js footer', () => {
   // The footer values are pinned here rather than read from course.config.yml,
   // which a course author owns: a course that switches the credit off must

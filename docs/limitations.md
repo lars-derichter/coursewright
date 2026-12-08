@@ -17,7 +17,8 @@ Their short list, in full:
   assumed.** An asset reference that resolves outside `course/`, by a `../` path
   or through a symlinked folder, is an error in `npx course validate`; a push
   uploads nothing for the item that names it and reports it; an export leaves
-  the image out; and a pull never writes a download through a symlink that leads
+  the image out; the website build fails on a file item or an `.html` link that
+  points there; and a pull never writes a download through a symlink that leads
   out of `course/`. Keep shared assets in `course/_files/`. One route stays
   open, because it is how Docusaurus itself works: a markdown image or link in a
   page that points outside `course/`, or an MDX `import`, is still bundled into

@@ -91,6 +91,12 @@
   in the sync state, so a stray `../../sources/answers.pdf` reached Canvas.
   Shared assets belong in `course/_files/`. See
   [What Coursewright Does Not Do](docs/limitations.md#the-website-and-the-exports-have-less-small-print).
+- The website build now fails, naming the page, when a file item's `file_ref` or
+  a link to an `.html` file resolves outside `course/`, by a `../` path or
+  through a symlink. Both used to be bundled into the public site. A plain
+  markdown image or an MDX `import` outside `course/` is still bundled, as
+  Docusaurus always does; `npx course validate` reports the markdown ones. See
+  [What Coursewright Does Not Do](docs/limitations.md#the-website-and-the-exports-have-less-small-print).
 
 ## 1.8.1 (2026-11-23)
 

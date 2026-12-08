@@ -2,6 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const { getFileLoaderUtils, escapePath } = require('@docusaurus/utils');
 
+const { assetStatus, outsideMessage } = require('../../lib/paths/contain');
 const { requireAttributeValue } = require('./require-attribute');
 
 /**
@@ -50,8 +51,15 @@ function collectLinks(node, parent, index, out) {
  * Only relative links to files that actually exist on disk are touched;
  * external, absolute, `@site/`, anchor-only, and `mailto:` links are ignored,
  * as are non-`.html` extensions (which already work via `transformLinks`).
+ *
+ * @param {{ courseDir?: string }} [options] - `courseDir` is the tree a link
+ *   may bundle from: an `.html` file that resolves outside it, by `../` or
+ *   through a symlink, fails the build rather than being copied into the
+ *   public site. docusaurus.config.js passes `course/`; without it (unit
+ *   tests) nothing is checked.
  */
-function remarkHtmlLinks() {
+function remarkHtmlLinks(options = {}) {
+  const { courseDir } = options;
   return (tree, vfile) => {
     if (!vfile.path) return;
 
@@ -80,6 +88,12 @@ function remarkHtmlLinks() {
 
       const absPath = path.resolve(sourceDir, decodeURIComponent(pathname));
       if (!fs.existsSync(absPath)) continue;
+      if (courseDir && assetStatus(courseDir, absPath) === 'outside') {
+        throw new Error(
+          `${path.relative(courseDir, vfile.path)}: link ` +
+            outsideMessage(url),
+        );
+      }
 
       const relativeAssetPath = `./${escapePath(path.relative(sourceDir, absPath))}`;
       const requireString = `${fileLoader}${relativeAssetPath}${suffix}`;

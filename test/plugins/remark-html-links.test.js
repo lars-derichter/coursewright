@@ -188,3 +188,48 @@ describe('remarkHtmlLinks', () => {
     assert.equal(getLink(tree).type, 'link');
   });
 });
+
+describe('remarkHtmlLinks with a courseDir', () => {
+  let outsideDir;
+
+  before(() => {
+    outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'html-links-out-'));
+    fs.writeFileSync(path.join(outsideDir, 'answers.html'), '<p>secret</p>');
+    fs.symlinkSync(
+      path.join(outsideDir, 'answers.html'),
+      path.join(fixtureDir, '_files', 'linked.html'),
+    );
+  });
+
+  after(() => {
+    fs.rmSync(outsideDir, { recursive: true, force: true });
+  });
+
+  function run(url) {
+    const { tree, getLink } = treeWithLink({ url });
+    remarkHtmlLinks({ courseDir: fixtureDir })(tree, {
+      path: pagePath,
+      data: {},
+    });
+    return getLink(tree);
+  }
+
+  it('still bundles an .html file inside the course', () => {
+    assert.equal(run('./_files/example.html').type, 'mdxJsxTextElement');
+  });
+
+  it('fails the build for an .html file reached by ../', () => {
+    const rel = path
+      .relative(fixtureDir, path.join(outsideDir, 'answers.html'))
+      .split(path.sep)
+      .join('/');
+    assert.throws(() => run(rel), /page\.md: link .* resolves outside course/);
+  });
+
+  it('fails the build for an .html symlink that leads out', () => {
+    assert.throws(
+      () => run('./_files/linked.html'),
+      /resolves outside course\//,
+    );
+  });
+});

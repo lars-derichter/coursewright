@@ -404,4 +404,55 @@ describe('remarkFileItem', () => {
       assert.equal(attr(tree.children[0], 'className').value, 'file-item-card');
     });
   });
+
+  describe('a file_ref outside courseDir', () => {
+    let outsideDir;
+
+    before(() => {
+      outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'file-item-out-'));
+      fs.writeFileSync(path.join(outsideDir, 'answers.pdf'), 'secret');
+      fs.symlinkSync(
+        path.join(outsideDir, 'answers.pdf'),
+        path.join(fixtureDir, '_files', 'linked.pdf'),
+      );
+    });
+
+    after(() => {
+      fs.rmSync(outsideDir, { recursive: true, force: true });
+    });
+
+    const fm = (fileRef) => ({
+      title: 'Answers',
+      canvas_type: 'file',
+      file_ref: fileRef,
+    });
+
+    it('renders a ref inside the course as before', () => {
+      const tree = transformAt(makeTree(), fm('_files/pic.png'), {
+        courseDir: fixtureDir,
+      });
+      assert.ok(tree.children.length > 0);
+    });
+
+    it('fails the build for a ref reached by ../', () => {
+      const rel = path
+        .relative(fixtureDir, path.join(outsideDir, 'answers.pdf'))
+        .split(path.sep)
+        .join('/');
+      assert.throws(
+        () => transformAt(makeTree(), fm(rel), { courseDir: fixtureDir }),
+        /03-wrapper\.md: file_ref .* resolves outside course\//,
+      );
+    });
+
+    it('fails the build for a ref through a symlink that leads out', () => {
+      assert.throws(
+        () =>
+          transformAt(makeTree(), fm('_files/linked.pdf'), {
+            courseDir: fixtureDir,
+          }),
+        /resolves outside course\//,
+      );
+    });
+  });
 });

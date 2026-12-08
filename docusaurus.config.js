@@ -18,6 +18,10 @@ const { renderFooterHtml } = require('./lib/config/footer');
 const { title, tagline, language, labels, footer } =
   loadCourseConfig(__dirname);
 
+// The one tree the site publishes. The file-card and `.html`-link plugins
+// refuse an asset that resolves outside it rather than bundle it.
+const courseDir = path.join(__dirname, 'course');
+
 // The selected theme declares the --cw-* colour and font tokens that
 // custom.css maps onto Infima's variables, so it has to load first.
 const themeCss =
@@ -66,7 +70,10 @@ const config = {
           beforeDefaultRemarkPlugins: [
             [remarkGfmAlerts, { titles: labels.alerts }],
             [remarkExternalUrl, { label: labels.cards.external_url }],
-            [remarkFileItem, { siteDir: __dirname, label: labels.cards.file }],
+            [
+              remarkFileItem,
+              { siteDir: __dirname, courseDir, label: labels.cards.file },
+            ],
             [
               remarkReferenceItem,
               {
@@ -75,7 +82,7 @@ const config = {
                 projectDir: __dirname,
               },
             ],
-            remarkHtmlLinks,
+            [remarkHtmlLinks, { courseDir }],
           ],
         },
         blog: false,

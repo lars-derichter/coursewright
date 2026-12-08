@@ -5,6 +5,7 @@ const { getFileLoaderUtils, escapePath } = require('@docusaurus/utils');
 
 const { LABEL_SETS } = require('../../lib/config/labels');
 const { mediaKind } = require('../../lib/convert/media-types');
+const { assetStatus, outsideMessage } = require('../../lib/paths/contain');
 const { requireAttributeValue } = require('./require-attribute');
 
 /**
@@ -15,15 +16,19 @@ const { requireAttributeValue } = require('./require-attribute');
  * image, video or audio file, the media itself is embedded above the
  * card, so the page shows the content and not just a link to it.
  *
- * @param {{ siteDir?: string, label?: string }} [options] - `siteDir` (the
- *   Docusaurus site root) lets the link be emitted as a `@site/...` alias so
- *   Docusaurus's transformLinks plugin bundles the asset regardless of its
- *   extension. Pass `__dirname` from docusaurus.config.js. `label` overrides
- *   the card label (defaults to English; docusaurus.config.js passes the
- *   course language's `labels.cards.file`).
+ * @param {{ siteDir?: string, courseDir?: string, label?: string }} [options]
+ *   - `siteDir` (the Docusaurus site root) lets the link be emitted as a
+ *   `@site/...` alias so Docusaurus's transformLinks plugin bundles the asset
+ *   regardless of its extension. Pass `__dirname` from docusaurus.config.js.
+ *   `courseDir` is the tree a `file_ref` may point into: a ref that resolves
+ *   outside it, by `../` or through a symlink, fails the build instead of
+ *   bundling the file into the public site, the same refusal `validate` and
+ *   push make. docusaurus.config.js passes `course/`; without it (unit tests)
+ *   nothing is checked. `label` overrides the card label (defaults to English;
+ *   docusaurus.config.js passes the course language's `labels.cards.file`).
  */
 function remarkFileItem(options = {}) {
-  const { siteDir } = options;
+  const { siteDir, courseDir } = options;
   const labelText = options.label || LABEL_SETS.en.cards.file;
 
   return (tree, vfile) => {
@@ -45,6 +50,12 @@ function remarkFileItem(options = {}) {
     let absPath = null;
     if (vfile.path) {
       absPath = path.resolve(path.dirname(vfile.path), fileRef);
+      if (courseDir && assetStatus(courseDir, absPath) === 'outside') {
+        throw new Error(
+          `${path.relative(courseDir, vfile.path)}: file_ref ` +
+            outsideMessage(fileRef),
+        );
+      }
       if (siteDir) {
         url =
           '@site/' + path.relative(siteDir, absPath).split(path.sep).join('/');
