@@ -331,14 +331,17 @@ row in that file is the whole of what adoption does. Give the local file the
 
 > [!IMPORTANT]
 >
-> This works on a Canvas object that is already an item in the module. Push
-> reads a course through its modules, so an object sitting outside every one of
-> them (a discussion a Course Copy left behind, say) is invisible to it, and a
-> row naming that object reads as an object that was deleted: push writes
-> nothing and reports the file as having lost its Canvas copy. Put the item in
-> the module in Canvas first, and adopt it after that. A quiz in that state
-> needs no row instead: push searches the whole course's quiz list by title and
-> places the one it finds.
+> Push reads a course through its modules, and a row with no module item id,
+> like the one above, says nothing about where the object is placed. For a page,
+> an assignment, a discussion or a file, push looks for it across every module:
+> one placement is taken as the row's, and moved into this module if it sits in
+> another; two or more are listed under "Needs a decision" and nothing is done
+> until you add the right `module_item_id` to the row. An object no module holds
+> (a discussion a Course Copy left behind, say) is placed: push writes the file
+> over it and adds it to this module, and creates it afresh if Canvas no longer
+> has it. That is also how push finishes an item it created once and could not
+> place. A quiz needs no row at all: push searches the whole course's quiz list
+> by title and places the one it finds.
 
 Adopting a page, an assignment or a discussion means the local file becomes the
 source of truth for its body: the next push overwrites what Canvas holds with

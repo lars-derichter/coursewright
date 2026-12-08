@@ -616,6 +616,10 @@ relative link.
   of the run. However a run stops, an error or an outright kill alike, it loses
   at most the action in flight: every Canvas id already handed out is on disk,
   so the next run recognises the objects behind it instead of creating them a
-  second time. Only the end-of-run save stamps `last_sync`.
+  second time. Within an action, a create is two requests, the object and then
+  the module item that places it, and the object's id is recorded and saved as
+  soon as Canvas hands it out. A row with a content id and no `module_item_id`
+  is one the next push places, writing the file over the object it names, rather
+  than one it creates again. Only the end-of-run save stamps `last_sync`.
 - **Atomic writes**: the sync state is saved write-to-tmp-then-rename to prevent
   corruption.

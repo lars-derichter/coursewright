@@ -2718,6 +2718,127 @@ describe('plan: a row matches its own placement of a shared object', () => {
 });
 
 // ---------------------------------------------------------------------------
+// An object created on Canvas whose module item never landed
+// ---------------------------------------------------------------------------
+
+describe('plan: a row whose object was created but never placed', () => {
+  // What `createCanvasItem` leaves when the module item request fails after
+  // the object was made: the content id, and nothing else.
+  const PARTIAL = {
+    module_item_id: undefined,
+    local_hash: undefined,
+    canvas_hash: undefined,
+  };
+
+  function partial({ placed = false } = {}) {
+    return {
+      base: {
+        modules: { [FOLDER]: bMod([PATH], { rows: { [PATH]: PARTIAL } }) },
+      },
+      local: { modules: [lMod(FOLDER, [PATH])] },
+      canvas: {
+        modules: [
+          cMod(placed ? [PATH] : [], {
+            items: { [PATH]: { moduleItemId: 6060 } },
+          }),
+        ],
+      },
+    };
+  }
+
+  it('places the object it already has instead of creating another', () => {
+    const result = plan({
+      ...partial(),
+      policy: { write: { local: false }, conflict: 'local', adopt: 'local' },
+    });
+    assert.deepEqual(types(result), ['create-canvas-item']);
+    const create = only(result, 'create-canvas-item');
+    assert.equal(create.placing, true);
+    assert.equal(create.canvasId, ids(PATH).canvasId);
+    assert.equal(create.pageUrl, ids(PATH).pageUrl);
+    assert.equal(create.itemPath, PATH);
+    assert.deepEqual(result.decisions, []);
+    assert.deepEqual(result.orphans, { canvas: [], local: [] });
+  });
+
+  it('never offers the local file for pruning, under pull or status', () => {
+    for (const policy of [
+      {
+        write: { canvas: false },
+        conflict: 'canvas',
+        adopt: 'canvas',
+        pruneLocal: true,
+      },
+      { write: { canvas: false, local: false }, pruneLocal: true },
+    ]) {
+      const result = plan({ ...partial(), policy });
+      assert.deepEqual(types(result), []);
+      assert.deepEqual(result.orphans, { canvas: [], local: [] });
+      assert.deepEqual(
+        result.withheld.map((action) => action.type),
+        ['create-canvas-item'],
+      );
+    }
+  });
+
+  it('pushes the file once more when the placement landed after all', () => {
+    // The module item request timed out after Canvas had made it: the row has
+    // no module item id, so the content id finds the placement, and with no
+    // fingerprint on the row the file is pushed over it.
+    const result = plan({
+      ...partial({ placed: true }),
+      policy: { write: { local: false }, conflict: 'local', adopt: 'local' },
+    });
+    assert.deepEqual(types(result), ['update-canvas-item']);
+    assert.equal(only(result, 'update-canvas-item').moduleItemId, 6060);
+  });
+
+  it('places a file item the same way, and never a reference', () => {
+    const FILE = '01-intro/01-handout.pdf';
+    const fileResult = plan({
+      base: {
+        modules: {
+          [FOLDER]: bMod([FILE], {
+            rows: {
+              [FILE]: { ...PARTIAL, canvas_type: 'file', page_url: null },
+            },
+          }),
+        },
+      },
+      local: {
+        modules: [
+          lMod(FOLDER, [FILE], { items: { [FILE]: { canvasType: 'file' } } }),
+        ],
+      },
+      canvas: { modules: [cMod([])] },
+      policy: { write: { local: false }, conflict: 'local', adopt: 'local' },
+    });
+    assert.equal(only(fileResult, 'create-canvas-item').placing, true);
+
+    const QUIZ = '01-intro/01-quiz.md';
+    const quizResult = plan({
+      base: {
+        modules: {
+          [FOLDER]: bMod([QUIZ], {
+            rows: {
+              [QUIZ]: { ...PARTIAL, canvas_type: 'quiz', page_url: null },
+            },
+          }),
+        },
+      },
+      local: {
+        modules: [
+          lMod(FOLDER, [QUIZ], { items: { [QUIZ]: { canvasType: 'quiz' } } }),
+        ],
+      },
+      canvas: { modules: [cMod([])] },
+      policy: { write: { local: false }, conflict: 'local', adopt: 'local' },
+    });
+    assert.deepEqual(types(quizResult), []);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // A title that moved on its own
 // ---------------------------------------------------------------------------
 

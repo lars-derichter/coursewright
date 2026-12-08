@@ -5814,3 +5814,273 @@ describe('a local reorder and the links into the files it renumbers', () => {
     );
   });
 });
+
+// ---------------------------------------------------------------------------
+// A create interrupted between the object and its module item
+// ---------------------------------------------------------------------------
+
+describe('a create interrupted between the object and its module item', () => {
+  const PAGE_PATH = '01-intro/01-welcome.md';
+  const created = {
+    page_id: 501,
+    url: 'welcome',
+    title: 'Welcome',
+    body: '<p>Hello there.</p>',
+    updated_at: '2026-08-20T11:00:00.000Z',
+  };
+  const placed = {
+    id: 91,
+    type: 'Page',
+    title: 'Welcome',
+    page_url: 'welcome',
+    content_id: 501,
+    position: 1,
+    indent: 0,
+  };
+
+  function course() {
+    return tempCourse({
+      '01-intro/_category_.json': '{ "label": "Intro", "position": 1 }\n',
+      [PAGE_PATH]: '---\ntitle: Welcome\n---\n\nHello there.\n',
+    });
+  }
+
+  function stateWithModule() {
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      name: 'Intro',
+      position: 1,
+      item_order: [],
+      items: {},
+    };
+    return state;
+  }
+
+  const createAction = {
+    type: 'create-canvas-item',
+    folder: '01-intro',
+    canvasModuleId: 10,
+    itemPath: PAGE_PATH,
+    title: 'Welcome',
+    canvasType: 'page',
+    indent: 0,
+    position: 1,
+  };
+
+  it('records and saves the object before the module item is asked for', async () => {
+    silence();
+    const courseDir = course();
+    const state = stateWithModule();
+    const saves = [];
+    mockCanvas([
+      ...iconCheckRoutes(),
+      { method: 'POST', path: '/pages', body: created },
+      {
+        method: 'POST',
+        path: '/modules/10/items',
+        body: { message: 'internal error' },
+        status: 500,
+      },
+    ]);
+
+    const outcome = await run(
+      { actions: [createAction] },
+      {
+        courseDir,
+        state,
+        save: (next) => saves.push(JSON.parse(JSON.stringify(next))),
+      },
+    );
+
+    assert.equal(outcome.errors.length, 1);
+    const row = state.modules['01-intro'].items[PAGE_PATH];
+    assert.equal(row.canvas_type, 'page');
+    assert.equal(row.canvas_id, 501);
+    assert.equal(row.page_url, 'welcome');
+    assert.equal(row.module_item_id, undefined);
+    assert.equal(row.local_hash, undefined);
+    // Saved with the row in it before the failing request, not only by the
+    // failure handler afterwards.
+    const firstWithRow = saves.findIndex(
+      (snapshot) => snapshot.modules['01-intro'].items[PAGE_PATH],
+    );
+    assert.ok(firstWithRow !== -1);
+    assert.ok(firstWithRow < saves.length - 1, 'saved before the failure');
+  });
+
+  it('records nothing when the object itself could not be made', async () => {
+    silence();
+    const state = stateWithModule();
+    mockCanvas([
+      ...iconCheckRoutes(),
+      {
+        method: 'POST',
+        path: '/pages',
+        body: { message: 'internal error' },
+        status: 500,
+      },
+    ]);
+    const outcome = await run(
+      { actions: [createAction] },
+      { courseDir: course(), state },
+    );
+    assert.equal(outcome.errors.length, 1);
+    assert.deepEqual(state.modules['01-intro'].items, {});
+  });
+
+  it('places that same object on the next run, and creates no second one', async () => {
+    silence();
+    const courseDir = course();
+    const state = stateWithModule();
+    mockCanvas([
+      ...iconCheckRoutes(),
+      { method: 'POST', path: '/pages', body: created },
+      {
+        method: 'POST',
+        path: '/modules/10/items',
+        body: { message: 'internal error' },
+        status: 500,
+      },
+    ]);
+    await run({ actions: [createAction] }, { courseDir, state });
+
+    // --- The next push: Canvas lists the module, with nothing in it ---------
+    mock.restoreAll();
+    silence();
+    mockCanvas([
+      {
+        method: 'GET',
+        path: '/modules',
+        body: [{ id: 10, name: 'Intro', position: 1 }],
+      },
+      { method: 'GET', path: '/modules/10/items', body: [] },
+    ]);
+    const canvas = await gatherCanvas({ courseId: COURSE_ID, base: state });
+    const next = plan({
+      base: state,
+      local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+      canvas,
+      policy: { write: { local: false }, conflict: 'local', adopt: 'local' },
+    });
+    assert.deepEqual(
+      next.actions.map((action) => action.type),
+      ['create-canvas-item'],
+    );
+    assert.equal(next.actions[0].placing, true);
+
+    mock.restoreAll();
+    silence();
+    const calls = mockCanvas([
+      ...iconCheckRoutes(),
+      { method: 'PUT', path: '/pages/welcome', body: created },
+      { method: 'POST', path: '/modules/10/items', body: placed },
+    ]);
+    const outcome = await run(next, {
+      courseDir,
+      state,
+      canvasContent: canvas.content,
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(calledWith(calls, 'POST', '/pages').length, 0);
+    const row = state.modules['01-intro'].items[PAGE_PATH];
+    assert.equal(row.module_item_id, 91);
+    assert.equal(row.canvas_id, 501);
+    assert.ok(row.local_hash);
+    assert.ok(row.canvas_hash);
+  });
+
+  it('creates the object again when the one the row names is gone', async () => {
+    silence();
+    const courseDir = course();
+    const state = stateWithModule();
+    state.modules['01-intro'].items[PAGE_PATH] = {
+      canvas_type: 'page',
+      canvas_id: 400,
+      page_url: 'old-welcome',
+      title: 'Welcome',
+    };
+    const calls = mockCanvas([
+      ...iconCheckRoutes(),
+      {
+        method: 'PUT',
+        path: '/pages/old-welcome',
+        body: { message: 'not found' },
+        status: 404,
+      },
+      { method: 'POST', path: '/pages', body: created },
+      { method: 'POST', path: '/modules/10/items', body: placed },
+    ]);
+
+    const outcome = await run(
+      {
+        actions: [
+          {
+            ...createAction,
+            placing: true,
+            canvasId: 400,
+            pageUrl: 'old-welcome',
+          },
+        ],
+      },
+      { courseDir, state },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(calledWith(calls, 'POST', '/pages').length, 1);
+    const row = state.modules['01-intro'].items[PAGE_PATH];
+    assert.equal(row.canvas_id, 501);
+    assert.equal(row.module_item_id, 91);
+  });
+
+  it('records an uploaded file before placing it, too', async () => {
+    silence();
+    const courseDir = tempCourse({
+      '01-intro/_category_.json': '{ "label": "Intro", "position": 1 }\n',
+      '01-intro/02-handout.pdf': 'PDF-BYTES',
+    });
+    const state = stateWithModule();
+    mockCanvas([
+      {
+        method: 'POST',
+        path: '/courses/4242/files',
+        body: {
+          upload_url: 'https://canvas.example.com/upload/handout',
+          upload_params: {},
+        },
+      },
+      {
+        method: 'POST',
+        path: '/upload/handout',
+        body: { id: 333, display_name: 'handout.pdf' },
+      },
+      {
+        method: 'POST',
+        path: '/modules/10/items',
+        body: { message: 'forbidden' },
+        status: 403,
+      },
+    ]);
+
+    const outcome = await run(
+      {
+        actions: [
+          {
+            ...createAction,
+            itemPath: '01-intro/02-handout.pdf',
+            title: 'Handout',
+            canvasType: 'file',
+          },
+        ],
+      },
+      { courseDir, state },
+    );
+
+    assert.equal(outcome.errors.length, 1);
+    const row = state.modules['01-intro'].items['01-intro/02-handout.pdf'];
+    assert.equal(row.canvas_type, 'file');
+    assert.equal(row.canvas_id, 333);
+    assert.equal(row.module_item_id, undefined);
+  });
+});

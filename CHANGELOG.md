@@ -192,6 +192,15 @@
   Downloads now land in a temporary file in the same folder and are renamed into
   place once whole, so a failed download leaves nothing half written. See
   [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
+- A push that creates a page, an assignment, a discussion or a file and then
+  fails to add it to its module no longer loses track of it. The object's id was
+  recorded only once the module item existed, so the next push created a second
+  copy beside the first. The id is now recorded, and the sync state saved, as
+  soon as Canvas has made the object, and the next push places that same object
+  in the module, writing the file over it first, instead of creating another. A
+  row written by hand with only `canvas_type` and `canvas_id`, for an object no
+  module holds, is placed the same way rather than read as deleted. See
+  [Adopting an Item You Made by Hand in Canvas](docs/frontmatter.md#adopting-an-item-you-made-by-hand-in-canvas).
 
 ## 1.8.1 (2026-11-23)
 
