@@ -97,8 +97,22 @@ UPSTREAM_HASH=$(git rev-parse --short "$UPSTREAM_REF")
 # --- Squash merge ---
 
 echo "Merging $UPSTREAM_REF ($UPSTREAM_HASH) with --squash..."
-# Conflicts are expected and handled below; don't let `set -e` abort the script.
-git merge "$UPSTREAM_REF" --allow-unrelated-histories --squash || true
+# A merge with conflicts exits non-zero and leaves unmerged index entries, and
+# those are handled below. Any other failure (a lock, a path git refuses to
+# overwrite, a merge it cannot even start) also exits non-zero but leaves no
+# unmerged entries, and carrying on from there would find nothing staged,
+# report "nothing to update" and tag a release that was never imported. So the
+# exit status is kept, and only a failure that left conflicts goes on.
+merge_status=0
+git merge "$UPSTREAM_REF" --allow-unrelated-histories --squash || merge_status=$?
+
+if [ "$merge_status" -ne 0 ] && [ -z "$(git diff --name-only --diff-filter=U)" ]; then
+  echo "Error: git merge failed (exit $merge_status) without leaving any conflicts to resolve." >&2
+  echo "Nothing was committed and last-upstream-merge was not moved. Your working" >&2
+  echo "tree was clean before the merge; check 'git status' for anything it left," >&2
+  echo "fix the cause git reported above, and run this script again." >&2
+  exit 1
+fi
 
 # --- Protect local content unconditionally ---
 #
@@ -159,20 +173,37 @@ done
 
 # --- Resolve any remaining (non-protected) conflicts interactively ---
 #
-# Each conflicted file exists on both sides with differing content. For each one,
-# prompt: keep local, keep upstream, open the conflict-marked file in the editor
-# to merge by hand, or always keep local (which also adds the file to
-# protected_files so it stops conflicting on future updates). The default is
-# whichever side was committed most recently. With no terminal available, the
-# default is applied automatically.
+# Each conflicted file was changed on both sides: edited on both, or edited on
+# one and deleted on the other. For each one, prompt: keep local, keep
+# upstream, open the file in the editor to merge by hand, or always keep local
+# (which also adds the file to protected_files so it stops conflicting on future
+# updates). The default is whichever side was committed most recently. With no
+# terminal available, the default is applied automatically.
+#
+# The answers are read from UPSTREAM_TTY, /dev/tty unless set. It is opened
+# once, on descriptor 3, so a test can hand the script a file of answers and
+# have them read one line per question.
 
+UPSTREAM_TTY="${UPSTREAM_TTY:-/dev/tty}"
+
+# Take one side's version of a conflicted file. A side that has no such file
+# deleted it, so taking that side is a deletion: `git checkout` from a tree
+# that lacks the path would fail and, under `set -e`, stop the script with half
+# the conflicts staged.
 apply_choice() {
-  local file="$1" side="$2"
+  local file="$1" side="$2" ref
   case "$side" in
-    local)    git checkout HEAD -- "$file";      echo "  kept local:   $file" ;;
-    upstream) git checkout --theirs -- "$file";  echo "  used upstream: $file" ;;
+    local)    ref=HEAD ;;
+    upstream) ref="$UPSTREAM_REF" ;;
   esac
-  git add -- "$file"
+  if git cat-file -e "$ref:$file" 2>/dev/null; then
+    git checkout "$ref" -- "$file"
+    git add -- "$file"
+    echo "  $side: $file"
+  else
+    git rm -q -f -- "$file"
+    echo "  $side (deleted there): $file"
+  fi
 }
 
 add_to_protected_files() {
@@ -210,7 +241,7 @@ resolve_conflict() {
     default="upstream"   # ties go to upstream: pulling upstream is the point
   fi
 
-  if [ ! -r /dev/tty ]; then
+  if [ "$have_tty" -eq 0 ]; then
     echo "  $file -> $default (no terminal; using default)"
     apply_choice "$file" "$default"
     return
@@ -221,7 +252,7 @@ resolve_conflict() {
     printf '  local last commit:    %s\n' "$local_date"
     printf '  upstream last commit: %s\n' "$upstream_date"
     printf '  [l]ocal  [u]pstream  [m]erge in editor  [a]lways keep local   (default: %s = most recent)\n> ' "$default"
-    read -r answer < /dev/tty || answer=""
+    read -r answer <&3 || answer=""
     case "${answer:-}" in
       l|L) apply_choice "$file" local;    return ;;
       u|U) apply_choice "$file" upstream; return ;;
@@ -234,12 +265,13 @@ resolve_conflict() {
       m|M)
         # The working-tree file still has conflict markers from the squash merge.
         # Hand it to the editor git would use (code --wait here) and wait.
-        eval "$editor_cmd \"\$file\"" < /dev/tty || true
-        if grep -qE '^(<{7}|={7}|>{7})' "$file"; then
+        eval "$editor_cmd \"\$file\"" <&3 || true
+        if [ -f "$file" ] && grep -qE '^(<{7}|={7}|>{7})' "$file"; then
           echo "  Conflict markers remain in $file — choose again."
           continue
         fi
-        git add -- "$file"
+        # Deleting the file in the editor is an answer too.
+        if [ -e "$file" ]; then git add -- "$file"; else git rm -q -f --cached -- "$file"; fi
         echo "  merged:       $file"
         return ;;
       *) echo "  Please answer l, u, m, a, or press Enter for the default." ;;
@@ -247,19 +279,48 @@ resolve_conflict() {
   done
 }
 
-CONFLICTED=$(git diff --name-only --diff-filter=U)
-if [ -n "$CONFLICTED" ]; then
-  echo "Resolving conflicts in non-protected files present on both sides..."
+# NUL-delimited: a path with a space, a newline or a non-ASCII character comes
+# through as written, where the newline-separated form would C-quote it and
+# hand `git checkout` a name that does not exist.
+CONFLICTED=()
+while IFS= read -r -d '' file; do
+  CONFLICTED+=("$file")
+done < <(git diff --name-only --diff-filter=U -z)
+
+if [ "${#CONFLICTED[@]}" -gt 0 ]; then
+  echo "Resolving conflicts in non-protected files changed on both sides..."
   editor_cmd=$(git var GIT_EDITOR)   # resolves to 'code --wait' here
-  while read -r file; do
-    [ -n "$file" ] && resolve_conflict "$file"
-  done <<< "$CONFLICTED"
+  # Probed in a subshell first: /dev/tty passes `-r` even in a process with no
+  # controlling terminal, and only opening it tells, and a failed `exec`
+  # redirection would print its error past any `2>` on the same line.
+  have_tty=0
+  if (exec 3< "$UPSTREAM_TTY") 2>/dev/null; then
+    exec 3< "$UPSTREAM_TTY"
+    have_tty=1
+  fi
+  for file in "${CONFLICTED[@]}"; do
+    resolve_conflict "$file"
+  done
+fi
+
+# --- Verify the result before recording it ---
+#
+# Every conflict must be resolved before anything is committed or tagged. One
+# left unmerged means the index is not the import this run claims, so stop
+# rather than commit or tag it. Asked before `git add -A`, which would stage a
+# file still holding conflict markers and clear the very entry this looks for.
+if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+  echo "Error: unresolved conflicts remain; nothing was committed and last-upstream-merge was not moved:" >&2
+  git diff --name-only --diff-filter=U >&2
+  exit 1
 fi
 
 git add -A
 
 # --- Commit (skip if nothing changed) ---
 
+# Reached only by a merge that succeeded or whose conflicts were all resolved,
+# so an empty index here really is "already up to date", and the tag may move.
 if git diff --cached --quiet; then
   echo "Nothing to update — already at upstream $UPSTREAM_HASH."
   git tag -f last-upstream-merge "$UPSTREAM_REF" >/dev/null

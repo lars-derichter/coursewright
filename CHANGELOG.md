@@ -146,6 +146,17 @@
   its version and what to do instead of starting the command. A new setting,
   `courseManager.nodePath`, points it at a specific `node`. See
   [VS Code Integration](docs/vscode.md#settings).
+- `update-from-upstream.sh` no longer tags a merge that failed. When `git merge`
+  exits with an error and leaves no conflicts behind, the script stops with that
+  error, makes no commit and leaves `last-upstream-merge` where it was; before,
+  it carried on, reported nothing to update and moved the tag anyway, so the
+  next run believed the update had already landed. A file deleted on one side
+  and changed on the other is now resolved like any other conflict: choosing the
+  deleting side deletes the file instead of stopping the script halfway. A file
+  name with an accented or other non-ASCII character, which git quotes in its
+  plain listing, no longer fails to resolve, and the script checks that no
+  unmerged file remains before it commits. See
+  [Resolving Conflicts](docs/updating-your-project.md#resolving-conflicts).
 
 ## 1.8.1 (2026-11-23)
 

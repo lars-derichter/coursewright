@@ -216,6 +216,15 @@ Conflict: docusaurus.config.js
 If the script runs without a terminal (e.g. from another script), it applies the
 default automatically for every conflict.
 
+A file deleted on one side and changed on the other is a conflict too. Choosing
+the side that deleted it deletes the file in your project; choosing the side
+that changed it keeps that version. The script names each file it deletes.
+
+If `git merge` fails without leaving any conflicts to resolve, for instance
+because another git process holds the repository's lock, the script stops with
+git's error and moves nothing: no commit is made and `last-upstream-merge` stays
+where it was, so the next run retries the same update.
+
 The `a` option is the clean way to "pin" a tooling file you've customised: the
 next update restores it from your version before the resolver ever runs, so you
 won't be asked again.
