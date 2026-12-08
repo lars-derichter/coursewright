@@ -121,6 +121,12 @@
   `import`, `export` and `{…}` run at build time and in the reader's browser. It
   used to say there was one parser. The risk stays accepted. See
   [Markdown in `course/` Is Executable](SECURITY.md#markdown-in-course-is-executable).
+- The workflows give the GitHub token only what each job uses. Every workflow
+  defaults to read-only; in `deploy.yml` only the job that publishes gets
+  `pages: write` and `id-token: write`, while the jobs that install dependencies
+  and build the course read the Pages settings and nothing more. No checkout
+  leaves the token in `.git/config`. The build job used to hold the deployment
+  rights while it ran `npm ci` and compiled course content.
 
 ## 1.8.1 (2026-11-23)
 

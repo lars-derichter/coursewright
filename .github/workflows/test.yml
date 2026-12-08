@@ -5,6 +5,10 @@ on:
     branches: [main, develop]
   pull_request:
 
+# Tests read the repository and nothing else.
+permissions:
+  contents: read
+
 jobs:
   # Windows is a supported platform, and almost everything this tool does is
   # paths, line endings and child processes — the three things that behave
@@ -37,6 +41,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26
@@ -85,6 +91,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26

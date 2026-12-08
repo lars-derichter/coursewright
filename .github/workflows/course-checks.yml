@@ -18,12 +18,18 @@ on:
   push:
   workflow_dispatch:
 
+# The checks read the repository and nothing else.
+permissions:
+  contents: read
+
 jobs:
   course:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26

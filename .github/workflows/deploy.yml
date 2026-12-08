@@ -10,10 +10,14 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Read-only by default. Each job names exactly what it needs, and a job-level
+# block replaces this one rather than adding to it, which is why each repeats
+# `contents: read`. Only `deploy` gets `pages: write` and `id-token: write`
+# (the OIDC token deploy-pages publishes with); `check` and `build` run
+# third-party code from npm and course content, and need no more than to read
+# the Pages settings.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One deployment at a time, but never cancel one that is already running: a
 # publish killed halfway through leaves the Pages site unpublished, and every
@@ -27,8 +31,15 @@ jobs:
   # Until it is, configure-pages fails. Running it here first turns that into
   # a skipped run rather than a failure on every push for a course that does
   # not publish; switch Pages on and the next push deploys.
+  #
+  # `pages: read` is what configure-pages needs for its GET of the Pages site.
+  # Without it the call fails with a permission error, which this job would
+  # read as "Pages is off" and skip every deploy without a word.
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     outputs:
       enabled: ${{ steps.pages.outcome == 'success' }}
     steps:
@@ -40,8 +51,15 @@ jobs:
     needs: check
     if: needs.check.outputs.enabled == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
+      # Nothing here pushes, so the token is not left in .git/config for the
+      # install and build steps that follow to find.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26
@@ -61,6 +79,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

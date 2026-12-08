@@ -41,11 +41,14 @@ belong to this repository rather than to the tooling. So they live in
 reach them, and run as `npm run test:template`. CI runs both suites, so a real
 regression still fails loudly here.
 
-Two files are in there. `setup-integrity.check.js` holds the wizard's
+Three files are in there. `setup-integrity.check.js` holds the wizard's
 pristine-detection checks. `docs-labels.check.js` walks every tracked markdown
 file, a course's own pages included, so it would fail on any course that writes
 "Course:" in its material; both sides of what it compares are the tooling's own,
 so a course repository running it could catch nothing the author caused.
+`workflow-permissions.check.js` pins the token permissions of every workflow in
+`.github/workflows/`, and a course author who adds or edits a workflow is
+entitled to grant it what it needs.
 
 The rule for a new check: if it reads a file the author owns, it belongs in
 `test/template/`.

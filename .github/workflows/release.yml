@@ -24,6 +24,10 @@ on:
         description: The release tag to publish, as in v1.3.0
         required: true
 
+# Read-only by default; the one job that writes a release asks for that below.
+permissions:
+  contents: read
+
 jobs:
   release:
     # Only where this tooling lives, for the reason `test.yml` gives at
@@ -37,9 +41,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # `gh` below authenticates with GH_TOKEN, not with the checkout, so the
+      # token need not be left in .git/config.
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 26
