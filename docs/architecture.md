@@ -424,6 +424,19 @@ that has never been pushed is relinked the same way. For a command that removes
 a file, `findLinksTo` uses the same link matching to report what still points at
 it, before the relink runs.
 
+The sync engine renames files in one place, `reorder-local-module`, when Canvas
+wins a module's order, and it relinks there too. `reorderLocalModule` in
+`lib/sync/apply.js` records each depth level's renames in the state as one
+batch, since a child's new path is spelt in its parent's new terms, and hands
+the batches to `relinkCourse` in a single walk at the end of the action, with
+the run's own logger. A page written by an earlier action in the same run had
+its links resolved against the state before the renumber, so the relink respells
+them, and its row's `local_hash` is re-recorded because the file holds nothing
+the author wrote. Every other relinked page keeps its old hash and reads as a
+local change, so the next sync pushes it. A relink that fails warns and leaves
+the reorder standing. `status` and `--dry-run` never call `applyPlan`, so they
+neither rename nor relink.
+
 ## Content Conversion
 
 **Markdown to HTML** (`lib/convert/markdown-to-html.js`):

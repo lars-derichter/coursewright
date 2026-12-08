@@ -30,6 +30,15 @@
   command also warns when a moved file item's `file_ref` has to be respelt,
   because the next push then uploads its binary again as a new Canvas file. See
   [Links Follow a Rename](docs/user-guide.md#links-follow-a-rename).
+- A sync or pull that takes a module's order from Canvas now updates the links
+  to the files it renumbers, the way the renaming commands do: every relative
+  link into the module, the renumbered pages' own links and the item paths in
+  the TOC files. The output names each file it rewrote. A rewritten page is a
+  local change the next sync pushes, unless the same run had just pulled it from
+  Canvas. A link into a reordered module used to keep the old number, and the
+  next push sent the broken link to Canvas. `status` and `--dry-run` relink
+  nothing. See
+  [Links Follow a Rename](docs/user-guide.md#links-follow-a-rename).
 
 ## 1.8.1 (2026-11-23)
 

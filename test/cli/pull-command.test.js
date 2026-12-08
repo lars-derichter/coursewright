@@ -492,11 +492,14 @@ describe('npx course pull, when a module was reordered', () => {
    * Local file names always run 01-welcome, 02-second; which side "moved" is
    * decided by what the base and Canvas say about that.
    */
-  function twoPages(baseOrder, canvasItems) {
+  function twoPages(
+    baseOrder,
+    canvasItems,
+    { welcome = 'Hello there.\n' } = {},
+  ) {
     const courseDir = tempDir({
       '01-intro/_category_.json': '{ "label": "Intro", "position": 1 }\n',
-      '01-intro/01-welcome.md':
-        '---\ntitle: Welcome\ncanvas_type: page\n---\n\nHello there.\n',
+      '01-intro/01-welcome.md': `---\ntitle: Welcome\ncanvas_type: page\n---\n\n${welcome}`,
       '01-intro/02-second.md':
         '---\ntitle: Second\ncanvas_type: page\n---\n\nSecond page.\n',
     });
@@ -603,6 +606,63 @@ describe('npx course pull, when a module was reordered', () => {
     ]);
     assert.match(printed(out), /already holds everything in Canvas/);
     assert.equal(process.exitCode, 0);
+  });
+
+  it('updates a link into the renumbered files', async () => {
+    silence();
+    const { courseDir, file, routes } = twoPages(
+      ['01-intro/01-welcome.md', '01-intro/02-second.md'],
+      [
+        { ...SECOND_ITEM, position: 1 },
+        { ...ITEM, position: 2 },
+      ],
+      { welcome: 'Hello there. Next: [Second](02-second.md).\n' },
+    );
+    mockCanvas(routes);
+
+    await pull({ courseDir, syncFile: file, gitDirty: CLEAN });
+
+    assert.match(
+      read(courseDir, '01-intro/02-welcome.md'),
+      /\[Second\]\(01-second\.md\)/,
+    );
+  });
+
+  it('previews the reorder without renaming or relinking anything', async () => {
+    // `--dry-run` and `status` never reach the executor, which is where both
+    // the renumber and the relink live.
+    const status = require('../../cli/status');
+    for (const preview of [
+      (courseDir, file) =>
+        pull({ courseDir, syncFile: file, gitDirty: CLEAN, dryRun: true }),
+      (courseDir, file) =>
+        status({ courseDir, syncFile: file, gitDirty: CLEAN }),
+    ]) {
+      mock.restoreAll();
+      silence();
+      const { courseDir, file, routes } = twoPages(
+        ['01-intro/01-welcome.md', '01-intro/02-second.md'],
+        [
+          { ...SECOND_ITEM, position: 1 },
+          { ...ITEM, position: 2 },
+        ],
+        { welcome: 'Hello there. Next: [Second](02-second.md).\n' },
+      );
+      const welcome = read(courseDir, '01-intro/01-welcome.md');
+      const saved = fs.readFileSync(file, 'utf8');
+      mockCanvas(routes);
+
+      await preview(courseDir, file);
+
+      assert.deepEqual(tree(courseDir), [
+        '01-intro',
+        '01-intro/01-welcome.md',
+        '01-intro/02-second.md',
+        '01-intro/_category_.json',
+      ]);
+      assert.equal(read(courseDir, '01-intro/01-welcome.md'), welcome);
+      assert.equal(fs.readFileSync(file, 'utf8'), saved);
+    }
   });
 
   it('leaves the local order as it is, and reports what it did not do', async () => {

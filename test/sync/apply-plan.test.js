@@ -5090,3 +5090,302 @@ describe('renaming a binary a page embeds', () => {
     );
   });
 });
+
+describe('a local reorder and the links into the files it renumbers', () => {
+  /**
+   * A project rather than a bare course directory, so the relinker's
+   * `exports/toc.md` is this test's own and not one in the system temp folder.
+   */
+  function project(tree) {
+    const root = tempCourse(
+      Object.fromEntries(
+        Object.entries(tree).map(([relative, contents]) => [
+          relative.startsWith('exports/') ? relative : `course/${relative}`,
+          contents,
+        ]),
+      ),
+    );
+    return { root, courseDir: path.join(root, 'course') };
+  }
+
+  const PAGE_A = '---\ntitle: A\n---\n\nSee [B](02-b.md).\n';
+  const PAGE_B = '---\ntitle: B\n---\n\nBack to [A](01-a.md).\n';
+  const ELSEWHERE =
+    '---\ntitle: Elsewhere\n---\n\nRead [A](../01-intro/01-a.md#start) and ' +
+    '[B](../01-intro/02-b.md).\n';
+
+  function syncedState(courseDir, extra = {}) {
+    const state = emptyState();
+    const row = (itemPath, fields) => ({
+      canvas_type: 'page',
+      local_hash: hashLocalFile(path.join(courseDir, itemPath)),
+      ...fields,
+    });
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: ['01-intro/01-a.md', '01-intro/02-b.md'],
+      items: {
+        '01-intro/01-a.md': row('01-intro/01-a.md', {
+          canvas_id: 1,
+          page_url: 'a',
+        }),
+        '01-intro/02-b.md': row('01-intro/02-b.md', {
+          canvas_id: 2,
+          page_url: 'b',
+        }),
+      },
+    };
+    state.modules['02-other'] = {
+      canvas_module_id: 20,
+      item_order: ['02-other/01-elsewhere.md'],
+      items: {
+        '02-other/01-elsewhere.md': row('02-other/01-elsewhere.md', {
+          canvas_id: 3,
+          page_url: 'elsewhere',
+          module_item_id: 31,
+          ...extra,
+        }),
+      },
+    };
+    return state;
+  }
+
+  const SWAP = {
+    type: 'reorder-local-module',
+    folder: '01-intro',
+    canvasModuleId: 10,
+    order: [
+      { itemPath: '01-intro/02-b.md', position: 1 },
+      { itemPath: '01-intro/01-a.md', position: 2 },
+    ],
+  };
+
+  it('points every link, inside the module and from outside it, at the new names', async () => {
+    silence();
+    const { root, courseDir } = project({
+      '01-intro/01-a.md': PAGE_A,
+      '01-intro/02-b.md': PAGE_B,
+      '02-other/01-elsewhere.md': ELSEWHERE,
+      'exports/toc.md': '# Course\n\n- 01-intro/01-a.md\n- 01-intro/02-b.md\n',
+    });
+    const state = syncedState(courseDir);
+    const before =
+      state.modules['02-other'].items['02-other/01-elsewhere.md'].local_hash;
+    const lines = [];
+    mockCanvas([]);
+
+    const outcome = await run(
+      { actions: [SWAP] },
+      {
+        courseDir,
+        state,
+        log: {
+          info: (line) => lines.push(line),
+          warn: (line) => lines.push(line),
+          verbose: () => {},
+          error: () => {},
+        },
+      },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    const read = (relative) =>
+      fs.readFileSync(path.join(courseDir, relative), 'utf8');
+    assert.match(read('01-intro/02-a.md'), /\[B\]\(01-b\.md\)/);
+    assert.match(read('01-intro/01-b.md'), /\[A\]\(02-a\.md\)/);
+    assert.match(
+      read('02-other/01-elsewhere.md'),
+      /\[A\]\(\.\.\/01-intro\/02-a\.md#start\) and\s+\[B\]\(\.\.\/01-intro\/01-b\.md\)/,
+    );
+    assert.equal(
+      fs.readFileSync(path.join(root, 'exports/toc.md'), 'utf8'),
+      '# Course\n\n- 01-intro/02-a.md\n- 01-intro/01-b.md\n',
+    );
+    // Through the run's own logger, so `--quiet` and `--verbose` hold.
+    assert.ok(
+      lines.includes('[relink] course/02-other/01-elsewhere.md: 2 links'),
+      lines.join('\n'),
+    );
+    // Not written by this run: it may carry edits no sync has pushed yet, so
+    // its row keeps the old hash and the next sync reads it as changed.
+    assert.equal(
+      state.modules['02-other'].items['02-other/01-elsewhere.md'].local_hash,
+      before,
+    );
+  });
+
+  it('re-records the hash of a page this run pulled before the reorder', async () => {
+    silence();
+    const { courseDir } = project({
+      '01-intro/01-a.md': PAGE_A,
+      '01-intro/02-b.md': PAGE_B,
+      '02-other/01-elsewhere.md': ELSEWHERE,
+    });
+    const state = syncedState(courseDir);
+    mockCanvas([]);
+
+    await run(
+      {
+        actions: [
+          {
+            type: 'update-local-item',
+            folder: '02-other',
+            itemPath: '02-other/01-elsewhere.md',
+            canvasModuleId: 20,
+            moduleItemId: 31,
+            canvasType: 'page',
+            canvasId: 3,
+            pageUrl: 'elsewhere',
+            title: 'Elsewhere',
+            indent: 0,
+            position: 1,
+            canvasHash: 'page-hash',
+          },
+          SWAP,
+        ],
+      },
+      {
+        courseDir,
+        state,
+        canvasContent: new Map([
+          [
+            '31',
+            {
+              item: { id: 31, type: 'Page', title: 'Elsewhere', indent: 0 },
+              content: {
+                page_id: 3,
+                url: 'elsewhere',
+                title: 'Elsewhere',
+                body: '<p>Now only <a href="/courses/4242/pages/b">B</a>.</p>',
+              },
+            },
+          ],
+        ]),
+      },
+    );
+
+    const file = path.join(courseDir, '02-other/01-elsewhere.md');
+    // Pulled with the link spelt against the state before the reorder, then
+    // respelt by the relink.
+    assert.match(
+      fs.readFileSync(file, 'utf8'),
+      /\[B\]\(\.\.\/01-intro\/01-b\.md\)/,
+    );
+    // And the row describes the file as it now is, so the next sync does not
+    // push a page whose only change is a link naming the same Canvas object.
+    assert.equal(
+      state.modules['02-other'].items['02-other/01-elsewhere.md'].local_hash,
+      hashLocalFile(file),
+    );
+  });
+
+  it('carries a pulled page through its own renumber before re-recording it', async () => {
+    silence();
+    const { courseDir } = project({
+      '01-intro/01-a.md': PAGE_A,
+      '01-intro/02-b.md': PAGE_B,
+      '02-other/01-elsewhere.md': ELSEWHERE,
+    });
+    const state = syncedState(courseDir);
+    state.modules['01-intro'].items['01-intro/02-b.md'].module_item_id = 12;
+    mockCanvas([]);
+
+    await run(
+      {
+        actions: [
+          {
+            type: 'update-local-item',
+            folder: '01-intro',
+            itemPath: '01-intro/02-b.md',
+            canvasModuleId: 10,
+            moduleItemId: 12,
+            canvasType: 'page',
+            canvasId: 2,
+            pageUrl: 'b',
+            title: 'B',
+            indent: 0,
+            position: 2,
+            canvasHash: 'page-hash',
+          },
+          SWAP,
+        ],
+      },
+      {
+        courseDir,
+        state,
+        canvasContent: new Map([
+          [
+            '12',
+            {
+              item: { id: 12, type: 'Page', title: 'B', indent: 0 },
+              content: {
+                page_id: 2,
+                url: 'b',
+                title: 'B',
+                body: '<p>Back to <a href="/courses/4242/pages/a">A</a>.</p>',
+              },
+            },
+          ],
+        ]),
+      },
+    );
+
+    const file = path.join(courseDir, '01-intro/01-b.md');
+    // Pulled at its old path as `./01-a.md`, renamed, then relinked from where
+    // it was to where it is: the row has to follow it to be found at all.
+    assert.match(fs.readFileSync(file, 'utf8'), /\[A\]\(\.\/02-a\.md\)/);
+    assert.equal(
+      state.modules['01-intro'].items['01-intro/01-b.md'].local_hash,
+      hashLocalFile(file),
+    );
+  });
+
+  it('warns and keeps the reorder when the links cannot be updated', async (t) => {
+    if (process.getuid && process.getuid() === 0) {
+      t.skip('root reads a file whatever its mode says');
+      return;
+    }
+    silence();
+    const { courseDir } = project({
+      '01-intro/01-a.md': PAGE_A,
+      '01-intro/02-b.md': PAGE_B,
+      '02-other/01-elsewhere.md': ELSEWHERE,
+    });
+    const state = syncedState(courseDir);
+    const unreadable = path.join(courseDir, '02-other/01-elsewhere.md');
+    fs.chmodSync(unreadable, 0o000);
+    t.after(() => fs.chmodSync(unreadable, 0o644));
+    const warnings = [];
+    mockCanvas([]);
+
+    const outcome = await run(
+      { actions: [SWAP] },
+      {
+        courseDir,
+        state,
+        log: {
+          info: () => {},
+          warn: (line) => warnings.push(line),
+          verbose: () => {},
+          error: () => {},
+        },
+      },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(
+      outcome.applied.map((action) => action.type),
+      ['reorder-local-module'],
+    );
+    assert.equal(fs.existsSync(path.join(courseDir, '01-intro/01-b.md')), true);
+    assert.deepEqual(state.modules['01-intro'].item_order, [
+      '01-intro/01-b.md',
+      '01-intro/02-a.md',
+    ]);
+    assert.equal(warnings.length, 1);
+    assert.match(
+      warnings[0],
+      /Renumbered 01-intro, but the links to its files could not be updated/,
+    );
+  });
+});
