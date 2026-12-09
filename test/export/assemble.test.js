@@ -468,7 +468,7 @@ describe('buildCombinedMarkdown — items straight from the scanner', () => {
 
     assert.ok(
       md.includes(
-        `![Diagram](<${path.join(courseDir, '01-a', '_files', 'd.png')}>)`,
+        `![Diagram](<${path.join(courseDir, '01-a', '_files', 'd.png').split(path.sep).join('/')}>)`,
       ),
       `image not resolved from the item folder:\n${md}`,
     );

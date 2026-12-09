@@ -134,7 +134,7 @@ describe('writeThroughTemp', () => {
 
   it('names the temp file as a hidden sibling with the same extension', () => {
     const tmp = tempSibling('/x/y/pack.md');
-    assert.equal(path.dirname(tmp), '/x/y');
+    assert.equal(path.dirname(tmp), path.join('/x', 'y'));
     assert.match(path.basename(tmp), /^\.pack\.tmp-\d+-\d+\.md$/);
   });
 });

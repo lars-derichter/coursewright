@@ -172,18 +172,28 @@ describe('the lock across processes', () => {
     assert.equal(fs.existsSync(file), false);
   });
 
-  it('is released on Ctrl-C, and the process still exits as interrupted', async () => {
-    const { proc, ready, done } = child(
-      `lock.acquireLock({ command: 'push', file: ${JSON.stringify(file)} });\n` +
-        `console.log('READY');\nsetInterval(() => {}, 1000);`,
-    );
-    await ready;
-    assert.equal(fs.existsSync(file), true);
-    proc.kill('SIGINT');
-    const { code } = await done;
-    assert.equal(code, 130);
-    assert.equal(fs.existsSync(file), false);
-  });
+  // Windows has no SIGINT to send a child: `kill('SIGINT')` there ends the
+  // process outright, so no handler runs and there is no 130 to see.
+  it(
+    'is released on Ctrl-C, and the process still exits as interrupted',
+    {
+      skip:
+        process.platform === 'win32' &&
+        'Windows cannot deliver SIGINT to a child',
+    },
+    async () => {
+      const { proc, ready, done } = child(
+        `lock.acquireLock({ command: 'push', file: ${JSON.stringify(file)} });\n` +
+          `console.log('READY');\nsetInterval(() => {}, 1000);`,
+      );
+      await ready;
+      assert.equal(fs.existsSync(file), true);
+      proc.kill('SIGINT');
+      const { code } = await done;
+      assert.equal(code, 130);
+      assert.equal(fs.existsSync(file), false);
+    },
+  );
 
   it('is taken over from a process killed outright', async () => {
     const { proc, ready, done } = child(

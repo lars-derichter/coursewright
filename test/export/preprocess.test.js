@@ -80,6 +80,9 @@ describe('shiftHeadings', () => {
 
 describe('rewriteImagePaths', () => {
   const courseDir = '/course';
+  // The destination is written with forward slashes on every platform:
+  // pandoc reads a backslash in a link destination as an escape.
+  const pandocPath = (p) => path.resolve(p).split(path.sep).join('/');
 
   it('rewrites a relative image path to an absolute path', () => {
     const out = rewriteImagePaths(
@@ -89,7 +92,7 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `![alt](<${path.resolve('/course/01-mod/_files/img.svg')}>)`,
+      `![alt](<${pandocPath('/course/01-mod/_files/img.svg')}>)`,
     );
   });
 
@@ -103,7 +106,7 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `![alt](<${path.resolve('/Users/me/My Course/course/01-mod/_files/img.png')}>)`,
+      `![alt](<${pandocPath('/Users/me/My Course/course/01-mod/_files/img.png')}>)`,
     );
   });
 
@@ -115,12 +118,12 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `![alt](<${path.resolve('/course/01-mod/_files/my image.png')}>)`,
+      `![alt](<${pandocPath('/course/01-mod/_files/my image.png')}>)`,
     );
   });
 
   it('keeps the title, in each of its three spellings', () => {
-    const abs = path.resolve('/course/01-mod/_files/img.png');
+    const abs = pandocPath('/course/01-mod/_files/img.png');
     for (const title of ['"A title"', "'A title'", '(A title)']) {
       assert.equal(
         rewriteImagePaths(
@@ -135,7 +138,7 @@ describe('rewriteImagePaths', () => {
   });
 
   it('escapes a quote in the title it writes back', () => {
-    const abs = path.resolve('/course/01-mod/_files/img.png');
+    const abs = pandocPath('/course/01-mod/_files/img.png');
     assert.equal(
       rewriteImagePaths(
         `![alt](_files/img.png 'Say "hi"')`,
@@ -154,7 +157,7 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `Before ![alt](<${path.resolve('/course/01-mod/_files/diagram(1).png')}>) after.`,
+      `Before ![alt](<${pandocPath('/course/01-mod/_files/diagram(1).png')}>) after.`,
     );
   });
 
@@ -166,7 +169,7 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `![alt](<${path.resolve('/course/01-mod/_files/my image.png')}>)`,
+      `![alt](<${pandocPath('/course/01-mod/_files/my image.png')}>)`,
     );
   });
 
@@ -178,7 +181,7 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `![alt](<${path.resolve('/course/01-mod/_files/100%25 done.png')}>)`,
+      `![alt](<${pandocPath('/course/01-mod/_files/100%25 done.png')}>)`,
     );
   });
 
@@ -190,13 +193,13 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `![a [nested] alt](<${path.resolve('/course/01-mod/_files/img.png')}>)`,
+      `![a [nested] alt](<${pandocPath('/course/01-mod/_files/img.png')}>)`,
     );
   });
 
   it('rewrites two images on one line independently', () => {
-    const a = path.resolve('/course/01-mod/_files/a.png');
-    const b = path.resolve('/course/01-mod/_files/b.png');
+    const a = pandocPath('/course/01-mod/_files/a.png');
+    const b = pandocPath('/course/01-mod/_files/b.png');
     assert.equal(
       rewriteImagePaths(
         '![a](_files/a.png) and ![b](_files/b.png "B")',
