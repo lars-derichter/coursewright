@@ -28,6 +28,12 @@
   template was the course, from wherever the command ran. Run commands from
   inside the course project. A course without a `course.config.yml` needs one,
   even an empty file, to be found.
+- **Breaking, for a course made from the 1.x template:** the writing-style and
+  course-context guides `npx course setup` writes into `context/` link to the
+  docs and templates through `node_modules/coursewright/`, where a course that
+  installs Coursewright as a dependency has them. In a course where Coursewright
+  is the repository itself, those links point at a folder that does not exist;
+  the guides read the same, but a click on such a link goes nowhere.
 
 ## 1.10.0 (2026-12-09)
 

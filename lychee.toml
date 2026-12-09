@@ -12,8 +12,10 @@
 # writing-style and course-context ones to context/, the index ones to course/),
 # so their relative links are written for the destination rather than for where
 # the file sits. They also cross-link each other, which is only correct while
-# they are still in templates/. No single base directory satisfies both, so
-# check those by hand when you touch them.
+# they are still in templates/. No single base directory satisfies both. The
+# context templates are checked from where they land instead, by
+# test/template/template-links.check.js; check the README and index templates
+# by hand when you touch them.
 
 # Local files only. Checking the external links too is a separate, slower run
 # with its own failure mode (rate limits, sites that block CI), so it is not
@@ -25,3 +27,12 @@ offline = true
 include_fragments = "full"
 
 no_progress = true
+
+# A course project reaches the docs and templates the engine ships through
+# `node_modules/coursewright/`, and the starter's files link there: the context
+# guides installed from `templates/`, and the starter's AGENTS.md. In this
+# repository that folder is the repository root, so the links are checked
+# against it instead.
+remap = [
+  "^file://(.*)/starter/node_modules/coursewright/(.*)$ file://$1/$2",
+]

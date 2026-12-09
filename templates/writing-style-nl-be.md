@@ -6,12 +6,14 @@
 > `context/writing-style.md` in your project and delete this tip. It is a usable
 > baseline, not a fill-in-the-blanks template: nothing is marked `TODO`, and the
 > rules work as written for most Dutch-language courses in Flanders. Colleagues
-> in the Netherlands want [`writing-style-nl.md`](writing-style-nl.md) instead.
-> Adjust the few course-specific spots (emoji meanings, code-comment language)
-> to taste, or run `/writing-style-init` to have your AI assistant adapt the
-> whole guide to samples of your own writing. `context/writing-style.md` is
-> protected during [upstream updates](../docs/updating-your-project.md), so your
-> copy sticks.
+> in the Netherlands want
+> [`writing-style-nl.md`](../node_modules/coursewright/templates/writing-style-nl.md)
+> instead. Adjust the few course-specific spots (emoji meanings, code-comment
+> language) to taste, or run `/writing-style-init` to have your AI assistant
+> adapt the whole guide to samples of your own writing.
+> `context/writing-style.md` is protected during
+> [upstream updates](../node_modules/coursewright/docs/updating-your-project.md),
+> so your copy sticks.
 
 Het cursusmateriaal is in het Nederlands, en deze gids ook.
 
@@ -32,10 +34,11 @@ voor het collegagerichte register.
 
 `AGENTS.md` en de gidsen in `docs/` horen bij het toolingproject, niet bij je
 cursus. Die volgen het collegagerichte register plus de regels in
-[Contributing](../docs/contributing.md#documentation-style), en het is niet aan
-jou om ze te herschrijven: een upstream-update overschrijft `docs/` volledig, en
-`AGENTS.md` is daartegen beschermd, dus een aanpassing daar sleep je voorgoed
-mee. Pas hier de stem van je cursus aan; laat die bestanden met rust.
+[Contributing](../node_modules/coursewright/docs/contributing.md#documentation-style),
+en het is niet aan jou om ze te herschrijven: een upstream-update overschrijft
+`docs/` volledig, en `AGENTS.md` is daartegen beschermd, dus een aanpassing daar
+sleep je voorgoed mee. Pas hier de stem van je cursus aan; laat die bestanden
+met rust.
 
 `README.md` wisselt van eigenaar. Tot `npx course setup` het vervangt door dat
 van je cursus is het van het toolingproject, en daarna van jou.

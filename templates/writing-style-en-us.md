@@ -7,11 +7,13 @@
 > baseline, not a fill-in-the-blanks template: nothing is marked `TODO`, and the
 > rules work as written for most English-language courses in the United States.
 > Colleagues who write UK English want
-> [`writing-style-en.md`](writing-style-en.md) instead. Adjust the few
-> course-specific spots (emoji meanings, code-comment language) to taste, or run
-> `/writing-style-init` to have your AI assistant adapt the whole guide to
-> samples of your own writing. `context/writing-style.md` is protected during
-> [upstream updates](../docs/updating-your-project.md), so your copy sticks.
+> [`writing-style-en.md`](../node_modules/coursewright/templates/writing-style-en.md)
+> instead. Adjust the few course-specific spots (emoji meanings, code-comment
+> language) to taste, or run `/writing-style-init` to have your AI assistant
+> adapt the whole guide to samples of your own writing.
+> `context/writing-style.md` is protected during
+> [upstream updates](../node_modules/coursewright/docs/updating-your-project.md),
+> so your copy sticks.
 
 Course materials are in English, and so is this guide, which AI tools read
 before drafting anything for you.
@@ -33,10 +35,10 @@ for the colleague-facing register.
 
 `AGENTS.md` and the guides in `docs/` belong to the tooling project rather than
 to your course. They follow the colleague-facing register plus the rules in
-[Contributing](../docs/contributing.md#documentation-style), and they are not
-yours to restyle: an upstream update overwrites `docs/` outright, and
-`AGENTS.md` is protected from one, so an edit there is yours to carry forever.
-Change your course's voice here; leave those alone.
+[Contributing](../node_modules/coursewright/docs/contributing.md#documentation-style),
+and they are not yours to restyle: an upstream update overwrites `docs/`
+outright, and `AGENTS.md` is protected from one, so an edit there is yours to
+carry forever. Change your course's voice here; leave those alone.
 
 `README.md` changes hands. It is the tooling project's until `npx course setup`
 replaces it with your course's own, and yours after that.
@@ -51,8 +53,8 @@ The rest of this guide splits into **shared rules** (apply to both),
 - **US spelling.** "color", "customize", "-ize" over "-ise", "analyze", "gray",
   "toward" without the s, and "practice" for both the noun and the verb. If your
   institution writes UK English, take
-  [`writing-style-en.md`](writing-style-en.md) instead. The rule that matters is
-  that one variety wins throughout.
+  [`writing-style-en.md`](../node_modules/coursewright/templates/writing-style-en.md)
+  instead. The rule that matters is that one variety wins throughout.
 - **Second person, plain vocabulary.** "you", never "one". Prefer "use" over
   "utilize", "make sure" over "ensure that due care is taken", "help" over
   "facilitate", "about" over "with regard to".

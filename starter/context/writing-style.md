@@ -5,9 +5,10 @@
 > This guide ships as a ready English baseline, usable as it stands. It is a
 > starting point, not a requirement. Run `/writing-style-init` early to adapt it
 > to your own language, audience, and voice, or copy another baseline from
-> [`templates/`](../../templates/) over this file: US English, Flemish Dutch or
-> Netherlands Dutch. The file is protected during upstream updates, so your
-> version sticks. See [Customisation](../../docs/customisation.md).
+> [`templates/`](../node_modules/coursewright/templates/) over this file: US
+> English, Flemish Dutch or Netherlands Dutch. The file is protected during
+> upstream updates, so your version sticks. See
+> [Customisation](../node_modules/coursewright/docs/customisation.md).
 
 Course materials are in English, and so is this guide, which AI tools read
 before drafting anything for you.
@@ -29,10 +30,10 @@ for the colleague-facing register.
 
 `AGENTS.md` and the guides in `docs/` belong to the tooling project rather than
 to your course. They follow the colleague-facing register plus the rules in
-[Contributing](../../docs/contributing.md#documentation-style), and they are not
-yours to restyle: an upstream update overwrites `docs/` outright, and
-`AGENTS.md` is protected from one, so an edit there is yours to carry forever.
-Change your course's voice here; leave those alone.
+[Contributing](../node_modules/coursewright/docs/contributing.md#documentation-style),
+and they are not yours to restyle: an upstream update overwrites `docs/`
+outright, and `AGENTS.md` is protected from one, so an edit there is yours to
+carry forever. Change your course's voice here; leave those alone.
 
 `README.md` changes hands. It is the tooling project's until `npx course setup`
 replaces it with your course's own, and yours after that.
@@ -47,7 +48,7 @@ The rest of this guide splits into **shared rules** (apply to both),
 - **UK spelling.** "colour", "customise", "-ise" over "-ize", "practise" for the
   verb against "practice" for the noun. If your institution writes US English,
   take
-  [`templates/writing-style-en-us.md`](../../templates/writing-style-en-us.md)
+  [`templates/writing-style-en-us.md`](../node_modules/coursewright/templates/writing-style-en-us.md)
   instead. The rule that matters is that one variety wins throughout.
 - **Second person, plain vocabulary.** "you", never "one". Prefer "use" over
   "utilise", "make sure" over "ensure that due care is taken", "help" over

@@ -9,19 +9,19 @@
 > learning goals, assessment, pedagogy and conventions, so the lesson skills
 > (`/lesson-design`, `/lesson-summarize`, `/lesson-module-build`) work from your
 > material instead of guessing. It is the course-design companion to
-> [`context/writing-style.md`](../context/writing-style.md), which covers
-> writing style only, and its sections run in backward-design order: what
-> students should be able to do, how you will know they can, and only then how
-> they get there. Run `/course-context-init` to fill it in (the skill reads your
-> repo and interviews you for the rest) or edit it by hand; a section left on
-> `TODO` counts as unanswered, and a skill that needs it will ask and offer to
-> save the answer here; `/course-context-update` folds a working session's
-> decisions in afterwards. English-language courses want
-> [`course-context-en.md`](course-context-en.md) instead. Keep
-> `context/course-context.md` in `protected_files` in
+> [`context/writing-style.md`](writing-style.md), which covers writing style
+> only, and its sections run in backward-design order: what students should be
+> able to do, how you will know they can, and only then how they get there. Run
+> `/course-context-init` to fill it in (the skill reads your repo and interviews
+> you for the rest) or edit it by hand; a section left on `TODO` counts as
+> unanswered, and a skill that needs it will ask and offer to save the answer
+> here; `/course-context-update` folds a working session's decisions in
+> afterwards. English-language courses want
+> [`course-context-en.md`](../node_modules/coursewright/templates/course-context-en.md)
+> instead. Keep `context/course-context.md` in `protected_files` in
 > `update-from-upstream.conf`, so
-> [upstream updates](../docs/updating-your-project.md) never overwrite your
-> version.
+> [upstream updates](../node_modules/coursewright/docs/updating-your-project.md)
+> never overwrite your version.
 
 ## Overzicht van de cursus
 

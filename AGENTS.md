@@ -74,7 +74,9 @@ there. [Commands](#commands) says how to run one against `starter/`.
   covers only what Docusaurus builds, and its docs plugin is scoped to
   `course/`, so a stale `user-guide.md#canvas-sync` fails no build. It is not in
   CI, so it is on you. `templates/` is deliberately left out, and `lychee.toml`
-  says why.
+  says why; a link into `starter/node_modules/coursewright/` is checked against
+  the repository root, which is what that folder holds in a course. The context
+  templates are checked by `test/template/template-links.check.js` instead.
 - `npm run course -- validate` after touching `starter/course/`.
 - A change in behaviour gets an entry under `## Unreleased` in `CHANGELOG.md`,
   in the shape of the entries already there, **in the same commit as the change

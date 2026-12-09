@@ -15,10 +15,10 @@
 > here; `/course-context-update` folds a working session's decisions in
 > afterwards. Write it in whichever language you and your assistant work in.
 > Dutch courses can copy
-> [`templates/course-context-nl.md`](../../templates/course-context-nl.md) over
-> this file first. Keep the file in `protected_files` in
+> [`templates/course-context-nl.md`](../node_modules/coursewright/templates/course-context-nl.md)
+> over this file first. Keep the file in `protected_files` in
 > `update-from-upstream.conf`, so upstream updates never overwrite your version.
-> See [Customisation](../../docs/customisation.md).
+> See [Customisation](../node_modules/coursewright/docs/customisation.md).
 
 ## Course Overview
 
