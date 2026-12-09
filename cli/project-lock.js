@@ -67,12 +67,19 @@ const COMMAND_LOCK_POLICY = {
   // Write build/ and .docusaurus/, which nothing in a sync reads.
   preview: NO_LOCK,
   build: NO_LOCK,
+  // Write .agents/skills/ and .claude/skills, which a sync neither gathers nor
+  // saves. Taking the lock would stop an install for as long as a push runs
+  // and protect nothing. Keyed by the whole path (`cli/command-name.js`), so
+  // `skills status` is not `status`; `update` is an alias of `install`.
+  'skills status': NO_LOCK,
+  'skills install': NO_LOCK,
 };
 
 /**
  * Whether this run of a command takes the lock.
  *
- * @param {string} commandName - As `commander` reports it.
+ * @param {string} commandName - As `commandKey` in `cli/command-name.js`
+ *   reports it: `skills status` for a nested command.
  * @param {object} [opts]      - The command's parsed options.
  * @returns {boolean}
  */

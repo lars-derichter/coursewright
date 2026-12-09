@@ -112,6 +112,20 @@ gets the shell's environment without what the CLI loaded from `.env`
 its own `docusaurus.config.js` gets `lib/site/docusaurus.config.js`.
 `npx course paths` prints the package's own asset folders.
 
+`npx course skills install` (alias `update`) copies the skills the package ships
+into the project's `.agents/skills/` and keeps them current; `skills status`
+previews it. A file the author edited is kept and one the author deleted stays
+out, which is how a shipped skill is opted out of. A skill the project already
+holds under a shipped skill's name, never recorded as installed and with a file
+that differs from the shipped one, is a taken name and is left alone whole.
+`--force` overrides all three, which makes it the one case in which a skill of
+the author's own is overwritten, and only one that carries a shipped skill's
+name. Where the package and the project are one folder, as in this repository,
+all three say so and change nothing. The hooks in `cli/index.js` classify a
+command by `commandKey` (`cli/command-name.js`), the whole path below the
+program, so a nested command is keyed `skills status` in the lock and guard
+tables and never borrows the policy of the `status` it shares a word with.
+
 A course adds commands of its own through `commands:` in `course.config.yml`:
 project-relative CommonJS files exporting `register(program, api)`, loaded by
 `cli/custom-commands.js` after the built-ins. A file that cannot be used
@@ -189,6 +203,15 @@ alerts, link resolution and embedded files.
   with a new one; `state.js` loads, saves and validates `.canvas-sync.json`. The
   planner never prompts and never touches the network: an `ask` policy parks the
   question and the command re-plans with the answer.
+- `lib/project/managed-files.js`: files the engine ships into a project and
+  keeps current there. `planManagedFiles` is a pure function of the shipped
+  hashes, the project's and a committed manifest's; a file the engine never
+  shipped or recorded is the author's and never reaches it, and a recorded file
+  the project no longer has was removed on purpose and is not written again.
+  Given a `groupOf`, a group the project holds without a record of it, with a
+  file that differs from the shipped one, is `taken` and left alone whole. It
+  knows nothing of skills, which are its first user (`cli/skills.js`), so keep
+  it that way.
 - `cli/`: the `commander` entry point (`index.js`, with global `--verbose` and
   `--quiet`) and one file per command. `sync.js`, `push.js`, `pull.js` and
   `status.js` are thin policy over `lib/sync/`: they set the flags, ask the
@@ -315,6 +338,10 @@ dotenv was declined.
   open Agent Skills format. `.claude/skills` is a committed symlink to the same
   directory, so Claude Code discovers them natively. Docs and skill instructions
   write a skill name as `/name` (`/proofread`).
+- A project that depends on the engine gets them with
+  `npx course skills install`, which records what it wrote in
+  `.agents/skills/.coursewright-skills.json`, so an update replaces only files
+  the author never edited and leaves a skill of the author's own alone.
 - A skill name is `<object>-<verb>`, object first so related skills sort
   together, with a small verb vocabulary and a few named exceptions.
   [`docs/writing-skills.md`](docs/writing-skills.md) holds the template and the

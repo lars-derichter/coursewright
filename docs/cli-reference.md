@@ -1,6 +1,6 @@
 # CLI Reference
 
-Every `npx course` subcommand but three is also a command in the
+Every `npx course` subcommand but four is also a command in the
 [VS Code extension](vscode.md): the palette, the sidebar tree, or both. What the
 extension does not reach is the flags. This page lists every flag each
 subcommand declares, the npm scripts, and the handful of capabilities (listed at
@@ -604,6 +604,112 @@ from the template they sit in the repository itself, and once Coursewright is
 installed as a dependency they live inside `node_modules/`. It is the one
 command that also runs outside a course project.
 
+## Skills
+
+The skills Coursewright ships, copied into the project's own `.agents/skills/`
+and kept current there. They are committed with the course, because that is
+where coding agents look and because an agent that clones the repository has to
+find them without `npm install`. In every project that exists today the package
+and the project are one folder: a project that installs the engine as a package
+exists from version 2.0. In a course made from the template the skills are
+already in the repository and arrive with each update, so the three commands say
+so and change nothing.
+
+Each command runs on the files the engine ships and on nothing else: a skill
+folder of your own, or a file of your own inside a shipped skill, is never
+touched and never listed. The exception is a skill of your own that carries the
+name of a shipped skill: it is listed, as name taken, and left alone like the
+rest. `--force` replaces it with the shipped skill, which is the one case in
+which these commands overwrite a skill of your own, and only one with a shipped
+skill's name.
+
+### `skills status`
+
+Show, per skill, what an install would change. Writes nothing.
+
+```bash
+npx course skills status [options]
+```
+
+| Flag     | Description                       |
+| -------- | --------------------------------- |
+| `--json` | Print the report as a JSON object |
+
+Each skill is up to date, has an update available, is edited locally, is removed
+locally, has its name taken, is not installed, or was removed upstream. A skill
+can be on two lines: one you edited or removed a file of is also listed with an
+update available when an install would still change another of its files.
+
+`--json` prints the engine version, the source and destination folders, the
+version the skills were installed from, and every skill with its `status`, its
+files, and `updateAvailable`: whether an install would write or delete any file
+of it, which the status alone does not say for a skill you edited.
+
+### `skills install`
+
+Copy the shipped skills into the project, or bring them up to date. `update` is
+an alias: the two do the same thing, so use whichever reads better.
+
+```bash
+npx course skills install [options]
+npx course skills update [options]
+```
+
+| Flag        | Description                                                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--dry-run` | Show what would change without writing anything                                                                                                    |
+| `--force`   | Also replace files you edited and a skill already there under a shipped name, restore files you removed, and delete edited files no longer shipped |
+
+Per file:
+
+- A file the project never had is written: on a first install, and when a
+  release adds one.
+- A file the project holds as it was installed is replaced by the new one.
+- A file you edited is kept and reported, even under `--quiet`, unless you pass
+  `--force`. The exit code stays 0: a kept file is not a failure.
+- A file you removed stays out. It is reported like an edited one, and its
+  record is kept, so every later update leaves it out as well, whatever the
+  engine changes in it. `--force` writes it again, and so does copying it back
+  from the folder `npx course paths` lists as Skills.
+- A file the engine no longer ships is deleted when you did not edit it, and
+  kept and reported when you did.
+
+Deleting a skill's folder is therefore how you opt out of a shipped skill: it
+stays out, a file a later release adds to it included, and `skills status` lists
+it as removed locally.
+
+Per skill, one rule comes before those: a name that is taken. When the project
+already has a folder with a shipped skill's name, nothing in the record says
+this command ever wrote it, and one of its files differs from the shipped one,
+the skill there is not the shipped one. Nothing is written into that folder, not
+even the shipped files it lacks; every install says so, even under `--quiet`,
+and `skills status` lists the skill as name taken. `--force` takes the name
+over: it replaces the files that differ and writes the ones that are missing,
+and the report names the skill and the files it replaced. A folder whose files
+all equal the shipped ones is a copy of the shipped skill: it is adopted, and
+what it lacks is written.
+
+What was installed is recorded in `.agents/skills/.coursewright-skills.json`:
+the engine version and a hash of each file as it was written, with line endings
+normalised, so a Windows checkout does not read as an edit. Commit it with the
+skills. Without it, a skill whose files all equal the shipped ones is adopted, a
+skill with a file that differs has its name taken, and a file you removed is
+written again: the record is all that tells it from a file the project never
+had. That is where a 1.x course repository stands when it moves to an installed
+engine: it holds older copies of the shipped skills and no record, and an older
+copy reads no differently from a skill of your own. The first run reports every
+outdated skill as name taken, and `npx course skills install --force` is the way
+through.
+
+After an install, when the project has nothing at `.claude/skills`, the command
+creates it as a relative symlink to `../.agents/skills`, which is where Claude
+Code looks. Something already at that path is left alone. When the link cannot
+be created, as on Windows without Developer Mode, it warns and points at
+[Skills Not Found on Windows](troubleshooting.md#skills-not-found-on-windows).
+
+Neither command takes the project lock or checks the sync state: they write
+nothing a sync reads.
+
 ## Advanced
 
 `reset-sync-state` and `reset-canvas` are destructive. Read
@@ -684,9 +790,9 @@ use throughout.
 ## What Only the Terminal Can Do
 
 The extension reaches every `npx course` subcommand but `check-links`, which
-**Course: Check** runs as one of its checks, `build` and `paths`, and not every
-flag. It reaches `preview` through `npm start`. These have no route through the
-sidebar or the palette:
+**Course: Check** runs as one of its checks, `build`, `paths` and the `skills`
+commands, and not every flag. It reaches `preview` through `npm start`. These
+have no route through the sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -700,6 +806,7 @@ sidebar or the palette:
 | `check-links` on its own, and its `--root`                                                                        | yes           |
 | `build`, and any Docusaurus option to `preview` but the port                                                      | yes           |
 | `paths` and its `--json`                                                                                          | yes           |
+| `skills status`, `skills install` and `skills update`                                                             | yes           |
 | `reset-canvas --dry-run`                                                                                          | yes           |
 | `new-item --position` and `new-module --position` (the panel appends; reorder afterwards with move or drag)       | yes           |
 | Multi-module `-m` on `sync`, `push`, `pull` or `status` (the panel only ever passes one module)                   | yes           |

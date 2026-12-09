@@ -113,6 +113,10 @@ const COMMAND_SYNC_STATE_POLICY = {
   'check-links': NEVER_OPENS,
   'export-toc': NEVER_OPENS,
   paths: NEVER_OPENS,
+  // Keyed by the whole path (`cli/command-name.js`): `skills status` never
+  // opens the sync state, unlike the `status` it shares a word with.
+  'skills status': NEVER_OPENS,
+  'skills install': NEVER_OPENS,
   'reset-sync-state': NEVER_OPENS,
   'reset-canvas': NEVER_OPENS,
 };
@@ -123,7 +127,9 @@ const COMMAND_SYNC_STATE_POLICY = {
  * A name the table does not carry is guarded, so the answer to "somebody added
  * a command and forgot" is the safe one.
  *
- * @param {string} commandName - As `commander` reports it: `search`, not `search <keyword>`.
+ * @param {string} commandName - As `commandKey` in `cli/command-name.js`
+ *   reports it: `search`, not `search <keyword>`, and `skills status` for a
+ *   nested command.
  * @returns {boolean}
  */
 function requiresMatchingCourse(commandName) {

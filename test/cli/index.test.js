@@ -20,11 +20,27 @@ const EXTENSION = path.join(__dirname, '..', '..', 'vscode', 'extension.js');
 const source = fs.readFileSync(INDEX, 'utf8');
 const extensionSource = fs.readFileSync(EXTENSION, 'utf8');
 
-/** Every `.command('x')`, down to the bare name: `search <keyword>` is `search`. */
+/**
+ * Every `.command('x')`, down to the bare name: `search <keyword>` is
+ * `search`. A command registered on a parent held in a variable
+ * (`const skills = program.command('skills')`, then `skills.command('status')`)
+ * is listed by its whole path, `skills status`, the way `commandKey` names it
+ * for the hooks, and the parent itself, which has no action of its own and
+ * never reaches a hook, is left out.
+ */
 function registeredCommands() {
-  return [...source.matchAll(/\.command\('([^']+)'\)/g)].map(
-    (match) => match[1].split(' ')[0],
+  const parents = new Map(
+    [...source.matchAll(/const (\w+) = program\s*\.command\('([^']+)'\)/g)].map(
+      (match) => [match[1], match[2].split(' ')[0]],
+    ),
   );
+  const parentNames = new Set(parents.values());
+  return [...source.matchAll(/(\w+)\s*\.command\('([^']+)'\)/g)]
+    .map(([, receiver, spec]) => {
+      const name = spec.split(' ')[0];
+      return parents.has(receiver) ? `${parents.get(receiver)} ${name}` : name;
+    })
+    .filter((name) => !parentNames.has(name));
 }
 
 /** Every `require('./x')` the command table resolves at load time. */
@@ -96,7 +112,7 @@ describe('the CLI command table', () => {
     // A command that refuses on the course check must not leave a lock behind,
     // so the lock hook has to come after it.
     const source = fs.readFileSync(path.join(CLI_DIR, 'index.js'), 'utf8');
-    const guard = source.indexOf('guardCourseMatch(actionCommand.name())');
+    const guard = source.indexOf('guardCourseMatch(commandKey(actionCommand))');
     const lock = source.indexOf('lockForCommand(');
     assert.ok(guard > 0 && lock > guard);
     assert.match(source, /\.hook\('postAction'/);
@@ -134,7 +150,9 @@ describe('the VS Code extension against the CLI', () => {
     // error for the author, and nothing in the extension's own tests would see
     // it: they check extension.js against package.json, and both can agree on
     // a command that went away.
-    const registered = new Set(registeredCommands());
+    const registered = new Set(
+      registeredCommands().map((name) => name.split(' ')[0]),
+    );
     const unknown = commandsTheExtensionCalls().filter(
       (name) => !registered.has(name),
     );

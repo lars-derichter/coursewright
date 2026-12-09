@@ -108,6 +108,26 @@
   than a link out of its folder (`../../../context/writing-style.md`), which
   resolves only while the skill sits in your project. See
   [Writing Your Own Skills](docs/writing-skills.md#the-shared-template).
+- `npx course skills install` copies the skills Coursewright ships into your
+  project's `.agents/skills/`, and `npx course skills update` (the same command
+  under a second name) brings them up to date after you update Coursewright. It
+  replaces only the files you never changed: a file you edited is kept and named
+  in the report, unless you add `--force`, and a skill you wrote yourself is
+  never touched. One that carries the name of a shipped skill is left alone as
+  well, and reported as a name that is taken; `--force` replaces it with the
+  shipped skill, which is the one case in which a skill of your own is
+  overwritten. A shipped skill you delete stays deleted, which is how you opt
+  out of one: every later update leaves it out and says so, and `--force` brings
+  it back. What it installed is recorded in
+  `.agents/skills/.coursewright-skills.json`; commit that file with the skills.
+  It also links `.claude/skills` to `.agents/skills` for Claude Code when your
+  project has no such link yet. `npx course skills status` shows per skill what
+  an update would change, and `--dry-run` does the same for the update itself.
+  In every project that exists today the package and the project are one folder:
+  a project that installs Coursewright as a package exists from version 2.0. In
+  a course made from the template the skills already come with each update, so
+  the three commands say so and change nothing. See
+  [CLI Reference](docs/cli-reference.md#skills).
 
 ## 1.9.3 (2026-12-09)
 

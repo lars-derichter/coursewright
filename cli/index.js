@@ -16,6 +16,7 @@ const log = require('./logger');
 const { RefusalError } = require('../lib/errors');
 const { guardCourseMatch } = require('./sync-state-guard');
 const { lockForCommand } = require('./project-lock');
+const { commandKey } = require('./command-name');
 const {
   customCommandSkipsLock,
   isCustomCommand,
@@ -26,6 +27,10 @@ const {
  * Commands that run outside a course project. Every other command refuses
  * there, before its action, rather than reading or writing the placeholder
  * root. `--help` and `--version` never reach a hook, so they need no entry.
+ *
+ * This set and the two tables the hooks below consult are keyed by
+ * `commandKey` (`cli/command-name.js`), never by `name()`: a nested command
+ * such as `skills status` would otherwise be classified as `status`.
  */
 const RUNS_WITHOUT_PROJECT = new Set(['paths']);
 
@@ -78,7 +83,9 @@ program
   // to work anywhere, so the refusal lives here, where the command name is
   // known.
   .hook('preAction', (_program, actionCommand) => {
-    if (!RUNS_WITHOUT_PROJECT.has(actionCommand.name())) assertProjectFound();
+    if (!RUNS_WITHOUT_PROJECT.has(commandKey(actionCommand))) {
+      assertProjectFound();
+    }
   })
   // After that, and before any command's action: refuse a sync state that describes
   // another Canvas course. Here rather than in each command because the nine
@@ -91,7 +98,7 @@ program
   // state (`cli/custom-commands.js`).
   .hook('preAction', (_program, actionCommand) => {
     if (isCustomCommand(actionCommand)) return;
-    guardCourseMatch(actionCommand.name());
+    guardCourseMatch(commandKey(actionCommand));
   })
   // Last: one writing command at a time per project, so two runs cannot each
   // save a sync state that drops the other's ids. After the course check, so a
@@ -104,7 +111,7 @@ program
   .hook('preAction', (_program, actionCommand) => {
     if (customCommandSkipsLock(actionCommand)) return;
     releaseProjectLock = lockForCommand(
-      actionCommand.name(),
+      commandKey(actionCommand),
       actionCommand.opts(),
       { always: isCustomCommand(actionCommand) },
     );
@@ -499,6 +506,34 @@ program
   )
   .option('--json', 'Print the folders as a JSON object')
   .action(require('./paths'));
+
+// The skills the engine ships, copied into the project's own .agents/skills.
+// Nested, so every hook above classifies these by `commandKey`: `skills
+// status`, not `status`.
+const skills = program
+  .command('skills')
+  .description(
+    "Copy the engine's skills into this project and keep them up to date",
+  );
+
+skills
+  .command('status')
+  .description('Show, per skill, what an install would change; writes nothing')
+  .option('--json', 'Print the report as a JSON object')
+  .action(require('./skills').statusCommand);
+
+skills
+  .command('install')
+  .alias('update')
+  .description(
+    'Install the skills, or update them; files you edited or removed stay as they are',
+  )
+  .option('--dry-run', 'Show what would change without writing anything')
+  .option(
+    '--force',
+    'Also replace files you edited and a skill already there under a shipped name, restore files you removed, and delete edited files no longer shipped',
+  )
+  .action(require('./skills').installCommand);
 
 program
   .command('reset-sync-state')

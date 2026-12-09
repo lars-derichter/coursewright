@@ -62,6 +62,8 @@ dist/
 # interrupted save leaves behind, and not the lock a running command holds.
 .canvas-sync.json.tmp*
 .canvas-sync.lock
+# Nor the same half-written file for the record of the installed skills.
+.agents/skills/.coursewright-skills.json.tmp*
 exports/
 tmp/
 

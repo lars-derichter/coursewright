@@ -48,13 +48,16 @@ function ofClass(cls) {
  * The registered commands a passage names in backticks. `npx course X` and a
  * command quoted with flags (`push --prune-canvas`) both count as naming X;
  * backticked things that are not commands (`.env`, file paths) fall out on
- * the policy-table lookup.
+ * the policy-table lookup. A nested command is named by its first two words
+ * (`skills status`), as the table keys it; those two words are tried first.
  */
 function commandsNamedIn(text) {
   const names = new Set();
   for (const match of text.matchAll(/`([^`]+)`/g)) {
-    const first = match[1].replace(/^npx course /, '').split(/[\s=]/)[0];
-    if (first in COMMAND_SYNC_STATE_POLICY) names.add(first);
+    const words = match[1].replace(/^npx course /, '').split(/[\s=]/);
+    const nested = words.slice(0, 2).join(' ');
+    if (nested in COMMAND_SYNC_STATE_POLICY) names.add(nested);
+    else if (words[0] in COMMAND_SYNC_STATE_POLICY) names.add(words[0]);
   }
   return [...names].sort();
 }
