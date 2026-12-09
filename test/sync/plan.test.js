@@ -6044,11 +6044,10 @@ describe('plan: the predecessors a Canvas create or move carries', () => {
   });
 
   it('follows the sequence the module ends in when Canvas wins its order', () => {
-    // Canvas reordered to C, A, B and gained N after A; local added X after A.
-    // Canvas's order wins, and the local reorder puts X after everything Canvas
-    // holds. Placed after A, its local predecessor, X would sit in the middle
-    // on Canvas while its file sorts last, and the next run would read the
-    // module as reordered.
+    // Canvas reordered to C, A, B and gained N after B; local added X after A.
+    // Canvas's order wins, X keeps its slot after A, and N, new on Canvas,
+    // goes after B: C, A, X, B, N. The create is placed by that sequence, the
+    // one the local reorder renumbers the files to, so the two sides agree.
     const result = plan({
       ...ordered({ local: [A, X, B, C], canvas: [C, A, B] }),
       canvas: {
@@ -6067,9 +6066,33 @@ describe('plan: the predecessors a Canvas create or move carries', () => {
       policy: {},
     });
 
+    assert.deepEqual(
+      only(result, 'reorder-local-module').order.map((entry) => entry.itemPath),
+      [C, A, X, B, '01-intro/05-n.md'],
+    );
     const create = only(result, 'create-canvas-item');
     assert.equal(create.itemPath, X);
-    assert.equal(create.predecessors.at(-1), B);
-    assert.equal(create.position, create.predecessors.length + 1);
+    assert.deepEqual(create.predecessors, [C, A]);
+    assert.equal(create.position, 3);
+  });
+
+  it('names the Canvas-ordered paths before it when Canvas wins and nothing is new there', () => {
+    // Canvas moved B to the top; local added X after A. Canvas's order wins,
+    // X keeps its slot after A, and the create and the renumber name the same
+    // sequence, so Canvas and the files agree by the end of the run.
+    const result = plan({
+      ...ordered({ local: [A, X, B, C], canvas: [B, A, C] }),
+      policy: {},
+    });
+
+    assert.equal(result.ordering[0].winner, 'canvas');
+    const sequence = only(result, 'reorder-local-module').order.map(
+      (entry) => entry.itemPath,
+    );
+    assert.deepEqual(sequence, [B, A, X, C]);
+    const create = only(result, 'create-canvas-item');
+    assert.equal(create.itemPath, X);
+    assert.deepEqual(create.predecessors, [B, A]);
+    assert.equal(create.position, 3);
   });
 });

@@ -20,6 +20,13 @@
   next run had to repair the order before anything else could be compared
   against it. That repair only worked while the order had changed on neither
   side in between.
+- A sync that takes a module's order from Canvas now keeps a file you added to
+  that module after the item before it locally, both in Canvas and in your
+  files. It used to put the item after its neighbour in Canvas but renumber the
+  file to the end of the module, so the next sync read Canvas as reordered and
+  renumbered the file back: two runs to settle. A file added at the top of a
+  subfolder stays at the top of it, and a new subfolder moves with its items as
+  one block.
 
 ## 1.9.1 (2026-12-09)
 
