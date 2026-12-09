@@ -17,6 +17,8 @@ const {
   createModuleItem,
   updateModuleItem,
 } = require('../../lib/canvas/modules');
+const { ICON_FILES } = require('../../lib/convert/alert-icons');
+const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
 
 /**
  * Where a created or moved module item lands on a Canvas whose positions have
@@ -68,6 +70,20 @@ function emptyState() {
     icons: {},
     files: {},
   };
+}
+
+/** Icons recorded under this repo's theme, so a page write uploads none. */
+function recordedIcons() {
+  const fingerprint = themeFingerprint(loadTheme());
+  const icons = {};
+  for (const type of Object.keys(ICON_FILES)) {
+    icons[type] = {
+      canvas_file_id: 900,
+      preview_url: `https://canvas.example.com/recorded/${type}`,
+      theme: fingerprint,
+    };
+  }
+  return icons;
 }
 
 function run(planned, options) {
@@ -1002,6 +1018,307 @@ describe('a local-only item in a module whose Canvas order wins', () => {
       '01-week/05-m.md',
       '01-week/06-b.md',
     ]);
+
+    const again = await planSync(courseDir, state);
+    assert.deepEqual(again.actions, [], 'a sync after a sync must do nothing');
+    assert.deepEqual(again.ordering, []);
+  });
+
+  it('moves an item in from another module after the whole subfolder before it, when Canvas reordered that subfolder', async () => {
+    silence();
+    // Canvas swaps C1 and C2 inside Theory; locally X moves in from Next,
+    // right after Theory. Canvas's order wins, and X goes after Theory and
+    // everything in it, after C1, on both sides. The move used to follow the
+    // local order, which put X after C2 on Canvas, between C2 and C1, while
+    // the renumber put its file after C1, and the next run renumbered again.
+    const courseDir = tempCourse({
+      '01-week/_category_.json': '{ "label": "Week", "position": 1 }\n',
+      '01-week/10-a.md': link('A'),
+      '01-week/20-theory/_category_.json': '{ "label": "Theory" }\n',
+      '01-week/20-theory/01-c1.md': link('C1'),
+      '01-week/20-theory/02-c2.md': link('C2'),
+      '01-week/40-b.md': link('B'),
+      '02-next/_category_.json': '{ "label": "Next", "position": 2 }\n',
+      '02-next/01-x.md': link('X'),
+      '02-next/02-y.md': link('Y'),
+    });
+    const state = emptyState();
+    const canvas = fakeCanvasModules();
+
+    let outcome = await run(await planSync(courseDir, state), {
+      courseDir,
+      state,
+    });
+    assert.deepEqual(outcome.errors, []);
+    const weekId = state.modules['01-week'].canvas_module_id;
+    const nextId = state.modules['02-next'].canvas_module_id;
+    assert.deepEqual(canvas.titles(weekId), ['A', 'Theory', 'C1', 'C2', 'B']);
+
+    await updateModuleItem(
+      COURSE_ID,
+      weekId,
+      state.modules['01-week'].items['01-week/20-theory/02-c2.md']
+        .module_item_id,
+      { position: 3 },
+    );
+    assert.deepEqual(canvas.titles(weekId), ['A', 'Theory', 'C2', 'C1', 'B']);
+    fs.renameSync(
+      path.join(courseDir, '02-next/01-x.md'),
+      path.join(courseDir, '01-week/30-x.md'),
+    );
+
+    const planned = await planSync(courseDir, state);
+    assert.deepEqual(
+      planned.actions.filter((a) => a.type === 'move-canvas-item').length,
+      1,
+    );
+    assert.deepEqual(
+      planned.ordering.map(({ folder, winner }) => ({ folder, winner })),
+      [{ folder: '01-week', winner: 'canvas' }],
+    );
+    // `status` previews the same move, slot and all.
+    const previewed = plan({
+      base: state,
+      local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+      canvas: await gatherCanvas({ courseId: COURSE_ID, base: state }),
+      policy: { write: { canvas: false, local: false } },
+    });
+    const moveOf = (list) => {
+      const {
+        side: _side,
+        reason: _reason,
+        ...move
+      } = list.find((a) => a.type === 'move-canvas-item');
+      return move;
+    };
+    assert.deepEqual(moveOf(previewed.withheld), moveOf(planned.actions));
+    outcome = await run(planned, { courseDir, state });
+    assert.deepEqual(outcome.errors, []);
+
+    const expected = [
+      '01-week/01-a.md',
+      '01-week/02-theory',
+      '01-week/02-theory/03-c2.md',
+      '01-week/02-theory/04-c1.md',
+      '01-week/05-x.md',
+      '01-week/06-b.md',
+    ];
+    assert.deepEqual(canvas.titles(weekId), [
+      'A',
+      'Theory',
+      'C2',
+      'C1',
+      'X',
+      'B',
+    ]);
+    assert.deepEqual(canvas.titles(nextId), ['Y']);
+    assert.deepEqual(state.modules['01-week'].item_order, expected);
+    for (const itemPath of expected) {
+      assert.equal(
+        fs.existsSync(path.join(courseDir, itemPath)),
+        true,
+        itemPath,
+      );
+    }
+
+    const again = await planSync(courseDir, state);
+    assert.deepEqual(again.actions, [], 'a sync after a sync must do nothing');
+    assert.deepEqual(again.ordering, []);
+  });
+
+  for (const [what, change] of [
+    [
+      'a file added',
+      (courseDir) => writeTree(courseDir, { '01-week/30-x.md': link('X') }),
+    ],
+    [
+      'a file moved in from another module',
+      (courseDir) =>
+        fs.renameSync(
+          path.join(courseDir, '02-next/01-x.md'),
+          path.join(courseDir, '01-week/30-x.md'),
+        ),
+    ],
+  ]) {
+    it(`records ${what} by the order of the files under push, so the next run reads Canvas's order alone`, async () => {
+      silence();
+      // The subfolder shape under push, which leaves the files as they are.
+      // Canvas takes X after C1, the sequence's slot, while `item_order`
+      // takes it after C2, where its file stays. Recorded after C1 as well,
+      // the base split Theory in two and differed from both sides, and the
+      // next run read both as reordered.
+      const courseDir = tempCourse({
+        '01-week/_category_.json': '{ "label": "Week", "position": 1 }\n',
+        '01-week/10-a.md': link('A'),
+        '01-week/20-theory/_category_.json': '{ "label": "Theory" }\n',
+        '01-week/20-theory/01-c1.md': link('C1'),
+        '01-week/20-theory/02-c2.md': link('C2'),
+        '01-week/40-b.md': link('B'),
+        '02-next/_category_.json': '{ "label": "Next", "position": 2 }\n',
+        '02-next/01-x.md': link('X'),
+        '02-next/02-y.md': link('Y'),
+      });
+      if (what === 'a file added') {
+        fs.unlinkSync(path.join(courseDir, '02-next/01-x.md'));
+      }
+      const state = emptyState();
+      const canvas = fakeCanvasModules();
+
+      let outcome = await run(await planSync(courseDir, state), {
+        courseDir,
+        state,
+      });
+      assert.deepEqual(outcome.errors, []);
+      const weekId = state.modules['01-week'].canvas_module_id;
+
+      await updateModuleItem(
+        COURSE_ID,
+        weekId,
+        state.modules['01-week'].items['01-week/20-theory/02-c2.md']
+          .module_item_id,
+        { position: 3 },
+      );
+      change(courseDir);
+
+      const pushed = plan({
+        base: state,
+        local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+        canvas: await gatherCanvas({ courseId: COURSE_ID, base: state }),
+        policy: { write: { local: false } },
+      });
+      assert.deepEqual(
+        pushed.ordering.map(({ winner }) => winner),
+        ['canvas'],
+      );
+      outcome = await run(pushed, { courseDir, state });
+      assert.deepEqual(outcome.errors, []);
+
+      assert.deepEqual(canvas.titles(weekId), [
+        'A',
+        'Theory',
+        'C2',
+        'C1',
+        'X',
+        'B',
+      ]);
+      assert.deepEqual(state.modules['01-week'].item_order, [
+        '01-week/10-a.md',
+        '01-week/20-theory',
+        '01-week/20-theory/01-c1.md',
+        '01-week/20-theory/02-c2.md',
+        '01-week/30-x.md',
+        '01-week/40-b.md',
+      ]);
+
+      const next = await planSync(courseDir, state);
+      assert.deepEqual(
+        next.ordering.map(({ winner, reason }) => ({ winner, reason })),
+        [{ winner: 'canvas', reason: 'only this side reordered' }],
+      );
+    });
+  }
+
+  it('places an object a row already names after the whole subfolder before it, when Canvas reordered that subfolder', async () => {
+    silence();
+    // The same shape for a placement: P's row names a Canvas page that no
+    // module holds yet (a create whose module item failed), and its file sits
+    // right after Theory. Canvas swaps C1 and C2, and the placement goes after
+    // C1, where the renumber puts the file.
+    const courseDir = tempCourse({
+      '01-week/_category_.json': '{ "label": "Week", "position": 1 }\n',
+      '01-week/10-a.md': link('A'),
+      '01-week/20-theory/_category_.json': '{ "label": "Theory" }\n',
+      '01-week/20-theory/01-c1.md': link('C1'),
+      '01-week/20-theory/02-c2.md': link('C2'),
+      '01-week/40-b.md': link('B'),
+    });
+    const state = emptyState();
+    const updatedAt = '2026-12-09T11:00:00.000Z';
+    const page = {
+      page_id: 501,
+      url: 'p',
+      title: 'P',
+      body: '<p>Placed.</p>',
+      updated_at: updatedAt,
+    };
+    const canvas = fakeCanvasModules({
+      routes: [
+        ...Object.keys(ICON_FILES).map(() => ({
+          method: 'GET',
+          path: '/api/v1/files/900',
+          body: { id: 900 },
+        })),
+        { method: 'PUT', path: '/pages/p', body: page },
+        { method: 'GET', path: '/pages', body: [page] },
+      ],
+    });
+
+    let outcome = await run(await planSync(courseDir, state), {
+      courseDir,
+      state,
+    });
+    assert.deepEqual(outcome.errors, []);
+    const weekId = state.modules['01-week'].canvas_module_id;
+
+    await updateModuleItem(
+      COURSE_ID,
+      weekId,
+      state.modules['01-week'].items['01-week/20-theory/02-c2.md']
+        .module_item_id,
+      { position: 3 },
+    );
+    assert.deepEqual(canvas.titles(weekId), ['A', 'Theory', 'C2', 'C1', 'B']);
+    writeTree(courseDir, {
+      '01-week/30-p.md': '---\ntitle: P\n---\n\nPlaced.\n',
+    });
+    state.icons = recordedIcons();
+    const week = state.modules['01-week'];
+    week.items['01-week/30-p.md'] = {
+      canvas_type: 'page',
+      canvas_id: 501,
+      page_url: 'p',
+      title: 'P',
+    };
+    week.item_order.splice(4, 0, '01-week/30-p.md');
+
+    const planned = await planSync(courseDir, state);
+    assert.deepEqual(
+      planned.actions
+        .filter((a) => a.type === 'create-canvas-item')
+        .map((a) => [a.itemPath, a.placing]),
+      [['01-week/30-p.md', true]],
+    );
+    assert.deepEqual(
+      planned.ordering.map(({ winner }) => winner),
+      ['canvas'],
+    );
+    outcome = await run(planned, { courseDir, state });
+    assert.deepEqual(outcome.errors, []);
+
+    const expected = [
+      '01-week/01-a.md',
+      '01-week/02-theory',
+      '01-week/02-theory/03-c2.md',
+      '01-week/02-theory/04-c1.md',
+      '01-week/05-p.md',
+      '01-week/06-b.md',
+    ];
+    assert.deepEqual(canvas.titles(weekId), [
+      'A',
+      'Theory',
+      'C2',
+      'C1',
+      'P',
+      'B',
+    ]);
+    assert.deepEqual(state.modules['01-week'].item_order, expected);
+    for (const itemPath of expected) {
+      assert.equal(
+        fs.existsSync(path.join(courseDir, itemPath)),
+        true,
+        itemPath,
+      );
+    }
 
     const again = await planSync(courseDir, state);
     assert.deepEqual(again.actions, [], 'a sync after a sync must do nothing');

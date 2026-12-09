@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- A sync that takes a module's order from Canvas now puts a file you moved in
+  from another module where it renumbers it, after the item before it locally,
+  and does the same for an item an interrupted push left out of its module. When
+  Canvas had reordered the items of a subfolder and the file came right after
+  that subfolder, Canvas got it among the subfolder's items while the file was
+  renumbered after them, and the next sync renumbered again. A push in the same
+  situation, for a moved file or a new one, no longer records the file inside
+  the subfolder in the sync state, which made the next sync read both sides as
+  reordered and ask which order wins.
+
 ## 1.9.2 (2026-12-09)
 
 - `npx course push --reorder` puts the local order on Canvas for every module
