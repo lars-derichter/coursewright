@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The website now leaves out a folder below a module's one level of subfolders,
+  as Canvas and the exports already did. The CLI warned and dropped such a
+  folder, but Docusaurus published its pages, so a page could reach the site and
+  nowhere else. A link from a published page to one of them is now a broken link
+  in the build. See
+  [the folder structure is a contract](docs/limitations.md#the-folder-structure-is-a-contract).
 - A Word export with an extensionless `-o` used to come out as HTML: pandoc
   guessed its writer from the filename, fell back to HTML with a warning and
   exited cleanly, and the CLI reported the file as written. The export now names

@@ -26,8 +26,10 @@ Their short list, in full:
   the imports, so `evaluations/` and `sources/` stay private only as long as
   nothing in `course/` points at them.
 - **One level of nesting.** A subfolder inside a module becomes a section
-  heading; a folder one level deeper is dropped, with a warning naming it. The
-  scanner enforces this for every output, not just Canvas; see
+  heading; a folder one level deeper is dropped, with a warning naming it. Every
+  output drops it: the scanner does so for Canvas and the exports, and the
+  website's docs plugin leaves out the same paths through an `exclude` pattern
+  in `docusaurus.config.js`, so a page at that depth is published nowhere. See
   [the folder structure is a contract](#the-folder-structure-is-a-contract).
 - **Word gives up a few things PDF keeps.** SVG images need an extra converter,
   Word's table of contents starts empty until refreshed, and fonts must be
@@ -429,7 +431,10 @@ The scanner is strict, and quiet about most of it:
 
   A folder prefixed with `_` at that depth is internal by design and says
   nothing. The warning is the whole of the change: the folder is still dropped,
-  and `validate` does not count it among the warnings it tallies at the end.
+  and `validate` does not count it among the warnings it tallies at the end. The
+  website drops it too, without a warning of its own: the preview and the built
+  site have no page for it, and a link to it from a published page is a broken
+  link there.
 
 - **Numeric prefixes drive order.** A file or folder without a `NN-` prefix gets
   position 0, so it sorts first and ties with every other unprefixed sibling in

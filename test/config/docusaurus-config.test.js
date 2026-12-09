@@ -179,3 +179,56 @@ describe('the deploy workflow', () => {
     assert.match(workflow, /cancel-in-progress:\s*false/);
   });
 });
+
+describe('docusaurus.config.js docs exclude', () => {
+  // The CLI scanner drops a folder below a module's one level of subfolders,
+  // so the website has to leave it out as well, or a page reaches the site and
+  // nowhere else. Setting `exclude` replaces Docusaurus's default list, so the
+  // config carries that default too.
+  const { GlobExcludeDefault, Globby } = require('@docusaurus/utils');
+  const os = require('node:os');
+
+  function docsOptions() {
+    const [, options] = loadConfig().presets[0];
+    return options.docs;
+  }
+
+  it("keeps Docusaurus's default excludes", () => {
+    for (const pattern of GlobExcludeDefault) {
+      assert.ok(docsOptions().exclude.includes(pattern), pattern);
+    }
+  });
+
+  it('publishes module and subfolder pages and leaves deeper ones out', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-docs-exclude-'));
+    try {
+      const files = [
+        'index.md',
+        '01-mod/01-page.md',
+        '01-mod/02-sub/01-page.md',
+        '01-mod/02-sub/03-deep/01-page.md',
+        '01-mod/02-sub/03-deep/04-deeper/01-page.mdx',
+        '01-mod/_files/notes.md',
+        '01-mod/02-sub/_draft.md',
+      ];
+      for (const rel of files) {
+        const file = path.join(dir, rel);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, '# x\n');
+      }
+      const { exclude } = docsOptions();
+      // The same call the docs plugin makes in readVersionDocs.
+      const found = await Globby(['**/*.{md,mdx}'], {
+        cwd: dir,
+        ignore: exclude,
+      });
+      assert.deepEqual(found.sort(), [
+        '01-mod/01-page.md',
+        '01-mod/02-sub/01-page.md',
+        'index.md',
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
