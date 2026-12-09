@@ -1426,6 +1426,139 @@ function courseWorkspaceRoot(
 }
 
 /**
+ * The range of engine versions this extension declares it works with, in the
+ * one form it accepts: `>=a.b.c <d.e.f`, as `{ min, max }` of
+ * `[major, minor, patch]`, lower bound included and upper bound excluded.
+ *
+ * Deliberately not a semver parser. The extension's manifest is the only
+ * place a range comes from, so anything else is a mistake in that manifest,
+ * and it throws rather than being read as something nearby:
+ * `test/release-hygiene.test.js` parses the shipped range, so the mistake
+ * fails `npm test` instead of reaching an author.
+ *
+ * @param {string} range
+ * @returns {{min: number[], max: number[]}}
+ * @throws {Error} for anything but the one form.
+ */
+function parseEngineRange(range) {
+  const match = /^>=(\d+)\.(\d+)\.(\d+) <(\d+)\.(\d+)\.(\d+)$/.exec(
+    typeof range === 'string' ? range : '',
+  );
+  if (!match) {
+    throw new Error(
+      `engine range ${JSON.stringify(range)} is not of the form ` +
+        '">=a.b.c <d.e.f", the only one the extension reads',
+    );
+  }
+  const numbers = match.slice(1).map(Number);
+  const min = numbers.slice(0, 3);
+  const max = numbers.slice(3);
+  if (versionAtLeast(min, max)) {
+    throw new Error(
+      `engine range ${JSON.stringify(range)} admits no version: its lower ` +
+        'bound is not below its upper bound',
+    );
+  }
+  return { min, max };
+}
+
+/**
+ * An engine version as `[major, minor, patch]`, or null when it is not one.
+ * A pre-release or build suffix is ignored, so `2.0.0-beta.1` compares as
+ * `2.0.0`: a pre-release of the next major counts as that major, which is
+ * the side to err on.
+ */
+function parseEngineVersion(text) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(
+    typeof text === 'string' ? text.trim() : '',
+  );
+  return match ? match.slice(1).map(Number) : null;
+}
+
+/**
+ * The engine version the project at `workspaceRoot` has, read from disk with
+ * no child process, as `{ version, layout }`, or null when it cannot be read.
+ *
+ * `layout` is `installed` for `node_modules/coursewright/package.json`, the
+ * same engine `cliEntryPoint` prefers, and `template` for the 1.x layout,
+ * where the project's own `package.json` is the engine's and says so with the
+ * name `coursewright`. A project `package.json` under another name is not an
+ * engine, and its version says nothing about one.
+ */
+function installedEngineVersion(workspaceRoot) {
+  const engine = installedEngine(workspaceRoot);
+  if (engine) {
+    return typeof engine.manifest.version === 'string'
+      ? { version: engine.manifest.version, layout: 'installed' }
+      : null;
+  }
+  if (!workspaceRoot) return null;
+  const own = safeReadJSON(path.join(workspaceRoot, 'package.json'), null);
+  if (own && own.name === ENGINE_PACKAGE && typeof own.version === 'string') {
+    return { version: own.version, layout: 'template' };
+  }
+  return null;
+}
+
+/**
+ * Where `version` sits against `range`: `ok`, `older` (below the lower bound),
+ * `newer` (at or above the upper bound), or `unknown` when the version does
+ * not parse. The range is parsed by `parseEngineRange` and throws the same.
+ */
+function engineCompatibility(version, range) {
+  const { min, max } = parseEngineRange(range);
+  const parsed = parseEngineVersion(version);
+  if (!parsed) return 'unknown';
+  if (!versionAtLeast(parsed, min)) return 'older';
+  if (versionAtLeast(parsed, max)) return 'newer';
+  return 'ok';
+}
+
+/** How each layout updates its engine, for the "update the project" warning. */
+const ENGINE_UPDATE_HINT = {
+  installed: 'run `npm install coursewright@latest` in the project folder',
+  template: 'run `bash update-from-upstream.sh` in the project folder',
+};
+
+/**
+ * The warning the extension shows at activation when the project's engine is
+ * outside the range the extension declares, without the `Coursewright: `
+ * prefix, or null when there is nothing to warn about.
+ *
+ * It names the side to update. An engine below the range is older than this
+ * extension was built for: update the project. One at or above the upper
+ * bound is newer than this extension knows: update the extension. An engine
+ * whose version cannot be read draws nothing, because a guess would be a
+ * warning about nothing.
+ *
+ * @param {string} workspaceRoot
+ * @param {string} range - The manifest's `coursewright.engine`.
+ * @returns {string|null}
+ */
+function engineVersionWarning(workspaceRoot, range) {
+  const found = installedEngineVersion(workspaceRoot);
+  if (!found) return null;
+  const { min, max } = parseEngineRange(range);
+  const status = engineCompatibility(found.version, range);
+  if (status === 'older') {
+    return (
+      `This project's Coursewright engine is ${found.version}, and this ` +
+      `version of the extension needs ${min.join('.')} or later. Update the ` +
+      `project: ${ENGINE_UPDATE_HINT[found.layout]}.`
+    );
+  }
+  if (status === 'newer') {
+    return (
+      `This project's Coursewright engine is ${found.version}, newer than ` +
+      `this version of the extension supports (below ${max.join('.')}). ` +
+      'Update the extension from the Extensions view, or download the ' +
+      'latest coursewright.vsix if you installed it from one.'
+    );
+  }
+  return null;
+}
+
+/**
  * The environment the CLI child runs with: this process's, minus
  * `ELECTRON_RUN_AS_NODE`, plus `CW_RESULT=1`.
  *
@@ -2229,6 +2362,11 @@ module.exports = {
   installedEngine,
   isCourseProject,
   missingCliMessage,
+  parseEngineRange,
+  parseEngineVersion,
+  installedEngineVersion,
+  engineCompatibility,
+  engineVersionWarning,
   cliChildEnv,
   findNodeOnPath,
   minimumNodeVersion,

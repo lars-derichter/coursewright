@@ -420,6 +420,15 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   and nothing is opened or started. Running Preview again while the server is
   still starting says so instead of starting a second one, and closing the
   Preview terminal during startup stops the wait.
+- At activation the extension reads the version of the project's engine from
+  disk, from `node_modules/coursewright/package.json` or, in a project made from
+  the 1.x template, from the project's own `package.json`, and compares it with
+  the range of engine versions it declares. Outside that range it warns once per
+  session and says which side to update: an engine older than the extension
+  needs means updating the project (`npm install coursewright@latest`, or
+  `update-from-upstream.sh` in a template project); one newer than the extension
+  knows means updating the extension. When the version cannot be read it says
+  nothing.
 - The extension ships no dependencies. Everything it needs lives in its own
   JavaScript files, because the installed extension sits in
   `~/.vscode/extensions` with no `node_modules` beside it, and resolving a

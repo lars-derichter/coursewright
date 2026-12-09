@@ -51,6 +51,11 @@ const {
   installedEngine,
   isCourseProject,
   missingCliMessage,
+  parseEngineRange,
+  parseEngineVersion,
+  installedEngineVersion,
+  engineCompatibility,
+  engineVersionWarning,
   cliChildEnv,
   findNodeOnPath,
   minimumNodeVersion,
@@ -4158,6 +4163,202 @@ describe('helpers: missingCliMessage', () => {
       assert.match(message, /course\.config\.yml/);
     }
     assert.match(missingCliMessage(undefined), /Open the course project/);
+  });
+});
+
+describe('helpers: parseEngineRange', () => {
+  it('reads the one form the manifest uses', () => {
+    assert.deepEqual(parseEngineRange('>=1.9.3 <2.0.0'), {
+      min: [1, 9, 3],
+      max: [2, 0, 0],
+    });
+    assert.deepEqual(parseEngineRange('>=0.0.0 <10.20.30'), {
+      min: [0, 0, 0],
+      max: [10, 20, 30],
+    });
+  });
+
+  it('refuses everything else, loudly', () => {
+    // Not a semver parser: each of these is something a general one would
+    // accept or bend into shape, and here each is a manifest mistake.
+    const refused = [
+      undefined,
+      null,
+      42,
+      '',
+      '*',
+      '^1.9.3',
+      '~1.9.3',
+      '1.9.3',
+      '>=1.9.3',
+      '<2.0.0',
+      '>= 1.9.3 < 2.0.0',
+      '>=1.9.3  <2.0.0',
+      ' >=1.9.3 <2.0.0',
+      '>=1.9.3 <2.0.0 ',
+      '>=1.9 <2.0.0',
+      '>=v1.9.3 <2.0.0',
+      '>1.9.3 <2.0.0',
+      '>=1.9.3 <=2.0.0',
+      '<2.0.0 >=1.9.3',
+      '>=1.9.3 <2.0.0 || >=3.0.0',
+      '>=1.9.3-beta.1 <2.0.0',
+      '1.9.3 - 2.0.0',
+    ];
+    for (const range of refused) {
+      assert.throws(
+        () => parseEngineRange(range),
+        /is not of the form ">=a\.b\.c <d\.e\.f"/,
+        JSON.stringify(range),
+      );
+    }
+  });
+
+  it('refuses a range no version satisfies', () => {
+    assert.throws(
+      () => parseEngineRange('>=2.0.0 <2.0.0'),
+      /admits no version/,
+    );
+    assert.throws(
+      () => parseEngineRange('>=2.0.1 <2.0.0'),
+      /admits no version/,
+    );
+  });
+});
+
+describe('helpers: engineCompatibility', () => {
+  const range = '>=1.9.3 <2.0.0';
+
+  it('places a version below, inside or above the range', () => {
+    assert.equal(engineCompatibility('1.9.2', range), 'older');
+    assert.equal(engineCompatibility('0.9.9', range), 'older');
+    assert.equal(
+      engineCompatibility('1.9.3', range),
+      'ok',
+      'lower bound included',
+    );
+    assert.equal(
+      engineCompatibility('1.10.0', range),
+      'ok',
+      'numeric, not text',
+    );
+    assert.equal(engineCompatibility('1.99.99', range), 'ok');
+    assert.equal(
+      engineCompatibility('2.0.0', range),
+      'newer',
+      'upper bound excluded',
+    );
+    assert.equal(engineCompatibility('12.0.0', range), 'newer');
+  });
+
+  it('compares the numeric core and ignores a pre-release suffix', () => {
+    assert.deepEqual(parseEngineVersion('2.0.0-beta.1'), [2, 0, 0]);
+    assert.equal(engineCompatibility('2.0.0-beta.1', range), 'newer');
+    assert.equal(engineCompatibility('1.9.3+build.5', range), 'ok');
+  });
+
+  it('answers unknown for a version it cannot read', () => {
+    for (const version of [
+      undefined,
+      '',
+      'latest',
+      '2',
+      '2.0',
+      'v2.0.0',
+      '2.x.0',
+    ]) {
+      assert.equal(
+        engineCompatibility(version, range),
+        'unknown',
+        String(version),
+      );
+    }
+  });
+
+  it('throws on a range it cannot read, whatever the version', () => {
+    assert.throws(() => engineCompatibility('2.0.0', '^2.0.0'));
+  });
+});
+
+describe('helpers: installedEngineVersion and engineVersionWarning', () => {
+  const range = '>=1.9.3 <2.0.0';
+  let root;
+
+  const writeJson = (file, value) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(value));
+  };
+  const project = (value) => writeJson(path.join(root, 'package.json'), value);
+  const installed = (value) =>
+    writeJson(
+      path.join(root, 'node_modules', 'coursewright', 'package.json'),
+      value,
+    );
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'helpers-engine-version-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('reads the installed engine first, then a 1.x project of its own', () => {
+    project({ name: 'coursewright', version: '1.9.3' });
+    assert.deepEqual(installedEngineVersion(root), {
+      version: '1.9.3',
+      layout: 'template',
+    });
+    installed({ name: 'coursewright', version: '2.1.0' });
+    assert.deepEqual(installedEngineVersion(root), {
+      version: '2.1.0',
+      layout: 'installed',
+    });
+  });
+
+  it('reads nothing from a project package.json under another name', () => {
+    project({ name: 'my-course', version: '0.1.0' });
+    assert.equal(installedEngineVersion(root), null);
+    assert.equal(engineVersionWarning(root, range), null);
+    assert.equal(installedEngineVersion(undefined), null);
+  });
+
+  it('tells a project below the range to update the project', () => {
+    installed({ name: 'coursewright', version: '1.8.0' });
+    const installedWarning = engineVersionWarning(root, range);
+    assert.match(installedWarning, /engine is 1\.8\.0/);
+    assert.match(installedWarning, /needs 1\.9\.3 or later/);
+    assert.match(
+      installedWarning,
+      /Update the project: run `npm install coursewright@latest`/,
+    );
+
+    fs.rmSync(path.join(root, 'node_modules'), { recursive: true });
+    project({ name: 'coursewright', version: '1.8.0' });
+    assert.match(
+      engineVersionWarning(root, range),
+      /Update the project: run `bash update-from-upstream\.sh`/,
+    );
+  });
+
+  it('tells a project at or above the upper bound to update the extension', () => {
+    installed({ name: 'coursewright', version: '2.0.0' });
+    const warning = engineVersionWarning(root, range);
+    assert.match(
+      warning,
+      /engine is 2\.0\.0, newer than this version of the extension supports \(below 2\.0\.0\)/,
+    );
+    assert.match(warning, /Update the extension/);
+    assert.doesNotMatch(warning, /Update the project/);
+  });
+
+  it('says nothing inside the range or when the version is unreadable', () => {
+    installed({ name: 'coursewright', version: '1.10.0' });
+    assert.equal(engineVersionWarning(root, range), null);
+    installed({ name: 'coursewright', version: 'next' });
+    assert.equal(engineVersionWarning(root, range), null);
+    installed({ name: 'coursewright' });
+    assert.equal(engineVersionWarning(root, range), null);
   });
 });
 

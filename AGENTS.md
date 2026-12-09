@@ -291,6 +291,15 @@ the silent CLI runner in `runner.js`, the palette quick picks in `pickers.js`),
 with the workspace checks in `workspace.js` and the vscode-free parts in
 `helpers.js`.
 
+The extension has a version of its own in `vscode/package.json`, separate from
+the engine's, and declares the engine versions it supports as
+`coursewright.engine` (`>=a.b.c <d.e.f`, the only form it reads).
+`test/release-hygiene.test.js` fails when the engine's version leaves that
+range. The range names only engine versions that exist and were tested with the
+extension: widen it in the commit that bumps the engine past it, never ahead of
+one. [`docs/contributing.md`](docs/contributing.md#the-extensions-version) has
+the rules for both lines.
+
 **`helpers.js` requires Node built-ins only: never `vscode`, never an npm
 package.** It holds the parts that do not touch the editor API precisely so
 plain `node --test` can load them, and the packaged extension has no

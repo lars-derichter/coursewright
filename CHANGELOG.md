@@ -57,6 +57,11 @@
   picks the one holding `course.config.yml`. When it finds no CLI, its message
   now says what to do: run `npm install` when the project lists `coursewright`
   in `package.json`, or open the course project folder itself.
+- The VS Code extension now has a version number of its own, and states which
+  versions of Coursewright it works with. When the course you open has a
+  Coursewright outside that range, it warns once per session and says what to
+  update: the project, when its Coursewright is older than the extension needs,
+  or the extension, when the project's is newer than the extension knows.
 
 ## 1.9.3 (2026-12-09)
 

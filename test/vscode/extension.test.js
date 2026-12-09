@@ -208,6 +208,37 @@ describe('VS Code extension: package.json', () => {
     }
   });
 
+  it('declares the engine range it supports, and checks it at activation', () => {
+    // The range itself is held to the engine's version and to its one
+    // accepted form by test/release-hygiene.test.js. What this pins is that
+    // the check runs: activate() calls it with the workspace it resolved,
+    // before anything is registered, and workspace.js reads the manifest's
+    // own field rather than a copy of it.
+    assert.equal(typeof packageJson.coursewright?.engine, 'string');
+    const activation = fs.readFileSync(
+      path.join(extDir, 'extension.js'),
+      'utf8',
+    );
+    assert.match(
+      activation,
+      /warnIfEngineOutOfRange\(workspaceRoot, outputChannel\)/,
+    );
+    assert.ok(
+      activation.indexOf('warnIfEngineOutOfRange(') <
+        activation.indexOf('registerCommand('),
+      'the engine check has to run at activation, before the commands',
+    );
+    const workspaceJs = fs.readFileSync(
+      path.join(extDir, 'workspace.js'),
+      'utf8',
+    );
+    assert.match(workspaceJs, /require\('\.\/package\.json'\)/);
+    assert.match(
+      workspaceJs,
+      /manifest\.coursewright && manifest\.coursewright\.engine/,
+    );
+  });
+
   it('every declared command ID starts with "course."', () => {
     for (const cmd of packageCommands) {
       assert.ok(

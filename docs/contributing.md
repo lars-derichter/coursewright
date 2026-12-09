@@ -327,27 +327,32 @@ a release a rename rather than an archaeology session.
 
 ## Releasing
 
-A release merges `develop` into `main` and tags it there. The version number
-lives in three files: `package.json`, which `npx course --version` prints and an
-upstream update carries into every course project; `package-lock.json`, which
-repeats it; and the extension's `vscode/package.json`, which VS Code shows next
-to Course Manager in the Extensions view. `test/release-hygiene.test.js` fails
-while they differ, so `npm test` catches a bump that reached only one. A bug fix
-bumps the patch number, a new feature the minor, and a change that breaks an
-existing project (a `schema_version` bump in `.canvas-sync.json`, a renamed
-command) the major.
+A release merges `develop` into `main` and tags it there. This section is the
+engine's release; the extension has a version line of its own, described under
+[the extension's version](#the-extensions-version).
+
+The engine's version number lives in two files: `package.json`, which
+`npx course --version` prints and an upstream update carries into every course
+project, and `package-lock.json`, which repeats it.
+`test/release-hygiene.test.js` fails while they differ, so `npm test` catches a
+bump that reached only one. A bug fix bumps the patch number, a new feature the
+minor, and a change that breaks an existing project (a `schema_version` bump in
+`.canvas-sync.json`, a renamed command) the major.
 
 1. On `develop`, rename `## Unreleased` in `CHANGELOG.md` to the new version
    number and today's date. The next change in behaviour opens a fresh
    `## Unreleased` above it.
 
-2. Bump the version everywhere it lives. `npm version` also updates
-   `package-lock.json`, which is why the number is not edited by hand:
+2. Bump the version. `npm version` also updates `package-lock.json`, which is
+   why the number is not edited by hand:
 
    ```bash
    npm version 1.0.1 --no-git-tag-version
-   npm --prefix vscode version 1.0.1 --no-git-tag-version
    ```
+
+   If `npm test` then fails on the extension's engine range, the new version
+   falls outside it: see [the extension's version](#the-extensions-version)
+   before going on.
 
 3. Run the checks in
    [step 4 of the pull request guide](#contributing-with-a-pull-request), then
@@ -406,3 +411,37 @@ has nothing but the tags to go on: `git fetch upstream` brings them along, and
 tag. See
 [which version you are on](updating-your-project.md#which-version-you-are-on).
 Without the tag, a project knows its version only from `package.json`.
+
+### The Extension's Version
+
+The VS Code extension in `vscode/` is versioned on its own line, in
+`vscode/package.json`: the number VS Code shows next to Course Manager in the
+Extensions view. An engine release leaves it alone, and an extension release
+leaves the engine alone. The same bump rules apply, judged by what a course
+author sees of the extension: a fix is a patch, a new command or setting a
+minor, a renamed command id or setting key a major. Bump it with npm, which
+keeps the manifest's formatting:
+
+```bash
+npm --prefix vscode version 1.10.0 --no-git-tag-version
+```
+
+The extension declares which engine versions it works with, as
+`coursewright.engine` in the same manifest, in the one form it reads:
+`>=a.b.c <d.e.f`, the lower bound included and the upper excluded. At activation
+it reads the engine's version from the open project, and warns once per session
+when that is outside the range: below it, the author is told to update the
+project; at or above the upper bound, to update the extension. Raise the lower
+bound when the extension starts relying on something only a newer engine has, a
+new command or flag that `test/vscode/cli-contract.test.js` would otherwise miss
+in an older project. The range names only engine versions that exist and that
+the extension was tested with, so the upper bound is the next engine major
+(`<2.0.0` while the engine is on 1.x) and is never set ahead of a release. The
+commit that bumps the engine to a new major widens it, once the extension has
+been checked against that engine.
+
+`test/release-hygiene.test.js` holds the two lines together: it fails when the
+engine's version in `package.json` is outside the extension's range, and when
+the range is not in the form the extension reads. So an engine release that
+crosses the upper bound cannot pass `npm test` until the range has moved, and a
+range that moved is an extension release.

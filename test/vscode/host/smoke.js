@@ -16,7 +16,7 @@ const path = require('path');
  * repository folder — so the artifact under test is the one `vscode:install`
  * puts in a user's editor.
  *
- * Five things, and deliberately no more:
+ * Seven things, and deliberately no more:
  *
  * 1. the extension activates, and activates lazily, the way the host would
  *    activate it for a course author who clicks something;
@@ -42,14 +42,16 @@ const path = require('path');
  *    `course --version` through the installed extension's own `runCli`, which
  *    reads nothing and writes nothing. It is the case that would have caught
  *    the runner starting the CLI on the editor's bundled Node, which on the
- *    VS Code this runs by default cannot load the CLI at all.
+ *    VS Code this runs by default cannot load the CLI at all;
+ * 7. the engine version the activation check reads from disk is there to be
+ *    read, and inside the range the packaged manifest declares.
  *
  * `test/vscode/host/run.js` boots it twice, and `CW_SMOKE_LAYOUT` says which
  * run this is. `repository` opens this checkout, the 1.x layout, and runs
  * every case above. `thin` opens a project that depends on the engine
  * instead of carrying it, with the CLI under `node_modules/coursewright` and
- * no `cli/` of its own, and runs the cases that hold for any project (1, 2
- * and 6) plus three of its own: the extension picks that folder, its tree
+ * no `cli/` of its own, and runs the cases that hold for any project (1, 2,
+ * 6 and 7) plus three of its own: the extension picks that folder, its tree
  * shows that project's modules, and the background runner starts the engine
  * the project installed and serves that project rather than the package's
  * own folder.
@@ -581,6 +583,29 @@ check(
   ANY_LAYOUT,
 );
 
+check(
+  "reads the project's engine version, inside the range it declares",
+  () => {
+    // The packaged manifest's `coursewright.engine` against the engine this
+    // workspace has, read from disk the way activation reads it: the 1.x
+    // layout's own package.json, or the thin project's node_modules copy.
+    // Both are this checkout's version, which release-hygiene holds inside
+    // the range, so a warning here means the reading is wrong.
+    const ext = extension();
+    const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    const { installedEngineVersion, engineVersionWarning } =
+      extensionModule('helpers.js');
+    const found = installedEngineVersion(root);
+    assert.ok(found, `no engine version could be read in ${root}`);
+    assert.equal(found.layout, LAYOUT === 'thin' ? 'installed' : 'template');
+    assert.equal(
+      engineVersionWarning(root, ext.packageJSON.coursewright.engine),
+      null,
+    );
+  },
+  ANY_LAYOUT,
+);
+
 // --- The thin layout ---
 
 check(
@@ -672,7 +697,7 @@ exports.run = async function run() {
   // still prints, ending in `# fail 0` and exit 0. So the case list has a
   // floor too, and it is asserted before the first case rather than after the
   // last, because a run that registered nothing has nothing to report.
-  const floor = LAYOUT === 'thin' ? 6 : 10;
+  const floor = LAYOUT === 'thin' ? 8 : 11;
   assert.ok(
     cases.length >= floor,
     `only ${cases.length} smoke cases registered for the ${LAYOUT} layout, ` +

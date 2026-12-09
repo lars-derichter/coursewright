@@ -1,7 +1,7 @@
 const vscode = require('vscode');
 const path = require('path');
 const { CourseTreeProvider } = require('./CourseTreeProvider');
-const { getWorkspaceRoot } = require('./workspace');
+const { getWorkspaceRoot, warnIfEngineOutOfRange } = require('./workspace');
 const { initTerminals } = require('./terminal');
 const { initRunner, runCli, runCliResult, showLog } = require('./runner');
 const { initPickers } = require('./pickers');
@@ -23,6 +23,7 @@ function activate(context) {
   const workspaceRoot = getWorkspaceRoot();
   const outputChannel = vscode.window.createOutputChannel('Coursewright');
   context.subscriptions.push(outputChannel);
+  warnIfEngineOutOfRange(workspaceRoot, outputChannel);
 
   // --- Tree view ---
   const courseTreeProvider = new CourseTreeProvider(workspaceRoot, {

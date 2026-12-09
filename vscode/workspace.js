@@ -1,7 +1,8 @@
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
-const { courseWorkspaceRoot } = require('./helpers');
+const { courseWorkspaceRoot, engineVersionWarning } = require('./helpers');
+const manifest = require('./package.json');
 
 /**
  * Is there a folder open at all, and does it look like a course project?
@@ -43,4 +44,42 @@ function validateWorkspace() {
   return root;
 }
 
-module.exports = { getWorkspaceRoot, validateWorkspace };
+/** Set once the version check has run, so it warns once per session. */
+let engineChecked = false;
+
+/**
+ * Warn when the project's engine is outside the range this extension declares
+ * (`coursewright.engine` in its manifest), naming which side to update. Once
+ * per session, at activation; silent when the version cannot be read.
+ *
+ * A failure here is logged and goes no further: a manifest range the parser
+ * refuses is a packaging mistake `npm test` already catches, and it must not
+ * stop the extension from activating.
+ *
+ * @param {string|undefined} workspaceRoot
+ * @param {{appendLine: (line: string) => void}} [log]
+ */
+function warnIfEngineOutOfRange(workspaceRoot, log) {
+  if (engineChecked || !workspaceRoot) return;
+  engineChecked = true;
+  let warning;
+  try {
+    warning = engineVersionWarning(
+      workspaceRoot,
+      manifest.coursewright && manifest.coursewright.engine,
+    );
+  } catch (error) {
+    if (log) log.appendLine(`Engine version check skipped: ${error.message}`);
+    return;
+  }
+  if (warning) {
+    if (log) log.appendLine(warning);
+    vscode.window.showWarningMessage(`Coursewright: ${warning}`);
+  }
+}
+
+module.exports = {
+  getWorkspaceRoot,
+  validateWorkspace,
+  warnIfEngineOutOfRange,
+};

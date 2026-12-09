@@ -4,34 +4,42 @@ const fs = require('fs');
 const path = require('path');
 
 const { sectionFor } = require('../scripts/changelog-section.js');
+const {
+  engineCompatibility,
+  parseEngineRange,
+} = require('../vscode/helpers.js');
 
 const ROOT = path.join(__dirname, '..');
 
 /**
- * Every file that records the tooling's version, and the value each holds.
+ * Every file that records the engine's version, and the value each holds.
  *
  * The root manifest is what `npx course --version` prints and what an upstream
  * update carries into a course project. The lockfile repeats it twice, and
- * `npm version` keeps those in step while a hand edit does not. The extension
- * manifest is what VS Code shows next to Course Manager in the Extensions
- * view. Nothing ties the three together at build time, so a release can bump
- * one and leave a user reading two different numbers.
+ * `npm version` keeps those in step while a hand edit does not. Nothing ties
+ * the three together at build time, so a release can bump one and leave a
+ * user reading two different numbers.
+ *
+ * The extension's manifest is not among them. It has a version line of its
+ * own, released on its own tag, and declares instead which engine versions it
+ * works with; the second describe block below holds the two lines together.
  */
 function recordedVersions() {
-  const read = (relative) =>
-    JSON.parse(fs.readFileSync(path.join(ROOT, relative), 'utf8'));
-  const lock = read('package-lock.json');
+  const lock = readJson('package-lock.json');
   return {
-    'package.json': read('package.json').version,
+    'package.json': readJson('package.json').version,
     'package-lock.json (version)': lock.version,
     'package-lock.json (packages[""])': lock.packages[''].version,
-    'vscode/package.json': read('vscode/package.json').version,
   };
+}
+
+function readJson(relative) {
+  return JSON.parse(fs.readFileSync(path.join(ROOT, relative), 'utf8'));
 }
 
 describe('a release', () => {
   it('carries one version number into every manifest', () => {
-    // docs/contributing.md#releasing has the two `npm version` calls that keep
+    // docs/contributing.md#releasing has the `npm version` call that keeps
     // these equal. The failure lists every file with its value, so the one
     // that missed the bump is visible without opening them.
     const versions = recordedVersions();
@@ -70,6 +78,47 @@ describe('a release', () => {
       null,
       `CHANGELOG.md has no "## ${version}" section, and package.json says ` +
         `${version} is the version. See docs/contributing.md#releasing.`,
+    );
+  });
+});
+
+describe('the extension against the engine', () => {
+  const extension = readJson('vscode/package.json');
+  const range = extension.coursewright && extension.coursewright.engine;
+
+  it('declares its engine range in the one form it can read', () => {
+    // `coursewright.engine` in vscode/package.json, read at activation by
+    // `engineVersionWarning`. A range the parser refuses would skip the check
+    // for every author, so the refusal belongs here, before a release.
+    assert.doesNotThrow(
+      () => parseEngineRange(range),
+      `vscode/package.json declares coursewright.engine ${JSON.stringify(range)}`,
+    );
+  });
+
+  it('accepts the engine version this repository is at', () => {
+    // The two version lines are free to differ, but the extension built from
+    // this tree has to work with the engine built from it: a release that
+    // raised the engine past the extension's upper bound, or an extension
+    // that raised its minimum past the engine, would warn every author.
+    const { 'package.json': engine } = recordedVersions();
+    assert.equal(
+      engineCompatibility(engine, range),
+      'ok',
+      `the engine is ${engine} and vscode/package.json supports ` +
+        `${range}. Widen the range in vscode/package.json in the commit that ` +
+        'bumps the engine, once the extension has been checked against it, ' +
+        'and release the extension: ' +
+        'docs/contributing.md#the-extensions-version.',
+    );
+  });
+
+  it('records its own version in the form a release tag is cut from', () => {
+    assert.match(
+      extension.version,
+      /^\d+\.\d+\.\d+$/,
+      `vscode/package.json version ${JSON.stringify(extension.version)} is ` +
+        'not MAJOR.MINOR.PATCH',
     );
   });
 });
