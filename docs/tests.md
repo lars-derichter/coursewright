@@ -232,6 +232,11 @@ at all.
 - Create a `*.test.js` file in the matching `test/` subdirectory.
 - Use `describe`/`it` from `node:test` and assertions from `node:assert/strict`.
 - The test runner discovers all `test/**/*.test.js` files automatically.
+- A test that runs the CLI against a throwaway project spawns it with
+  `CW_PROJECT_ROOT` set to that project. The CLI serves the folder above its own
+  `cli/`, whatever the working directory, so a child started with only `cwd`
+  pointing at the fixture reads and writes this repository instead. The variable
+  exists for the test suite alone; nothing in the tool sets it.
 
 `test/vscode/extension.test.js` is the odd one out: the extension cannot be
 loaded outside VS Code, so it reads its source as text and matches patterns

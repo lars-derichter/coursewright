@@ -56,6 +56,7 @@ function project() {
 function run(dir, args) {
   return spawnSync(process.execPath, [CLI, ...args], {
     cwd: dir,
+    env: { ...process.env, CW_PROJECT_ROOT: dir },
     input: '',
     encoding: 'utf8',
     timeout: 30000,

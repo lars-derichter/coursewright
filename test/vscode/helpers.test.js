@@ -42,6 +42,7 @@ const {
   shellQuote,
   UnquotableValue,
   cliEntryPoint,
+  courseWorkspaceRoot,
   cliChildEnv,
   findNodeOnPath,
   minimumNodeVersion,
@@ -1823,6 +1824,41 @@ describe('helpers: classifyPreviewResponse', () => {
       classifyPreviewResponse(200, '<html></html>', null),
       'foreign',
     );
+  });
+});
+
+describe('helpers: courseWorkspaceRoot', () => {
+  it('takes the first folder that carries the CLI', () => {
+    const hasCli = (root) => root === '/b' || root === '/c';
+    assert.equal(courseWorkspaceRoot(['/a', '/b', '/c'], hasCli), '/b');
+  });
+
+  it('falls back to the first folder when none carries it', () => {
+    assert.equal(
+      courseWorkspaceRoot(['/a', '/b'], () => false),
+      '/a',
+    );
+  });
+
+  it('answers undefined with no folder open', () => {
+    assert.equal(
+      courseWorkspaceRoot([], () => true),
+      undefined,
+    );
+    assert.equal(courseWorkspaceRoot(undefined), undefined);
+  });
+
+  it('looks for cli/index.js on disk by default', () => {
+    const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-ws-plain-'));
+    const course = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-ws-course-'));
+    try {
+      fs.mkdirSync(path.join(course, 'cli'));
+      fs.writeFileSync(path.join(course, 'cli', 'index.js'), '');
+      assert.equal(courseWorkspaceRoot([plain, course]), course);
+    } finally {
+      fs.rmSync(plain, { recursive: true, force: true });
+      fs.rmSync(course, { recursive: true, force: true });
+    }
   });
 });
 

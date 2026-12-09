@@ -102,7 +102,7 @@ describe('moveEntry (movetomodule-item)', () => {
 /**
  * The command spawned in a throwaway project, for the reason
  * `test/cli/move-module.test.js` gives: `COURSE_DIR` and the sync-state path
- * are module-level constants resolved from `process.cwd()` at require time, so
+ * are module-level constants resolved from `CW_PROJECT_ROOT` at require time, so
  * only a child process with its cwd in the fixture exercises `recordRenames`
  * against a state file the test controls.
  */
@@ -151,6 +151,7 @@ describe('movetomodule-item in a temp project', () => {
   function run(dir, args) {
     return spawnSync(process.execPath, [CLI, 'movetomodule-item', ...args], {
       cwd: dir,
+      env: { ...process.env, CW_PROJECT_ROOT: dir },
       input: '',
       encoding: 'utf8',
       timeout: 30000,
@@ -351,6 +352,7 @@ describe('movetomodule-item in a temp project', () => {
 
     const result = spawnSync(process.execPath, ['driver.js'], {
       cwd: dir,
+      env: { ...process.env, CW_PROJECT_ROOT: dir },
       encoding: 'utf8',
       timeout: 30000,
     });

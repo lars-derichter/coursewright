@@ -17,7 +17,7 @@ afterEach(() => {
 /**
  * A throwaway project holding the given module folders. Out of the repository
  * and moved by a child process, for the reason `test/cli/delete-module.test.js`
- * gives: `COURSE_DIR` is a module-level constant resolved from `process.cwd()`
+ * gives: `COURSE_DIR` is a module-level constant resolved from `CW_PROJECT_ROOT`
  * at require time, so calling `moveModule()` in this process would reorder the
  * repository's own course.
  */
@@ -38,6 +38,7 @@ function project(moduleNames) {
 function moveModule(dir, args) {
   return spawnSync(process.execPath, [CLI, 'move-module', ...args], {
     cwd: dir,
+    env: { ...process.env, CW_PROJECT_ROOT: dir },
     input: '',
     encoding: 'utf8',
     timeout: 30000,

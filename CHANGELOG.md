@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The CLI now serves the project it lives in, from any working directory. It
+  used to walk up from the current directory to the first `package.json`, so a
+  command run inside a lesson's starter code with a `package.json` of its own,
+  or from another project, read the wrong `course/` and the wrong `.env`. Course
+  Manager now drives the first workspace folder that holds `cli/index.js` rather
+  than always the first folder, so a multi-root workspace that lists another
+  folder first still finds the course.
 - Course Manager's **Course: Preview** now opens the port only when this
   course's site answers there. Any HTTP response used to count, so another
   application, another course's preview or an error page on the port was opened

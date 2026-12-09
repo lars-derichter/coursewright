@@ -18,7 +18,7 @@ afterEach(() => {
  * A throwaway project holding one module with the given item files. Out of the
  * repository and moved by a child process, for the reason
  * `test/cli/delete-module.test.js` gives: `COURSE_DIR` is a module-level
- * constant resolved from `process.cwd()` at require time.
+ * constant resolved from `CW_PROJECT_ROOT` at require time.
  */
 function project(itemNames) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'move-item-'));
@@ -39,6 +39,7 @@ function project(itemNames) {
 function moveItem(dir, args) {
   return spawnSync(process.execPath, [CLI, 'move-item', ...args], {
     cwd: dir,
+    env: { ...process.env, CW_PROJECT_ROOT: dir },
     input: '',
     encoding: 'utf8',
     timeout: 30000,

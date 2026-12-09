@@ -571,7 +571,10 @@ describe('buildEnvFile', () => {
  */
 function runInit(dir, answers = ['', '', ''], { endless = false } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [CLI, 'init'], { cwd: dir });
+    const child = spawn(process.execPath, [CLI, 'init'], {
+      cwd: dir,
+      env: { ...process.env, CW_PROJECT_ROOT: dir },
+    });
     let out = '';
     let stderr = '';
     let answered = 0;

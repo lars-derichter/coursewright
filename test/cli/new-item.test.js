@@ -39,6 +39,7 @@ function project() {
 function newItem(dir, args) {
   return spawnSync(process.execPath, [CLI, 'new-item', ...args], {
     cwd: dir,
+    env: { ...process.env, CW_PROJECT_ROOT: dir },
     input: '',
     encoding: 'utf8',
     // Every run below answers from flags. The timeout is what turns a
@@ -86,6 +87,7 @@ function interactively(dir, answers, args = []) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [CLI, 'new-item', ...args], {
       cwd: dir,
+      env: { ...process.env, CW_PROJECT_ROOT: dir },
     });
     let stdout = '';
     let stderr = '';

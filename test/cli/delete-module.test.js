@@ -50,7 +50,7 @@ afterEach(() => {
  *
  * Out of the repository on purpose, and run as a child process: `COURSE_DIR`
  * and `SYNC_FILE` are module-level constants built from `PROJECT_ROOT`, which
- * is resolved from `process.cwd()` at require time. Calling `deleteModule()` in
+ * is resolved from `CW_PROJECT_ROOT` at require time. Calling `deleteModule()` in
  * this process would therefore delete a module out of the repository itself.
  * The child also never reads the repository's `.env` — dotenv is pointed at the
  * project root, which for the child is the fixture.
@@ -111,6 +111,7 @@ function deleteModule(dir, args, input = '', { courseId = ENV_COURSE } = {}) {
     timeout: 30000,
     env: {
       ...process.env,
+      CW_PROJECT_ROOT: dir,
       CANVAS_API_URL: CANVAS_URL,
       CANVAS_COURSE_ID: courseId,
     },

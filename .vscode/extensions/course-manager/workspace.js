@@ -1,6 +1,7 @@
 const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
+const { courseWorkspaceRoot } = require('./helpers');
 
 /**
  * Is there a folder open at all, and does it look like a course project?
@@ -10,8 +11,11 @@ const fs = require('fs');
  * course/ is a warning the command runs past.
  */
 
+/** The course project among the open folders; see `courseWorkspaceRoot`. */
 function getWorkspaceRoot() {
-  return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  return courseWorkspaceRoot(
+    (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath),
+  );
 }
 
 /**

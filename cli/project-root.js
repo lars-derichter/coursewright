@@ -2,31 +2,39 @@ const fs = require('fs');
 const path = require('path');
 
 /**
- * Find the project root by walking up from a starting directory until a
- * package.json is found. Falls back to the starting directory when no
- * package.json exists anywhere up the tree.
+ * The project this CLI serves: the folder above `cli/`.
  *
- * All CLI paths (course/, .canvas-sync.json, .env) are resolved from this
- * root so commands work no matter which subdirectory they are run from.
+ * Every CLI path (course/, .canvas-sync.json, .env, exports/) is resolved from
+ * here. It used to be found by walking up from `process.cwd()` to the first
+ * package.json, which picked the wrong project whenever there was a nearer
+ * one: a lesson's starter code with its own package.json under
+ * `course/<module>/_files/`, or an unrelated checkout the terminal happened to
+ * be in. The CLI never runs outside the project it belongs to (`npx course`
+ * resolves the project's own `node_modules/.bin/course`, and Node follows that
+ * link to this file), so its own location is the answer, from any working
+ * directory.
  *
- * @param {string} [startDir] - Directory to start from (default: process.cwd()).
- * @returns {string} Absolute path of the project root.
+ * `CW_PROJECT_ROOT` overrides it, for the test suite alone: a test that drives
+ * the CLI in a child process against a throwaway project has no other way to
+ * point it there, and without it the run would read and write this checkout.
+ * Nothing in the tool sets it.
  */
-function findProjectRoot(startDir) {
-  let dir = path.resolve(startDir || process.cwd());
+const PROJECT_ROOT = process.env.CW_PROJECT_ROOT
+  ? realOrResolved(process.env.CW_PROJECT_ROOT)
+  : path.resolve(__dirname, '..');
 
-  while (true) {
-    if (fs.existsSync(path.join(dir, 'package.json'))) {
-      return dir;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) {
-      return path.resolve(startDir || process.cwd());
-    }
-    dir = parent;
+/**
+ * The real path, as `__dirname` and `process.cwd()` both give one: a fixture
+ * under macOS's `/var/folders`, which is `/private/var/folders` on disk, has
+ * to compare equal to the paths the relinker and the containment checks
+ * resolve.
+ */
+function realOrResolved(dir) {
+  try {
+    return fs.realpathSync.native(path.resolve(dir));
+  } catch {
+    return path.resolve(dir);
   }
 }
 
-const PROJECT_ROOT = findProjectRoot();
-
-module.exports = { findProjectRoot, PROJECT_ROOT };
+module.exports = { PROJECT_ROOT };

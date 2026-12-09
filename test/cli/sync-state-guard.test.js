@@ -100,6 +100,7 @@ function run(dir, args, input = '') {
     timeout: 30000,
     env: {
       ...process.env,
+      CW_PROJECT_ROOT: dir,
       CANVAS_API_URL: CANVAS_URL,
       CANVAS_COURSE_ID: ENV_COURSE,
     },

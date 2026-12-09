@@ -26,7 +26,7 @@ afterEach(() => {
  *
  * Out of the repository and run as a child, for the reason
  * `test/cli/delete-module.test.js` gives: `SYNC_FILE` is a module-level constant
- * resolved from `process.cwd()` at require time, and the child's `PROJECT_ROOT`
+ * resolved from `CW_PROJECT_ROOT` at require time, and the child's `PROJECT_ROOT`
  * has to be the fixture rather than this repository — which also keeps dotenv
  * away from the repository's own `.env`.
  */
@@ -76,6 +76,7 @@ function run(dir, args) {
     timeout: 30000,
     env: {
       ...process.env,
+      CW_PROJECT_ROOT: dir,
       CANVAS_API_URL: CANVAS_URL,
       CANVAS_COURSE_ID: ENV_COURSE,
     },
@@ -203,6 +204,7 @@ describe('a writing command while another holds the project lock', () => {
       timeout: 30000,
       env: {
         ...process.env,
+        CW_PROJECT_ROOT: dir,
         CANVAS_API_URL: CANVAS_URL,
         CANVAS_API_TOKEN: 'test-token',
         CANVAS_COURSE_ID: String(STATE_COURSE),

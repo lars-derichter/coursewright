@@ -959,6 +959,30 @@ function cliEntryPoint(workspaceRoot) {
 }
 
 /**
+ * Which open folder is the course project: the first one that carries the
+ * CLI (`cli/index.js`), else the first folder, else undefined.
+ *
+ * Always the first folder used to be the answer, so a multi-root workspace
+ * that listed a starter-code folder or a notes folder before the course drove
+ * a project that is not there. A folder with the CLI in it is the one this
+ * extension can run commands in; the fallback keeps a workspace with no CLI
+ * anywhere answering as before, so Setup's warning still names the right
+ * folder. Two course projects in one window is not chosen between: the first
+ * wins, as it did.
+ *
+ * @param {string[]} folderPaths - The workspace folders, in their order.
+ * @param {(root: string) => boolean} [hasCli] - Injection point for tests.
+ * @returns {string|undefined}
+ */
+function courseWorkspaceRoot(
+  folderPaths,
+  hasCli = (root) => cliEntryPoint(root) !== null,
+) {
+  const folders = (folderPaths || []).filter(Boolean);
+  return folders.find((root) => hasCli(root)) || folders[0];
+}
+
+/**
  * The environment the CLI child runs with: this process's, minus
  * `ELECTRON_RUN_AS_NODE`.
  *
@@ -1656,6 +1680,7 @@ module.exports = {
   shellQuote,
   UnquotableValue,
   cliEntryPoint,
+  courseWorkspaceRoot,
   cliChildEnv,
   findNodeOnPath,
   minimumNodeVersion,

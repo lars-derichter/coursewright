@@ -224,6 +224,7 @@ describe('npx course build-glossary from a subdirectory', () => {
   function run(dir, args = [], cwd = path.join(dir, 'course', '01-loops')) {
     return spawnSync(process.execPath, [CLI, 'build-glossary', ...args], {
       cwd,
+      env: { ...process.env, CW_PROJECT_ROOT: dir },
       input: '',
       encoding: 'utf8',
       timeout: 30000,

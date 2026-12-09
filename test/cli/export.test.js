@@ -701,7 +701,7 @@ describe('resolveMode with several modules', () => {
 
 describe('npx course export -f md with a subfolder page', () => {
   // The path list resolves each argument against COURSE_DIR, a module-level
-  // constant built from `process.cwd()` at require time, so it can only be
+  // constant built from `CW_PROJECT_ROOT` at require time, so it can only be
   // driven from a project of its own, in a child process, the way
   // `test/cli/move-item.test.js` does it.
   let dir;
@@ -738,7 +738,13 @@ describe('npx course export -f md with a subfolder page', () => {
     const run = spawnSync(
       process.execPath,
       [CLI, 'export', '-f', 'md', ...args, '-o', out],
-      { cwd: dir, input: '', encoding: 'utf8', timeout: 30000 },
+      {
+        cwd: dir,
+        env: { ...process.env, CW_PROJECT_ROOT: dir },
+        input: '',
+        encoding: 'utf8',
+        timeout: 30000,
+      },
     );
     assert.equal(run.status, 0, run.stderr);
     return fs
@@ -770,7 +776,13 @@ describe('npx course export -f md with a subfolder page', () => {
     const run = spawnSync(
       process.execPath,
       [CLI, 'export', '-f', 'md', '-m', '01-a', '-o', page],
-      { cwd: dir, input: '', encoding: 'utf8', timeout: 30000 },
+      {
+        cwd: dir,
+        env: { ...process.env, CW_PROJECT_ROOT: dir },
+        input: '',
+        encoding: 'utf8',
+        timeout: 30000,
+      },
     );
     assert.equal(run.status, 1, run.stdout);
     assert.match(run.stderr, /would overwrite the course item/);
@@ -782,7 +794,13 @@ describe('npx course export -f md with a subfolder page', () => {
     const run = spawnSync(
       process.execPath,
       [CLI, 'export', '-f', 'md', '-m', '01-a', '-o', pack],
-      { cwd: dir, input: '', encoding: 'utf8', timeout: 30000 },
+      {
+        cwd: dir,
+        env: { ...process.env, CW_PROJECT_ROOT: dir },
+        input: '',
+        encoding: 'utf8',
+        timeout: 30000,
+      },
     );
     assert.equal(run.status, 0, run.stderr);
     assert.match(fs.readFileSync(pack, 'utf8'), /Loose body/);

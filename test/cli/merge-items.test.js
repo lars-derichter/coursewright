@@ -406,7 +406,7 @@ function syncRow(courseDir, itemPath, item, content) {
 /**
  * A throwaway synced project with two pages in one module, out of the
  * repository and merged by a child process: `COURSE_DIR` and `SYNC_FILE` are
- * module-level constants resolved from `process.cwd()` at require time, so
+ * module-level constants resolved from `CW_PROJECT_ROOT` at require time, so
  * running the command in this process would merge inside the repository's own
  * course.
  */
@@ -499,6 +499,7 @@ function mergeItems(dir, args) {
     timeout: 30000,
     env: {
       ...process.env,
+      CW_PROJECT_ROOT: dir,
       CANVAS_API_URL: CANVAS_URL,
       CANVAS_COURSE_ID: COURSE_ID,
     },
