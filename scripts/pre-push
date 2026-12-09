@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Pre-push hook: run `npx course check` and block the push when it fails.
+# Pre-push hook: run `npm run check` and block the push when it fails.
 # That is validate, glossary freshness when the course keeps a glossary, the
 # link check, and whatever `checks.extra` in course.config.yml adds.
 #
@@ -16,4 +16,7 @@ ROOT=$(git rev-parse --show-toplevel)
 cd "$ROOT"
 
 echo "pre-push: running course checks..."
-node cli/index.js check
+# Through the npm script rather than the CLI's own path: a course made from
+# the template has `cli/index.js` at its root, this repository runs the check
+# in starter/, and the script knows which.
+npm run --silent check

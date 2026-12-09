@@ -1,8 +1,8 @@
 # Link checking for the markdown in this repository, run by `npm run lint:links`.
 #
 # This exists because nothing else checks these links. `onBrokenLinks: 'throw'`
-# in docusaurus.config.js only covers what Docusaurus builds, and the docs
-# plugin is scoped to `path: 'course'`, so every relative link and heading
+# in the site configuration only covers what Docusaurus builds, and the docs
+# plugin is scoped to the project's `course/`, so every relative link and heading
 # anchor under docs/ was unverified until this file. The docs cross-link each
 # other heavily and several pages are linked by anchor, which is exactly the
 # kind of thing that rots silently.

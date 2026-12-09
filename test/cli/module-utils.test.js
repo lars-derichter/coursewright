@@ -1,6 +1,7 @@
 const { describe, it, mock, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -574,12 +575,25 @@ describe('the CLI on an input stream that cannot answer', () => {
   it('exits non-zero and says what to do', () => {
     // The one end-to-end check, because the exit code is the whole point and no
     // unit test can see it: the throw is caught in cli/index.js. new-module
-    // reads course/ and writes nothing before its first question.
-    const run = spawnSync(process.execPath, [CLI_INDEX, 'new-module'], {
-      input: '',
-      encoding: 'utf8',
-      timeout: 30000,
-    });
+    // reads course/ and writes nothing before its first question, and the
+    // project is a throwaway one all the same.
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-unanswerable-'));
+    fs.writeFileSync(path.join(project, 'course.config.yml'), '');
+    fs.mkdirSync(path.join(project, 'course'));
+    const env = { ...process.env };
+    delete env.CW_PROJECT_ROOT;
+    let run;
+    try {
+      run = spawnSync(process.execPath, [CLI_INDEX, 'new-module'], {
+        cwd: project,
+        env,
+        input: '',
+        encoding: 'utf8',
+        timeout: 30000,
+      });
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
 
     assert.equal(
       run.status,

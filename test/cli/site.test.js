@@ -44,9 +44,17 @@ describe('docusaurusArgs', () => {
   after(() => fs.rmSync(thin, { recursive: true, force: true }));
 
   it("uses the project's own docusaurus.config.js when it has one", () => {
-    // The 1.x layout: this checkout has one.
-    const args = docusaurusArgs('build', [], REPO);
-    assert.deepEqual(args.slice(1), ['build', REPO]);
+    // The 1.x layout has one, and so may a course that writes its own.
+    const own = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-site-own-'));
+    try {
+      fs.writeFileSync(path.join(own, 'docusaurus.config.js'), '');
+      assert.deepEqual(docusaurusArgs('build', [], own).slice(1), [
+        'build',
+        own,
+      ]);
+    } finally {
+      fs.rmSync(own, { recursive: true, force: true });
+    }
   });
 
   it('counts every config name Docusaurus itself looks for', () => {
@@ -108,9 +116,11 @@ describe('docusaurusArgs', () => {
 });
 
 describe('npx course build, preview and serve', () => {
+  // In starter/, the course project this repository builds its demo site
+  // from: the repository root is the package and no project.
   function course(...args) {
     return spawnSync(process.execPath, [CLI, ...args], {
-      cwd: REPO,
+      cwd: path.join(REPO, 'starter'),
       encoding: 'utf8',
       timeout: 60000,
     });
@@ -162,9 +172,8 @@ describe('npx course build, preview and serve', () => {
 /**
  * What Docusaurus is started with, read from inside it: a config file that
  * reports its process and throws, so the run ends before any build starts.
- * The project is a thin one in a temp folder, because in this checkout the
- * package and the project are one folder and a mix-up of the two shows
- * nowhere.
+ * The project is a thin one in a temp folder, apart from the package, so a
+ * mix-up of the two shows.
  */
 describe('the Docusaurus process', () => {
   let thin;

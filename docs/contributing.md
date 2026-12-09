@@ -80,20 +80,32 @@ If you'd like to contribute a fix or improvement yourself, follow these steps:
    write new tests):
 
    ```bash
-   npm run build      # the production build publishing runs
-   npm test           # the automated tests
-   npm run lint       # code defects
-   npm run format     # apply Prettier
-   npm run lint:links # documentation links and anchors
+   npm run build                 # the production build publishing runs
+   npm test                      # the automated tests
+   npm run lint                  # code defects
+   npm run format                # apply Prettier
+   npm run lint:links            # documentation links and anchors
+   npm run course -- validate    # the starter course, after touching it
    ```
+
+   The repository root is the tooling, published as the npm package
+   `coursewright`, and holds no course project: the course it builds its demo
+   site from is `starter/`, the folder a new course starts from. So every
+   command that needs a project runs there. `npm start`, `npm run build`,
+   `npm run check` and the other project scripts in the root `package.json`
+   start this checkout's CLI in `starter/`, and `npm run course -- <command>`
+   does the same for any `npx course` command, `npm run course -- export -m 01`
+   for instance. `npm run build` writes the site to `build/` at the root, where
+   the deploy workflow takes it from. A bare `npx course` at the root refuses
+   any command but `--help`, `--version` and `paths`.
 
    CI runs the first three, `npm run format:check`, the extension-host smoke
    test (`npm run test:vscode`) and the export smoke test
    (`npm run test:export`). It does not run `npm run lint:links`, which is the
    only check that covers links under `docs/`: the Docusaurus build validates
-   what it builds, and its docs plugin is scoped to `course/`. That one needs
-   [lychee](https://lychee.cli.rs/) (`brew install lychee`, or a binary from its
-   releases page); skip it if you changed no markdown.
+   what it builds, and its docs plugin is scoped to `starter/course/`. That one
+   needs [lychee](https://lychee.cli.rs/) (`brew install lychee`, or a binary
+   from its releases page); skip it if you changed no markdown.
 
 5. **Push** your branch to your fork:
 
@@ -253,9 +265,9 @@ record the advisory on `develop` and cut a patch release.
 ## Documentation Style
 
 Everything in this project is written in English, and every heading takes its
-case from [`context/writing-style.md`](../context/writing-style.md): Chicago
-title case, with the carve-out that guide defines for the sentence-case labels
-the tooling generates.
+case from [`context/writing-style.md`](../starter/context/writing-style.md):
+Chicago title case, with the carve-out that guide defines for the sentence-case
+labels the tooling generates.
 
 The project's own docs (`docs/`, the README, and `AGENTS.md`) add UK spelling
 (customise, colour), lines wrapped at 80 characters, and the
@@ -264,25 +276,25 @@ readability cap, front-load the point, no trailing summaries, and a list of AI
 tells to avoid. Write for a colleague who teaches, not for a student and not for
 a compiler.
 
-`course/` and `evaluations/` follow the guide in full, in its **student-facing**
-register: warm, direct, second person, CEFR B2, with the page-title emoji and
-callouts it defines for course pages. The built-in tutorial module is a course
-in its own right, the first thing a new user reads, and the end-to-end
-acceptance test for Canvas sync, so it has to keep exercising every content type
-a repository can create on its own: pages, an assignment, a discussion, an
-external URL and file items, one of them inside a subsection. The other two
-types, a quiz and an external tool, are references to Canvas objects a fresh
-course does not have, so neither can ship as a working example.
+`starter/course/` and `starter/evaluations/` follow the guide in full, in its
+**student-facing** register: warm, direct, second person, CEFR B2, with the
+page-title emoji and callouts it defines for course pages. The built-in tutorial
+module is a course in its own right, the first thing a new user reads, and the
+end-to-end acceptance test for Canvas sync, so it has to keep exercising every
+content type a repository can create on its own: pages, an assignment, a
+discussion, an external URL and file items, one of them inside a subsection. The
+other two types, a quiz and an external tool, are references to Canvas objects a
+fresh course does not have, so neither can ship as a working example.
 
 Two of those file items are the course exported to PDF and to Word, committed
-under `course/01-getting-started/_files/`, so the module demonstrates the export
-route with its own output. They go stale the moment you edit a page in it, and
-nothing in CI notices, so regenerate both after any change under
-`course/01-getting-started/`, once Prettier has run:
+under `starter/course/01-getting-started/_files/`, so the module demonstrates
+the export route with its own output. They go stale the moment you edit a page
+in it, and nothing in CI notices, so regenerate both after any change under
+`starter/course/01-getting-started/`, once Prettier has run:
 
 ```bash
-npx course export -f pdf -o course/01-getting-started/_files/coursewright.pdf
-npx course export -f docx -o course/01-getting-started/_files/coursewright.docx
+npm run course -- export -f pdf -o course/01-getting-started/_files/coursewright.pdf
+npm run course -- export -f docx -o course/01-getting-started/_files/coursewright.docx
 ```
 
 Each document ends with an attachment card pointing at itself, because the two
@@ -290,9 +302,9 @@ file items are part of what gets exported. That is intended, and it settles
 after one run: the wrappers do not change, so a second export has the same
 content as the first.
 
-The per-course guides in `context/` govern course content. A course author is
-free to rewrite them; the project's own docs are not theirs to restyle, because
-an upstream update overwrites them.
+The per-course guides in `starter/context/` govern course content. A course
+author is free to rewrite them; the project's own docs are not theirs to
+restyle, because an upstream update overwrites them.
 
 Two sets of files are deliberate exceptions. The style baselines in `templates/`
 are each written in the language and variety they prescribe, so two of the four

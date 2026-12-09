@@ -103,16 +103,16 @@ links to the same English guides under `docs/`.
 
 Then work through the copy: change `Course Name` to the name of your course,
 write the course overview, fill in the module table, check that the licence line
-matches [`course/LICENSE.md`](../course/LICENSE.md), and trim the "Useful links"
-list to the guides your colleagues will actually need. Delete the tip at the top
-when you are done. The TODO comments in the template mark the sections that need
-writing.
+matches [`course/LICENSE.md`](../starter/course/LICENSE.md), and trim the
+"Useful links" list to the guides your colleagues will actually need. Delete the
+tip at the top when you are done. The TODO comments in the template mark the
+sections that need writing.
 
 ## The Course Context
 
-[`context/course-context.md`](../context/course-context.md) describes what your
-course _is_: learning goals, assessment, pedagogy, module conventions, scope
-boundaries. The lesson skills (`/lesson-design`, `/lesson-summarize`,
+[`context/course-context.md`](../starter/context/course-context.md) describes
+what your course _is_: learning goals, assessment, pedagogy, module conventions,
+scope boundaries. The lesson skills (`/lesson-design`, `/lesson-summarize`,
 `/lesson-module-build`) work from it instead of guessing, and it is equally the
 document to hand a colleague who takes the course over, a co-teacher joining
 you, or yourself next academic year: it holds the reasoning behind the course
@@ -147,11 +147,11 @@ you typing it again.
 
 ## The Writing Style Guide
 
-[`context/writing-style.md`](../context/writing-style.md) holds the rules the
-authoring skills follow: language, tone, headings, callouts, punctuation. It
-ships as the English baseline, usable as it stands, but make it yours early.
-`/proofread` derives its checks from whatever the guide says, so it follows your
-rules in whatever language you write as soon as you change them.
+[`context/writing-style.md`](../starter/context/writing-style.md) holds the
+rules the authoring skills follow: language, tone, headings, callouts,
+punctuation. It ships as the English baseline, usable as it stands, but make it
+yours early. `/proofread` derives its checks from whatever the guide says, so it
+follows your rules in whatever language you write as soon as you change them.
 
 Two routes, and they combine:
 
@@ -326,13 +326,13 @@ The line has up to three parts, in this order:
   It is on unless you set it to `false`.
 
 The template ships with `license: CC-BY-NC-SA-4.0` to match its own
-[`course/LICENSE.md`](../course/LICENSE.md); see [Licence](#licence) for keeping
-the two in step. A course that sets no `footer:` at all gets the notice and the
-credit, without a button. The labels around the button and the credit follow the
-course language and can be overridden under `labels.site` (`credit`, with
-`{coursewright}` for the link; `license`, the button's alternative text, with
-`{license}` for the licence name). The footer's colours come from the theme,
-like everything else on the site.
+[`course/LICENSE.md`](../starter/course/LICENSE.md); see [Licence](#licence) for
+keeping the two in step. A course that sets no `footer:` at all gets the notice
+and the credit, without a button. The labels around the button and the credit
+follow the course language and can be overridden under `labels.site` (`credit`,
+with `{coursewright}` for the link; `license`, the button's alternative text,
+with `{license}` for the licence name). The footer's colours come from the
+theme, like everything else on the site.
 
 The wizard asks for the notice and the licence, offering the current ones as
 defaults; answer `none` to either for no notice or no button. It writes an entry
@@ -444,9 +444,9 @@ The licences follow the tooling/content split:
   MIT asks that the copyright notice stays with the code, so it has to travel
   along if you publish your course repository.
 - Your **course content** defaults to CC BY-NC-SA 4.0, declared in
-  [`course/LICENSE.md`](../course/LICENSE.md). That file is yours: edit it to
-  change or replace the licence for your own material, and update the licence
-  section of your README to match. If you change the licence, change
+  [`course/LICENSE.md`](../starter/course/LICENSE.md). That file is yours: edit
+  it to change or replace the licence for your own material, and update the
+  licence section of your README to match. If you change the licence, change
   `footer.license` in `course.config.yml` with it, so the button under every
   page of the website names the same licence (see
   [The Site Footer](#the-site-footer)).
@@ -473,7 +473,7 @@ it to your students along with everything else.
 
 `npx course setup` offers to delete it. Deleting is safe: the module stays
 readable at [coursewright.md](https://coursewright.md/), and in the
-[upstream repository](https://github.com/lars-derichter/coursewright/tree/main/course/01-getting-started),
+[upstream repository](https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started),
 so you can consult it, or copy it back, long after your own course has replaced
 it. To keep it locally without publishing it, rename the folder with a leading
 underscore (`_01-getting-started`), which excludes it from Canvas syncing while

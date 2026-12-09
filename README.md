@@ -127,7 +127,7 @@ The [docs folder](docs/README.md) has the full map. Start with:
 - [The built-in tutorial module](https://coursewright.md/): the tool's own
   course, a guided walk through the sidebar and the three publish routes, and a
   live example of every content type; source in
-  [`course/01-getting-started/`](course/01-getting-started/)
+  [`course/01-getting-started/`](starter/course/01-getting-started/)
 - [Your first course](docs/first-course.md): the complete beginner walkthrough,
   from installing nothing to a published module
 - [VS Code extension](docs/vscode.md): the Course Manager panel and command
@@ -161,8 +161,9 @@ never drink coffee, so it'll go to tea, mostly ginger.
 
 - **Tooling** (CLI, libraries, site, VS Code extension): [MIT](LICENSE). Free to
   use, change and redistribute, as long as the copyright notice travels with it.
-- **Course content** (`course/`): [CC BY-NC-SA 4.0](course/LICENSE.md) by
-  default. Content you write in your own course is yours to license as you wish.
+- **Course content** (`course/`): [CC BY-NC-SA 4.0](starter/course/LICENSE.md)
+  by default. Content you write in your own course is yours to license as you
+  wish.
 - **Borrowed assets** (the alert icons, the bundled Nunito typeface, and the
   example logo in `export-styles/thomas-more/`): each under its own licence, see
   [THIRD-PARTY.md](THIRD-PARTY.md).

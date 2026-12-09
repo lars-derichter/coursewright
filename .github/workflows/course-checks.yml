@@ -8,7 +8,7 @@ name: Course checks
 #
 # Deliberately ungated, so it runs here too. This repository is the only place
 # a break in this file can be caught before every course inherits it, and
-# `course/01-getting-started/` gives it real material to check. The cost is one
+# `starter/course/01-getting-started/` gives it real material to check. The cost is one
 # build duplicated with `test.yml`, on this repository alone.
 #
 # No matrix: this asks a question about markdown, and the answer does not vary
@@ -40,8 +40,10 @@ jobs:
       # plain link check, and whatever `checks.extra` in course.config.yml adds.
       # Local and offline — it never reaches Canvas — and `validate` fails the
       # run on an error while letting a warning through, so a course is not
-      # held to more than it should be.
-      - run: npx course check
+      # held to more than it should be. Through the npm script, which knows
+      # where the project is: the repository root in a course made from the
+      # template, starter/ in this one.
+      - run: npm run check
 
       # The same build GitHub Pages runs, so a page that cannot compile is
       # caught on the push that wrote it. Worth its own step precisely because

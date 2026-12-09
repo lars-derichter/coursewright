@@ -36,13 +36,21 @@ const zlib = require('zlib');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
-/** What the throwaway project needs for an export, and nothing more. */
+/** The course project this repository builds its demo site from. */
+const STARTER = path.join(ROOT, 'starter');
+
+/** What the throwaway project needs for an export, and nothing more, as
+ *  [from, to]: the course from starter/, the styles and themes from the
+ *  package. */
 const COPIED = [
-  'course',
-  'course.config.yml',
-  'export-styles',
-  path.join('src', 'css', 'themes'),
-  path.join('sources', 'export-style'),
+  [path.join(STARTER, 'course'), 'course'],
+  [path.join(STARTER, 'course.config.yml'), 'course.config.yml'],
+  [path.join(ROOT, 'export-styles'), 'export-styles'],
+  [path.join(ROOT, 'src', 'css', 'themes'), path.join('src', 'css', 'themes')],
+  [
+    path.join(STARTER, 'sources', 'export-style'),
+    path.join('sources', 'export-style'),
+  ],
 ];
 
 const MODULE_DIR = '90-export smoke';
@@ -54,7 +62,7 @@ const SECTION_TITLE = 'Two Pictures in a Folder With Spaces';
 // tutorial still is: a course project that deleted it runs this script too,
 // after changing its own export style, and has the fixture's headings alone.
 const TUTORIAL_HEADINGS = fs.existsSync(
-  path.join(ROOT, 'course', '01-getting-started', '01-how-this-works.md'),
+  path.join(STARTER, 'course', '01-getting-started', '01-how-this-works.md'),
 )
   ? ['Getting Started', 'How This Works']
   : [];
@@ -165,8 +173,7 @@ function startsWith(file, bytes) {
 }
 
 function buildProject(dir) {
-  for (const rel of COPIED) {
-    const from = path.join(ROOT, rel);
+  for (const [from, rel] of COPIED) {
     if (fs.existsSync(from)) {
       fs.cpSync(from, path.join(dir, rel), { recursive: true });
     }

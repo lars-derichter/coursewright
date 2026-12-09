@@ -34,9 +34,12 @@ const {
  *   where an extension author runs everything — starts the downloaded Electron
  *   as a Node interpreter and it dies on `bad option: --extensionTestsPath`.
  *   `runTests()` from `@vscode/test-electron` does not scrub them.
- * - **It runs twice, against two layouts.** First against this repository,
- *   the 1.x layout where the CLI sits beside `course/` in `cli/index.js`. Then
- *   against a thin project built in the system temp directory: a
+ * - **It runs twice, against two layouts, both built in the system temp
+ *   directory.** First the 1.x layout, where the CLI sits beside `course/` in
+ *   `cli/index.js`: copies of `cli/`, `lib/`, `src/` and `package.json` with
+ *   `starter/course/` and `starter/course.config.yml` beside them, which is
+ *   what a course made from the 1.x template looks like and what this
+ *   checkout was until the course moved to `starter/`. Then a thin project: a
  *   `course.config.yml`, a two-module `course/`, and the engine installed
  *   under `node_modules/coursewright` (copies of `cli/`, `lib/`, `src/` and
  *   `package.json`, with this checkout's `node_modules` linked in), which is
@@ -109,12 +112,18 @@ const EXTENSIONS_DIR = path.join(os.tmpdir(), 'cw-smoke-extensions');
  * remembered views cannot wake the extension before the lazy-activation case.
  */
 const THIN_PROJECT_DIR = path.join(os.tmpdir(), 'cw-smoke-thin');
+
+/** The 1.x-layout course the first run opens, rebuilt every run likewise. */
+const LEGACY_PROJECT_DIR = path.join(os.tmpdir(), 'cw-smoke-legacy');
 const THIN_USER_DATA_DIR = path.join(os.tmpdir(), 'cw-smoke-user-data-thin');
 
 /** What of this checkout the thin project's engine is made of. */
 const ENGINE_COPIES = ['cli', 'lib', 'src', 'package.json'];
 
-/** The thin project's modules, two so its tree cannot pass for this repo's one. */
+/** The course the 1.x layout carries: the tutorial, from starter/. */
+const LEGACY_COPIES = ['course', 'course.config.yml'];
+
+/** The thin project's modules, two so its tree cannot pass for the tutorial's one. */
 const THIN_MODULES = ['01-alpha', '02-beta'];
 
 const HARNESS_DIR = path.join(__dirname, 'harness');
@@ -229,6 +238,39 @@ function spawnBounded(command, args, timeoutMs, extraEnv = {}) {
   });
 }
 
+/** Link this checkout's node_modules into `dir`, so copied code resolves. */
+function linkNodeModules(dir) {
+  // A junction on Windows, which needs no privilege there; ignored elsewhere.
+  fs.symlinkSync(
+    path.join(ROOT, 'node_modules'),
+    path.join(dir, 'node_modules'),
+    'junction',
+  );
+}
+
+/**
+ * Build the 1.x-layout course from scratch: the engine's own folders at the
+ * root, the course beside them. Copies, not links, for the reason the thin
+ * project's engine is a copy.
+ */
+function buildLegacyProject() {
+  fs.rmSync(LEGACY_PROJECT_DIR, { recursive: true, force: true });
+  fs.mkdirSync(LEGACY_PROJECT_DIR, { recursive: true });
+  for (const entry of ENGINE_COPIES) {
+    fs.cpSync(path.join(ROOT, entry), path.join(LEGACY_PROJECT_DIR, entry), {
+      recursive: true,
+    });
+  }
+  for (const entry of LEGACY_COPIES) {
+    fs.cpSync(
+      path.join(ROOT, 'starter', entry),
+      path.join(LEGACY_PROJECT_DIR, entry),
+      { recursive: true },
+    );
+  }
+  linkNodeModules(LEGACY_PROJECT_DIR);
+}
+
 /**
  * Build the thin project from scratch: the layout of a course that depends on
  * the engine instead of carrying it, as `docs/architecture.md#distribution`
@@ -243,12 +285,7 @@ function buildThinProject() {
       recursive: true,
     });
   }
-  // A junction on Windows, which needs no privilege there; ignored elsewhere.
-  fs.symlinkSync(
-    path.join(ROOT, 'node_modules'),
-    path.join(engineDir, 'node_modules'),
-    'junction',
-  );
+  linkNodeModules(engineDir);
 
   fs.writeFileSync(
     path.join(THIN_PROJECT_DIR, 'package.json'),
@@ -372,7 +409,12 @@ async function main() {
   }
 
   const runs = [
-    { layout: 'repository', folder: ROOT, userDataDir: USER_DATA_DIR },
+    {
+      layout: 'legacy',
+      folder: LEGACY_PROJECT_DIR,
+      userDataDir: USER_DATA_DIR,
+      prepare: buildLegacyProject,
+    },
     {
       layout: 'thin',
       folder: THIN_PROJECT_DIR,
@@ -381,10 +423,10 @@ async function main() {
     },
   ];
   for (const run of runs) {
-    // The repository run's user-data directory was rebuilt above and holds
-    // the install; the thin run starts from an empty one of its own.
-    if (run.prepare) {
-      run.prepare();
+    // The legacy run's user-data directory was rebuilt above and holds the
+    // install; the thin run starts from an empty one of its own.
+    if (run.prepare) run.prepare();
+    if (run.userDataDir !== USER_DATA_DIR) {
       fs.rmSync(run.userDataDir, { recursive: true, force: true });
     }
     process.stdout.write(`\n# layout: ${run.layout} (${run.folder})\n`);

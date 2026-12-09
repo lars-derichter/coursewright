@@ -47,7 +47,7 @@ const path = require('path');
  *    read, and inside the range the packaged manifest declares.
  *
  * `test/vscode/host/run.js` boots it twice, and `CW_SMOKE_LAYOUT` says which
- * run this is. `repository` opens this checkout, the 1.x layout, and runs
+ * run this is. `legacy` opens a copy of the 1.x layout, and runs
  * every case above. `thin` opens a project that depends on the engine
  * instead of carrying it, with the CLI under `node_modules/coursewright` and
  * no `cli/` of its own, and runs the cases that hold for any project (1, 2,
@@ -57,15 +57,16 @@ const path = require('path');
  * own folder.
  *
  * What it is not: an end-to-end test of the commands. Nothing here writes to
- * Canvas or to `course/`. The workspace is this repository, `.env` and all, so
- * a case that executed a sync would sync a real course. Keep it that way:
+ * Canvas or to `course/`. The workspace is a throwaway copy, but a case that
+ * executed a sync would still sync whatever course the shell's environment
+ * names. Keep it that way:
  * `course.refreshTree` is the only command invoked, because re-reading the
  * `course/` folder is the only thing any of the thirty-nine does that is safe
  * to do unasked, and `--version` is the only CLI run.
  */
 
 /** Which workspace this run opened: see the comment at the top. */
-const LAYOUT = process.env.CW_SMOKE_LAYOUT === 'thin' ? 'thin' : 'repository';
+const LAYOUT = process.env.CW_SMOKE_LAYOUT === 'thin' ? 'thin' : 'legacy';
 
 /** The modules `run.js` writes into the thin project, in folder order. */
 const THIN_MODULES = ['01-alpha', '02-beta'];
@@ -121,15 +122,15 @@ async function waitFor(condition, timeoutMs) {
 const cases = [];
 
 /**
- * Register one case for the layouts it holds in, the repository alone unless
+ * Register one case for the layouts it holds in, the 1.x layout alone unless
  * it says otherwise. They run in the order they are written.
  */
-function check(name, fn, layouts = ['repository']) {
+function check(name, fn, layouts = ['legacy']) {
   if (layouts.includes(LAYOUT)) cases.push({ name, fn });
 }
 
 /** Both layouts, for a case that holds in any project. */
-const ANY_LAYOUT = ['repository', 'thin'];
+const ANY_LAYOUT = ['legacy', 'thin'];
 
 /**
  * What a case throws when its environment cannot run it.
@@ -233,7 +234,7 @@ check(
   ANY_LAYOUT,
 );
 
-check('opens this repository, so the tree has a course to read', () => {
+check('opens the 1.x-layout course, so the tree has a course to read', () => {
   const folders = vscode.workspace.workspaceFolders || [];
   assert.equal(folders.length, 1, 'the host should have opened one folder');
   const root = folders[0].uri.fsPath;
@@ -663,8 +664,8 @@ check(
     );
 
     // `validate` reads course/ and writes nothing. Two modules is the thin
-    // project; this repository has one, so a CLI that served the package's
-    // own folder, or this checkout, would say so here.
+    // project; the tutorial has one, so a CLI that served the package's own
+    // folder, or this checkout's starter/, would say so here.
     const { runCliResult } = extensionModule('runner.js');
     const outcome = await runCliResult(['validate']);
     assert.equal(

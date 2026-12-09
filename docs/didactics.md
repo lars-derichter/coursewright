@@ -7,8 +7,8 @@ back into next year's material. This page names all three, shows where each
 lives in the tooling, and draws the boundary that matters: they are a proven
 base to start from, not a straitjacket. Every structure described here is a
 default, and your own conventions in
-[course-context.md](../context/course-context.md) override it. None of it is
-tied to one destination: the module the workflow produces publishes to the
+[course-context.md](../starter/context/course-context.md) override it. None of
+it is tied to one destination: the module the workflow produces publishes to the
 website, a handout and Canvas alike. The [lesson workflow](lesson-workflow.md)
 page is the practical tour; this one is the reasoning behind it.
 
@@ -20,9 +20,9 @@ the teaching that gets them there. Deciding the destination and the evidence
 first keeps the lessons from collapsing into a topic list.
 
 In Coursewright that order is written into one file.
-[course-context.md](../context/course-context.md) opens with learning goals,
-then assessment, then pedagogy, and every lesson skill reads it top to bottom
-before generating anything. The two skills that maintain the file
+[course-context.md](../starter/context/course-context.md) opens with learning
+goals, then assessment, then pedagogy, and every lesson skill reads it top to
+bottom before generating anything. The two skills that maintain the file
 (`/course-context-init` and `/course-context-update`) refuse to reorder its
 sections for the same reason: the order is the design chain. A lesson designed
 with `/lesson-design` starts from the goals it serves, and its design brief
@@ -84,8 +84,8 @@ deliberate:
   you planned.
 - **Two registers.** Material under `course/` and `evaluations/` is written for
   students; material under `sources/` is written for you and your colleagues.
-  The [writing style guide](../context/writing-style.md) defines both, and
-  `/proofread` applies the right one by path.
+  The [writing style guide](../starter/context/writing-style.md) defines both,
+  and `/proofread` applies the right one by path.
 
 ## Defaults, Not Rules
 

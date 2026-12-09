@@ -59,18 +59,25 @@ describe('PROJECT_ROOT', () => {
   });
   after(() => fs.rmSync(scratch, { recursive: true, force: true }));
 
-  it('is this checkout from inside it, whatever the working directory', () => {
-    assert.equal(rootFrom(REPO, env), REPO);
-    assert.equal(rootFrom(path.join(REPO, 'course'), env), REPO);
+  it('is starter/ from inside it, whatever the working directory', () => {
+    const starter = path.join(REPO, 'starter');
+    assert.equal(rootFrom(starter, env), starter);
+    assert.equal(rootFrom(path.join(starter, 'course'), env), starter);
   });
 
-  it('is this checkout from outside any project: the 1.x layout', () => {
+  it('is none at the root of this checkout, which is the package only', () => {
+    const seen = resolvedFrom(REPO, env);
+    assert.equal(seen.found, false);
+    assert.equal(seen.source, null);
+  });
+
+  it('is none from outside any project', () => {
     const elsewhere = fs.mkdtempSync(path.join(scratch, 'elsewhere-'));
     assert.deepEqual(resolvedFrom(elsewhere, env), {
-      root: REPO,
+      root: elsewhere,
       packageRoot: REPO,
-      found: true,
-      source: 'package',
+      found: false,
+      source: null,
     });
   });
 
@@ -79,7 +86,7 @@ describe('PROJECT_ROOT', () => {
     const nested = fs.mkdtempSync(path.join(scratch, 'nested-pkg-'));
     fs.writeFileSync(path.join(nested, 'package.json'), '{}\n');
     fs.mkdirSync(path.join(nested, 'course'));
-    assert.equal(rootFrom(nested, env), REPO);
+    assert.equal(resolvedFrom(nested, env).found, false);
   });
 
   it('is the nearest folder above the working directory with course.config.yml', () => {

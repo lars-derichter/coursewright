@@ -29,9 +29,9 @@ a straitjacket, and the originals behind both:
 [didactic foundations](didactics.md).
 
 You write the first two links of that chain into
-[course-context.md](../context/course-context.md), once, and every skill reads
-them from there. That is why the file's sections run in that order, and why
-`/coverage-map` can tell you which goals are taught but never assessed.
+[course-context.md](../starter/context/course-context.md), once, and every skill
+reads them from there. That is why the file's sections run in that order, and
+why `/coverage-map` can tell you which goals are taught but never assessed.
 
 Nothing enforces this. You can run the whole pipeline with the goals section
 left as `TODO`, and the skills will ask instead of refusing. But a course whose
@@ -62,7 +62,7 @@ lesson-plan-NN.md                     (student-facing module)
 ## The Two Registers
 
 The workflow produces material for two audiences, defined in
-[writing-style.md](../context/writing-style.md):
+[writing-style.md](../starter/context/writing-style.md):
 
 - **Colleague-facing**: the lesson plan and class version under `sources/`.
   Written for you and fellow teachers; never part of any published output.
@@ -71,9 +71,9 @@ The workflow produces material for two audiences, defined in
 
 ## Course Context
 
-All lesson skills read [course-context.md](../context/course-context.md) first:
-your course's learning goals, assessment, pedagogy and conventions, written down
-once so the skills stop guessing.
+All lesson skills read [course-context.md](../starter/context/course-context.md)
+first: your course's learning goals, assessment, pedagogy and conventions,
+written down once so the skills stop guessing.
 [AI assistants](ai-assistants.md#course-context) describes the file and the two
 skills that maintain it. The richer that file, the less the skills need to ask.
 

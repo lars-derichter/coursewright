@@ -113,8 +113,14 @@ function downloadRoutes() {
   ];
 }
 
-/** Every path under the repo's real `course/`, so a stray write shows up. */
+/**
+ * Every path under the `course/` the CLI would default to, so a stray write
+ * shows up, or null while there is none: run from the repository root, which
+ * is no project, that folder does not exist, and creating it is the stray
+ * write.
+ */
 function realCourseSnapshot() {
+  if (!fs.existsSync(COURSE_DIR)) return null;
   return fs.readdirSync(COURSE_DIR, { recursive: true }).sort();
 }
 

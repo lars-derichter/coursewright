@@ -94,9 +94,9 @@ predictable for both the reader and the model:
 - **State each rule once.** A rule already carried by a step does not reappear
   under `## Rules`; drop the Rules section if nothing is left.
 - **Defer, don't copy.** Content owned by
-  [writing-style.md](../context/writing-style.md),
+  [writing-style.md](../starter/context/writing-style.md),
   [frontmatter.md](frontmatter.md), or
-  [course-context.md](../context/course-context.md) is referenced, never
+  [course-context.md](../starter/context/course-context.md) is referenced, never
   inlined; copies drift. Dense reference payloads (format specs, protocol
   details) go in a `references/` file inside the skill folder, read on demand.
   Work the model should not do by hand (checking a generated file, diffing two

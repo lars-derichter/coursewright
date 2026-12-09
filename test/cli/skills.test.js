@@ -581,11 +581,11 @@ describe('npx course skills, in a thin project', () => {
 });
 
 describe('npx course skills, where the skills ship with the project', () => {
-  // This checkout is the 1.x layout: the engine and the project are one
-  // folder, so there is nothing to copy and nothing may be written.
+  // The 1.x layout, where the engine and the project are one folder: there is
+  // nothing to copy and nothing may be written. This checkout stopped being
+  // one when the course moved to starter/, so CW_PROJECT_ROOT makes it one.
   function inRepo(args) {
-    const env = { ...process.env };
-    delete env.CW_PROJECT_ROOT;
+    const env = { ...process.env, CW_PROJECT_ROOT: REPO };
     return spawnSync(process.execPath, [CLI, ...args], {
       cwd: REPO,
       env,

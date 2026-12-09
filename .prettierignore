@@ -9,9 +9,9 @@ package-lock.json
 # against it; their recipes hold `- path  # title` lines, and the raw exports
 # come from `npx course export -f md`. Prettier rewrapping any of the three
 # would be undone by the next build and would muddy the check
-course/**/_files/*.md
-sources/study-packs/*.toc.md
-sources/study-packs/raw/
+starter/course/**/_files/*.md
+starter/sources/study-packs/*.toc.md
+starter/sources/study-packs/raw/
 
 # `lib/sync/state.js` writes this file, and its JSON.stringify output is not
 # what Prettier would produce: a single-element array stays expanded. Without

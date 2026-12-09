@@ -138,8 +138,8 @@ to Canvas. See the [sources guide](sources.md) for conventions.
 Per-course design facts and the style rules AI skills read before drafting
 anything: `context/course-context.md` and `context/writing-style.md`. Not served
 by Docusaurus or synced to Canvas. See
-[writing style guide](../context/writing-style.md) and
-[course context](../context/course-context.md).
+[writing style guide](../starter/context/writing-style.md) and
+[course context](../starter/context/course-context.md).
 
 ## Course Name, Language and Labels
 

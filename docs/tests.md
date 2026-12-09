@@ -270,10 +270,10 @@ at all.
 - The test runner discovers all `test/**/*.test.js` files automatically.
 - A test that runs the CLI against a throwaway project spawns it with
   `CW_PROJECT_ROOT` set to that project. Without it the CLI serves the nearest
-  folder above its working directory that holds `course.config.yml`, and
-  otherwise this repository, so a child started with only `cwd` pointing at a
-  fixture that lacks the file reads and writes this checkout instead. The
-  variable exists for the test suite alone; nothing in the tool sets it.
+  folder above its working directory that holds `course.config.yml`, so a child
+  started with only `cwd` pointing at a fixture that lacks the file reads and
+  writes whatever project is above it, or refuses. The variable exists for the
+  test suite alone; nothing in the tool sets it.
   `test/paths/project-root.test.js` pins the whole order.
 
 `test/vscode/extension.test.js` is the odd one out: the extension cannot be
@@ -350,23 +350,23 @@ installed extension's own `runCli` and requires a clean exit, so it needs a
 Node.js 24 or later on the PATH the test window inherits. It reads and writes
 nothing, which is why it is the one CLI command the smoke test runs.
 
-It boots the editor twice. The first run opens this repository, the 1.x layout
-with the CLI in `cli/index.js` beside `course/`, and runs all of the above, plus
-a seventh check: the engine version the extension reads from the project is
-inside the range its manifest declares. The second opens a thin project the
-launcher builds in the system temp directory: a `course.config.yml`, a
-two-module `course/`, and the engine installed under `node_modules/coursewright`
-with no `cli/` of its own, the layout of a project that depends on the engine.
-There it repeats the four checks that hold for any project (activation, the
-registered commands, `--version` and the engine version) and adds three: the
-extension picks that folder, its tree shows the two modules, and the background
-runner starts the installed engine's `bin.course`. `course validate` through
-that runner checks two modules, which a CLI serving this repository's one-module
-course would not report. The engine there is a copy of `cli/`, `lib/`, `src/`
-and `package.json` with this checkout's `node_modules` linked in: a copy and not
-a link, because Node follows a link to its real path, and a CLI whose real path
-is this checkout would find a course here. `smoke.js` learns which run it is in
-from `CW_SMOKE_LAYOUT`.
+It boots the editor twice. The first run opens a copy of the 1.x layout the
+launcher builds in the system temp directory, with the CLI in `cli/index.js`
+beside the tutorial's `course/`, and runs all of the above, plus a seventh
+check: the engine version the extension reads from the project is inside the
+range its manifest declares. The second opens a thin project the launcher builds
+in the system temp directory: a `course.config.yml`, a two-module `course/`, and
+the engine installed under `node_modules/coursewright` with no `cli/` of its
+own, the layout of a project that depends on the engine. There it repeats the
+four checks that hold for any project (activation, the registered commands,
+`--version` and the engine version) and adds three: the extension picks that
+folder, its tree shows the two modules, and the background runner starts the
+installed engine's `bin.course`. `course validate` through that runner checks
+two modules, which a CLI serving the tutorial's one module would not report. The
+engine there is a copy of `cli/`, `lib/`, `src/` and `package.json` with this
+checkout's `node_modules` linked in: a copy and not a link, because Node follows
+a link to its real path, and a CLI whose real path is this checkout would find a
+course here. `smoke.js` learns which run it is in from `CW_SMOKE_LAYOUT`.
 
 It is not part of `npm test`. The first run downloads about 130MB of VS Code
 into `.vscode-test/` (gitignored, and cached in CI); after that a run is about
@@ -462,10 +462,10 @@ palette assertions are made against the manifest **as the installed extension
 carries it**, plus the fact that the commands are registered. Where the sidebar
 does not draw, "bound to a tree view" is covered but "bound to _this_ view id"
 is not: pointing `createTreeView` at `courseTreeX` is caught only by the case
-that needs a rendered pane. Nothing here runs a CLI command: the workspace it
-opens is this repository, `.env` and all, so a case that executed a sync would
-sync a real Canvas course. And a `when` clause that is malformed rather than
-merely wrong is invisible: VS Code 1.93 accepts
+that needs a rendered pane. Nothing here runs a CLI command that reaches Canvas:
+the workspace is a throwaway copy, but a case that executed a sync would still
+sync whatever course the shell's environment names. And a `when` clause that is
+malformed rather than merely wrong is invisible: VS Code 1.93 accepts
 `view == courseTree && && (viewItem == module` without a word in any log, and no
 test in this project notices.
 
@@ -478,7 +478,7 @@ pandoc is handed, so an export that wrote an empty file, dropped every image or
 flattened every heading would pass `npm test`.
 
 The export runs in a throwaway copy of the project, in a temporary directory,
-pointed at through `CW_PROJECT_ROOT`; this checkout's `course/` and `exports/`
+pointed at through `CW_PROJECT_ROOT`; `starter/course/` and `starter/exports/`
 are never touched. The copy adds one fixture module next to the tutorial: a page
 with two PNGs in a folder named `my pictures`, one linked as `my%20pictures/...`
 and one inside angle brackets, the two ways an author writes a path with a
@@ -492,8 +492,8 @@ repository, and gives each a size nothing else in the course has. The checks:
 - **Heading structure**: `pdftotext` finds the module, page and section titles
   of the fixture and two tutorial headings; in the DOCX they sit in `Heading1`,
   `Heading2` and `Heading3` paragraphs, a module, a page and a section. The two
-  tutorial headings are checked only while `course/01-getting-started/` is
-  there, so the script also passes in a course project that has removed the
+  tutorial headings are checked only while `starter/course/01-getting-started/`
+  is there, so the script also passes in a course project that has removed the
   tutorial.
 
 Locally it needs pandoc and Typst, installed as

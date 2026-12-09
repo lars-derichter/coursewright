@@ -7,27 +7,33 @@ markdown, served as a website by Docusaurus, exported to PDF and Word, and
 synced with Canvas LMS through its REST API. All tooling is JavaScript on
 Node.js 24 or later, CommonJS throughout.
 
+The repository root is the tooling, the npm package `coursewright`. The course
+project it builds its demo site from, and that a course starts from, is
+`starter/`: the root holds no `course.config.yml`, so no command finds a project
+there. [Commands](#commands) says how to run one against `starter/`.
+
 ## Which Guide Governs What You Write
 
-- **`course/` and `evaluations/`: read
-  [`context/writing-style.md`](context/writing-style.md) first, every session.**
-  It defines the language, tone, structure, headings, callouts, punctuation and
-  AI-tell patterns for student-facing content. Apply it from the first draft;
-  never write course prose, assignment instructions or exam text without having
-  read it. If the user asks you to change how you write, offer to run
-  `/writing-style-update` so the preference lands there as a durable rule.
+- **`starter/course/` and `starter/evaluations/`: read
+  [`starter/context/writing-style.md`](starter/context/writing-style.md) first,
+  every session.** It defines the language, tone, structure, headings, callouts,
+  punctuation and AI-tell patterns for student-facing content. Apply it from the
+  first draft; never write course prose, assignment instructions or exam text
+  without having read it. If the user asks you to change how you write, offer to
+  run `/writing-style-update` so the preference lands there as a durable rule.
 - **Lesson design and module generation: read
-  [`context/course-context.md`](context/course-context.md) first.** It describes
-  the course itself (learning goals, assessment, pedagogy, lesson-plan and
-  module conventions, code and download rules, glossary, scope boundaries) and
-  drives `/lesson-design`, `/lesson-summarize` and `/lesson-module-build`. A
-  section still marked `TODO` means: get the fact from the repo or the user, and
-  offer to save it back. `/course-context-init` fills the whole document. When
-  the user settles a course-design decision in conversation (a learning-goal
-  notation, an assessment rule, a scope boundary, a module convention), offer to
-  run `/course-context-update` so it lands there as a durable fact.
-- `sources/` (lesson plans, notes, drafts) takes the colleague-facing register
-  of the same style guide.
+  [`starter/context/course-context.md`](starter/context/course-context.md)
+  first.** It describes the course itself (learning goals, assessment, pedagogy,
+  lesson-plan and module conventions, code and download rules, glossary, scope
+  boundaries) and drives `/lesson-design`, `/lesson-summarize` and
+  `/lesson-module-build`. A section still marked `TODO` means: get the fact from
+  the repo or the user, and offer to save it back. `/course-context-init` fills
+  the whole document. When the user settles a course-design decision in
+  conversation (a learning-goal notation, an assessment rule, a scope boundary,
+  a module convention), offer to run `/course-context-update` so it lands there
+  as a durable fact.
+- `starter/sources/` (lesson plans, notes, drafts) takes the colleague-facing
+  register of the same style guide.
 - `docs/`, `README.md` and this file belong to the tooling project, not to the
   course: colleague-facing register, UK spelling, Chicago title case for every
   heading.
@@ -39,13 +45,14 @@ Node.js 24 or later, CommonJS throughout.
 - `npm run format` (Prettier) and `npm run lint` (ESLint, defects only).
   Prettier owns code formatting and markdown wrapping alike; never hand-format
   code or hand-wrap prose. CI runs `lint` and `format:check`.
-- `npm test`, `npm run test:template` and `npm run build`. CI runs all three,
-  plus the extension-host smoke test (`npm run test:vscode`) and the export
-  smoke test (`npm run test:export`), which needs pandoc, Typst and poppler; run
-  it after touching `lib/export/` or `export-styles/`.
+- `npm test`, `npm run test:template` and `npm run build`, which builds
+  `starter/` into `build/` at the root, where the deploy workflow takes it from.
+  CI runs all three, plus the extension-host smoke test (`npm run test:vscode`)
+  and the export smoke test (`npm run test:export`), which needs pandoc, Typst
+  and poppler; run it after touching `lib/export/` or `export-styles/`.
 - **`test/template/*.check.js` holds the checks that only pass here.** They read
-  the files a course author replaces — `README.md`, `course/index.md`, the two
-  guides in `context/` — so they are deliberately outside the
+  the files a course author replaces — `README.md`, `starter/course/index.md`,
+  the two guides in `starter/context/` — so they are deliberately outside the
   `test/**/*.test.js` glob: a course repository must be able to run `npm test`
   green. Never put a check that reads author-owned content into `test/`, and
   never assume the template suite ran just because `npm test` passed. See
@@ -62,12 +69,13 @@ Node.js 24 or later, CommonJS throughout.
 - `npm run lint:links` after any markdown change
   ([lychee](https://lychee.cli.rs/), `brew install lychee`). It resolves every
   relative link and heading anchor in `README.md`, `AGENTS.md`, `CHANGELOG.md`,
-  `docs/`, `course/`, `context/`, the skills and the extension's two markdown
-  files in `vscode/`. Nothing else does: `onBrokenLinks: 'throw'` covers only
-  what Docusaurus builds, and its docs plugin is scoped to `course/`, so a stale
-  `user-guide.md#canvas-sync` fails no build. It is not in CI, so it is on you.
-  `templates/` is deliberately left out, and `lychee.toml` says why.
-- `npx course validate` after touching `course/`.
+  `docs/`, `starter/course/`, `starter/context/`, the skills and the extension's
+  two markdown files in `vscode/`. Nothing else does: `onBrokenLinks: 'throw'`
+  covers only what Docusaurus builds, and its docs plugin is scoped to
+  `course/`, so a stale `user-guide.md#canvas-sync` fails no build. It is not in
+  CI, so it is on you. `templates/` is deliberately left out, and `lychee.toml`
+  says why.
+- `npm run course -- validate` after touching `starter/course/`.
 - A change in behaviour gets an entry under `## Unreleased` in `CHANGELOG.md`,
   in the shape of the entries already there, **in the same commit as the change
   itself**. The changelog is written as the work lands, never reconstructed from
@@ -90,6 +98,14 @@ procedure.
 
 `npx course --help` lists every command; `npx course <cmd> --help` its flags.
 [`docs/cli-reference.md`](docs/cli-reference.md) has the same in prose.
+
+In this repository, run a command that needs a project as
+`npm run course -- <cmd>` from the root (`npm run course -- validate`), which
+starts this checkout's CLI in `starter/`. `npm start`, `npm run build`,
+`npm run serve`, `npm run clear`, `npm run check` and the other project scripts
+in the root `package.json` do the same. A bare `npx course <cmd>` at the root
+refuses, because the root is no project; `npx course --help`, `--version` and
+`paths` work there.
 
 `npx course sync` is the primary command: two-way, newest wins. `push`, `pull`
 and `status` are the same engine with one policy pinned: push writes only to
@@ -120,11 +136,12 @@ holds under a shipped skill's name, never recorded as installed and with a file
 that differs from the shipped one, is a taken name and is left alone whole.
 `--force` overrides all three, which makes it the one case in which a skill of
 the author's own is overwritten, and only one that carries a shipped skill's
-name. Where the package and the project are one folder, as in this repository,
-all three say so and change nothing. The hooks in `cli/index.js` classify a
-command by `commandKey` (`cli/command-name.js`), the whole path below the
-program, so a nested command is keyed `skills status` in the lock and guard
-tables and never borrows the policy of the `status` it shares a word with.
+name. Where the package and the project are one folder, as in a course made from
+the 1.x template, all three say so and change nothing; `starter/` holds no copy
+of the skills in this repository. The hooks in `cli/index.js` classify a command
+by `commandKey` (`cli/command-name.js`), the whole path below the program, so a
+nested command is keyed `skills status` in the lock and guard tables and never
+borrows the policy of the `status` it shares a word with.
 
 A course adds commands of its own through `commands:` in `course.config.yml`:
 project-relative CommonJS files exporting `register(program, api)`, loaded by
@@ -156,22 +173,26 @@ alerts, link resolution and embedded files.
 
 ### Key Directories
 
-- `course/`: the course itself, one folder per module, numbered 00-99, and the
-  only tree the website, the exports and the Canvas sync read. Subfolders become
-  Canvas text headers; a `_files/` subfolder holds a module's embedded assets. A
-  page's frontmatter `title` is its heading in every output, so no body opens
-  with a level-1 heading and every section starts at `##`; `npx course validate`
-  warns about one. The built-in tutorial module `01-getting-started/` is
-  published live at https://coursewright.md/ from this repository and doubles as
-  the demo and the Canvas-sync acceptance test
+- `starter/`: the course project, laid out like any course's and the author's
+  throughout: the three folders below, `context/`, `course.config.yml` and
+  `.env.example`. The `.env` and `.canvas-sync.json` of a live sync of it land
+  there too, never at the root.
+- `starter/course/`: the course itself, one folder per module, numbered 00-99,
+  and the only tree the website, the exports and the Canvas sync read.
+  Subfolders become Canvas text headers; a `_files/` subfolder holds a module's
+  embedded assets. A page's frontmatter `title` is its heading in every output,
+  so no body opens with a level-1 heading and every section starts at `##`;
+  `npx course validate` warns about one. The built-in tutorial module
+  `01-getting-started/` is published live at https://coursewright.md/ from this
+  repository and doubles as the demo and the Canvas-sync acceptance test
   ([`docs/contributing.md`](docs/contributing.md#documentation-style)): keep one
   live example in it of every content type a fresh course can create, and name
   the Course Manager action first and the terminal command second, as the user
   guide does.
-- `evaluations/`: exam and test material, by academic year (convention:
+- `starter/evaluations/`: exam and test material, by academic year (convention:
   `2526/`). Not served by Docusaurus.
-- `sources/`: reference material, lesson plans, notes. Not served by Docusaurus
-  or synced to Canvas.
+- `starter/sources/`: reference material, lesson plans, notes. Not served by
+  Docusaurus or synced to Canvas.
 - `export-styles/`: shipped PDF/DOCX styles, one folder per style, plus the
   shared pandoc pipeline files (`filter.lua`, `defaults.yml`, `sample.md`).
 - `src/css/themes/`: shipped colour themes, one CSS file each.
@@ -179,9 +200,10 @@ alerts, link resolution and embedded files.
   cards, `.html` links).
 - `lib/site/create-config.js`: the Docusaurus configuration as a factory,
   `createConfig(projectDir)`, which serves `course/` as docs at the site root
-  with an autogenerated sidebar. The root `docusaurus.config.js` is a two-line
-  caller. Package files (plugins, `custom.css`, a built-in theme, `static/`) are
-  passed by absolute path, because the site dir is the project.
+  with an autogenerated sidebar. `lib/site/docusaurus.config.js` calls it for a
+  project without a config of its own, `starter/` included. Package files
+  (plugins, `custom.css`, a built-in theme, `static/`) are passed by absolute
+  path, because the site dir is the project.
 - `lib/canvas/`: the Canvas REST client (`client.js`: pagination, rate limiting,
   retry) and one module per resource: `modules`, `pages`, `assignments`,
   `discussions` and `files` with full CRUD, `quizzes` and `external-tools`

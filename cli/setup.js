@@ -72,7 +72,7 @@ const UPSTREAM_FUNDING = 'buy_me_a_coffee: larsderichter';
 
 /** Where the tutorial module stays readable after a course deletes its copy. */
 const TUTORIAL_UPSTREAM_URL =
-  'https://github.com/lars-derichter/coursewright/tree/main/course/01-getting-started';
+  'https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started';
 
 /** The live copy of that module: the upstream project's own site. */
 const TUTORIAL_SITE_URL = 'https://coursewright.md/';

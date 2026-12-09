@@ -7,7 +7,7 @@ way, and the
 [built-in tutorial module](https://coursewright.md/getting-started/how-this-works/)
 you preview there is a guided walk through the sidebar and the three publish
 routes, and a working example of every content type (source:
-[`course/01-getting-started/`](../course/01-getting-started/)).
+[`course/01-getting-started/`](../starter/course/01-getting-started/)).
 
 ## Getting Started
 
@@ -49,16 +49,16 @@ routes, and a working example of every content type (source:
 ## Your Course's Own Files
 
 These two are not documentation and do not live in `docs/`. They sit in
-[`context/`](../context/), they are yours to edit, they are protected during
-[upstream updates](updating-your-project.md), and AI assistants read them before
-drafting anything.
+[`context/`](../starter/context/), they are yours to edit, they are protected
+during [upstream updates](updating-your-project.md), and AI assistants read them
+before drafting anything.
 
-- [Writing style guide](../context/writing-style.md): the per-course style rules
-  AI assistants follow (ships as the English baseline; make it yours with
-  `/writing-style-init`, or swap in another language from
+- [Writing style guide](../starter/context/writing-style.md): the per-course
+  style rules AI assistants follow (ships as the English baseline; make it yours
+  with `/writing-style-init`, or swap in another language from
   [`templates/`](../templates/))
-- [Course context](../context/course-context.md): the per-course design template
-  the lesson skills rely on
+- [Course context](../starter/context/course-context.md): the per-course design
+  template the lesson skills rely on
 
 ## Tools
 

@@ -13,7 +13,7 @@ the handout you print, the Canvas modules you publish.
 This site is the proof: a course built with the tool, live at
 [coursewright.md](https://coursewright.md/), previewed and published from its
 own repository. Every page of the Getting Started module is
-[a markdown file you can read](https://github.com/lars-derichter/coursewright/tree/main/course/01-getting-started).
+[a markdown file you can read](https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started).
 
 > [!TIP]
 >
@@ -87,7 +87,7 @@ six.
   read this before committing a semester to it.
 - **[The project on GitHub](https://github.com/lars-derichter/coursewright)**:
   the code, the documentation, and the **Use this template** button.
-- **[The source of this site](https://github.com/lars-derichter/coursewright/tree/main/course/01-getting-started)**:
+- **[The source of this site](https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started)**:
   compare any page here with the markdown that made it.
 
 ## Buy Me a Coffee

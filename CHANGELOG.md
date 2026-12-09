@@ -8,6 +8,20 @@
   project that installs Coursewright as a dependency does not have on its path.
   Extra arguments go to Docusaurus, as with `preview`. See
   [CLI Reference](docs/cli-reference.md#serve).
+- **Breaking, for work on Coursewright itself:** the course this repository
+  ships, the tutorial module, the two guides in `context/`, `course.config.yml`,
+  `evaluations/`, `sources/` and `.env.example`, moved into `starter/`, the
+  folder a course will start from once Coursewright is installed as a
+  dependency. The repository root is the tooling alone and holds no course, so
+  `npx course` refuses there; `npm start`, `npm run build`, `npm run check` and
+  the other project scripts run in `starter/`, and `npm run course -- <command>`
+  runs any other command there. The built site still lands in `build/` at the
+  root. The root `docusaurus.config.js` is gone; the configuration the package
+  ships serves `starter/`. Run `npm run hooks:install` once more: a pre-push
+  hook installed before this runs the check at the root, where it now refuses
+  every push. A course made from the template is not affected until it moves to
+  a version that installs Coursewright as a dependency. See
+  [Contributing](docs/contributing.md#contributing-with-a-pull-request).
 
 ## 1.10.0 (2026-12-09)
 

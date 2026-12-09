@@ -3,7 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CONFIG_PATH = require.resolve('../../docusaurus.config.js');
+const { createConfig } = require('../../lib/site/create-config');
+
+/** The course project this repository builds its demo site from. */
+const STARTER = path.resolve(__dirname, '../../starter');
 const WORKFLOW_PATH = path.resolve(
   __dirname,
   '../../.github/workflows/deploy.yml',
@@ -14,7 +17,8 @@ function setOrDelete(key, value) {
   else process.env[key] = value;
 }
 
-/** Load docusaurus.config.js under a given environment, then restore it. */
+/** The site config for `starter/` under a given environment, which is then
+ *  restored. */
 function loadConfig({ siteUrl, baseUrl } = {}) {
   const previous = {
     CW_SITE_URL: process.env.CW_SITE_URL,
@@ -22,13 +26,11 @@ function loadConfig({ siteUrl, baseUrl } = {}) {
   };
   setOrDelete('CW_SITE_URL', siteUrl);
   setOrDelete('CW_BASE_URL', baseUrl);
-  delete require.cache[CONFIG_PATH];
   try {
-    return require(CONFIG_PATH);
+    return createConfig(STARTER);
   } finally {
     setOrDelete('CW_SITE_URL', previous.CW_SITE_URL);
     setOrDelete('CW_BASE_URL', previous.CW_BASE_URL);
-    delete require.cache[CONFIG_PATH];
   }
 }
 
@@ -85,7 +87,7 @@ describe('docusaurus.config.js asset containment', () => {
   it('hands course/ to the file-card and .html-link plugins', () => {
     const config = loadConfig();
     const [, options] = config.presets[0];
-    const courseDir = path.resolve(__dirname, '../../course');
+    const courseDir = path.join(STARTER, 'course');
     for (const plugin of [
       require('../../src/plugins/remark-file-item'),
       require('../../src/plugins/remark-html-links'),
@@ -235,10 +237,7 @@ describe('docusaurus.config.js docs exclude', () => {
 
 describe('createConfig for a project apart from the package', () => {
   const os = require('node:os');
-  const {
-    createConfig,
-    staticDirectoriesFor,
-  } = require('../../lib/site/create-config');
+  const { staticDirectoriesFor } = require('../../lib/site/create-config');
   const { _clearCache: clearThemeCache } = require('../../lib/config/theme');
   const {
     _clearCache: clearConfigCache,

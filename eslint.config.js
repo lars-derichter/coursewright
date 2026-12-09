@@ -5,7 +5,19 @@ const globals = require('globals');
 // defects. ESLint 9 skips node_modules by default but does not read
 // .gitignore, so generated directories are listed explicitly.
 module.exports = [
-  { ignores: ['build/', '.docusaurus/', 'exports/', '.vscode-test/'] },
+  {
+    ignores: [
+      'build/',
+      '.docusaurus/',
+      'exports/',
+      '.vscode-test/',
+      // The course project this repository builds its demo site from.
+      'starter/build/',
+      'starter/.docusaurus/',
+      'starter/exports/',
+      'starter/node_modules/',
+    ],
+  },
   js.configs.recommended,
   {
     languageOptions: {

@@ -55,9 +55,9 @@ On Windows, skills need one git setting before they are found; see
 ## The Writing Style Guide
 
 Your AI assistant follows the conventions in
-[writing-style.md](../context/writing-style.md) when drafting course content:
-language, register, tone, structure, formatting, and patterns to avoid. The
-shipped `writing-style.md` is the English baseline, usable as it stands; run
+[writing-style.md](../starter/context/writing-style.md) when drafting course
+content: language, register, tone, structure, formatting, and patterns to avoid.
+The shipped `writing-style.md` is the English baseline, usable as it stands; run
 `/writing-style-init` early to adapt it to your own voice and audience, or copy
 one of the ready baselines in `templates/` (US English, Flemish Dutch,
 Netherlands Dutch) over it and skip the interview (see
@@ -72,13 +72,13 @@ are in [the catalogue below](#writing-style).
 ## Course Context
 
 Where `writing-style.md` captures _how you write_,
-[course-context.md](../context/course-context.md) captures _what your course
-is_: subject, learning goals, assessment, pedagogy, lesson-plan conventions,
-module structure, code and download rules, glossary, and scope boundaries. Its
-sections run in backward-design order (what students should be able to do, how
-you will know they can, then how they get there), so the alignment between
-goals, assessment and teaching is written down once instead of re-derived per
-skill. The lesson skills read it before generating anything.
+[course-context.md](../starter/context/course-context.md) captures _what your
+course is_: subject, learning goals, assessment, pedagogy, lesson-plan
+conventions, module structure, code and download rules, glossary, and scope
+boundaries. Its sections run in backward-design order (what students should be
+able to do, how you will know they can, then how they get there), so the
+alignment between goals, assessment and teaching is written down once instead of
+re-derived per skill. The lesson skills read it before generating anything.
 
 `/course-context-init` fills it in from your repo and an interview, and
 `/course-context-update` folds in the design decisions you settle while working;
@@ -306,17 +306,18 @@ project whitelist.
   `/writing-style-init`. It never connects Canvas for you: `npx course init`
   asks for credentials you type yourself.
 - **`/course-context-init`** fills in or refreshes
-  [course-context.md](../context/course-context.md): it reads the repo, infers
-  everything it can, interviews you only about what the repo did not answer, and
-  writes the doc after per-section confirmation. Re-running is expected;
-  existing content is treated as confirmed.
+  [course-context.md](../starter/context/course-context.md): it reads the repo,
+  infers everything it can, interviews you only about what the repo did not
+  answer, and writes the doc after per-section confirmation. Re-running is
+  expected; existing content is treated as confirmed.
 - **`/course-context-update`** reviews the current conversation for
   course-design decisions you settled (a learning-goal notation, an assessment
   rule, a scope boundary, a module convention) and folds them into
-  [course-context.md](../context/course-context.md) as durable facts. It reads
-  the document's headings at runtime, so it fills a section still on `TODO` or
-  replaces a fact the conversation overtook, and never reorders the sections.
-  Writing-style corrections it notices go to `/writing-style-update` instead.
+  [course-context.md](../starter/context/course-context.md) as durable facts. It
+  reads the document's headings at runtime, so it fills a section still on
+  `TODO` or replaces a fact the conversation overtook, and never reorders the
+  sections. Writing-style corrections it notices go to `/writing-style-update`
+  instead.
 - **`/upstream-update`** pulls a new Coursewright release into your course. It
   reads the release, predicts how `update-from-upstream.sh` will settle each
   conflict, and proposes the whole update for approval: which local edits to

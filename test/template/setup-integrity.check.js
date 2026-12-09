@@ -24,7 +24,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 // run as `npm run test:template`. See docs/tests.md.
 describe('the shipped context files read as pristine', () => {
   it('recognises the installed writing style guide', () => {
-    const installed = bodyOf(read('context/writing-style.md'));
+    const installed = bodyOf(read('starter/context/writing-style.md'));
     const baselines = ['en', 'en-us', 'nl-be', 'nl'].map((variant) =>
       bodyOf(read(`templates/writing-style-${variant}.md`)),
     );
@@ -32,7 +32,7 @@ describe('the shipped context files read as pristine', () => {
   });
 
   it('recognises the installed course context', () => {
-    const installed = bodyOf(read('context/course-context.md'));
+    const installed = bodyOf(read('starter/context/course-context.md'));
     const templates = ['en', 'nl'].map((language) =>
       bodyOf(read(`templates/course-context-${language}.md`)),
     );
@@ -44,7 +44,7 @@ describe('the shipped context files read as pristine', () => {
   });
 
   it('recognises the shipped course home as the tooling landing page', () => {
-    assert.equal(isToolingIndex(read('course/index.md')), true);
+    assert.equal(isToolingIndex(read('starter/course/index.md')), true);
   });
 
   it('recognises the shipped FUNDING.yml as the upstream one', () => {
