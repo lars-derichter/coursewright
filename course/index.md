@@ -88,5 +88,12 @@ six.
 - **[The source of this site](https://github.com/lars-derichter/coursewright/tree/main/course/01-getting-started)**:
   compare any page here with the markdown that made it.
 
+## Buy Me a Coffee
+
+Coursewright is free and stays free. If it saved you a week of clicking through
+an LMS editor, you can ![](_files/buymeacoffee.svg)
+[buy me a coffee](https://buymeacoffee.com/larsderichter). Full disclosure: I
+never drink coffee, so it’ll go to tea, mostly ginger.
+
 The tooling is MIT licensed; the example course content on this site is CC
 BY-NC-SA 4.0.

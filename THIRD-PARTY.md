@@ -31,6 +31,10 @@ repository's licences.
   in the `thomas-more` export style, a worked example of institutional branding.
 - The colours in `src/css/themes/thomas-more.css` are Thomas More's, in the
   theme of the same name.
+- `course/_files/buymeacoffee.svg`: the cup logo of Buy Me a Coffee, a trademark
+  of its owner, recoloured grey. The path comes from
+  [Simple Icons](https://simpleicons.org/) (CC0 1.0). It marks the support link
+  on the project's own home page, which `npx course setup` replaces.
 
 ## Images Referenced but Not Bundled
 

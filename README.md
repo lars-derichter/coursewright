@@ -147,6 +147,13 @@ The [docs folder](docs/README.md) has the full map. Start with:
   workflow is built on
 - [Troubleshooting](docs/troubleshooting.md): common issues and fixes
 
+## Support
+
+Coursewright is free and stays free. If it saved you a week of clicking through
+an LMS editor, you can
+[buy me a coffee](https://buymeacoffee.com/larsderichter). Full disclosure: I
+never drink coffee, so it'll go to tea, mostly ginger.
+
 ## Licensing
 
 - **Tooling** (CLI, libraries, site, VS Code extension): [MIT](LICENSE). Free to
