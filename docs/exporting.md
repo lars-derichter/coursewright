@@ -101,6 +101,15 @@ well: a module and item paths do not combine in one export.
 several modules are terminal-only: the panel has no route to any of them. See
 [CLI reference](cli-reference.md#export) for the full flag list.
 
+`-o` creates the folder it names when it does not exist yet. It refuses a
+destination that is a file the export cannot afford to lose: the TOC file the
+run reads, any course item's markdown file, or the style sample. The check
+follows symlinks and, on macOS and Windows, ignores case, so neither a link nor
+a different spelling gets past it. The binary behind a file item is not a course
+item, which is what lets a study pack go to `_files/`. Every format writes to a
+hidden temporary file beside the destination and moves it into place only when
+it is complete, so a failed run leaves the previous export as it was.
+
 ### Markdown
 
 `-f md` writes the export as a plain markdown file rather than a rendered
@@ -141,9 +150,9 @@ attributes, no YAML.
 
 Output lands in `exports/<slug>.md`, next to the PDFs. `-o` writes it anywhere
 else, `course/01-intro/_files/study-pack.md` for instance, when the file should
-ship with the course as a download. One combination is refused: a curated export
-without `-o`, whose default filename is `exports/toc.md`, the TOC file the run
-just read.
+ship with the course as a download. A curated export without `-o` is refused,
+because its default filename is `exports/toc.md`, the TOC file the run just
+read.
 
 This is the format the [`/study-pack-build`](ai-assistants.md#students-and-ai)
 skill exports as the raw study pack, which it then condenses into the file

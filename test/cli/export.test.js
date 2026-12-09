@@ -762,4 +762,30 @@ describe('npx course export -f md with a subfolder page', () => {
       '## Other',
     ]);
   });
+
+  it('refuses an -o that is a course item and leaves the page alone', () => {
+    // A reused -o used to replace the page with the export built from it.
+    const page = path.join(dir, 'course', '02-b', '01-other.md');
+    const before = fs.readFileSync(page, 'utf8');
+    const run = spawnSync(
+      process.execPath,
+      [CLI, 'export', '-f', 'md', '-m', '01-a', '-o', page],
+      { cwd: dir, input: '', encoding: 'utf8', timeout: 30000 },
+    );
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stderr, /would overwrite the course item/);
+    assert.equal(fs.readFileSync(page, 'utf8'), before);
+  });
+
+  it('writes a pack into a module _files/ folder it creates', () => {
+    const pack = path.join(dir, 'course', '01-a', '_files', 'pack.md');
+    const run = spawnSync(
+      process.execPath,
+      [CLI, 'export', '-f', 'md', '-m', '01-a', '-o', pack],
+      { cwd: dir, input: '', encoding: 'utf8', timeout: 30000 },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(fs.readFileSync(pack, 'utf8'), /Loose body/);
+    assert.deepEqual(fs.readdirSync(path.dirname(pack)), ['pack.md']);
+  });
 });

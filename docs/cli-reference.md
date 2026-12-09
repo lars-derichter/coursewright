@@ -454,7 +454,7 @@ npx course export [options] [paths...]
 | `--toc <file>`             | Export the items listed in a TOC file, in its order              |
 | `--flagged`                | Only include items with frontmatter `export: true`               |
 | `-f, --format <format>`    | Output format: pdf, docx or md (default: pdf)                    |
-| `-o, --output <path>`      | Output file path                                                 |
+| `-o, --output <path>`      | Output file path; never the TOC file or a course item            |
 | `--title <text>`           | Title-page title                                                 |
 | `--subtitle <text>`        | Title-page subtitle                                              |
 | `--style <name\|path>`     | Export style to use, overriding `course.config.yml`              |

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `export -o` now refuses a destination that is one of the export's inputs: the
+  TOC file it reads, any course item's markdown file, or the style sample for
+  `--sample`. Only the markdown export checked anything before, and only the
+  TOC's spelling, so a reused `-o` could replace a page or a recipe with the
+  document built from it. The check follows symlinks and ignores case on macOS
+  and Windows. PDF and Word now create a missing `-o` folder as markdown already
+  did, and every format writes to a temporary file and moves it into place on
+  success, so a failed pandoc run no longer leaves a truncated file over the
+  previous export. A study pack under `_files/` is still allowed. See
+  [Exporting](docs/exporting.md#from-the-terminal).
 - PDF and Word exports now keep every valid image. An image path used to be cut
   at its first space, so a project folder with a space in its name, or an
   angle-bracketed path such as `![](<_files/my image.png>)`, lost the image; a

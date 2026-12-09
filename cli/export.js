@@ -17,6 +17,10 @@ const { loadTheme, themeVariables } = require('../lib/config/theme');
 const { getLabels, slugify } = require('../lib/config/labels');
 const { toPosixPath } = require('../lib/sync/state');
 const { RefusalError } = require('../lib/errors');
+const {
+  validateExportDestination,
+  writeThroughTemp,
+} = require('../lib/export/destination');
 
 const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
 
@@ -507,35 +511,60 @@ function documentMeta(mode, options, { title, language }) {
 }
 
 /**
+ * Every course item's file, as inputs no export may write over. All of them,
+ * not only the selected ones: `-o` naming a page of another module destroys
+ * it just the same. Wrapper files included; the binary behind a file item is
+ * not an item and stays writable, which is how a study pack ships.
+ *
+ * @param {object} index - Result of indexCourse.
+ * @param {string} [courseDir]
+ * @returns {Array<{path: string, what: string}>}
+ */
+function courseInputs(index, courseDir = COURSE_DIR) {
+  return [...index.byPath.keys()].map((rel) => ({
+    path: path.join(courseDir, rel),
+    what: 'the course item',
+  }));
+}
+
+/**
  * Where an `-f md` export writes: `-o` when given, else exports/<slug>.md.
  *
  * A curated export slugs to `toc`, so `--toc exports/toc.md` without `-o`
  * resolves to the file the run just read, and writing there would replace the
- * item list with the pack built from it. Refused rather than written.
+ * item list with the pack built from it. Refused rather than written, as is a
+ * destination that is a course item (validateExportDestination).
  *
  * @param {string} slug - The mode's default output slug.
  * @param {object} [options] - CLI options; `output` and `toc` are read.
  * @param {string} [exportsDir] - Injection point for tests.
+ * @param {Array<{path: string, what: string}>} [inputs] - Further files the
+ *   export reads, from courseInputs.
  * @returns {string} Absolute output path.
- * @throws {Error} When the output would land on the TOC file.
+ * @throws {RefusalError} When the output would land on an input.
  */
-function resolveMarkdownOutput(slug, options = {}, exportsDir = EXPORTS_DIR) {
-  const output = options.output
-    ? path.resolve(options.output)
-    : path.join(exportsDir, `${slug}.md`);
-  if (options.toc && path.resolve(output) === path.resolve(options.toc)) {
-    throw new Error(
-      `That would overwrite the TOC file ${options.toc}; pass -o to write elsewhere.`,
-    );
-  }
-  return output;
+function resolveMarkdownOutput(
+  slug,
+  options = {},
+  exportsDir = EXPORTS_DIR,
+  inputs = [],
+) {
+  const output = options.output || path.join(exportsDir, `${slug}.md`);
+  return validateExportDestination(output, [...tocInput(options), ...inputs]);
+}
+
+/** The TOC file as an input, when the run reads one. */
+function tocInput(options) {
+  return options.toc
+    ? [{ path: path.resolve(process.cwd(), options.toc), what: 'the TOC file' }]
+    : [];
 }
 
 /**
  * Export to plain markdown: the study pack of ../lib/export/plain-markdown.js,
  * written straight to disk. No pandoc, no typst, no style and no theme.
  */
-function exportMarkdown(paths, options) {
+async function exportMarkdown(paths, options) {
   if (options.sample) {
     log.error(
       '[export] --sample renders the style sample, which has no markdown form.',
@@ -567,8 +596,9 @@ function exportMarkdown(paths, options) {
   const { title, tagline, language, labels } = loadCourseConfig();
 
   let mode;
+  const index = indexCourse();
   try {
-    mode = resolveMode(paths, options, indexCourse(), labels, {
+    mode = resolveMode(paths, options, index, labels, {
       title,
       tagline,
     });
@@ -583,19 +613,23 @@ function exportMarkdown(paths, options) {
     labels,
   });
 
-  let output;
+  // -o may point anywhere, a module's _files/ included; writeThroughTemp
+  // creates the folder.
   try {
-    output = resolveMarkdownOutput(mode.defaultSlug, options);
+    const output = resolveMarkdownOutput(
+      mode.defaultSlug,
+      options,
+      EXPORTS_DIR,
+      courseInputs(index),
+    );
+    await writeThroughTemp(output, (tmp) =>
+      fs.writeFileSync(tmp, combined, 'utf8'),
+    );
+    log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
   } catch (err) {
     log.error(`[export] ${err.message}`);
     process.exit(1);
   }
-
-  // dirname, not EXPORTS_DIR: -o may point anywhere, a module's _files/
-  // included.
-  fs.mkdirSync(path.dirname(output), { recursive: true });
-  fs.writeFileSync(output, combined, 'utf8');
-  log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
 }
 
 /**
@@ -659,30 +693,40 @@ async function exportCmd(paths = [], options = {}) {
   // every style, so pandoc needs both its own directory and the selected
   // style's on the resource path to find `![](logo.png)`.
   if (options.sample) {
-    const output =
-      options.output || path.join(EXPORTS_DIR, `style-sample.${format}`);
     const resourcePath = [path.dirname(style.sample), style.dir].join(
       path.delimiter,
     );
-    await run(
-      style,
-      theme,
-      style.sample,
-      output,
-      format,
-      options,
-      resourcePath,
-      numberSections,
-    );
-    log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
+    try {
+      const output = validateExportDestination(
+        options.output || path.join(EXPORTS_DIR, `style-sample.${format}`),
+        [{ path: style.sample, what: 'the style sample' }],
+      );
+      await writeThroughTemp(output, (tmp) =>
+        run(
+          style,
+          theme,
+          style.sample,
+          tmp,
+          format,
+          options,
+          resourcePath,
+          numberSections,
+        ),
+      );
+      log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
+    } catch (err) {
+      log.error(`[export] ${err.message}`);
+      process.exit(1);
+    }
     return;
   }
 
   const { title, tagline, language, labels } = config;
 
   let mode;
+  const index = indexCourse();
   try {
-    mode = resolveMode(paths, options, indexCourse(), labels, {
+    mode = resolveMode(paths, options, index, labels, {
       title,
       tagline,
     });
@@ -710,7 +754,16 @@ async function exportCmd(paths = [], options = {}) {
   });
 
   const slug = mode.defaultSlug;
-  const output = options.output || path.join(EXPORTS_DIR, `${slug}.${format}`);
+  let output;
+  try {
+    output = validateExportDestination(
+      options.output || path.join(EXPORTS_DIR, `${slug}.${format}`),
+      [...tocInput(options), ...courseInputs(index)],
+    );
+  } catch (err) {
+    log.error(`[export] ${err.message}`);
+    process.exit(1);
+  }
 
   // Write the combined markdown to a working file. When --keep-markdown is set
   // it lands in exports/ for inspection (as `<slug>.combined.md`, distinct from
@@ -721,16 +774,23 @@ async function exportCmd(paths = [], options = {}) {
   fs.writeFileSync(mdPath, combined, 'utf8');
 
   try {
-    await run(
-      style,
-      theme,
-      mdPath,
-      output,
-      format,
-      options,
-      COURSE_DIR,
-      numberSections,
+    await writeThroughTemp(output, (tmp) =>
+      run(
+        style,
+        theme,
+        mdPath,
+        tmp,
+        format,
+        options,
+        COURSE_DIR,
+        numberSections,
+      ),
     );
+  } catch (err) {
+    // exitCode, not exit(): the finally below still removes the working file.
+    log.error(`[export] ${err.message}`);
+    process.exitCode = 1;
+    return;
   } finally {
     if (!options.keepMarkdown) {
       try {
@@ -749,7 +809,11 @@ async function exportCmd(paths = [], options = {}) {
   }
 }
 
-/** Run pandoc for one input file with the resolved style assets and theme. */
+/**
+ * Run pandoc for one input file with the resolved style assets and theme.
+ * Rejects when pandoc fails; the caller reports it, after writeThroughTemp has
+ * removed the half-written file.
+ */
 async function run(
   style,
   theme,
@@ -760,32 +824,28 @@ async function run(
   resourcePath,
   numberSections,
 ) {
-  try {
-    await runPandoc({
-      input,
-      output,
-      format,
-      filter: style.filter,
-      defaultsFile: style.defaultsFile,
-      template: style.template,
-      referenceDoc: style.referenceDoc,
-      resourcePath,
-      // Theme colours travel as pandoc variables so template.typ reads them
-      // instead of hardcoding a palette. An explicit --var still wins.
-      variables: { ...themeVariables(theme), ...(options.var || {}) },
-      numberSections,
-      logo: style.logo,
-      fontsDir: style.fontsDir,
-    });
-  } catch (err) {
-    log.error(`[export] ${err.message}`);
-    process.exit(1);
-  }
+  await runPandoc({
+    input,
+    output,
+    format,
+    filter: style.filter,
+    defaultsFile: style.defaultsFile,
+    template: style.template,
+    referenceDoc: style.referenceDoc,
+    resourcePath,
+    // Theme colours travel as pandoc variables so template.typ reads them
+    // instead of hardcoding a palette. An explicit --var still wins.
+    variables: { ...themeVariables(theme), ...(options.var || {}) },
+    numberSections,
+    logo: style.logo,
+    fontsDir: style.fontsDir,
+  });
 }
 
 module.exports = exportCmd;
 module.exports.buildLinkContext = buildLinkContext;
 module.exports.collectVar = collectVar;
+module.exports.courseInputs = courseInputs;
 module.exports.exportSlug = exportSlug;
 module.exports.groupConsecutive = groupConsecutive;
 module.exports.parseFormat = parseFormat;
