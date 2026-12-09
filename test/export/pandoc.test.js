@@ -57,6 +57,31 @@ describe('buildPandocArgs', () => {
     assert.ok(args.indexOf('--number-sections') > args.indexOf('--defaults'));
   });
 
+  it('names the writer for each format instead of letting pandoc guess', () => {
+    const pdf = buildPandocArgs({ ...base });
+    assert.strictEqual(pdf[pdf.indexOf('-t') + 1], 'typst');
+    const docx = buildPandocArgs({
+      ...base,
+      format: 'docx',
+      output: 'out.docx',
+    });
+    assert.strictEqual(docx[docx.indexOf('-t') + 1], 'docx');
+  });
+
+  it('refuses an output whose extension does not match the format', () => {
+    // pandoc would write typst source to a PDF-less name, or HTML to a
+    // DOCX-less one before the writer was explicit.
+    assert.throws(
+      () => buildPandocArgs({ ...base, output: 'out' }),
+      /must end in \.pdf/,
+    );
+    assert.throws(
+      () => buildPandocArgs({ ...base, format: 'docx', output: 'out.pdf' }),
+      /must end in \.docx/,
+    );
+    assert.doesNotThrow(() => buildPandocArgs({ ...base, output: 'OUT.PDF' }));
+  });
+
   it('passes each variable as its own -V pair', () => {
     const args = buildPandocArgs({
       ...base,

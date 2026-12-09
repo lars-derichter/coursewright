@@ -7,6 +7,7 @@ const path = require('path');
 const {
   tempSibling,
   validateExportDestination,
+  withFormatExtension,
   writeThroughTemp,
 } = require('../../lib/export/destination');
 const { RefusalError } = require('../../lib/errors');
@@ -135,5 +136,34 @@ describe('writeThroughTemp', () => {
     const tmp = tempSibling('/x/y/pack.md');
     assert.equal(path.dirname(tmp), '/x/y');
     assert.match(path.basename(tmp), /^\.pack\.tmp-\d+-\d+\.md$/);
+  });
+});
+
+describe('withFormatExtension', () => {
+  it('appends the format extension to a name that has none', () => {
+    assert.equal(withFormatExtension('handout', 'docx'), 'handout.docx');
+    assert.equal(withFormatExtension('out/handout', 'pdf'), 'out/handout.pdf');
+  });
+
+  it('keeps a matching extension, whatever its case', () => {
+    assert.equal(withFormatExtension('a.docx', 'docx'), 'a.docx');
+    assert.equal(withFormatExtension('a.PDF', 'pdf'), 'a.PDF');
+  });
+
+  it('treats a dot that names no document format as part of the name', () => {
+    assert.equal(
+      withFormatExtension('handout-v1.2', 'pdf'),
+      'handout-v1.2.pdf',
+    );
+    assert.equal(withFormatExtension('week.3', 'docx'), 'week.3.docx');
+  });
+
+  it('refuses an extension that names another format', () => {
+    assert.throws(
+      () => withFormatExtension('handout.pdf', 'docx'),
+      (err) =>
+        err instanceof RefusalError &&
+        /ends in \.pdf, but the format is docx/.test(err.message),
+    );
   });
 });

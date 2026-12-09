@@ -19,6 +19,7 @@ const { toPosixPath } = require('../lib/sync/state');
 const { RefusalError } = require('../lib/errors');
 const {
   validateExportDestination,
+  withFormatExtension,
   writeThroughTemp,
 } = require('../lib/export/destination');
 
@@ -698,7 +699,9 @@ async function exportCmd(paths = [], options = {}) {
     );
     try {
       const output = validateExportDestination(
-        options.output || path.join(EXPORTS_DIR, `style-sample.${format}`),
+        options.output
+          ? withFormatExtension(options.output, format)
+          : path.join(EXPORTS_DIR, `style-sample.${format}`),
         [{ path: style.sample, what: 'the style sample' }],
       );
       await writeThroughTemp(output, (tmp) =>
@@ -757,7 +760,9 @@ async function exportCmd(paths = [], options = {}) {
   let output;
   try {
     output = validateExportDestination(
-      options.output || path.join(EXPORTS_DIR, `${slug}.${format}`),
+      options.output
+        ? withFormatExtension(options.output, format)
+        : path.join(EXPORTS_DIR, `${slug}.${format}`),
       [...tocInput(options), ...courseInputs(index)],
     );
   } catch (err) {

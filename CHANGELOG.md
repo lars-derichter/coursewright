@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A Word export with an extensionless `-o` used to come out as HTML: pandoc
+  guessed its writer from the filename, fell back to HTML with a warning and
+  exited cleanly, and the CLI reported the file as written. The export now names
+  the writer explicitly, appends `.pdf` or `.docx` to a name without an
+  extension (a dot that names no document format, as in `handout-v1.2`, counts
+  as part of the name) and refuses a name whose extension belongs to another
+  format.
 - `export -o` now refuses a destination that is one of the export's inputs: the
   TOC file it reads, any course item's markdown file, or the style sample for
   `--sample`. Only the markdown export checked anything before, and only the

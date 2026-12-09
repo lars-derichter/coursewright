@@ -101,7 +101,11 @@ well: a module and item paths do not combine in one export.
 several modules are terminal-only: the panel has no route to any of them. See
 [CLI reference](cli-reference.md#export) for the full flag list.
 
-`-o` creates the folder it names when it does not exist yet. It refuses a
+`-o` creates the folder it names when it does not exist yet. For PDF and Word, a
+name without an extension gets `.pdf` or `.docx` appended, and a name ending in
+another document format's extension (`.pdf`, `.docx`, `.md`, `.html` and the
+like) is refused rather than written in the wrong format. Any other dot is part
+of the name: `-o handout-v1.2` writes `handout-v1.2.pdf`. It refuses a
 destination that is a file the export cannot afford to lose: the TOC file the
 run reads, any course item's markdown file, or the style sample. The check
 follows symlinks and, on macOS and Windows, ignores case, so neither a link nor
