@@ -49,7 +49,7 @@
     "test:vscode": "npm run vscode:package && node test/vscode/host/run.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "lint:links": "lychee README.md AGENTS.md CHANGELOG.md \"docs/**/*.md\" \"starter/course/**/*.md\" \"starter/context/*.md\" \".agents/skills/**/*.md\" \"vscode/*.md\"",
+    "lint:links": "lychee README.md AGENTS.md CHANGELOG.md \"docs/**/*.md\" \"starter/*.md\" \"starter/course/**/*.md\" \"starter/context/*.md\" \".agents/skills/**/*.md\" \"vscode/*.md\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "vscode:install": "npm run vscode:package && (code --uninstall-extension local.coursewright || echo No local.coursewright to remove) && code --install-extension vscode/coursewright.vsix"

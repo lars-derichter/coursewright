@@ -107,7 +107,10 @@ starts this checkout's CLI in `starter/`. `npm start`, `npm run build`,
 `npm run serve`, `npm run clear`, `npm run check` and the other project scripts
 in the root `package.json` do the same. A bare `npx course <cmd>` at the root
 refuses, because the root is no project; `npx course --help`, `--version` and
-`paths` work there.
+`paths` work there. Never run `npx course` inside `starter/`: its own
+`package.json` makes it a project whose `coursewright` dependency is not
+installed here, so npx would offer to download the unrelated `course` package
+from the registry.
 
 `npx course sync` is the primary command: two-way, newest wins. `push`, `pull`
 and `status` are the same engine with one policy pinned: push writes only to

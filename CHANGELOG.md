@@ -40,6 +40,10 @@
   installs Coursewright as a dependency has them. In a course where Coursewright
   is the repository itself, those links point at a folder that does not exist;
   the guides read the same, but a click on such a link goes nowhere.
+- `starter/` holds the files a new course starts from besides its content: a
+  `package.json` that depends on Coursewright, its own `README.md`, `AGENTS.md`,
+  ignore files and editor settings. `npx course setup` offers to replace its
+  README, as it does the 1.x template's.
 
 ## 1.10.0 (2026-12-09)
 

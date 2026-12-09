@@ -1,0 +1,45 @@
+{
+  "name": "my-course",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A course written in markdown, published with Coursewright",
+  "scripts": {
+    "start": "course preview",
+    "preview": "course preview",
+    "build": "course build",
+    "serve": "course serve",
+    "clear": "course clear",
+    "check": "course check",
+    "check:links": "course check-links",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "course:setup": "course setup",
+    "canvas:init": "course init",
+    "canvas:sync": "course sync",
+    "canvas:push": "course push",
+    "canvas:pull": "course pull",
+    "canvas:status": "course status",
+    "module:new": "course new-module",
+    "module:move": "course move-module",
+    "module:rename": "course rename-module",
+    "module:delete": "course delete-module",
+    "item:new": "course new-item",
+    "item:move": "course move-item",
+    "item:movetomodule": "course movetomodule-item",
+    "item:rename": "course rename-item",
+    "item:delete": "course delete-item",
+    "hooks:install": "node node_modules/coursewright/scripts/install-hooks.js"
+  },
+  "dependencies": {
+    "@mdx-js/react": "^3.0.0",
+    "coursewright": "^2.0.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.6"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

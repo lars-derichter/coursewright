@@ -97,7 +97,10 @@ If you'd like to contribute a fix or improvement yourself, follow these steps:
    does the same for any `npx course` command, `npm run course -- export -m 01`
    for instance. `npm run build` writes the site to `build/` at the root, where
    the deploy workflow takes it from. A bare `npx course` at the root refuses
-   any command but `--help`, `--version` and `paths`.
+   any command but `--help`, `--version` and `paths`. Inside `starter/`, never
+   run `npx course` at all: that folder's own `package.json` makes it a project
+   whose `coursewright` dependency is not installed here, so npx would offer to
+   download the unrelated `course` package from the registry.
 
    CI runs the first three, `npm run format:check`, the extension-host smoke
    test (`npm run test:vscode`) and the export smoke test

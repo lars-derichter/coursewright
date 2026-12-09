@@ -1,0 +1,16 @@
+# Keeps Coursewright and the packages the site needs up to date: once a week,
+# Dependabot opens a pull request for each new release, for you to merge.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # React and its MDX bindings move together: Docusaurus needs one version
+      # of each, so one pull request carries all three.
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@mdx-js/react"

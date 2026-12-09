@@ -1,0 +1,17 @@
+# Prettier already skips node_modules and everything in .gitignore, so build/,
+# .docusaurus/ and exports/ need no entry here.
+
+# npm rewrites this on every install.
+package-lock.json
+
+# Study packs are condensed by /study-pack-build from a raw export and checked
+# against it; their recipes hold `- path  # title` lines, and the raw exports
+# come from `npx course export -f md`. Prettier rewrapping any of the three
+# would be undone by the next build and would muddy the check.
+course/**/_files/*.md
+sources/study-packs/*.toc.md
+sources/study-packs/raw/
+
+# `npx course` writes the sync state with JSON.stringify, which Prettier would
+# reformat, and the next sync would undo that.
+.canvas-sync.json

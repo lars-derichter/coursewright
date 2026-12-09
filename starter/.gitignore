@@ -1,0 +1,39 @@
+### Node.js ###
+node_modules/
+
+### The website ###
+# What `npx course build` writes, and the cache Docusaurus keeps beside it.
+build/
+.docusaurus/
+.cache-loader/
+
+### Canvas ###
+# Your Canvas credentials. Never commit them.
+.env
+# The half-written file an interrupted `npx course init` leaves behind.
+.env.tmp
+# The sync state itself, .canvas-sync.json, is committed. Not the half-written
+# temp files an interrupted save leaves behind, and not the lock a running
+# command holds.
+.canvas-sync.json.tmp*
+.canvas-sync.lock
+
+### Coursewright ###
+# PDF, Word and markdown exports, which you can always make again.
+exports/
+tmp/
+# The half-written record of the installed skills an interrupted
+# `npx course skills install` leaves behind.
+.agents/skills/.coursewright-skills.json.tmp*
+
+### Editors and AI assistants ###
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.claude/settings.local.json
+.claude/worktrees/
+
+### macOS and Windows ###
+.DS_Store
+._*
+Thumbs.db

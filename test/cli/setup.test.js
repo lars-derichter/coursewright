@@ -523,6 +523,13 @@ describe('isToolingReadme', () => {
     );
   });
 
+  it("recognises the starter's README", () => {
+    assert.equal(
+      isToolingReadme('# Coursewright Course\n\nA course written...\n'),
+      true,
+    );
+  });
+
   it('rejects a course README', () => {
     assert.equal(isToolingReadme('# Programmeren 1\n\nMateriaal.\n'), false);
   });

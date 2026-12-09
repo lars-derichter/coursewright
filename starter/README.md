@@ -1,0 +1,55 @@
+# Coursewright Course
+
+A course written in markdown with
+[Coursewright](https://github.com/lars-derichter/coursewright): one set of
+pages, published as a website, as PDF and Word handouts, and straight into
+Canvas LMS.
+
+## Getting Started
+
+You need [Node.js](https://nodejs.org/) 24 or later and git. In the folder this
+repository is cloned into, install Coursewright first:
+
+```bash
+npm install
+```
+
+That puts the `course` command in `node_modules/`. Every command below needs it:
+before `npm install`, `npx course` finds nothing to run and offers to download
+an unrelated package of the same name, so answer no and install first.
+
+Then make the course your own. The setup wizard asks for the course name, the
+language and the look, and replaces this README with one for your course:
+
+```bash
+npx course setup
+```
+
+Start the live preview of the website, at `localhost:3000`:
+
+```bash
+npm start
+```
+
+## What Is Where
+
+- `course/`: the course itself, one numbered folder per module. The tutorial
+  module `01-getting-started/` walks through the whole workflow; remove it once
+  you no longer need it.
+- `context/`: the writing style guide and the course context, which you and your
+  AI assistant write from.
+- `evaluations/` and `sources/`: tests, lesson plans and notes. Neither is
+  published.
+- `course.config.yml`: the course name, language, colours and export style.
+
+The
+[Coursewright documentation](https://github.com/lars-derichter/coursewright/tree/main/docs)
+covers the rest: your first course, the VS Code extension, Canvas sync and
+exporting. The tutorial module is also online at
+[coursewright.md](https://coursewright.md/). After `npm install` the same
+documentation is in `node_modules/coursewright/docs/`.
+
+## Updating Coursewright
+
+Coursewright is a dependency like any other: `npm install coursewright@latest`
+moves the course to the newest release.

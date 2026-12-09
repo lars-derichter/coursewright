@@ -98,10 +98,15 @@ const LICENSE_CHOICES = [
   { id: 'none', label: 'no licence button' },
 ];
 
-/** The H1 of the tooling's own README, which a course replaces. The old
- * project name stays recognised so a clone from before the rename still
- * gets the replacement offer after pulling the update. */
-const TOOLING_README_TITLES = ['Coursewright', 'Canvas Course Builder'];
+/** The H1 of a README a course replaces: the tooling's own, which a course
+ * made from the 1.x template carries, and the starter's. The old project name
+ * stays recognised so a clone from before the rename still gets the
+ * replacement offer after pulling the update. */
+const TOOLING_README_TITLES = [
+  'Coursewright',
+  'Coursewright Course',
+  'Canvas Course Builder',
+];
 
 // ---------------------------------------------------------------------------
 // Pure helpers (exported for tests)

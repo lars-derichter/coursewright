@@ -43,6 +43,10 @@ describe('the shipped context files read as pristine', () => {
     assert.equal(isToolingReadme(read('README.md')), true);
   });
 
+  it("recognises the starter's README as one setup replaces", () => {
+    assert.equal(isToolingReadme(read('starter/README.md')), true);
+  });
+
   it('recognises the shipped course home as the tooling landing page', () => {
     assert.equal(isToolingIndex(read('starter/course/index.md')), true);
   });
