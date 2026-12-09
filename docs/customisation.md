@@ -433,9 +433,11 @@ custom command under `checks.extra` and `npx course check` and the pre-push hook
 run it with the [pre-ship checks](#pre-ship-checks), and fail when it did not
 load.
 
-`api` is the whole of what Coursewright promises a custom command. Anything you
-`require` from the package's `lib/` yourself is internal and may change in any
-release.
+`api` is the whole of what Coursewright promises a custom command. Outside a
+custom command, `require('coursewright')` gives `createConfig`,
+`loadCourseConfig` and `scanCourse`, and `require('coursewright/docusaurus')`
+the first of them alone. Nothing else in the package can be required: its
+`exports` field refuses a path into `lib/` or `cli/`.
 
 | Member                    | What it is                                                                                                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

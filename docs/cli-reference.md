@@ -543,7 +543,14 @@ to start over from the full list.
 project: the site reads `course/`, and the build and Docusaurus's own cache
 (`build/`, `.docusaurus/`) land in the project. A project with a
 `docusaurus.config.js` of its own uses it; one without gets the configuration
-the package ships.
+the package ships. To change that configuration rather than replace it, start
+your own file from it:
+
+```js
+const { createConfig } = require('coursewright/docusaurus');
+
+module.exports = createConfig(__dirname);
+```
 
 Docusaurus gets the environment of your shell and nothing from `.env`. The
 Canvas credentials in that file are for the commands that talk to Canvas, and a

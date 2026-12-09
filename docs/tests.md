@@ -63,7 +63,10 @@ recommendation. `skills-paths.check.js` holds the same folders to the path rules
 on that page, for the same reason. `template-links.check.js` resolves every link
 in the context templates as if the template sat in a project's `context/`, with
 this checkout standing in for `node_modules/coursewright/`, which is where those
-links are written for.
+links are written for. A link into that folder, from a template or from the
+starter's own markdown, also has to land on a file `npm pack` carries: lychee
+checks the starter's links against the whole repository, which holds files the
+package does not.
 
 The rule for a new check: if it reads a file the author owns, it belongs in
 `test/template/`.
@@ -134,7 +137,12 @@ launcher, the cases that run inside VS Code, and an empty extension manifest.
 `npm run test:export`. And `test/source-hygiene.test.js` and
 `test/release-hygiene.test.js` sit at the root because each covers the whole
 project rather than one directory: the first the source tree, the second the
-version number every release has to carry into three manifests at once.
+version number every release has to carry into three manifests at once, and what
+the npm package carries. That last part reads `npm pack --dry-run`: the `files`
+whitelist, the dependencies against the `require`s in the packed code, and the
+links in the packed docs and templates that lead out of the package. Those links
+are listed in the test, link by link, and the list only shrinks: a new one
+fails, and so does an entry whose link is gone.
 
 Coverage spans the config layer (`lib/config/`), the conversion layer
 (`lib/convert/`), the export layer (`lib/export/`), the reconcile engine

@@ -31,9 +31,11 @@ sets in `lib/config/labels.js`. A missing file means English, and an unset title
 falls back to that language's `export.course_title` label. The CLI loads it for
 push (alert titles), pull (the untitled fallback), export (metadata labels,
 document language, default titles) and the glossary builder; the site
-configuration (`lib/site/create-config.js`, which the root
-`docusaurus.config.js` calls) loads it for the site title and navbar, the
-tagline, the site locale and the remark plugin labels.
+configuration (`lib/site/create-config.js`, which
+`lib/site/docusaurus.config.js` calls for a project without a configuration of
+its own, and which a project's own reaches as `coursewright/docusaurus`) loads
+it for the site title and navbar, the tagline, the site locale and the remark
+plugin labels.
 
 ## Sync State
 

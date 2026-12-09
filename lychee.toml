@@ -32,7 +32,10 @@ no_progress = true
 # `node_modules/coursewright/`, and the starter's files link there: the context
 # guides installed from `templates/`, and the starter's AGENTS.md. In this
 # repository that folder is the repository root, so the links are checked
-# against it instead.
+# against it instead. The root holds more than the package carries (vscode/,
+# test/, starter/ itself), and this remap cannot tell: a link to one of those
+# passes here. test/template/template-links.check.js holds the same links to
+# the `npm pack` listing.
 remap = [
   "^file://(.*)/starter/node_modules/coursewright/(.*)$ file://$1/$2",
 ]

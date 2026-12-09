@@ -1,7 +1,6 @@
 {
   "name": "coursewright",
   "version": "1.10.0",
-  "private": true,
   "description": "Write your course in markdown; publish it as a website, PDF or DOCX handouts, or straight into Canvas LMS",
   "license": "MIT",
   "author": "Lars De Richter",
@@ -14,8 +13,29 @@
     "url": "https://github.com/lars-derichter/coursewright/issues"
   },
   "bin": {
-    "course": "./cli/index.js"
+    "course": "./cli/index.js",
+    "coursewright": "./cli/index.js"
   },
+  "exports": {
+    ".": "./lib/index.js",
+    "./docusaurus": "./lib/docusaurus.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "cli/",
+    "lib/",
+    "src/",
+    "static/",
+    "export-styles/",
+    "templates/",
+    "docs/",
+    ".agents/skills/",
+    "!.agents/skills/.coursewright-skills.json",
+    "scripts/install-hooks.js",
+    "scripts/pre-push",
+    "CHANGELOG.md",
+    "THIRD-PARTY.md"
+  ],
   "scripts": {
     "course": "cd starter && node ../cli/index.js",
     "start": "cd starter && node ../cli/index.js preview",
@@ -57,9 +77,8 @@
   "dependencies": {
     "@docusaurus/core": "^3.10.2",
     "@docusaurus/preset-classic": "^3.10.2",
+    "@docusaurus/utils": "^3.10.2",
     "@joplin/turndown-plugin-gfm": "^1.0.67",
-    "@mdx-js/react": "^3.0.0",
-    "clsx": "^2.1.0",
     "commander": "^15.0.0",
     "dotenv": "^18.0.9",
     "gray-matter": "^4.0.3",
@@ -68,18 +87,24 @@
     "marked-alert": "^2.1.2",
     "prettier": "^3.9.6",
     "prism-react-renderer": "^2.3.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
     "turndown": "^7.2.0"
+  },
+  "peerDependencies": {
+    "@mdx-js/react": "^3.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "^3.10.2",
     "@eslint/js": "^10.0.1",
+    "@mdx-js/react": "^3.0.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.0.0",
     "eslint": "^10.9.1",
     "globals": "^17.11.0",
-    "ovsx": "^1.4.0"
+    "ovsx": "^1.4.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
   },
   "engines": {
     "node": ">=24.0.0"

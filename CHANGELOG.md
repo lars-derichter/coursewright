@@ -44,6 +44,18 @@
   `package.json` that depends on Coursewright, its own `README.md`, `AGENTS.md`,
   ignore files and editor settings. `npx course setup` offers to replace its
   README, as it does the 1.x template's.
+- Coursewright can be installed as an npm package. The package carries the CLI,
+  the site configuration and plugins, the themes, export styles, templates,
+  documentation and skills, and none of this repository's tests, starter or
+  extension. It installs a second command, `coursewright`, beside `course`.
+  `require('coursewright')` gives `createConfig`, `loadCourseConfig` and
+  `scanCourse`, and `require('coursewright/docusaurus')` the site configuration
+  alone; nothing else in the package can be required. See
+  [Custom Commands](docs/customisation.md#custom-commands).
+- **Breaking:** React, React DOM and `@mdx-js/react` are peer dependencies: the
+  course project installs them, as the starter's `package.json` does, because
+  Docusaurus resolves them from the site's own folder. `clsx`, which nothing in
+  Coursewright uses, is no longer installed with it.
 
 ## 1.10.0 (2026-12-09)
 
