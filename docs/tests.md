@@ -21,9 +21,15 @@ npm run test:template
 npm run test:vscode
 ```
 
+```bash
+npm run test:export
+```
+
 The second is [the template suite](#the-two-suites). The third is the
 [extension-host smoke test](#the-extension-host-smoke-test) and is deliberately
-not part of `npm test`: its first run downloads about 130MB of VS Code.
+not part of `npm test`: its first run downloads about 130MB of VS Code. The
+fourth is the [export smoke test](#the-export-smoke-test), which needs pandoc
+and Typst, so `npm test` cannot depend on it either.
 
 ### The Two Suites
 
@@ -57,7 +63,7 @@ CI carries the same split, and for a while it did not. Every course project
 inherits `.github/workflows/test.yml` along with the rest of the template, and
 that workflow ran the template suite everywhere — so a course author, who is
 told to replace exactly the files it reads, got failure mail from a workflow
-they never wrote. Both jobs in it are now guarded by
+they never wrote. Every job in it is now guarded by
 `if: endsWith(github.repository, '/coursewright')`. Matching the repository name
 rather than the whole `owner/name` is what keeps a fork working: a contributor's
 fork keeps the name, a course does not. `course-checks.yml` is the workflow that
@@ -100,7 +106,7 @@ for `lib/config/`, `test/convert/` for `lib/convert/`, `test/export/` for
 extension. Each file is named after what it covers, e.g.
 `test/convert/course-scanner.test.js` or `test/cli/push-helpers.test.js`.
 
-Four places break that pattern. `test/template/` holds
+Five places break that pattern. `test/template/` holds
 [the template suite](#the-two-suites), which `npm test` does not run.
 `test/helpers/` holds no tests: it is the shared `canvas-mock.js`, which stands
 in for the Canvas API over `fetch`; `prettier-config.js`, which gives a
@@ -110,7 +116,9 @@ test formats the way it does in production; and `points-cases.js`, the table of
 are each held to in their own test. `test/vscode/host/` holds no `*.test.js`
 either, because nothing in it runs under `node --test`: it is the extension-host
 smoke test, whose files are a launcher, the cases that run inside VS Code, and
-an empty extension manifest. And `test/source-hygiene.test.js` and
+an empty extension manifest. `test/export/smoke/` is the same kind of thing for
+the [export smoke test](#the-export-smoke-test): one script, run by
+`npm run test:export`. And `test/source-hygiene.test.js` and
 `test/release-hygiene.test.js` sit at the root because each covers the whole
 project rather than one directory: the first the source tree, the second the
 version number every release has to carry into three manifests at once.
@@ -127,12 +135,16 @@ for the two write paths that need a filesystem. Tests that exercise filesystem
 behaviour (`course-scanner`, `merge-items`, `split-item`, `renumber`,
 `pull-command`) create a temporary directory with fixture files and clean it up
 afterwards. The export tests stay CI-safe by never spawning pandoc or Typst:
-`preflight` takes an injectable exec, and the rest operate on strings.
+`preflight` takes an injectable exec, and the rest operate on strings. The one
+exception, `filter-tables.test.js`, runs the shipped Lua filter through pandoc
+and skips when there is none.
 
 ## Manual End-to-End Checks
 
 Some paths need the real pandoc/Typst toolchain (and, for the sidebar, VS Code),
-so they are verified by hand rather than in the automated suite:
+so they are verified by hand rather than in the automated suite. The
+[export smoke test](#the-export-smoke-test) covers a whole-course PDF and DOCX
+export; everything below is the rest:
 
 - `npx course export --sample -f pdf` and `-f docx`: the style sample renders.
 - `npx course export --sample -f pdf --style thomas-more`, then the same with
@@ -420,3 +432,54 @@ sync a real Canvas course. And a `when` clause that is malformed rather than
 merely wrong is invisible: VS Code 1.93 accepts
 `view == courseTree && && (viewItem == module` without a word in any log, and no
 test in this project notices.
+
+## The Export Smoke Test
+
+`npm run test:export` runs `test/export/smoke/run.js`: it exports the whole
+course to PDF and to DOCX with the real pandoc and Typst, and checks what comes
+out. Nothing else does. The unit tests in `test/export/` stop at the markdown
+pandoc is handed, so an export that wrote an empty file, dropped every image or
+flattened every heading would pass `npm test`.
+
+The export runs in a throwaway copy of the project, in a temporary directory,
+pointed at through `CW_PROJECT_ROOT`; this checkout's `course/` and `exports/`
+are never touched. The copy adds one fixture module next to the tutorial: a page
+with two PNGs in a folder named `my pictures`, one linked as `my%20pictures/...`
+and one inside angle brackets, the two ways an author writes a path with a
+space. The script generates both images, so the fixture is no binary in the
+repository, and gives each a size nothing else in the course has. The checks:
+
+- **File type**, by magic bytes: `%PDF-` for the PDF, a zip holding
+  `[Content_Types].xml` and `word/document.xml` for the DOCX.
+- **Embedded images**: `pdfimages -list` shows an image of each fixture's size;
+  `word/media/` holds a PNG of each.
+- **Heading structure**: `pdftotext` finds the module, page and section titles
+  of the fixture and two tutorial headings; in the DOCX they sit in `Heading1`,
+  `Heading2` and `Heading3` paragraphs, a module, a page and a section. The two
+  tutorial headings are checked only while `course/01-getting-started/` is
+  there, so the script also passes in a course project that has removed the
+  tutorial.
+
+Locally it needs pandoc and Typst, installed as
+[What You Need](exporting.md#what-you-need) describes, plus `unzip` and
+poppler's `pdftotext` and `pdfimages` (`brew install poppler`, or
+`poppler-utils` on Debian and Ubuntu):
+
+```bash
+npm run test:export
+```
+
+The script names whatever is missing before it exports anything. Give it a
+directory to keep the two exports for a look:
+
+```bash
+node test/export/smoke/run.js exports/smoke
+```
+
+In CI it is the `export` job in `test.yml`, on Linux only and gated to this
+repository like the others. It installs pandoc and Typst as release binaries at
+an exact version, each checked against the SHA-256 GitHub publishes for it, so a
+run gives the same answer on the same commit whatever the runner image has moved
+to. The versions are the ones the exports were last checked with by hand; moving
+one means moving its checksum in the same edit. The job also runs
+`filter-tables.test.js`, which the `test` job skips for want of pandoc.

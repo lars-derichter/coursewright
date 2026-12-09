@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('child_process');
 const path = require('path');
 
-// Runs the shipped filter through pandoc itself. CI installs no pandoc, so the
-// suite skips there and runs wherever exports can run at all.
+// Runs the shipped filter through pandoc itself, so it skips wherever pandoc is
+// missing. In CI that is the `test` job; the `export` job in test.yml installs
+// pandoc and runs this file on its own.
 const FILTER = path.join(__dirname, '..', '..', 'export-styles', 'filter.lua');
 
 function hasPandoc() {

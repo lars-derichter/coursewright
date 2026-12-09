@@ -40,7 +40,9 @@ Node.js 24 or later, CommonJS throughout.
   Prettier owns code formatting and markdown wrapping alike; never hand-format
   code or hand-wrap prose. CI runs `lint` and `format:check`.
 - `npm test`, `npm run test:template` and `npm run build`. CI runs all three,
-  plus the extension-host smoke test (`npm run test:vscode`).
+  plus the extension-host smoke test (`npm run test:vscode`) and the export
+  smoke test (`npm run test:export`), which needs pandoc, Typst and poppler; run
+  it after touching `lib/export/` or `export-styles/`.
 - **`test/template/*.check.js` holds the checks that only pass here.** They read
   the files a course author replaces — `README.md`, `course/index.md`, the two
   guides in `context/` — so they are deliberately outside the

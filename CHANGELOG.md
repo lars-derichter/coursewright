@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `npm run test:export` exports the course to PDF and to DOCX with the real
+  pandoc and Typst and checks the result: the file type, that a fixture page's
+  images in a folder with spaces are embedded, and the heading structure. CI
+  runs it in a new job on pinned, checksummed pandoc and Typst release binaries.
+  Nothing used to run either tool in CI, so an export that produced an empty or
+  imageless document passed every check. See
+  [The Export Smoke Test](docs/tests.md#the-export-smoke-test).
 - The tooling's CI tests Node 24 again, the lowest version `package.json`
   accepts, alongside Node 26 on Linux and Windows, and also runs on a pushed
   release tag. It moved to 26 alone with the toolchain, which left the version a

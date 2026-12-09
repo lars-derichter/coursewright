@@ -87,12 +87,13 @@ If you'd like to contribute a fix or improvement yourself, follow these steps:
    npm run lint:links # documentation links and anchors
    ```
 
-   CI runs the first three, `npm run format:check`, and the extension-host smoke
-   test (`npm run test:vscode`). It does not run `npm run lint:links`, which is
-   the only check that covers links under `docs/`: the Docusaurus build
-   validates what it builds, and its docs plugin is scoped to `course/`. That
-   one needs [lychee](https://lychee.cli.rs/) (`brew install lychee`, or a
-   binary from its releases page); skip it if you changed no markdown.
+   CI runs the first three, `npm run format:check`, the extension-host smoke
+   test (`npm run test:vscode`) and the export smoke test
+   (`npm run test:export`). It does not run `npm run lint:links`, which is the
+   only check that covers links under `docs/`: the Docusaurus build validates
+   what it builds, and its docs plugin is scoped to `course/`. That one needs
+   [lychee](https://lychee.cli.rs/) (`brew install lychee`, or a binary from its
+   releases page); skip it if you changed no markdown.
 
 5. **Push** your branch to your fork:
 

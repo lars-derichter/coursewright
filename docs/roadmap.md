@@ -65,7 +65,8 @@ The website and the export are built from the same tree and never meet: a
 student gets the handout only when you send it. The deploy workflow could run
 `npx course export` per module and place the PDFs in the built site, so every
 module page links its own printable version and both stay current on every push.
-The costs are real: pandoc and Typst installed in the workflow, a slower deploy,
+The costs are real: pandoc and Typst installed in the workflow (the `export` job
+in `test.yml` already does that, as pinned release binaries), a slower deploy,
 and fonts. A CI runner has none of the machine-licensed typefaces the exporter
 finds locally, so a style leaning on Office fonts falls back to what it bundles
 (`thomas-more` to Nunito), and the published handout may not match the one
