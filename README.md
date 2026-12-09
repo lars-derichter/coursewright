@@ -101,8 +101,8 @@ The short version, if you have done this sort of thing before:
 
 1. Click **Use this template** on GitHub and create your course repository.
 2. Clone it, install Node.js 24+, and run `npm install`.
-3. Install the Coursewright extension for VS Code: search for it in the
-   Extensions view, or
+3. Install the Coursewright extension for VS Code: run `npm run vscode:install`,
+   or
    [download `coursewright.vsix`](https://coursewright.md/download/coursewright.vsix)
    and install that ([how](docs/vscode.md#installation)). A book icon appears in
    the activity bar: the Course Manager panel, which is where the rest of this

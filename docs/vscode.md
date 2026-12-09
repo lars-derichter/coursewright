@@ -25,20 +25,16 @@ in the terminal, where the CLI's own y/N questions still gate them.
 ## Installation
 
 The extension drives the Coursewright CLI installed in the course project you
-open, and does nothing without one. There are three ways to install it, and the
-commands and settings are the same whichever you take.
-
-### From the Marketplace or Open VSX
-
-Search for Coursewright in the Extensions view, or open its page on the
-[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=lars-derichter.coursewright)
-or on [Open VSX](https://open-vsx.org/extension/lars-derichter/coursewright),
-the registry VSCodium and other VS Code builds use. Its id is
-`lars-derichter.coursewright`, and VS Code keeps it up to date.
+open, and does nothing without one. There are two ways to install it, and the
+commands and settings are the same whichever you take. A third is prepared and
+not open yet: the extension has the id `lars-derichter.coursewright` for the
+Visual Studio Marketplace and for Open VSX, the registry VSCodium and other VS
+Code builds use, and is listed on neither so far. A search for Coursewright in
+the Extensions view finds nothing until it is.
 
 ### As a Download
 
-For an editor that does not reach either registry, download
+Download
 [coursewright.vsix](https://coursewright.md/download/coursewright.vsix), the
 current release, and install it one of two ways: choose **Install from VSIX...**
 from the **...** menu at the top of the Extensions view, or run
@@ -47,8 +43,7 @@ from the **...** menu at the top of the Extensions view, or run
 code --install-extension coursewright.vsix
 ```
 
-in the folder you downloaded it to. Every release's package is also attached to
-its release on GitHub, as `coursewright.vsix`.
+in the folder you downloaded it to.
 
 An extension installed from a `.vsix` does not update itself: install the new
 download over it when a release comes out. You will know when it matters,
@@ -70,7 +65,7 @@ MacPorts port `librsvg`, or your package manager's librsvg).
 
 ### Moving from the Local Install
 
-Before the Marketplace release the extension was installed only with
+Up to Coursewright 1.9.3 the extension was installed only with
 `npm run vscode:install`, under the id `local.coursewright`. VS Code treats that
 and `lars-derichter.coursewright` as two extensions, so an editor holding both
 shows every command twice. Remove the old one once:

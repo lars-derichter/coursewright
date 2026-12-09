@@ -7,14 +7,15 @@ range.
 
 ## Unreleased
 
-- The extension is published on the Visual Studio Marketplace and on Open VSX,
-  under the id `lars-derichter.coursewright`, so VS Code installs it and keeps
-  it up to date like any other extension. For an editor that reaches neither, it
-  is a download at
-  [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),
-  which does not update itself. Until now it was installed from a course project
-  with `npm run vscode:install`, under the id `local.coursewright`. VS Code
-  treats the two ids as two extensions, so remove the old one once: run
+- The extension has an id of its own, `lars-derichter.coursewright`, and is a
+  download at
+  [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix).
+  Install it with Install from VSIX... in the Extensions view, and install the
+  new download over it when a release comes out, because it does not update
+  itself. A listing on the Visual Studio Marketplace and on Open VSX is prepared
+  and not open yet. Until now it was installed from a course project with
+  `npm run vscode:install`, under the id `local.coursewright`. VS Code treats
+  the two ids as two extensions, so remove the old one once: run
   `code --uninstall-extension local.coursewright`, or uninstall the Coursewright
   entry whose publisher is `local` in the Extensions view.
   `npm run vscode:install` now does this for you.
@@ -30,8 +31,7 @@ range.
   The warning says what to update: the project, when its Coursewright is too old
   for the extension, or the extension, when the project's is newer than the
   extension knows.
-- The extension has an icon of its own in the Extensions view and on the
-  Marketplace.
+- The extension has an icon of its own in the Extensions view.
 
 ## 1.9.3 (2026-12-09)
 

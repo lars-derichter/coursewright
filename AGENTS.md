@@ -294,10 +294,11 @@ sidebar label and position.
 ## VS Code Extension
 
 `vscode/` is the extension that exposes the CLI in the command palette and in a
-Course Manager view. Users install it from the Marketplace, Open VSX or the
-`.vsix` the site serves; in this repository `npm run vscode:install` packages
-and installs the working copy. [`docs/vscode.md`](docs/vscode.md) is the
-reference. Two placement rules are deliberate, so keep them:
+Course Manager view. Users install it from the `.vsix` the site serves, and from
+the Marketplace and Open VSX once it is published there; in this repository
+`npm run vscode:install` packages and installs the working copy.
+[`docs/vscode.md`](docs/vscode.md) is the reference. Two placement rules are
+deliberate, so keep them:
 
 - **The view holds no destructive command.** `reset-canvas`, `reset-sync-state`
   and `build-glossary` exist in the palette only, with no entry in the view, its
