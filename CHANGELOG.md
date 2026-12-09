@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.1 (2026-12-09)
 
 - A push or sync now puts an item it creates or moves into a module right after
   the item before it locally, read off the module's live positions in Canvas. It
