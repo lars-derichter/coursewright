@@ -8,15 +8,20 @@ name: Release
 # one, because nothing failed when it was skipped. Pushing the tag is now the
 # whole of the release.
 #
-# It deliberately runs no checks of its own. The tag is cut from a commit that
-# already passed the full suite in step 3 and the `npx course check` pre-push
-# hook. The tag push also starts `test.yml`, which lists `v*` tags among its
-# triggers, and `course-checks.yml`, which runs on every push; both run in
-# parallel with this and report on the tagged commit, but neither holds it up,
-# and a manual re-run of this workflow starts neither. Gating the release on
-# them would trade a release that is published a minute early for one that
-# needs a `workflow_run` chain to publish at all, and an unpublished release is
-# the failure this file exists to fix.
+# It runs one check of its own, the dependency audit below, and no tests. The
+# tag is cut from a commit that already passed the full suite in step 3 and the
+# `npx course check` pre-push hook. The tag push also starts `test.yml`, which
+# lists `v*` tags among its triggers, and `course-checks.yml`, which runs on
+# every push; both run in parallel with this and report on the tagged commit,
+# but neither holds it up, and a manual re-run of this workflow starts neither.
+# Gating the release on them would trade a release that is published a minute
+# early for one that needs a `workflow_run` chain to publish at all, and an
+# unpublished release is the failure this file exists to fix.
+#
+# The audit is different: its answer changes with the advisory database, not
+# with the commit, so a commit that passed in step 3 can fail it a day later,
+# and it costs seconds with nothing installed. It blocks only on what nobody
+# has looked at; see the step for what that means.
 
 on:
   push:
@@ -54,8 +59,42 @@ jobs:
         with:
           node-version: 26
 
-      # No `npm ci`: scripts/changelog-section.js requires Node built-ins only,
-      # so the notes are cut before anything is installed.
+      # A high or critical advisory in the production dependencies stops the
+      # release, unless it is recorded in scripts/audit-allowlist.json and its
+      # review date has not passed; a recorded one shows as a warning. Plain
+      # `npm audit --omit=dev --audit-level=high` would fail every release
+      # today, on Docusaurus advisories with no fix on its 3.x line, which
+      # docs/contributing.md#known-dependency-advisories records.
+      #
+      # This stops the GitHub release, not the publication: `main` has already
+      # been pushed by the time the tag arrives. Step 3 of the procedure runs
+      # the same script before anything is pushed, and this is the backstop.
+      #
+      # It gates creating a release only. A re-run that refreshes the notes of
+      # a release that already exists skips it, and so does a tag cut before
+      # the script existed, so neither is blocked by an advisory published
+      # after the fact. A release the audit stopped stays unpublished on a
+      # re-run, because the tag's own allowlist is what is read: record the
+      # advisory on `develop` and cut a patch release.
+      - id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "release=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=no" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Audit production dependencies
+        if:
+          steps.existing.outputs.release == 'no' &&
+          hashFiles('scripts/audit-gate.js') != ''
+        run: node scripts/audit-gate.js
+
+      # No `npm ci`: scripts/changelog-section.js and scripts/audit-gate.js
+      # require Node built-ins only, and `npm audit` reads the lockfile, so
+      # nothing is installed.
       - id: notes
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -71,9 +110,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
           NOTES: ${{ steps.notes.outputs.path }}
+          EXISTING: ${{ steps.existing.outputs.release }}
         run: |
           VERSION="${TAG#v}"
-          if gh release view "$TAG" > /dev/null 2>&1; then
+          if [ "$EXISTING" = yes ]; then
             echo "Release $TAG exists; updating its notes."
             gh release edit "$TAG" --title "$VERSION" --notes-file "$NOTES"
           else

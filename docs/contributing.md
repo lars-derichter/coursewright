@@ -210,6 +210,44 @@ the Docusaurus packages in `package.json`: under the old `^3.7.0`, a plain
 `npm audit fix` resolved these advisories by downgrading Docusaurus to 3.7.0,
 which brings back older ones.
 
+### The Release Audit
+
+A release checks the production dependencies by itself.
+`node scripts/audit-gate.js` runs `npm audit --omit=dev` and fails on a high or
+critical advisory that is not recorded in `scripts/audit-allowlist.json`, or
+whose review date there has passed. A recorded advisory in date is a warning.
+Moderate and low advisories, and everything in the development dependencies, are
+left to the full `npm audit` at each review date above.
+
+The plain `npm audit --omit=dev --audit-level=high` cannot be the gate: the
+first three rows of the table are production dependencies, through Docusaurus,
+and it reports them as 16 critical and 2 high, so it would fail every release
+until Docusaurus moves. The allowlist turns that into a question with an answer:
+has anyone looked at this advisory, and recently enough?
+
+The allowlist holds each gated advisory by its GHSA id, with the package and the
+review date, and the table above holds what the advisory reaches. They change
+together. When the gate fails:
+
+- **A new advisory**: update the package if a fix exists. If not, find out what
+  it reaches, add a row above and an entry to the allowlist with a review date,
+  and release.
+- **A review date passed**: do the review this section asks for, then delete the
+  entry or move its date.
+- **An entry no longer reported**: the run names it as stale and passes. Delete
+  it, and its row above if nothing else holds it there.
+
+`.github/workflows/release.yml` runs the script before it creates the release,
+and step 3 of [Releasing](#releasing) runs it before anything is pushed. The
+workflow alone would come too late to stop anything reaching a course project:
+by the time the tag arrives, `main` has been pushed.
+
+The workflow audits only when it is about to create a release. A re-run that
+refreshes the notes of a release that already exists skips the audit, and so
+does a tag cut before the script existed. A release the audit stopped stays
+unpublished on a re-run, because the workflow reads the tag's own allowlist:
+record the advisory on `develop` and cut a patch release.
+
 ## Documentation Style
 
 Everything in this project is written in English, and every heading takes its
@@ -311,8 +349,12 @@ command) the major.
    ```
 
 3. Run the checks in
-   [step 4 of the pull request guide](#contributing-with-a-pull-request) and
-   commit as `Release 1.0.1`.
+   [step 4 of the pull request guide](#contributing-with-a-pull-request), then
+   [the release audit](#the-release-audit), and commit as `Release 1.0.1`:
+
+   ```bash
+   node scripts/audit-gate.js
+   ```
 
 4. Fast-forward `main` onto that commit and tag it there. `--ff-only` is the
    check that `main` holds nothing `develop` does not: if it refuses, something

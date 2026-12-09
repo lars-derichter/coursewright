@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The release workflow audits the production dependencies before it creates a
+  GitHub release, and stops on a high or critical advisory that nobody has
+  recorded, or whose recorded review date has passed. The advisories already
+  listed under
+  [Known Dependency Advisories](docs/contributing.md#known-dependency-advisories)
+  are warnings until 8 March 2027. `node scripts/audit-gate.js` runs the same
+  check by hand, and the release procedure now asks for it before anything is
+  pushed. See [The Release Audit](docs/contributing.md#the-release-audit).
 - `npm run test:export` exports the course to PDF and to DOCX with the real
   pandoc and Typst and checks the result: the file type, that a fixture page's
   images in a folder with spaces are embedded, and the heading structure. CI

@@ -1,0 +1,59 @@
+{
+  "advisories": [
+    {
+      "id": "GHSA-5gmw-xhrv-c9v3",
+      "package": "tinypool",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-85c8-ppgw-ccpr",
+      "package": "tinypool",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-5c6j-r48x-rmvq",
+      "package": "serialize-javascript",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-c4gv-fww2-jp3r",
+      "package": "websocket-driver",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-v36f-rjg3-3v46",
+      "package": "websocket-driver",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-9g4r-f5gq-qjrr",
+      "package": "websocket-driver",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-7487-9gcw-9w8w",
+      "package": "websocket-driver",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-v674-7268-hvqh",
+      "package": "websocket-driver",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-j7r2-xppq-m353",
+      "package": "websocket-driver",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-mxfr-rg9v-vp3c",
+      "package": "websocket-driver",
+      "until": "2027-03-08"
+    },
+    {
+      "id": "GHSA-pgmr-8h6h-x8vv",
+      "package": "websocket-driver",
+      "until": "2027-03-08"
+    }
+  ]
+}
