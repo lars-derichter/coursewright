@@ -160,8 +160,9 @@ export for the same set minus subheaders, so a quiz or an LTI link offers the
 object rather than holding anything to rename or export. The two merge halves
 are narrower still: pages and assignments only, since a merge deletes the source
 item, and on a discussion that takes the Canvas topic and its replies with it.
-The palette reaches all of them: its pickers list a module's entries by
-filename, whatever type each one declares.
+The palette reaches all of them: its pickers list a module's entries by title,
+with the file name beside it, whatever type each one declares, and typing either
+filters the list.
 
 One command sits in the editor's right-click menu instead of the tree's:
 **Course: Split Item at Cursor**, offered on any markdown file inside `course/`.

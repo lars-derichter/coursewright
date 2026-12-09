@@ -136,6 +136,25 @@ function itemDisplayName(itemPath) {
 }
 
 /**
+ * One row of the palette's item pick: the name the tree shows as the label,
+ * the file or folder name as the description, so the two pickers read the same
+ * as the tree and either can be typed to filter (the pick sets
+ * `matchOnDescription`). It used to show the file name alone, which for an item
+ * renamed since it was created was the name it no longer goes by.
+ *
+ * @param {string} dir - Folder the entry sits in.
+ * @param {{name: string, isDirectory: boolean}} entry
+ * @returns {{label: string, description: string, entry: object}}
+ */
+function itemPickEntry(dir, entry) {
+  return {
+    label: itemDisplayName(path.join(dir, entry.name)),
+    description: entry.isDirectory ? `${entry.name} · subsection` : entry.name,
+    entry,
+  };
+}
+
+/**
  * Whether a rename prompt's answer asks for anything: not when it is empty,
  * and not when it is the name the prompt started from, compared trimmed.
  * Renaming an item to its own title still runs the CLI, which rewrites the
@@ -1891,6 +1910,7 @@ function curatedTocPath(root) {
 }
 
 module.exports = {
+  itemPickEntry,
   LOCAL_CHANGE_NOTE,
   projectPath,
   itemPlace,

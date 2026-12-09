@@ -4,6 +4,8 @@ const fs = require('fs');
 const {
   courseLocation,
   displayTitle,
+  itemDisplayName,
+  itemPickEntry,
   mergePrompt,
   promoteActive,
   readCategoryLabel,
@@ -107,17 +109,16 @@ async function pickItemPath(placeHolder, { preselect = true } = {}) {
     return null;
   }
   const items = promoteActive(
-    entries.map((e) => ({
-      label: e.name,
-      description: e.isDirectory ? 'subsection' : '',
-      entry: e,
-    })),
+    entries.map((e) => itemPickEntry(moduleDir, e)),
     (item) =>
       item.entry.name === segments[0] &&
       item.entry.isDirectory === activeIsNested,
     activeIsNested ? "current file's subsection" : 'current file',
   );
-  const picked = await vscode.window.showQuickPick(items, { placeHolder });
+  const picked = await vscode.window.showQuickPick(items, {
+    placeHolder,
+    matchOnDescription: true,
+  });
   if (!picked) return null;
 
   if (picked.entry.isDirectory) {
@@ -125,8 +126,12 @@ async function pickItemPath(placeHolder, { preselect = true } = {}) {
     const subEntries = listEntries(subDir, { filesOnly: true });
     const subItems = promoteActive(
       [
-        { label: `(the subsection ${picked.entry.name} itself)`, entry: null },
-      ].concat(subEntries.map((e) => ({ label: e.name, entry: e }))),
+        {
+          label: `(the subsection ${itemDisplayName(subDir)} itself)`,
+          description: picked.entry.name,
+          entry: null,
+        },
+      ].concat(subEntries.map((e) => itemPickEntry(subDir, e))),
       (item) =>
         segments.length === 2 &&
         segments[0] === picked.entry.name &&
@@ -134,7 +139,10 @@ async function pickItemPath(placeHolder, { preselect = true } = {}) {
         item.entry.name === segments[1],
       'current file',
     );
-    const sub = await vscode.window.showQuickPick(subItems, { placeHolder });
+    const sub = await vscode.window.showQuickPick(subItems, {
+      placeHolder,
+      matchOnDescription: true,
+    });
     if (!sub) return null;
     return sub.entry ? path.join(subDir, sub.entry.name) : subDir;
   }

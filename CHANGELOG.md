@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Course Manager's item pick, which the palette shows when a command such as
+  **Course: Rename Item** has no tree row to act on, now lists items by title
+  with the file name beside it, as the module pick already did. It used to list
+  file names only. Typing either filters the list.
 - Course Manager's delete and merge confirmations now say what they act on. The
   modals for **Course: Delete Item**, **Course: Delete Module** and a merge name
   each item by title, with its module or subsection and its path, where they

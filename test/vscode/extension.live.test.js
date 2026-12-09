@@ -585,6 +585,24 @@ describe('VS Code extension: activated, and run', () => {
       assert.deepEqual(spawns, [], 'nothing is left to merge from');
     });
 
+    it('lists items in the palette pick by title, filterable by file name', async () => {
+      // No tree row, so Delete Item asks: the module first, then the item.
+      answers.quickPick = (items) =>
+        items.find((item) => item.folder === '09-merge') ||
+        items.find((item) => item.description === '02-target.md');
+      await registered['course.deleteItem']();
+      const [, itemPick] = of('quickpick');
+      assert.deepEqual(
+        itemPick.items.map((item) => [item.label, item.description]),
+        [
+          ['Source Page', '01-source.md'],
+          ['Target Page', '02-target.md'],
+        ],
+      );
+      assert.equal(itemPick.options.matchOnDescription, true);
+      assert.equal(of('warning')[0].text, 'Delete "Target Page"?');
+    });
+
     it('confirms deleting an item by title and place', async () => {
       fs.writeFileSync(
         path.join(dir(), '_category_.json'),

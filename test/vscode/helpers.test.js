@@ -66,6 +66,7 @@ const {
   deleteItemPrompt,
   deleteModulePrompt,
   mergePrompt,
+  itemPickEntry,
 } = require('../../.vscode/extensions/course-manager/helpers');
 const dotenv = require('dotenv');
 const { reorder } = require('../../cli/renumber');
@@ -2038,6 +2039,30 @@ describe('helpers: the delete and merge confirmations', () => {
       /Removes "For Loops" \(course\/03-control-flow\/02-loops\/01-for\.md, in Control Flow › Loops\)\./,
     );
     assert.ok(detail.endsWith(LOCAL_CHANGE_NOTE));
+  });
+
+  it('lists an item in the palette pick by title, with its file name', () => {
+    assert.deepEqual(
+      itemPickEntry(mod, { name: '01-if.md', isDirectory: false }),
+      {
+        label: 'If Statements',
+        description: '01-if.md',
+        entry: { name: '01-if.md', isDirectory: false },
+      },
+    );
+    assert.deepEqual(
+      itemPickEntry(mod, { name: '02-loops', isDirectory: true }),
+      {
+        label: 'Loops',
+        description: '02-loops · subsection',
+        entry: { name: '02-loops', isDirectory: true },
+      },
+    );
+    fs.writeFileSync(path.join(mod, '03-notes.pdf'), '');
+    assert.equal(
+      itemPickEntry(mod, { name: '03-notes.pdf', isDirectory: false }).label,
+      'Notes',
+    );
   });
 
   it('tells the author Canvas is untouched until a push, and a prune', () => {
