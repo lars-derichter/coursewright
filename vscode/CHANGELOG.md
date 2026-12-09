@@ -5,7 +5,7 @@ not the version of Coursewright a course project has installed: the extension
 states which of those it supports and warns when a project is outside that
 range.
 
-## Unreleased
+## 1.10.0 (2026-12-09)
 
 - The extension has an id of its own, `lars-derichter.coursewright`, and is a
   download at
