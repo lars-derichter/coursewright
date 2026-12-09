@@ -55,7 +55,7 @@ function collectLinks(node, parent, index, out) {
  * @param {{ courseDir?: string }} [options] - `courseDir` is the tree a link
  *   may bundle from: an `.html` file that resolves outside it, by `../` or
  *   through a symlink, fails the build rather than being copied into the
- *   public site. docusaurus.config.js passes `course/`; without it (unit
+ *   public site. lib/site/create-config.js passes `course/`; without it (unit
  *   tests) nothing is checked.
  */
 function remarkHtmlLinks(options = {}) {

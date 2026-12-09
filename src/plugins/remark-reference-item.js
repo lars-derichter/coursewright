@@ -189,7 +189,7 @@ function paragraph(className, children) {
  * @param {{ cards?: object, reference?: object, canvasBaseUrl?: string,
  *   courseId?: string|number, projectDir: string }} options - `cards` and
  *   `reference` override the built-in English label groups;
- *   docusaurus.config.js passes the course language's. `canvasBaseUrl` and
+ *   lib/site/create-config.js passes the course language's. `canvasBaseUrl` and
  *   `courseId` pin the Canvas address instead of reading it from the
  *   environment or `.canvas-sync.json` under `projectDir`. `projectDir` is the
  *   course project, required: the plugin ships in the package, so its own

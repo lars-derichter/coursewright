@@ -52,10 +52,10 @@ silence as "no" and cancel.
 ### Build Fails with Broken Links
 
 The site is configured to fail the build on a broken internal link
-(`onBrokenLinks: 'throw'` in `docusaurus.config.js`), in the local build and in
-the deploy alike. Check that all relative `.md` links point to existing files.
-`npm run build` shows the exact error location and catches before a push what
-would otherwise stop the deploy.
+(`onBrokenLinks: 'throw'` in `lib/site/create-config.js`), in the local build
+and in the deploy alike. Check that all relative `.md` links point to existing
+files. `npm run build` shows the exact error location and catches before a push
+what would otherwise stop the deploy.
 
 ### Alerts Not Rendering
 

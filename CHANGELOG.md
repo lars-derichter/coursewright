@@ -19,6 +19,12 @@
   Coursewright, and a path keeps pointing into your project, as before. In a
   course made from the template the two are the same folder, so nothing changes
   there.
+- The website's configuration moved from `docusaurus.config.js` into
+  `lib/site/create-config.js`, as a function that builds it for a course folder.
+  `docusaurus.config.js` is now two lines that call it, and the site looks and
+  builds as before. If you changed `docusaurus.config.js` yourself, the update
+  will conflict there: keep the two-line file and redo your change on what
+  `createConfig(__dirname)` returns, in the same file.
 
 ## 1.9.3 (2026-12-09)
 

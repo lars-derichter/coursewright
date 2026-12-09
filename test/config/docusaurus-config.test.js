@@ -232,3 +232,106 @@ describe('docusaurus.config.js docs exclude', () => {
     }
   });
 });
+
+describe('createConfig for a project apart from the package', () => {
+  const os = require('node:os');
+  const {
+    createConfig,
+    staticDirectoriesFor,
+  } = require('../../lib/site/create-config');
+  const { _clearCache: clearThemeCache } = require('../../lib/config/theme');
+  const {
+    _clearCache: clearConfigCache,
+  } = require('../../lib/config/course-config');
+  const REPO = path.resolve(__dirname, '../..');
+
+  function withThinProject(config, fn) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-site-thin-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'course.config.yml'), config);
+      fs.mkdirSync(path.join(dir, 'course'));
+      clearThemeCache();
+      clearConfigCache();
+      return fn(dir);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+      clearThemeCache();
+      clearConfigCache();
+    }
+  }
+
+  function customCssOf(config) {
+    const [, options] = config.presets[0];
+    return options.theme.customCss;
+  }
+
+  it('loads a built-in theme and custom.css from the package, by absolute path', () => {
+    withThinProject('title: Thin\ntheme: github\n', (dir) => {
+      const css = customCssOf(createConfig(dir));
+      assert.deepEqual(css, [
+        path.join(REPO, 'src', 'css', 'themes', 'github.css'),
+        path.join(REPO, 'src', 'css', 'custom.css'),
+      ]);
+      for (const file of css) assert.ok(fs.existsSync(file), file);
+    });
+  });
+
+  it('loads a theme given as a path from the project', () => {
+    withThinProject('theme: sources/mine.css\n', (dir) => {
+      fs.mkdirSync(path.join(dir, 'sources'));
+      fs.copyFileSync(
+        path.join(REPO, 'src', 'css', 'themes', 'github.css'),
+        path.join(dir, 'sources', 'mine.css'),
+      );
+      assert.equal(
+        customCssOf(createConfig(dir))[0],
+        path.join(dir, 'sources', 'mine.css'),
+      );
+    });
+  });
+
+  it('hands the project, not the package, to the plugins', () => {
+    withThinProject('title: Thin\n', (dir) => {
+      const config = createConfig(dir);
+      assert.equal(config.title, 'Thin');
+      const [, options] = config.presets[0];
+      const optionsOf = (plugin) =>
+        options.docs.beforeDefaultRemarkPlugins.find(
+          (item) => Array.isArray(item) && item[0] === plugin,
+        )[1];
+      assert.equal(
+        optionsOf(require('../../src/plugins/remark-gfm-alerts')).projectDir,
+        dir,
+      );
+      assert.equal(
+        optionsOf(require('../../src/plugins/remark-reference-item'))
+          .projectDir,
+        dir,
+      );
+      const fileItem = optionsOf(require('../../src/plugins/remark-file-item'));
+      assert.equal(fileItem.courseDir, path.join(dir, 'course'));
+      assert.equal(fileItem.siteDir, dir);
+      assert.equal(
+        optionsOf(require('../../src/plugins/remark-html-links')).courseDir,
+        path.join(dir, 'course'),
+      );
+    });
+  });
+
+  it("serves the package's static folder, then the project's when it has one", () => {
+    withThinProject('', (dir) => {
+      assert.deepEqual(staticDirectoriesFor(dir), [path.join(REPO, 'static')]);
+      fs.mkdirSync(path.join(dir, 'static'));
+      assert.deepEqual(staticDirectoriesFor(dir), [
+        path.join(REPO, 'static'),
+        path.join(dir, 'static'),
+      ]);
+    });
+  });
+
+  it('lists one static folder in the 1.x layout, where the two are one', () => {
+    assert.deepEqual(staticDirectoriesFor(REPO), [path.join(REPO, 'static')]);
+    assert.equal(loadConfig().favicon, 'img/favicon.ico');
+    assert.ok(fs.existsSync(path.join(REPO, 'static', 'img', 'favicon.ico')));
+  });
+});

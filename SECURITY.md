@@ -80,11 +80,11 @@ be pushed or to reach Canvas.
   its own copy, `@11ty/gray-matter`, a fork that keeps the same JavaScript
   engine. `npm start` and `npm run build` therefore run a `---js` block too,
   independently of the CLI.
-- **MDX.** `docusaurus.config.js` leaves `markdown.format` at its default, so
-  every `.md` page is compiled as MDX. An `import` or `export` line and a `{…}`
-  expression in a page are JavaScript: they run in Node when `npm run build`
-  renders each page, and in the browser of everyone who opens the page, in the
-  preview and on the published site alike.
+- **MDX.** The site configuration (`lib/site/create-config.js`) leaves
+  `markdown.format` at its default, so every `.md` page is compiled as MDX. An
+  `import` or `export` line and a `{…}` expression in a page are JavaScript:
+  they run in Node when `npm run build` renders each page, and in the browser of
+  everyone who opens the page, in the preview and on the published site alike.
 
 Two details about the frontmatter route, both verified rather than reasoned
 about:

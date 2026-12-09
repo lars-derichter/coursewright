@@ -6,8 +6,8 @@ const { LABEL_SETS } = require('../../lib/config/labels');
  * documents; this plugin intercepts them and shows only the link.
  *
  * @param {{ label?: string }} [options] - `label` overrides the card label
- *   (defaults to English; docusaurus.config.js passes the course language's
- *   `labels.cards.external_url`).
+ *   (defaults to English; lib/site/create-config.js passes the course
+ *   language's `labels.cards.external_url`).
  */
 function remarkExternalUrl(options = {}) {
   const labelText = options.label || LABEL_SETS.en.cards.external_url;

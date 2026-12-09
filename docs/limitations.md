@@ -29,8 +29,8 @@ Their short list, in full:
   heading; a folder one level deeper is dropped, with a warning naming it. Every
   output drops it: the scanner does so for Canvas and the exports, and the
   website's docs plugin leaves out the same paths through an `exclude` pattern
-  in `docusaurus.config.js`, so a page at that depth is published nowhere. See
-  [the folder structure is a contract](#the-folder-structure-is-a-contract).
+  in `lib/site/create-config.js`, so a page at that depth is published nowhere.
+  See [the folder structure is a contract](#the-folder-structure-is-a-contract).
 - **Word gives up a few things PDF keeps.** SVG images need an extra converter,
   Word's table of contents starts empty until refreshed, and fonts must be
   installed on the machine that opens the document. The

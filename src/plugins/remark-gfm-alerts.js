@@ -4,7 +4,7 @@
  *
  * Produces <div class="markdown-alert markdown-alert-{type}">, matching the
  * Canvas HTML output styling via CSS classes. Titles default to English and
- * follow the course language when docusaurus.config.js passes
+ * follow the course language when lib/site/create-config.js passes
  * `{ titles: labels.alerts }` from lib/config/course-config.js.
  */
 const { LABEL_SETS } = require('../../lib/config/labels');

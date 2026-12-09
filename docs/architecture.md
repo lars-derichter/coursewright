@@ -30,9 +30,10 @@ the course language plus optional per-label overrides against the built-in label
 sets in `lib/config/labels.js`. A missing file means English, and an unset title
 falls back to that language's `export.course_title` label. The CLI loads it for
 push (alert titles), pull (the untitled fallback), export (metadata labels,
-document language, default titles) and the glossary builder;
-`docusaurus.config.js` loads it for the site title and navbar, the tagline, the
-site locale and the remark plugin labels.
+document language, default titles) and the glossary builder; the site
+configuration (`lib/site/create-config.js`, which the root
+`docusaurus.config.js` calls) loads it for the site title and navbar, the
+tagline, the site locale and the remark plugin labels.
 
 ## Sync State
 
@@ -600,7 +601,7 @@ neither rename nor relink.
 
 Not every Canvas type maps to a Docusaurus page, and one kind of link needs
 help. Four remark plugins in `src/plugins/` handle it, wired in
-`docusaurus.config.js` with the course language's labels.
+`lib/site/create-config.js` with the course language's labels.
 
 **External URL items**: a file with `canvas_type: external_url` has no body
 worth rendering. `remark-external-url.js` replaces the document body with a

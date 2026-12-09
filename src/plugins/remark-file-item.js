@@ -19,13 +19,14 @@ const { requireAttributeValue } = require('./require-attribute');
  * @param {{ siteDir?: string, courseDir?: string, label?: string }} [options]
  *   - `siteDir` (the Docusaurus site root) lets the link be emitted as a
  *   `@site/...` alias so Docusaurus's transformLinks plugin bundles the asset
- *   regardless of its extension. Pass `__dirname` from docusaurus.config.js.
+ *   regardless of its extension. lib/site/create-config.js passes the project.
  *   `courseDir` is the tree a `file_ref` may point into: a ref that resolves
  *   outside it, by `../` or through a symlink, fails the build instead of
  *   bundling the file into the public site, the same refusal `validate` and
- *   push make. docusaurus.config.js passes `course/`; without it (unit tests)
- *   nothing is checked. `label` overrides the card label (defaults to English;
- *   docusaurus.config.js passes the course language's `labels.cards.file`).
+ *   push make. lib/site/create-config.js passes `course/`; without it (unit
+ *   tests) nothing is checked. `label` overrides the card label (defaults to
+ *   English; lib/site/create-config.js passes the course language's
+ *   `labels.cards.file`).
  */
 function remarkFileItem(options = {}) {
   const { siteDir, courseDir } = options;
