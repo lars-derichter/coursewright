@@ -1,27 +1,114 @@
 const fs = require('fs');
 const path = require('path');
 
+const { RefusalError } = require('../lib/errors');
+
 /**
- * The project this CLI serves: the folder above `cli/`.
+ * Two folders this CLI needs, and the difference between them.
  *
- * Every CLI path (course/, .canvas-sync.json, .env, exports/) is resolved from
- * here. It used to be found by walking up from `process.cwd()` to the first
- * package.json, which picked the wrong project whenever there was a nearer
- * one: a lesson's starter code with its own package.json under
- * `course/<module>/_files/`, or an unrelated checkout the terminal happened to
- * be in. The CLI never runs outside the project it belongs to (`npx course`
- * resolves the project's own `node_modules/.bin/course`, and Node follows that
- * link to this file), so its own location is the answer, from any working
- * directory.
+ * `PACKAGE_ROOT` is where Coursewright's own files are: `cli/`, `lib/`, the
+ * shipped themes, export styles, templates, docs and skills. It is the folder
+ * above `cli/`, always, and anything the package owns is found from it (or
+ * through `__dirname`, as `lib/convert/alert-icons.js` does).
  *
- * `CW_PROJECT_ROOT` overrides it, for the test suite alone: a test that drives
- * the CLI in a child process against a throwaway project has no other way to
- * point it there, and without it the run would read and write this checkout.
- * Nothing in the tool sets it.
+ * `PROJECT_ROOT` is the course project this run serves: `course/`,
+ * `course.config.yml`, `.canvas-sync.json`, `.env`, `exports/`. In the 1.x
+ * layout the repository is both at once, so the two are the same folder; once
+ * the tooling is installed as a dependency they are not, and every path has to
+ * say which of the two it means.
+ *
+ * `PROJECT_ROOT` is, in order:
+ *
+ * 1. `CW_PROJECT_ROOT`, for the test suite alone: a test that drives the CLI in
+ *    a child process against a throwaway project has no other way to point it
+ *    there, and without it the run would read and write this checkout. Taken as
+ *    given, marker or not. Nothing in the tool sets it.
+ * 2. The nearest ancestor of `process.cwd()` that holds `course.config.yml`,
+ *    the project marker (`docs/architecture.md#distribution`). The marker is
+ *    the point: the walk up from `process.cwd()` used to stop at the first
+ *    `package.json`, which picked the wrong project whenever there was a nearer
+ *    one, such as a lesson's starter code with its own package.json under
+ *    `course/<module>/_files/`. Starter code carries no `course.config.yml`.
+ * 3. `PACKAGE_ROOT`, when it is a project itself: the 1.x layout, from any
+ *    working directory, which is what this file always answered before. It
+ *    counts as one when it holds `course.config.yml` or a `course/` folder,
+ *    because `loadCourseConfig` treats a missing config file as all defaults,
+ *    and a course that deleted it has to keep working.
+ * 4. None. Merely loading this module must not throw, because `--help`,
+ *    `--version` and `paths` work outside any project, and about twenty modules
+ *    build paths from `PROJECT_ROOT` when they load. So `PROJECT_ROOT` is then
+ *    the working directory, as a placeholder, `PROJECT_FOUND` is false, and a
+ *    `preAction` hook in `cli/index.js` calls `assertProjectFound` before any
+ *    command that needs a project runs.
  */
-const PROJECT_ROOT = process.env.CW_PROJECT_ROOT
-  ? realOrResolved(process.env.CW_PROJECT_ROOT)
-  : path.resolve(__dirname, '..');
+const PACKAGE_ROOT = path.resolve(__dirname, '..');
+
+const PROJECT_MARKER = 'course.config.yml';
+
+/**
+ * Where the project was found: 'env', 'cwd', 'package', or null for none.
+ * Exported for the tests; code that only needs the folder reads
+ * `PROJECT_ROOT`.
+ */
+const PROJECT_ROOT_SOURCE = resolveSource();
+
+const PROJECT_FOUND = PROJECT_ROOT_SOURCE !== null;
+
+const PROJECT_ROOT = resolveRoot(PROJECT_ROOT_SOURCE);
+
+function resolveSource() {
+  if (process.env.CW_PROJECT_ROOT) return 'env';
+  if (findMarkerAbove(process.cwd())) return 'cwd';
+  if (isLegacyProject(PACKAGE_ROOT)) return 'package';
+  return null;
+}
+
+function resolveRoot(source) {
+  if (source === 'env') return realOrResolved(process.env.CW_PROJECT_ROOT);
+  if (source === 'cwd') return realOrResolved(findMarkerAbove(process.cwd()));
+  if (source === 'package') return PACKAGE_ROOT;
+  return realOrResolved(process.cwd());
+}
+
+/**
+ * The nearest folder from `start` upwards that holds the project marker, or
+ * null.
+ *
+ * @param {string} start
+ * @returns {string|null}
+ */
+function findMarkerAbove(start) {
+  let dir = path.resolve(start);
+  for (;;) {
+    if (fs.existsSync(path.join(dir, PROJECT_MARKER))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+
+/** Whether the package folder is also a course project: the 1.x layout. */
+function isLegacyProject(dir) {
+  return (
+    fs.existsSync(path.join(dir, PROJECT_MARKER)) ||
+    fs.existsSync(path.join(dir, 'course'))
+  );
+}
+
+/**
+ * Refuse a command that needs a project when this run found none.
+ *
+ * @throws {RefusalError}
+ */
+function assertProjectFound() {
+  if (PROJECT_FOUND) return;
+  throw new RefusalError(
+    `No Coursewright project here: no ${PROJECT_MARKER} in ` +
+      `${realOrResolved(process.cwd())} or any folder above it. ` +
+      'Run the command from inside your course project, the folder that ' +
+      `holds ${PROJECT_MARKER} and course/.`,
+  );
+}
 
 /**
  * The real path, as `__dirname` and `process.cwd()` both give one: a fixture
@@ -43,4 +130,12 @@ function realOrResolved(dir) {
   }
 }
 
-module.exports = { PROJECT_ROOT };
+module.exports = {
+  PACKAGE_ROOT,
+  PROJECT_FOUND,
+  PROJECT_MARKER,
+  PROJECT_ROOT,
+  PROJECT_ROOT_SOURCE,
+  assertProjectFound,
+  findMarkerAbove,
+};

@@ -1,10 +1,19 @@
 #!/usr/bin/env node
 
-const { PROJECT_ROOT } = require('./project-root');
-require('dotenv').config({
-  path: require('path').join(PROJECT_ROOT, '.env'),
-  quiet: true,
-});
+const {
+  PROJECT_FOUND,
+  PROJECT_ROOT,
+  assertProjectFound,
+} = require('./project-root');
+// Outside a project, PROJECT_ROOT is only a placeholder (see
+// `cli/project-root.js`), and a stray `.env` in whatever folder the terminal is
+// in has no business setting Canvas credentials.
+if (PROJECT_FOUND) {
+  require('dotenv').config({
+    path: require('path').join(PROJECT_ROOT, '.env'),
+    quiet: true,
+  });
+}
 
 const { Command } = require('commander');
 const pkg = require('../package.json');
@@ -12,6 +21,13 @@ const log = require('./logger');
 const { RefusalError } = require('../lib/errors');
 const { guardCourseMatch } = require('./sync-state-guard');
 const { lockForCommand } = require('./project-lock');
+
+/**
+ * Commands that run outside a course project. Every other command refuses
+ * there, before its action, rather than reading or writing the placeholder
+ * root. `--help` and `--version` never reach a hook, so they need no entry.
+ */
+const RUNS_WITHOUT_PROJECT = new Set();
 
 /** The release for the lock this run took, if it took one. */
 let releaseProjectLock = null;
@@ -28,7 +44,15 @@ program
     const opts = program.opts();
     log.configure({ verbose: opts.verbose, quiet: opts.quiet });
   })
-  // Second, and before any command's action: refuse a sync state that describes
+  // Second, before anything reads the project: refuse a command that needs one
+  // when no folder from the working directory up holds course.config.yml.
+  // Loading `cli/project-root.js` cannot throw for that, because `--help` has
+  // to work anywhere, so the refusal lives here, where the command name is
+  // known.
+  .hook('preAction', (_program, actionCommand) => {
+    if (!RUNS_WITHOUT_PROJECT.has(actionCommand.name())) assertProjectFound();
+  })
+  // Third, and before any command's action: refuse a sync state that describes
   // another Canvas course. Here rather than in each command because the nine
   // that used to reach the check through `recordRenames` reached it after they
   // had already written to disk, and one of them only sometimes. One hook is
@@ -38,7 +62,7 @@ program
   .hook('preAction', (_program, actionCommand) => {
     guardCourseMatch(actionCommand.name());
   })
-  // Third: one writing command at a time per project, so two runs cannot each
+  // Fourth: one writing command at a time per project, so two runs cannot each
   // save a sync state that drops the other's ids. After the course check, so a
   // command that refuses on that never takes the lock. `cli/project-lock.js`
   // says which commands take it; the release is in `postAction`, and on exit

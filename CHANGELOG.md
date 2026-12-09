@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `npx course` finds the course it works on by looking for `course.config.yml`
+  in the folder you run it from and in every folder above it, and falls back to
+  the project it is installed in, as before. Nothing changes for a course
+  repository made from the template. The difference shows only when the terminal
+  is inside another Coursewright project: the command now serves that one. When
+  it finds no project at all, every command but `--help` and `--version` stops
+  with a message saying no `course.config.yml` was found.
+
 ## 1.9.3 (2026-12-09)
 
 - A sync that takes a module's order from Canvas now puts a file you moved in

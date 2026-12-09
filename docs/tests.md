@@ -260,10 +260,12 @@ at all.
 - Use `describe`/`it` from `node:test` and assertions from `node:assert/strict`.
 - The test runner discovers all `test/**/*.test.js` files automatically.
 - A test that runs the CLI against a throwaway project spawns it with
-  `CW_PROJECT_ROOT` set to that project. The CLI serves the folder above its own
-  `cli/`, whatever the working directory, so a child started with only `cwd`
-  pointing at the fixture reads and writes this repository instead. The variable
-  exists for the test suite alone; nothing in the tool sets it.
+  `CW_PROJECT_ROOT` set to that project. Without it the CLI serves the nearest
+  folder above its working directory that holds `course.config.yml`, and
+  otherwise this repository, so a child started with only `cwd` pointing at a
+  fixture that lacks the file reads and writes this checkout instead. The
+  variable exists for the test suite alone; nothing in the tool sets it.
+  `test/paths/project-root.test.js` pins the whole order.
 
 `test/vscode/extension.test.js` is the odd one out: the extension cannot be
 loaded outside VS Code, so it reads its source as text and matches patterns
