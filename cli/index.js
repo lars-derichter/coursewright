@@ -131,6 +131,10 @@ program
     '--prune-canvas',
     'Delete Canvas modules and items that no longer exist locally',
   )
+  .option(
+    '--reorder',
+    "Put every module's Canvas items in the local order, also where Canvas was reordered",
+  )
   // Registered only so the old spelling gets a pointer at the new one; push
   // refuses it. Commander suggests nothing for it on its own.
   .option('--prune', 'Renamed to --prune-canvas')

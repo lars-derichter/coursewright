@@ -48,12 +48,19 @@ const log = require('./logger');
  * of those runs **between plan and apply, over the plan**, which is what makes
  * them answerable without a network.
  *
- * A Canvas-only reorder is deliberately left alone. `policy.order` bites only
+ * By default a Canvas-only reorder is left alone. `policy.order` bites only
  * when both sides moved; when only Canvas moved the planner gives it to Canvas,
  * which under push is a local write, so it is withheld and reported. Old push
  * imposed the local order on every run because it rebuilt every item list, and
  * that silently reverted anyone who reordered a module in the Canvas UI.
  * Settling a contested order is `sync`'s job, so push takes no `--order` flag.
+ *
+ * `--reorder` is the explicit override, and the only one: every module whose
+ * two sides disagree takes the local order on Canvas, whichever side moved
+ * (`policy.imposeLocalOrder`). It exists for a module an earlier run put out
+ * of order in Canvas, which reads as "only Canvas reordered" and so is exactly
+ * what the default leaves. Opt-in, because on any other module it reverts a
+ * drag somebody made.
  *
  * What this tool sends Canvas per type is no longer here: the three content
  * strategies, `buildFileResolver`, `pushQuiz`, `pushExternalTool` and
@@ -96,6 +103,7 @@ async function push(options = {}) {
 
   const dryRun = options.dryRun === true;
   const pruneCanvas = options.pruneCanvas === true;
+  const reorder = options.reorder === true;
   const courseDir = options.courseDir || COURSE_DIR;
   const syncFile = options.syncFile || undefined;
   const interactive =
@@ -201,6 +209,7 @@ async function push(options = {}) {
     write: { canvas: true, local: false },
     conflict: 'local',
     adopt: 'local',
+    imposeLocalOrder: reorder,
     pruneCanvas,
     modules,
   };

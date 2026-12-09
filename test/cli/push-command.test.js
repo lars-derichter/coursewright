@@ -710,6 +710,85 @@ describe('npx course push, when Canvas was reordered', () => {
       printed(out),
       /01-intro: would have taken the Canvas order \(only this side reordered\), but this command does not write to the local files/,
     );
+    // Both ways out, because only the author knows whether the Canvas order
+    // was a drag they meant or a module an earlier run misplaced.
+    assert.match(
+      printed(out),
+      /so nothing moved\. `npx course sync` renumbers the files to match; `npx course push --reorder` puts the local order back on Canvas\./,
+    );
+  });
+
+  it('puts the local order back on Canvas with --reorder, and records it', async () => {
+    const out = silence();
+    const { courseDir, file, items } = reorderedOnCanvas();
+    const calls = mockCanvas([
+      ...iconCheckRoutes(),
+      ...readRoutes({ items, pages: [PAGE, SECOND_PAGE] }),
+      {
+        method: 'PUT',
+        path: '/modules/10/items/91',
+        body: { ...ITEM, position: 1 },
+      },
+      {
+        method: 'PUT',
+        path: '/modules/10/items/92',
+        body: { ...SECOND_ITEM, position: 2 },
+      },
+    ]);
+
+    await push({
+      courseDir,
+      syncFile: file,
+      gitDirty: CLEAN,
+      interactive: false,
+      reorder: true,
+      module: '01',
+    });
+
+    assert.deepEqual(endpoints(calls), [
+      `PUT /courses/${COURSE_ID}/modules/10/items/91`,
+      `PUT /courses/${COURSE_ID}/modules/10/items/92`,
+    ]);
+    assert.deepEqual(
+      writes(calls).map((call) => call.body.module_item.position),
+      [1, 2],
+    );
+    assert.deepEqual(
+      fs.readdirSync(path.join(courseDir, '01-intro')).sort(),
+      ['01-welcome.md', '02-second.md', '_category_.json'],
+      'no file is renumbered',
+    );
+    assert.deepEqual(readState(file).modules['01-intro'].item_order, [
+      '01-intro/01-welcome.md',
+      '01-intro/02-second.md',
+    ]);
+    assert.match(
+      printed(out),
+      /01-intro: took the local order — `--reorder` was given\./,
+    );
+    assert.equal(process.exitCode, 0);
+  });
+
+  it('writes nothing for --reorder under --dry-run', async () => {
+    const out = silence();
+    const { courseDir, file, items } = reorderedOnCanvas();
+    const before = fs.readFileSync(file, 'utf8');
+    const calls = mockCanvas(readRoutes({ items, pages: [PAGE, SECOND_PAGE] }));
+
+    await push({
+      courseDir,
+      syncFile: file,
+      gitDirty: CLEAN,
+      interactive: false,
+      reorder: true,
+      dryRun: true,
+    });
+
+    assert.deepEqual(writes(calls), []);
+    assert.equal(fs.readFileSync(file, 'utf8'), before);
+    const text = printed(out);
+    assert.match(text, /Would apply/);
+    assert.match(text, /01-intro: took the local order — `--reorder`/);
   });
 
   it('promises no answer for a contested order, and names who does ask', async () => {
@@ -807,7 +886,7 @@ describe('npx course push, when Canvas was reordered', () => {
     assert.doesNotMatch(text, /awaiting an answer/);
     assert.match(
       text,
-      /01-intro: left as it is — both sides reordered, and this command never asks which wins; `npx course sync` is the one that does\./,
+      /01-intro: left as it is — both sides reordered, and this command never asks which wins; `npx course sync` is the one that does\. `npx course push --reorder` puts the local order on Canvas\./,
     );
   });
 });

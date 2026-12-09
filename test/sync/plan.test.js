@@ -1886,6 +1886,162 @@ describe('plan: a recorded order both sides contradict', () => {
   });
 });
 
+describe('plan: push --reorder puts the local order on Canvas', () => {
+  // What push sets, with and without the flag.
+  const PUSH = {
+    write: { canvas: true, local: false },
+    conflict: 'local',
+    adopt: 'local',
+  };
+  const REORDER = { ...PUSH, imposeLocalOrder: true };
+
+  /** Each `reorder-canvas-module` entry as `[path, module item id, slot]`. */
+  function canvasOrder(result) {
+    return only(result, 'reorder-canvas-module').order.map((o) => [
+      o.itemPath,
+      o.moduleItemId,
+      o.position,
+    ]);
+  }
+
+  it('reverts a Canvas-only reorder with the flag, and leaves it without', () => {
+    // The module 1.9.0 misplaced: base and local agree, Canvas alone differs,
+    // so the three-way comparison gives it to Canvas.
+    const course = ordered({ canvas: [B, A, C] });
+
+    const plain = plan({ ...course, policy: PUSH });
+    assert.deepEqual(types(plain), []);
+    assert.deepEqual(
+      plain.withheld.map((action) => action.type),
+      ['reorder-local-module'],
+    );
+    assert.equal(plain.ordering[0].winner, 'canvas');
+    assert.match(plain.ordering[0].remedy, /`npx course push --reorder`/);
+
+    const reordered = plan({ ...course, policy: REORDER });
+    assert.deepEqual(types(reordered), ['reorder-canvas-module']);
+    assert.deepEqual(reordered.withheld, []);
+    assert.deepEqual(canvasOrder(reordered), [
+      [A, 5011, 1],
+      [B, 5012, 2],
+      [C, 5013, 3],
+    ]);
+    assert.deepEqual(reordered.ordering, [
+      {
+        folder: FOLDER,
+        winner: 'local',
+        skipped: false,
+        reason: '`--reorder` was given',
+        base: [A, B, C],
+        local: [A, B, C],
+        canvas: [B, A, C],
+        applied: true,
+      },
+    ]);
+  });
+
+  it('gives a module both sides reordered to local with the flag', () => {
+    const course = ordered({ local: [B, A, C], canvas: [C, A, B] });
+
+    const plain = plan({ ...course, policy: PUSH });
+    assert.deepEqual(types(plain), []);
+    assert.equal(plain.ordering[0].skipped, true);
+    assert.match(plain.ordering[0].reason, /never asks which wins/);
+    assert.equal(
+      plain.ordering[0].remedy,
+      '`npx course push --reorder` puts the local order on Canvas.',
+    );
+
+    const reordered = plan({ ...course, policy: REORDER });
+    assert.deepEqual(types(reordered), ['reorder-canvas-module']);
+    assert.deepEqual(reordered.pending.order, []);
+    assert.equal(reordered.ordering[0].winner, 'local');
+    assert.deepEqual(canvasOrder(reordered), [
+      [B, 5012, 1],
+      [A, 5011, 2],
+      [C, 5013, 3],
+    ]);
+  });
+
+  it('decides a module whose base holds too little to compare', () => {
+    // Two items both sides hold, but the base names only one of them, so the
+    // pair is linked by adoption and the three-way comparison has nothing to
+    // go on. Push's adoption would give it to local as well; the flag gets
+    // there first, and on evidence that needs no base at all.
+    const result = plan({
+      ...ordered({ base: [A], local: [A, B], canvas: [B, A] }),
+      policy: REORDER,
+    });
+
+    assert.equal(result.ordering[0].reason, '`--reorder` was given');
+    assert.deepEqual(
+      only(result, 'reorder-canvas-module').order.map((o) => o.itemPath),
+      [A, B],
+    );
+  });
+
+  it('only repairs the base when the two sides already agree', () => {
+    const result = plan({
+      ...ordered({ base: [C, B, A], local: [A, B, C], canvas: [A, B, C] }),
+      policy: REORDER,
+    });
+
+    assert.deepEqual(result.actions, [
+      { type: 'record-base-order', folder: FOLDER, order: [A, B, C] },
+    ]);
+    assert.deepEqual(result.ordering, []);
+  });
+
+  it('leaves a frozen module frozen', () => {
+    const result = plan({
+      ...ordered({
+        canvas: [B, A, C],
+        extraItems: [
+          {
+            moduleItemId: 9999,
+            canvasType: null,
+            rawType: 'AssessmentQuestion',
+            title: 'Something new',
+            position: 99,
+            recognised: false,
+          },
+        ],
+      }),
+      policy: REORDER,
+    });
+
+    assert.deepEqual(result.actions, []);
+    assert.equal(result.ordering.length, 1);
+    assert.equal(result.ordering[0].skipped, true);
+    assert.match(result.ordering[0].reason, /does not understand/);
+  });
+
+  it('names no push flag under sync, pull or status', () => {
+    for (const policy of [
+      {},
+      { write: { canvas: false, local: true }, adopt: 'canvas' },
+      { write: { canvas: false, local: false } },
+    ]) {
+      for (const course of [
+        ordered({ canvas: [B, A, C] }),
+        ordered({ local: [B, A, C], canvas: [C, A, B] }),
+      ]) {
+        const result = plan({ ...course, policy });
+        assert.equal(result.ordering.length, 1);
+        assert.equal(result.ordering[0].remedy, undefined);
+      }
+    }
+  });
+
+  it('refuses a flag that is not a boolean', () => {
+    assert.throws(
+      () =>
+        plan({ ...ordered(), policy: { ...PUSH, imposeLocalOrder: 'yes' } }),
+      /Unknown imposeLocalOrder "yes"/,
+    );
+  });
+});
+
 describe('plan: the collision guard', () => {
   it('refuses a module both sides hold and the state knows nothing about', () => {
     const result = plan({

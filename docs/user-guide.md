@@ -543,6 +543,7 @@ npx course sync --prune           # also delete on both sides; counts them and a
 npx course sync -y                # never ask: confirm the prune, skip the questions
 npx course push                   # your files win; Canvas is written, course/ is not
 npx course push --prune-canvas    # also delete the Canvas items you deleted locally
+npx course push --reorder         # also put the local order on modules reordered in Canvas
 npx course pull                   # Canvas wins; course/ is written, Canvas is not
 npx course pull --prune-local     # also delete the local files Canvas no longer has
 npx course pull --force           # write over local files that hold uncommitted work
@@ -554,9 +555,9 @@ All three writing commands take `--dry-run`. `-m` scopes any of the four to the
 modules it names, by folder name, number, range or list, as many as you like
 (`-m 01-intro 03-05`).
 
-A prune flag, `--conflict`, `--order` and `pull --force` are terminal-only:
-neither the panel nor the palette has a route to any of them, so a run that
-needs one is a run you type. See
+A prune flag, `--conflict`, `--order`, `push --reorder` and `pull --force` are
+terminal-only: neither the panel nor the palette has a route to any of them, so
+a run that needs one is a run you type. See
 [CLI reference](cli-reference.md#syncing-with-canvas) for the full flag list.
 
 ### One Engine, Four Commands
@@ -622,6 +623,15 @@ only one side reordered keeps that side's order.
   reordered. There is no `newest` here, and only `sync` takes the flag. `push`,
   `pull` and `status` leave such a module in whatever order each side has it and
   name it in the report.
+- **`push --reorder`** puts the local order on Canvas for every module whose two
+  sides hold their items in different orders, whichever side moved. A plain push
+  leaves a module reordered in Canvas as it is, because the order there is
+  usually a drag somebody meant; the report names the module and both ways out,
+  `sync` to renumber your files to match or `push --reorder` to put your order
+  back. The flag is for the other case: a module a run put out of order in
+  Canvas, such as one 1.9.0 misplaced, which looks to every later run like a
+  reorder made in Canvas. Run `npx course push --reorder --dry-run` first, so
+  you see which modules it would reorder before any drag is undone.
 
 A value neither flag recognises is an error rather than a fallback.
 `npx course sync --conflict newst` prints

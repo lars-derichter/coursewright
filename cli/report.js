@@ -527,7 +527,10 @@ function buildReport(report, options = {}) {
           entry.local && entry.canvas
             ? `\n      here:   ${entry.local.join(' → ')}\n      Canvas: ${entry.canvas.join(' → ')}`
             : '';
-        return `  - ${entry.folder}: left as it is — ${entry.reason}.${orders}`;
+        // `remedy` is the planner's, and only push carries one: see
+        // `decideOrdering` in `lib/sync/plan.js`.
+        const remedy = entry.remedy ? ` ${entry.remedy}` : '';
+        return `  - ${entry.folder}: left as it is — ${entry.reason}.${remedy}${orders}`;
       }
       const from =
         entry.winner === 'local' ? 'the local order' : 'the Canvas order';
@@ -544,7 +547,11 @@ function buildReport(report, options = {}) {
           ? 'the write failed, so both sides are as they were; see the ' +
             'errors below'
           : `this command does not write to ${loser}, so nothing moved`;
-      return `  - ${entry.folder}: would have taken ${from} (${entry.reason}), but ${why}.`;
+      // A failed write has its own remedy in the errors; the planner's is for
+      // the write this command never makes.
+      const remedy =
+        entry.remedy && entry.applied !== true ? ` ${entry.remedy}` : '';
+      return `  - ${entry.folder}: would have taken ${from} (${entry.reason}), but ${why}.${remedy}`;
     }),
   );
 

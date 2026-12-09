@@ -122,6 +122,20 @@ describe('-m on the four sync commands', () => {
   });
 });
 
+describe('--reorder', () => {
+  it('is a push flag and nothing else', () => {
+    // It reverts Canvas drags on purpose, so it belongs to the one command
+    // that writes Canvas alone. `sync --order` already settles a contested
+    // order, and `status` writes nothing it could reorder.
+    const blockOf = (name) =>
+      source.split(`.command('${name}')`)[1].split('.action(')[0];
+    assert.match(blockOf('push'), /'--reorder',/);
+    for (const name of ['sync', 'pull', 'status']) {
+      assert.doesNotMatch(blockOf(name), /--reorder/, name);
+    }
+  });
+});
+
 describe('the VS Code extension against the CLI', () => {
   it('calls no command the CLI does not register', () => {
     // A palette entry pointing at a command that no longer exists is a runtime

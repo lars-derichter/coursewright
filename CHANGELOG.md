@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- `npx course push --reorder` puts the local order on Canvas for every module
+  whose two sides hold their items in different orders, whichever side was
+  reordered. It is the one-command fix for a module 1.9.0 put out of order in
+  Canvas, which reads as reordered in Canvas alone: a plain push leaves it, and
+  a `sync` renumbers your files to match. Run
+  `npx course push --reorder --dry-run` first and check the modules its
+  **Ordering** section lists. A plain push still leaves a Canvas reorder alone,
+  so nobody's drag is reverted by accident, and its report now names both ways
+  out: `npx course sync` to renumber the files, `npx course push --reorder` to
+  put the local order back. The flag is terminal-only. See
+  [Who Wins When Both Sides Moved](docs/user-guide.md#who-wins-when-both-sides-moved).
+
 ## 1.9.1 (2026-12-09)
 
 - A push or sync now puts an item it creates or moves into a module right after

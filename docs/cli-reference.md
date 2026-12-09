@@ -124,17 +124,27 @@ Push local course content to Canvas.
 npx course push [options]
 ```
 
-| Flag                       | Description                                                         |
-| -------------------------- | ------------------------------------------------------------------- |
-| `-m, --module <module...>` | Only push these modules: a folder name, a number, a range or a list |
-| `--dry-run`                | Show what would happen without writing to Canvas                    |
-| `--prune-canvas`           | Delete Canvas modules and items that no longer exist locally        |
-| `--prune`                  | Gone: errors out and names `--prune-canvas`                         |
+| Flag                       | Description                                                                         |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `-m, --module <module...>` | Only push these modules: a folder name, a number, a range or a list                 |
+| `--dry-run`                | Show what would happen without writing to Canvas                                    |
+| `--prune-canvas`           | Delete Canvas modules and items that no longer exist locally                        |
+| `--reorder`                | Put every module's Canvas items in the local order, also where Canvas was reordered |
+| `--prune`                  | Gone: errors out and names `--prune-canvas`                                         |
 
 `--prune` is not a silent alias: `push --prune` exits with an error pointing at
 `--prune-canvas`, because push only ever writes to one side, and the old flag
 name no longer says which. `push` has no `-y`: it cannot run a prune unattended,
 so a scripted `push --prune-canvas` skips the deletion.
+
+A plain push takes a module's order to Canvas only when the files are the side
+that was reordered. A module reordered in Canvas, or on both sides, it leaves as
+it is and names in the report. `--reorder` puts the local order on Canvas for
+every module whose two sides disagree, whichever side moved, which makes it the
+fix for a module an earlier run put out of order in Canvas. It reverts a drag
+made in Canvas on purpose just the same, so run `push --reorder --dry-run`
+first: the **Ordering** section lists each module it would reorder. See
+[Who Wins When Both Sides Moved](user-guide.md#who-wins-when-both-sides-moved).
 
 ### `pull`
 
@@ -603,6 +613,7 @@ route through the sidebar or the palette:
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |
 | Every prune flag (`sync --prune`, `--prune-canvas`, `--prune-local`; `push --prune-canvas`; `pull --prune-local`) | yes           |
 | `sync --conflict`, `sync --order`, `sync -y`                                                                      | yes           |
+| `push --reorder`                                                                                                  | yes           |
 | `pull --force`                                                                                                    | yes           |
 | `search -C`, `--evaluations`, `--sources`, `--case-sensitive`                                                     | yes           |
 | `export -o`, `--title`, `--subtitle`, `--style`, `--var`, `-f md`                                                 | yes           |
