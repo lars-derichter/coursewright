@@ -8,6 +8,7 @@ const {
   bodyOf,
   isToolingReadme,
   isToolingIndex,
+  isUpstreamFunding,
 } = require('../../cli/setup');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -44,5 +45,9 @@ describe('the shipped context files read as pristine', () => {
 
   it('recognises the shipped course home as the tooling landing page', () => {
     assert.equal(isToolingIndex(read('course/index.md')), true);
+  });
+
+  it('recognises the shipped FUNDING.yml as the upstream one', () => {
+    assert.equal(isUpstreamFunding(read('.github/FUNDING.yml')), true);
   });
 });
