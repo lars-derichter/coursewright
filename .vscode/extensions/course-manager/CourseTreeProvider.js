@@ -45,6 +45,12 @@ class CourseTreeItem extends vscode.TreeItem {
     this.moduleFolderName = opts.moduleFolderName || null;
     this.folderPath = opts.folderPath || null;
     this.externalUrl = opts.externalUrl || null;
+    // The path, as the row's identity. Without an id, VS Code names a row by
+    // its label and its place among its siblings, so `treeView.reveal` could
+    // not find a row built by a later refresh again, and two items with one
+    // title in a module would be ambiguous. A path is unique in the tree and
+    // the same on every refresh until the entry is renamed.
+    this.id = opts.filePath || opts.folderPath || undefined;
 
     if (
       opts.filePath &&
@@ -189,6 +195,54 @@ class CourseTreeProvider {
 
   getTreeItem(element) {
     return element;
+  }
+
+  /**
+   * The row above `element`: its subsection, its module, or none for a
+   * module. VS Code needs this to reveal a row it has not drawn yet, which is
+   * what a command does after it created, renamed or moved one.
+   */
+  getParent(element) {
+    if (!element || element.contextValue === 'module') return undefined;
+    if (!this._workspaceRoot) return undefined;
+    const courseDir = path.join(this._workspaceRoot, 'course');
+    const moduleItem = this._getModules(courseDir).find(
+      (m) => m.moduleFolderName === element.moduleFolderName,
+    );
+    if (!moduleItem) return undefined;
+    if (element.contextValue === 'subheader' || !element._subfolderName) {
+      return moduleItem;
+    }
+    return this._getModuleItems(moduleItem).find(
+      (item) =>
+        item.contextValue === 'subheader' &&
+        item._entryName === element._subfolderName,
+    );
+  }
+
+  /**
+   * The row for a path under course/, built as the tree builds it, or null
+   * for a path the tree does not show (outside course/, or an `_` entry).
+   *
+   * @param {string} absPath
+   */
+  findItem(absPath) {
+    if (!this._workspaceRoot || !absPath) return null;
+    const courseDir = path.join(this._workspaceRoot, 'course');
+    const rel = path.relative(courseDir, absPath);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+    const [moduleName, ...rest] = rel.split(path.sep);
+    let node = this._getModules(courseDir).find(
+      (m) => m.moduleFolderName === moduleName,
+    );
+    for (const segment of rest) {
+      if (!node) return null;
+      node = this.getChildren(node).find(
+        (child) =>
+          path.basename(child.filePath || child.folderPath) === segment,
+      );
+    }
+    return node || null;
   }
 
   getChildren(element) {

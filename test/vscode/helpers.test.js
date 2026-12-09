@@ -68,6 +68,8 @@ const {
   mergePrompt,
   itemPickEntry,
   batchStopMessage,
+  splitCliResult,
+  resultTarget,
 } = require('../../.vscode/extensions/course-manager/helpers');
 const dotenv = require('dotenv');
 const { reorder } = require('../../cli/renumber');
@@ -2127,6 +2129,80 @@ describe('helpers: batchStopMessage', () => {
   });
 });
 
+describe('helpers: splitCliResult and resultTarget', () => {
+  const { RESULT_PREFIX } = require('../../cli/result');
+
+  it('reads the line cli/result.js writes, and takes it out of the text', () => {
+    const line = `${RESULT_PREFIX}{"created":["course/01-a/02-b.md"]}`;
+    assert.deepEqual(splitCliResult(`[new-item] Created 02-b.md\n${line}\n`), {
+      text: '[new-item] Created 02-b.md\n',
+      result: { created: ['course/01-a/02-b.md'] },
+    });
+  });
+
+  it('reads renames and moves, and keeps only the fields it knows', () => {
+    const { result } = splitCliResult(
+      'CW_RESULT {"renamed":{"from":"course/a.md","to":"course/b.md"},"extra":1}',
+    );
+    assert.deepEqual(result, {
+      renamed: { from: 'course/a.md', to: 'course/b.md' },
+    });
+    assert.deepEqual(
+      splitCliResult('CW_RESULT {"moved":{"from":"a","to":"b"}}').result,
+      { moved: { from: 'a', to: 'b' } },
+    );
+  });
+
+  it('reads nothing into output without a well-formed result', () => {
+    for (const stdout of [
+      '',
+      'plain output\n',
+      'CW_RESULT not json',
+      'CW_RESULT []',
+      'CW_RESULT {"created":[1]}',
+      'CW_RESULT {"moved":{"from":"a"}}',
+      'CW_RESULT {}',
+      'CW_RESULTS {"created":["course/a.md"]}',
+    ]) {
+      assert.equal(splitCliResult(stdout).result, null, stdout);
+    }
+    // A malformed line is still not the author's to read.
+    assert.equal(splitCliResult('CW_RESULT oops\nok').text, 'ok');
+  });
+
+  it('hands back a stdout that is not a string untouched', () => {
+    const odd = { trimEnd() {} };
+    assert.equal(splitCliResult(odd).text, odd);
+    assert.equal(splitCliResult(odd).result, null);
+  });
+
+  it('points at the created path, or where a rename or move ended', () => {
+    const root = path.join(os.tmpdir(), 'cw-root');
+    assert.equal(
+      resultTarget(root, { created: ['course/01-a/02-b.md', 'course/x.md'] }),
+      path.join(root, 'course', '01-a', '02-b.md'),
+    );
+    assert.equal(
+      resultTarget(root, {
+        renamed: { from: 'course/a.md', to: 'course/b.md' },
+      }),
+      path.join(root, 'course', 'b.md'),
+    );
+    assert.equal(
+      resultTarget(root, { moved: { from: 'course/a.md', to: 'course/c.md' } }),
+      path.join(root, 'course', 'c.md'),
+    );
+  });
+
+  it('refuses a path that leaves the workspace', () => {
+    const root = path.join(os.tmpdir(), 'cw-root');
+    for (const rel of ['../elsewhere.md', '/etc/passwd', 'C:\\x.md', '']) {
+      assert.equal(resultTarget(root, { created: [rel] }), null, rel);
+    }
+    assert.equal(resultTarget(root, null), null);
+  });
+});
+
 describe('helpers: courseWorkspaceRoot', () => {
   it('takes the first folder that carries the CLI', () => {
     const hasCli = (root) => root === '/b' || root === '/c';
@@ -3852,6 +3928,13 @@ describe('helpers: cliChildEnv', () => {
       'ELECTRON_RUN_AS_NODE' in cliChildEnv({ ELECTRON_RUN_AS_NODE: '1' }),
       false,
     );
+  });
+
+  it('asks the item commands for their result line', () => {
+    // cli/result.js prints it only under this variable; the name is pinned to
+    // the CLI's own constant so neither side can rename it alone.
+    const { RESULT_ENV } = require('../../cli/result');
+    assert.equal(cliChildEnv({})[RESULT_ENV], '1');
   });
 
   it('keeps the rest of the environment and copies rather than mutates', () => {

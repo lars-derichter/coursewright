@@ -364,6 +364,13 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   warning that only reached the log would go unread: the case this exists for is
   a delete whose renumbering strands a Canvas object. The full output is in that
   channel either way.
+- After a successful run, **Course: New Item** opens the page, assignment,
+  discussion or external URL it created, and selects a new subsection or file
+  item in the tree; **Course: Rename Item**, **Course: Move Item** and **Course:
+  Move Item to Module** select the item where it now is. The runner learns the
+  path from the `CW_RESULT` line the CLI prints when the runner sets
+  `CW_RESULT=1` (see [Items](cli-reference.md#items)); that line stays out of
+  the status bar and the output channel.
 - Background runs are serialised: one at a time, in the order they were started,
   because two of them would renumber the same directory and rewrite
   `.canvas-sync.json` on top of each other. A ten-row drop is ten queued runs.

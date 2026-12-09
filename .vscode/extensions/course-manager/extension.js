@@ -66,7 +66,26 @@ function activate(context) {
     context.subscriptions.push(watcher);
   }
 
-  const wiring = { context, register, workspaceRoot, courseTreeProvider };
+  // Select the row a command just created, renamed or moved, so the author
+  // sees where it went. A path the tree does not show, or a view VS Code
+  // cannot reveal into, is left alone: the command itself has succeeded.
+  const revealInTree = async (absPath) => {
+    const element = courseTreeProvider.findItem(absPath);
+    if (!element) return;
+    try {
+      await treeView.reveal(element, { select: true, focus: false });
+    } catch {
+      /* the row went again before VS Code drew it; nothing to show */
+    }
+  };
+
+  const wiring = {
+    context,
+    register,
+    workspaceRoot,
+    courseTreeProvider,
+    revealInTree,
+  };
   registerStreamingCommands(wiring);
   registerModuleCommands(wiring);
   registerItemCommands(wiring);

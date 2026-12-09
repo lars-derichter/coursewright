@@ -153,7 +153,19 @@ const vscodeStub = {
       show: () => events.push({ kind: 'channel.show' }),
       dispose() {},
     }),
-    createTreeView: () => ({ dispose() {} }),
+    // `reveal` is recorded by the row's id, which is its path: what a test
+    // can check without holding the element the provider built.
+    createTreeView: () => ({
+      reveal: (element, options) => {
+        events.push({ kind: 'reveal', id: element.id, options });
+        return Promise.resolve();
+      },
+      dispose() {},
+    }),
+    showTextDocument: (doc) => {
+      events.push({ kind: 'document.show', fileName: doc.fileName });
+      return Promise.resolve();
+    },
     createTerminal: (options = {}) => {
       // `cwd` is recorded, not just the name: it is the only observable the
       // workspace root reaches from the terminal module, so it is what says
@@ -240,7 +252,8 @@ const vscodeStub = {
       onDidChange: () => disposable(),
       dispose() {},
     }),
-    openTextDocument: () => Promise.resolve({}),
+    openTextDocument: (target) =>
+      Promise.resolve({ fileName: typeof target === 'string' ? target : '' }),
   },
   commands: {
     registerCommand: (id, handler) => {
@@ -1032,6 +1045,141 @@ describe('VS Code extension: activated, and run', () => {
     assert.equal(progressPeak, 1, 'one spinner for the batch, not one per row');
     assert.equal(of('progress').length, 1, 'and it is opened once');
     assert.equal(progressOpen, 0, 'and released when the last row settles');
+  });
+
+  describe('after a structural run: open or reveal what it left', () => {
+    const mod = () => path.join(workspace, 'course', '12-results');
+    const sub = () => path.join(mod(), '02-sub');
+    const resultLine = (result) => `CW_RESULT ${JSON.stringify(result)}\n`;
+
+    beforeEach(() => {
+      fs.mkdirSync(sub(), { recursive: true });
+      fs.writeFileSync(path.join(mod(), '01-a.md'), '---\ntitle: A\n---\n');
+      fs.writeFileSync(path.join(sub(), '01-b.md'), '---\ntitle: B\n---\n');
+    });
+
+    afterEach(() => {
+      fs.rmSync(mod(), { recursive: true, force: true });
+    });
+
+    it('asks the CLI for its result line, and keeps the line to itself', async () => {
+      plan = () => ({
+        stdout:
+          '[rename-item] Renamed 01-a.md -> 01-c.md\n' +
+          resultLine({
+            renamed: {
+              from: 'course/12-results/01-a.md',
+              to: 'course/12-results/01-c.md',
+            },
+          }),
+      });
+      await runCli(['rename-item', '--path', 'x', '--name', 'C']);
+      assert.equal(spawns[0].options.env.CW_RESULT, '1');
+      assert.equal(
+        of('status').at(-1).text,
+        'Coursewright: Renamed 01-a.md -> 01-c.md',
+      );
+      assert.ok(
+        of('log').every((event) => !event.text.includes('CW_RESULT')),
+        'the output channel shows what the author reads, not the result line',
+      );
+    });
+
+    it('opens a new markdown item', async () => {
+      plan = () => ({
+        stdout: resultLine({ created: ['course/12-results/03-new.md'] }),
+      });
+      answers.quickPick = (items) => items.find((i) => i.type === 'page');
+      answers.inputBox = () => 'New';
+      await registered['course.newItem']({
+        contextValue: 'module',
+        moduleFolderName: '12-results',
+      });
+      assert.deepEqual(
+        of('document.show').map((e) => e.fileName),
+        [path.join(mod(), '03-new.md')],
+      );
+      assert.deepEqual(of('reveal'), []);
+    });
+
+    it('reveals a new subsection rather than opening anything', async () => {
+      fs.mkdirSync(path.join(mod(), '03-extra'));
+      plan = () => ({
+        stdout: resultLine({ created: ['course/12-results/03-extra'] }),
+      });
+      answers.quickPick = (items) => items.find((i) => i.type === 'subsection');
+      answers.inputBox = () => 'Extra';
+      await registered['course.newItem']({
+        contextValue: 'module',
+        moduleFolderName: '12-results',
+      });
+      assert.deepEqual(of('document.show'), []);
+      assert.deepEqual(
+        of('reveal').map((e) => [e.id, e.options.select]),
+        [[path.join(mod(), '03-extra'), true]],
+      );
+    });
+
+    it('selects a renamed item where it now is', async () => {
+      // The stub CLI renames nothing, so the test does it.
+      plan = () => {
+        fs.renameSync(path.join(sub(), '01-b.md'), path.join(sub(), '01-c.md'));
+        return {
+          stdout: resultLine({
+            renamed: {
+              from: 'course/12-results/02-sub/01-b.md',
+              to: 'course/12-results/02-sub/01-c.md',
+            },
+          }),
+        };
+      };
+      answers.inputBox = () => 'C';
+      await registered['course.renameItem']({
+        filePath: path.join(sub(), '01-b.md'),
+        label: 'B',
+      });
+      assert.deepEqual(
+        of('reveal').map((e) => e.id),
+        [path.join(sub(), '01-c.md')],
+      );
+    });
+
+    it('shows nothing more for a run that failed', async () => {
+      plan = () => ({
+        err: new Error('exit 1'),
+        stderr: 'Error: nope\n',
+        stdout: resultLine({
+          moved: { from: 'course/a.md', to: 'course/b.md' },
+        }),
+      });
+      answers.quickPick = (items) => items[0];
+      await registered['course.moveItem']({
+        filePath: path.join(mod(), '01-a.md'),
+      });
+      assert.deepEqual(of('reveal'), []);
+      assert.equal(of('error').length, 1);
+    });
+
+    it('builds the parents VS Code walks up to reveal a row', () => {
+      const item = treeProvider.findItem(path.join(sub(), '01-b.md'));
+      assert.equal(item.id, path.join(sub(), '01-b.md'));
+      const subheader = treeProvider.getParent(item);
+      assert.equal(subheader.id, sub());
+      assert.equal(subheader.contextValue, 'subheader');
+      const module = treeProvider.getParent(subheader);
+      assert.equal(module.id, mod());
+      assert.equal(treeProvider.getParent(module), undefined);
+      assert.equal(
+        treeProvider.getParent(
+          treeProvider.findItem(path.join(mod(), '01-a.md')),
+        ).id,
+        mod(),
+      );
+      assert.equal(
+        treeProvider.findItem(path.join(workspace, 'README.md')),
+        null,
+      );
+    });
   });
 
   describe('a batch drop that stops part-way', () => {

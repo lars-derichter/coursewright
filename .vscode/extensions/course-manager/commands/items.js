@@ -2,7 +2,7 @@ const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 const { validateWorkspace } = require('../workspace');
-const { runCli } = require('../runner');
+const { runCli, runCliResult } = require('../runner');
 const {
   activeCourseLocation,
   confirmMerge,
@@ -18,6 +18,7 @@ const {
   itemDisplayName,
   newItemTypes,
   renameRequested,
+  resultTarget,
   seedsDestination,
   validatePoints,
 } = require('../helpers');
@@ -26,7 +27,30 @@ const {
  * Everything done to one item: making, renaming, reordering, moving it to
  * another module, deleting it, merging two of them and splitting one in half.
  */
-function registerItemCommands({ register, workspaceRoot, courseTreeProvider }) {
+function registerItemCommands({
+  register,
+  workspaceRoot,
+  courseTreeProvider,
+  revealInTree = async () => {},
+}) {
+  /**
+   * Where a structural run left the item it acted on: a new markdown item is
+   * opened for writing, anything else (a renamed or moved item, a subsection,
+   * an imported file) is selected in the tree. A run that failed, or reported
+   * nothing, shows nothing more.
+   */
+  const showOutcome = async (outcome, { open = false } = {}) => {
+    if (!outcome.ok) return;
+    const target = resultTarget(workspaceRoot, outcome.result);
+    if (!target) return;
+    if (open && target.endsWith('.md')) {
+      const doc = await vscode.workspace.openTextDocument(target);
+      await vscode.window.showTextDocument(doc);
+      return;
+    }
+    await revealInTree(target);
+  };
+
   // --- Item commands (context-aware) ---
 
   register('course.newItem', async (treeItem) => {
@@ -95,7 +119,7 @@ function registerItemCommands({ register, workspaceRoot, courseTreeProvider }) {
       }
     }
 
-    await runCli(args);
+    await showOutcome(await runCliResult(args), { open: true });
   });
 
   register('course.renameItem', async (treeItem) => {
@@ -114,7 +138,15 @@ function registerItemCommands({ register, workspaceRoot, courseTreeProvider }) {
       validateInput: (v) => (v.trim() ? null : 'Name is required'),
     });
     if (!renameRequested(name, currentLabel)) return;
-    await runCli(['rename-item', '--path', itemPath, '--name', name.trim()]);
+    await showOutcome(
+      await runCliResult([
+        'rename-item',
+        '--path',
+        itemPath,
+        '--name',
+        name.trim(),
+      ]),
+    );
   });
 
   register('course.moveItem', async (treeItem) => {
@@ -127,7 +159,15 @@ function registerItemCommands({ register, workspaceRoot, courseTreeProvider }) {
       placeHolder: `New position for ${path.basename(itemPath)} (1-${count})`,
     });
     if (!position) return;
-    await runCli(['move-item', '--path', itemPath, '--position', position]);
+    await showOutcome(
+      await runCliResult([
+        'move-item',
+        '--path',
+        itemPath,
+        '--position',
+        position,
+      ]),
+    );
   });
 
   register('course.moveItemToModule', async (treeItem) => {
@@ -176,7 +216,7 @@ function registerItemCommands({ register, workspaceRoot, courseTreeProvider }) {
       if (sub.name) args.push('--to-subsection', sub.name);
     }
 
-    await runCli(args);
+    await showOutcome(await runCliResult(args));
   });
 
   register('course.deleteItem', async (treeItem) => {

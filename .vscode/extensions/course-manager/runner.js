@@ -6,6 +6,7 @@ const {
   createProgressGate,
   createSerialQueue,
   resolveCliNode,
+  splitCliResult,
 } = require('./helpers');
 
 /**
@@ -122,8 +123,9 @@ function runCli(args) {
 
 /**
  * `runCli`, for a caller that needs more than whether the run succeeded:
- * resolves to `{ ok, stdout, error }`, with `error` the one line a failure
- * notification would show (null on success).
+ * resolves to `{ ok, stdout, error, result }`, with `error` the one line a
+ * failure notification would show (null on success) and `result` what an item
+ * command reported doing (see `splitCliResult`), or null.
  *
  * `reportFailure: false` leaves the notification to the caller, which has
  * something to add to it: a batch drop reports which of its rows moved, and
@@ -139,11 +141,12 @@ function runCliResult(args, options = {}) {
 
 /** The run both of the above make: queued, tracked, and reported on. */
 function queueRun(args, { reportFailure = true }) {
-  const outcome = { stdout: '', error: null, reportFailure };
+  const outcome = { stdout: '', error: null, result: null, reportFailure };
   const run = cliQueue(() => execCli(args, outcome)).then((ok) => ({
     ok,
     stdout: outcome.stdout,
     error: outcome.error,
+    result: outcome.result,
   }));
   trackProgress(run, `Coursewright: course ${args[0]}`);
   return run;
@@ -255,10 +258,14 @@ async function execCli(args, outcome) {
     );
 
     /** Report one finished run and settle it. Throws only into the catch above. */
-    function settle(err, stdout, stderr) {
+    function settle(err, rawStdout, stderr) {
+      // The result line an item command adds is for this code, not for the
+      // author: it is kept out of the log and out of the status bar below.
+      const { text: stdout, result } = splitCliResult(rawStdout);
+      outcome.stdout = stdout;
+      outcome.result = err ? null : result;
       if (stdout) outputChannel.appendLine(stdout.trimEnd());
       if (stderr) outputChannel.appendLine(stderr.trimEnd());
-      outcome.stdout = typeof stdout === 'string' ? stdout : '';
       if (err) {
         const firstError = (stderr || stdout || err.message)
           .trim()

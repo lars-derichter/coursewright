@@ -1278,7 +1278,7 @@ function courseWorkspaceRoot(
 
 /**
  * The environment the CLI child runs with: this process's, minus
- * `ELECTRON_RUN_AS_NODE`.
+ * `ELECTRON_RUN_AS_NODE`, plus `CW_RESULT=1`.
  *
  * The child is the author's own `node` (see `resolveCliNode`), not the editor's
  * Electron binary, so it needs nothing telling it to behave as node. The
@@ -1286,11 +1286,92 @@ function courseWorkspaceRoot(
  * VS Code's bootstrap assigns it to `process.env` at runtime, and a child that
  * inherited it would hand it on to anything Electron-based the CLI ever
  * started, which would then boot as a node interpreter instead of itself.
+ *
+ * `CW_RESULT=1` asks the item commands for their result line (cli/result.js),
+ * which `splitCliResult` takes back out of what they print.
  */
 function cliChildEnv(env) {
   const child = { ...env };
   delete child.ELECTRON_RUN_AS_NODE;
+  child[CLI_RESULT_ENV] = '1';
   return child;
+}
+
+/** The variable and the line prefix of cli/result.js, which this mirrors. */
+const CLI_RESULT_ENV = 'CW_RESULT';
+const CLI_RESULT_PREFIX = 'CW_RESULT ';
+
+/**
+ * A run's stdout, split into what a person reads and the result line an item
+ * command adds for the extension (see cli/result.js): `{ text, result }`, with
+ * every result line taken out of `text` so neither the output channel nor the
+ * status bar shows one, and `result` the last of them parsed, or null.
+ *
+ * Null too for a line that does not parse or is not an object of the shapes
+ * the CLI writes: the result is a convenience (opening or revealing an item),
+ * and a run that succeeded is not to be reported as failed over one.
+ *
+ * @param {string} stdout
+ * @returns {{text: string, result: object|null}}
+ */
+function splitCliResult(stdout) {
+  // Anything but a string is handed back as it came, for the caller's own
+  // handling to trip over: the runner's catch exists for exactly that, and
+  // coercing it here would report a run nobody could read as a success.
+  if (typeof stdout !== 'string') return { text: stdout, result: null };
+  const kept = [];
+  let result = null;
+  for (const line of stdout.split('\n')) {
+    if (!line.startsWith(CLI_RESULT_PREFIX)) {
+      kept.push(line);
+      continue;
+    }
+    result = parseResultLine(line.slice(CLI_RESULT_PREFIX.length));
+  }
+  return { text: kept.join('\n'), result };
+}
+
+/** One result line's JSON, checked against the shapes cli/result.js writes. */
+function parseResultLine(json) {
+  let value;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const isPath = (p) => typeof p === 'string' && p.length > 0;
+  const isMove = (m) => m && isPath(m.from) && isPath(m.to);
+  const out = {};
+  if (Array.isArray(value.created) && value.created.every(isPath)) {
+    out.created = value.created;
+  }
+  if (isMove(value.renamed)) out.renamed = value.renamed;
+  if (isMove(value.moved)) out.moved = value.moved;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
+ * The absolute path a result points the editor at, or null: the first path a
+ * creation names, or where a rename or move ended. A path that leaves the
+ * workspace is refused; the CLI writes project-relative paths, and nothing
+ * that does not is something to open.
+ *
+ * @param {string} workspaceRoot
+ * @param {object|null} result - As `splitCliResult` returns it.
+ * @returns {string|null}
+ */
+function resultTarget(workspaceRoot, result) {
+  if (!workspaceRoot || !result) return null;
+  const rel =
+    (result.created && result.created[0]) ||
+    (result.renamed && result.renamed.to) ||
+    (result.moved && result.moved.to);
+  if (!rel || path.posix.isAbsolute(rel) || path.win32.isAbsolute(rel)) {
+    return null;
+  }
+  const abs = path.resolve(workspaceRoot, ...rel.split('/'));
+  return leavesCourse(path.relative(workspaceRoot, abs)) ? null : abs;
 }
 
 /** The executable names `findNodeOnPath` looks for, by platform. */
@@ -1935,6 +2016,8 @@ function curatedTocPath(root) {
 }
 
 module.exports = {
+  splitCliResult,
+  resultTarget,
   batchStopMessage,
   itemPickEntry,
   LOCAL_CHANGE_NOTE,

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Course Manager now shows you what a command made or moved. **Course: New
+  Item** opens the page, assignment, discussion or external URL it created, and
+  selects a new subsection or file item in the tree; **Course: Rename Item**,
+  **Course: Move Item** and **Course: Move Item to Module** select the item
+  where it now is. Each used to leave you to find the result yourself, under a
+  name and number that could both have changed. See
+  [How It Works](docs/vscode.md#how-it-works).
 - `new-item`, `rename-item`, `move-item` and `movetomodule-item` print a
   machine-readable `CW_RESULT` line naming the paths they created, renamed or
   moved, when `CW_RESULT=1` is set in the environment. Nothing changes in a
