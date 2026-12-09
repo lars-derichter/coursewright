@@ -480,6 +480,25 @@ breaks. On Canvas a carried binary stays in the old module's folder in Files,
 because the sync keeps the Canvas file rather than uploading it again; pages
 reach it by id, so nothing breaks, but anyone browsing Files sees it there.
 
+A pull leaves a link on any host other than the configured Canvas instance as it
+is, even when its path matches an item of this course, because on that host the
+same numbers name something else
+([Link Resolution](architecture.md#link-resolution)). The flip side is a course
+reached under a second hostname, such as a vanity domain beside
+`*.instructure.com`, or one that moved between instances: an absolute link under
+the other hostname is not recognised as this course's and stays absolute.
+
+A pull writes a link to a Canvas file as a link to the file item, when the file
+is one. That is how a markdown link to a file item goes up, as the address of
+the file, so it is how one comes back. It also catches a link you wrote straight
+to a binary: link to `_files/slides.pdf` from a page while a file item in the
+same module wraps that binary, and Canvas holds one file for both, so the next
+pull that rewrites that page turns your link into one to the item,
+`05-slides.md` say. Canvas shows the same address either way; on the website and
+in an export the link now leads to the item's page rather than straight to the
+PDF. It happens once, and the link then stays as it is. An image is never
+rewritten this way, only a link.
+
 ## Two Identical Files Can Trade Places with a Deleted One
 
 A curiosity rather than a fault, and worth knowing only because it looks like a

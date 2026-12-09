@@ -214,6 +214,128 @@ describe('downloadReferencedFiles', () => {
   });
 });
 
+describe('a Canvas file link on another host, or to a file item', () => {
+  const COURSE_ID = 4242;
+  const ORIGIN = 'https://canvas.example.com';
+
+  it('resolves no file on another instance, whatever its id', () => {
+    const canvasToLocal = new Map([
+      [`/courses/${COURSE_ID}/files/100/preview`, '01-mod/_files/image.png'],
+    ]);
+    const resolver = createPullFileResolver(
+      COURSE_ID,
+      '01-mod/01-page.md',
+      canvasToLocal,
+      { origin: ORIGIN },
+    );
+    assert.equal(
+      resolver(
+        `https://other.example.org/courses/${COURSE_ID}/files/100/preview`,
+      ),
+      null,
+    );
+    assert.equal(
+      resolver(`${ORIGIN}/courses/${COURSE_ID}/files/100/preview`),
+      './_files/image.png',
+    );
+  });
+
+  async function scan(html, syncData) {
+    const courseDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'local-write-test-'),
+    );
+    silence();
+    const calls = mockCanvas([]);
+    const outcome = await downloadReferencedFiles(
+      COURSE_ID,
+      html,
+      '01-mod',
+      syncData,
+      new Map(),
+      courseDir,
+      { gitDirty: { available: true, paths: new Set() }, origin: ORIGIN },
+    );
+    return { calls, outcome };
+  }
+
+  it('asks this instance for no file another host embeds', async () => {
+    const syncData = { icons: {}, files: {} };
+    const { calls, outcome } = await scan(
+      `<p><img src="https://other.example.org/courses/${COURSE_ID}/files/100/preview"></p>`,
+      syncData,
+    );
+    assert.deepEqual(calls, []);
+    assert.equal(outcome.failed, 0);
+    assert.deepEqual(syncData.files, {});
+  });
+
+  it('downloads nothing for a link to a file item, which pull writes as a wrapper link', async () => {
+    const syncData = {
+      icons: {},
+      files: {},
+      modules: {
+        '01-mod': {
+          items: {
+            '01-mod/02-slides.md': { canvas_type: 'file', canvas_id: 600 },
+          },
+        },
+      },
+    };
+    const { calls } = await scan(
+      `<p><a href="/courses/${COURSE_ID}/files/600/preview">Slides</a></p>`,
+      syncData,
+    );
+    assert.deepEqual(calls, []);
+    assert.deepEqual(syncData.files, {});
+  });
+
+  it('downloads nothing for that link as Canvas’s API decorates it', async () => {
+    // What a page body fetched over the API really holds: an absolute href,
+    // and the same file's API address in an attribute beside it.
+    const syncData = {
+      icons: {},
+      files: {},
+      modules: {
+        '01-mod': {
+          items: {
+            '01-mod/02-slides.md': { canvas_type: 'file', canvas_id: 600 },
+          },
+        },
+      },
+    };
+    const { calls } = await scan(
+      `<p><a class="instructure_file_link" title="slides.pdf" ` +
+        `href="${ORIGIN}/courses/${COURSE_ID}/files/600/download?wrap=1" ` +
+        `data-api-endpoint="${ORIGIN}/api/v1/courses/${COURSE_ID}/files/600" ` +
+        `data-api-returntype="File">Slides</a></p>`,
+      syncData,
+    );
+    assert.deepEqual(calls, []);
+    assert.deepEqual(syncData.files, {});
+  });
+
+  it('still downloads a file item’s bytes a page embeds as an image', async () => {
+    const syncData = {
+      icons: {},
+      files: {},
+      modules: {
+        '01-mod': {
+          items: {
+            '01-mod/02-slides.md': { canvas_type: 'file', canvas_id: 600 },
+          },
+        },
+      },
+    };
+    const { calls } = await scan(
+      `<p><img src="/courses/${COURSE_ID}/files/600/preview" ` +
+        `data-api-endpoint="${ORIGIN}/api/v1/courses/${COURSE_ID}/files/600" ` +
+        `data-api-returntype="File"></p>`,
+      syncData,
+    );
+    assert.ok(calls.some((call) => call.url.includes('/api/v1/files/600')));
+  });
+});
+
 describe('what lib/sync/apply.js calls', () => {
   // The engine destructures these three by name, and a CommonJS destructure of
   // a name that is not exported is silent until the call. So a rename here is

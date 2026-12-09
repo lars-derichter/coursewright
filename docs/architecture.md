@@ -470,6 +470,34 @@ Bidirectional link resolution happens in `lib/convert/link-resolver.js`:
 Fragment identifiers (`#section`) are preserved in both directions. External
 URLs, fragment-only links, and non-`.md` links pass through unchanged.
 
+The address a link goes up as depends on the kind of item it names
+(`canvasItemUrl`):
+
+- A page, an assignment, a discussion or a quiz: the item's own page, as above.
+- A file item: the file's preview, `/courses/12345/files/600/preview`.
+- An external URL or an external tool: its module item,
+  `/courses/12345/modules/items/93`, because the module item is all Canvas holds
+  for one.
+- Any other kind: no address. The link stays as written and the push warns,
+  naming the link and the kind. Every unknown kind used to fall back to the page
+  shape, which sent a link to a file item or an external tool to `/pages/<id>`,
+  a dead link or another page entirely.
+
+The reverse map holds each of those addresses, and every row's module item URL
+as well, so a link written in Canvas to `/modules/items/<id>` pulls back as a
+link to the file. A file URL in any of its forms (`/files/600`,
+`/files/600/download`, `/files/600/preview`) pulls back as a link to the file
+item's wrapper when it is one; a link (not an embed) to a file item's bytes is
+therefore not downloaded into `_files/` a second time.
+
+On pull, a link's host is checked before its path. A Canvas path names an item
+only on its own instance: `/courses/12345/pages/install` on another Canvas host
+is a different course's page that happens to share the numbers. An absolute or
+protocol-relative link whose origin is not the configured instance's
+(`CANVAS_API_URL`, or the state's `canvas_base_url`) is left exactly as Canvas
+has it, and so is a file URL on another host: it is neither resolved to a local
+file nor downloaded, because its id names a file on that other instance.
+
 The relative links themselves are kept right by the relinker, which runs on the
 local side only. Every command that renames or moves an item, renumbering
 included, ends in `applyRenames` (`cli/sync-renames.js`), which re-keys the sync

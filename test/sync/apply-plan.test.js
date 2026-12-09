@@ -6366,3 +6366,237 @@ describe('a file that changes while the run is writing it', () => {
     assert.equal(outcome.skipped[0].reason, 'changed-since-read');
   });
 });
+
+describe('links to the wrapper kinds, and links on another Canvas host', () => {
+  // A link to a file item, an external URL or an external tool used to go up
+  // as `/pages/<id>`, the page shape every unknown kind fell back to: dead on
+  // Canvas, or a link to whichever page carried that number. And a pulled link
+  // was matched on its path alone, so the same path on another Canvas
+  // instance became a link to this course's own file.
+  const PAGE = '01-intro/01-welcome.md';
+
+  function wrapperState() {
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: [
+        PAGE,
+        '01-intro/02-slides.md',
+        '01-intro/03-docs.md',
+        '01-intro/04-tool.md',
+        '01-intro/05-check.md',
+      ],
+      items: {
+        [PAGE]: {
+          canvas_type: 'page',
+          canvas_id: 501,
+          page_url: 'welcome',
+          module_item_id: 91,
+          title: 'Welcome',
+          local_hash: 'before',
+        },
+        '01-intro/02-slides.md': {
+          canvas_type: 'file',
+          canvas_id: 600,
+          module_item_id: 92,
+        },
+        '01-intro/03-docs.md': {
+          canvas_type: 'external_url',
+          canvas_id: 93,
+          module_item_id: 93,
+        },
+        '01-intro/04-tool.md': {
+          canvas_type: 'external_tool',
+          canvas_id: 94,
+          module_item_id: 94,
+        },
+        '01-intro/05-check.md': {
+          canvas_type: 'quiz',
+          canvas_id: 88,
+          module_item_id: 95,
+        },
+      },
+    };
+    return state;
+  }
+
+  const sameItem = () =>
+    new Map([
+      ['91', { item: { id: 91, title: 'Welcome', indent: 0 }, content: null }],
+    ]);
+
+  it('pushes a link to each kind to the address Canvas gives that kind', async () => {
+    silence();
+    const courseDir = tempCourse({
+      [PAGE]:
+        '---\ntitle: Welcome\n---\n\n[Slides](02-slides.md), ' +
+        '[Docs](03-docs.md), [Tool](04-tool.md), [Check](05-check.md).\n',
+    });
+    const calls = mockCanvas([
+      ...iconCheckRoutes(),
+      {
+        method: 'PUT',
+        path: '/pages/501',
+        body: { page_id: 501, url: 'welcome', title: 'Welcome', body: '' },
+      },
+    ]);
+
+    const outcome = await run(
+      {
+        actions: [
+          {
+            type: 'update-canvas-item',
+            folder: '01-intro',
+            canvasModuleId: 10,
+            itemPath: PAGE,
+            title: 'Welcome',
+            canvasType: 'page',
+            canvasId: 501,
+            pageUrl: 'welcome',
+            moduleItemId: 91,
+            indent: 0,
+          },
+        ],
+      },
+      { courseDir, state: wrapperState(), canvasContent: sameItem() },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    const [put] = calledWith(calls, 'PUT', '/pages/501');
+    const html = JSON.stringify(put.body);
+    assert.match(html, /\/courses\/4242\/files\/600\/preview/);
+    assert.match(html, /\/courses\/4242\/modules\/items\/93/);
+    assert.match(html, /\/courses\/4242\/modules\/items\/94/);
+    assert.match(html, /\/courses\/4242\/quizzes\/88/);
+    assert.doesNotMatch(html, /\/pages\/(600|93|94)\b/);
+  });
+
+  it('warns about a link to a synced kind that has no address, and leaves it', async () => {
+    silence();
+    const courseDir = tempCourse({
+      [PAGE]: '---\ntitle: Welcome\n---\n\nSee [Odd](06-odd.md).\n',
+    });
+    const state = wrapperState();
+    state.modules['01-intro'].items['01-intro/06-odd.md'] = {
+      canvas_type: 'mystery',
+      canvas_id: 77,
+    };
+    const warnings = [];
+    const calls = mockCanvas([
+      ...iconCheckRoutes(),
+      {
+        method: 'PUT',
+        path: '/pages/501',
+        body: { page_id: 501, url: 'welcome', title: 'Welcome', body: '' },
+      },
+    ]);
+
+    await run(
+      {
+        actions: [
+          {
+            type: 'update-canvas-item',
+            folder: '01-intro',
+            canvasModuleId: 10,
+            itemPath: PAGE,
+            title: 'Welcome',
+            canvasType: 'page',
+            canvasId: 501,
+            pageUrl: 'welcome',
+            moduleItemId: 91,
+            indent: 0,
+          },
+        ],
+      },
+      {
+        courseDir,
+        state,
+        canvasContent: sameItem(),
+        log: {
+          info: () => {},
+          verbose: () => {},
+          warn: (line) => warnings.push(line),
+          error: () => {},
+        },
+      },
+    );
+
+    const [put] = calledWith(calls, 'PUT', '/pages/501');
+    assert.doesNotMatch(JSON.stringify(put.body), /\/pages\/77/);
+    assert.ok(
+      warnings.some((line) => /06-odd\.md, a mystery item/.test(line)),
+      warnings.join('\n'),
+    );
+  });
+
+  it('pulls each kind back to its file, and leaves a link on another host alone', async () => {
+    silence();
+    const courseDir = tempCourse({
+      [PAGE]: '---\ntitle: Welcome\n---\n\nOld.\n',
+    });
+    const state = wrapperState();
+    // No route at all: a link to the file item must not download its bytes
+    // into `_files/` a second time, and the foreign file must not be asked
+    // of this instance under its id.
+    const calls = mockCanvas([]);
+    const body =
+      '<p><a href="/courses/4242/files/600/preview">Slides</a>, ' +
+      '<a href="https://canvas.example.com/courses/4242/modules/items/93">Docs</a>, ' +
+      '<a href="/courses/4242/modules/items/94">Tool</a>, ' +
+      '<a href="/courses/4242/quizzes/88">Check</a>, ' +
+      '<a href="https://other.example.org/courses/4242/quizzes/88">Theirs</a>, ' +
+      '<a href="https://other.example.org/courses/4242/files/600/download">Their file</a>.</p>';
+
+    const outcome = await run(
+      {
+        actions: [
+          {
+            type: 'update-local-item',
+            folder: '01-intro',
+            itemPath: PAGE,
+            canvasModuleId: 10,
+            moduleItemId: 91,
+            canvasType: 'page',
+            canvasId: 501,
+            pageUrl: 'welcome',
+            title: 'Welcome',
+            indent: 0,
+            position: 1,
+            canvasHash: 'page-hash',
+          },
+        ],
+      },
+      {
+        courseDir,
+        state,
+        canvasContent: new Map([
+          [
+            '91',
+            {
+              item: { id: 91, type: 'Page', title: 'Welcome', indent: 0 },
+              content: { page_id: 501, url: 'welcome', title: 'Welcome', body },
+            },
+          ],
+        ]),
+      },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(outcome.skipped, []);
+    assert.deepEqual(calls, []);
+    const text = fs.readFileSync(path.join(courseDir, PAGE), 'utf8');
+    assert.match(text, /\[Slides\]\(\.\/02-slides\.md\)/);
+    assert.match(text, /\[Docs\]\(\.\/03-docs\.md\)/);
+    assert.match(text, /\[Tool\]\(\.\/04-tool\.md\)/);
+    assert.match(text, /\[Check\]\(\.\/05-check\.md\)/);
+    assert.match(
+      text,
+      /\[Theirs\]\(https:\/\/other\.example\.org\/courses\/4242\/quizzes\/88\)/,
+    );
+    assert.match(
+      text,
+      /\[Their file\]\(https:\/\/other\.example\.org\/courses\/4242\/files\/600\/download\)/,
+    );
+    assert.deepEqual(state.files, {});
+  });
+});

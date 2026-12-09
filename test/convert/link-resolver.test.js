@@ -7,7 +7,11 @@ const {
   extractFileReferences,
   replaceOutsideCode,
   buildFileMap,
+  canvasItemUrl,
+  isForeignHref,
 } = require('../../lib/convert/link-resolver');
+const { markdownToHtml } = require('../../lib/convert/markdown-to-html');
+const { htmlToMarkdown } = require('../../lib/convert/html-to-markdown');
 
 // --- Fixtures ---
 
@@ -494,5 +498,225 @@ describe('buildFileMap', () => {
     const { localToCanvas, canvasToLocal } = buildFileMap({});
     assert.equal(localToCanvas.size, 0);
     assert.equal(canvasToLocal.size, 0);
+  });
+});
+
+// --- The kinds without a page of their own, and links on another host ---
+
+describe('links to the wrapper kinds', () => {
+  const WRAPPERS = {
+    course_id: 42,
+    modules: {
+      '01-intro': {
+        items: {
+          '01-intro/01-welcome.md': {
+            canvas_type: 'page',
+            canvas_id: 100,
+            page_url: 'welcome',
+            module_item_id: 1001,
+          },
+          '01-intro/02-slides.md': {
+            canvas_type: 'file',
+            canvas_id: 600,
+            module_item_id: 1002,
+          },
+          '01-intro/03-docs.md': {
+            canvas_type: 'external_url',
+            canvas_id: 1003,
+            module_item_id: 1003,
+          },
+          '01-intro/04-tool.md': {
+            canvas_type: 'external_tool',
+            canvas_id: 1004,
+            module_item_id: 1004,
+          },
+          '01-intro/05-check.md': {
+            canvas_type: 'quiz',
+            canvas_id: 88,
+            module_item_id: 1005,
+          },
+          '01-intro/06-odd.md': { canvas_type: 'mystery', canvas_id: 7 },
+        },
+      },
+    },
+    files: {},
+  };
+  const { relativeToCanvas, canvasToRelative } = buildLinkMap(WRAPPERS);
+  const ORIGIN = 'https://canvas.example.com';
+
+  it('addresses each kind the way Canvas does', () => {
+    assert.equal(
+      canvasItemUrl(42, 'file', 600),
+      '/courses/42/files/600/preview',
+    );
+    assert.equal(
+      canvasItemUrl(42, 'external_url', 1003),
+      '/courses/42/modules/items/1003',
+    );
+    assert.equal(
+      canvasItemUrl(42, 'external_tool', 1004),
+      '/courses/42/modules/items/1004',
+    );
+    assert.equal(canvasItemUrl(42, 'quiz', 88), '/courses/42/quizzes/88');
+  });
+
+  it('gives a kind it does not know no address rather than a page one', () => {
+    assert.equal(canvasItemUrl(42, 'mystery', 7), null);
+    assert.equal(canvasItemUrl(42, undefined, 7), null);
+    assert.equal(canvasItemUrl(42, 'page', null), null);
+    assert.equal(canvasToRelative.get('/courses/42/pages/7'), undefined);
+    assert.deepEqual(
+      resolveRelativeLink(
+        '06-odd.md',
+        '01-intro/01-welcome.md',
+        relativeToCanvas,
+        42,
+      ),
+      { resolved: null, wasInternal: false, unlinkable: 'mystery' },
+    );
+  });
+
+  it('addresses an external URL by its module item even when canvas_id differs', () => {
+    const { relativeToCanvas: forward } = buildLinkMap({
+      course_id: 42,
+      modules: {
+        m: {
+          items: {
+            'm/01-x.md': {
+              canvas_type: 'external_url',
+              canvas_id: 5,
+              module_item_id: 6,
+            },
+          },
+        },
+      },
+    });
+    assert.deepEqual(forward.get('m/01-x.md'), {
+      canvasType: 'external_url',
+      canvasId: 6,
+    });
+  });
+
+  it('maps every row’s module item back to its file too', () => {
+    assert.equal(
+      canvasToRelative.get('/courses/42/modules/items/1001'),
+      '01-intro/01-welcome.md',
+    );
+    assert.equal(
+      canvasToRelative.get('/courses/42/modules/items/1002'),
+      '01-intro/02-slides.md',
+    );
+  });
+
+  for (const [target, text] of [
+    ['02-slides.md', 'Slides'],
+    ['03-docs.md', 'Docs'],
+    ['04-tool.md', 'Tool'],
+    ['05-check.md', 'Check'],
+  ]) {
+    it(`round-trips a link to ${target} through Canvas HTML`, () => {
+      const page = '01-intro/01-welcome.md';
+      const html = markdownToHtml(
+        `---\ntitle: W\n---\n\n[${text}](${target})\n`,
+        {
+          linkResolver: (href) =>
+            resolveRelativeLink(href, page, relativeToCanvas, 42).resolved,
+          fileResolver: () => null,
+        },
+      );
+      assert.doesNotMatch(html, /\/pages\/(600|1003|1004|88)\b/);
+      const back = htmlToMarkdown(html, {
+        linkResolver: (href) =>
+          resolveCanvasLink(href, page, canvasToRelative, { origin: ORIGIN }),
+        fileResolver: () => null,
+      });
+      assert.match(
+        back,
+        new RegExp(`\\[${text}\\]\\(\\./${target.replace('.', '\\.')}\\)`),
+      );
+    });
+  }
+
+  it('resolves a file item from any of its Canvas URL forms', () => {
+    for (const href of [
+      '/courses/42/files/600',
+      '/courses/42/files/600/download?wrap=1',
+      'https://canvas.example.com/courses/42/files/600/preview',
+    ]) {
+      assert.equal(
+        resolveCanvasLink(href, '01-intro/01-welcome.md', canvasToRelative, {
+          origin: ORIGIN,
+        }),
+        './02-slides.md',
+        href,
+      );
+    }
+  });
+});
+
+describe('links on another Canvas host', () => {
+  // Two instances, the same path: course 42's page `welcome` exists on both,
+  // and only the one on our own instance is the file in this repository.
+  const { canvasToRelative } = buildLinkMap(SYNC_DATA);
+  const OURS = 'https://canvas.example.com';
+  const page = '01-intro/02-setup.md';
+
+  it('resolves a link on our own instance, absolute or relative', () => {
+    for (const href of [
+      '/courses/42/pages/welcome',
+      'https://canvas.example.com/courses/42/pages/welcome',
+    ]) {
+      assert.equal(
+        resolveCanvasLink(href, page, canvasToRelative, { origin: OURS }),
+        './01-welcome.md',
+      );
+    }
+  });
+
+  it('leaves the same path on another host alone', () => {
+    for (const href of [
+      'https://other.example.org/courses/42/pages/welcome',
+      '//other.example.org/courses/42/pages/welcome',
+      'http://canvas.example.com/courses/42/pages/welcome',
+      'https://canvas.example.com:8443/courses/42/pages/welcome',
+    ]) {
+      assert.equal(
+        resolveCanvasLink(href, page, canvasToRelative, { origin: OURS }),
+        null,
+        href,
+      );
+    }
+  });
+
+  it('judges by path alone when no instance is known, as before', () => {
+    assert.equal(
+      resolveCanvasLink(
+        'https://other.example.org/courses/42/pages/welcome',
+        page,
+        canvasToRelative,
+      ),
+      './01-welcome.md',
+    );
+  });
+
+  it('keeps the foreign link through a pull conversion', () => {
+    const href = 'https://other.example.org/courses/42/pages/welcome';
+    const md = htmlToMarkdown(`<p><a href="${href}">Theirs</a></p>`, {
+      linkResolver: (h) =>
+        resolveCanvasLink(h, page, canvasToRelative, { origin: OURS }),
+      fileResolver: () => null,
+    });
+    assert.match(
+      md,
+      /\[Theirs\]\(https:\/\/other\.example\.org\/courses\/42\/pages\/welcome\)/,
+    );
+  });
+
+  it('tells a foreign href from one on the instance', () => {
+    assert.equal(isForeignHref('/courses/42/pages/x', OURS), false);
+    assert.equal(isForeignHref('https://canvas.example.com/x', OURS), false);
+    assert.equal(isForeignHref('https://other.example.org/x', OURS), true);
+    assert.equal(isForeignHref('//other.example.org/x', OURS), true);
+    assert.equal(isForeignHref('https://other.example.org/x', null), false);
   });
 });

@@ -1208,19 +1208,18 @@ describe('two Canvas files whose names slug alike', () => {
     ];
   }
 
-  function embeddingPage(moduleItemId, ids) {
+  function embeddingPage(moduleItemId, ids, { as = 'link' } = {}) {
+    const reference = (id) =>
+      as === 'image'
+        ? `<img src="/courses/${COURSE_ID}/files/${id}/preview" alt="f">`
+        : `<a href="/courses/${COURSE_ID}/files/${id}/preview">f</a>`;
     return {
       item: { id: moduleItemId, type: 'Page', title: 'Welcome', indent: 0 },
       content: {
         page_id: 500 + moduleItemId,
         url: `page-${moduleItemId}`,
         title: `Page ${moduleItemId}`,
-        body: ids
-          .map(
-            (id) =>
-              `<p><a href="/courses/${COURSE_ID}/files/${id}/preview">f</a></p>`,
-          )
-          .join(''),
+        body: ids.map((id) => `<p>${reference(id)}</p>`).join(''),
         updated_at: '2026-08-20T11:00:00.000Z',
       },
     };
@@ -1349,8 +1348,10 @@ describe('two Canvas files whose names slug alike', () => {
         courseDir,
         state,
         gitDirty: CLEAN,
+        // An image: a link to a file item is a link to the item, and pulls
+        // back as one to the wrapper without a download of its own.
         canvasContent: new Map([
-          ['91', embeddingPage(91, [801])],
+          ['91', embeddingPage(91, [801], { as: 'image' })],
           [
             '95',
             {

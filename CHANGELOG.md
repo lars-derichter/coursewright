@@ -280,6 +280,17 @@
   failed one leaves nothing behind. An upload gets 60 seconds plus its size at
   32 KiB a second. A pulled embedded file also costs one metadata request
   instead of two. See [Error Recovery](docs/architecture.md#error-recovery).
+- A markdown link to a file item, an external URL or an external tool now
+  reaches Canvas as a working link. Every kind without a page of its own fell
+  back to the page shape, so the link went up as `/pages/<id>`: dead, or a link
+  to whichever page carried that number. A file item now links to the file's
+  preview and an external URL or tool to its module item, and both pull back as
+  links to the wrapper; a kind with no address is left as written, with a
+  warning. A pulled link on another Canvas host is now left alone too. It was
+  matched on its path alone, so a link to course 42 on another instance became a
+  link to this course's own item, and a file there was downloaded from this
+  instance under its id. See
+  [Link Resolution](docs/architecture.md#link-resolution).
 
 ## 1.8.1 (2026-11-23)
 
