@@ -1868,8 +1868,9 @@ describe('VS Code extension: CLI runner', () => {
     // missing. On Windows that program is npx.cmd, which libuv will not
     // resolve from PATH and Node will not run without a shell, so the fallback
     // could only ever produce an ENOENT naming a program the author never
-    // typed. The extension ships inside the template, so the CLI is either
-    // right there or the open folder is not a course project.
+    // typed. The CLI is the one the project installed or the 1.x one beside
+    // course/ (`cliEntryPoint`), or the open folder is not a project the
+    // extension can drive, and the refusal says which fix applies.
     assert.match(runner, /cliEntryPoint\(workspaceRoot\)/);
     // The author's own node, resolved and version-checked first. The
     // editor's `process.execPath` is Electron, whose bundled Node (20.15 in
@@ -1893,8 +1894,9 @@ describe('VS Code extension: CLI runner', () => {
     );
     assert.match(
       runner,
-      /showErrorMessage\(\s*'[^']*cli\/index\.js[^']*'/,
-      'the refusal has to name the file it could not find',
+      /const message = missingCliMessage\(workspaceRoot\);[\s\S]*?showErrorMessage\(`Coursewright: \$\{message\}`\)/,
+      'the refusal has to say what is missing and what to do about it ' +
+        '(`missingCliMessage`, pinned in helpers.test.js)',
     );
   });
 

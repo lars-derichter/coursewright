@@ -1233,47 +1233,196 @@ function shellQuote(value, flavour) {
   return `'${text.replace(/'/g, "'\\''")}'`;
 }
 
+/** The engine's npm package name, and the folder it installs under. */
+const ENGINE_PACKAGE = 'coursewright';
+
+/** The command the engine declares under `bin`, the one `npx course` runs. */
+const ENGINE_BIN = 'course';
+
+/** What marks a folder as a Coursewright project (docs/architecture.md). */
+const PROJECT_MARKER = 'course.config.yml';
+
 /**
- * Where the CLI this extension drives lives inside `workspaceRoot`, or null
- * when the open folder carries none.
+ * The engine the project at `workspaceRoot` has installed, as
+ * `{ dir, manifest }`, or null when `node_modules/coursewright` holds no
+ * `package.json` that parses to an object.
  *
- * The extension ships inside the template, beside the `cli/` it runs and the
- * `course/` tree it edits, so this is the only place worth looking. The runner
- * used to fall back on `npx`, which cost more than it bought: on Windows the
- * program is `npx.cmd`, libuv resolves no `.cmd` from PATH, and Node 24 refuses
- * to run one without a shell at all (the CVE-2024-27980 fix), so the fallback
- * could only ever fail there — with an ENOENT naming a program the author never
- * typed. A workspace with no `cli/index.js` is not a course project, and saying
- * that plainly is worth more than a second way to fail.
+ * Read as data, never loaded: this parses one JSON file with `fs` and
+ * `JSON.parse`, and nothing in it or in its callers hands a workspace path to
+ * `require`. The reason is the one `readEnvConfig` gives for not requiring
+ * dotenv out of the workspace: a module loaded from the opened folder runs in
+ * the extension host, so any folder someone opens could run code there. The
+ * CLI this finds runs in a child process on the author's own `node`, which is
+ * where it always ran.
+ */
+function installedEngine(workspaceRoot) {
+  if (!workspaceRoot) return null;
+  const dir = path.join(workspaceRoot, 'node_modules', ENGINE_PACKAGE);
+  const manifest = safeReadJSON(path.join(dir, 'package.json'), null);
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return null;
+  }
+  return { dir, manifest };
+}
+
+/** Whether `file` is a regular file (or a link to one). */
+function isFile(file) {
+  try {
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The file an installed engine's `bin.course` names, as an absolute path, or
+ * null when it names none, names one outside the package, or names one that
+ * is not there.
+ *
+ * The bin is what `npx course` runs in a terminal, so the background runner
+ * and the terminal commands start the same file. A path that climbs out of
+ * the package is refused: the manifest is the workspace's to write, and a bin
+ * of `../../tools/x.js` is not the engine's.
+ */
+function engineBinPath(engine) {
+  const bin = engine && engine.manifest.bin;
+  const relative = bin && typeof bin === 'object' ? bin[ENGINE_BIN] : null;
+  if (typeof relative !== 'string' || relative === '') return null;
+  const entry = path.resolve(engine.dir, relative);
+  const inside = path.relative(engine.dir, entry);
+  if (inside === '' || inside.startsWith('..') || path.isAbsolute(inside)) {
+    return null;
+  }
+  return isFile(entry) ? entry : null;
+}
+
+/**
+ * Where the CLI this extension drives lives for the project at
+ * `workspaceRoot`, or null when the open folder carries none.
+ *
+ * Two places, in this order:
+ *
+ * 1. The engine the project installed: `node_modules/coursewright`, at the
+ *    path its `package.json` gives as `bin.course`. That is where a project
+ *    that depends on the engine has it.
+ * 2. `cli/index.js` in the folder itself: the 1.x layout, where the template
+ *    ships the CLI beside `course/` and the repository is both the tooling and
+ *    the course. A 1.x workspace has no `node_modules/coursewright`, so this
+ *    is what it always finds.
+ *
+ * The installed engine wins when both exist, for two reasons. It is what
+ * `npx course` in the integrated terminal runs, since npm puts the project's
+ * `node_modules/.bin` first, and the background runner and the terminal
+ * commands have to agree on which engine edits the tree. And in a project that
+ * depends on the engine, a `cli/index.js` at its root is the author's own
+ * file, a lesson's starter code for instance, which this must never mistake
+ * for the course CLI.
+ *
+ * There is no third place. The runner used to fall back on `npx`, which cost
+ * more than it bought: on Windows the program is `npx.cmd`, libuv resolves no
+ * `.cmd` from PATH, and Node 24 refuses to run one without a shell at all (the
+ * CVE-2024-27980 fix), so the fallback could only ever fail there — with an
+ * ENOENT naming a program the author never typed. A workspace with neither is
+ * not a course project the extension can drive, and saying that plainly (see
+ * `missingCliMessage`) is worth more than a second way to fail.
  */
 function cliEntryPoint(workspaceRoot) {
   if (!workspaceRoot) return null;
+  const installed = engineBinPath(installedEngine(workspaceRoot));
+  if (installed) return installed;
   const entry = path.join(workspaceRoot, 'cli', 'index.js');
   return fs.existsSync(entry) ? entry : null;
 }
 
+/** Whether `workspaceRoot` holds the project marker, `course.config.yml`. */
+function isCourseProject(workspaceRoot) {
+  return (
+    Boolean(workspaceRoot) && isFile(path.join(workspaceRoot, PROJECT_MARKER))
+  );
+}
+
 /**
- * Which open folder is the course project: the first one that carries the
- * CLI (`cli/index.js`), else the first folder, else undefined.
+ * Whether the project's own `package.json` lists the engine as a dependency
+ * of any kind. That is the case `missingCliMessage` answers with "run npm
+ * install": the project asks for the engine and does not have it yet.
+ */
+function declaresEngine(workspaceRoot) {
+  if (!workspaceRoot) return false;
+  const pkg = safeReadJSON(path.join(workspaceRoot, 'package.json'), null);
+  if (!pkg || typeof pkg !== 'object') return false;
+  return [
+    'dependencies',
+    'devDependencies',
+    'optionalDependencies',
+    'peerDependencies',
+  ].some(
+    (field) =>
+      pkg[field] &&
+      typeof pkg[field] === 'object' &&
+      Object.prototype.hasOwnProperty.call(pkg[field], ENGINE_PACKAGE),
+  );
+}
+
+/**
+ * What the background runner tells the author when `cliEntryPoint` finds
+ * nothing, without the `Coursewright: ` prefix the notification adds.
+ *
+ * Two cases, because they have two different fixes. A project whose
+ * `package.json` names `coursewright` has asked for the engine and not
+ * installed it, which `npm install` in that folder settles. Anything else is
+ * a folder that is not a course project, or a folder inside or above one, and
+ * the fix is to open the project folder itself.
+ */
+function missingCliMessage(workspaceRoot) {
+  if (declaresEngine(workspaceRoot)) {
+    return (
+      `This project lists ${ENGINE_PACKAGE} in package.json, but ` +
+      `node_modules/${ENGINE_PACKAGE} is not installed, so there is no ` +
+      'course CLI to run. Run `npm install` in the project folder, then try ' +
+      'again.'
+    );
+  }
+  return (
+    'No course CLI in this workspace: neither ' +
+    `node_modules/${ENGINE_PACKAGE} nor cli/index.js is here. Open the ` +
+    'course project folder itself, the one that holds course.config.yml.'
+  );
+}
+
+/**
+ * Which open folder is the course project: the first one holding
+ * `course.config.yml`, else the first one that carries a CLI (see
+ * `cliEntryPoint`), else the first folder, else undefined.
  *
  * Always the first folder used to be the answer, so a multi-root workspace
  * that listed a starter-code folder or a notes folder before the course drove
- * a project that is not there. A folder with the CLI in it is the one this
- * extension can run commands in; the fallback keeps a workspace with no CLI
- * anywhere answering as before, so Setup's warning still names the right
- * folder. Two course projects in one window is not chosen between: the first
- * wins, as it did.
+ * a project that is not there. The marker is the project format's own rule,
+ * the one the CLI finds a project by (`cli/project-root.js`), so it comes
+ * first: it holds for a project that depends on the engine and for the 1.x
+ * layout alike, and it picks the project even before `npm install` has put a
+ * CLI in it, which is when the runner's advice to install is worth giving.
+ * The CLI check stays second for a 1.x course that deleted its
+ * `course.config.yml`, which the CLI still serves, and the first-folder
+ * fallback keeps a workspace with neither answering as before, so Setup's
+ * warning still names the right folder. Two course projects in one window is
+ * not chosen between: the first wins, as it did.
  *
  * @param {string[]} folderPaths - The workspace folders, in their order.
  * @param {(root: string) => boolean} [hasCli] - Injection point for tests.
+ * @param {(root: string) => boolean} [isProject] - Injection point for tests.
  * @returns {string|undefined}
  */
 function courseWorkspaceRoot(
   folderPaths,
   hasCli = (root) => cliEntryPoint(root) !== null,
+  isProject = isCourseProject,
 ) {
   const folders = (folderPaths || []).filter(Boolean);
-  return folders.find((root) => hasCli(root)) || folders[0];
+  return (
+    folders.find((root) => isProject(root)) ||
+    folders.find((root) => hasCli(root)) ||
+    folders[0]
+  );
 }
 
 /**
@@ -1446,16 +1595,20 @@ function versionAtLeast(a, b) {
   return true;
 }
 
-/** The project's `engines.node`, read from its own package.json, or null. */
+/**
+ * The `engines.node` the CLI declares, or null: the installed engine's own
+ * (`node_modules/coursewright/package.json`) when the project has one, else
+ * the project's package.json, which in the 1.x layout is the engine's.
+ *
+ * The engine's wins because it is the engine's code that runs: a project
+ * that depends on it may declare no Node version at all, or an older one.
+ */
 function projectNodeRange(workspaceRoot) {
-  try {
-    const pkg = JSON.parse(
-      fs.readFileSync(path.join(workspaceRoot, 'package.json'), 'utf8'),
-    );
-    return (pkg.engines && pkg.engines.node) || null;
-  } catch {
-    return null;
-  }
+  const engine = installedEngine(workspaceRoot);
+  const pkg = engine
+    ? engine.manifest
+    : safeReadJSON(path.join(workspaceRoot, 'package.json'), null);
+  return (pkg && pkg.engines && pkg.engines.node) || null;
 }
 
 /** What `resolveCliNode` asks the node it found. */
@@ -2073,6 +2226,9 @@ module.exports = {
   UnquotableValue,
   cliEntryPoint,
   courseWorkspaceRoot,
+  installedEngine,
+  isCourseProject,
+  missingCliMessage,
   cliChildEnv,
   findNodeOnPath,
   minimumNodeVersion,

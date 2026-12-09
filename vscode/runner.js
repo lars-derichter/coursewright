@@ -5,6 +5,7 @@ const {
   cliEntryPoint,
   createProgressGate,
   createSerialQueue,
+  missingCliMessage,
   resolveCliNode,
   splitCliResult,
 } = require('./helpers');
@@ -189,11 +190,10 @@ async function ensureCliNode(env) {
 async function execCli(args, outcome) {
   const cliPath = cliEntryPoint(workspaceRoot);
   if (!cliPath) {
-    outcome.error = 'there is no cli/index.js in this workspace';
+    const message = missingCliMessage(workspaceRoot);
+    outcome.error = message;
     if (outcome.reportFailure) {
-      vscode.window.showErrorMessage(
-        'Coursewright: No cli/index.js in this workspace, so there is no course CLI to run. Open the course project folder itself.',
-      );
+      vscode.window.showErrorMessage(`Coursewright: ${message}`);
     }
     return false;
   }

@@ -44,6 +44,16 @@ const path = require('path');
  *    the runner starting the CLI on the editor's bundled Node, which on the
  *    VS Code this runs by default cannot load the CLI at all.
  *
+ * `test/vscode/host/run.js` boots it twice, and `CW_SMOKE_LAYOUT` says which
+ * run this is. `repository` opens this checkout, the 1.x layout, and runs
+ * every case above. `thin` opens a project that depends on the engine
+ * instead of carrying it, with the CLI under `node_modules/coursewright` and
+ * no `cli/` of its own, and runs the cases that hold for any project (1, 2
+ * and 6) plus three of its own: the extension picks that folder, its tree
+ * shows that project's modules, and the background runner starts the engine
+ * the project installed and serves that project rather than the package's
+ * own folder.
+ *
  * What it is not: an end-to-end test of the commands. Nothing here writes to
  * Canvas or to `course/`. The workspace is this repository, `.env` and all, so
  * a case that executed a sync would sync a real course. Keep it that way:
@@ -51,6 +61,12 @@ const path = require('path');
  * `course/` folder is the only thing any of the thirty-nine does that is safe
  * to do unasked, and `--version` is the only CLI run.
  */
+
+/** Which workspace this run opened: see the comment at the top. */
+const LAYOUT = process.env.CW_SMOKE_LAYOUT === 'thin' ? 'thin' : 'repository';
+
+/** The modules `run.js` writes into the thin project, in folder order. */
+const THIN_MODULES = ['01-alpha', '02-beta'];
 
 /** The identifier the packaged extension installs under: publisher.name. */
 const EXTENSION_ID = 'local.coursewright';
@@ -102,10 +118,16 @@ async function waitFor(condition, timeoutMs) {
 
 const cases = [];
 
-/** Register one case. They run in the order they are written. */
-function check(name, fn) {
-  cases.push({ name, fn });
+/**
+ * Register one case for the layouts it holds in, the repository alone unless
+ * it says otherwise. They run in the order they are written.
+ */
+function check(name, fn, layouts = ['repository']) {
+  if (layouts.includes(LAYOUT)) cases.push({ name, fn });
 }
+
+/** Both layouts, for a case that holds in any project. */
+const ANY_LAYOUT = ['repository', 'thin'];
 
 /**
  * What a case throws when its environment cannot run it.
@@ -194,16 +216,20 @@ function extensionModule(basename) {
   return loaded[0].exports;
 }
 
-check('the packaged extension is installed and its manifest parsed', () => {
-  extensionUnderTest = vscode.extensions.getExtension(EXTENSION_ID);
-  assert.ok(
-    extensionUnderTest,
-    `${EXTENSION_ID} is not among the ${vscode.extensions.all.length} ` +
-      'extensions this host loaded. Either the .vsix failed to install, or ' +
-      'the publisher/name in the extension manifest changed.',
-  );
-  assert.equal(extensionUnderTest.packageJSON.main, './extension.js');
-});
+check(
+  'the packaged extension is installed and its manifest parsed',
+  () => {
+    extensionUnderTest = vscode.extensions.getExtension(EXTENSION_ID);
+    assert.ok(
+      extensionUnderTest,
+      `${EXTENSION_ID} is not among the ${vscode.extensions.all.length} ` +
+        'extensions this host loaded. Either the .vsix failed to install, or ' +
+        'the publisher/name in the extension manifest changed.',
+    );
+    assert.equal(extensionUnderTest.packageJSON.main, './extension.js');
+  },
+  ANY_LAYOUT,
+);
 
 check('opens this repository, so the tree has a course to read', () => {
   const folders = vscode.workspace.workspaceFolders || [];
@@ -215,24 +241,28 @@ check('opens this repository, so the tree has a course to read', () => {
   );
 });
 
-check('activates when a command asks for it, and not before', async () => {
-  const ext = extension();
-  // The manifest lists no `activationEvents`. That is not "always active": VS
-  // Code generates one per contributed command and one per contributed view,
-  // and this is where that generation is either true or a course author's
-  // first click does nothing. Nothing has been clicked yet, so it is asleep.
-  assert.equal(
-    ext.isActive,
-    false,
-    'something activated the extension before any command was invoked',
-  );
-  await vscode.commands.executeCommand('course.refreshTree');
-  assert.equal(
-    ext.isActive,
-    true,
-    'invoking a contributed command did not activate the extension',
-  );
-});
+check(
+  'activates when a command asks for it, and not before',
+  async () => {
+    const ext = extension();
+    // The manifest lists no `activationEvents`. That is not "always active": VS
+    // Code generates one per contributed command and one per contributed view,
+    // and this is where that generation is either true or a course author's
+    // first click does nothing. Nothing has been clicked yet, so it is asleep.
+    assert.equal(
+      ext.isActive,
+      false,
+      'something activated the extension before any command was invoked',
+    );
+    await vscode.commands.executeCommand('course.refreshTree');
+    assert.equal(
+      ext.isActive,
+      true,
+      'invoking a contributed command did not activate the extension',
+    );
+  },
+  ANY_LAYOUT,
+);
 
 check(
   'registers exactly the commands the packaged manifest declares',
@@ -279,6 +309,7 @@ check(
         'lower the floor here in that commit.',
     );
   },
+  ANY_LAYOUT,
 );
 
 check('contributes the tree view and its container', async () => {
@@ -516,34 +547,114 @@ check('keeps the context-menu-only commands out of the palette', async () => {
   );
 });
 
-check('runs the real CLI through the installed background runner', async () => {
-  // The runner's own helper says which `node` it will use, so a machine with
-  // none on PATH fails here with the message an author would get, rather than
-  // with a bare `false` below.
-  const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
-  const { resolveCliNode, cliChildEnv } = extensionModule('helpers.js');
-  const node = await resolveCliNode({
-    env: cliChildEnv(process.env),
-    workspaceRoot: root,
-    configuredPath:
-      vscode.workspace.getConfiguration('courseManager').get('nodePath') || '',
-    childProcess: require('child_process'),
-  });
-  assert.ok(node.ok, node.message);
+check(
+  'runs the real CLI through the installed background runner',
+  async () => {
+    // The runner's own helper says which `node` it will use, so a machine with
+    // none on PATH fails here with the message an author would get, rather than
+    // with a bare `false` below.
+    const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    const { resolveCliNode, cliChildEnv } = extensionModule('helpers.js');
+    const node = await resolveCliNode({
+      env: cliChildEnv(process.env),
+      workspaceRoot: root,
+      configuredPath:
+        vscode.workspace.getConfiguration('courseManager').get('nodePath') ||
+        '',
+      childProcess: require('child_process'),
+    });
+    assert.ok(node.ok, node.message);
 
-  // `runCli` is the one the extension activated, with the workspace it was
-  // given. It resolves true only for a child that exited 0, so this is the
-  // CLI loading all of its dependencies and answering, on the `node` above.
-  const { runCli } = extensionModule('runner.js');
-  const ok = await runCli(['--version']);
-  assert.equal(
-    ok,
-    true,
-    `course --version failed through the background runner on ${node.nodePath} ` +
-      `(${node.version}). The Coursewright output channel in the test window ` +
-      'has the error the CLI printed.',
-  );
-});
+    // `runCli` is the one the extension activated, with the workspace it was
+    // given. It resolves true only for a child that exited 0, so this is the
+    // CLI loading all of its dependencies and answering, on the `node` above.
+    const { runCli } = extensionModule('runner.js');
+    const ok = await runCli(['--version']);
+    assert.equal(
+      ok,
+      true,
+      `course --version failed through the background runner on ${node.nodePath} ` +
+        `(${node.version}). The Coursewright output channel in the test window ` +
+        'has the error the CLI printed.',
+    );
+  },
+  ANY_LAYOUT,
+);
+
+// --- The thin layout ---
+
+check(
+  'opens a thin project: course.config.yml, the engine in node_modules',
+  () => {
+    const folders = vscode.workspace.workspaceFolders || [];
+    assert.equal(folders.length, 1, 'the host should have opened one folder');
+    const root = folders[0].uri.fsPath;
+    assert.ok(fs.existsSync(path.join(root, 'course.config.yml')));
+    assert.ok(
+      !fs.existsSync(path.join(root, 'cli')),
+      `${root} has a cli/ of its own, so it is not the thin layout`,
+    );
+    assert.ok(
+      fs.existsSync(
+        path.join(root, 'node_modules', 'coursewright', 'package.json'),
+      ),
+      `${root} has no engine installed under node_modules/coursewright`,
+    );
+  },
+  ['thin'],
+);
+
+check(
+  "the tree shows the thin project's own modules",
+  async () => {
+    const { CourseTreeProvider } = extensionModule('CourseTreeProvider.js');
+    const { getWorkspaceRoot } = extensionModule('workspace.js');
+    const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    assert.equal(
+      getWorkspaceRoot(),
+      root,
+      'the extension did not pick the folder holding course.config.yml',
+    );
+    const provider = new CourseTreeProvider(root, {});
+    const modules = await provider.getChildren();
+    assert.deepEqual(
+      modules.map((m) => m.moduleFolderName),
+      THIN_MODULES,
+    );
+  },
+  ['thin'],
+);
+
+check(
+  'runs the engine the project installed, on the project',
+  async () => {
+    const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    const { cliEntryPoint } = extensionModule('helpers.js');
+    const entry = cliEntryPoint(root);
+    assert.equal(
+      path.relative(root, entry).split(path.sep).join('/'),
+      'node_modules/coursewright/cli/index.js',
+      `cliEntryPoint chose ${entry}, not the installed engine's bin`,
+    );
+
+    // `validate` reads course/ and writes nothing. Two modules is the thin
+    // project; this repository has one, so a CLI that served the package's
+    // own folder, or this checkout, would say so here.
+    const { runCliResult } = extensionModule('runner.js');
+    const outcome = await runCliResult(['validate']);
+    assert.equal(
+      outcome.ok,
+      true,
+      `course validate failed through the background runner: ${outcome.error}`,
+    );
+    assert.match(
+      outcome.stdout,
+      new RegExp(`Checking ${THIN_MODULES.length} module\\(s\\)`),
+      `validate did not check the thin project's modules:\n${outcome.stdout}`,
+    );
+  },
+  ['thin'],
+);
 
 /**
  * What VS Code calls. Runs every case in order, reports each one as it goes so
@@ -552,18 +663,22 @@ check('runs the real CLI through the installed background runner', async () => {
 exports.run = async function run() {
   const failures = [];
   const skipped = [];
-  console.log(`# extension-host smoke test, ${cases.length} cases`);
+  console.log(
+    `# extension-host smoke test, ${LAYOUT} layout, ${cases.length} cases`,
+  );
   // A run of nothing is a pass, which is the failure `check-test-glob.js`
   // exists to prevent for `npm test` and the failure case 4's own floor exists
   // to prevent for the command list. Neuter `check()` and every line below
   // still prints, ending in `# fail 0` and exit 0. So the case list has a
   // floor too, and it is asserted before the first case rather than after the
   // last, because a run that registered nothing has nothing to report.
+  const floor = LAYOUT === 'thin' ? 6 : 10;
   assert.ok(
-    cases.length >= 10,
-    `only ${cases.length} smoke cases registered, and this file has held at ` +
-      'least 10 since the CLI run was added. If cases were removed on purpose, lower ' +
-      'the floor here in that commit.',
+    cases.length >= floor,
+    `only ${cases.length} smoke cases registered for the ${LAYOUT} layout, ` +
+      `and this file has held at least ${floor} for it since that layout's ` +
+      'cases were added. If cases were removed on purpose, lower the floor ' +
+      'here in that commit.',
   );
   for (const [index, testCase] of cases.entries()) {
     const number = index + 1;

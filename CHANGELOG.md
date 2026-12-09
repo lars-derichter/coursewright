@@ -50,6 +50,13 @@
   the old folder after the update that brings this change, because the update
   runs the previous `update-from-upstream.sh`; the next update removes it. To
   remove it now, run `git rm -r .vscode/extensions/course-manager` and commit.
+- The VS Code extension also works in a course project that installs
+  Coursewright as a dependency instead of carrying it: it runs the CLI from
+  `node_modules/coursewright` when that is there, and the `cli/index.js` of a
+  course made from the template otherwise. In a window with several folders it
+  picks the one holding `course.config.yml`. When it finds no CLI, its message
+  now says what to do: run `npm install` when the project lists `coursewright`
+  in `package.json`, or open the course project folder itself.
 
 ## 1.9.3 (2026-12-09)
 

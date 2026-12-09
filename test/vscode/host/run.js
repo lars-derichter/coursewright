@@ -34,6 +34,17 @@ const {
  *   where an extension author runs everything — starts the downloaded Electron
  *   as a Node interpreter and it dies on `bad option: --extensionTestsPath`.
  *   `runTests()` from `@vscode/test-electron` does not scrub them.
+ * - **It runs twice, against two layouts.** First against this repository,
+ *   the 1.x layout where the CLI sits beside `course/` in `cli/index.js`. Then
+ *   against a thin project built in the system temp directory: a
+ *   `course.config.yml`, a two-module `course/`, and the engine installed
+ *   under `node_modules/coursewright` (copies of `cli/`, `lib/`, `src/` and
+ *   `package.json`, with this checkout's `node_modules` linked in), which is
+ *   the layout a project that depends on the engine has. `smoke.js` reads
+ *   `CW_SMOKE_LAYOUT` to know which one it is in. A copy rather than a link
+ *   of the engine's own folders, because Node follows links to their real
+ *   path, and a CLI whose real path is this checkout would find a course
+ *   here and could pass for serving the thin project without doing it.
  * - **The run is bounded.** A wedged extension host is a CI job that never
  *   finishes rather than one that fails, and neither `runTests()` nor Electron
  *   has a timeout of its own. This spawns the host itself so it can kill the
@@ -90,6 +101,21 @@ const USER_DATA_DIR = path.join(os.tmpdir(), 'cw-smoke-user-data');
  * does.
  */
 const EXTENSIONS_DIR = path.join(os.tmpdir(), 'cw-smoke-extensions');
+
+/**
+ * The thin project the second run opens, and that run's own window state.
+ * Rebuilt every run, outside the repository for the reasons `USER_DATA_DIR`
+ * gives, and with a user-data directory of its own so the first run's
+ * remembered views cannot wake the extension before the lazy-activation case.
+ */
+const THIN_PROJECT_DIR = path.join(os.tmpdir(), 'cw-smoke-thin');
+const THIN_USER_DATA_DIR = path.join(os.tmpdir(), 'cw-smoke-user-data-thin');
+
+/** What of this checkout the thin project's engine is made of. */
+const ENGINE_COPIES = ['cli', 'lib', 'src', 'package.json'];
+
+/** The thin project's modules, two so its tree cannot pass for this repo's one. */
+const THIN_MODULES = ['01-alpha', '02-beta'];
 
 const HARNESS_DIR = path.join(__dirname, 'harness');
 const SMOKE_PATH = path.join(__dirname, 'smoke.js');
@@ -152,7 +178,7 @@ function killTree(pid, signal) {
  * `timeoutMs` runs out. Resolves with the exit code; rejects only when the
  * command could not be started at all.
  */
-function spawnBounded(command, args, timeoutMs) {
+function spawnBounded(command, args, timeoutMs, extraEnv = {}) {
   // VS Code's Windows CLI is `bin/code.cmd`, and since CVE-2024-27980 Node
   // refuses to spawn a `.cmd` or `.bat` without a shell. Through a shell every
   // value carries its own quotes rather than being argued about: a Windows
@@ -167,7 +193,7 @@ function spawnBounded(command, args, timeoutMs) {
       viaShell ? quoted(command) : command,
       viaShell ? args.map(quoted) : args,
       {
-        env: hostEnv(),
+        env: { ...hostEnv(), ...extraEnv },
         stdio: ['ignore', 'inherit', 'inherit'],
         shell: viaShell,
         detached: process.platform !== 'win32',
@@ -203,10 +229,102 @@ function spawnBounded(command, args, timeoutMs) {
   });
 }
 
+/**
+ * Build the thin project from scratch: the layout of a course that depends on
+ * the engine instead of carrying it, as `docs/architecture.md#distribution`
+ * describes it.
+ */
+function buildThinProject() {
+  fs.rmSync(THIN_PROJECT_DIR, { recursive: true, force: true });
+  const engineDir = path.join(THIN_PROJECT_DIR, 'node_modules', 'coursewright');
+  fs.mkdirSync(engineDir, { recursive: true });
+  for (const entry of ENGINE_COPIES) {
+    fs.cpSync(path.join(ROOT, entry), path.join(engineDir, entry), {
+      recursive: true,
+    });
+  }
+  // A junction on Windows, which needs no privilege there; ignored elsewhere.
+  fs.symlinkSync(
+    path.join(ROOT, 'node_modules'),
+    path.join(engineDir, 'node_modules'),
+    'junction',
+  );
+
+  fs.writeFileSync(
+    path.join(THIN_PROJECT_DIR, 'package.json'),
+    `${JSON.stringify(
+      {
+        name: 'cw-smoke-thin',
+        private: true,
+        dependencies: { coursewright: 'file:../coursewright' },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  fs.writeFileSync(
+    path.join(THIN_PROJECT_DIR, 'course.config.yml'),
+    'title: Thin Smoke Course\nlanguage: en\n',
+  );
+  for (const folder of THIN_MODULES) {
+    const dir = path.join(THIN_PROJECT_DIR, 'course', folder);
+    fs.mkdirSync(dir, { recursive: true });
+    const name = folder.replace(/^\d+-/, '');
+    fs.writeFileSync(
+      path.join(dir, '_category_.json'),
+      `${JSON.stringify({ label: `Module ${name}` })}\n`,
+    );
+    fs.writeFileSync(
+      path.join(dir, `01-${name}-page.md`),
+      `---\ntitle: Page ${name}\ncanvas_type: page\n---\n\nText.\n`,
+    );
+  }
+}
+
 /** Say what went wrong, in one line, and stop. */
 function fail(message) {
   process.stderr.write(`test:vscode: ${message}\n`);
   process.exit(1);
+}
+
+/** The extension host's command line, for one folder and its window state. */
+function hostArgs(folder, userDataDir) {
+  return [
+    folder,
+    // The first two are what `@vscode/test-electron` passes on every
+    // platform: Electron's sandbox needs privileges a CI container does not
+    // hand out, and without them the host never starts there.
+    '--no-sandbox',
+    '--disable-gpu-sandbox',
+    '--disable-updates',
+    '--skip-welcome',
+    '--skip-release-notes',
+    // An untrusted folder opens in Restricted Mode, where an extension that
+    // has not declared itself safe for one — this one has not — is not
+    // activated at all, and every case below would fail for that reason
+    // rather than any real one.
+    '--disable-workspace-trust',
+    // What makes the sidebar draw on a Windows runner. Chromium decides
+    // there whether a window is covered by other windows and stops painting
+    // the ones that are; a session with no desktop to draw on can look that
+    // way from the inside, and a window that never paints never lays out the
+    // sidebar. Linux is unaffected because xvfb gives it a real if virtual
+    // display.
+    //
+    // Measured rather than assumed, and it took two runs to ask the question
+    // cleanly. Without this line the sidebar case waited its full twenty
+    // seconds and saw nothing; the run that would have confirmed the fix
+    // failed earlier still, on a require-cache problem that had nothing to
+    // do with painting. With both settled, that case reports `ok` in about
+    // fifty milliseconds on Windows and skips nothing.
+    ...(process.platform === 'win32'
+      ? ['--disable-features=CalculateNativeWinOcclusion']
+      : []),
+    `--extensionDevelopmentPath=${HARNESS_DIR}`,
+    `--extensionTestsPath=${SMOKE_PATH}`,
+    `--extensions-dir=${EXTENSIONS_DIR}`,
+    `--user-data-dir=${userDataDir}`,
+  ];
 }
 
 async function main() {
@@ -253,55 +371,42 @@ async function main() {
     );
   }
 
-  const host = await spawnBounded(
-    executable,
-    [
-      ROOT,
-      // The first two are what `@vscode/test-electron` passes on every
-      // platform: Electron's sandbox needs privileges a CI container does not
-      // hand out, and without them the host never starts there.
-      '--no-sandbox',
-      '--disable-gpu-sandbox',
-      '--disable-updates',
-      '--skip-welcome',
-      '--skip-release-notes',
-      // An untrusted folder opens in Restricted Mode, where an extension that
-      // has not declared itself safe for one — this one has not — is not
-      // activated at all, and every case below would fail for that reason
-      // rather than any real one.
-      '--disable-workspace-trust',
-      // What makes the sidebar draw on a Windows runner. Chromium decides
-      // there whether a window is covered by other windows and stops painting
-      // the ones that are; a session with no desktop to draw on can look that
-      // way from the inside, and a window that never paints never lays out the
-      // sidebar. Linux is unaffected because xvfb gives it a real if virtual
-      // display.
-      //
-      // Measured rather than assumed, and it took two runs to ask the question
-      // cleanly. Without this line the sidebar case waited its full twenty
-      // seconds and saw nothing; the run that would have confirmed the fix
-      // failed earlier still, on a require-cache problem that had nothing to
-      // do with painting. With both settled, that case reports `ok` in about
-      // fifty milliseconds on Windows and skips nothing.
-      ...(process.platform === 'win32'
-        ? ['--disable-features=CalculateNativeWinOcclusion']
-        : []),
-      `--extensionDevelopmentPath=${HARNESS_DIR}`,
-      `--extensionTestsPath=${SMOKE_PATH}`,
-      `--extensions-dir=${EXTENSIONS_DIR}`,
-      `--user-data-dir=${USER_DATA_DIR}`,
-    ],
-    timeoutMs,
-  );
-
-  if (host.timedOut) {
-    fail(
-      `the extension host did not finish within ${timeoutMs}ms and was ` +
-        'killed. It hung; the last case it reported is where.',
+  const runs = [
+    { layout: 'repository', folder: ROOT, userDataDir: USER_DATA_DIR },
+    {
+      layout: 'thin',
+      folder: THIN_PROJECT_DIR,
+      userDataDir: THIN_USER_DATA_DIR,
+      prepare: buildThinProject,
+    },
+  ];
+  for (const run of runs) {
+    // The repository run's user-data directory was rebuilt above and holds
+    // the install; the thin run starts from an empty one of its own.
+    if (run.prepare) {
+      run.prepare();
+      fs.rmSync(run.userDataDir, { recursive: true, force: true });
+    }
+    process.stdout.write(`\n# layout: ${run.layout} (${run.folder})\n`);
+    const host = await spawnBounded(
+      executable,
+      hostArgs(run.folder, run.userDataDir),
+      timeoutMs,
+      { CW_SMOKE_LAYOUT: run.layout },
     );
-  }
-  if (host.code !== 0) {
-    fail(`the extension host exited ${host.code ?? host.signal}`);
+    if (host.timedOut) {
+      fail(
+        `the extension host (${run.layout} layout) did not finish within ` +
+          `${timeoutMs}ms and was killed. It hung; the last case it ` +
+          'reported is where.',
+      );
+    }
+    if (host.code !== 0) {
+      fail(
+        `the extension host (${run.layout} layout) exited ` +
+          `${host.code ?? host.signal}`,
+      );
+    }
   }
   process.stdout.write(`\ntest:vscode: passed against VS Code ${version}\n`);
 }

@@ -344,9 +344,24 @@ installed extension's own `runCli` and requires a clean exit, so it needs a
 Node.js 24 or later on the PATH the test window inherits. It reads and writes
 nothing, which is why it is the one CLI command the smoke test runs.
 
+It boots the editor twice. The first run opens this repository, the 1.x layout
+with the CLI in `cli/index.js` beside `course/`, and runs all of the above. The
+second opens a thin project the launcher builds in the system temp directory: a
+`course.config.yml`, a two-module `course/`, and the engine installed under
+`node_modules/coursewright` with no `cli/` of its own, the layout of a project
+that depends on the engine. There it checks that the extension activates,
+registers its commands and runs `--version`, that it picks that folder and its
+tree shows the two modules, and that the background runner starts the installed
+engine's `bin.course` and that `course validate` through it checks two modules,
+which this repository's one-module course cannot answer for. The engine there is
+a copy of `cli/`, `lib/`, `src/` and `package.json` with this checkout's
+`node_modules` linked in: a copy and not a link, because Node follows a link to
+its real path, and a CLI whose real path is this checkout would find a course
+here. `smoke.js` learns which run it is in from `CW_SMOKE_LAYOUT`.
+
 It is not part of `npm test`. The first run downloads about 130MB of VS Code
 into `.vscode-test/` (gitignored, and cached in CI); after that a run is about
-ten seconds.
+twenty seconds for the two runs.
 
 Five things about how it is put together are load-bearing, and all five are easy
 to undo by accident.

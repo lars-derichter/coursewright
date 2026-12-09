@@ -378,18 +378,27 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   something has been running (or waiting) for longer than three quarters of a
   second, and goes away when the last run settles. A run that has not finished
   in five minutes is killed.
-- The background runner starts `node cli/index.js <command>` with your own
-  `node`, checked once per session against the project's `engines.node`. It used
-  to run the CLI on VS Code's own Electron binary, whose bundled Node (20.15 in
-  VS Code 1.93, the oldest version the extension supports) cannot load the CLI's
+- The background runner starts the course CLI with your own `node`, checked once
+  per session against the CLI's `engines.node`. The CLI is the one the project
+  installed, the file `node_modules/coursewright/package.json` names as
+  `bin.course`, which is what `npx course` runs in a terminal too; in a project
+  made from the 1.x template, which carries the CLI itself, it is
+  `cli/index.js`. When both exist, the installed one wins. It used to run the
+  CLI on VS Code's own Electron binary, whose bundled Node (20.15 in VS Code
+  1.93, the oldest version the extension supports) cannot load the CLI's
   dependencies, so every background command failed there before the CLI printed
   a line. Terminal commands were never affected: they run `npx course` in your
   shell.
-- The background runner needs `cli/index.js` in the open folder and says so by
-  name when there is none: "No cli/index.js in this workspace, so there is no
-  course CLI to run. Open the course project folder itself." Nothing is spawned
-  in that case. The extension ships inside the course project, beside the CLI it
-  drives, so a folder without one is not a course project.
+- The background runner needs one of those two in the open folder, and says what
+  to do when there is neither. A project whose `package.json` lists
+  `coursewright` but has not installed it is told to run `npm install` in the
+  project folder; any other folder is told to open the course project folder
+  itself, the one that holds `course.config.yml`. Nothing is spawned in either
+  case.
+- In a workspace with several folders, the course project is the first folder
+  that holds `course.config.yml`, then the first that carries a CLI, then the
+  first folder. The extension never looks above or below an open folder, so open
+  the project folder itself rather than a folder inside or above it.
 - The workspace check blocks on one thing. `validateWorkspace` stops a command
   when no workspace folder is open at all; a workspace with no `course/`
   directory only draws a warning pointing at Setup, and the command runs

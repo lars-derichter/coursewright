@@ -4,6 +4,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { isBuiltin } = require('module');
 
 const {
   displayTitle,
@@ -47,6 +48,9 @@ const {
   UnquotableValue,
   cliEntryPoint,
   courseWorkspaceRoot,
+  installedEngine,
+  isCourseProject,
+  missingCliMessage,
   cliChildEnv,
   findNodeOnPath,
   minimumNodeVersion,
@@ -2224,6 +2228,38 @@ describe('helpers: courseWorkspaceRoot', () => {
     assert.equal(courseWorkspaceRoot(undefined), undefined);
   });
 
+  it('takes a folder holding course.config.yml before one with a CLI', () => {
+    // The project marker is the project format's rule, so a thin project that
+    // has not run `npm install` yet is still the one picked, and the runner
+    // can tell its author to install rather than to open another folder.
+    const hasCli = (root) => root === '/legacy';
+    const isProject = (root) => root === '/thin';
+    assert.equal(
+      courseWorkspaceRoot(['/notes', '/legacy', '/thin'], hasCli, isProject),
+      '/thin',
+    );
+    assert.equal(
+      courseWorkspaceRoot(['/notes', '/legacy'], hasCli, isProject),
+      '/legacy',
+      'a 1.x course without its course.config.yml is still found by its CLI',
+    );
+  });
+
+  it('looks for course.config.yml on disk by default', () => {
+    const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-ws-plain-'));
+    const thin = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-ws-thin-'));
+    try {
+      fs.writeFileSync(path.join(thin, 'course.config.yml'), 'title: T\n');
+      assert.equal(isCourseProject(thin), true);
+      assert.equal(isCourseProject(plain), false);
+      assert.equal(isCourseProject(undefined), false);
+      assert.equal(courseWorkspaceRoot([plain, thin]), thin);
+    } finally {
+      fs.rmSync(plain, { recursive: true, force: true });
+      fs.rmSync(thin, { recursive: true, force: true });
+    }
+  });
+
   it('looks for cli/index.js on disk by default', () => {
     const plain = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-ws-plain-'));
     const course = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-ws-course-'));
@@ -3918,6 +3954,213 @@ describe('helpers: cliEntryPoint', () => {
   });
 });
 
+describe('helpers: cliEntryPoint, with the engine installed', () => {
+  let root;
+  let engineDir;
+
+  /** Install a stand-in engine whose package.json is `manifest`. */
+  function installEngine(manifest, files = ['cli/index.js']) {
+    fs.mkdirSync(engineDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(engineDir, 'package.json'),
+      typeof manifest === 'string' ? manifest : JSON.stringify(manifest),
+    );
+    for (const file of files) {
+      fs.mkdirSync(path.dirname(path.join(engineDir, file)), {
+        recursive: true,
+      });
+      fs.writeFileSync(path.join(engineDir, file), '');
+    }
+  }
+
+  /** The 1.x CLI beside course/. */
+  function legacyCli() {
+    fs.mkdirSync(path.join(root, 'cli'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'cli', 'index.js'), '');
+    return path.join(root, 'cli', 'index.js');
+  }
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'helpers-engine-'));
+    engineDir = path.join(root, 'node_modules', 'coursewright');
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('finds the bin the installed engine declares for `course`', () => {
+    installEngine({ name: 'coursewright', bin: { course: './cli/index.js' } });
+    assert.equal(cliEntryPoint(root), path.join(engineDir, 'cli', 'index.js'));
+  });
+
+  it('prefers the installed engine over a cli/index.js beside it', () => {
+    // What `npx course` in the terminal runs, and in a project that depends
+    // on the engine a root cli/index.js is the author's own file.
+    legacyCli();
+    installEngine({ name: 'coursewright', bin: { course: 'cli/index.js' } });
+    assert.equal(cliEntryPoint(root), path.join(engineDir, 'cli', 'index.js'));
+  });
+
+  it('falls back to the 1.x cli/index.js when the engine has no usable bin', () => {
+    const legacy = legacyCli();
+    const unusable = [
+      '{ not json',
+      '[]',
+      { name: 'coursewright' },
+      { name: 'coursewright', bin: './cli/index.js' },
+      { name: 'coursewright', bin: { coursewright: './cli/index.js' } },
+      { name: 'coursewright', bin: { course: 42 } },
+      { name: 'coursewright', bin: { course: './cli/missing.js' } },
+      { name: 'coursewright', bin: { course: './cli' } },
+      { name: 'coursewright', bin: { course: '.' } },
+      { name: 'coursewright', bin: { course: '../../cli/index.js' } },
+      { name: 'coursewright', bin: { course: legacy } },
+    ];
+    for (const manifest of unusable) {
+      fs.rmSync(engineDir, { recursive: true, force: true });
+      installEngine(manifest);
+      assert.equal(cliEntryPoint(root), legacy, JSON.stringify(manifest));
+    }
+  });
+
+  it('returns null with an unusable engine and no 1.x CLI', () => {
+    installEngine({ name: 'coursewright', bin: { course: '../x.js' } });
+    assert.equal(cliEntryPoint(root), null);
+  });
+
+  it('refuses a bin that leaves the package for a file that is there', () => {
+    // The fallback cases above cannot tell a refusal from a miss: their
+    // escaping paths name the 1.x CLI itself, or nothing at all. These name
+    // real files that are neither, so only the containment check keeps them
+    // out. The last folder shares the package's name as a prefix, which a
+    // comparison of path strings would let through.
+    const outside = path.join(root, 'tools', 'run.js');
+    const sibling = path.join(root, 'node_modules', 'coursewright-x', 'run.js');
+    for (const file of [outside, sibling]) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, '');
+    }
+    const escaping = [
+      '../../tools/run.js',
+      './cli/../../../tools/run.js',
+      '../coursewright-x/run.js',
+      outside,
+    ];
+    for (const bin of escaping) {
+      fs.rmSync(engineDir, { recursive: true, force: true });
+      installEngine({ name: 'coursewright', bin: { course: bin } });
+      assert.equal(cliEntryPoint(root), null, bin);
+    }
+    const legacy = legacyCli();
+    for (const bin of escaping) {
+      fs.rmSync(engineDir, { recursive: true, force: true });
+      installEngine({ name: 'coursewright', bin: { course: bin } });
+      assert.equal(cliEntryPoint(root), legacy, bin);
+    }
+  });
+
+  it('takes a bin whose `..` stays inside the package', () => {
+    installEngine({
+      name: 'coursewright',
+      bin: { course: './lib/../cli/index.js' },
+    });
+    assert.equal(cliEntryPoint(root), path.join(engineDir, 'cli', 'index.js'));
+  });
+
+  it('reads the engine manifest as data and nothing else', () => {
+    // Nothing in the workspace is required into the extension host: the
+    // manifest is parsed, and its `main` is never looked at.
+    installEngine({
+      name: 'coursewright',
+      version: '1.9.3',
+      main: './boom.js',
+      bin: { course: './cli/index.js' },
+    });
+    fs.writeFileSync(
+      path.join(engineDir, 'boom.js'),
+      'throw new Error("loaded");',
+    );
+    const engine = installedEngine(root);
+    assert.equal(engine.dir, engineDir);
+    assert.equal(engine.manifest.version, '1.9.3');
+    assert.equal(installedEngine(undefined), null);
+    assert.equal(installedEngine(path.join(root, 'nowhere')), null);
+  });
+
+  it('requires nothing but Node built-ins, each by literal name', () => {
+    // The rule AGENTS.md gives for helpers.js, held to its source. The case
+    // above only shows that the package's `main` is not run, which requiring
+    // its `package.json` would not do either. A computed argument is how a
+    // workspace path would reach `require`, and an npm package has nothing to
+    // resolve against once the extension is installed.
+    const code = fs
+      .readFileSync(path.join(__dirname, '../../vscode/helpers.js'), 'utf8')
+      .split('\n')
+      .filter((line) => !/^\s*(\/\/|\/?\*)/.test(line))
+      .join('\n');
+    const loads = [
+      ...code.matchAll(/\b(?:require(?:\.resolve)?|import)\s*\(([^)]*)\)/g),
+    ].map((match) => match[1].trim());
+    assert.ok(loads.length >= 3, 'the scan found no require to check');
+    for (const argument of loads) {
+      const literal = /^'([^']+)'$/.exec(argument);
+      assert.ok(literal, `require(${argument}) is not a string literal`);
+      assert.ok(
+        isBuiltin(literal[1]),
+        `require('${literal[1]}') is not a Node built-in`,
+      );
+    }
+  });
+});
+
+describe('helpers: missingCliMessage', () => {
+  let root;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'helpers-missing-cli-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('says to run npm install when package.json asks for the engine', () => {
+    for (const field of ['dependencies', 'devDependencies']) {
+      fs.writeFileSync(
+        path.join(root, 'package.json'),
+        JSON.stringify({ name: 'my-course', [field]: { coursewright: '^2' } }),
+      );
+      const message = missingCliMessage(root);
+      assert.match(message, /lists coursewright in package\.json/, field);
+      assert.match(message, /node_modules\/coursewright is not installed/);
+      assert.match(message, /Run `npm install` in the project folder/);
+    }
+  });
+
+  it('says to open the project folder otherwise', () => {
+    const cases = [
+      null,
+      '{ not json',
+      JSON.stringify({ name: 'coursewright' }),
+      JSON.stringify({ name: 'x', dependencies: { other: '1' } }),
+    ];
+    for (const content of cases) {
+      const file = path.join(root, 'package.json');
+      fs.rmSync(file, { force: true });
+      if (content !== null) fs.writeFileSync(file, content);
+      const message = missingCliMessage(root);
+      assert.match(
+        message,
+        /neither node_modules\/coursewright nor cli\/index\.js/,
+      );
+      assert.match(message, /Open the course project folder itself/);
+      assert.match(message, /course\.config\.yml/);
+    }
+    assert.match(missingCliMessage(undefined), /Open the course project/);
+  });
+});
+
 describe('helpers: cliChildEnv', () => {
   it('takes ELECTRON_RUN_AS_NODE out, since the child is plain node', () => {
     // The extension host's process.env carries it (VS Code's bootstrap assigns
@@ -3998,6 +4241,25 @@ describe('helpers: resolveCliNode', () => {
     };
     return { calls, childProcess };
   }
+
+  it("checks against the installed engine's engines.node when there is one", async () => {
+    // A project that depends on the engine may declare an older Node, or
+    // none; the code that runs is the engine's.
+    const engineDir = path.join(root, 'node_modules', 'coursewright');
+    fs.mkdirSync(engineDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(engineDir, 'package.json'),
+      JSON.stringify({ name: 'coursewright', engines: { node: '>=26.0.0' } }),
+    );
+    const { childProcess } = answering('v24.1.0\n');
+    const result = await resolveCliNode({
+      env: { PATH: binDir },
+      workspaceRoot: root,
+      childProcess,
+    });
+    assert.equal(result.ok, false);
+    assert.match(result.message, /needs 26\.0\.0 or later/);
+  });
 
   it('finds node on PATH and accepts a version the project allows', async () => {
     const { calls, childProcess } = answering('v26.13.0\n');
