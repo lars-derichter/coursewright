@@ -13,6 +13,13 @@
   out: `npx course sync` to renumber the files, `npx course push --reorder` to
   put the local order back. The flag is terminal-only. See
   [Who Wins When Both Sides Moved](docs/user-guide.md#who-wins-when-both-sides-moved).
+- A pull or sync now records an item it pulls into a module at its place in the
+  module's base order, after the file it lands behind. When Canvas gained an
+  item between two others and the pull fitted it into a free number, such as
+  `11-` between `10-` and `20-`, the sync state still recorded it last, and the
+  next run had to repair the order before anything else could be compared
+  against it. That repair only worked while the order had changed on neither
+  side in between.
 
 ## 1.9.1 (2026-12-09)
 

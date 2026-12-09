@@ -19,12 +19,13 @@ const LOCAL_TIME = Date.parse('2026-08-19T08:00:00.000Z');
 
 /**
  * Canvas ids derived from both numeric prefixes, so the three sides agree and
- * no two items in different modules end up sharing an id.
+ * no two items in different modules end up sharing an id. A file with no
+ * prefix counts as 99, which leaves room for one such file per module.
  */
 function ids(itemPath) {
   const [folder, file] = itemPath.split('/');
   const module = Number(folder.match(/^(\d+)/)[1]);
-  const item = Number(file.match(/^(\d+)/)[1]);
+  const item = Number((file.match(/^(\d+)/) || [null, 99])[1]);
   return {
     canvasId: 1000 + module * 10 + item,
     moduleItemId: 5000 + module * 10 + item,
@@ -1326,6 +1327,173 @@ describe('plan: a Canvas item new to this module takes its Canvas slot', () => {
     assert.deepEqual(only(result, 'reorder-local-module').order, [
       { itemPath: '01-intro/04-n.md', position: 2, created: true },
     ]);
+  });
+});
+
+describe('plan: the predecessors a pull’s create carries', () => {
+  // What the executor places the create after in `item_order`: the paths
+  // before it where its file lands, so a pull that renumbers nothing records
+  // the order the files are in rather than the item last.
+  const PULL = { write: { canvas: false, local: true } };
+  const N = '01-intro/09-n.md';
+
+  function withNew({ base, local, canvas, slot, suggested, extra = [] }) {
+    const course = ordered({ base, local, canvas });
+    const items = course.canvas.modules[0].items;
+    items.splice(
+      slot - 1,
+      0,
+      cItem(N, { position: slot, suggestedPath: suggested, title: 'n' }),
+      ...extra,
+    );
+    items.forEach((item, index) => {
+      item.position = index + 1;
+    });
+    return course;
+  }
+
+  it('names the items before its Canvas slot when it fits between them', () => {
+    const ten = '01-intro/10-a.md';
+    const twenty = '01-intro/20-b.md';
+    const thirty = '01-intro/30-c.md';
+    const result = plan({
+      ...withNew({
+        base: [ten, twenty, thirty],
+        local: [ten, twenty, thirty],
+        canvas: [ten, twenty, thirty],
+        slot: 2,
+        suggested: '01-intro/02-n.md',
+      }),
+      policy: PULL,
+    });
+
+    const create = only(result, 'create-local-item');
+    assert.equal(create.itemPath, '01-intro/11-n.md');
+    assert.deepEqual(create.predecessors, [ten]);
+  });
+
+  it('names none for an item new at the top of its module', () => {
+    const result = plan({
+      ...withNew({
+        base: ['01-intro/10-a.md'],
+        local: ['01-intro/10-a.md'],
+        canvas: ['01-intro/10-a.md'],
+        slot: 1,
+        suggested: '01-intro/01-n.md',
+      }),
+      policy: PULL,
+    });
+
+    const create = only(result, 'create-local-item');
+    assert.equal(create.itemPath, '01-intro/01-n.md');
+    assert.deepEqual(create.predecessors, []);
+  });
+
+  it('names its whole directory when it goes in at the end of it', () => {
+    // The local order wins, so N goes at the end under a free number while
+    // Canvas holds it between B and C. Its file sorts last, and that is the
+    // slot the base order has to give it.
+    const result = plan({
+      ...withNew({ local: [B, A, C], slot: 3, suggested: '01-intro/03-n.md' }),
+      policy: {},
+    });
+
+    const create = only(result, 'create-local-item');
+    assert.equal(create.itemPath, '01-intro/04-n.md');
+    assert.deepEqual(create.predecessors, [B, A, C]);
+  });
+
+  it('names its whole directory where an unprefixed file stops the renumber', () => {
+    // A directory holding a file with no numeric prefix is never renumbered,
+    // so N takes a free number above the rest, no reorder moves it, and it
+    // stays at the end rather than in its Canvas slot after A.
+    const U = '01-intro/intro.md';
+    const result = plan({
+      ...withNew({
+        base: [U, A, B],
+        local: [U, A, B],
+        canvas: [U, A, B],
+        slot: 3,
+        suggested: '01-intro/03-n.md',
+      }),
+      policy: PULL,
+    });
+
+    const create = only(result, 'create-local-item');
+    assert.equal(create.itemPath, '01-intro/03-n.md');
+    assert.deepEqual(create.predecessors, [U, A, B]);
+    assert.deepEqual(types(result), ['create-local-item']);
+  });
+
+  it('names where its free number lands, ahead of the reorder that moves it', () => {
+    const result = plan({
+      ...withNew({ slot: 2, suggested: '01-intro/02-n.md' }),
+      policy: PULL,
+    });
+
+    const create = only(result, 'create-local-item');
+    assert.equal(create.itemPath, '01-intro/04-n.md');
+    assert.deepEqual(create.predecessors, [A, B, C]);
+    assert.equal(types(result).includes('reorder-local-module'), true);
+  });
+
+  it('names a new header’s items after the header they land under', () => {
+    const course = ordered();
+    course.canvas.modules[0].items.splice(
+      1,
+      0,
+      cItem('01-intro/07-theory', {
+        canvasType: 'sub_header',
+        rawType: 'SubHeader',
+        canvasId: null,
+        pageUrl: null,
+        title: 'Theory',
+        suggestedPath: '01-intro/02-theory',
+      }),
+      cItem(N, {
+        suggestedPath: '01-intro/02-theory/01-n.md',
+        title: 'n',
+        indent: 1,
+      }),
+    );
+    course.canvas.modules[0].items.forEach((item, index) => {
+      item.position = index + 1;
+    });
+    const result = plan({ ...course, policy: PULL });
+
+    const creates = result.actions.filter(
+      (action) => action.type === 'create-local-item',
+    );
+    assert.deepEqual(
+      creates.map(({ itemPath, predecessors }) => [itemPath, predecessors]),
+      [
+        ['01-intro/04-theory', [A, B, C]],
+        ['01-intro/04-theory/01-n.md', [A, B, C, '01-intro/04-theory']],
+      ],
+    );
+  });
+
+  it('names none in a module new on Canvas, whose creates run in order', () => {
+    const result = plan({
+      base: { modules: {} },
+      local: { modules: [] },
+      canvas: {
+        modules: [cMod([A, B], { suggestedFolder: FOLDER })],
+      },
+      policy: PULL,
+    });
+
+    const creates = result.actions.filter(
+      (action) => action.type === 'create-local-item',
+    );
+    assert.deepEqual(
+      creates.map((action) => action.itemPath),
+      [A, B],
+    );
+    assert.equal(
+      creates.some((action) => 'predecessors' in action),
+      false,
+    );
   });
 });
 

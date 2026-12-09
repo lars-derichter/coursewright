@@ -13,7 +13,10 @@ process.env.CANVAS_API_TOKEN = 'test-token-123';
 const { applyPlan } = require('../../lib/sync/apply');
 const { plan } = require('../../lib/sync/plan');
 const { gatherCanvas, gatherLocal } = require('../../lib/sync/gather');
-const { updateModuleItem } = require('../../lib/canvas/modules');
+const {
+  createModuleItem,
+  updateModuleItem,
+} = require('../../lib/canvas/modules');
 
 /**
  * Where a created or moved module item lands on a Canvas whose positions have
@@ -704,5 +707,64 @@ describe('the base order a create or a move records', () => {
       drifted.ordering.map(({ winner, reason }) => ({ winner, reason })),
       [{ winner: 'canvas', reason: 'only this side reordered' }],
     );
+  });
+
+  it('records an item a pull fits between two files between them', async () => {
+    silence();
+    const courseDir = tempCourse({
+      '01-week/_category_.json': '{ "label": "Week", "position": 1 }\n',
+      '01-week/10-a.md': link('A'),
+      '01-week/20-b.md': link('B'),
+      '01-week/30-c.md': link('C'),
+    });
+    const state = emptyState();
+    const canvas = fakeCanvasModules();
+
+    let outcome = await run(await planSync(courseDir, state), {
+      courseDir,
+      state,
+    });
+    assert.deepEqual(outcome.errors, []);
+
+    // --- Canvas gains N between A and B --------------------------------------
+    const moduleId = state.modules['01-week'].canvas_module_id;
+    await createModuleItem(COURSE_ID, moduleId, {
+      title: 'N',
+      type: 'ExternalUrl',
+      externalUrl: 'https://example.com/n',
+      position: 2,
+    });
+    assert.deepEqual(canvas.titles(moduleId), ['A', 'N', 'B', 'C']);
+
+    // --- The pull takes the free number 11 and renumbers nothing -------------
+    const gathered = await gatherCanvas({ courseId: COURSE_ID, base: state });
+    const pulled = plan({
+      base: state,
+      local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+      canvas: gathered,
+      policy: { write: { canvas: false, local: true }, conflict: 'canvas' },
+    });
+    assert.deepEqual(
+      pulled.actions.map((action) => [action.type, action.itemPath]),
+      [['create-local-item', '01-week/11-n.md']],
+    );
+    outcome = await run(pulled, {
+      courseDir,
+      state,
+      canvasContent: gathered.content,
+    });
+    assert.deepEqual(outcome.errors, []);
+    assert.equal(fs.existsSync(path.join(courseDir, '01-week/11-n.md')), true);
+    assert.deepEqual(state.modules['01-week'].item_order, [
+      '01-week/10-a.md',
+      '01-week/11-n.md',
+      '01-week/20-b.md',
+      '01-week/30-c.md',
+    ]);
+
+    // Recorded last, N left a base order that matched neither side, and the
+    // next run had a `record-base-order` to make.
+    const again = await planSync(courseDir, state);
+    assert.deepEqual(again.actions, [], 'a sync after a pull must do nothing');
   });
 });
