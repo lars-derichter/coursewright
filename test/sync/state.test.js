@@ -1279,3 +1279,208 @@ describe('allItems', () => {
     assert.deepEqual(allItems(emptyState(ENV)), []);
   });
 });
+
+describe('loadState and the shape of the sync state', () => {
+  let dir;
+  let file;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-state-shape-'));
+    file = path.join(dir, '.canvas-sync.json');
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** A state on disk whose `modules` and other fields the test supplies. */
+  function write(fields) {
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        schema_version: SCHEMA_VERSION,
+        canvas_base_url: URL,
+        course_id: 45083,
+        last_sync: null,
+        modules: {},
+        icons: {},
+        files: {},
+        ...fields,
+      }),
+      'utf8',
+    );
+  }
+
+  function oneRow(itemPath, fields, folder = '01-intro') {
+    return {
+      modules: {
+        [folder]: {
+          canvas_module_id: 100,
+          items: { [itemPath]: fields },
+        },
+      },
+    };
+  }
+
+  /** Assert a refusal that names the file and every given fragment. */
+  function refused(...fragments) {
+    assert.throws(
+      () => loadState({ file, env: ENV }),
+      (err) => {
+        assert.ok(err instanceof RefusalError, 'a decision, not a crash');
+        assert.ok(err.message.includes(file), err.message);
+        for (const fragment of fragments) {
+          assert.ok(
+            err.message.includes(fragment),
+            `${fragment}\n${err.message}`,
+          );
+        }
+        return true;
+      },
+    );
+  }
+
+  it('loads a row written by hand to adopt an object, with only its type and id', () => {
+    write(
+      oneRow('01-intro/04-lab.md', {
+        canvas_type: 'assignment',
+        canvas_id: 456,
+      }),
+    );
+    assert.equal(
+      loadState({ file, env: ENV }).modules['01-intro'].items[
+        '01-intro/04-lab.md'
+      ].canvas_id,
+      456,
+    );
+  });
+
+  it('loads the row a create records before placing its object', () => {
+    write(
+      oneRow('01-intro/01-welcome.md', {
+        canvas_type: 'page',
+        canvas_id: 501,
+        page_url: 'welcome',
+        title: 'Welcome',
+        synced_at: '2026-08-20T12:00:00.000Z',
+      }),
+    );
+    assert.doesNotThrow(() => loadState({ file, env: ENV }));
+  });
+
+  it('loads a title YAML read as a number or a boolean, which a create records as it is', () => {
+    // `title: 1984` in frontmatter is a number, and the row recorded before
+    // the object is placed carries the frontmatter's title, not Canvas's echo.
+    for (const title of [1984, true]) {
+      write(
+        oneRow('01-intro/01-welcome.md', {
+          canvas_type: 'page',
+          canvas_id: 501,
+          page_url: 'welcome',
+          title,
+        }),
+      );
+      assert.doesNotThrow(() => loadState({ file, env: ENV }));
+    }
+    write(
+      oneRow('01-intro/01-welcome.md', {
+        canvas_type: 'page',
+        canvas_id: 501,
+        title: { text: 'Welcome' },
+      }),
+    );
+    refused('.title is {"text":"Welcome"}, not a string');
+  });
+
+  it('loads ids written as digit strings, and fields it does not know', () => {
+    write(
+      oneRow('01-intro/01-welcome.md', {
+        canvas_type: 'page',
+        canvas_id: '501',
+        module_item_id: '91',
+        a_field_from_another_version: true,
+      }),
+    );
+    assert.doesNotThrow(() => loadState({ file, env: ENV }));
+  });
+
+  it('refuses a container that is not an object', () => {
+    write({ modules: [] });
+    refused('modules is an array, not an object');
+  });
+
+  it('refuses a key that is not a POSIX path under course/', () => {
+    write(oneRow('01-intro\\01-welcome.md', { canvas_type: 'page' }));
+    refused('01-intro\\\\01-welcome.md', 'backslash');
+  });
+
+  it('refuses a key that climbs out of course/', () => {
+    write(oneRow('01-intro/../../secrets.md', { canvas_type: 'page' }));
+    refused('..');
+  });
+
+  it('refuses a key filed under another module', () => {
+    write(oneRow('02-basics/01-start.md', { canvas_type: 'page' }));
+    refused('modules["01-intro"]', '02-basics/01-start.md', '"01-intro/"');
+  });
+
+  it('refuses a row whose field has the wrong type, naming the row and the field', () => {
+    write(
+      oneRow('01-intro/01-welcome.md', {
+        canvas_type: 'page',
+        canvas_id: 'welcome',
+      }),
+    );
+    refused(
+      'items["01-intro/01-welcome.md"].canvas_id',
+      '"welcome"',
+      'not a Canvas id',
+    );
+  });
+
+  it('refuses a type the engine does not know', () => {
+    write(oneRow('01-intro/01-welcome.md', { canvas_type: 'wiki' }));
+    refused('canvas_type is "wiki"');
+  });
+
+  it('refuses two rows that claim one module item', () => {
+    write({
+      modules: {
+        '01-intro': {
+          canvas_module_id: 100,
+          items: {
+            '01-intro/01-a.md': { canvas_type: 'page', module_item_id: 91 },
+          },
+        },
+        '02-basics': {
+          canvas_module_id: 200,
+          items: {
+            '02-basics/01-b.md': { canvas_type: 'page', module_item_id: 91 },
+          },
+        },
+      },
+    });
+    refused('module_item_id 91', '01-intro/01-a.md', '02-basics/01-b.md');
+  });
+
+  it('refuses a broken files or icons row', () => {
+    write({ files: { '/abs/_files/a.png': { canvas_file_id: 1 } } });
+    refused('files["/abs/_files/a.png"]', 'absolute');
+    write({ icons: { note: { canvas_file_id: 'x' } } });
+    refused('icons["note"].canvas_file_id');
+  });
+
+  it('lists five faults and counts the rest', () => {
+    const items = {};
+    for (let i = 1; i <= 7; i += 1) {
+      items[`01-intro/0${i}-x.md`] = { canvas_type: 'nope' };
+    }
+    write({ modules: { '01-intro': { items } } });
+    assert.throws(
+      () => loadState({ file, env: ENV }),
+      (err) =>
+        (err.message.match(/canvas_type is "nope"/g) || []).length === 5 &&
+        /and 2 more/.test(err.message),
+    );
+  });
+});

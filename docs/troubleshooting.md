@@ -249,6 +249,15 @@ the ids in it, rather than passing for a course that was never synced, so a run
 that hit this changed nothing. The message names the file and says whether git
 conflict markers are still in it, which is the usual reason.
 
+A file that parses but has the wrong shape stops them the same way, before any
+request to Canvas, and the message lists up to five rows and the field wrong in
+each: a container that is not an object, a key that is not a path under
+`course/` with forward slashes, a key filed under a module folder it does not
+start with, an id that is not a number, an unknown `canvas_type`, or two rows
+claiming one `module_item_id`. A hand-edited row can be fixed where it is; a row
+needs only `canvas_type` and `canvas_id` (or `page_url`), and a field it does
+not carry is fine.
+
 The sync state is committed, so the first answer is git rather than the CLI.
 Take the last good copy back:
 

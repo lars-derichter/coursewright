@@ -263,6 +263,14 @@
   or pruned on either side, the skipped entry names the page, and the rest of
   the course syncs. See
   [A Stale ID on the Sync Row](docs/troubleshooting.md#a-stale-id-on-the-sync-row-404-on-update).
+- A `.canvas-sync.json` with the wrong shape is now refused on load, before any
+  request to Canvas, with the row and the field named. It was read as it stood,
+  and a mistyped key, a row filed under the wrong module folder, an id that was
+  not a number or two rows claiming one module item each turned into a create, a
+  delete or a move on Canvas several steps later. Missing fields and fields this
+  version does not know still load, so a row written by hand with only
+  `canvas_type` and `canvas_id` is as valid as before. See
+  [Corrupted .canvas-sync.json](docs/troubleshooting.md#corrupted-canvas-syncjson).
 
 ## 1.8.1 (2026-11-23)
 

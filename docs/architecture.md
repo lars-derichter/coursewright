@@ -160,7 +160,13 @@ Key properties:
 - **schema_version**: the loader reads version 4 only. A file carrying any other
   version is refused with an error rather than guessed at, because misreading
   the mapping would create duplicates on Canvas; rebuild with
-  [`reset-sync-state`](advanced-commands.md) and push again.
+  [`reset-sync-state`](advanced-commands.md) and push again. A version-4 file is
+  also checked for shape on load (`stateFaults` in `lib/sync/state.js`): the
+  container types, each row's field types, keys that are POSIX paths inside
+  `course/` and start with their module's folder, and no `module_item_id` on two
+  rows. A fault is refused naming the row and the field. Missing fields and
+  unknown ones pass, so a hand-written adoption row and a row a create recorded
+  before placing its object both load.
 
 ### Prune Semantics
 
