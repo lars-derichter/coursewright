@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.3 (2026-12-09)
 
 - A sync that takes a module's order from Canvas now puts a file you moved in
   from another module where it renumbers it, after the item before it locally,
@@ -11,6 +11,10 @@
   situation, for a moved file or a new one, no longer records the file inside
   the subfolder in the sync state, which made the next sync read both sides as
   reordered and ask which order wins.
+- `.github/FUNDING.yml`, the Sponsor button for Coursewright's author, stays out
+  of course repositories: `npx course setup` deletes the shipped copy, and
+  `update-from-upstream.sh` never brings it in. A `FUNDING.yml` you write
+  yourself is kept. See [Updating Your Project](docs/updating-your-project.md).
 
 ## 1.9.2 (2026-12-09)
 
