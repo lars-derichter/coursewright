@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `validate` and `check-links` read links more carefully. `validate` now checks
+  a link with a fragment, such as `page.md#section`, which it used to skip
+  entirely, and decodes `%20` before it looks for the target. Both read an
+  angle-bracketed destination with a space, such as `[x](<my page.md>)`, whole,
+  where they used to cut it at the space and report a broken link; push reads a
+  file link written that way the same way. A malformed `%` escape is reported as
+  one broken link instead of ending `check-links` in a stack trace.
 - The CLI now serves the project it lives in, from any working directory. It
   used to walk up from the current directory to the first `package.json`, so a
   command run inside a lesson's starter code with a `package.json` of its own,

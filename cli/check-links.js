@@ -4,6 +4,7 @@ const path = require('path');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
+const { linkDestination } = require('../lib/convert/link-resolver');
 
 // The plain filesystem check beside `validate`. Validate knows the course tree
 // and resolves a link against the items it scanned, so it never sees
@@ -25,14 +26,29 @@ function stripInlineCode(line) {
 /**
  * Clean a raw link target: drop an optional `"title"`/`'title'`, strip angle
  * brackets, and trim. Returns the bare URL/path (fragment still attached).
+ * The rule is `linkDestination`'s, so validate, push and this command read a
+ * destination alike: `<my page.md> "Title"` is `my page.md`, where cutting at
+ * the first whitespace used to leave `<my`.
  */
 function cleanTarget(raw) {
-  let t = raw.trim();
-  if (t.startsWith('<') && t.endsWith('>')) t = t.slice(1, -1).trim();
-  // A title is separated from the URL by whitespace: `url "title"`.
-  const ws = t.search(/\s/);
-  if (ws !== -1) t = t.slice(0, ws);
-  return t.trim();
+  return linkDestination(raw);
+}
+
+/**
+ * Decode `%xx` escapes in a link path for the filesystem lookup, or null when
+ * the escapes are malformed (`50%.md`). decodeURIComponent throws a URIError
+ * on those, which used to end the whole run in a stack trace; the caller now
+ * reports the one link instead.
+ *
+ * @param {string} filePath
+ * @returns {string|null}
+ */
+function decodeLinkPath(filePath) {
+  try {
+    return decodeURIComponent(filePath);
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -153,10 +169,17 @@ function checkLinks(options = {}) {
         // A pure fragment (`#anchor`) has no path to resolve.
         if (!filePath) continue;
 
-        const resolved = path.resolve(
-          path.dirname(file),
-          decodeURIComponent(filePath),
-        );
+        const decoded = decodeLinkPath(filePath);
+        if (decoded === null) {
+          broken.push({
+            file: path.relative(root, file),
+            line,
+            target,
+            reason: 'malformed % escape in the path',
+          });
+          continue;
+        }
+        const resolved = path.resolve(path.dirname(file), decoded);
         if (!fs.existsSync(resolved)) {
           broken.push({
             file: path.relative(root, file),
@@ -210,5 +233,6 @@ module.exports.extractLinks = extractLinks;
 module.exports.classify = classify;
 module.exports.splitFragment = splitFragment;
 module.exports.cleanTarget = cleanTarget;
+module.exports.decodeLinkPath = decodeLinkPath;
 module.exports.stripInlineCode = stripInlineCode;
 module.exports.checkLinks = checkLinks;

@@ -12,6 +12,7 @@ const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { hashBinaryFile } = require('../lib/sync/fingerprint');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
+const { cleanTarget, decodeLinkPath, splitFragment } = require('./check-links');
 
 // A file reference written as an HTML tag rather than in markdown syntax:
 // `src` on the tags that embed something, `href` on `<a>`, `data` on
@@ -264,7 +265,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       const linkRegex = /\[([^\]]*)\]\(([^)]+)\)/g;
       let match;
       while ((match = linkRegex.exec(scannable)) !== null) {
-        const href = match[2].split(/\s+/)[0]; // Strip title
+        // The destination as check-links reads it: angle brackets off (with
+        // the spaces they allow kept), a title dropped.
+        const href = cleanTarget(match[2]);
         if (
           href.startsWith('http://') ||
           href.startsWith('https://') ||
@@ -273,12 +276,24 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         ) {
           continue;
         }
-        if (!href.endsWith('.md')) continue;
+        // The fragment comes off before the .md test, or `page.md#section`
+        // was never checked at all.
+        const { filePath: pathPart } = splitFragment(href);
+        if (!pathPart.endsWith('.md')) continue;
+
+        // `%20` names a space on disk, as the site and check-links read it.
+        const decoded = decodeLinkPath(pathPart);
+        if (decoded === null) {
+          errors.push(
+            `${item.relativePath}: malformed link "${href}" (a % escape that does not decode)`,
+          );
+          continue;
+        }
 
         // Resolve relative to the item's directory
         const itemDir = path.dirname(item.relativePath);
         const resolved = path.posix.normalize(
-          path.posix.join(itemDir, href.split('#')[0]),
+          path.posix.join(itemDir, decoded),
         );
 
         if (!allPaths.has(resolved)) {

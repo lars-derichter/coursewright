@@ -368,6 +368,15 @@ describe('extractFileReferences', () => {
     assert.deepEqual(refs, []);
   });
 
+  it('reads an angle-bracketed destination whole, as marked does', () => {
+    // Split on whitespace, `<my guide.pdf>` became a reference to `<my`, and
+    // `<02 next.md>` a missing file rather than a page link.
+    const md =
+      '[Guide](<_files/my guide.pdf> "Title") and [next](<02 next.md>)';
+    const refs = extractFileReferences(md, '01-intro/01-welcome.md');
+    assert.deepEqual(refs, ['01-intro/_files/my guide.pdf']);
+  });
+
   it('skips .md links', () => {
     const md = '[next](./02-setup.md)';
     const refs = extractFileReferences(md, '01-intro/01-welcome.md');

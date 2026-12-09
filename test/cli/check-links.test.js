@@ -9,6 +9,7 @@ const {
   classify,
   splitFragment,
   cleanTarget,
+  decodeLinkPath,
   collectRoot,
   checkLinks,
 } = require('../../cli/check-links');
@@ -82,6 +83,25 @@ describe('cleanTarget', () => {
   });
 });
 
+describe('cleanTarget with angle brackets', () => {
+  it('keeps the spaces an angle-bracketed destination holds', () => {
+    assert.equal(cleanTarget('<my page.md>'), 'my page.md');
+    assert.equal(cleanTarget('<my page.md> "Title"'), 'my page.md');
+    assert.equal(cleanTarget('<my page.md#part>'), 'my page.md#part');
+  });
+
+  it('still ends a bare destination at the title', () => {
+    assert.equal(cleanTarget('page.md "Title"'), 'page.md');
+  });
+});
+
+describe('decodeLinkPath', () => {
+  it('decodes %xx escapes and answers null for a malformed one', () => {
+    assert.equal(decodeLinkPath('my%20page.md'), 'my page.md');
+    assert.equal(decodeLinkPath('50%.md'), null);
+  });
+});
+
 describe('collectRoot', () => {
   it('accumulates every --root the command line repeats', () => {
     assert.deepEqual(collectRoot('course', []), ['course']);
@@ -121,6 +141,35 @@ describe('checkLinks', () => {
       assert.equal(broken[0].target, './99-missing.md');
       assert.match(broken[0].file, /01-index\.md$/);
       assert.equal(broken[0].line, 4);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('reads spaced, escaped and malformed targets without throwing', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-links-odd-'));
+    try {
+      const dir = path.join(root, 'course', '01-mod');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, '02 two.md'), 'ok\n');
+      fs.writeFileSync(
+        path.join(dir, '01-index.md'),
+        [
+          '[spaced](<02 two.md>)',
+          '[escaped](02%20two.md "Title")',
+          '[spaced-gone](<99 gone.md>)',
+          '[malformed](50%.md)',
+        ].join('\n') + '\n',
+      );
+      const { broken } = checkLinks({ root, roots: ['course'] });
+      assert.deepEqual(
+        broken.map((b) => [b.line, b.target]),
+        [
+          [3, '99 gone.md'],
+          [4, '50%.md'],
+        ],
+      );
+      assert.match(broken[1].reason, /malformed/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

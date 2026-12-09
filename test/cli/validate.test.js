@@ -244,6 +244,43 @@ describe('validateModules — internal links', () => {
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
+
+  it('checks a link with a fragment, which it used to skip', () => {
+    // `.md` was tested before the fragment came off, so `page.md#section`
+    // never reached the check.
+    writeItem(
+      '01-page.md',
+      '---\ntitle: Page\n---\n\n[ok](02-next.md#intro) and [gone](99-gone.md#intro).\n',
+    );
+    writeItem('02-next.md', '---\ntitle: Next\n---\n');
+    const { errors } = run();
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /broken link to "99-gone\.md#intro"/);
+  });
+
+  it('decodes %20 before it looks for the item', () => {
+    writeItem(
+      '01-page.md',
+      '---\ntitle: Page\n---\n\n[next](02%20next.md) and [same](<02 next.md> "Title").\n',
+    );
+    writeItem('02 next.md', '---\ntitle: Next\n---\n');
+    const { errors } = run();
+    assert.deepEqual(errors, []);
+  });
+
+  it('reads an angle-bracketed destination with a space whole', () => {
+    writeItem('01-page.md', '---\ntitle: Page\n---\n\n[gone](<99 gone.md>)\n');
+    const { errors } = run();
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /broken link to "99 gone\.md"/);
+  });
+
+  it('reports a malformed escape as one error instead of throwing', () => {
+    writeItem('01-page.md', '---\ntitle: Page\n---\n\n[odd](50%.md)\n');
+    const { errors } = run();
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /malformed link "50%\.md"/);
+  });
 });
 
 describe('validateModules — a level-1 heading in the body', () => {
