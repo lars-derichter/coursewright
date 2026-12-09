@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 (2026-12-09)
 
 - `npx course` finds the course it works on by looking for `course.config.yml`
   in the folder you run it from and in every folder above it, and falls back to
