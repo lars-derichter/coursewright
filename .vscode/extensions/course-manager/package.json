@@ -187,6 +187,11 @@
         "icon": "$(link-external)"
       },
       {
+        "command": "course.openExternalLink",
+        "title": "Open External Link",
+        "icon": "$(globe)"
+      },
+      {
         "command": "course.pushItem",
         "title": "Push This Module to Canvas",
         "icon": "$(cloud-upload)"
@@ -244,6 +249,10 @@
         },
         {
           "command": "course.openInCanvas",
+          "when": "false"
+        },
+        {
+          "command": "course.openExternalLink",
           "when": "false"
         },
         {
@@ -334,6 +343,11 @@
           "command": "course.openInCanvas",
           "when": "view == courseTree && viewItem =~ /^(module|page|assignment|discussion|quiz|external_url|external_tool|file)$/",
           "group": "inline"
+        },
+        {
+          "command": "course.openExternalLink",
+          "when": "view == courseTree && viewItem == external_url",
+          "group": "0_open"
         },
         {
           "command": "course.newItem",

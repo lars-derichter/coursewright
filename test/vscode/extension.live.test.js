@@ -514,6 +514,116 @@ describe('VS Code extension: activated, and run', () => {
     });
   });
 
+  describe('Open in Canvas and Open External Link', () => {
+    const dir = () => path.join(workspace, 'course', '08-links');
+    const link = () => path.join(dir(), '01-docs.md');
+    const page = () => path.join(dir(), '02-intro.md');
+    const write = (name, content) =>
+      fs.writeFileSync(path.join(workspace, name), content, 'utf8');
+
+    beforeEach(() => {
+      fs.mkdirSync(dir(), { recursive: true });
+      fs.writeFileSync(
+        link(),
+        '---\ntitle: Docs\ncanvas_type: external_url\nexternal_url: https://example.org/docs\n---\n',
+      );
+      fs.writeFileSync(page(), '---\ntitle: Intro\n---\n\nBody.\n');
+      write(
+        '.env',
+        'CANVAS_API_URL=https://school.instructure.com/api/v1/\nCANVAS_COURSE_ID=42\n',
+      );
+      write(
+        '.canvas-sync.json',
+        JSON.stringify({
+          course_id: 42,
+          canvas_base_url: 'https://school.instructure.com',
+          modules: {
+            '08-links': {
+              canvas_module_id: 7,
+              items: {
+                '08-links/01-docs.md': { canvas_id: 501 },
+                '08-links/02-intro.md': { canvas_id: 'intro' },
+              },
+            },
+          },
+        }),
+      );
+    });
+
+    afterEach(() => {
+      fs.rmSync(dir(), { recursive: true, force: true });
+      for (const name of ['.env', '.canvas-sync.json']) {
+        fs.rmSync(path.join(workspace, name), { force: true });
+      }
+    });
+
+    it('opens a page in the course .env names', async () => {
+      await registered['course.openInCanvas']({
+        contextValue: 'page',
+        filePath: page(),
+      });
+      assert.deepEqual(
+        of('open').map((e) => e.uri.fsPath),
+        ['https://school.instructure.com/courses/42/pages/intro'],
+      );
+    });
+
+    it('opens nothing when .env and the sync state name different courses', async () => {
+      write(
+        '.env',
+        'CANVAS_API_URL=https://school.instructure.com\nCANVAS_COURSE_ID=43\n',
+      );
+      await registered['course.openInCanvas']({
+        contextValue: 'page',
+        filePath: page(),
+      });
+      assert.deepEqual(of('open'), []);
+      const [error] = of('error');
+      assert.match(error.text, /different Canvas courses/);
+      assert.match(error.text, /course 42 \(\.env names course 43\)/);
+      assert.match(error.text, /docs\/new-academic-year\.md/);
+      // The scratch workspace carries no docs/, so there is no guide to open.
+      assert.deepEqual(error.items, []);
+    });
+
+    it('opens a link row as its Canvas module item', async () => {
+      await registered['course.openInCanvas']({
+        contextValue: 'external_url',
+        filePath: link(),
+      });
+      assert.deepEqual(
+        of('open').map((e) => e.uri.fsPath),
+        ['https://school.instructure.com/courses/42/modules/items/501'],
+      );
+    });
+
+    it('says an unpushed module opens the modules page unanchored', async () => {
+      await registered['course.openInCanvas']({
+        contextValue: 'module',
+        moduleFolderName: '09-unpushed',
+      });
+      assert.deepEqual(
+        of('open').map((e) => e.uri.fsPath),
+        ['https://school.instructure.com/courses/42/modules'],
+      );
+      assert.match(of('info')[0].text, /not been pushed/);
+    });
+
+    it('opens the URL itself, with no Canvas configured at all', async () => {
+      fs.rmSync(path.join(workspace, '.env'));
+      fs.rmSync(path.join(workspace, '.canvas-sync.json'));
+      await registered['course.openExternalLink']({
+        contextValue: 'external_url',
+        filePath: link(),
+      });
+      assert.deepEqual(
+        of('open').map((e) => e.uri.fsPath),
+        ['https://example.org/docs'],
+      );
+      assert.deepEqual(of('warning'), []);
+    });
+  });
+
   it('registers exactly the commands the manifest declares', () => {
     // `activate()` is a list of `register*(wiring)` calls, and a list is a
     // thing that silently loses an entry. Dropping `registerStreamingCommands`

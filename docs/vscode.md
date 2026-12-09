@@ -5,15 +5,15 @@ This page is the full reference behind the beginner guides:
 individual panel actions as they go and point back here for the rest.
 
 Course commands are available in the VS Code command palette (Cmd+Shift+P /
-Ctrl+Shift+P). Type "Course:" to filter the list. Seven actions are kept out of
+Ctrl+Shift+P). Type "Course:" to filter the list. Eight actions are kept out of
 it, because they act on the tree item you clicked and can do nothing without
 one: the inline **Push This Module to Canvas** and **Open in Canvas** buttons,
 the **Sync This Module with Canvas**, **Pull This Module from Canvas** and
 **Status of This Module** entries that sit beside push in a module's right-click
-menu, and the two-step **Merge: Set as Source** / **Merge with Source**. The
-palette has its own whole-course sync commands, plus **Course: Push Module to
-Canvas...** and **Course: Merge Items**, which ask which module or item you
-mean.
+menu, **Open External Link** in an external URL item's right-click menu, and the
+two-step **Merge: Set as Source** / **Merge with Source**. The palette has its
+own whole-course sync commands, plus **Course: Push Module to Canvas...** and
+**Course: Merge Items**, which ask which module or item you mean.
 
 Other commands are in the palette and nowhere else, and three of those are kept
 out of the view on purpose: **Course: Build Glossary**, **Course: Reset Sync
@@ -83,12 +83,18 @@ push by itself.
 "Open in Canvas" takes the Canvas URL from `.env` and the ids from
 `.canvas-sync.json`: an item's by the file's path, a module's by its folder
 name. Pages, assignments, discussions and quizzes open their own Canvas page,
-file items open the Canvas file view, and external URL items open the URL
-itself. An LTI link has no page of its own, so it opens as the module item it
-is, and a module row opens the course's modules page anchored at that module. A
-subheader row has no button: the Canvas text header it becomes has no URL of its
-own. An item with no row yet is reported as not pushed rather than guessed at; a
-module with no id yet opens the modules page unanchored.
+file items open the Canvas file view. An external URL item and an LTI link have
+no page of their own, so they open as the module item they are, and a module row
+opens the course's modules page anchored at that module. A subheader row has no
+button: the Canvas text header it becomes has no URL of its own. An item with no
+row yet is reported as not pushed rather than guessed at; a module with no id
+yet opens the modules page unanchored, and says so. When `.env` and
+`.canvas-sync.json` name different Canvas courses, the button opens nothing and
+explains the mismatch instead, pointing at
+[New Academic Year](new-academic-year.md): the ids in the state belong to the
+course they came from, so every CLI command makes the same check before it uses
+them. To open the URL an external URL item points at, use **Open External Link**
+in its right-click menu.
 
 The sidebar's **Course: New Item** creates pages, assignments, discussions,
 external URLs, subsections and file items. A quiz or an LTI link is a file you
@@ -112,6 +118,9 @@ output in the shared terminal instead:
   module root: they cannot be nested inside another subsection.
 - **Course: Delete Item** and **Course: Delete Module**: delete an item or
   module, after a modal confirmation
+- **Open External Link** (external URL items only): open the URL in the item's
+  `external_url` frontmatter. It needs no Canvas configuration, so it works
+  before **Course: Init (Canvas Setup)** and before the first push.
 - **Merge: Set as Source** / **Merge with Source**, two-step merge: right-click
   the source item first, then right-click the target item to merge them. A modal
   names both files and warns that the source is deleted.

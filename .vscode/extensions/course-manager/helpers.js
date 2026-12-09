@@ -600,6 +600,60 @@ function getModuleCanvasId(workspaceRoot, moduleFolderName) {
 }
 
 /**
+ * A Canvas URL reduced to the form the sync state records: no trailing
+ * slashes, no `/api/v1`. A copy of `normaliseBaseUrl` in
+ * lib/canvas/client.js, which the extension cannot load (it ships no
+ * dependencies and requires no file outside its own folder); helpers.test.js
+ * runs both over one corpus.
+ *
+ * @param {string|undefined} url
+ * @returns {string}
+ */
+function normaliseCanvasBaseUrl(url) {
+  if (!url) return '';
+  return String(url)
+    .replace(/\/+$/, '')
+    .replace(/\/api\/v1$/, '')
+    .replace(/\/+$/, '');
+}
+
+/**
+ * How `.canvas-sync.json` and `.env` disagree about which Canvas course they
+ * mean, as a list of differences, or null when they agree (or one side says
+ * nothing).
+ *
+ * The comparison `assertStateMatchesEnv` in lib/sync/state.js makes before
+ * every CLI command that uses the state, copied for the same reason as
+ * `normaliseCanvasBaseUrl` and pinned to it by the same parity test: a course
+ * id of 0 or none claims no course, an absent URL claims no host, and only two
+ * claims that differ count. "Open in Canvas" pairs the ids in the state with
+ * the host and course in `.env`, so after a switch to a new academic year
+ * without a reset it opened last year's ids in this year's course.
+ *
+ * @param {object|null} state - Parsed `.canvas-sync.json`.
+ * @param {object} env - `.env` values, as readEnvConfig returns them.
+ * @returns {string[]|null}
+ */
+function stateEnvMismatch(state, env) {
+  if (!state) return null;
+  const envCourse = env.CANVAS_COURSE_ID ? String(env.CANVAS_COURSE_ID) : '';
+  const envUrl = normaliseCanvasBaseUrl(env.CANVAS_API_URL);
+  const fileCourse =
+    state.course_id != null && Number(state.course_id) !== 0
+      ? String(state.course_id)
+      : '';
+  const fileUrl = normaliseCanvasBaseUrl(state.canvas_base_url);
+  const differences = [];
+  if (envCourse && fileCourse && envCourse !== fileCourse) {
+    differences.push(`course ${fileCourse} (.env names course ${envCourse})`);
+  }
+  if (envUrl && fileUrl && envUrl !== fileUrl) {
+    differences.push(`${fileUrl} (.env names ${envUrl})`);
+  }
+  return differences.length > 0 ? differences : null;
+}
+
+/**
  * Where "Open in Canvas" sends a module row.
  *
  * Canvas gives a module no page of its own: they all live on the course's
@@ -1744,6 +1798,9 @@ module.exports = {
   moduleCanvasId,
   getModuleCanvasId,
   canvasModuleUrl,
+  normaliseCanvasBaseUrl,
+  stateEnvMismatch,
+  readSyncState,
   readEnvConfig,
   DEFAULT_PREVIEW_PORT,
   previewPort,

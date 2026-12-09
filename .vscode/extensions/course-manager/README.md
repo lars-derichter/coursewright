@@ -9,10 +9,11 @@ to PDF or DOCX, all without leaving VS Code.
 Most of the CLI is reachable from the palette. Several commands are there and
 nowhere else, and for three of them that is deliberate: `build-glossary` and the
 two destructive ones, `reset-sync-state` and `reset-canvas`, have no button,
-menu entry or tree row, so no stray click can start one. Seven go the other way
+menu entry or tree row, so no stray click can start one. Eight go the other way
 and are missing from the palette instead, because each acts on the tree row you
 invoked it from: the inline Open in Canvas button, the four Canvas actions on a
-module row (push, sync, pull, status), and the two halves of the merge.
+module row (push, sync, pull, status), Open External Link on an external URL
+item, and the two halves of the merge.
 
 The extension is bundled with the
 [Coursewright](https://github.com/lars-derichter/coursewright) template and runs

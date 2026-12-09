@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Course Manager's **Open in Canvas** now checks that `.env` and
+  `.canvas-sync.json` name the same Canvas course before it opens anything, the
+  check every CLI command already made. It used to pair the ids in the sync
+  state with whatever course `.env` named, so after switching `.env` to a new
+  academic year without resetting the state it opened last year's ids in this
+  year's course. On a mismatch it now explains the difference and points at
+  [New Academic Year](docs/new-academic-year.md). An external URL item's button
+  now opens its Canvas module item, like an LTI link; the URL itself moved to a
+  new **Open External Link** entry in the item's right-click menu, which needs
+  no Canvas configuration. A module that has not been pushed says that the
+  modules page opens unanchored. See
+  [Inline Actions](docs/vscode.md#inline-actions).
 - A curated TOC is no longer replaced by accident. `export-toc` refuses to write
   over an existing file unless given `--force`, and Course Manager's
   table-of-contents option, chosen while `exports/toc.md` exists, now offers to

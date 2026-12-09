@@ -58,6 +58,8 @@ const {
   parseConfigTitle,
   readSiteTitle,
   classifyPreviewResponse,
+  normaliseCanvasBaseUrl,
+  stateEnvMismatch,
 } = require('../../.vscode/extensions/course-manager/helpers');
 const dotenv = require('dotenv');
 const { reorder } = require('../../cli/renumber');
@@ -1828,6 +1830,98 @@ describe('helpers: classifyPreviewResponse', () => {
       classifyPreviewResponse(200, '<html></html>', null),
       'foreign',
     );
+  });
+});
+
+describe('helpers: stateEnvMismatch agrees with assertStateMatchesEnv', () => {
+  // "Open in Canvas" refuses the same mismatch every CLI command refuses, with
+  // a copy of the check: the extension ships no dependencies and loads no file
+  // outside its own folder. This corpus holds the copy to the original, so a
+  // change to either rule shows up here.
+  const { assertStateMatchesEnv } = require('../../lib/sync/state');
+  const { normaliseBaseUrl } = require('../../lib/canvas/client');
+
+  const URLS = [
+    undefined,
+    '',
+    'https://school.instructure.com',
+    'https://school.instructure.com/',
+    'https://school.instructure.com//',
+    'https://school.instructure.com/api/v1',
+    'https://school.instructure.com/api/v1/',
+    'https://school.instructure.com/api/v1//',
+    'https://other.instructure.com',
+    'https://school.instructure.com/api',
+    'http://localhost:3000/api/v1',
+  ];
+
+  it('normalises every URL the way normaliseBaseUrl does', () => {
+    for (const url of URLS) {
+      assert.equal(normaliseCanvasBaseUrl(url), normaliseBaseUrl(url), url);
+    }
+  });
+
+  const COURSES = [undefined, null, 0, '0', 42, '42', 43, '43'];
+  const ENV_COURSES = [undefined, '', '0', '42', '43'];
+  const STATE_URLS = [
+    undefined,
+    'https://school.instructure.com',
+    'https://other.instructure.com',
+  ];
+  const ENV_URLS = [
+    undefined,
+    'https://school.instructure.com/api/v1',
+    'https://other.instructure.com/',
+  ];
+
+  it('refuses exactly the pairs the CLI refuses', () => {
+    let refused = 0;
+    let rows = 0;
+    for (const course_id of COURSES) {
+      for (const canvas_base_url of STATE_URLS) {
+        for (const CANVAS_COURSE_ID of ENV_COURSES) {
+          for (const CANVAS_API_URL of ENV_URLS) {
+            const state = { course_id, canvas_base_url, modules: {} };
+            const env = { CANVAS_COURSE_ID, CANVAS_API_URL };
+            const label = JSON.stringify({ state, env });
+            let cliRefuses = false;
+            try {
+              // The CLI adopts what the state does not claim, so it gets a copy.
+              assertStateMatchesEnv(structuredClone(state), env);
+            } catch (err) {
+              cliRefuses = true;
+              assert.equal(err.name, 'RefusalError', label);
+            }
+            const ours = stateEnvMismatch(state, env);
+            assert.equal(ours !== null, cliRefuses, label);
+            if (ours) refused += 1;
+            rows += 1;
+          }
+        }
+      }
+    }
+    // A corpus that never refuses, or always does, would prove nothing.
+    assert.ok(refused > 0 && refused < rows, `${refused} of ${rows}`);
+  });
+
+  it('names each difference, course first', () => {
+    assert.deepEqual(
+      stateEnvMismatch(
+        { course_id: 42, canvas_base_url: 'https://school.instructure.com' },
+        {
+          CANVAS_COURSE_ID: '43',
+          CANVAS_API_URL: 'https://other.instructure.com/api/v1',
+        },
+      ),
+      [
+        'course 42 (.env names course 43)',
+        'https://school.instructure.com (.env names https://other.instructure.com)',
+      ],
+    );
+  });
+
+  it('finds nothing to compare without a sync state', () => {
+    assert.equal(stateEnvMismatch(null, { CANVAS_COURSE_ID: '42' }), null);
   });
 });
 

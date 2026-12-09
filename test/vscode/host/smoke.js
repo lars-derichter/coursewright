@@ -35,7 +35,7 @@ const path = require('path');
  *    two cases rather than one because only the first can be proved without a
  *    drawn sidebar, and a Windows CI runner does not draw one — the second
  *    reports itself skipped there rather than passing quietly;
- * 5. the seven context-menu-only commands are gated out of the palette in the
+ * 5. the eight context-menu-only commands are gated out of the palette in the
  *    manifest the host loaded, and are still registered so the menus that do
  *    show them work;
  * 6. the background runner starts the real CLI and it exits cleanly. That is
@@ -70,6 +70,7 @@ const TUTORIAL_MODULE = '01-getting-started';
 const PALETTE_HIDDEN = [
   'course.mergeSetSource',
   'course.mergeWithSource',
+  'course.openExternalLink',
   'course.openInCanvas',
   'course.pullItem',
   'course.pushItem',
@@ -484,7 +485,7 @@ check('keeps the context-menu-only commands out of the palette', async () => {
     listed,
     PALETTE_HIDDEN,
     `the commandPalette menu lists ${listed.join(', ')}, which is not the ` +
-      'seven gates, so it is doing something this test does not describe',
+      'eight gates, so it is doing something this test does not describe',
   );
 
   // Gating a command out of the palette is only safe while some other menu

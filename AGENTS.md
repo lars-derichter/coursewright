@@ -240,7 +240,7 @@ Two placement rules are deliberate, so keep them:
   title bar or its menus, so no stray click in the tree can start one. The two
   resets run in a terminal, where the CLI's own confirmation prompts still gate
   them.
-- Seven commands go the other way, hidden from the palette with a
+- Eight commands go the other way, hidden from the palette with a
   `when: "false"` entry under `menus.commandPalette`, because each acts on the
   tree row it was invoked from and does nothing without one.
 

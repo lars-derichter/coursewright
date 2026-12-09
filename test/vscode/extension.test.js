@@ -335,7 +335,7 @@ describe('VS Code extension: command registry consistency', () => {
 
 describe('VS Code extension: command palette visibility', () => {
   // A contributed command is palette-visible unless a commandPalette entry
-  // hides it, and these seven do nothing there: each reads the tree item it was
+  // hides it, and these eight do nothing there: each reads the tree item it was
   // clicked on and returns when it is missing, silently. Every other command
   // asks for what it needs (quick pick, input box, active editor) and works
   // from the palette.
@@ -343,6 +343,7 @@ describe('VS Code extension: command palette visibility', () => {
     'course.mergeSetSource',
     'course.mergeWithSource',
     'course.openInCanvas',
+    'course.openExternalLink',
     'course.pushItem',
     'course.syncItem',
     'course.pullItem',
