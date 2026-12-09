@@ -117,7 +117,34 @@ const trackProgress = createProgressGate(
  * never overlap.
  */
 function runCli(args) {
-  const run = cliQueue(() => execCli(args));
+  return queueRun(args, {}).then((outcome) => outcome.ok);
+}
+
+/**
+ * `runCli`, for a caller that needs more than whether the run succeeded:
+ * resolves to `{ ok, stdout, error }`, with `error` the one line a failure
+ * notification would show (null on success).
+ *
+ * `reportFailure: false` leaves the notification to the caller, which has
+ * something to add to it: a batch drop reports which of its rows moved, and
+ * one toast for the CLI's error plus one for the batch would say the same
+ * thing twice. The output channel gets every run either way.
+ *
+ * @param {string[]} args
+ * @param {{reportFailure?: boolean}} [options]
+ */
+function runCliResult(args, options = {}) {
+  return queueRun(args, options);
+}
+
+/** The run both of the above make: queued, tracked, and reported on. */
+function queueRun(args, { reportFailure = true }) {
+  const outcome = { stdout: '', error: null, reportFailure };
+  const run = cliQueue(() => execCli(args, outcome)).then((ok) => ({
+    ok,
+    stdout: outcome.stdout,
+    error: outcome.error,
+  }));
   trackProgress(run, `Coursewright: course ${args[0]}`);
   return run;
 }
@@ -151,13 +178,20 @@ async function ensureCliNode(env) {
   return result;
 }
 
-/** One run of the CLI, once the queue has given it its turn. */
-async function execCli(args) {
+/**
+ * One run of the CLI, once the queue has given it its turn. Resolves to
+ * whether it succeeded; what it printed and the line it failed with go into
+ * `outcome`, for `runCliResult`.
+ */
+async function execCli(args, outcome) {
   const cliPath = cliEntryPoint(workspaceRoot);
   if (!cliPath) {
-    vscode.window.showErrorMessage(
-      'Coursewright: No cli/index.js in this workspace, so there is no course CLI to run. Open the course project folder itself.',
-    );
+    outcome.error = 'there is no cli/index.js in this workspace';
+    if (outcome.reportFailure) {
+      vscode.window.showErrorMessage(
+        'Coursewright: No cli/index.js in this workspace, so there is no course CLI to run. Open the course project folder itself.',
+      );
+    }
     return false;
   }
 
@@ -175,11 +209,14 @@ async function execCli(args) {
   const node = await ensureCliNode(options.env);
   if (!node.ok) {
     outputChannel.appendLine(node.message);
-    vscode.window
-      .showErrorMessage(`Coursewright: ${node.message}`, 'Show Log')
-      .then((choice) => {
-        if (choice === 'Show Log') outputChannel.show();
-      });
+    outcome.error = node.message;
+    if (outcome.reportFailure) {
+      vscode.window
+        .showErrorMessage(`Coursewright: ${node.message}`, 'Show Log')
+        .then((choice) => {
+          if (choice === 'Show Log') outputChannel.show();
+        });
+    }
     return false;
   }
 
@@ -221,15 +258,19 @@ async function execCli(args) {
     function settle(err, stdout, stderr) {
       if (stdout) outputChannel.appendLine(stdout.trimEnd());
       if (stderr) outputChannel.appendLine(stderr.trimEnd());
+      outcome.stdout = typeof stdout === 'string' ? stdout : '';
       if (err) {
         const firstError = (stderr || stdout || err.message)
           .trim()
           .split('\n')[0];
-        vscode.window
-          .showErrorMessage(`Coursewright: ${firstError}`, 'Show Log')
-          .then((choice) => {
-            if (choice === 'Show Log') outputChannel.show();
-          });
+        outcome.error = firstError;
+        if (outcome.reportFailure) {
+          vscode.window
+            .showErrorMessage(`Coursewright: ${firstError}`, 'Show Log')
+            .then((choice) => {
+              if (choice === 'Show Log') outputChannel.show();
+            });
+        }
         resolve(false);
       } else {
         // A run that succeeded and still wrote to stderr has something the
@@ -264,9 +305,20 @@ async function execCli(args) {
   });
 }
 
+/** Reveal the output channel every run writes to, for a caller's Show Log button. */
+function showLog() {
+  outputChannel.show();
+}
+
 /** Forget the resolved `node`, so the next run looks again. For tests. */
 function _forgetCliNode() {
   cliNode = null;
 }
 
-module.exports = { initRunner, runCli, _forgetCliNode };
+module.exports = {
+  initRunner,
+  runCli,
+  runCliResult,
+  showLog,
+  _forgetCliNode,
+};

@@ -192,7 +192,10 @@ Drag tree items to reorder them:
   drag the selection onto a module or subheader to append the batch there, or
   onto an item to give the batch that item's slot. The whole batch is checked
   before anything moves, and a drag mixing modules with items, or carrying more
-  than one module, is refused with a message saying why.
+  than one module, is refused with a message saying why. The rows then move one
+  at a time; if one fails, the batch stops there, the rows before it stay moved,
+  and a message names how many moved, the row it stopped at and why, and the
+  rows it did not move.
 
 Drops are translated into the corresponding CLI commands (`move-module`,
 `move-item`, `movetomodule-item`, `new-item --type file`), so Canvas sync state

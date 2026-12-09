@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A multi-row drop in Course Manager's tree that stops part-way now says how far
+  it got: how many rows moved, the row it stopped at and the CLI's reason, and
+  the rows it did not move, in one notification. It used to show the CLI's error
+  for the failing row alone and refresh the tree, leaving the author to work out
+  which rows had moved. See [Drag and Drop](docs/vscode.md#drag-and-drop).
 - Course Manager's item pick, which the palette shows when a command such as
   **Course: Rename Item** has no tree row to act on, now lists items by title
   with the file name beside it, as the module pick already did. It used to list

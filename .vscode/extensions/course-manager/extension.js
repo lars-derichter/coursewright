@@ -3,7 +3,7 @@ const path = require('path');
 const { CourseTreeProvider } = require('./CourseTreeProvider');
 const { getWorkspaceRoot } = require('./workspace');
 const { initTerminals } = require('./terminal');
-const { initRunner, runCli } = require('./runner');
+const { initRunner, runCli, runCliResult, showLog } = require('./runner');
 const { initPickers } = require('./pickers');
 const { registerStreamingCommands } = require('./commands/streaming');
 const { registerModuleCommands } = require('./commands/modules');
@@ -25,7 +25,11 @@ function activate(context) {
   context.subscriptions.push(outputChannel);
 
   // --- Tree view ---
-  const courseTreeProvider = new CourseTreeProvider(workspaceRoot, { runCli });
+  const courseTreeProvider = new CourseTreeProvider(workspaceRoot, {
+    runCli,
+    runCliResult,
+    showLog,
+  });
   const treeView = vscode.window.createTreeView('courseTree', {
     treeDataProvider: courseTreeProvider,
     dragAndDropController: courseTreeProvider,

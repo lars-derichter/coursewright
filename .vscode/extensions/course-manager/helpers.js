@@ -154,6 +154,31 @@ function itemPickEntry(dir, entry) {
   };
 }
 
+/** How many names a batch report lists before it counts the rest. */
+const BATCH_NAMES_SHOWN = 3;
+
+/**
+ * What a multi-row drop says when it stops part-way: how many rows moved,
+ * which one it stopped at and why, and which were never tried. The rows run
+ * one CLI command each, so a failure leaves the earlier ones moved; the drop
+ * used to refresh the tree and leave the author to work out which.
+ *
+ * @param {{moved: number, total: number, stoppedAt: string, reason: string, notMoved: string[]}} batch
+ *   `stoppedAt` and `notMoved` are titles; `notMoved` excludes `stoppedAt`.
+ * @returns {string}
+ */
+function batchStopMessage({ moved, total, stoppedAt, reason, notMoved }) {
+  const why = String(reason || 'the command failed').replace(/[.\s]+$/, '');
+  let message = `Moved ${moved} of ${total}; stopped at "${stoppedAt}": ${why}.`;
+  if (notMoved.length > 0) {
+    const shown = notMoved.slice(0, BATCH_NAMES_SHOWN).map((t) => `"${t}"`);
+    const rest = notMoved.length - shown.length;
+    if (rest > 0) shown.push(`${rest} more`);
+    message += ` Not moved: ${shown.join(', ')}.`;
+  }
+  return message;
+}
+
 /**
  * Whether a rename prompt's answer asks for anything: not when it is empty,
  * and not when it is the name the prompt started from, compared trimmed.
@@ -1910,6 +1935,7 @@ function curatedTocPath(root) {
 }
 
 module.exports = {
+  batchStopMessage,
   itemPickEntry,
   LOCAL_CHANGE_NOTE,
   projectPath,

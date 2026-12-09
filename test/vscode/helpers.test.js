@@ -67,6 +67,7 @@ const {
   deleteModulePrompt,
   mergePrompt,
   itemPickEntry,
+  batchStopMessage,
 } = require('../../.vscode/extensions/course-manager/helpers');
 const dotenv = require('dotenv');
 const { reorder } = require('../../cli/renumber');
@@ -2069,6 +2070,60 @@ describe('helpers: the delete and merge confirmations', () => {
     assert.match(LOCAL_CHANGE_NOTE, /course\/ only/);
     assert.match(LOCAL_CHANGE_NOTE, /next push/);
     assert.match(LOCAL_CHANGE_NOTE, /without a prune flag deletes nothing/);
+  });
+});
+
+describe('helpers: batchStopMessage', () => {
+  it('names the stop, its reason and every row not tried', () => {
+    assert.equal(
+      batchStopMessage({
+        moved: 2,
+        total: 4,
+        stoppedAt: 'Loops',
+        reason: 'Error: no such module.',
+        notMoved: ['Arrays'],
+      }),
+      'Moved 2 of 4; stopped at "Loops": Error: no such module. Not moved: "Arrays".',
+    );
+  });
+
+  it('leaves out the list when the last row is the one that failed', () => {
+    assert.equal(
+      batchStopMessage({
+        moved: 0,
+        total: 1,
+        stoppedAt: 'Loops',
+        reason: 'locked',
+        notMoved: [],
+      }),
+      'Moved 0 of 1; stopped at "Loops": locked.',
+    );
+  });
+
+  it('counts what it does not list', () => {
+    assert.match(
+      batchStopMessage({
+        moved: 1,
+        total: 10,
+        stoppedAt: 'B',
+        reason: 'x',
+        notMoved: ['C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
+      }),
+      / Not moved: "C", "D", "E", 5 more\.$/,
+    );
+  });
+
+  it('says something when the run gave no reason', () => {
+    assert.match(
+      batchStopMessage({
+        moved: 0,
+        total: 2,
+        stoppedAt: 'A',
+        reason: null,
+        notMoved: ['B'],
+      }),
+      /stopped at "A": the command failed\./,
+    );
   });
 });
 

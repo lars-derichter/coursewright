@@ -297,6 +297,7 @@ describe('VS Code extension: activated, and run', () => {
   let workspace;
   let extension;
   let runCli;
+  let treeProvider;
   let runner;
   let realExecFile;
   let realHttpGet;
@@ -343,6 +344,7 @@ describe('VS Code extension: activated, and run', () => {
       constructor(root, actions) {
         super(root, actions);
         runCli = actions.runCli;
+        treeProvider = this;
       }
     };
 
@@ -1030,6 +1032,78 @@ describe('VS Code extension: activated, and run', () => {
     assert.equal(progressPeak, 1, 'one spinner for the batch, not one per row');
     assert.equal(of('progress').length, 1, 'and it is opened once');
     assert.equal(progressOpen, 0, 'and released when the last row settles');
+  });
+
+  describe('a batch drop that stops part-way', () => {
+    const from = () => path.join(workspace, 'course', '10-from');
+    const to = () => path.join(workspace, 'course', '11-to');
+    const titles = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
+    const rows = () =>
+      titles.map((title, i) => ({
+        contextValue: 'page',
+        filePath: path.join(from(), `0${i + 1}-${title.toLowerCase()}.md`),
+        moduleFolderName: '10-from',
+        subfolderName: null,
+        entryName: `0${i + 1}-${title.toLowerCase()}.md`,
+        position: i + 1,
+        label: title,
+      }));
+    const drop = (dragged) =>
+      treeProvider.handleDrop(
+        {
+          contextValue: 'module',
+          moduleFolderName: '11-to',
+          folderPath: to(),
+        },
+        {
+          get: (mime) =>
+            mime === 'application/vnd.code.tree.coursetree'
+              ? { value: dragged }
+              : undefined,
+        },
+      );
+
+    beforeEach(() => {
+      fs.mkdirSync(from(), { recursive: true });
+      fs.mkdirSync(to(), { recursive: true });
+      for (const row of rows()) {
+        fs.writeFileSync(row.filePath, `---\ntitle: ${row.label}\n---\n`);
+      }
+    });
+
+    afterEach(() => {
+      fs.rmSync(from(), { recursive: true, force: true });
+      fs.rmSync(to(), { recursive: true, force: true });
+    });
+
+    it('says how many moved, where it stopped and why, and what did not', async () => {
+      // The stub CLI moves nothing, so every row still resolves; the second
+      // run is the one that fails.
+      let run = 0;
+      plan = () =>
+        ++run === 2
+          ? {
+              err: new Error('exit 1'),
+              stderr: 'Error: the destination is locked\n',
+            }
+          : { stdout: 'moved\n' };
+      await drop(rows());
+      assert.equal(spawns.length, 2, 'the batch stops at the failing row');
+      const errors = of('error');
+      assert.equal(errors.length, 1, 'one notification, not the CLI error too');
+      assert.equal(
+        errors[0].text,
+        'Coursewright: Moved 1 of 6; stopped at "Second": Error: the destination is locked. Not moved: "Third", "Fourth", "Fifth", 1 more.',
+      );
+      assert.deepEqual(errors[0].items, ['Show Log']);
+    });
+
+    it('stays quiet when every row moved', async () => {
+      await drop(rows().slice(0, 2));
+      assert.equal(spawns.length, 2);
+      assert.deepEqual(of('error'), []);
+      assert.deepEqual(of('info'), []);
+    });
   });
 
   it('releases the spinner when a run behind a slow one rejects', async () => {

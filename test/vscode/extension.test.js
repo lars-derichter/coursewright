@@ -1927,7 +1927,7 @@ describe('VS Code extension: CLI runner', () => {
     // rewrite .canvas-sync.json. A second call site for execCli would be a way
     // around the only thing stopping that.
     assert.match(runner, /const cliQueue = createSerialQueue\(\)/);
-    assert.match(runner, /cliQueue\(\(\) => execCli\(args\)\)/);
+    assert.match(runner, /cliQueue\(\(\) => execCli\(args, outcome\)\)/);
     assert.equal(
       (runner.match(/execCli\(/g) || []).length,
       2,

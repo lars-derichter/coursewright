@@ -167,9 +167,11 @@ const MAX_VARIANTS = 16;
  * still read here. Listing the inner name would break the scan rather than
  * widen it, since what reaches it is a parameter and not an array this file
  * can read. What keeps that honest is the unknown-runner sweep below: hand
- * `execCli` a literal argv from anywhere and it is reported.
+ * `execCli` a literal argv from anywhere and it is reported. `runCliResult` is
+ * `runCli` returning the run's output and failure line as well; the two share
+ * an inner `queueRun`, unlisted for the same reason.
  */
-const RUNNERS = new Set(['runCli', 'runInTerminal']);
+const RUNNERS = new Set(['runCli', 'runCliResult', 'runInTerminal']);
 
 /**
  * The escape hatch for the unknown-runner guard, which reports anything else

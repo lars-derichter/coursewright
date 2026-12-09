@@ -17,6 +17,7 @@ const {
   batchPositions,
   sortByVisualOrder,
   validateBatchDrop,
+  batchStopMessage,
 } = require('./helpers');
 
 // --- Icon map ---
@@ -341,6 +342,9 @@ class CourseTreeProvider {
       subfolderName: item._subfolderName,
       entryName: item._entryName,
       position: item._position,
+      // The tree's own name for the row, for a batch that has to say which
+      // rows it moved and which it did not.
+      label: typeof item.label === 'string' ? item.label : item._entryName,
     }));
     dataTransfer.set(TREE_MIME, new vscode.DataTransferItem(data));
   }
@@ -591,11 +595,18 @@ class CourseTreeProvider {
     }
 
     const destModuleDir = path.join(this._workspaceRoot, 'course', destModule);
+    const { runCliResult } = this._actions;
+    // A row that cannot be moved stops the batch with the earlier rows already
+    // moved, so the report says how far it got. A full batch says nothing more
+    // than each run's own status-bar line.
+    const stopAt = (i, reason) => {
+      this._reportBatchStop(rows, i, reason);
+      this.refresh();
+    };
     for (let i = 0; i < rows.length; i++) {
       const resolved = this._resolveRowPath(rows[i]);
       if (resolved.error) {
-        refuseDrop(resolved.error);
-        this.refresh();
+        stopAt(i, resolved.error);
         return;
       }
       const args = [
@@ -612,20 +623,45 @@ class CourseTreeProvider {
         // source gap-close in that root can renumber it mid-batch too.
         const sub = this._resolveDirBySuffix(destModuleDir, destSubfolder);
         if (sub.error) {
-          refuseDrop(sub.error);
-          this.refresh();
+          stopAt(i, sub.error);
           return;
         }
         args.push('--to-subsection', sub.name);
       }
-      const ok = await runCli(args);
-      if (!ok) {
-        // runCli has surfaced the CLI's own error; show the true state of
-        // what did and did not land.
-        this.refresh();
+      // Through runCliResult when the extension supplied it, so a failure
+      // comes back with its reason instead of a toast of its own; else through
+      // plain runCli, whose failure has already been shown.
+      const outcome = runCliResult
+        ? await runCliResult(args, { reportFailure: false })
+        : { ok: await runCli(args), error: null };
+      if (!outcome.ok) {
+        // The CLI's own error is the reason; the runner was told not to show
+        // it as well, so the author gets one notification saying all of it.
+        stopAt(i, outcome.error);
         return;
       }
     }
+  }
+
+  /** The partial-batch notification: see `batchStopMessage`. */
+  _reportBatchStop(rows, index, reason) {
+    const title = (row) => row.label || row.entryName;
+    const message = batchStopMessage({
+      moved: index,
+      total: rows.length,
+      stoppedAt: title(rows[index]),
+      reason,
+      notMoved: rows.slice(index + 1).map(title),
+    });
+    const { showLog } = this._actions;
+    vscode.window
+      .showErrorMessage(
+        `Coursewright: ${message}`,
+        ...(showLog ? ['Show Log'] : []),
+      )
+      .then((choice) => {
+        if (choice === 'Show Log') showLog();
+      });
   }
 
   /**
@@ -667,7 +703,7 @@ class CourseTreeProvider {
   }
 
   _staleRowError(entryName) {
-    return `"${entryName}" was not where the batch expected it any more, so the batch stopped. The tree shows what did move.`;
+    return `"${entryName}" is no longer where the batch expected it`;
   }
 
   _readDirEntries(dir) {
