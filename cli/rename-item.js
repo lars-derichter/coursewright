@@ -15,6 +15,7 @@ const {
   selectTargetDir,
 } = require('./item-utils');
 const { applyRenames } = require('./sync-renames');
+const { reportResult } = require('./result');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
 
@@ -99,6 +100,9 @@ async function renameItem(options = {}) {
     console.log(
       `[rename-item] Renamed ${path.basename(itemPath)} -> ${newEntryName}`,
     );
+    reportResult({
+      renamed: { from: itemPath, to: path.join(targetDir, newEntryName) },
+    });
     return;
   }
 
@@ -143,6 +147,12 @@ async function renameItem(options = {}) {
     { fromDir: targetDir, renames: [{ from: item.name, to: newEntryName }] },
   ]);
   console.log(`[rename-item] Renamed ${item.name} -> ${newEntryName}`);
+  reportResult({
+    renamed: {
+      from: path.join(targetDir, item.name),
+      to: path.join(targetDir, newEntryName),
+    },
+  });
 }
 
 module.exports = renameItem;

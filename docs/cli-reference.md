@@ -249,6 +249,14 @@ None of the module commands touch Canvas; the object stays there, reported as
 Item commands auto-detect the current module when run from inside a module
 folder.
 
+With `CW_RESULT=1` in the environment, `new-item`, `rename-item`, `move-item`
+and `movetomodule-item` also print one line saying what they did, for a program
+that runs them rather than a person: `CW_RESULT` followed by a JSON object, with
+paths relative to the project root and written with forward slashes, such as
+`CW_RESULT {"created":["course/03-loops/04-arrays.md"]}`. A rename prints
+`{"renamed":{"from":…,"to":…}}` and both moves `{"moved":{"from":…,"to":…}}`.
+The line is never printed otherwise, and never for a run that failed.
+
 ### `new-item`
 
 Create a new item (page, assignment, discussion, url, subsection, file) in a

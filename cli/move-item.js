@@ -9,6 +9,21 @@ const {
 } = require('./item-utils');
 const { reorder } = require('./renumber');
 const { applyRenames } = require('./sync-renames');
+const { reportResult } = require('./result');
+
+/**
+ * The result line for a reorder: where the moved entry started and where it
+ * ended, which is itself when it did not move.
+ */
+function reportMove(dir, entryName, renames) {
+  const own = renames.find((r) => r.from === entryName);
+  reportResult({
+    moved: {
+      from: path.join(dir, entryName),
+      to: path.join(dir, own ? own.to : entryName),
+    },
+  });
+}
 
 async function moveItem(options = {}) {
   // Non-interactive mode (VS Code): --path and --position provided
@@ -54,6 +69,7 @@ async function moveItem(options = {}) {
     } else {
       console.log('[move-item] Item is already at that position.');
     }
+    reportMove(targetDir, entryName, renames);
     return;
   }
 
@@ -102,6 +118,7 @@ async function moveItem(options = {}) {
   // position when the numbering is gapped or starts at 00.
   if (items.indexOf(sourceItem) + 1 === targetPosition) {
     console.log('[move-item] Item is already at that position.');
+    reportMove(targetDir, sourceItem.name, []);
     return;
   }
 
@@ -114,6 +131,7 @@ async function moveItem(options = {}) {
       console.log(`  ${r.from} -> ${r.to}`);
     }
   }
+  reportMove(targetDir, sourceItem.name, renames);
 }
 
 module.exports = moveItem;

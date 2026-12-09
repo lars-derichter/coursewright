@@ -19,6 +19,7 @@ const { renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
 const { applyRenames } = require('./sync-renames');
+const { reportResult } = require('./result');
 
 const VALID_TYPES = [
   'page',
@@ -334,6 +335,7 @@ async function newItem(options = {}) {
     console.log(
       `\n[new-item] Created ${createdName} in ${path.relative(process.cwd(), targetDir)}/`,
     );
+    reportResult({ created: [path.join(targetDir, createdName)] });
     return;
   }
 
@@ -437,6 +439,7 @@ async function newItem(options = {}) {
   console.log(
     `\n[new-item] Created ${createdName} in ${path.relative(process.cwd(), targetDir)}/`,
   );
+  reportResult({ created: [path.join(targetDir, createdName)] });
 }
 
 module.exports = newItem;

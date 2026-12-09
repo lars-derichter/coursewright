@@ -23,6 +23,7 @@ const {
 } = require('./renumber');
 const { applyRenames } = require('./sync-renames');
 const log = require('./logger');
+const { reportResult } = require('./result');
 const {
   fileRefsRewritten,
   moveAssets,
@@ -53,6 +54,9 @@ function followRenames(p, dir, renames) {
  * page it rewrites.
  */
 async function moveEntry(sourceDir, entryName, destDir, position) {
+  // Where the entry started, for the result line: both names below are
+  // re-derived as the renumbering goes.
+  const originalPath = path.join(sourceDir, entryName);
   // Which of the entry's binaries go with it, decided before anything moves:
   // the plan reads every path as it is now. Only a move into another module
   // carries any, and nothing above that module's `_files/` is renamed by the
@@ -135,6 +139,7 @@ async function moveEntry(sourceDir, entryName, destDir, position) {
   // subsection of the same module — so the reported path is re-derived the
   // same way the source path was above.
   const finalPath = followRenames(destPath, sourceDir, sourceRenames);
+  reportResult({ moved: { from: originalPath, to: finalPath } });
   console.log(
     `[movetomodule] Moved ${entryName} -> ${path.relative(process.cwd(), finalPath)}`,
   );

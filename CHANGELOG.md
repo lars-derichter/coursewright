@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `new-item`, `rename-item`, `move-item` and `movetomodule-item` print a
+  machine-readable `CW_RESULT` line naming the paths they created, renamed or
+  moved, when `CW_RESULT=1` is set in the environment. Nothing changes in a
+  terminal, where the variable is not set. See
+  [Items](docs/cli-reference.md#items).
 - A multi-row drop in Course Manager's tree that stops part-way now says how far
   it got: how many rows moved, the row it stopped at and the CLI's reason, and
   the rows it did not move, in one notification. It used to show the CLI's error
