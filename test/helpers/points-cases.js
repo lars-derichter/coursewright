@@ -4,7 +4,7 @@
  *
  * One table, two readers. `readPoints` in `cli/new-item.js` turns what
  * `--points` was handed into what lands in `points_possible`, and
- * `validatePoints` in `.vscode/extensions/course-manager/helpers.js` decides
+ * `validatePoints` in `vscode/helpers.js` decides
  * whether the extension's input box lets a typed value through on its way to
  * that same flag. The second is a deliberate copy of the first's rule: the
  * packaged extension has no `node_modules` and no `cli/` to require anything

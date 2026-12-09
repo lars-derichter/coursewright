@@ -136,8 +136,10 @@ own.
 
 If your change renames or removes a skill folder or a docs file, add the old
 path as it exists in downstream projects (e.g. `.agents/skills/<old-name>`) to
-`STALE_PATHS` in [update-from-upstream.sh](../update-from-upstream.sh), so
-downstream projects prune it on their next update.
+`STALE_PATHS` in [update-from-upstream.sh](../update-from-upstream.sh). A
+downstream project prunes it on the update after the one that brings the rename:
+the script runs as it was before the merge rewrote it, so the new list takes
+effect one update later. Say so in the changelog entry.
 
 ## Code Style
 
@@ -328,9 +330,8 @@ a release a rename rather than an archaeology session.
 A release merges `develop` into `main` and tags it there. The version number
 lives in three files: `package.json`, which `npx course --version` prints and an
 upstream update carries into every course project; `package-lock.json`, which
-repeats it; and the extension's
-`.vscode/extensions/course-manager/package.json`, which VS Code shows next to
-Course Manager in the Extensions view. `test/release-hygiene.test.js` fails
+repeats it; and the extension's `vscode/package.json`, which VS Code shows next
+to Course Manager in the Extensions view. `test/release-hygiene.test.js` fails
 while they differ, so `npm test` catches a bump that reached only one. A bug fix
 bumps the patch number, a new feature the minor, and a change that breaks an
 existing project (a `schema_version` bump in `.canvas-sync.json`, a renamed
@@ -345,7 +346,7 @@ command) the major.
 
    ```bash
    npm version 1.0.1 --no-git-tag-version
-   npm --prefix .vscode/extensions/course-manager version 1.0.1 --no-git-tag-version
+   npm --prefix vscode version 1.0.1 --no-git-tag-version
    ```
 
 3. Run the checks in

@@ -25,9 +25,7 @@ function recordedVersions() {
     'package.json': read('package.json').version,
     'package-lock.json (version)': lock.version,
     'package-lock.json (packages[""])': lock.packages[''].version,
-    '.vscode/extensions/course-manager/package.json': read(
-      '.vscode/extensions/course-manager/package.json',
-    ).version,
+    'vscode/package.json': read('vscode/package.json').version,
   };
 }
 

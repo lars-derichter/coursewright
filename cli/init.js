@@ -161,7 +161,7 @@ function parseCourseId(value) {
  * Backticks are the fourth form `dotenv` reads and are deliberately not here.
  * They would carry a value holding both kinds of quote, which nothing else
  * does, but the extension parses this same file with a reader of its own
- * (`readEnvConfig` in `.vscode/extensions/course-manager/helpers.js`) that
+ * (`readEnvConfig` in `vscode/helpers.js`) that
  * reads backticks as part of the value — pinned as a known divergence in
  * `test/vscode/helpers.test.js`. Writing a shape only half the tool reads is
  * how `.env` came to disagree with itself in the first place.

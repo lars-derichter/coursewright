@@ -10,12 +10,11 @@ const ROOT = path.join(__dirname, '..');
  * Where the project keeps its own JavaScript. Directories rather than a file
  * list, so a module written tomorrow is covered the day it is written.
  *
- * `.vscode` holds the course-manager extension, which is ours despite the
- * leading dot. Naming it here is safe: the dot rule below filters the entries
- * *inside* a directory being walked, never a root handed in, so it cannot
- * swallow the root it is meant to skip generated trees underneath.
+ * `vscode` holds the VS Code extension. The dot rule below filters the
+ * entries *inside* a directory being walked, never a root handed in, so a
+ * root with a leading dot would still be walked if one is ever added here.
  */
-const DIR_ROOTS = ['lib', 'cli', 'src', 'test', '.vscode'];
+const DIR_ROOTS = ['lib', 'cli', 'src', 'test', 'vscode'];
 
 /** Nothing here is ours, and `node_modules` alone is most of the disk. */
 const NOT_OURS = new Set(['node_modules', 'build', 'dist']);
@@ -75,9 +74,8 @@ describe('the project source', () => {
     byRoot.set('.', rootConfigs());
 
     // A root that walks nothing would pass the real assertion below in silence,
-    // which is the one way this guard rots into a no-op — and `.vscode`, being
-    // a dot directory the walk elsewhere skips, is where that would happen
-    // first. So every root has to prove it found something.
+    // which is the one way this guard rots into a no-op. So every root has to
+    // prove it found something.
     for (const [dir, walked] of byRoot) {
       assert.ok(walked.length > 0, `${dir} contributed no .js file`);
     }

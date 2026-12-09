@@ -193,6 +193,8 @@ alerts, link resolution and embedded files.
   `--quiet`) and one file per command. `sync.js`, `push.js`, `pull.js` and
   `status.js` are thin policy over `lib/sync/`: they set the flags, ask the
   questions the planner parked and print the report, and decide nothing else.
+- `vscode/`: the VS Code extension, a product of its own that drives the CLI and
+  nothing else; see [VS Code Extension](#vs-code-extension).
 
 ### Package Root and Project Root
 
@@ -268,10 +270,10 @@ sidebar label and position.
 
 ## VS Code Extension
 
-`.vscode/extensions/course-manager/` is a local extension that exposes the CLI
-in the command palette and in a Course Manager view. Install it with
-`npm run vscode:install`; [`docs/vscode.md`](docs/vscode.md) is the reference.
-Two placement rules are deliberate, so keep them:
+`vscode/` is the extension that exposes the CLI in the command palette and in a
+Course Manager view. Install it with `npm run vscode:install`;
+[`docs/vscode.md`](docs/vscode.md) is the reference. Two placement rules are
+deliberate, so keep them:
 
 - **The view holds no destructive command.** `reset-canvas`, `reset-sync-state`
   and `build-glossary` exist in the palette only, with no entry in the view, its

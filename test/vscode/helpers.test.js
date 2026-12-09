@@ -70,7 +70,7 @@ const {
   batchStopMessage,
   splitCliResult,
   resultTarget,
-} = require('../../.vscode/extensions/course-manager/helpers');
+} = require('../../vscode/helpers');
 const dotenv = require('dotenv');
 const { reorder } = require('../../cli/renumber');
 const { getItems } = require('../../cli/item-utils');

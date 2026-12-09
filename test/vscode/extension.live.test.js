@@ -44,14 +44,7 @@ const http = require('http');
  * — loudly, in the suite, rather than in a course author's window.
  */
 
-const EXT_DIR = path.join(
-  __dirname,
-  '..',
-  '..',
-  '.vscode',
-  'extensions',
-  'course-manager',
-);
+const EXT_DIR = path.join(__dirname, '..', '..', 'vscode');
 
 // Node built-ins only, so it loads outside the host; the spawn test asks it
 // which node the runner should have found.

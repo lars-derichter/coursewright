@@ -8,15 +8,7 @@ const { COMMAND_LOCK_POLICY } = require('../../cli/project-lock');
 
 const CLI_DIR = path.join(__dirname, '..', '..', 'cli');
 const INDEX = path.join(CLI_DIR, 'index.js');
-const EXTENSION = path.join(
-  __dirname,
-  '..',
-  '..',
-  '.vscode',
-  'extensions',
-  'course-manager',
-  'extension.js',
-);
+const EXTENSION = path.join(__dirname, '..', '..', 'vscode', 'extension.js');
 
 /**
  * The command table, read as source rather than by requiring it.

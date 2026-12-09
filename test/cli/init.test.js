@@ -11,9 +11,7 @@ const { RefusalError } = require('../../lib/errors');
 // The extension's own `.env` parser, so what this command writes can be checked
 // against the second reader of the same file. It requires nothing (see
 // `docs/vscode.md`), so a plain `node --test` loads it.
-const {
-  readEnvConfig,
-} = require('../../.vscode/extensions/course-manager/helpers');
+const { readEnvConfig } = require('../../vscode/helpers');
 
 const {
   _describesSameCourse: describesSameCourse,

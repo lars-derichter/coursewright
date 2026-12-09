@@ -162,11 +162,12 @@ done
 # git history keeps the old content, and the renamed successor arrives in
 # the same update.
 #
-# The list is empty as of 1.0.0: every path it used to hold was renamed before
-# the first release, so nothing that could still be carrying one exists. Add a
-# path here on the update that renames it.
+# Add a path here on the update that renames it.
 
-STALE_PATHS=()
+STALE_PATHS=(
+  # The VS Code extension, moved to vscode/ at the repository root.
+  .vscode/extensions/course-manager
+)
 
 # `[@]+"[@]"` is the set -u-safe way to iterate a possibly-empty array on bash
 # 3.2, which is what macOS ships and what an empty STALE_PATHS would otherwise

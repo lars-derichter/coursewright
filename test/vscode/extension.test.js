@@ -4,10 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Linter } = require('eslint');
 
-const extDir = path.resolve(
-  __dirname,
-  '../../.vscode/extensions/course-manager',
-);
+const extDir = path.resolve(__dirname, '../../vscode');
 /**
  * Every JavaScript file the extension ships, walked rather than listed.
  *
@@ -2146,7 +2143,7 @@ const {
   pickTerminal,
   shellFlavour,
   shellQuote,
-} = require('../../.vscode/extensions/course-manager/helpers');
+} = require('../../vscode/helpers');
 
 /**
  * The source with comments removed. Scanning the raw text would match command

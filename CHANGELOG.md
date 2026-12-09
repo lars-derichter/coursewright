@@ -43,6 +43,13 @@
   file is refused with the reason. A custom command takes the project lock only
   when it asks for it. See
   [Custom Commands](docs/customisation.md#custom-commands).
+- The VS Code extension moved from `.vscode/extensions/course-manager/` to
+  `vscode/` at the root of the repository. `npm run vscode:install` builds and
+  installs it from there; its commands, settings and view keep their names, so
+  your keybindings and settings carry over. A course repository keeps a copy of
+  the old folder after the update that brings this change, because the update
+  runs the previous `update-from-upstream.sh`; the next update removes it. To
+  remove it now, run `git rm -r .vscode/extensions/course-manager` and commit.
 
 ## 1.9.3 (2026-12-09)
 

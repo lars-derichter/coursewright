@@ -17,7 +17,7 @@ const {
  * The shape, which is not the shape the `@vscode/test-electron` README shows:
  *
  * - **The extension is installed from its `.vsix`**, into a throwaway
- *   extensions directory, rather than loaded from `.vscode/extensions/`. That
+ *   extensions directory, rather than loaded from `vscode/`. That
  *   is the difference between testing the repository folder and testing the
  *   artifact, and it is the check `docs/roadmap.md` names as the precondition
  *   for bundling dotenv: a dependency that resolves against the repository's
@@ -47,12 +47,7 @@ const {
  */
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EXTENSION_DIR = path.join(
-  ROOT,
-  '.vscode',
-  'extensions',
-  'course-manager',
-);
+const EXTENSION_DIR = path.join(ROOT, 'vscode');
 const VSIX = path.join(EXTENSION_DIR, 'coursewright.vsix');
 
 /**

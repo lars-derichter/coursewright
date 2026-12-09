@@ -6,7 +6,7 @@ const { Command } = require('commander');
 const { Linter } = require('eslint');
 
 const ROOT = path.join(__dirname, '..', '..');
-const EXT_DIR = path.join(ROOT, '.vscode', 'extensions', 'course-manager');
+const EXT_DIR = path.join(ROOT, 'vscode');
 
 /**
  * The contract this file guards: every `npx course` command line and every

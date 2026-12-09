@@ -38,13 +38,7 @@ const cp = require('node:child_process');
  */
 
 const ROOT = path.resolve(__dirname, '../..');
-const MANIFEST = path.join(
-  ROOT,
-  '.vscode',
-  'extensions',
-  'course-manager',
-  'package.json',
-);
+const MANIFEST = path.join(ROOT, 'vscode', 'package.json');
 
 const titles = JSON.parse(
   fs.readFileSync(MANIFEST, 'utf-8'),

@@ -131,17 +131,16 @@ Coverage spans the config layer (`lib/config/`), the conversion layer
 (`lib/convert/`), the export layer (`lib/export/`), the reconcile engine
 (`lib/sync/`), the Canvas HTTP client and helpers (`lib/canvas/`), CLI command
 helpers (`cli/`), the Docusaurus remark plugins (`src/plugins/`), and the local
-VS Code extension (`.vscode/extensions/course-manager/`). `test/sync/` is the
-largest of these, with one file per stage of the engine: `gather`,
-`fingerprint`, `plan`, `apply-plan`, `canvas-write`, `local-write`,
-`rename-detect` and `state`, plus `apply-embedded-files` and `apply-file-items`
-for the two write paths that need a filesystem. Tests that exercise filesystem
-behaviour (`course-scanner`, `merge-items`, `split-item`, `renumber`,
-`pull-command`) create a temporary directory with fixture files and clean it up
-afterwards. The export tests stay CI-safe by never spawning pandoc or Typst:
-`preflight` takes an injectable exec, and the rest operate on strings. The one
-exception, `filter-tables.test.js`, runs the shipped Lua filter through pandoc
-and skips when there is none.
+VS Code extension (`vscode/`). `test/sync/` is the largest of these, with one
+file per stage of the engine: `gather`, `fingerprint`, `plan`, `apply-plan`,
+`canvas-write`, `local-write`, `rename-detect` and `state`, plus
+`apply-embedded-files` and `apply-file-items` for the two write paths that need
+a filesystem. Tests that exercise filesystem behaviour (`course-scanner`,
+`merge-items`, `split-item`, `renumber`, `pull-command`) create a temporary
+directory with fixture files and clean it up afterwards. The export tests stay
+CI-safe by never spawning pandoc or Typst: `preflight` takes an injectable exec,
+and the rest operate on strings. The one exception, `filter-tables.test.js`,
+runs the shipped Lua filter through pandoc and skips when there is none.
 
 ## Manual End-to-End Checks
 

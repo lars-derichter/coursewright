@@ -134,10 +134,9 @@ before going on.
 
 11. **Report.** The commits that landed; what was rejoined and why; the
     verification table with the expected failures named as such; and what stays
-    open: `npm run vscode:install` when
-    `.vscode/extensions/course-manager/package.json` changed, and anything that
-    belongs upstream rather than here, such as a broken link in `docs/` or a
-    script bug.
+    open: `npm run vscode:install` when `vscode/package.json` changed, and
+    anything that belongs upstream rather than here, such as a broken link in
+    `docs/` or a script bug.
 
 ## Rules
 

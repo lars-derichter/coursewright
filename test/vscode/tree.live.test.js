@@ -20,14 +20,7 @@ const os = require('os');
  * needs.
  */
 
-const EXT_DIR = path.join(
-  __dirname,
-  '..',
-  '..',
-  '.vscode',
-  'extensions',
-  'course-manager',
-);
+const EXT_DIR = path.join(__dirname, '..', '..', 'vscode');
 
 /** Everything the provider told the host about, in order. */
 let events = [];
