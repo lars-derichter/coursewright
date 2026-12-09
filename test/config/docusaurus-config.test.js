@@ -335,3 +335,11 @@ describe('createConfig for a project apart from the package', () => {
     assert.ok(fs.existsSync(path.join(REPO, 'static', 'img', 'favicon.ico')));
   });
 });
+
+describe('docusaurus.config.js preset', () => {
+  it('names the classic preset by path, so a project config need not resolve it', () => {
+    const [preset] = loadConfig().presets[0];
+    assert.equal(preset, require.resolve('@docusaurus/preset-classic'));
+    assert.ok(path.isAbsolute(preset));
+  });
+});

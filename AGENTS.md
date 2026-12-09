@@ -104,6 +104,14 @@ destructive ones, `reset-sync-state` and `reset-canvas`.
 Item commands auto-detect the current module when run from inside a module
 folder.
 
+`npx course preview` and `npx course build` wrap the Docusaurus binary the
+package resolves, with the project as site dir and every extra argument passed
+through; `npm start` and `npm run build` call them (`cli/site.js`). Docusaurus
+gets the shell's environment without what the CLI loaded from `.env`
+(`cli/project-env.js`): never hand it the Canvas credentials. A project without
+its own `docusaurus.config.js` gets `lib/site/docusaurus.config.js`.
+`npx course paths` prints the package's own asset folders.
+
 **Read [`docs/limitations.md`](docs/limitations.md) before answering what the
 tool does or does not do.** In short: a page, an assignment, a discussion and a
 file sync as content, a quiz and an external tool only as a reference to a

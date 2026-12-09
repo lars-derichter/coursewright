@@ -37,11 +37,13 @@ const { loadState } = require('../lib/sync/state');
 const GUARD = 'guard';
 
 /**
- * Opens a mismatched sync state on purpose, and must not be stopped. Neither of
+ * Opens a mismatched sync state on purpose, and must not be stopped. None of
  * these writes to Canvas: `init` is the command that repairs the mismatch, and
  * `export` reads the ids only to footnote cross-links, so which course `.env`
  * names is no business of its own. Both already pass `skipEnvCheck` to
- * `loadState`; this is the same exemption one layer up.
+ * `loadState`; this is the same exemption one layer up. `preview` and `build`
+ * run Docusaurus, whose reference-item plugin reads the file directly, without
+ * `loadState`, for the ids that link a quiz page to Canvas.
  */
 const READS_ANY_COURSE = 'reads-any-course';
 
@@ -100,6 +102,8 @@ const COMMAND_SYNC_STATE_POLICY = {
 
   init: READS_ANY_COURSE,
   export: READS_ANY_COURSE,
+  preview: READS_ANY_COURSE,
+  build: READS_ANY_COURSE,
 
   setup: NEVER_OPENS,
   validate: NEVER_OPENS,

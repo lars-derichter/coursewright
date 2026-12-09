@@ -138,8 +138,8 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
 
 10. **Report in chat**: module path; generated files grouped (pages, archives,
     PNGs, `_category_.json`); table of image TODOs. Suggest as separate steps,
-    do not run: `/proofread` on the module, `npx docusaurus start` to check
-    sidebar and links, unzipping one archive in the target IDE. Offer
+    do not run: `/proofread` on the module, `npm start` to check sidebar and
+    links, unzipping one archive in the target IDE. Offer
     `/course-context-update` for any conventions `course-context.md` was
     missing.
 

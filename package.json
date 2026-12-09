@@ -17,8 +17,8 @@
     "course": "./cli/index.js"
   },
   "scripts": {
-    "start": "docusaurus start",
-    "build": "docusaurus build",
+    "start": "node cli/index.js preview",
+    "build": "node cli/index.js build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
     "course:setup": "node cli/index.js setup",

@@ -317,11 +317,12 @@ The same error names a base URL instead of a course when `CANVAS_API_URL` moved
 to a different Canvas instance, where even a matching course id means a
 different course.
 
-Do not read the refusal as a guard on everything. Two commands read the
-mismatched file and carry on, and neither writes to Canvas: `init`, which
-repairs it, and `export`, which only wants the ids to footnote cross-links. A
-command that never opens the file is not stopped at all: `setup`, `validate`,
-`search`, `build-glossary`, `check`, `check-links`, `export-toc`, `paths`,
+Do not read the refusal as a guard on everything. Four commands read the
+mismatched file and carry on, and none writes to Canvas: `init`, which repairs
+it, `export`, which only wants the ids to footnote cross-links, and `preview`
+and `build`, which only want them to link a quiz page to Canvas. A command that
+never opens the file is not stopped at all: `setup`, `validate`, `search`,
+`build-glossary`, `check`, `check-links`, `export-toc`, `paths`,
 `reset-sync-state` and `reset-canvas`. That last one is the one to watch. It
 deletes everything in the course `.env` names, and a mismatch is the situation
 in which `.env` may not be naming the course you think it is.

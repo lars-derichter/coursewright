@@ -25,6 +25,13 @@
   builds as before. If you changed `docusaurus.config.js` yourself, the update
   will conflict there: keep the two-line file and redo your change on what
   `createConfig(__dirname)` returns, in the same file.
+- `npx course preview` and `npx course build` start the live preview and build
+  the website, with the Docusaurus that Coursewright installs. `npm start` and
+  `npm run build` now call them, so both keep working the same way, extra
+  arguments such as `npm start -- --port 3001` and the `CW_SITE_URL` and
+  `CW_BASE_URL` the deploy workflow sets included. The build still lands in
+  `build/`, and Docusaurus still sees nothing from `.env`. See
+  [CLI Reference](docs/cli-reference.md#website).
 
 ## 1.9.3 (2026-12-09)
 

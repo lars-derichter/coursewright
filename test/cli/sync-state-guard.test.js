@@ -343,7 +343,12 @@ describe('the command-to-policy table', () => {
         .map(([name]) => name)
         .sort();
 
-    assert.deepEqual(named(READS_ANY_COURSE), ['export', 'init']);
+    assert.deepEqual(named(READS_ANY_COURSE), [
+      'build',
+      'export',
+      'init',
+      'preview',
+    ]);
     assert.deepEqual(named(NEVER_OPENS), [
       'build-glossary',
       'check',

@@ -474,7 +474,8 @@ npm run build      # production build, the same one publishing runs
 
 `npm start` is what **Course: Preview** runs behind the scenes, so the two are
 interchangeable. `npm run build` has no extension equivalent: run it from the
-terminal.
+terminal. The two scripts call `npx course preview` and `npx course build`,
+which you can type instead; see [CLI Reference](cli-reference.md#website).
 
 The preview served by [Docusaurus](https://docusaurus.io/) is the course
 website; publishing it is one GitHub Pages setting, after which every push to

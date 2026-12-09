@@ -4,6 +4,7 @@ const { spawnSync } = require('child_process');
 
 const log = require('./logger');
 const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
+const { environmentWithoutProjectEnv } = require('./project-env');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { DEFAULT_GLOSSARY_PATH } = require('./build-glossary');
 
@@ -67,6 +68,12 @@ async function checkCommand() {
     log.info(`\n[check] ${check.args.join(' ')}`);
     const result = spawnSync(process.execPath, [cliEntry, ...check.args], {
       cwd: PROJECT_ROOT,
+      // The shell's environment, without what this process loaded from
+      // `.env`. Each child loads the file itself, and only then can it tell
+      // the two apart: a `build` under `checks.extra` that inherited the
+      // Canvas credentials would take them for the shell's and hand them to
+      // Docusaurus (`cli/project-env.js`).
+      env: environmentWithoutProjectEnv(),
       stdio: 'inherit',
     });
     if (result.status !== 0) failed.push(check.label);

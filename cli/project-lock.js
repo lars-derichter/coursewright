@@ -64,6 +64,9 @@ const COMMAND_LOCK_POLICY = {
   check: NO_LOCK,
   'check-links': NO_LOCK,
   paths: NO_LOCK,
+  // Write build/ and .docusaurus/, which nothing in a sync reads.
+  preview: NO_LOCK,
+  build: NO_LOCK,
 };
 
 /**

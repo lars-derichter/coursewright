@@ -8,12 +8,7 @@ const {
 // Outside a project, PROJECT_ROOT is only a placeholder (see
 // `cli/project-root.js`), and a stray `.env` in whatever folder the terminal is
 // in has no business setting Canvas credentials.
-if (PROJECT_FOUND) {
-  require('dotenv').config({
-    path: require('path').join(PROJECT_ROOT, '.env'),
-    quiet: true,
-  });
-}
+if (PROJECT_FOUND) require('./project-env').loadProjectEnv(PROJECT_ROOT);
 
 const { Command } = require('commander');
 const pkg = require('../package.json');
@@ -431,6 +426,30 @@ program
   .option('-o, --output <path>', 'Output file path (default exports/toc.md)')
   .option('--force', 'Replace the TOC file when it already exists')
   .action(require('./export-toc'));
+
+// Docusaurus, run on the project. Every argument after the subcommand goes
+// through to it untouched (`npm start -- --port 3001`), which is why both
+// accept options and operands they do not declare. `preview` answers to
+// `--help` alone: `-h` is the host option of `docusaurus start`, and
+// `npm start -- -h 0.0.0.0` has to keep reaching it.
+program
+  .command('preview')
+  .description(
+    'Start the live preview of the course website; extra arguments go to docusaurus start',
+  )
+  .helpOption('--help', 'display help for command')
+  .allowUnknownOption()
+  .allowExcessArguments()
+  .action(require('./site').previewCommand);
+
+program
+  .command('build')
+  .description(
+    'Build the course website into build/; extra arguments go to docusaurus build',
+  )
+  .allowUnknownOption()
+  .allowExcessArguments()
+  .action(require('./site').buildCommand);
 
 program
   .command('paths')
