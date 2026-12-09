@@ -5,7 +5,8 @@ set -euo pipefail
 # Uses a squash merge so only one commit is added to your history.
 # Content directories (course/, evaluations/, sources/) and the protected files
 # (README.md, AGENTS.md, CLAUDE.md, context/writing-style.md,
-# context/course-context.md) are always preserved. Conflicts in other files are
+# context/course-context.md) are always preserved, and so is .github/FUNDING.yml
+# (see below). Conflicts in other files are
 # resolved interactively (keep local / upstream / merge in the editor).
 
 # --- Load configuration ---
@@ -66,6 +67,13 @@ if [ -z "$UPSTREAM_REMOTE" ] || [ -z "$UPSTREAM_BRANCH" ]; then
   echo "Error: $CONFIG_FILE must set upstream_remote and upstream_branch."
   exit 1
 fi
+
+# Always protected, whatever the config says: upstream's FUNDING.yml is the
+# tooling author's Sponsor button, which on a course repository would read as
+# sponsoring the course. A course keeps a FUNDING.yml of its own, and never
+# receives upstream's. Hardcoded rather than in the config, because a course
+# keeps the config it already had.
+PROTECTED_FILES+=(.github/FUNDING.yml)
 
 # Soft safeguard: warn if the config file isn't protecting itself.
 case " ${PROTECTED_FILES[*]} " in

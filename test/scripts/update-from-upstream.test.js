@@ -261,6 +261,36 @@ describe(
       assert.equal(git(course, 'status', '--porcelain'), '');
     });
 
+    it('never brings in the upstream FUNDING.yml', () => {
+      commit(
+        upstream,
+        'sponsor button',
+        { '.github/FUNDING.yml': 'buy_me_a_coffee: upstream\n' },
+        '2026-03-01T10:00:00Z',
+      );
+      const res = run();
+
+      assert.equal(res.status, 0, res.stderr + res.stdout);
+      assert.equal(exists('.github/FUNDING.yml'), false);
+      assert.equal(git(course, 'status', '--porcelain'), '');
+    });
+
+    it('keeps a FUNDING.yml the course wrote itself', () => {
+      commit(course, 'my sponsor button', {
+        '.github/FUNDING.yml': 'github: teacher\n',
+      });
+      commit(
+        upstream,
+        'sponsor button',
+        { '.github/FUNDING.yml': 'buy_me_a_coffee: upstream\n' },
+        '2026-03-01T10:00:00Z',
+      );
+      const res = run({ answers: 'u\n' });
+
+      assert.equal(res.status, 0, res.stderr + res.stdout);
+      assert.equal(read('.github/FUNDING.yml'), 'github: teacher\n');
+    });
+
     it('keeps a protected file that both sides changed, without asking', () => {
       commit(
         upstream,
