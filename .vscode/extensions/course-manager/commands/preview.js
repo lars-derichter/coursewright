@@ -2,7 +2,12 @@ const vscode = require('vscode');
 const http = require('http');
 const { validateWorkspace } = require('../workspace');
 const { currentFlavour, quoterFor } = require('../terminal');
-const { previewPort, previewTerminalEntry } = require('../helpers');
+const {
+  classifyPreviewResponse,
+  previewPort,
+  previewTerminalEntry,
+  readSiteTitle,
+} = require('../helpers');
 
 /**
  * The Docusaurus dev server: start it in a terminal of its own, poll until it
@@ -24,6 +29,16 @@ const PREVIEW_TERMINAL_NAME = 'Coursewright: Preview';
  * else's terminal.
  */
 let previewEntry = null;
+
+/**
+ * The startup in progress, per workspace root: `{ closed }`, set while this
+ * extension is polling a server it just started. A second Preview during that
+ * time used to type `npm start` into the terminal already running one; now it
+ * says the preview is on its way and leaves the first startup to finish.
+ * Held in memory: a window reload forgets it, and the probe then finds the
+ * running server anyway.
+ */
+const startups = new Map();
 
 function registerPreviewCommands({ register, workspaceRoot }) {
   // --- Preview (Docusaurus dev server) ---
@@ -48,8 +63,25 @@ function registerPreviewCommands({ register, workspaceRoot }) {
     }
 
     const url = `http://localhost:${port}`;
-    if (await isServerUp(url)) {
-      vscode.env.openExternal(vscode.Uri.parse(url));
+    const expectedTitle = readSiteTitle(workspaceRoot);
+
+    if (startups.has(workspaceRoot)) {
+      vscode.window.showInformationMessage(
+        'Coursewright: The preview is still starting; it opens as soon as the server answers.',
+      );
+      return;
+    }
+
+    // Claimed before the first probe, which awaits: a second click during it
+    // has to find the startup already under way.
+    const startup = { closed: false };
+    startups.set(workspaceRoot, startup);
+
+    const found = await probe(url, expectedTitle);
+    if (found !== 'down') {
+      startups.delete(workspaceRoot);
+      if (found === 'ours') vscode.env.openExternal(vscode.Uri.parse(url));
+      else portConflict(port);
       return;
     }
 
@@ -78,6 +110,13 @@ function registerPreviewCommands({ register, workspaceRoot }) {
     const q = quoterFor(previewEntry.flavour);
     previewTerminal.sendText(`npm start -- --port ${q(port)}`);
 
+    // Polling stops when the terminal running the server is closed: nothing
+    // is going to answer, and two minutes of a progress spinner would say
+    // otherwise.
+    const closeListener = vscode.window.onDidCloseTerminal((closed) => {
+      if (closed === previewTerminal) startup.closed = true;
+    });
+
     // Poll until the dev server answers (cold starts take a while), then open
     vscode.window.withProgress(
       {
@@ -85,31 +124,84 @@ function registerPreviewCommands({ register, workspaceRoot }) {
         title: 'Coursewright: starting preview…',
       },
       async () => {
-        for (let i = 0; i < 60; i++) {
-          await new Promise((r) => setTimeout(r, 2000));
-          if (await isServerUp(url)) {
-            vscode.env.openExternal(vscode.Uri.parse(url));
-            return;
+        try {
+          for (let i = 0; i < 60; i++) {
+            await new Promise((r) => setTimeout(r, 2000));
+            if (startup.closed) {
+              vscode.window.showWarningMessage(
+                'Coursewright: The Preview terminal was closed before the server answered.',
+              );
+              return;
+            }
+            const state = await probe(url, expectedTitle);
+            if (state === 'ours') {
+              vscode.env.openExternal(vscode.Uri.parse(url));
+              return;
+            }
+            if (state === 'foreign') {
+              portConflict(port);
+              return;
+            }
           }
+          vscode.window.showWarningMessage(
+            'Coursewright: Preview server did not start within 2 minutes. Check the Preview terminal.',
+          );
+        } finally {
+          startups.delete(workspaceRoot);
+          closeListener.dispose();
         }
-        vscode.window.showWarningMessage(
-          'Coursewright: Preview server did not start within 2 minutes. Check the Preview terminal.',
-        );
       },
     );
   });
 }
 
-function isServerUp(url) {
+/**
+ * Something other than this course's site answers on the port: another
+ * application, another course's preview, or an error page. Opening it would
+ * show the wrong thing as the preview, so say so, and offer the setting that
+ * moves the preview elsewhere.
+ */
+async function portConflict(port) {
+  const choice = await vscode.window.showErrorMessage(
+    `Coursewright: Port ${port} answers, but not with this course's preview. Another application or another course is using it. Set courseManager.previewPort to a free port and run Course: Preview again.`,
+    'Open Settings',
+  );
+  if (choice === 'Open Settings') {
+    vscode.commands.executeCommand(
+      'workbench.action.openSettings',
+      'courseManager.previewPort',
+    );
+  }
+}
+
+/** How much of a response body the probe reads: the head is near the top. */
+const PROBE_BODY_LIMIT = 64 * 1024;
+
+/**
+ * What answers on the preview URL: 'down' when nothing does (or not within
+ * the timeout, which is also what a dev server still compiling looks like),
+ * otherwise classifyPreviewResponse's verdict on the status and the start of
+ * the body.
+ */
+function probe(url, expectedTitle) {
   return new Promise((resolve) => {
     const req = http.get(url, (res) => {
-      res.resume();
-      resolve(true);
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => {
+        body += chunk;
+        if (body.length >= PROBE_BODY_LIMIT) res.destroy();
+      });
+      const done = () =>
+        resolve(classifyPreviewResponse(res.statusCode, body, expectedTitle));
+      res.on('end', done);
+      res.on('close', done);
+      res.on('error', done);
     });
-    req.on('error', () => resolve(false));
-    req.setTimeout(1000, () => {
+    req.on('error', () => resolve('down'));
+    req.setTimeout(3000, () => {
       req.destroy();
-      resolve(false);
+      resolve('down');
     });
   });
 }

@@ -398,8 +398,22 @@ describe('VS Code extension: activated, and run', () => {
   afterEach(async () => {
     const outstanding = of('progress').map((event) => event.done);
     if (outstanding.length === 0) return;
+    // Any answer the probe can classify ends the loop: an empty 200 is
+    // 'foreign', which stops the poll with the port-conflict message.
     http.get = (url, callback) => {
-      callback({ resume() {} });
+      const handlers = {};
+      const res = {
+        statusCode: 200,
+        setEncoding() {},
+        destroy() {},
+        resume() {},
+        on(name, fn) {
+          handlers[name] = fn;
+          return res;
+        },
+      };
+      callback(res);
+      if (handlers.end) handlers.end();
       return { on() {}, setTimeout() {}, destroy() {} };
     };
     await Promise.all(outstanding.map((done) => done.catch(() => {})));
@@ -838,6 +852,38 @@ describe('VS Code extension: activated, and run', () => {
   // 3000, or waited two minutes for a preview that had been up the whole time.
 
   /**
+   * What the dev server answers with: Docusaurus's generator tag, and no title
+   * check, because the workspace has no course.config.yml to name one.
+   */
+  const DOCUSAURUS_SHELL =
+    '<!DOCTYPE html><html><head><meta name="generator" content="Docusaurus">' +
+    '<title>Course</title></head><body></body></html>';
+
+  /**
+   * Stand in for `http.get`, answering every probe with `body` and status
+   * `status`, the way a response stream would: data, then end.
+   */
+  function answerEveryProbe(body = DOCUSAURUS_SHELL, status = 200) {
+    http.get = (url, callback) => {
+      events.push({ kind: 'http.get', url });
+      const handlers = {};
+      const res = {
+        statusCode: status,
+        setEncoding() {},
+        destroy() {},
+        on(name, fn) {
+          handlers[name] = fn;
+          return res;
+        },
+      };
+      callback(res);
+      if (handlers.data) handlers.data(body);
+      if (handlers.end) handlers.end();
+      return { on() {}, setTimeout() {}, destroy() {} };
+    };
+  }
+
+  /**
    * Bind a server, resolving when it is up and REJECTING when it cannot be.
    * A `listen` with only a success callback never settles when the bind fails,
    * and `node --test` has no default timeout, so a port taken from under the
@@ -867,9 +913,9 @@ describe('VS Code extension: activated, and run', () => {
    * not. It is there for the host that refuses `::` outright, and on that host
    * 0.0.0.0 is what `localhost` resolves to anyway.
    */
-  async function serverOnAFreePort() {
+  async function serverOnAFreePort(body = DOCUSAURUS_SHELL) {
     const server = http.createServer((req, res) => {
-      res.end('preview');
+      res.end(body);
     });
     await listen(server, { port: 0, host: '::', ipv6Only: false }).catch(() =>
       listen(server, { port: 0 }),
@@ -927,11 +973,7 @@ describe('VS Code extension: activated, and run', () => {
     // rather than bound: re-taking the port the command was told about is a
     // race with whatever else is on this machine, and losing it would hang the
     // suite rather than fail it.
-    http.get = (url, callback) => {
-      events.push({ kind: 'http.get', url });
-      callback({ resume() {} });
-      return { on() {}, setTimeout() {}, destroy() {} };
-    };
+    answerEveryProbe();
     await of('progress')[0].done;
     assert.deepEqual(
       of('http.get').map((event) => event.url),
@@ -944,16 +986,88 @@ describe('VS Code extension: activated, and run', () => {
     );
   });
 
+  it('refuses a port where something else answers, and starts nothing', async () => {
+    const { server, port } = await serverOnAFreePort('<h1>Some other app</h1>');
+    try {
+      settings['courseManager.previewPort'] = port;
+      answers.error = 'Open Settings';
+      await registered['course.preview']();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual(
+        of('open'),
+        [],
+        'another application is not the preview',
+      );
+      assert.deepEqual(of('terminal.create'), []);
+      assert.equal(of('error').length, 1);
+      assert.match(of('error')[0].text, new RegExp(`Port ${port}`));
+      assert.deepEqual(of('error')[0].items, ['Open Settings']);
+      assert.deepEqual(of('command').at(-1).args, [
+        'workbench.action.openSettings',
+        'courseManager.previewPort',
+      ]);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("refuses another course's preview on the port", async () => {
+    const config = path.join(workspace, 'course.config.yml');
+    fs.writeFileSync(config, 'title: This Course\n');
+    const { server, port } = await serverOnAFreePort(
+      DOCUSAURUS_SHELL.replace('<title>Course</title>', '<title>Other</title>'),
+    );
+    try {
+      settings['courseManager.previewPort'] = port;
+      await registered['course.preview']();
+      assert.deepEqual(of('open'), []);
+      assert.equal(of('error').length, 1);
+
+      // The same server, titled after this course, is the preview.
+      events = [];
+      server.removeAllListeners('request');
+      server.on('request', (req, res) =>
+        res.end(
+          DOCUSAURUS_SHELL.replace(
+            '<title>Course</title>',
+            '<title>This Course</title>',
+          ),
+        ),
+      );
+      await registered['course.preview']();
+      assert.deepEqual(
+        of('open').map((event) => event.uri.fsPath),
+        [`http://localhost:${port}`],
+      );
+    } finally {
+      server.close();
+      fs.rmSync(config, { force: true });
+    }
+  });
+
+  it('starts one server however often Preview runs during startup', async () => {
+    const { server, port } = await serverOnAFreePort();
+    await new Promise((resolve) => server.close(resolve));
+    settings['courseManager.previewPort'] = port;
+
+    await registered['course.preview']();
+    await registered['course.preview']();
+
+    assert.equal(of('terminal.send').length, 1, 'one npm start, not two');
+    assert.equal(of('info').length, 1);
+    assert.match(of('info')[0].text, /still starting/);
+
+    answerEveryProbe();
+    await of('progress')[0].done;
+    assert.equal(of('open').length, 1);
+  });
+
   it('says so when the configured port is not one, and uses the default', async () => {
     settings['courseManager.previewPort'] = 70000;
     // Answer whatever it polls. The point here is the fallback and the
     // sentence about it, and a real 3000 is neither this test's to bind nor
     // its to leave polling for two minutes.
-    http.get = (url, callback) => {
-      events.push({ kind: 'http.get', url });
-      callback({ resume() {} });
-      return { on() {}, setTimeout() {}, destroy() {} };
-    };
+    answerEveryProbe();
     await registered['course.preview']();
 
     assert.equal(of('warning').length, 1);
@@ -980,11 +1094,7 @@ describe('VS Code extension: activated, and run', () => {
     // Infinity, and JSON.stringify turns both into `null` — a sentence saying
     // the setting is `null` reads as though nothing had been set at all.
     settings['courseManager.previewPort'] = Infinity;
-    http.get = (url, callback) => {
-      events.push({ kind: 'http.get', url });
-      callback({ resume() {} });
-      return { on() {}, setTimeout() {}, destroy() {} };
-    };
+    answerEveryProbe();
     await registered['course.preview']();
 
     assert.equal(of('warning').length, 1);

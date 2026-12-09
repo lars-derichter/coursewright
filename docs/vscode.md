@@ -292,12 +292,13 @@ Two settings, under **Course Manager** in the settings UI:
 
 **Course: Preview** starts the dev server with `npm start -- --port <port>` and
 opens that port in the browser, so set it when something else on the machine
-already holds 3000. It is read on every run, so a change takes effect on the
-next preview rather than after a reload. A value that is not a port number
-between 1 and 65535 (a float, a boolean, `0`, a string like `"007"`) draws a
-warning naming the value, and the preview falls back to 3000; a plain digit
-string such as `"3001"` is accepted, because that is the mistake a settings file
-invites.
+already holds 3000, or when two courses are open in two windows: each preview
+needs a port of its own, and Preview refuses a port where another course's site
+answers. It is read on every run, so a change takes effect on the next preview
+rather than after a reload. A value that is not a port number between 1 and
+65535 (a float, a boolean, `0`, a string like `"007"`) draws a warning naming
+the value, and the preview falls back to 3000; a plain digit string such as
+`"3001"` is accepted, because that is the mistake a settings file invites.
 
 Left empty, `courseManager.nodePath` means the first `node` on the PATH VS Code
 started with. Set it to the full path of a node executable when VS Code is
@@ -367,10 +368,17 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
 - **Course: Push Module to Canvas...** presents a quick-pick list of all module
   folders so you can select which one to push, with the active file's module
   listed first.
-- **Course: Preview** checks whether the Docusaurus dev server is already
+- **Course: Preview** checks whether this course's Docusaurus site is already
   running on the configured port. If not, it starts `npm start -- --port <port>`
   in a Preview terminal and opens the browser as soon as the server responds, or
-  gives up after two minutes and points at that terminal.
+  gives up after two minutes and points at that terminal. A response counts only
+  when it is a success page that Docusaurus generated and whose title is the
+  `title` in `course.config.yml`; anything else on the port (another
+  application, another course's preview, an error page) draws an error naming
+  the port, with a button that opens the `courseManager.previewPort` setting,
+  and nothing is opened or started. Running Preview again while the server is
+  still starting says so instead of starting a second one, and closing the
+  Preview terminal during startup stops the wait.
 - The extension ships no dependencies. Everything it needs lives in its own
   JavaScript files, because the installed extension sits in
   `~/.vscode/extensions` with no `node_modules` beside it, and resolving a

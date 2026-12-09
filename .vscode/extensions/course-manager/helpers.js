@@ -1364,6 +1364,118 @@ function previewPort(configured) {
 }
 
 /**
+ * The course title as `course.config.yml` spells it, or null when the file
+ * has no top-level `title:` this can read.
+ *
+ * The preview needs one fact from that file: which site a running Docusaurus
+ * is serving, and the title is what tells two courses apart (see
+ * `classifyPreviewResponse`). The CLI reads the file with js-yaml, which the
+ * extension cannot load (it ships no dependencies), so this reads the one key
+ * by hand, in the shapes a title takes: plain, `"double"` with backslash
+ * escapes, `'single'` with `''` for a quote, and a trailing `# comment` after a
+ * plain or quoted value. A block scalar, a flow mapping or anything else odd
+ * comes back null, and the probe then goes on the generator tag alone rather
+ * than refusing a server whose title it misread. A test runs the shapes
+ * through js-yaml as well, to keep the two in step.
+ *
+ * @param {string} text - The file's content.
+ * @returns {string|null}
+ */
+function parseConfigTitle(text) {
+  const line = String(text)
+    .split(/\r?\n/)
+    .find((l) => /^title\s*:/.test(l));
+  if (!line) return null;
+  const raw = line.replace(/^title\s*:\s*/, '');
+  if (raw.startsWith('"')) {
+    const m = raw.match(/^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$/);
+    if (!m) return null;
+    // An escape this does not decode (`\u00e9`, `\x41`, `\U0001F4D8`) makes
+    // the whole title unread: passed through, it would never equal the page's
+    // title, and the course's own preview would be reported as a port clash.
+    const ESCAPES = { n: '\n', t: '\t', '"': '"', '\\': '\\', '/': '/' };
+    if ((m[1].match(/\\(.)/g) || []).some((e) => !(e[1] in ESCAPES))) {
+      return null;
+    }
+    return m[1].replace(/\\(.)/g, (all, ch) => ESCAPES[ch]);
+  }
+  if (raw.startsWith("'")) {
+    const m = raw.match(/^'((?:[^']|'')*)'\s*(?:#.*)?$/);
+    return m ? m[1].replace(/''/g, "'") : null;
+  }
+  if (/^[|>[{&*!%@`]/.test(raw)) return null;
+  const plain = raw.replace(/\s+#.*$/, '').trim();
+  return plain === '' ? null : plain;
+}
+
+/**
+ * The site title the preview should find, read from `course.config.yml` in
+ * the workspace, or null when the file or its title cannot be read.
+ *
+ * @param {string} workspaceRoot
+ * @returns {string|null}
+ */
+function readSiteTitle(workspaceRoot) {
+  try {
+    return parseConfigTitle(
+      fs.readFileSync(path.join(workspaceRoot, 'course.config.yml'), 'utf8'),
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** The five entities an HTML serialiser writes in text, decoded. */
+function decodeHtmlText(text) {
+  return String(text).replace(
+    /&(amp|lt|gt|quot|#39|#x27|apos);/g,
+    (m, name) =>
+      ({
+        amp: '&',
+        lt: '<',
+        gt: '>',
+        quot: '"',
+        '#39': "'",
+        '#x27': "'",
+        apos: "'",
+      })[name],
+  );
+}
+
+/**
+ * Whether a response on the preview port comes from this course's site:
+ * 'ours', or 'foreign' for anything else.
+ *
+ * Any HTTP answer used to count, so a different application on the port, a
+ * Docusaurus serving another course, or an error page was opened as though it
+ * were the preview. Three things now have to hold: a 2xx status, the
+ * `<meta name="generator" content="Docusaurus…">` tag every Docusaurus page
+ * carries (the dev server's HTML shell included), and, when the course title
+ * is known, a `<title>` that is that title or ends in ` | <title>`, which is
+ * how Docusaurus titles the shell and every page under the site.
+ *
+ * @param {number} status - The HTTP status code.
+ * @param {string} body - The start of the response body.
+ * @param {string|null} expectedTitle - From readSiteTitle; null skips the
+ *   title check.
+ * @returns {'ours'|'foreign'}
+ */
+function classifyPreviewResponse(status, body, expectedTitle) {
+  if (!(status >= 200 && status < 300)) return 'foreign';
+  const html = String(body || '');
+  if (!/<meta\s+name=["']generator["']\s+content=["']Docusaurus/i.test(html)) {
+    return 'foreign';
+  }
+  if (expectedTitle == null) return 'ours';
+  const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  if (!m) return 'foreign';
+  const title = decodeHtmlText(m[1]).trim();
+  return title === expectedTitle || title.endsWith(` | ${expectedTitle}`)
+    ? 'ours'
+    : 'foreign';
+}
+
+/**
  * What to tell the author about a directory listing that threw, or null when
  * there is nothing to tell.
  *
@@ -1531,6 +1643,9 @@ module.exports = {
   DEFAULT_PREVIEW_PORT,
   previewPort,
   previewTerminalEntry,
+  parseConfigTitle,
+  readSiteTitle,
+  classifyPreviewResponse,
   directoryReadError,
   newItemTypes,
   validatePoints,

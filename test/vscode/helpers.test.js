@@ -50,6 +50,9 @@ const {
   createSerialQueue,
   announceIfSlow,
   createProgressGate,
+  parseConfigTitle,
+  readSiteTitle,
+  classifyPreviewResponse,
 } = require('../../.vscode/extensions/course-manager/helpers');
 const dotenv = require('dotenv');
 const { reorder } = require('../../cli/renumber');
@@ -1706,6 +1709,121 @@ describe('helpers: readEnvConfig agrees with dotenv', () => {
       );
     });
   }
+});
+
+describe('helpers: parseConfigTitle', () => {
+  // The CLI reads course.config.yml with js-yaml; the extension cannot load
+  // it, so it reads the title by hand. Every shape it claims to read has to
+  // come out as js-yaml reads it.
+  const yaml = require('js-yaml');
+  const SHAPES = [
+    'title: Programming Fundamentals\n',
+    'title: Programming Fundamentals # the course\n',
+    'title: "Web: Basics"\n',
+    'title: "Say \\"hi\\" \\\\ there" # comment\n',
+    "title: 'It''s a course'\n",
+    "title: 'Hash # inside'  # outside\n",
+    'title:   Spaced out   \n',
+    'language: nl\ntitle: Webontwikkeling\ntheme: github\n',
+    'title: Webontwikkeling\r\nlanguage: nl\r\n',
+    'title: Één cursus 📘\n',
+  ];
+
+  for (const text of SHAPES) {
+    it(`reads ${JSON.stringify(text)} as js-yaml does`, () => {
+      assert.equal(parseConfigTitle(text), yaml.load(text).title);
+    });
+  }
+
+  it('returns null without a top-level title', () => {
+    assert.equal(parseConfigTitle('language: nl\n'), null);
+    assert.equal(parseConfigTitle('labels:\n  title: Nested\n'), null);
+    assert.equal(parseConfigTitle('# title: Commented\n'), null);
+  });
+
+  it('returns null for a shape it does not read, rather than guessing', () => {
+    assert.equal(parseConfigTitle('title: >\n  Folded\n'), null);
+    assert.equal(parseConfigTitle('title: "unterminated\n'), null);
+    // An escape it cannot decode: js-yaml reads é, a pass-through would not.
+    assert.equal(parseConfigTitle('title: "caf\\u00e9"\n'), null);
+    assert.equal(parseConfigTitle('title: "\\U0001F4D8 Course"\n'), null);
+    assert.equal(parseConfigTitle('title:\n'), null);
+  });
+
+  it('reads the file from the workspace, null when there is none', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-site-title-'));
+    try {
+      assert.equal(readSiteTitle(dir), null);
+      fs.writeFileSync(path.join(dir, 'course.config.yml'), 'title: Mine\n');
+      assert.equal(readSiteTitle(dir), 'Mine');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('helpers: classifyPreviewResponse', () => {
+  const page = (title, generator = 'Docusaurus v3.10.2') =>
+    `<!DOCTYPE html><html><head><meta charset="utf-8">` +
+    `<meta name="generator" content="${generator}">` +
+    `<title data-rh="true">${title}</title></head><body></body></html>`;
+
+  it("accepts the dev server's shell for this course", () => {
+    // The template `npm start` serves, filled in the way html-webpack-plugin
+    // fills it: <%= %> escapes the title.
+    const template = fs.readFileSync(
+      require.resolve('@docusaurus/core/lib/webpack/templates/dev.html.template.ejs'),
+      'utf8',
+    );
+    const html = template
+      .replace(/<%= htmlWebpackPlugin\.options\.title %>/, 'R&amp;D Basics')
+      .replace(/<%=[^%]*%>/g, '');
+    assert.equal(classifyPreviewResponse(200, html, 'R&D Basics'), 'ours');
+  });
+
+  it('accepts a page of the built site, titled "<page> | <site>"', () => {
+    assert.equal(
+      classifyPreviewResponse(200, page('Welcome | My Course'), 'My Course'),
+      'ours',
+    );
+  });
+
+  it('refuses another course served by Docusaurus', () => {
+    assert.equal(
+      classifyPreviewResponse(200, page('Other Course'), 'My Course'),
+      'foreign',
+    );
+    assert.equal(
+      classifyPreviewResponse(200, page('Not My Course'), 'My Course'),
+      'foreign',
+    );
+  });
+
+  it('refuses a site that is not Docusaurus', () => {
+    const html =
+      '<html><head><meta name="generator" content="Hugo 0.120">' +
+      '<title>My Course</title></head></html>';
+    assert.equal(classifyPreviewResponse(200, html, 'My Course'), 'foreign');
+  });
+
+  it('refuses an error status, whatever the body says', () => {
+    assert.equal(
+      classifyPreviewResponse(404, page('My Course'), 'My Course'),
+      'foreign',
+    );
+    assert.equal(
+      classifyPreviewResponse(500, page('My Course'), 'My Course'),
+      'foreign',
+    );
+  });
+
+  it('goes on the generator tag alone when the title is unknown', () => {
+    assert.equal(classifyPreviewResponse(200, page('Anything'), null), 'ours');
+    assert.equal(
+      classifyPreviewResponse(200, '<html></html>', null),
+      'foreign',
+    );
+  });
 });
 
 describe('helpers: previewPort', () => {
