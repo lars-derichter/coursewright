@@ -1,13 +1,23 @@
 {
   "name": "coursewright",
   "displayName": "Coursewright",
-  "description": "VS Code sidebar and palette commands for the Coursewright CLI",
+  "description": "Course Manager sidebar and palette commands for Coursewright: write a course in markdown, sync it with Canvas LMS, export it to PDF and Word",
   "version": "1.9.3",
-  "publisher": "local",
+  "publisher": "lars-derichter",
   "license": "MIT",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#fbfaf6",
+    "theme": "light"
+  },
+  "homepage": "https://coursewright.md/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lars-derichter/coursewright"
+    "url": "https://github.com/lars-derichter/coursewright",
+    "directory": "vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/lars-derichter/coursewright/issues"
   },
   "sponsor": {
     "url": "https://buymeacoffee.com/larsderichter"
@@ -19,7 +29,16 @@
     "engine": ">=1.9.3 <2.0.0"
   },
   "categories": [
+    "Education",
     "Other"
+  ],
+  "keywords": [
+    "canvas",
+    "lms",
+    "course",
+    "markdown",
+    "teaching",
+    "docusaurus"
   ],
   "activationEvents": [],
   "main": "./extension.js",

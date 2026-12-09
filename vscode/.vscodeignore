@@ -1,1 +1,6 @@
+# What `vsce package` leaves out of coursewright.vsix. Check the result with
+# `npx @vscode/vsce ls` in this folder.
 node_modules/
+# The icon's source: the Marketplace and VS Code read media/icon.png, which
+# `npm run vscode:icon` renders from it.
+media/icon.svg

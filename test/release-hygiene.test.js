@@ -113,6 +113,22 @@ describe('the extension against the engine', () => {
     );
   });
 
+  it('has a changelog section under its own version', () => {
+    // vscode/CHANGELOG.md is what the Marketplace shows, and what
+    // release-extension.yml publishes the section of as the release notes.
+    const changelog = fs.readFileSync(
+      path.join(ROOT, 'vscode', 'CHANGELOG.md'),
+      'utf8',
+    );
+    assert.notEqual(
+      sectionFor(changelog, extension.version),
+      null,
+      `vscode/CHANGELOG.md has no "## ${extension.version}" section, and ` +
+        `vscode/package.json says ${extension.version} is the version. See ` +
+        'docs/contributing.md#releasing-the-extension.',
+    );
+  });
+
   it('records its own version in the form a release tag is cut from', () => {
     assert.match(
       extension.version,

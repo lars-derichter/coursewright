@@ -24,12 +24,47 @@ in the terminal, where the CLI's own y/N questions still gate them.
 
 ## Installation
 
+The extension drives the Coursewright CLI installed in the course project you
+open, and does nothing without one. Install it whichever way suits you; the
+commands and settings are the same.
+
+### From the Marketplace or Open VSX
+
+Search for Coursewright in the Extensions view, or open its page on the
+[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=lars-derichter.coursewright)
+or on [Open VSX](https://open-vsx.org/extension/lars-derichter/coursewright),
+the registry VSCodium and other VS Code builds use. Its id is
+`lars-derichter.coursewright`, and VS Code keeps it up to date.
+
+### From This Repository, for Development
+
 ```bash
 npm run vscode:install
 ```
 
-This packages the extension with `@vscode/vsce` and installs it into VS Code.
-Requires the `code` CLI to be available on your PATH.
+This packages the extension in `vscode/` with `@vscode/vsce` and installs it
+into VS Code. Requires the `code` CLI to be available on your PATH.
+`npm run vscode:package` stops after the packaging, leaving
+`vscode/coursewright.vsix`. The icon is `vscode/media/icon.png`, rendered from
+`icon.svg` beside it with `npm run vscode:icon`, which needs `rsvg-convert` (the
+MacPorts port `librsvg`, or your package manager's librsvg).
+
+### Moving from the Local Install
+
+Before the Marketplace release the extension was installed only with
+`npm run vscode:install`, under the id `local.coursewright`. VS Code treats that
+and `lars-derichter.coursewright` as two extensions, so an editor holding both
+shows every command twice. Remove the old one once:
+
+```bash
+code --uninstall-extension local.coursewright
+```
+
+or uninstall the Coursewright entry whose publisher is `local` in the Extensions
+view, then reload the window. `npm run vscode:install` removes it for you before
+it installs, and says so when there is nothing to remove.
+
+### Node.js Requirement
 
 The extension runs the course CLI with your own Node.js, the `node` that
 `npx course` finds in a terminal, so that has to be Node.js 24 or later and

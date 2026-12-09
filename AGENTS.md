@@ -62,11 +62,11 @@ Node.js 24 or later, CommonJS throughout.
 - `npm run lint:links` after any markdown change
   ([lychee](https://lychee.cli.rs/), `brew install lychee`). It resolves every
   relative link and heading anchor in `README.md`, `AGENTS.md`, `CHANGELOG.md`,
-  `docs/`, `course/`, `context/` and the skills. Nothing else does:
-  `onBrokenLinks: 'throw'` covers only what Docusaurus builds, and its docs
-  plugin is scoped to `course/`, so a stale `user-guide.md#canvas-sync` fails no
-  build. It is not in CI, so it is on you. `templates/` is deliberately left
-  out, and `lychee.toml` says why.
+  `docs/`, `course/`, `context/`, the skills and the extension's two markdown
+  files in `vscode/`. Nothing else does: `onBrokenLinks: 'throw'` covers only
+  what Docusaurus builds, and its docs plugin is scoped to `course/`, so a stale
+  `user-guide.md#canvas-sync` fails no build. It is not in CI, so it is on you.
+  `templates/` is deliberately left out, and `lychee.toml` says why.
 - `npx course validate` after touching `course/`.
 - A change in behaviour gets an entry under `## Unreleased` in `CHANGELOG.md`,
   in the shape of the entries already there, **in the same commit as the change

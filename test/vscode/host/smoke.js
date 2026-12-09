@@ -71,7 +71,7 @@ const LAYOUT = process.env.CW_SMOKE_LAYOUT === 'thin' ? 'thin' : 'repository';
 const THIN_MODULES = ['01-alpha', '02-beta'];
 
 /** The identifier the packaged extension installs under: publisher.name. */
-const EXTENSION_ID = 'local.coursewright';
+const EXTENSION_ID = 'lars-derichter.coursewright';
 
 /** The module the welcome view, the README and `docs/first-course.md` point at. */
 const TUTORIAL_MODULE = '01-getting-started';

@@ -62,6 +62,14 @@
   Coursewright outside that range, it warns once per session and says what to
   update: the project, when its Coursewright is older than the extension needs,
   or the extension, when the project's is newer than the extension knows.
+- The VS Code extension is published on the Visual Studio Marketplace and on
+  Open VSX, as `lars-derichter.coursewright`, with an icon of its own and a
+  changelog in `vscode/CHANGELOG.md`. Its id was `local.coursewright`, and VS
+  Code treats the two as separate extensions, so remove the old one once: run
+  `code --uninstall-extension local.coursewright`, or uninstall the Coursewright
+  entry whose publisher is `local` in the Extensions view.
+  `npm run vscode:install` now removes it for you before installing. See
+  [VS Code Integration](docs/vscode.md#installation).
 
 ## 1.9.3 (2026-12-09)
 

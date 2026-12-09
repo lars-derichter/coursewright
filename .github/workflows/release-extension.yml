@@ -1,0 +1,155 @@
+name: Release Extension
+
+# Publish the VS Code extension in vscode/ for a tag that has just been pushed:
+# to the Visual Studio Marketplace, to Open VSX, and as a GitHub release with
+# the extension's changelog section as the notes and the package attached as
+# `coursewright.vsix`. docs/contributing.md#releasing-the-extension is the
+# procedure this is the last step of.
+#
+# The tag is `extension-v<version>`, never anything starting with `v`. A tag
+# filter is a glob matched against the whole tag name, and `release.yml` and
+# `test.yml` trigger on `v*`, which matches every tag whose name starts with
+# the letter v: `vscode-v1.10.0` would have started the engine release too.
+#
+# Like `release.yml` it runs no tests. The tag is cut from a commit on `main`
+# that passed the full suite, the extension-host smoke test included, before it
+# was pushed. What it does check is that the tag names the version in
+# vscode/package.json, since the two are typed by hand in different places.
+#
+# Two repository secrets, both required:
+#   VSCE_PAT  an Azure DevOps personal access token with the Marketplace
+#             (Manage) scope, for the `lars-derichter` publisher.
+#   OVSX_PAT  an Open VSX access token for the `lars-derichter` namespace.
+
+on:
+  push:
+    tags: ["extension-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The extension tag to publish, as in extension-v1.10.0
+        required: true
+
+# Read-only by default; the one job that writes a release asks for that below.
+permissions:
+  contents: read
+
+# Two runs for one tag would race to publish the same version twice.
+concurrency:
+  group: release-extension-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # Only where this tooling lives, for the reason `test.yml` gives at
+    # length: every course project inherits this file, and a course has no
+    # extension to publish and no secrets to publish it with.
+    if: endsWith(github.repository, '/coursewright')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      # First, before anything is installed: a missing secret is the likeliest
+      # failure on a first release, and it should read as one line naming the
+      # secret rather than as a publishing tool's stack trace minutes later.
+      - name: Check the publishing secrets
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          missing=""
+          [ -n "$VSCE_PAT" ] || missing="$missing VSCE_PAT"
+          [ -n "$OVSX_PAT" ] || missing="$missing OVSX_PAT"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing. Add them under Settings > Secrets and variables > Actions; see the comment at the top of release-extension.yml for what each one is."
+            exit 1
+          fi
+
+      # `gh` below authenticates with GH_TOKEN, and the two publishers with
+      # their own tokens, so the checkout's token need not stay in .git/config.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      # No `cache: npm`, unlike the workflows that only build: a cache another
+      # run could have written has no place in a job that holds publishing
+      # tokens.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - id: version
+        name: Check the tag against vscode/package.json
+        run: |
+          case "$TAG" in
+            extension-v*) ;;
+            *)
+              echo "::error::$TAG is not an extension tag. Extension tags are extension-v<version>, as in extension-v1.10.0."
+              exit 1
+              ;;
+          esac
+          VERSION="${TAG#extension-v}"
+          MANIFEST="$(node -p "require('./vscode/package.json').version")"
+          if [ "$VERSION" != "$MANIFEST" ]; then
+            echo "::error::$TAG names version $VERSION, but vscode/package.json at that tag says $MANIFEST. Tag the commit that bumped the extension, or bump it and tag again."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # Before packaging, so a release with no notes stops before anything is
+      # published. scripts/changelog-section.js reads vscode/CHANGELOG.md for
+      # an `extension-v` tag.
+      - id: notes
+        name: Take the release notes from vscode/CHANGELOG.md
+        run: |
+          node scripts/changelog-section.js "$TAG" > "$RUNNER_TEMP/notes.md"
+          echo "path=$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+
+      # `@vscode/vsce` and `ovsx` are devDependencies, so packaging and both
+      # publishers run the versions the lockfile pins, with everything they
+      # depend on: `npm run test:vscode` tested that vsce, and no `npx --yes`
+      # fetches whatever is newest into a job that holds publishing tokens.
+      - run: npm ci
+      - name: Package the extension
+        run: npm run vscode:package
+
+      # `--skip-duplicate` on both: a re-run after a later step failed finds
+      # the version already published, and carries on instead of failing on it.
+      # Each tool reads its token from the environment by itself, VSCE_PAT and
+      # OVSX_PAT, so neither token is on a command line. ovsx tries its OIDC
+      # exchange only when it has no token, and this job grants no `id-token`
+      # permission for one.
+      - name: Publish to the Visual Studio Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run:
+          npx @vscode/vsce publish --packagePath vscode/coursewright.vsix
+          --skip-duplicate
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx ovsx publish vscode/coursewright.vsix --skip-duplicate
+
+      # `--latest=false` keeps the engine's newest release as the one the
+      # repository page calls Latest: that is what a course project updates
+      # to, and an extension release would otherwise take the label from it.
+      # A re-run on a tag that already has its release refreshes the notes and
+      # replaces the attached package.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTES: ${{ steps.notes.outputs.path }}
+        run: |
+          TITLE="Extension $VERSION"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG exists; updating its notes and package."
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$NOTES" --latest=false
+            gh release upload "$TAG" vscode/coursewright.vsix --clobber
+          else
+            echo "Creating release $TAG."
+            gh release create "$TAG" vscode/coursewright.vsix --title "$TITLE" --notes-file "$NOTES" --verify-tag --latest=false
+          fi

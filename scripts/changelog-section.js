@@ -39,7 +39,31 @@ function sectionFor(changelog, version) {
   return body;
 }
 
-module.exports = { sectionFor };
+/**
+ * Which changelog a release argument names, and the version to look up in it.
+ *
+ * A tag is what a workflow has in hand, and the version is what the changelog
+ * headings carry, so either is taken. Two release lines share this script: a
+ * `v1.3.0` tag (or `1.3.0`) is the engine's, read from `CHANGELOG.md`, and an
+ * `extension-v1.3.0` tag is the VS Code extension's, read from
+ * `vscode/CHANGELOG.md`, which is what `release-extension.yml` passes.
+ */
+function releaseFor(argument) {
+  if (/^extension-v/.test(argument)) {
+    return {
+      version: argument.slice('extension-v'.length),
+      changelog: 'vscode/CHANGELOG.md',
+      procedure: 'docs/contributing.md#releasing-the-extension',
+    };
+  }
+  return {
+    version: argument.replace(/^v/, ''),
+    changelog: 'CHANGELOG.md',
+    procedure: 'docs/contributing.md#releasing',
+  };
+}
+
+module.exports = { sectionFor, releaseFor };
 
 // Run directly, this prints the section to stdout so a workflow can redirect
 // it into a notes file. Required as a module, it exports the parser alone.
@@ -48,26 +72,26 @@ if (require.main === module) {
   if (!argument) {
     fail(
       'no version given. Call this with the release version or its tag, ' +
-        'as in `node scripts/changelog-section.js 1.3.0`.',
+        'as in `node scripts/changelog-section.js 1.3.0`, or with an ' +
+        'extension tag, as in `extension-v1.3.0`.',
     );
   }
 
-  // A tag is what the workflow has in hand, and the version is what the
-  // changelog headings carry. Taking either saves every caller the strip.
-  const version = argument.replace(/^v/, '');
-  const file = path.join(ROOT, 'CHANGELOG.md');
-  const body = sectionFor(fs.readFileSync(file, 'utf8'), version);
+  const { version, changelog, procedure } = releaseFor(argument);
+  const body = sectionFor(
+    fs.readFileSync(path.join(ROOT, changelog), 'utf8'),
+    version,
+  );
 
   if (body === null) {
     fail(
-      `CHANGELOG.md has no "## ${version}" section. Step 1 of the release ` +
-        'procedure renames `## Unreleased` to the version being released; ' +
-        'this is what it looks like when that was missed. See ' +
-        'docs/contributing.md#releasing.',
+      `${changelog} has no "## ${version}" section. The release procedure ` +
+        'renames `## Unreleased` to the version being released; this is ' +
+        `what it looks like when that was missed. See ${procedure}.`,
     );
   }
   if (body === '') {
-    fail(`the "## ${version}" section in CHANGELOG.md is empty.`);
+    fail(`the "## ${version}" section in ${changelog} is empty.`);
   }
 
   process.stdout.write(`${body}\n`);

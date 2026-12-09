@@ -1,7 +1,10 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { sectionFor } = require('../../scripts/changelog-section.js');
+const {
+  sectionFor,
+  releaseFor,
+} = require('../../scripts/changelog-section.js');
 
 const CHANGELOG = [
   '# Changelog',
@@ -84,5 +87,22 @@ describe('the changelog section a release is published from', () => {
       ),
       '- A candidate.',
     );
+  });
+});
+
+describe('the changelog a release argument names', () => {
+  it('reads an engine tag or version from CHANGELOG.md', () => {
+    for (const argument of ['v1.3.0', '1.3.0']) {
+      const release = releaseFor(argument);
+      assert.equal(release.version, '1.3.0', argument);
+      assert.equal(release.changelog, 'CHANGELOG.md', argument);
+    }
+  });
+
+  it("reads an extension tag from the extension's changelog", () => {
+    const release = releaseFor('extension-v1.10.0');
+    assert.equal(release.version, '1.10.0');
+    assert.equal(release.changelog, 'vscode/CHANGELOG.md');
+    assert.match(release.procedure, /#releasing-the-extension$/);
   });
 });

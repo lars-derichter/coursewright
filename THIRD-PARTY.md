@@ -17,6 +17,11 @@ below come from elsewhere and keep the licence of their own authors.
   [Google Material Symbols](https://fonts.google.com/icons), © Google, under the
   Apache License 2.0. Full text in `src/svg-icons/LICENSE-material-symbols.txt`.
   It covers this project's own `[!CHECK]` alert, which GitHub has no icon for.
+- `vscode/media/icon.svg` and the `icon.png` rendered from it: the letter C from
+  the [Special Elite](https://fonts.google.com/specimen/Special+Elite) typeface
+  by Brian J. Bonislawsky (Astigmatic), as an outline, under the Apache License
+  2.0. Full text in `vscode/media/LICENSE-special-elite.txt`, which the
+  extension's `.vsix` ships beside the icon.
 
 The alert icons are uploaded to your Canvas course as files and embedded in PDF
 exports, so those notices travel with the icons.

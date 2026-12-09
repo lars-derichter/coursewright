@@ -444,4 +444,44 @@ been checked against that engine.
 engine's version in `package.json` is outside the extension's range, and when
 the range is not in the form the extension reads. So an engine release that
 crosses the upper bound cannot pass `npm test` until the range has moved, and a
-range that moved is an extension release.
+range that moved is an extension release. It also fails when
+`vscode/CHANGELOG.md`, the changelog the Marketplace shows, has no section for
+the extension's version.
+
+### Releasing the Extension
+
+The extension is released from `main` like the engine, on a tag of its own,
+`extension-v<version>`. Never a tag starting with `v`: `release.yml` and
+`test.yml` trigger on `v*`, a glob that matches every tag starting with that
+letter, so `vscode-v1.10.0` would start the engine release as well.
+
+1. On `develop`, rename `## Unreleased` in `vscode/CHANGELOG.md` to the new
+   version and today's date, and bump the version:
+
+   ```bash
+   npm --prefix vscode version 1.10.0 --no-git-tag-version
+   ```
+
+2. Run the checks, `npm run test:vscode` among them, and commit as
+   `Release extension 1.10.0`. If an engine release is going out too, the two
+   can share the trip to `main`; they keep separate tags.
+
+3. Fast-forward `main` onto that commit as in step 4 above, and tag it there:
+
+   ```bash
+   git tag -a extension-v1.10.0 -m "Release extension 1.10.0"
+   git push --follow-tags
+   ```
+
+4. Nothing. `.github/workflows/release-extension.yml` runs on the pushed tag. It
+   checks that the tag names the version in `vscode/package.json`, takes the
+   notes from `vscode/CHANGELOG.md`, packages the extension, publishes it to the
+   Visual Studio Marketplace and to Open VSX, and creates the GitHub release
+   with the package attached as `coursewright.vsix`. It needs two repository
+   secrets: `VSCE_PAT`, an Azure DevOps token with the Marketplace (Manage)
+   scope for the `lars-derichter` publisher, and `OVSX_PAT`, an Open VSX token
+   for the `lars-derichter` namespace. A missing one fails the run in its first
+   step, naming it. Re-running the workflow on the same tag is safe: both
+   publishers skip a version they already have, and an existing GitHub release
+   has its notes and package replaced. The release is not marked Latest, so the
+   repository page keeps pointing at the engine.

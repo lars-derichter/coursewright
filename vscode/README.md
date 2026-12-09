@@ -1,27 +1,65 @@
 # Coursewright for VS Code
 
-Sidebar and command-palette access to the Coursewright CLI: browse your modules
-and items in a tree view, drag them into a new order or into another module,
-drop files from Finder or Explorer straight into a module, push to and pull from
-Canvas, create, move, rename and delete items, search course content, and export
-to PDF or DOCX, all without leaving VS Code.
+[Coursewright](https://coursewright.md/) is a course development system for
+teachers: you write a course as markdown files, preview it as a website, export
+it to PDF and Word handouts, and sync it with Canvas LMS. This extension adds
+Course Manager to VS Code, a sidebar and a set of palette commands for working
+on a Coursewright course without the terminal.
 
-Most of the CLI is reachable from the palette. Several commands are there and
-nowhere else, and for three of them that is deliberate: `build-glossary` and the
-two destructive ones, `reset-sync-state` and `reset-canvas`, have no button,
-menu entry or tree row, so no stray click can start one. Eight go the other way
-and are missing from the palette instead, because each acts on the tree row you
-invoked it from: the inline Open in Canvas button, the four Canvas actions on a
-module row (push, sync, pull, status), Open External Link on an external URL
-item, and the two halves of the merge.
+## What It Needs
 
-The extension is bundled with the
-[Coursewright](https://github.com/lars-derichter/coursewright) template and runs
-the project's own CLI, so it needs to be installed from a course project. From
-the project root:
+The extension drives the Coursewright CLI installed in the course project you
+open, and does nothing without it. Open the course project folder itself, the
+one that holds `course.config.yml`. The extension runs the CLI the project
+installed in `node_modules/coursewright`, or the `cli/index.js` a project made
+from the Coursewright template carries. If the project lists `coursewright` in
+its `package.json` but has not installed it, run `npm install` there first.
 
-```bash
-npm run vscode:install
-```
+The CLI runs on your own Node.js, version 24 or later, found on the PATH VS Code
+starts with; the `courseManager.nodePath` setting points it elsewhere.
 
-See `docs/vscode.md` in your project for the full command reference.
+No course yet?
+[Your First Course](https://github.com/lars-derichter/coursewright/blob/main/docs/first-course.md)
+walks through creating one from the template.
+
+## What It Does
+
+Browse your modules and items in a tree view, drag them into a new order or into
+another module, drop files from Finder or Explorer straight into a module, push
+to and pull from Canvas, create, move, rename and delete items, search course
+content, and export to PDF or DOCX, all without leaving VS Code.
+
+The command palette reaches the same actions: type "Course" there to list them.
+The two commands that delete on a large scale, resetting the sync state and
+emptying the Canvas course, exist in the palette only: no button, menu entry or
+tree row starts one, so a stray click cannot.
+
+## Versions
+
+The extension and Coursewright itself are released separately, each with version
+numbers of its own. The extension states which versions of Coursewright it
+supports, and when the project you open has one outside that range it warns once
+per session and tells you what to update: the project, when its Coursewright is
+older than the extension needs, or the extension, when the project's is newer
+than the extension knows.
+
+## Documentation
+
+- [VS Code Integration](https://github.com/lars-derichter/coursewright/blob/main/docs/vscode.md):
+  every command, setting and tree action, and how the extension runs the CLI.
+- [User Guide](https://github.com/lars-derichter/coursewright/blob/main/docs/user-guide.md):
+  the day-to-day workflow, from writing to syncing with Canvas.
+- [coursewright.md](https://coursewright.md/): the tutorial course, built with
+  Coursewright.
+- [Issues](https://github.com/lars-derichter/coursewright/issues): report a bug
+  or ask for a change.
+
+## Licence
+
+The extension is released under the MIT licence; see `LICENSE`.
+
+The C in the icon is drawn from the
+[Special Elite](https://fonts.google.com/specimen/Special+Elite) typeface by
+Brian J. Bonislawsky (Astigmatic), licensed under the
+[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The VSIX
+includes the licence as `media/LICENSE-special-elite.txt`.
