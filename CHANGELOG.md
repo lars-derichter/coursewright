@@ -128,6 +128,17 @@
   a course made from the template the skills already come with each update, so
   the three commands say so and change nothing. See
   [CLI Reference](docs/cli-reference.md#skills).
+- The skills can be installed without the template and without Coursewright
+  itself, as a Claude Code plugin: run
+  `/plugin marketplace add lars-derichter/coursewright` and then
+  `/plugin install coursewright@coursewright` in Claude Code. A skill from the
+  plugin answers to `/coursewright:proofread` as well as to `/proofread`, and
+  works in any repository that follows the Coursewright folder layout, started
+  from the folder that holds `course.config.yml`. The six skills that need the
+  Coursewright CLI say so and stop where it is not installed. For other tools,
+  copying the `.agents/skills/` folder into your repository is enough.
+  [AI Assistants](docs/ai-assistants.md#installing-the-skills) describes every
+  route and what keeps each one up to date.
 
 ## 1.9.3 (2026-12-09)
 

@@ -19,7 +19,8 @@ them.
 
 - **[Claude Code](https://claude.ai/code)** reads `AGENTS.md` through
   `CLAUDE.md`, discovers the skills through the `.claude/skills` alias, and
-  invokes them as `/name`.
+  invokes them as `/name`. The skills also install as a
+  [Claude Code plugin](#installing-the-skills).
 - **[OpenAI Codex](https://developers.openai.com/codex)** reads `AGENTS.md` and
   discovers the skills in `.agents/skills/` natively.
 - **Other tools**: point them at `AGENTS.md`. The skills are plain markdown, so
@@ -330,6 +331,86 @@ project whitelist.
   changes, stages the appropriate files, and creates a commit following the
   project conventions: imperative, present tense, verb-first summaries (`Add`,
   `Fix`, `Update`), no `feat:`/`fix:` prefixes.
+
+## Installing the Skills
+
+There are four ways to get the skills, and which one applies depends on how your
+course repository came about. Whichever you use, the
+[`compatibility` line](#skills) of each skill says whether it needs the
+Coursewright CLI: without it, the six that do stop and say so, and the other
+twenty do their job with the project folders alone.
+
+**A course made from the template.** The skills are already in
+`.agents/skills/`, with the `.claude/skills` link beside them, and every
+[update](updating-your-project.md) brings the new release's skills along with
+the rest of the tooling. There is nothing to install.
+
+**A project that depends on the engine.** From version 2.0 a course can install
+Coursewright as an npm package instead of carrying a copy of it. The skills then
+ship inside the package, and `npx course skills install` copies them into the
+project's own `.agents/skills/` and links `.claude/skills` to that folder.
+Commit both, with the `.coursewright-skills.json` the command writes beside the
+skills: an agent that clones the repository finds the skills without an
+`npm install`. After you update Coursewright, `npx course skills update` brings
+the new skills across. It replaces only the files you never changed, keeps and
+names the ones you edited, and leaves a skill you wrote yourself alone. One that
+carries a shipped skill's name is left alone as well, and reported; only
+`--force` replaces it with the shipped one. To opt out of a shipped skill,
+delete its folder: every later update leaves it out and says so, until you pass
+`--force`. `npx course skills status` shows beforehand what an update would
+change. See [CLI Reference](cli-reference.md#skills).
+
+**The Claude Code plugin.** The Coursewright repository on GitHub is also a
+Claude Code marketplace holding one plugin, `coursewright`, which is the skills
+and nothing else. It needs neither the template nor the engine. Add the
+marketplace once and install the plugin, in a Claude Code session:
+
+```text
+/plugin marketplace add lars-derichter/coursewright
+/plugin install coursewright@coursewright
+```
+
+From Claude Code 2.1.275,
+`/plugin install coursewright --marketplace lars-derichter/coursewright` does
+both in one step. Install it for yourself to have the skills in every project,
+or for the repository, which enables it for every collaborator; each of them
+still installs it once in their own clone, with
+`claude plugin install coursewright@coursewright --scope project`. A skill from
+the plugin answers to `/coursewright:proofread`, and to the plain `/proofread`
+as long as no other skill or command has that name, such as a copy in the
+project's own `.claude/skills/`. The plugin's version is the engine's, and
+Claude Code does not update a marketplace like this one by itself: turn
+auto-update on for it under the **Marketplaces** tab of `/plugin`, or run
+`claude plugin update coursewright@coursewright` after a release.
+
+A plugin install keeps the skills in Claude Code's own plugin folder, outside
+your project. That works because no skill finds a file through its own location:
+your files (`context/writing-style.md`, a page under `course/`) are paths from
+the project root, so start Claude Code in the folder that holds
+`course.config.yml`, and the files Coursewright ships are found through
+`npx course paths`, or read on GitHub when the CLI is not installed.
+
+**A copy by hand.** Copy the `.agents/skills/` folder of the Coursewright
+repository, or only the skill folders you want, into `.agents/skills/` in your
+repository. Codex and the other tools that read that folder find them at once.
+For Claude Code, add the link from the repository root:
+
+```bash
+mkdir -p .claude
+ln -s ../.agents/skills .claude/skills
+```
+
+On Windows the link needs Developer Mode; see
+[Skills Not Found on Windows](troubleshooting.md#skills-not-found-on-windows).
+Nothing updates a copy made this way: copy the folders again for a new release,
+and compare first any skill you edited. The `skills` installer does the same
+copy for many agents at once and finds the skills in `.agents/skills/`, as in
+`npx skills add lars-derichter/coursewright --skill proofread`; see
+[its documentation](https://github.com/vercel-labs/skills).
+
+In a repository that has only the folder layout, the CLI the six CLI-bound
+skills ask for cannot be installed yet: installing the engine on its own becomes
+possible with version 2.0.
 
 ## Writing Your Own Skills
 

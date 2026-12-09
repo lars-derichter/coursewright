@@ -331,9 +331,11 @@ A release merges `develop` into `main` and tags it there. This section is the
 engine's release; the extension has a version line of its own, described under
 [the extension's version](#the-extensions-version).
 
-The engine's version number lives in two files: `package.json`, which
+The engine's version number lives in three files: `package.json`, which
 `npx course --version` prints and an upstream update carries into every course
-project, and `package-lock.json`, which repeats it.
+project; `package-lock.json`, which repeats it; and the plugin entry in
+`.claude-plugin/marketplace.json`, which is the version of the skills as a
+[Claude Code plugin](ai-assistants.md#installing-the-skills).
 `test/release-hygiene.test.js` fails while they differ, so `npm test` catches a
 bump that reached only one. A bug fix bumps the patch number, a new feature the
 minor, and a change that breaks an existing project (a `schema_version` bump in
@@ -349,6 +351,10 @@ minor, and a change that breaks an existing project (a `schema_version` bump in
    ```bash
    npm version 1.0.1 --no-git-tag-version
    ```
+
+   `npm version` does not know `.claude-plugin/marketplace.json`, so set the
+   same number in its `version` by hand. Claude Code keeps everyone who
+   installed the plugin on the version they have until that string changes.
 
    If `npm test` then fails on the extension's engine range, the new version
    falls outside it: see [the extension's version](#the-extensions-version)

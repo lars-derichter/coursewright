@@ -1,0 +1,23 @@
+{
+  "name": "coursewright",
+  "owner": {
+    "name": "Lars De Richter",
+    "url": "https://github.com/lars-derichter/coursewright"
+  },
+  "description": "The Coursewright skills for writing a course in markdown: lesson design, modules, evaluations, rubrics, quizzes, proofreading and the course's own style guide.",
+  "plugins": [
+    {
+      "name": "coursewright",
+      "source": "./.agents",
+      "description": "The Coursewright skills, from lesson design to proofreading. Most need only the Coursewright project layout; the ones that need the Coursewright CLI say so in their compatibility line.",
+      "version": "1.9.3",
+      "author": {
+        "name": "Lars De Richter"
+      },
+      "homepage": "https://coursewright.md/",
+      "repository": "https://github.com/lars-derichter/coursewright",
+      "license": "MIT",
+      "keywords": ["course", "teaching", "markdown", "canvas", "skills"]
+    }
+  ]
+}

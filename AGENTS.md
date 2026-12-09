@@ -342,6 +342,14 @@ dotenv was declined.
   `npx course skills install`, which records what it wrote in
   `.agents/skills/.coursewright-skills.json`, so an update replaces only files
   the author never edited and leaves a skill of the author's own alone.
+- `.claude-plugin/marketplace.json` makes this repository a Claude Code
+  marketplace with one plugin, `coursewright`, whose source is `./.agents`, so
+  the plugin's default `skills/` folder is `.agents/skills/` and nothing is
+  moved or duplicated. Its entry is the whole manifest (there is no
+  `plugin.json`); its `version` equals the engine's, which
+  `test/release-hygiene.test.js` enforces, and `npm version` does not bump it. A
+  plugin skill runs as `/coursewright:<name>` and from outside the project,
+  which is why no skill may reach a file through its own location.
 - A skill name is `<object>-<verb>`, object first so related skills sort
   together, with a small verb vocabulary and a few named exceptions.
   [`docs/writing-skills.md`](docs/writing-skills.md) holds the template and the

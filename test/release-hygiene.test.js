@@ -20,16 +20,27 @@ const ROOT = path.join(__dirname, '..');
  * the three together at build time, so a release can bump one and leave a
  * user reading two different numbers.
  *
+ * The Claude Code plugin is the fourth. Its entry in
+ * `.claude-plugin/marketplace.json` carries a `version`, and Claude Code keeps
+ * every user on the version it installed until that string changes, so a
+ * release that forgets it ships new skills to nobody who installed the plugin.
+ * `npm version` does not know the file, which is why it is checked here.
+ *
  * The extension's manifest is not among them. It has a version line of its
  * own, released on its own tag, and declares instead which engine versions it
  * works with; the second describe block below holds the two lines together.
  */
 function recordedVersions() {
   const lock = readJson('package-lock.json');
+  const plugin = readJson('.claude-plugin/marketplace.json').plugins.find(
+    (entry) => entry.name === 'coursewright',
+  );
   return {
     'package.json': readJson('package.json').version,
     'package-lock.json (version)': lock.version,
     'package-lock.json (packages[""])': lock.packages[''].version,
+    '.claude-plugin/marketplace.json (plugin coursewright)':
+      plugin && plugin.version,
   };
 }
 

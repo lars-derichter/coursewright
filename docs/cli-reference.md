@@ -614,6 +614,8 @@ and the project are one folder: a project that installs the engine as a package
 exists from version 2.0. In a course made from the template the skills are
 already in the repository and arrive with each update, so the three commands say
 so and change nothing.
+[Installing the Skills](ai-assistants.md#installing-the-skills) lists every
+route, the Claude Code plugin and a copy by hand included.
 
 Each command runs on the files the engine ships and on nothing else: a skill
 folder of your own, or a file of your own inside a shipped skill, is never
