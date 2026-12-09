@@ -90,7 +90,8 @@ describe('custom commands from course.config.yml', () => {
     config(['scripts/hello.js']);
     const run = course(['hello', '--loud']);
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, new RegExp(`\\[hello\\] project ${dir}`));
+    // Not a pattern: a Windows path is full of backslashes.
+    assert.ok(run.stdout.includes(`[hello] project ${dir}\n`), run.stdout);
     assert.match(run.stdout, /\[hello\] title Custom Course!/);
     assert.match(run.stdout, /\[hello\] modules 01-intro/);
   });
