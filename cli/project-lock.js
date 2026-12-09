@@ -63,6 +63,7 @@ const COMMAND_LOCK_POLICY = {
   'build-glossary': NO_LOCK,
   check: NO_LOCK,
   'check-links': NO_LOCK,
+  paths: NO_LOCK,
 };
 
 /**

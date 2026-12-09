@@ -349,6 +349,7 @@ describe('the command-to-policy table', () => {
       'check',
       'check-links',
       'export-toc',
+      'paths',
       'reset-canvas',
       'reset-sync-state',
       'search',

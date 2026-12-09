@@ -100,24 +100,28 @@ CI.
 Tests live in `test/` and mirror the layout of the source directories they
 cover: `test/canvas/` for `lib/canvas/`, `test/cli/` for `cli/`, `test/config/`
 for `lib/config/`, `test/convert/` for `lib/convert/`, `test/export/` for
-`lib/export/`, `test/sync/` for `lib/sync/`, `test/plugins/` for `src/plugins/`,
-`test/scripts/` for `scripts/`, `test/skills/` for the helper scripts under
-`.agents/skills/*/scripts/`, and `test/vscode/` for the bundled VS Code
-extension. Each file is named after what it covers, e.g.
-`test/convert/course-scanner.test.js` or `test/cli/push-helpers.test.js`.
+`lib/export/`, `test/paths/` for `lib/paths/`, `test/sync/` for `lib/sync/`,
+`test/plugins/` for `src/plugins/`, `test/scripts/` for `scripts/`,
+`test/skills/` for the helper scripts under `.agents/skills/*/scripts/`, and
+`test/vscode/` for the bundled VS Code extension. Each file is named after what
+it covers, e.g. `test/convert/course-scanner.test.js` or
+`test/cli/push-helpers.test.js`.
 
-Five places break that pattern. `test/template/` holds
+Six places break that pattern. `test/template/` holds
 [the template suite](#the-two-suites), which `npm test` does not run.
-`test/helpers/` holds no tests: it is the shared `canvas-mock.js`, which stands
-in for the Canvas API over `fetch`; `prettier-config.js`, which gives a
-temporary course tree the same Prettier settings the repo has, so a write in a
-test formats the way it does in production; and `points-cases.js`, the table of
-`--points` spellings that the CLI's reader and the extension's copy of its rule
-are each held to in their own test. `test/vscode/host/` holds no `*.test.js`
-either, because nothing in it runs under `node --test`: it is the extension-host
-smoke test, whose files are a launcher, the cases that run inside VS Code, and
-an empty extension manifest. `test/export/smoke/` is the same kind of thing for
-the [export smoke test](#the-export-smoke-test): one script, run by
+`test/paths/` also holds `project-root.test.js` and `thin-project.test.js`,
+which cover one question across `cli/` and `lib/` instead of one directory:
+which folder is the package and which the course project. `test/helpers/` holds
+no tests: it is the shared `canvas-mock.js`, which stands in for the Canvas API
+over `fetch`; `prettier-config.js`, which gives a temporary course tree the same
+Prettier settings the repo has, so a write in a test formats the way it does in
+production; and `points-cases.js`, the table of `--points` spellings that the
+CLI's reader and the extension's copy of its rule are each held to in their own
+test. `test/vscode/host/` holds no `*.test.js` either, because nothing in it
+runs under `node --test`: it is the extension-host smoke test, whose files are a
+launcher, the cases that run inside VS Code, and an empty extension manifest.
+`test/export/smoke/` is the same kind of thing for the
+[export smoke test](#the-export-smoke-test): one script, run by
 `npm run test:export`. And `test/source-hygiene.test.js` and
 `test/release-hygiene.test.js` sit at the root because each covers the whole
 project rather than one directory: the first the source tree, the second the

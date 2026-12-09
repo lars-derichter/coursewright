@@ -108,6 +108,7 @@ const COMMAND_SYNC_STATE_POLICY = {
   check: NEVER_OPENS,
   'check-links': NEVER_OPENS,
   'export-toc': NEVER_OPENS,
+  paths: NEVER_OPENS,
   'reset-sync-state': NEVER_OPENS,
   'reset-canvas': NEVER_OPENS,
 };

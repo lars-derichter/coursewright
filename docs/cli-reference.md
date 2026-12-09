@@ -1,6 +1,6 @@
 # CLI Reference
 
-Every `npx course` subcommand but one is also a command in the
+Every `npx course` subcommand but two is also a command in the
 [VS Code extension](vscode.md): the palette, the sidebar tree, or both. What the
 extension does not reach is the flags. This page lists every flag each
 subcommand declares, the npm scripts, and the handful of capabilities (listed at
@@ -535,6 +535,28 @@ An existing TOC file is refused rather than replaced: it holds the selection you
 made by deleting lines, and `exports/` is not in version control. Pass `--force`
 to start over from the full list.
 
+## Package Paths
+
+### `paths`
+
+Print where the package keeps the files it ships: export styles, themes,
+templates, docs and skills.
+
+```bash
+npx course paths [options]
+```
+
+| Flag     | Description                        |
+| -------- | ---------------------------------- |
+| `--json` | Print the folders as a JSON object |
+
+The JSON keys are `package`, `exportStyles`, `themes`, `templates`, `docs` and
+`skills`, each an absolute path. A skill or a script that needs a built-in
+export style or template asks here rather than assuming a path: in a course made
+from the template they sit in the repository itself, and once Coursewright is
+installed as a dependency they live inside `node_modules/`. It is the one
+command that also runs outside a course project.
+
 ## Advanced
 
 `reset-sync-state` and `reset-canvas` are destructive. Read
@@ -606,8 +628,8 @@ use throughout.
 ## What Only the Terminal Can Do
 
 The extension reaches every `npx course` subcommand but `check-links`, which
-**Course: Check** runs as one of its checks, and not every flag. These have no
-route through the sidebar or the palette:
+**Course: Check** runs as one of its checks, and `paths`, and not every flag.
+These have no route through the sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -619,6 +641,7 @@ route through the sidebar or the palette:
 | `export -o`, `--title`, `--subtitle`, `--style`, `--var`, `-f md`                                                 | yes           |
 | `build-glossary --check`, `-m`, `-g`                                                                              | yes           |
 | `check-links` on its own, and its `--root`                                                                        | yes           |
+| `paths` and its `--json`                                                                                          | yes           |
 | `reset-canvas --dry-run`                                                                                          | yes           |
 | `new-item --position` and `new-module --position` (the panel appends; reorder afterwards with move or drag)       | yes           |
 | Multi-module `-m` on `sync`, `push`, `pull` or `status` (the panel only ever passes one module)                   | yes           |

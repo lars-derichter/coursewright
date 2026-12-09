@@ -8,6 +8,7 @@ const log = require('../../cli/logger');
 const {
   ALERT_KINDS,
   DEFAULT_THEME,
+  THEMES_DIR,
   THEMES_SUBDIR,
   loadTheme,
   parseTokens,
@@ -58,10 +59,14 @@ describe('resolveThemeFile', () => {
   // expectation built by hand. A real project root always names a drive.
   const root = path.resolve('/project');
 
-  it('treats a bare name as a built-in', () => {
+  it('treats a bare name as a built-in shipped with the package', () => {
     assert.strictEqual(
       resolveThemeFile('github', root),
-      path.join(root, THEMES_SUBDIR, 'github.css'),
+      path.join(THEMES_DIR, 'github.css'),
+    );
+    assert.strictEqual(
+      THEMES_DIR,
+      path.resolve(__dirname, '..', '..', THEMES_SUBDIR),
     );
   });
 
@@ -77,12 +82,18 @@ describe('loadTheme', () => {
   let tmpDir;
   let warnMock;
 
+  // The theme under test, selected by path: a bare name always reads the
+  // package's own built-in, which a test cannot vary.
+  let themeFile;
+
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-test-'));
-    fs.mkdirSync(path.join(tmpDir, THEMES_SUBDIR), { recursive: true });
+    themeFile = path.join(tmpDir, 'sources', 'test.css');
+    fs.mkdirSync(path.dirname(themeFile), { recursive: true });
+    fs.writeFileSync(themeFile, MINIMAL_THEME);
     fs.writeFileSync(
-      path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
-      MINIMAL_THEME,
+      path.join(tmpDir, CONFIG_FILENAME),
+      'theme: sources/test.css\n',
     );
     // The logger, not console: what this pins is that the warning goes through
     // the sink `--quiet` and `--verbose` control. A console mock would pass
@@ -104,9 +115,25 @@ describe('loadTheme', () => {
   }
 
   it('falls back to the built-in default with no config file', () => {
+    fs.rmSync(path.join(tmpDir, CONFIG_FILENAME));
     const theme = loadTheme(tmpDir);
     assert.strictEqual(theme.name, DEFAULT_THEME);
-    assert.strictEqual(theme.tokens.fg, '#111111');
+    assert.strictEqual(theme.file, path.join(THEMES_DIR, 'github.css'));
+    assert.ok(theme.tokens.fg);
+  });
+
+  it('reads a built-in from the package, never from the project', () => {
+    // A thin course project has no src/css/themes/ of its own; one that holds
+    // a file there by accident does not shadow the built-in either.
+    fs.mkdirSync(path.join(tmpDir, THEMES_SUBDIR), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
+      MINIMAL_THEME,
+    );
+    writeConfig(`theme: ${DEFAULT_THEME}\n`);
+    const theme = loadTheme(tmpDir);
+    assert.strictEqual(theme.file, path.join(THEMES_DIR, 'github.css'));
+    assert.notStrictEqual(theme.tokens.fg, '#111111');
   });
 
   it('exposes fg/bg for every alert kind', () => {
@@ -119,7 +146,7 @@ describe('loadTheme', () => {
 
   it('gives each alert a title colour, falling back to fg', () => {
     fs.writeFileSync(
-      path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
+      themeFile,
       MINIMAL_THEME.replace(
         '--cw-alert-tip-fg:',
         '--cw-alert-tip-title: #123456;\n  --cw-alert-tip-fg:',
@@ -137,7 +164,6 @@ describe('loadTheme', () => {
   });
 
   it('loads a theme given as a path', () => {
-    fs.mkdirSync(path.join(tmpDir, 'sources'));
     fs.writeFileSync(
       path.join(tmpDir, 'sources', 'mine.css'),
       MINIMAL_THEME.replace('#111111', '#222222'),
@@ -155,10 +181,7 @@ describe('loadTheme', () => {
   });
 
   it('throws when a theme is missing an alert colour', () => {
-    fs.writeFileSync(
-      path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
-      ':root { --cw-fg: #111111; }',
-    );
+    fs.writeFileSync(themeFile, ':root { --cw-fg: #111111; }');
     assert.throws(() => loadTheme(tmpDir), /alert-note-fg/);
   });
 
@@ -167,7 +190,7 @@ describe('loadTheme', () => {
     // renderer has no fallback colour, and failing here names the theme rather
     // than the first page that happens to hold a table.
     fs.writeFileSync(
-      path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
+      themeFile,
       MINIMAL_THEME.replace('--cw-border: #cccccc;', ''),
     );
     assert.throws(() => loadTheme(tmpDir), /--cw-border/);

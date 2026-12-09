@@ -10,8 +10,6 @@ const {
 const { LABEL_SETS } = require('../../lib/config/labels');
 const {
   ALERT_KINDS,
-  DEFAULT_THEME,
-  THEMES_SUBDIR,
   loadTheme,
   _clearCache: clearThemeCache,
 } = require('../../lib/config/theme');
@@ -138,9 +136,13 @@ describe('markdownToHtml tables', () => {
     // of the value, so they are outside data like a URL is.
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'table-theme-'));
     try {
-      fs.mkdirSync(path.join(tmpDir, THEMES_SUBDIR), { recursive: true });
+      // Selected by path: a bare name reads the package's own built-in.
       fs.writeFileSync(
-        path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
+        path.join(tmpDir, 'course.config.yml'),
+        'theme: theme.css\n',
+      );
+      fs.writeFileSync(
+        path.join(tmpDir, 'theme.css'),
         `:root {\n  --cw-fg: #111111;\n` +
           ALERT_KINDS.map(
             (kind) =>
@@ -169,9 +171,13 @@ describe('markdownToHtml alerts', () => {
   it('colours the title from the theme title token and the rule from fg', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'alert-theme-'));
     try {
-      fs.mkdirSync(path.join(tmpDir, THEMES_SUBDIR), { recursive: true });
+      // Selected by path: a bare name reads the package's own built-in.
       fs.writeFileSync(
-        path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
+        path.join(tmpDir, 'course.config.yml'),
+        'theme: theme.css\n',
+      );
+      fs.writeFileSync(
+        path.join(tmpDir, 'theme.css'),
         `:root {\n  --cw-fg: #111111;\n` +
           ALERT_KINDS.map(
             (kind) =>

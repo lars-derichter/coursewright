@@ -15,7 +15,8 @@ decides which of the later templates you want.
 > both files under `context/`, and anything you keep in `sources/`. The folders
 > you copy _out of_ (`templates/`, `export-styles/`, `src/css/themes/`) are
 > deliberately unprotected: they hold shipped defaults, so take a copy rather
-> than editing one in place.
+> than editing one in place. `npx course paths` prints where each of them is,
+> which is also the way a script or a skill finds them.
 
 ## Run the Wizard First
 

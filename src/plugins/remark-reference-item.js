@@ -4,10 +4,6 @@ const path = require('path');
 const { LABEL_SETS } = require('../../lib/config/labels');
 const { normaliseBaseUrl } = require('../../lib/canvas/client');
 
-/** This plugin runs inside the Docusaurus build, where the CLI's project
- *  root detection does not apply — resolve it from this file instead. */
-const PROJECT_DIR = path.resolve(__dirname, '../..');
-
 /** The Canvas types that carry no body of their own: the item is a reference
  *  to something that is authored and stored in Canvas. Each name doubles as
  *  the key of its label in the `cards` label group. */
@@ -116,13 +112,12 @@ function rowForFile(projectDir, vfile) {
  * (that is how the tests stay hermetic); otherwise the project is inspected
  * once and the answer cached.
  */
-function resolveCanvasLocation(options) {
+function resolveCanvasLocation(options, dir) {
   if (options.canvasBaseUrl || options.courseId) {
     const baseUrl = cleanBaseUrl(options.canvasBaseUrl);
     const courseId = String(options.courseId || '').trim();
     return baseUrl && courseId ? { baseUrl, courseId } : null;
   }
-  const dir = options.projectDir || PROJECT_DIR;
   if (!locationCache.has(dir)) locationCache.set(dir, readCanvasLocation(dir));
   return locationCache.get(dir);
 }
@@ -192,17 +187,22 @@ function paragraph(className, children) {
  * preview always opens an external link in a new tab.
  *
  * @param {{ cards?: object, reference?: object, canvasBaseUrl?: string,
- *   courseId?: string|number, projectDir?: string }} [options] - `cards` and
+ *   courseId?: string|number, projectDir: string }} options - `cards` and
  *   `reference` override the built-in English label groups;
  *   docusaurus.config.js passes the course language's. `canvasBaseUrl` and
  *   `courseId` pin the Canvas address instead of reading it from the
- *   environment or `.canvas-sync.json` under `projectDir`.
+ *   environment or `.canvas-sync.json` under `projectDir`. `projectDir` is the
+ *   course project, required: the plugin ships in the package, so its own
+ *   location says nothing about where the course is.
  */
 function remarkReferenceItem(options = {}) {
+  const projectDir = options.projectDir;
+  if (!projectDir) {
+    throw new Error('remark-reference-item needs a projectDir option');
+  }
   const cards = { ...LABEL_SETS.en.cards, ...options.cards };
   const reference = { ...LABEL_SETS.en.reference, ...options.reference };
-  const canvas = resolveCanvasLocation(options);
-  const projectDir = options.projectDir || PROJECT_DIR;
+  const canvas = resolveCanvasLocation(options, projectDir);
 
   return (tree, vfile) => {
     const frontMatter = vfile.data.frontMatter;

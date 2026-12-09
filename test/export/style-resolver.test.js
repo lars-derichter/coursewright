@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const {
+  displayPath,
   resolveStyle,
   resolveAsset,
   resolveStyleDir,
@@ -14,10 +15,17 @@ const {
 // These run against the repo's own export-styles/ folder: the point is to catch
 // a style that has been moved, renamed or left incomplete.
 describe('resolveStyleDir', () => {
-  it('treats a bare name as a built-in style', () => {
+  it('treats a bare name as a built-in style shipped with the package', () => {
     assert.strictEqual(
       resolveStyleDir('generic'),
       path.join(STYLES_DIR, 'generic'),
+    );
+    assert.strictEqual(
+      STYLES_DIR,
+      path.join(
+        require('../../cli/project-root').PACKAGE_ROOT,
+        'export-styles',
+      ),
     );
   });
 
@@ -92,10 +100,38 @@ describe('resolveStyle', () => {
     assert.ok(resolveStyle({ style: 'thomas-more' }).fontsDir);
   });
 
-  it('throws on an unknown style', () => {
+  it('throws on an unknown style, naming the folders as 1.x always did', () => {
+    // In this checkout the package is the project, so both paths are relative
+    // to it: the message an existing course has always read.
     assert.throws(
       () => resolveStyle({ style: 'no-such-style' }),
-      /Unknown export style/,
+      (err) => {
+        assert.strictEqual(
+          err.message,
+          'Unknown export style "no-such-style": ' +
+            `${path.join('export-styles', 'no-such-style')} does not exist. ` +
+            'Built-in styles live in export-styles/.',
+        );
+        return true;
+      },
     );
+  });
+});
+
+describe('displayPath', () => {
+  const root = path.resolve('/project');
+
+  it('names a path inside the project relative to it', () => {
+    assert.strictEqual(
+      displayPath(path.join(root, 'export-styles', 'generic'), root),
+      path.join('export-styles', 'generic'),
+    );
+  });
+
+  it('names a path outside the project in full', () => {
+    // A built-in once the package is a dependency: `../../node_modules/…`
+    // would be the relative spelling.
+    const builtIn = path.resolve('/elsewhere/coursewright/export-styles');
+    assert.strictEqual(displayPath(builtIn, root), builtIn);
   });
 });

@@ -18,7 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { PROJECT_ROOT } = require('./project-root');
+const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { prompt, createRL } = require('./module-utils');
 const log = require('./logger');
 const {
@@ -29,9 +29,9 @@ const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { LICENSES, findLicense } = require('../lib/config/footer');
 
 const CONFIG_FILE = path.join(PROJECT_ROOT, 'course.config.yml');
-const TEMPLATES_DIR = path.join(PROJECT_ROOT, 'templates');
-const THEMES_DIR = path.join(PROJECT_ROOT, 'src', 'css', 'themes');
-const EXPORT_STYLES_DIR = path.join(PROJECT_ROOT, 'export-styles');
+const TEMPLATES_DIR = path.join(PACKAGE_ROOT, 'templates');
+const THEMES_DIR = path.join(PACKAGE_ROOT, 'src', 'css', 'themes');
+const EXPORT_STYLES_DIR = path.join(PACKAGE_ROOT, 'export-styles');
 const README_FILE = path.join(PROJECT_ROOT, 'README.md');
 const WRITING_STYLE_FILE = path.join(
   PROJECT_ROOT,

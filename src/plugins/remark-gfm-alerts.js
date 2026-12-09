@@ -7,18 +7,12 @@
  * follow the course language when docusaurus.config.js passes
  * `{ titles: labels.alerts }` from lib/config/course-config.js.
  */
-const path = require('path');
-
 const { LABEL_SETS } = require('../../lib/config/labels');
 const { ALERT_KINDS, loadTheme } = require('../../lib/config/theme');
 const {
   ALERT_KIND_MAP,
   readIconSvg,
 } = require('../../lib/convert/alert-icons');
-
-/** This plugin runs inside the Docusaurus build, where the CLI's project
- *  root detection does not apply — resolve it from this file instead. */
-const PROJECT_DIR = path.resolve(__dirname, '../..');
 
 /**
  * Simple tree walker for mdast nodes of a given type.
@@ -71,19 +65,29 @@ function svgToDataUri(svg) {
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 
-const ICON_DATA_URIS = Object.fromEntries(
-  ALERT_KINDS.map((kind) => [
-    kind,
-    svgToDataUri(readIconSvg(kind, loadTheme(PROJECT_DIR).alerts[kind].fg)),
-  ]),
-);
+function iconDataUris(projectDir) {
+  const { alerts } = loadTheme(projectDir);
+  return Object.fromEntries(
+    ALERT_KINDS.map((kind) => [
+      kind,
+      svgToDataUri(readIconSvg(kind, alerts[kind].fg)),
+    ]),
+  );
+}
 
 /**
- * @param {{ titles?: object }} [options] - `titles` maps alert cssType to the
- *   displayed title, merged over the built-in English titles.
+ * @param {{ projectDir: string, titles?: object }} options - `projectDir` is
+ *   the course project whose theme colours the icons, required: the plugin
+ *   ships in the package, so its own location says nothing about where the
+ *   course is. `titles` maps alert cssType to the displayed title, merged over
+ *   the built-in English titles.
  */
 function remarkGfmAlerts(options = {}) {
+  if (!options.projectDir) {
+    throw new Error('remark-gfm-alerts needs a projectDir option');
+  }
   const titles = { ...LABEL_SETS.en.alerts, ...options.titles };
+  const ICON_DATA_URIS = iconDataUris(options.projectDir);
 
   return (tree) => {
     visit(tree, 'blockquote', (node, index, parent) => {

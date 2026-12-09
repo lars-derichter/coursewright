@@ -3,7 +3,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const log = require('./logger');
-const { PROJECT_ROOT } = require('./project-root');
+const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { DEFAULT_GLOSSARY_PATH } = require('./build-glossary');
 
@@ -56,7 +56,7 @@ function resolveChecks({
  * failed.
  */
 async function checkCommand() {
-  const cliEntry = path.join(PROJECT_ROOT, 'cli', 'index.js');
+  const cliEntry = path.join(PACKAGE_ROOT, 'cli', 'index.js');
   const failed = [];
 
   for (const check of resolveChecks()) {

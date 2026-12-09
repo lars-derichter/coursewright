@@ -421,3 +421,12 @@ describe('remarkReferenceItem', () => {
     assert.equal(tree.children[1].name, 'p');
   });
 });
+
+describe('remarkReferenceItem options', () => {
+  it('requires projectDir, since the plugin ships apart from the course', () => {
+    assert.throws(
+      () => remarkReferenceItem({ ...CANVAS }),
+      /needs a projectDir option/,
+    );
+  });
+});

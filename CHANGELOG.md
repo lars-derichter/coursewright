@@ -7,8 +7,18 @@
   the project it is installed in, as before. Nothing changes for a course
   repository made from the template. The difference shows only when the terminal
   is inside another Coursewright project: the command now serves that one. When
-  it finds no project at all, every command but `--help` and `--version` stops
-  with a message saying no `course.config.yml` was found.
+  it finds no project at all, every command but `paths`, `--help` and
+  `--version` stops with a message saying no `course.config.yml` was found.
+- `npx course paths` prints where Coursewright keeps the files it ships: the
+  export styles, themes, templates, docs and skills, one per line, or as a JSON
+  object with `--json`. Skills and scripts that copy a built-in style or
+  template ask it instead of assuming the folder. It runs outside a course
+  project too. See [CLI Reference](docs/cli-reference.md#paths).
+- A bare theme name (`github`) or export-style name (`generic`) in
+  `course.config.yml` now always selects the built-in that ships with
+  Coursewright, and a path keeps pointing into your project, as before. In a
+  course made from the template the two are the same folder, so nothing changes
+  there.
 
 ## 1.9.3 (2026-12-09)
 

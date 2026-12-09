@@ -27,7 +27,7 @@ const { lockForCommand } = require('./project-lock');
  * there, before its action, rather than reading or writing the placeholder
  * root. `--help` and `--version` never reach a hook, so they need no entry.
  */
-const RUNS_WITHOUT_PROJECT = new Set();
+const RUNS_WITHOUT_PROJECT = new Set(['paths']);
 
 /** The release for the lock this run took, if it took one. */
 let releaseProjectLock = null;
@@ -431,6 +431,14 @@ program
   .option('-o, --output <path>', 'Output file path (default exports/toc.md)')
   .option('--force', 'Replace the TOC file when it already exists')
   .action(require('./export-toc'));
+
+program
+  .command('paths')
+  .description(
+    'Print where the package keeps its export styles, themes, templates, docs and skills',
+  )
+  .option('--json', 'Print the folders as a JSON object')
+  .action(require('./paths'));
 
 program
   .command('reset-sync-state')

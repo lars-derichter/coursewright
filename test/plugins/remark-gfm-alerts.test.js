@@ -1,6 +1,10 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('path');
 const remarkGfmAlerts = require('../../src/plugins/remark-gfm-alerts');
+
+/** The project whose theme colours the icons: this checkout. */
+const PROJECT_DIR = path.resolve(__dirname, '../..');
 
 /**
  * Helper: build a minimal mdast blockquote node that represents a GFM alert.
@@ -31,7 +35,7 @@ function makeTree(blockquote) {
  * Helper: run the plugin transform on a tree and return the tree.
  */
 function transform(tree, options) {
-  const plugin = remarkGfmAlerts(options);
+  const plugin = remarkGfmAlerts({ projectDir: PROJECT_DIR, ...options });
   plugin(tree);
   return tree;
 }
@@ -285,5 +289,11 @@ describe('remarkGfmAlerts', () => {
     assert.equal(attrs.width, '16');
     assert.equal(attrs.height, '16');
     assert.ok(attrs.src.startsWith('data:image/svg+xml,'));
+  });
+});
+
+describe('remarkGfmAlerts options', () => {
+  it('requires projectDir, since the plugin ships apart from the course', () => {
+    assert.throws(() => remarkGfmAlerts({}), /needs a projectDir option/);
   });
 });
