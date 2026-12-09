@@ -1,6 +1,7 @@
 ---
 name: commit
 description: Stage changes and create a git commit with a clear, consistent message. Use for "commit", "commit the changes", "commit this", "commit dit", "maak een commit".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Commit

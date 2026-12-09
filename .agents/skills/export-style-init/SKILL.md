@@ -1,6 +1,7 @@
 ---
 name: export-style-init
 description: Derive a reusable PDF/DOCX export style from a reference (a Word document, a PDF, a website URL, or a CSS file) and write it to sources/export-style/ so course exports match that look. Phase A proposes a style spec and stops for approval; Phase B writes template.typ + reference.docx and regenerates the sample. Use for "initialize export style", "match this Word template", "build a house style for the export", "exportstijl opzetten", "maak een huisstijl voor de export".
+compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
 ---
 
 # Export Style Init
@@ -28,7 +29,13 @@ source is not a document, URL, or stylesheet.
 
 ### Phase A: Inspect and Propose (Writes Nothing)
 
-1. **Read first**:
+1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
+   version number when the Coursewright CLI is installed in this project, and
+   fails when it is not. Without the CLI, stop and tell the author in one
+   sentence that this skill needs it: `npm install` in a course project,
+   `npm install coursewright` in a repository that has only the folder layout.
+
+   **Read first**:
    - [`docs/export-styling.md`](../../../docs/export-styling.md): what
      `template.typ` (PDF via Typst) and `reference.docx` (DOCX via Word styles)
      each control, and how `--var` variables map into the template.

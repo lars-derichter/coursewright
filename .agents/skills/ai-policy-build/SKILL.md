@@ -1,6 +1,7 @@
 ---
 name: ai-policy-build
 description: Interview the teacher and write a student-facing AI-use policy page into the course's AI module under course/, replacing the stub /ai-tutor-build leaves, from one of three starting points: the AI Assessment Scale (AIAS), the two-lane approach, or a custom one-off policy from a deeper interview; then offer /course-context-update to record the decisions under Assessment in context/course-context.md. Phase A explains the starting points, interviews and proposes an outline, then stops for approval; Phase B writes the page. Use for "build AI policy", "write the AI rules for my course", "AI-use policy page", "AI-beleid opstellen", "AI-afspraken schrijven", "AI-regels voor mijn vak".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # AI Policy Build
@@ -85,18 +86,24 @@ three starting points.
    carries no reference list; the framework line with its link is all it says
    about the source. The rules are the ones confirmed in step 3, nothing more.
 
-6. **Checks**: `npm run lint:links`.
+6. **Checks**: `npm run lint:links`, when the project's `package.json` defines
+   that script; otherwise say in the report that the page's links were not
+   checked.
 
 7. **Report in chat**: the path; the decisions recorded; the offer to run
    `/course-context-update` with the exact Assessment text from step 4; a
    reminder that the rules are reviewed every year, so the page needs a date in
-   the calendar. `npx course push` is the author's to run.
+   the calendar. When the CLI is installed, add that `npx course push` is the
+   author's to run.
 
 ## Rules
 
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
+- **CLI.** Run `npx --no-install course --version`: it prints a version number
+  when the Coursewright CLI is installed in this project, and fails when it is
+  not. Only the push reminder in step 7 depends on it.
 - Never invent institution policy. When the teacher has none and wants to add it
   later, write a visible `TODO` where the link would go.
 - Never edit `context/course-context.md`, its template, or any page other than
@@ -104,7 +111,7 @@ three starting points.
 - Framework claims come from `references/frameworks.md` only.
 - A custom policy contains nothing the teacher did not confirm in the interview.
 - No commits, no pushes, no staging.
-- Run `npm run format` on the markdown you wrote; Prettier owns markdown
-  wrapping.
+- Run `npm run format` on the markdown you wrote when the project's
+  `package.json` defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

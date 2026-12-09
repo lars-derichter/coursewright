@@ -1,6 +1,7 @@
 ---
 name: image-todos
 description: List all outstanding image work across the course: the transparent placeholder PNGs and image-TODO comment blocks that /lesson-module-build leaves behind. Pure report, writes nothing. Use for "image todos", "placeholder images", "which images do I still have to make", "openstaande afbeeldingen", "welke afbeeldingen moet ik nog maken", "beeldwerk oplijsten".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Image Todos

@@ -1,6 +1,7 @@
 ---
 name: rubric-build
 description: Generate a grading rubric for an assignment or evaluation, with criteria drawn from the assignment text and aligned to the course's learning goals. Phase A proposes the criteria-by-levels matrix and stops for approval; Phase B writes a colleague-facing markdown rubric. Use for "rubric", "grading criteria", "marking key for the assignment", "rubric maken", "beoordelingsrubriek", "verbetersleutel voor de opdracht".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Rubric Build
@@ -90,6 +91,7 @@ not a markdown file under `course/` or `evaluations/`.
 - Never change the assignment page or lesson plans outside an accepted step 7
   offer.
 - No commits, no pushes, no staging.
-- Run `npm run format` on what you wrote; Prettier owns markdown wrapping.
+- Run `npm run format` on what you wrote when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

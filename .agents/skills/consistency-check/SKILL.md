@@ -1,6 +1,7 @@
 ---
 name: consistency-check
 description: Whole-course consistency sweep of course/: dead cross-links, terms used before their introducing lesson, glossary drift, duplicate or gapped numeric prefixes, frontmatter problems, page bodies that repeat their title as a heading, stale prerequisite references, a label language that does not match the prose language. Complements /proofread, which checks a single file, and /coverage-map, which checks learning-goal alignment rather than structure. Reports findings grouped by severity and offers to apply the mechanical ones; writes nothing by default. Use for "consistency check", "check the whole course", "find dead links", "consistentiecheck", "dode links zoeken", "hele cursus nakijken".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Consistency Check
@@ -59,7 +60,8 @@ still verified.
      rule in `/lesson-module-build`); consistent use of the synonym instead of
      the base term is a finding.
    - **Generated pages up to date**: run `npx course build-glossary --check`. A
-     failure is a must-fix finding.
+     failure is a must-fix finding. Without the CLI, report the generated
+     glossary pages as not checked.
 
 5. **Structure.**
    - Duplicate numeric prefixes within one module or within `course/` itself;
@@ -73,13 +75,17 @@ still verified.
      never syncing, without checking the target exists; that existence check
      stays step 3's. What no command checks stays a judgement call against
      `docs/frontmatter.md`: assignment pages missing the fields the worked
-     examples carry.
+     examples carry. Without the CLI, check the points `validate` covers by
+     hand, from step 2's inventory, and say in the report that they were checked
+     by hand because `npx course validate` did not run.
    - A body that opens with a level-1 heading. The same `npx course validate`
      run warns about each one by path and quotes the line. Every such warning is
      a finding, and the fix is the one the warning gives: delete the line,
      because the frontmatter `title` is already the page heading in every
      output. When the line's wording differs from the `title`, quote both in the
      finding, so the author can decide whether the `title` should take it.
+     Without the CLI, find them yourself: a page whose first non-blank line
+     after the frontmatter starts with `# `.
    - `_category_.json` whose `position` does not match the folder's numeric
      prefix, or module folders missing `_category_.json` where the other modules
      have one.
@@ -117,7 +123,8 @@ still verified.
    For each finding: `file:line | quoted text | diagnosis | proposed fix`. Keep
    diagnoses to one short sentence. If a bucket is empty, say so explicitly. If
    all three are empty, say the course is consistent and stop. Do not invent
-   findings.
+   findings. When the CLI is not installed, open the report with the checks that
+   did not run, and call the course consistent only as far as it was checked.
 
 8. **Offer to apply mechanical fixes.** Only the mechanical categories qualify:
    dead links with an obvious correct target, prefix and `_category_.json`
@@ -131,6 +138,11 @@ still verified.
 
 - **Language.** Report in the language the author writes in; findings and
   proposed fixes stay in the course's own language.
+- **CLI.** Run `npx --no-install course --version`: it prints a version number
+  when the Coursewright CLI is installed in this project, and fails when it is
+  not. Without the CLI, skip each `npx course` command and say in the report
+  what went unchecked or undone because of it ("not validated: the Coursewright
+  CLI is not installed here"): a skipped check is never reported as passed.
 - Every mechanical finding is verified against the filesystem or a command
   result; a grep hit alone is not a finding.
 - Skip code blocks, inline code, URLs, frontmatter, and HTML comments for every
@@ -140,6 +152,7 @@ still verified.
   shows commands will carry them. Link extraction uses the raw file.
 - Course specifics come from the repo at runtime; hardcode nothing.
 - No commits, no pushes, no staging.
-- Run `npm run format` on what you edited; Prettier owns markdown wrapping.
+- Run `npm run format` on what you edited when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

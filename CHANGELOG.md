@@ -77,6 +77,23 @@
   does not update itself; it warns when your project's Coursewright has moved
   past it. The deploy workflow adds the file to the site only in the
   Coursewright repository itself, so your course's site does not carry it.
+- Every skill now says what it needs. Six need the Coursewright CLI, because
+  what they produce comes out of it: `/course-setup`, `/export-style-init`,
+  `/export-style-update`, `/ai-tutor-build`, `/study-pack-build` and
+  `/upstream-update`. Each checks for the CLI before anything else and stops
+  with one sentence when it is missing, instead of failing halfway. The other
+  twenty need only the folder layout (`course/`, `context/`, `sources/`,
+  `evaluations/`), so they also do their job in a repository that never
+  installed the CLI. There they skip the commands they would have run and say so
+  in their report: `/consistency-check` checks frontmatter by hand and reports
+  the course as not validated, `/lesson-module-build` and `/issue-fix` name the
+  glossary pages still to rebuild, and no skill tells you to run a command you
+  do not have. In a course made from the template nothing changes, except that
+  the skills ask for `npx course preview` and `npx course build` where they said
+  `npm start` and `npm run build`. A `compatibility` line is recommended for a
+  skill of your own as well, and nothing fails without one. See
+  [AI Assistants](docs/ai-assistants.md#skills) and
+  [Writing Your Own Skills](docs/writing-skills.md#the-shared-template).
 
 ## 1.9.3 (2026-12-09)
 

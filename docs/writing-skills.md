@@ -21,10 +21,11 @@ The [ideas list](roadmap.md) has more candidates.
 ## Where Skills Live
 
 Skills live in `.agents/skills/<name>/SKILL.md` (`.claude/skills` is a committed
-symlink to the same directory). The frontmatter, just `name` and `description`,
-is the portable [Agent Skills](https://agentskills.io) format, so the same files
-work in every tool that reads skills. `$ARGUMENTS` is substituted by Claude Code
-and Codex, and reads as an obvious placeholder anywhere else.
+symlink to the same directory). The frontmatter (`name`, `description` and
+`compatibility`) is the portable [Agent Skills](https://agentskills.io) format,
+so the same files work in every tool that reads skills. `$ARGUMENTS` is
+substituted by Claude Code and Codex, and reads as an obvious placeholder
+anywhere else.
 
 ## The Shared Template
 
@@ -36,7 +37,21 @@ predictable for both the reader and the model:
   four to six quoted trigger phrases: two or three in English first, then the
   same request in your course language (the shipped skills add Dutch). English
   leads because the skill itself is written in English; the second language is
-  what makes the skill fire on how you actually ask for it.
+  what makes the skill fire on how you actually ask for it. Then a
+  `compatibility` line, which says what the skill needs from the place it is
+  installed in. The line is recommended for a skill of your own and required for
+  the shipped ones: `test/template/skills-frontmatter.check.js` holds every
+  shipped skill to these three fields, in the template suite, so a skill you
+  write never fails your `npm test`. When a skill is borderline, make it
+  layout-only and its CLI part conditional. The line holds one of two values,
+  character for character:
+  - `Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.`
+    for a **layout-only** skill: its job can be done with the project folders
+    and the two guides in `context/`, and a CLI call in it is a check or a
+    convenience.
+  - `Requires the Coursewright CLI (npx course), installed in a Coursewright project.`
+    for a **CLI-bound** skill: what it produces comes out of the engine (an
+    export, `npx course setup`, a shipped style or template).
 - **Section order**: H1 (the name with the hyphens as spaces, in title case), a
   2–4-line intro, `## Input` (only when the skill takes arguments), `## Steps`,
   `## Rules`, and a bare `$ARGUMENTS` line at the end.
@@ -45,6 +60,37 @@ predictable for both the reader and the model:
   `### Phase B: <Verb> (Only After Approval)`, and end Phase A with the
   canonical pair: "Adjust on request and stay in Phase A. Stop. Wait for
   explicit approval before starting Phase B."
+- **Check for the CLI before using it.** A skill can end up in a repository that
+  follows the folder layout and never installed the engine, so a skill that runs
+  or recommends an `npx course` command first finds out whether the CLI is
+  there, with the canonical sentence: "Run `npx --no-install course --version`:
+  it prints a version number when the Coursewright CLI is installed in this
+  project, and fails when it is not." The `--no-install` is not optional. In a
+  project without the engine, a bare `npx course` makes npx offer to download an
+  unrelated npm package that happens to be named `course`.
+  `test/template/skills-frontmatter.check.js` fails a layout-only skill that
+  names an `npx course` command anywhere and lacks the sentence, so describe
+  what a command does in words where the skill neither runs nor recommends it.
+  - A CLI-bound skill opens its first step with that sentence and follows it
+    with: "Without the CLI, stop and tell the author in one sentence that this
+    skill needs it: `npm install` in a course project,
+    `npm install coursewright` in a repository that has only the folder layout."
+  - A layout-only skill carries the sentence in a `**CLI.**` bullet under
+    `## Rules`, directly after `**Language.**`. When the skill runs a command
+    itself, the bullet goes on: "Without the CLI, skip each `npx course` command
+    and say in the report what went unchecked or undone because of it ("not
+    validated: the Coursewright CLI is not installed here"): a skipped check is
+    never reported as passed." Each step that runs a command then says what the
+    skill does in its place: the same check by hand where that is reliable, and
+    otherwise what stays undone, with the command that finishes it once the CLI
+    is installed. When the skill only recommends a command, the bullet names the
+    step that depends on the answer instead.
+  - An npm script is no safer an assumption than the CLI. `npm run format` and
+    `npm run lint:links` exist only where the project's `package.json` defines
+    them, so a skill runs one "when the project's `package.json` defines that
+    script". Write the preview and the site build as `npx course preview` and
+    `npx course build`, which every installed engine has, and never as
+    `npm start` and `npm run build`.
 - **State each rule once.** A rule already carried by a step does not reappear
   under `## Rules`; drop the Rules section if nothing is left.
 - **Defer, don't copy.** Content owned by

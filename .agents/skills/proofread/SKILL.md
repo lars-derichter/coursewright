@@ -1,6 +1,7 @@
 ---
 name: proofread
 description: Check a markdown document for spelling, grammar, natural flow, and compliance with context/writing-style.md, in whatever language that guide is written. Distinguishes the student-facing register (course/, evaluation text handed to students) from the colleague-facing register (sources/, blueprints, rubrics), and applies the right rules. Reports findings and offers to apply fixes; writes nothing by default. Use for "proofread", "check the spelling", "check this lesson plan against the style guide", "nalezen", "spelling checken", "check dit lesplan op stijl".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Proofread
@@ -110,7 +111,8 @@ ask. Only proceed for `.md` files. For other extensions, stop and explain.
   register.
 - Something that reads oddly but breaks no writing-style.md rule goes under
   "consider" with a one-sentence note, or is left alone.
-- Run `npm run format` on what you edited; Prettier owns markdown wrapping.
+- Run `npm run format` on what you edited when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 - No commits, no pushes, no staging.
 
 $ARGUMENTS

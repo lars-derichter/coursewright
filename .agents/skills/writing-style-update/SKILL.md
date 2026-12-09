@@ -1,6 +1,7 @@
 ---
 name: writing-style-update
 description: Review style corrections and preferences the author expressed in this conversation, and fold them into context/writing-style.md as durable rules. Proposes the edits and applies them only after approval. Use for "update style", "make this a style rule", "remember this writing preference", "stijlregel toevoegen", "onthoud deze schrijfvoorkeur".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Writing Style Update
@@ -48,7 +49,7 @@ alone.
 - Prefer concrete examples over abstract rules: "avoid _utilise_, prefer _use_"
   (or "avoid _hanteren_, prefer _gebruiken_") beats "keep diction plain".
 - No commits, no pushes, no staging.
-- Run `npm run format` on the guide after editing; Prettier owns markdown
-  wrapping.
+- Run `npm run format` on the guide after editing when the project's
+  `package.json` defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

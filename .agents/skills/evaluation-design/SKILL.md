@@ -1,6 +1,7 @@
 ---
 name: evaluation-design
 description: Design an exam or test in evaluations/ from the lessons taught so far, following context/course-context.md and the student-facing register of context/writing-style.md. Phase A proposes a blueprint matrix (learning goals × questions × difficulty) and flags over- and under-tested goals; Phase B writes the evaluation only after approval. Use for "design evaluation", "design a test", "write an exam on lessons 1 to 4", "toets ontwerpen", "examen opstellen", "test maken over les 1 tot 4".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Evaluation Design
@@ -104,6 +105,7 @@ sentence.
   filenames lowercase and hyphenated like the rest of the repo.
 - Never change lesson plans, course modules, or other evaluations.
 - No commits, no pushes, no staging.
-- Run `npm run format` on what you wrote; Prettier owns markdown wrapping.
+- Run `npm run format` on what you wrote when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

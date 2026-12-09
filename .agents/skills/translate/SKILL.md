@@ -1,6 +1,7 @@
 ---
 name: translate
 description: Translate a document, a passage, or text pasted with the call from one language into another, so the result reads as written rather than translated. Infers the source language, confirms the target, follows the source's register, and checks the result against the original for added or dropped information. Fragments go to chat; for a file it asks where to write. Use for "translate", "translate this page into Dutch", "put this in English", "vertaal dit", "vertaal deze pagina naar het Nederlands", "zet dit om naar het Engels".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Translate
@@ -94,8 +95,8 @@ when the request plausibly concerns it, otherwise ask what to translate.
     ask before writing anything: the default suggestion is the source's own
     folder with a language suffix (`03-methods.md` → `03-methods.nl.md`). When
     the source is under `course/` or `evaluations/`, say in that same question
-    that a copy there becomes a separate page to the course scanner and to
-    `npx course push`, and offer a path outside those folders as the
+    that a copy there becomes a separate page to the course scanner, and with it
+    to a push to Canvas, and offer a path outside those folders as the
     alternative. Never overwrite the source unless the author asks. Report the
     destination and everything collected in step 8.
 
@@ -111,6 +112,7 @@ when the request plausibly concerns it, otherwise ask what to translate.
   source's word count produces padding in one direction and compression in the
   other. Expansion must not become explanation the source did not carry.
 - Do not edit the source. No commits, no pushes, no staging.
-- Run `npm run format` on any file you wrote; Prettier owns markdown wrapping.
+- Run `npm run format` on any file you wrote when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

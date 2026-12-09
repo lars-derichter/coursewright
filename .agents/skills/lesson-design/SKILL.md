@@ -1,6 +1,7 @@
 ---
 name: lesson-design
 description: Help draft a new lesson plan in sources/lessons/, following context/course-context.md and the colleague-facing register of context/writing-style.md. Accepts rough notes, a request for the next logical lesson, or pure Q&A. Phase A presents a design with pros/cons of the author's suggestions and its own; Phase B writes the draft only after approval. Use for "design lesson", "design the next lesson", "draft a lesson plan", "nieuwe les ontwerpen", "lesplan opzetten", "vervolg op les X".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Lesson Design
@@ -120,6 +121,7 @@ logical lesson". Three modes, combinable:
 - One lesson per call. Never change existing lessons; the only written artefacts
   are the new `lesson-NN.md` and, when applicable, new glossary entries.
 - No commits, no pushes, no staging.
-- Run `npm run format` on what you wrote; Prettier owns markdown wrapping.
+- Run `npm run format` on what you wrote when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

@@ -1,6 +1,7 @@
 ---
 name: course-context-update
 description: Review course-design decisions and corrections the author settled in this conversation, and fold them into context/course-context.md as durable facts. Proposes the edits and applies them only after approval. Use for "update course context", "save this to the course context", "remember this course decision", "cursuscontext bijwerken", "onthoud deze cursusafspraak".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Course Context Update
@@ -63,7 +64,7 @@ conversation. Empty means scan the conversation alone.
   referenced".
 - `context/course-context.md` is the only written artefact. No commits, no
   pushes, no staging.
-- Run `npm run format` on the doc after editing; Prettier owns markdown
-  wrapping.
+- Run `npm run format` on the doc after editing when the project's
+  `package.json` defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

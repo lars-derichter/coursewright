@@ -1,6 +1,7 @@
 ---
 name: study-pack-build
 description: Build the study packs students attach to a chatbot, from the recipes in sources/study-packs/. Exports the raw pack with npx course export -f md, condenses it per the skill's rulebook into the compact pack the course ships as a file item, and checks the compact against the raw with the helper script. Creates a pack from a scope, or regenerates existing packs incrementally, re-condensing only the sections whose raw changed. Phase A proposes the recipes and stops for approval; Phase B exports, condenses and checks. Use for "build study packs", "regenerate the study packs", "new study pack for test 3", "studiepakketten bouwen", "studiepakketten hergenereren", "studiepakket voor toets 3".
+compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
 ---
 
 # Study Pack Build
@@ -27,7 +28,13 @@ export lives next to it, and the compact pack ships with the course.
 
 ### Phase A: Design (Writes Nothing)
 
-1. **Read**, in order:
+1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
+   version number when the Coursewright CLI is installed in this project, and
+   fails when it is not. Without the CLI, stop and tell the author in one
+   sentence that this skill needs it: `npm install` in a course project,
+   `npm install coursewright` in a repository that has only the folder layout.
+
+   **Read**, in order:
    [`context/course-context.md`](../../../context/course-context.md): Course
    Overview (language), Assessment, Code and Downloads, Glossary, Scope
    Boundaries. Then
@@ -120,9 +127,10 @@ export lives next to it, and the compact pack ships with the course.
    missing in a course made from an older release.
 
 10. **Checks**: `npm run format` on the markdown you wrote (packs, raws and
-    recipes are Prettier-ignored), `npm run lint:links` (a pack passes lychee as
-    it is: the export unlinks every local link and the check refuses one in the
-    compact) and `npm run build`.
+    recipes are Prettier-ignored) and `npm run lint:links` (a pack passes lychee
+    as it is: the export unlinks every local link and the check refuses one in
+    the compact), each when the project's `package.json` defines that script,
+    then `npx course build`.
 
 11. **Report in chat**: per pack the raw and compact sizes and the ratio from
     the check, the sections re-condensed, and the wrapper written or kept; the

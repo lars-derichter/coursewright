@@ -1,6 +1,7 @@
 ---
 name: lesson-retro
 description: Debrief a lesson right after teaching it, in a conversational interview: one question at a time, following up on the answers. Folds timing corrections and tips into the lesson plan's notes-to-self and durable course-wide insights into context/course-context.md, appends a dated retro report to sources/retros/<year>/lesson-NN.md, and logs content fixes for the student material in the issue queue at sources/issues.md. Proposes every edit in chat and applies only after approval. Use for "lesson retro", "debrief after teaching", "how the lesson went", "les nabespreken", "retro les 3", "hoe de les gegaan is".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Lesson Retro
@@ -135,6 +136,7 @@ plausibly recent, propose it in the same breath.
   correction the retro produces lands in the lesson plan or in the next retro's
   section, not in history.
 - No commits, no pushes, no staging.
-- Run `npm run format` on what you edited; Prettier owns markdown wrapping.
+- Run `npm run format` on what you edited when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

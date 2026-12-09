@@ -1,6 +1,7 @@
 ---
 name: course-setup
 description: Turn a fresh copy of the Coursewright template into a real course (course.config.yml, the README, the course context and the writing style guide) by gathering the answers, running npx course setup, and writing the prose the command cannot. Phase A proposes every answer and stops for approval; Phase B applies them. Use for "set up the course", "set up this template", "make this template my course", "cursus opzetten", "dit template mijn cursus maken".
+compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
 ---
 
 # Course Setup
@@ -17,7 +18,13 @@ only what the author asks for.
 
 ### Phase A: Gather and Propose (Writes Nothing)
 
-1. **Read what is already set.** In order:
+1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
+   version number when the Coursewright CLI is installed in this project, and
+   fails when it is not. Without the CLI, stop and tell the author in one
+   sentence that this skill needs it: `npm install` in a course project,
+   `npm install coursewright` in a repository that has only the folder layout.
+
+   **Read what is already set.** In order:
    - `course.config.yml`: `title`, `tagline`, `language`, `theme`,
      `export.style`, `footer.text`, `footer.license`. Anything other than the
      shipped defaults (`title: Coursewright`, `language: en`, `theme: github`,
@@ -107,10 +114,10 @@ only what the author asks for.
    do not inline their work here.
 
 7. **Report, and name what is left.** State what changed, then the steps the
-   author still owns: `npm start` to check the look, `npx course new-module` to
-   begin, and `npx course init` for Canvas if it is not connected yet. Name
-   `npx course init` rather than running it. It prompts for credentials, and the
-   author types those, not you.
+   author still owns: `npx course preview` to check the look,
+   `npx course new-module` to begin, and `npx course init` for Canvas if it is
+   not connected yet. Name `npx course init` rather than running it. It prompts
+   for credentials, and the author types those, not you.
 
 ## Rules
 
@@ -125,6 +132,7 @@ only what the author asks for.
   said, ask, or leave a `TODO` in the README.
 - Never run `npx course push`: publishing is the author's call.
 - No commits, no pushes, no staging.
-- Run `npm run format` on the prose you wrote; Prettier owns markdown wrapping.
+- Run `npm run format` on the prose you wrote when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

@@ -47,14 +47,19 @@ belong to this repository rather than to the tooling. So they live in
 reach them, and run as `npm run test:template`. CI runs both suites, so a real
 regression still fails loudly here.
 
-Three files are in there. `setup-integrity.check.js` holds the wizard's
+Four files are in there. `setup-integrity.check.js` holds the wizard's
 pristine-detection checks. `docs-labels.check.js` walks every tracked markdown
 file, a course's own pages included, so it would fail on any course that writes
 "Course:" in its material; both sides of what it compares are the tooling's own,
 so a course repository running it could catch nothing the author caused.
 `workflow-permissions.check.js` pins the token permissions of every workflow in
 `.github/workflows/`, and a course author who adds or edits a workflow is
-entitled to grant it what it needs.
+entitled to grant it what it needs. `skills-frontmatter.check.js` holds every
+skill to the frontmatter
+[Writing Your Own Skills](writing-skills.md#the-shared-template) prescribes. It
+reads every folder in `.agents/skills/`, and in a course that folder also holds
+the author's own skills, for which the `compatibility` line is only a
+recommendation.
 
 The rule for a new check: if it reads a file the author owns, it belongs in
 `test/template/`.

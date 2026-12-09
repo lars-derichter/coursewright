@@ -1,6 +1,7 @@
 ---
 name: lesson-module-build
 description: Generate a complete student-facing module under course/ from a lesson plan in sources/lessons/: pages (overview, content, reference cards, summary, glossary, optional homework), downloadable code archives, and transparent PNG placeholders with TODO notes for images. Phase A proposes the design and stops for approval; Phase B writes the files. Use for "build lesson module", "turn this lesson plan into a module", "generate the student material", "module maken van les", "lesplan omzetten naar course", "student-materiaal genereren".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Lesson Module Build
@@ -126,7 +127,10 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
    `npx course build-glossary --check` must report the page up to date. If the
    folder name lacks the lesson number in the form the glossary config expects,
    set `lesson: N` in the stub's frontmatter first. A missing-term flag means
-   step 6's glossary addition was skipped. Add the term and re-run.
+   step 6's glossary addition was skipped. Add the term and re-run. Without the
+   CLI, leave the stub's body empty and name the page in the report as still to
+   be generated, with `npx course build-glossary -m <NN-slug>` as the command to
+   run once the CLI is installed.
 
 8. **`_category_.json`**: a `label` and a `position` matching the `NN` prefix,
    pretty-printed the way Prettier leaves it (one key per line, one trailing
@@ -138,19 +142,25 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
 
 10. **Report in chat**: module path; generated files grouped (pages, archives,
     PNGs, `_category_.json`); table of image TODOs. Suggest as separate steps,
-    do not run: `/proofread` on the module, `npm start` to check sidebar and
-    links, unzipping one archive in the target IDE. Offer
-    `/course-context-update` for any conventions `course-context.md` was
-    missing.
+    do not run: `/proofread` on the module, `npx course preview` to check
+    sidebar and links when the CLI is installed, unzipping one archive in the
+    target IDE. Offer `/course-context-update` for any conventions
+    `course-context.md` was missing.
 
 ## Rules
 
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
+- **CLI.** Run `npx --no-install course --version`: it prints a version number
+  when the Coursewright CLI is installed in this project, and fails when it is
+  not. Without the CLI, skip each `npx course` command and say in the report
+  what went unchecked or undone because of it ("not validated: the Coursewright
+  CLI is not installed here"): a skipped check is never reported as passed.
 - Never change the source lesson or other existing modules under `course/`.
 - No commits, no pushes, no staging.
-- Run `npm run format` on what you wrote; Prettier owns markdown wrapping.
+- Run `npm run format` on what you wrote when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 - Only the transparent PNG placeholder for images, never generated artwork.
 - One lesson per call. Invent no content beyond the plan; if a needed image is
   unclear, write an honest TODO asking the author.

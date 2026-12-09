@@ -1,6 +1,7 @@
 ---
 name: ai-tutor-build
 description: Build one central AI module under course/ for students: a copy-paste prompt page per selected prompt type (guardrailed tutor, concept explainer, exam coach and more), a policy stub when the course has no AI-use page yet, and study packs, condensed markdown exports of the course material that students attach to the chatbot together with the prompt. Phase A proposes the module, the prompts and the packs and stops for approval; Phase B writes the pages and builds the packs with /study-pack-build. Use for "build AI tutor", "AI tutor module", "chatbot prompts for my students", "AI-tutor bouwen", "AI-module maken", "chatbotprompts voor mijn studenten".
+compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
 ---
 
 # AI Tutor Build
@@ -23,7 +24,13 @@ free text. Empty means: propose defaults.
 
 ### Phase A: Design (Writes Nothing)
 
-1. **Read**, in order:
+1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
+   version number when the Coursewright CLI is installed in this project, and
+   fails when it is not. Without the CLI, stop and tell the author in one
+   sentence that this skill needs it: `npm install` in a course project,
+   `npm install coursewright` in a repository that has only the folder layout.
+
+   **Read**, in order:
    [`context/course-context.md`](../../../context/course-context.md): Course
    Overview (language, level), Assessment (evaluation moments, aids allowed),
    Pedagogy, Code and Downloads (filled in, it marks a course with code),
@@ -134,10 +141,11 @@ free text. Empty means: propose defaults.
    exports, the compact packs and their wrappers, and checks every pack against
    its raw.
 
-9. **Checks**: `npm run lint:links` and `npm run build` must pass. A pack passes
-   lychee as it is: the export unlinks every local link and the pack check
-   refuses one in the compact, so no exclusion is needed. Say to open one
-   wrapper with `npm start` to see the download card.
+9. **Checks**: `npx course build` must pass, and so must `npm run lint:links`
+   when the project's `package.json` defines that script. A pack passes lychee
+   as it is: the export unlinks every local link and the pack check refuses one
+   in the compact, so no exclusion is needed. Say to open one wrapper with
+   `npx course preview` to see the download card.
 
 10. **Report in chat**: files by group (pages, wrappers, packs,
     `_category_.json`); the prompt types built; every pack with the raw and
@@ -160,7 +168,7 @@ free text. Empty means: propose defaults.
 - Never change other modules under `course/`.
 - No commits, no pushes, no staging.
 - Temp files go in the session scratchpad.
-- Run `npm run format` on the markdown you wrote; Prettier owns markdown
-  wrapping.
+- Run `npm run format` on the markdown you wrote when the project's
+  `package.json` defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

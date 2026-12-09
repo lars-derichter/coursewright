@@ -1,6 +1,7 @@
 ---
 name: lesson-summarize
 description: Generate a concise class version (one-page teaching reminder) of a full lesson plan from sources/lessons/ and write it to sources/lesson-plans/. Writes without an approval phase; asks before overwriting an existing class version. Use for "summarize lesson", "class version", "make a one-page teaching reminder", "klasversie maken", "bondig lesplan", "lesplan samenvatten".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Lesson Summarize
@@ -81,6 +82,7 @@ not a `.md` under `sources/lessons/`.
 - Never invent activities or goals not in the source; if something belongs on
   the page but is missing from the source, surface the gap and stop.
 - Do not modify the source lesson. No commits, no pushes, no staging.
-- Run `npm run format` on the file you wrote; Prettier owns markdown wrapping.
+- Run `npm run format` on the file you wrote when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

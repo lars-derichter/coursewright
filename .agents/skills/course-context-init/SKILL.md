@@ -1,6 +1,7 @@
 ---
 name: course-context-init
 description: Read the repo and interview the author to fill in or refresh context/course-context.md, the per-course design context the lesson skills (/lesson-design, /lesson-summarize, /lesson-module-build) rely on. Confirms a per-section summary before writing. Run once when setting up a course, and again after README, docs, or course structure change substantially. Use for "initialize course context", "set up the course context", "refresh the course context", "cursuscontext invullen", "cursuscontext verversen".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Course Context Init
@@ -96,7 +97,7 @@ where the repo now contradicts it, and says so in the report.
 - Do not modify `context/writing-style.md`, `AGENTS.md`, or course content: the
   only written artefact is `context/course-context.md`.
 - No commits, no pushes, no staging.
-- Run `npm run format` on the doc after writing; Prettier owns markdown
-  wrapping.
+- Run `npm run format` on the doc after writing when the project's
+  `package.json` defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

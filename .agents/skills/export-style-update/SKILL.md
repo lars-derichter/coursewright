@@ -1,6 +1,7 @@
 ---
 name: export-style-update
 description: Make a plain-language change to how course exports look (heading colour, fonts, margins, alert colours, paper size) by editing the theme (colour) and/or sources/export-style/template.typ and reference.docx (layout), then regenerating the sample to show the result. Forks the shipped defaults on first use. Use for "update export style", "headings dark blue", "different font for the export", "exportstijl aanpassen", "koppen donkerblauw", "ander lettertype voor de export".
+compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
 ---
 
 # Export Style Update
@@ -26,7 +27,13 @@ document/site", hand off to `/export-style-init`.
 
 ## Steps
 
-1. **Fork the defaults if needed.** Read `course.config.yml` for the active
+1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
+   version number when the Coursewright CLI is installed in this project, and
+   fails when it is not. Without the CLI, stop and tell the author in one
+   sentence that this skill needs it: `npm install` in a course project,
+   `npm install coursewright` in a repository that has only the folder layout.
+
+   **Fork the defaults if needed.** Read `course.config.yml` for the active
    `theme` and `export.style`.
    - Layout files live in `sources/export-style/`; if a file you need is not
      there, copy it from `export-styles/<style>/` first.

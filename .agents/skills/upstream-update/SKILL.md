@@ -1,6 +1,7 @@
 ---
 name: upstream-update
 description: Pull a Coursewright release into this course with update-from-upstream.sh, then do what the squash merge cannot: re-apply the local hunks the conflict resolver drops from tooling files (an extra CLI command, package.json scripts, an ignore-file entry), fold upstream's changes to the protected files (AGENTS.md, the writing-style and course-home templates) into the local copies by hand, fix what the release's new rules flag in course/, run every check, and commit at the points Phase A named. Phase A reads the release and proposes; Phase B runs the script and lands the commits. Use for "update from upstream", "update to coursewright vX", "pull the coursewright update", "upstream bijwerken", "update naar coursewright vX", "de coursewright-update binnenhalen".
+compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
 ---
 
 # Upstream Update
@@ -24,13 +25,18 @@ before going on.
 
 ### Phase A: Review and Propose (Writes Nothing)
 
-1. **Preflight.** `git status --porcelain` must be empty and the `upstream`
-   remote present; then `git fetch upstream --tags`. The base is the
-   `last-upstream-merge` tag, or `v<version>` from `package.json` when the tag
-   is missing (it lives only on the machine that ran the last update). The
-   target is the configured branch; `git describe --tags --match 'v*'` names the
-   release it stands at. Stop when base and target resolve to the same commit:
-   the course is current.
+1. **Preflight.** Run `npx --no-install course --version`: it prints a version
+   number when the Coursewright CLI is installed in this project, and fails when
+   it is not. Without the CLI, stop and tell the author in one sentence that
+   this skill needs it: `npm install` in a course project,
+   `npm install coursewright` in a repository that has only the folder layout.
+
+   `git status --porcelain` must be empty and the `upstream` remote present;
+   then `git fetch upstream --tags`. The base is the `last-upstream-merge` tag,
+   or `v<version>` from `package.json` when the tag is missing (it lives only on
+   the machine that ran the last update). The target is the configured branch;
+   `git describe --tags --match 'v*'` names the release it stands at. Stop when
+   base and target resolve to the same commit: the course is current.
 
 2. **Read the release.** `git log --oneline <base>..<target>`,
    `git diff --stat <base>..<target>`, and the `CHANGELOG.md` entries the diff

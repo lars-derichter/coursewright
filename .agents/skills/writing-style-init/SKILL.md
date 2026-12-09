@@ -1,6 +1,7 @@
 ---
 name: writing-style-init
 description: Interview the author and analyse samples of their writing to rewrite context/writing-style.md to match their voice, audience, and formatting preferences. Confirms the intended changes before writing. Use for "initialize style", "set up the style guide", "configure the writing style", "stijlgids opzetten", "schrijfstijl instellen".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Writing Style Init
@@ -90,7 +91,7 @@ treat paths as the step 1 samples. Empty means ask for samples.
   language the author writes in.
 - Never guess beyond what samples plus interview support; when in doubt, ask.
 - No commits, no pushes, no staging.
-- Run `npm run format` on the guide after writing; Prettier owns markdown
-  wrapping.
+- Run `npm run format` on the guide after writing when the project's
+  `package.json` defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

@@ -1,6 +1,7 @@
 ---
 name: issue-fix
 description: Work through the open issues in sources/issues.md. Phase A verifies and groups every entry, checks wider implications, bundles all clarifying questions into one round, and presents one fix plan; Phase B applies the fixes only after approval and moves entries to Resolved. Never fixes style preferences silently, never commits. Use for "fix issues", "work the issue queue", "fix the queue", "issues afwerken", "werk de foutenlijst af", "los de issues op".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Issue Fix
@@ -89,7 +90,9 @@ entries. Empty means every entry under `## Open`.
 
 10. **Carry out the approved side effects**: glossary edits (then
     `npx course build-glossary` if the course keeps generated glossary pages),
-    link fixes from the inbound-link check.
+    link fixes from the inbound-link check. Without the CLI, leave the generated
+    glossary pages as they are and name them in the report as stale until
+    `npx course build-glossary` runs.
 
 11. **Move every handled entry to `## Resolved`**, keeping its text and
     appending `→ resolved YYYY-MM-DD: what fixed it (files touched)`, or the
@@ -101,19 +104,26 @@ entries. Empty means every entry under `## Open`.
 12. **Report and offer follow-ups, do not run them**: `/writing-style-update`
     for the style preferences that surfaced; `/course-context-update` for the
     course facts a fix contradicted; `/proofread` for heavily edited files;
-    `/commit` for the changes; and the reminder that Canvas keeps serving the
-    old text until `npx course push`: never run the push.
+    `/commit` for the changes; and, when the CLI is installed, the reminder that
+    Canvas keeps serving the old text until `npx course push`: never run the
+    push.
 
 ## Rules
 
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
+- **CLI.** Run `npx --no-install course --version`: it prints a version number
+  when the Coursewright CLI is installed in this project, and fails when it is
+  not. Without the CLI, skip each `npx course` command and say in the report
+  what went unchecked or undone because of it ("not validated: the Coursewright
+  CLI is not installed here"): a skipped check is never reported as passed.
 - Fix only what the queue and the approved plan cover: no drive-by rewrites of
   surrounding prose.
 - Course specifics (glossary path, conventions) come from `course-context.md` at
   runtime; hardcode nothing.
 - No commits, no pushes, no staging; never run `npx course push`.
-- Run `npm run format` on what you edited; Prettier owns markdown wrapping.
+- Run `npm run format` on what you edited when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

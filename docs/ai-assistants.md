@@ -101,6 +101,17 @@ checking skills report findings and never auto-fix without confirmation; and no
 skill commits to git, except `/commit`, whose whole job that is, and
 `/upstream-update`, which commits at the points you approved in its proposal.
 
+Six skills need the Coursewright CLI, because what they produce comes out of the
+engine: `/course-setup`, `/export-style-init`, `/export-style-update`,
+`/ai-tutor-build`, `/study-pack-build` and `/upstream-update`. Each checks for
+it first and stops with one sentence when it is missing. The other twenty need
+only the project layout (`course/`, `context/`, `sources/`, `evaluations/`), so
+they also work in a repository that follows the layout and never installed the
+engine. There they skip the commands they would have run, a validation or a
+glossary rebuild, and say so in their report, so a skipped check is never
+mistaken for a passed one. The `compatibility` line in a skill's frontmatter
+says which of the two it is.
+
 ### Writing Style
 
 - **`/proofread`** checks one markdown document against `writing-style.md` and

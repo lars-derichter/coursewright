@@ -1,6 +1,7 @@
 ---
 name: quiz-build
 description: Turn a question list into a QTI 1.2 package that Canvas can import as a quiz, plus import instructions. Phase A maps every question to a supported QTI type and stops for approval; Phase B generates and verifies the .zip. Use for "build quiz", "make a Canvas quiz from these questions", "generate QTI", "quiz maken", "QTI genereren", "Canvas quiz van deze vragen".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Quiz Build
@@ -92,14 +93,15 @@ scope as part of Phase A, after reading
       point value, set availability dates and time limit (QTI does not carry
       those), then publish.
 
-7. **Offer to place the quiz in a module.** Push only puts a quiz in a Canvas
-   module when `course/` holds a reference file for it, and
-   `npx course new-item` has no quiz type, so ask whether the author wants one
-   and in which module, then write it by hand:
-   `course/<NN-module>/<NN-slug>.md`, frontmatter only, with `title` exactly the
-   quiz title, `canvas_type: quiz`, and `quiz_ref` the zip's path **from the
-   repository root**. The body stays empty; the questions live in the package
-   and in Canvas. Fields and their rules:
+7. **Offer to place the quiz in a module.** Without the CLI, skip this step and
+   say in the report that the quiz was not placed in a module: the reference
+   file only serves a push. Push only puts a quiz in a Canvas module when
+   `course/` holds a reference file for it, and `npx course new-item` has no
+   quiz type, so ask whether the author wants one and in which module, then
+   write it by hand: `course/<NN-module>/<NN-slug>.md`, frontmatter only, with
+   `title` exactly the quiz title, `canvas_type: quiz`, and `quiz_ref` the zip's
+   path **from the repository root**. The body stays empty; the questions live
+   in the package and in Canvas. Fields and their rules:
    [`docs/frontmatter.md`](../../../docs/frontmatter.md#quiz).
 
    Name the order this imposes: import the package first. Push places the item
@@ -116,6 +118,9 @@ scope as part of Phase A, after reading
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
+- **CLI.** Run `npx --no-install course --version`: it prints a version number
+  when the Coursewright CLI is installed in this project, and fails when it is
+  not. Only step 7 depends on it.
 - No Canvas API calls from here: Canvas has no API for a QTI import, so the
   package goes in by hand. Sync tracks quizzes only as a reference: which quiz
   sits where in a module, never its questions
@@ -124,7 +129,7 @@ scope as part of Phase A, after reading
   Never guess a correct answer; ask.
 - Generated code, ids, and filenames: lowercase, hyphenated, ASCII.
 - No commits, no pushes, no staging.
-- Run `npm run format` on the markdown you wrote; Prettier owns markdown
-  wrapping.
+- Run `npm run format` on the markdown you wrote when the project's
+  `package.json` defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS

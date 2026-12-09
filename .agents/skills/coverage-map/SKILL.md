@@ -1,6 +1,7 @@
 ---
 name: coverage-map
 description: Cross-reference the course's learning goals against lessons, modules, and evaluations and report alignment gaps: goals never practised, practised but never assessed, assessed but never taught. Structure, links, and numbering are /consistency-check's job. Report-only; offers to save the report as a file but writes nothing by default. Use for "coverage map", "learning-goal coverage", "which goals are never tested", "leerdoelendekking", "dekkingsmatrix", "welke leerdoelen zijn nog niet getest".
+compatibility: Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.
 ---
 
 # Coverage Map
@@ -84,6 +85,7 @@ the whole course.
   about the course design beyond them.
 - A cell in the matrix without cited evidence stays empty; never guess.
 - No commits, no pushes, no staging.
-- Run `npm run format` on any report you wrote; Prettier owns markdown wrapping.
+- Run `npm run format` on any report you wrote when the project's `package.json`
+  defines that script; Prettier owns markdown wrapping.
 
 $ARGUMENTS
