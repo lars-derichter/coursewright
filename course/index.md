@@ -38,7 +38,9 @@ review.
   and review every change before it goes live.
 - **A sidebar that covers the daily work.** The VS Code extension creates
   modules and items, opens the preview, publishes and exports. The tutorial
-  teaches every step that way, so the terminal stays optional.
+  teaches every step that way, so the terminal stays optional. Find it in the VS
+  Code Marketplace, or
+  [download it as one file](https://coursewright.md/download/coursewright.vsix).
 - **Instant preview.** A local website shows your course as you write, in the
   structure students will see. That is what you are looking at now, and one
   GitHub Pages setting turns the same build into a public course website.

@@ -70,6 +70,13 @@
   entry whose publisher is `local` in the Extensions view.
   `npm run vscode:install` now removes it for you before installing. See
   [VS Code Integration](docs/vscode.md#installation).
+- The VS Code extension can also be downloaded as one file, from
+  [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),
+  and installed with Install from VSIX... in the Extensions view or with
+  `code --install-extension coursewright.vsix`. An extension installed that way
+  does not update itself; it warns when your project's Coursewright has moved
+  past it. The deploy workflow adds the file to the site only in the
+  Coursewright repository itself, so your course's site does not carry it.
 
 ## 1.9.3 (2026-12-09)
 

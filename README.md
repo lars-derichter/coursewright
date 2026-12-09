@@ -101,9 +101,12 @@ The short version, if you have done this sort of thing before:
 
 1. Click **Use this template** on GitHub and create your course repository.
 2. Clone it, install Node.js 24+, and run `npm install`.
-3. Run `npm run vscode:install`, then **Developer: Reload Window**. A book icon
-   appears in the activity bar: the Course Manager panel, which is where the
-   rest of this happens by clicking.
+3. Install the Coursewright extension for VS Code: search for it in the
+   Extensions view, or
+   [download `coursewright.vsix`](https://coursewright.md/download/coursewright.vsix)
+   and install that ([how](docs/vscode.md#installation)). A book icon appears in
+   the activity bar: the Course Manager panel, which is where the rest of this
+   happens by clicking.
 4. Make it your course with `npx course setup`: it asks for the language, the
    name and the look, and puts the matching templates in place (see
    [customisation](docs/customisation.md)). Preview the built-in tutorial module

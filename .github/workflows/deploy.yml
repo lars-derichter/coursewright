@@ -72,6 +72,41 @@ jobs:
         env:
           CW_SITE_URL: ${{ steps.pages.outputs.origin }}
           CW_BASE_URL: ${{ steps.pages.outputs.base_path }}/
+      # The VS Code extension as a download, at download/coursewright.vsix on
+      # the site, for whoever installs it without the Marketplace. Only where
+      # the tooling lives: this workflow runs in every course repository, and
+      # a course's site has no business serving the extension. The step shows
+      # as skipped there.
+      #
+      # The package is built from the files of the extension release the
+      # manifest names, the `extension-v<version>` tag, so the download is the
+      # extension the Marketplace has even when vscode/ on main has moved on
+      # without a release. Before that tag exists, it is built from this
+      # commit, with a warning on the run. A run that could not ask origin for
+      # the tag does the same, and its warning says that instead. The tag is
+      # fetched anonymously, which works because the repository is public.
+      - name: Package the extension into the site
+        if: endsWith(github.repository, '/coursewright')
+        run: |
+          VERSION="$(node -p "require('./vscode/package.json').version")"
+          TAG="extension-v$VERSION"
+          # ls-remote exits 2 for a tag origin does not have. Any other
+          # failure means it could not ask, which is not the same answer.
+          asked=0
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null || asked=$?
+          if [ "$asked" -eq 0 ]; then
+            echo "Packaging vscode/ as released in $TAG."
+            git fetch --quiet --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+            rm -rf vscode
+            git checkout "$TAG" -- vscode
+          elif [ "$asked" -eq 2 ]; then
+            echo "::warning::There is no $TAG tag, so download/coursewright.vsix is packaged from this commit and matches no Marketplace release. See docs/contributing.md#releasing-the-extension."
+          else
+            echo "::warning::Could not ask origin for the $TAG tag (git ls-remote exited $asked), so download/coursewright.vsix is packaged from this commit and may differ from the Marketplace release. Re-run this workflow to try again."
+          fi
+          npm run vscode:package
+          mkdir -p build/download
+          cp vscode/coursewright.vsix build/download/coursewright.vsix
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build

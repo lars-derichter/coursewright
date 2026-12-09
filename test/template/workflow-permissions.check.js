@@ -111,6 +111,33 @@ function tagTriggers() {
   );
 }
 
+describe('the extension download on the site', () => {
+  it('is packaged by deploy.yml in the tooling repository alone', () => {
+    // deploy.yml is deliberately not gated: every course publishes its own
+    // site with it. So the step that puts coursewright.vsix in the site is
+    // gated itself, or every course's site would carry the extension.
+    const { steps } = workflow('deploy.yml').jobs.build;
+    const packaging = steps.filter(
+      (step) => typeof step.run === 'string' && step.run.includes('vsix'),
+    );
+    assert.equal(packaging.length, 1, 'one step packages the extension');
+    assert.equal(
+      packaging[0].if,
+      "endsWith(github.repository, '/coursewright')",
+    );
+    assert.match(packaging[0].run, /build\/download\/coursewright\.vsix/);
+    const upload = steps.findIndex(
+      (step) =>
+        typeof step.uses === 'string' &&
+        step.uses.startsWith('actions/upload-pages-artifact@'),
+    );
+    assert.ok(
+      steps.indexOf(packaging[0]) < upload,
+      'the package has to be in build/ before the site is uploaded',
+    );
+  });
+});
+
 describe('the two release workflows', () => {
   it('grants contents: write to their release job alone', () => {
     for (const name of ['release.yml', 'release-extension.yml']) {

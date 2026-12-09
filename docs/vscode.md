@@ -25,8 +25,8 @@ in the terminal, where the CLI's own y/N questions still gate them.
 ## Installation
 
 The extension drives the Coursewright CLI installed in the course project you
-open, and does nothing without one. Install it whichever way suits you; the
-commands and settings are the same.
+open, and does nothing without one. There are three ways to install it, and the
+commands and settings are the same whichever you take.
 
 ### From the Marketplace or Open VSX
 
@@ -35,6 +35,25 @@ Search for Coursewright in the Extensions view, or open its page on the
 or on [Open VSX](https://open-vsx.org/extension/lars-derichter/coursewright),
 the registry VSCodium and other VS Code builds use. Its id is
 `lars-derichter.coursewright`, and VS Code keeps it up to date.
+
+### As a Download
+
+For an editor that does not reach either registry, download
+[coursewright.vsix](https://coursewright.md/download/coursewright.vsix), the
+current release, and install it one of two ways: choose **Install from VSIX...**
+from the **...** menu at the top of the Extensions view, or run
+
+```bash
+code --install-extension coursewright.vsix
+```
+
+in the folder you downloaded it to. Every release's package is also attached to
+its release on GitHub, as `coursewright.vsix`.
+
+An extension installed from a `.vsix` does not update itself: install the new
+download over it when a release comes out. You will know when it matters,
+because the extension warns when the project's Coursewright is newer than it
+supports (see [How It Works](#how-it-works)).
 
 ### From This Repository, for Development
 

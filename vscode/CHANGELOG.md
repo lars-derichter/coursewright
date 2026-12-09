@@ -9,12 +9,15 @@ range.
 
 - The extension is published on the Visual Studio Marketplace and on Open VSX,
   under the id `lars-derichter.coursewright`, so VS Code installs it and keeps
-  it up to date like any other extension. Until now it was installed from a
-  course project with `npm run vscode:install`, under the id
-  `local.coursewright`. VS Code treats the two ids as two extensions, so remove
-  the old one once: run `code --uninstall-extension local.coursewright`, or
-  uninstall the Coursewright entry whose publisher is `local` in the Extensions
-  view. `npm run vscode:install` now does this for you.
+  it up to date like any other extension. For an editor that reaches neither, it
+  is a download at
+  [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),
+  which does not update itself. Until now it was installed from a course project
+  with `npm run vscode:install`, under the id `local.coursewright`. VS Code
+  treats the two ids as two extensions, so remove the old one once: run
+  `code --uninstall-extension local.coursewright`, or uninstall the Coursewright
+  entry whose publisher is `local` in the Extensions view.
+  `npm run vscode:install` now does this for you.
 - The extension works in a course project that installs Coursewright as a
   dependency, as well as in one made from the template: it runs the Coursewright
   CLI from `node_modules/coursewright` when the project has it there, and the

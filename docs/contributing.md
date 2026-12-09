@@ -485,3 +485,15 @@ letter, so `vscode-v1.10.0` would start the engine release as well.
    publishers skip a version they already have, and an existing GitHub release
    has its notes and package replaced. The release is not marked Latest, so the
    repository page keeps pointing at the engine.
+
+The site serves the extension too, at
+[coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),
+for whoever installs it without the Marketplace. `deploy.yml` packages it on
+every push to `main`, in this repository only, and builds it from the files at
+the `extension-v<version>` tag that `vscode/package.json` names rather than from
+`main` itself. So the download and the Marketplace carry the same files, and a
+change to `vscode/` on `main` reaches neither until it is released. The rule
+that follows: a release that changes anything under `vscode/` is an extension
+release too, with a version bump and its tag. Until the tag for the current
+version exists, the site packages `main` and the deploy run carries a warning
+saying so.
