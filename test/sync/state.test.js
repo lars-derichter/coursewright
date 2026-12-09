@@ -15,6 +15,7 @@ const {
   getItem,
   getModule,
   loadState,
+  placeAfterPredecessors,
   renameFolder,
   renameFolders,
   renamePath,
@@ -613,6 +614,90 @@ describe('setItem', () => {
       () => setItem(state, '09-missing', '09-missing/01-x.md', row()),
       /no module 09-missing[\s\S]*ensureModule/,
     );
+  });
+});
+
+describe('placeAfterPredecessors', () => {
+  const A = '01-week/01-a.md';
+  const B = '01-week/02-b.md';
+  const C = '01-week/03-c.md';
+  const D = '01-week/04-d.md';
+
+  it('inserts a path right after its nearest ordered predecessor', () => {
+    assert.deepEqual(placeAfterPredecessors([A, C], B, [A]), [A, B, C]);
+  });
+
+  it('puts a path with no predecessor at the start', () => {
+    assert.deepEqual(placeAfterPredecessors([B, C], A, []), [A, B, C]);
+  });
+
+  it('passes over a predecessor missing from the order for the one before it', () => {
+    // B is new too, and its create failed: C still goes after A, not first.
+    assert.deepEqual(placeAfterPredecessors([A, D], C, [A, B]), [A, C, D]);
+  });
+
+  it('puts a path first when none of its predecessors is ordered', () => {
+    // Every path the order holds comes after C in the module, so first keeps
+    // C where it belongs relative to each of them.
+    assert.deepEqual(placeAfterPredecessors([D], C, [A, B]), [C, D]);
+  });
+
+  it('moves a path that already has a slot rather than duplicating it', () => {
+    assert.deepEqual(placeAfterPredecessors([A, C, B], B, [A]), [A, B, C]);
+  });
+
+  it('reads a Windows predecessor as the POSIX key it is stored under', () => {
+    assert.deepEqual(placeAfterPredecessors([A, C], B, ['01-week\\01-a.md']), [
+      A,
+      B,
+      C,
+    ]);
+  });
+});
+
+describe('setItem with predecessors', () => {
+  const WELCOME = '01-introduction/01-welcome.md';
+  const BETWEEN = '01-introduction/02-between.md';
+  const SETUP = '01-introduction/02-setup.md';
+
+  it('records a new path after its nearest ordered predecessor', () => {
+    const state = twoModules();
+    setItem(state, '01-introduction', BETWEEN, row(), {
+      predecessors: [WELCOME],
+    });
+    assert.deepEqual(getModule(state, '01-introduction').item_order, [
+      WELCOME,
+      BETWEEN,
+      SETUP,
+    ]);
+  });
+
+  it('appends a new path when no predecessors are given', () => {
+    const state = twoModules();
+    setItem(state, '01-introduction', BETWEEN, row());
+    assert.deepEqual(getModule(state, '01-introduction').item_order, [
+      WELCOME,
+      SETUP,
+      BETWEEN,
+    ]);
+  });
+
+  it('leaves an ordered path in its slot unless told to reposition it', () => {
+    const state = twoModules();
+    setItem(state, '01-introduction', SETUP, row(), { predecessors: [] });
+    assert.deepEqual(getModule(state, '01-introduction').item_order, [
+      WELCOME,
+      SETUP,
+    ]);
+
+    setItem(state, '01-introduction', SETUP, row(), {
+      predecessors: [],
+      reposition: true,
+    });
+    assert.deepEqual(getModule(state, '01-introduction').item_order, [
+      SETUP,
+      WELCOME,
+    ]);
   });
 });
 

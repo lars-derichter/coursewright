@@ -17,6 +17,13 @@
   sync, and where a module shows up like that, put its items back in order in
   Canvas first. See
   [Manual Sync End-to-End Checklist](docs/tests.md#manual-sync-end-to-end-checklist).
+- The sync state now records an item a push or sync creates, or moves into
+  another module, at its place in the module's base order, after the item before
+  it locally. It used to record it last, so a file added between two others left
+  a base order that matched neither side once Canvas drifted, and the next run
+  read the module as reordered on both sides and would not repair it. An item an
+  earlier version recorded last keeps that slot until a sync next reorders its
+  module.
 
 ## 1.9.0 (2026-12-09)
 

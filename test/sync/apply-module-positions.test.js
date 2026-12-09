@@ -13,6 +13,7 @@ process.env.CANVAS_API_TOKEN = 'test-token-123';
 const { applyPlan } = require('../../lib/sync/apply');
 const { plan } = require('../../lib/sync/plan');
 const { gatherCanvas, gatherLocal } = require('../../lib/sync/gather');
+const { updateModuleItem } = require('../../lib/canvas/modules');
 
 /**
  * Where a created or moved module item lands on a Canvas whose positions have
@@ -535,5 +536,116 @@ describe('a module whose Canvas positions have a gap', () => {
     assert.equal(post.body.module_item.position, 2);
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /could not list/i);
+  });
+});
+
+/**
+ * Where a new or moved item is recorded in the module's `item_order`, the base
+ * leg of the next run's ordering comparison.
+ *
+ * Recorded at the end, an item added between two others left a base that
+ * differs from both sides once Canvas drifts, which the planner reads as both
+ * sides having reordered (live, 2026-12-09).
+ */
+describe('the base order a create or a move records', () => {
+  it('records a file added between two existing items between them', async () => {
+    silence();
+    const courseDir = tempCourse({
+      '01-week/_category_.json': '{ "label": "Week", "position": 1 }\n',
+      '01-week/01-a.md': link('A'),
+      '01-week/03-c.md': link('C'),
+    });
+    const state = emptyState();
+    const canvas = fakeCanvasModules();
+
+    let outcome = await run(await planSync(courseDir, state), {
+      courseDir,
+      state,
+    });
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(state.modules['01-week'].item_order, [
+      '01-week/01-a.md',
+      '01-week/03-c.md',
+    ]);
+
+    writeTree(courseDir, { '01-week/02-b.md': link('B') });
+    outcome = await run(await planSync(courseDir, state), {
+      courseDir,
+      state,
+    });
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(state.modules['01-week'].item_order, [
+      '01-week/01-a.md',
+      '01-week/02-b.md',
+      '01-week/03-c.md',
+    ]);
+
+    // --- Canvas drifts: only Canvas reordered, not both sides ----------------
+    // Recorded last, B made a base of A, C, B, which differs from local and
+    // from this Canvas alike.
+    const moduleId = state.modules['01-week'].canvas_module_id;
+    await updateModuleItem(
+      COURSE_ID,
+      moduleId,
+      state.modules['01-week'].items['01-week/02-b.md'].module_item_id,
+      { position: 1 },
+    );
+    assert.deepEqual(canvas.titles(moduleId), ['B', 'A', 'C']);
+    const drifted = await planSync(courseDir, state);
+    assert.deepEqual(
+      drifted.ordering.map(({ folder, winner, reason }) => ({
+        folder,
+        winner,
+        reason,
+      })),
+      [
+        {
+          folder: '01-week',
+          winner: 'canvas',
+          reason: 'only this side reordered',
+        },
+      ],
+    );
+  });
+
+  it('records a file moved into another module after its local predecessor', async () => {
+    silence();
+    const courseDir = tempCourse({
+      '01-week/_category_.json': '{ "label": "Week", "position": 1 }\n',
+      '01-week/01-p.md': link('P'),
+      '01-week/03-r.md': link('R'),
+      '02-next/_category_.json': '{ "label": "Next", "position": 2 }\n',
+      '02-next/01-moved.md': link('Moved'),
+      '02-next/02-s.md': link('S'),
+    });
+    const state = emptyState();
+    const canvas = fakeCanvasModules();
+
+    let outcome = await run(await planSync(courseDir, state), {
+      courseDir,
+      state,
+    });
+    assert.deepEqual(outcome.errors, []);
+
+    fs.renameSync(
+      path.join(courseDir, '02-next/01-moved.md'),
+      path.join(courseDir, '01-week/02-moved.md'),
+    );
+    outcome = await run(await planSync(courseDir, state), {
+      courseDir,
+      state,
+    });
+    assert.deepEqual(outcome.errors, []);
+    const weekId = state.modules['01-week'].canvas_module_id;
+    assert.deepEqual(canvas.titles(weekId), ['P', 'Moved', 'R']);
+    assert.deepEqual(state.modules['01-week'].item_order, [
+      '01-week/01-p.md',
+      '01-week/02-moved.md',
+      '01-week/03-r.md',
+    ]);
+    assert.deepEqual(state.modules['02-next'].item_order, ['02-next/02-s.md']);
+
+    const again = await planSync(courseDir, state);
+    assert.deepEqual(again.actions, [], 'a sync after a sync must do nothing');
   });
 });
