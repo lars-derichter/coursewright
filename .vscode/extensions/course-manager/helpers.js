@@ -95,6 +95,63 @@ function readFrontmatter(filePath) {
 }
 
 /**
+ * The title an item's tree row shows, from its entry name and, for a markdown
+ * file, its frontmatter title: that title when there is one, else
+ * `displayTitle` of the name without its extension.
+ *
+ * @param {string} fileName - The entry name, prefix and extension included.
+ * @param {string|null} [frontmatterTitle]
+ * @returns {string}
+ */
+function fileItemTitle(fileName, frontmatterTitle) {
+  if (frontmatterTitle) return frontmatterTitle;
+  const ext = path.extname(fileName);
+  return displayTitle(ext ? fileName.slice(0, -ext.length) : fileName);
+}
+
+/**
+ * The name an item or subsection goes by in the tree, read from disk: the
+ * frontmatter title of a markdown item, the `_category_.json` label of a
+ * subsection folder, else `displayTitle` of the entry name.
+ *
+ * What a rename starts from. The palette used to offer the file name, prefix
+ * and extension included (`03-loops.md`), where the tree offered the title;
+ * Enter on that default renamed the item to `NN-03-loops-md.md` with the title
+ * "03-loops.md".
+ *
+ * @param {string} itemPath - Absolute path of the file or folder.
+ * @returns {string}
+ */
+function itemDisplayName(itemPath) {
+  const name = path.basename(itemPath);
+  let isDirectory = false;
+  try {
+    isDirectory = fs.statSync(itemPath).isDirectory();
+  } catch {
+    // Gone between the pick and the prompt: the name is all there is.
+  }
+  if (isDirectory) return readCategoryLabel(itemPath) || displayTitle(name);
+  const title = name.endsWith('.md') ? readFrontmatter(itemPath).title : null;
+  return fileItemTitle(name, title);
+}
+
+/**
+ * Whether a rename prompt's answer asks for anything: not when it is empty,
+ * and not when it is the name the prompt started from, compared trimmed.
+ * Renaming an item to its own title still runs the CLI, which rewrites the
+ * file and can renumber the slug; Enter on an unchanged default should not.
+ *
+ * @param {string|undefined} answer
+ * @param {string} current
+ * @returns {boolean}
+ */
+function renameRequested(answer, current) {
+  if (answer === undefined || answer === null) return false;
+  const trimmed = answer.trim();
+  return trimmed !== '' && trimmed !== String(current).trim();
+}
+
+/**
  * Numeric filename prefix of an entry, or 0 when there is none.
  */
 function extractPosition(name) {
@@ -1645,6 +1702,9 @@ module.exports = {
   safeReadJSON,
   readCategoryLabel,
   readFrontmatter,
+  fileItemTitle,
+  itemDisplayName,
+  renameRequested,
   extractPosition,
   cliSiblings,
   reorderPosition,

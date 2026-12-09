@@ -13,7 +13,9 @@ const {
 } = require('../pickers');
 const {
   courseLocation,
+  itemDisplayName,
   newItemTypes,
+  renameRequested,
   seedsDestination,
   validatePoints,
 } = require('../helpers');
@@ -98,16 +100,18 @@ function registerItemCommands({ register, workspaceRoot }) {
     if (!validateWorkspace()) return;
     const itemPath = await resolveItemPath(treeItem, 'Select item to rename');
     if (!itemPath) return;
+    // The row's own label from the tree; from the palette, the same name
+    // read from disk, never the file name (see itemDisplayName).
     const currentLabel =
       typeof treeItem?.label === 'string'
         ? treeItem.label
-        : path.basename(itemPath);
+        : itemDisplayName(itemPath);
     const name = await vscode.window.showInputBox({
       prompt: `New name for "${currentLabel}"`,
       value: currentLabel,
       validateInput: (v) => (v.trim() ? null : 'Name is required'),
     });
-    if (!name) return;
+    if (!renameRequested(name, currentLabel)) return;
     await runCli(['rename-item', '--path', itemPath, '--name', name.trim()]);
   });
 

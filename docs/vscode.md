@@ -105,7 +105,8 @@ output in the shared terminal instead:
 - **Course: New Item** and **Course: New Module**: create items or modules
 - **Course: Rename Item**, **Course: Move Item**, **Course: Rename Module**,
   **Course: Move Module**: rename or reorder items and modules (rename pre-fills
-  the current title)
+  the current title, from the palette as from the tree, and confirming it
+  unchanged renames nothing)
 - **Course: Move Item to Module**: move an item to a different module (or one of
   its subsections). Subsections themselves can also be moved, but always to a
   module root: they cannot be nested inside another subsection.

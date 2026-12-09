@@ -10,6 +10,9 @@ const {
   safeReadJSON,
   readCategoryLabel,
   readFrontmatter,
+  fileItemTitle,
+  itemDisplayName,
+  renameRequested,
   extractPosition,
   cliSiblings,
   reorderPosition,
@@ -1859,6 +1862,65 @@ describe('helpers: courseWorkspaceRoot', () => {
       fs.rmSync(plain, { recursive: true, force: true });
       fs.rmSync(course, { recursive: true, force: true });
     }
+  });
+});
+
+describe('helpers: itemDisplayName, the rename default', () => {
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-display-name-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("offers a markdown item's frontmatter title, not its file name", () => {
+    const file = path.join(dir, '03-loops.md');
+    fs.writeFileSync(file, '---\ntitle: "📘 For Loops"\n---\n\nBody.\n');
+    assert.equal(itemDisplayName(file), '📘 For Loops');
+  });
+
+  it('falls back to the display title of the name, extension off', () => {
+    const file = path.join(dir, '03-for-loops.md');
+    fs.writeFileSync(file, 'No frontmatter.\n');
+    assert.equal(itemDisplayName(file), 'For loops');
+    const binary = path.join(dir, '04-cheat-sheet.pdf');
+    fs.writeFileSync(binary, 'x');
+    assert.equal(itemDisplayName(binary), 'Cheat sheet');
+  });
+
+  it("offers a subsection's _category_.json label", () => {
+    const sub = path.join(dir, '02-exercises');
+    fs.mkdirSync(sub);
+    assert.equal(itemDisplayName(sub), 'Exercises');
+    fs.writeFileSync(
+      path.join(sub, '_category_.json'),
+      JSON.stringify({ label: 'Practice Set' }),
+    );
+    assert.equal(itemDisplayName(sub), 'Practice Set');
+  });
+
+  it('agrees with the tree row for every file shape', () => {
+    // CourseTreeProvider labels a file row with fileItemTitle too.
+    assert.equal(fileItemTitle('01-a-b.md', null), 'A b');
+    assert.equal(fileItemTitle('01-a-b.md', 'Title'), 'Title');
+    assert.equal(fileItemTitle('02-slides.pptx', null), 'Slides');
+  });
+});
+
+describe('helpers: renameRequested', () => {
+  it('ignores a cancelled, empty or unchanged answer', () => {
+    assert.equal(renameRequested(undefined, 'Loops'), false);
+    assert.equal(renameRequested('   ', 'Loops'), false);
+    assert.equal(renameRequested('Loops', 'Loops'), false);
+    assert.equal(renameRequested('  Loops ', 'Loops'), false);
+  });
+
+  it('takes a changed name', () => {
+    assert.equal(renameRequested('For Loops', 'Loops'), true);
+    assert.equal(renameRequested('loops', 'Loops'), true);
   });
 });
 

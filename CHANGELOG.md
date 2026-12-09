@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Course: Rename Item** run from the command palette now pre-fills the item's
+  title, as it does from the tree. It used to offer the file name, so pressing
+  Enter renamed `03-loops.md` to `03-03-loops-md.md` titled "03-loops.md".
+  Confirming the name unchanged now does nothing, from either place.
 - `validate` and `check-links` read links more carefully. `validate` now checks
   a link with a fragment, such as `page.md#section`, which it used to skip
   entirely, and decodes `%20` before it looks for the target. Both read an

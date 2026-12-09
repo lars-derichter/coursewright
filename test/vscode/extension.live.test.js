@@ -419,6 +419,33 @@ describe('VS Code extension: activated, and run', () => {
     await Promise.all(outstanding.map((done) => done.catch(() => {})));
   });
 
+  it('prefills a palette rename with the title, and ignores an unchanged one', async () => {
+    const dir = path.join(workspace, 'course', '07-rename');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, '03-loops.md');
+    fs.writeFileSync(file, '---\ntitle: For Loops\n---\n\nBody.\n');
+    try {
+      // A row with no label is the palette's case once the item is picked.
+      answers.inputBox = (options) => options.value;
+      await registered['course.renameItem']({ filePath: file });
+      assert.equal(of('inputbox')[0].options.value, 'For Loops');
+      assert.deepEqual(spawns, [], 'Enter on the default renames nothing');
+
+      answers.inputBox = () => 'While Loops';
+      await registered['course.renameItem']({ filePath: file });
+      assert.equal(spawns.length, 1);
+      assert.deepEqual(spawns[0].args.slice(1), [
+        'rename-item',
+        '--path',
+        file,
+        '--name',
+        'While Loops',
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('registers exactly the commands the manifest declares', () => {
     // `activate()` is a list of `register*(wiring)` calls, and a list is a
     // thing that silently loses an entry. Dropping `registerStreamingCommands`

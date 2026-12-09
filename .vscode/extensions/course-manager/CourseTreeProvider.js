@@ -4,6 +4,7 @@ const path = require('path');
 const {
   directoryReadError,
   displayTitle,
+  fileItemTitle,
   readCategoryLabel,
   readFrontmatter,
   extractPosition,
@@ -298,12 +299,9 @@ class CourseTreeProvider {
     const fm = isMarkdown ? readFrontmatter(fullPath) : null;
     const canvasType = fm ? fm.canvasType : 'file';
     const ext = path.extname(fileName);
-    // Prefer the frontmatter title — it is what Canvas and Docusaurus show
-    const title =
-      (fm && fm.title) ||
-      displayTitle(
-        isMarkdown ? fileName.replace(/\.md$/, '') : fileName.replace(ext, ''),
-      );
+    // Prefer the frontmatter title — it is what Canvas and Docusaurus show.
+    // fileItemTitle is shared with the rename prompt's default.
+    const title = fileItemTitle(fileName, fm && fm.title);
 
     const item = new CourseTreeItem(
       title,
