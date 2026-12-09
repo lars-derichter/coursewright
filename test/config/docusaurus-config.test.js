@@ -328,6 +328,44 @@ describe('createConfig for a project apart from the package', () => {
     });
   });
 
+  it("serves the package's favicon unless favicon: names one of the project's", () => {
+    const { faviconFor } = require('../../lib/site/create-config');
+    withThinProject('', (dir) => {
+      const warnings = [];
+      const warn = (message) => warnings.push(message);
+      assert.equal(faviconFor(dir, '', warn), 'img/favicon.ico');
+
+      // Named but missing, or outside static/: the package's, with a warning.
+      assert.equal(faviconFor(dir, 'img/mine.png', warn), 'img/favicon.ico');
+      assert.equal(
+        faviconFor(dir, '../course.config.yml', warn),
+        'img/favicon.ico',
+      );
+      assert.equal(warnings.length, 2);
+      assert.match(warnings[0], /no static\/img\/mine\.png/);
+      assert.match(warnings[1], /inside the project's static\/ folder/);
+
+      fs.mkdirSync(path.join(dir, 'static', 'img'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'static', 'img', 'mine.png'), 'x');
+      assert.equal(faviconFor(dir, 'img/mine.png', warn), 'img/mine.png');
+      assert.equal(faviconFor(dir, '/img/mine.png', warn), 'img/mine.png');
+      assert.equal(warnings.length, 2);
+    });
+  });
+
+  it('takes favicon: from course.config.yml', () => {
+    withThinProject('favicon: icon.svg\n', (dir) => {
+      fs.mkdirSync(path.join(dir, 'static'));
+      fs.writeFileSync(path.join(dir, 'static', 'icon.svg'), '<svg/>');
+      const config = createConfig(dir);
+      assert.equal(config.favicon, 'icon.svg');
+      assert.deepEqual(config.staticDirectories, [
+        path.join(REPO, 'static'),
+        path.join(dir, 'static'),
+      ]);
+    });
+  });
+
   it('lists one static folder in the 1.x layout, where the two are one', () => {
     assert.deepEqual(staticDirectoriesFor(REPO), [path.join(REPO, 'static')]);
     assert.equal(loadConfig().favicon, 'img/favicon.ico');

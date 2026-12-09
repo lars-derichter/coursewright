@@ -339,6 +339,22 @@ defaults; answer `none` to either for no notice or no button. It writes an entry
 only when your answer changes it, so a notice you leave at "Copyright © {year}"
 stays the default rather than being written out. `credit` it leaves to you.
 
+### The Site Icon
+
+The website shows Coursewright's icon in the browser tab until you give it one
+of your own. Put the file in a `static/` folder in your project, under a name of
+its own, and point `favicon` at it, as a path inside `static/`:
+
+```yml
+favicon: img/programming-fundamentals.png # the file is static/img/programming-fundamentals.png
+```
+
+An `.ico`, `.png` or `.svg` all work. A path that names no file, or one that
+climbs out of `static/`, is ignored with a warning when the site builds, and the
+default icon stays. Use a name of your own rather than a file called
+`img/favicon.ico`: the default icon is served under that name too, and which of
+the two a build keeps is not up to you.
+
 ## Pre-Ship Checks
 
 `npx course check` runs every check a course should pass before a push, and
@@ -421,13 +437,13 @@ load.
 `require` from the package's `lib/` yourself is internal and may change in any
 release.
 
-| Member                    | What it is                                                                                                                                                     |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api.projectRoot`         | The absolute path of the course project, the folder that holds `course.config.yml`                                                                             |
-| `api.log`                 | The CLI's logger: `info`, `warn`, `verbose` and `error`, which follow `--quiet` and `--verbose` like the built-in commands' output                             |
-| `api.loadCourseConfig()`  | The resolved `course.config.yml`: `title`, `tagline`, `language`, `labels`, `theme`, `export`, `checks`, `commands` and `footer`, with every default filled in |
-| `api.scanCourse()`        | The `course/` tree as the sync and the exports read it: one entry per module, in order, with its items                                                         |
-| `api.useProjectLock(cmd)` | Makes the command take the project lock while it runs; pass it the command `program.command()` returned. Returns the command                                   |
+| Member                    | What it is                                                                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api.projectRoot`         | The absolute path of the course project, the folder that holds `course.config.yml`                                                                                        |
+| `api.log`                 | The CLI's logger: `info`, `warn`, `verbose` and `error`, which follow `--quiet` and `--verbose` like the built-in commands' output                                        |
+| `api.loadCourseConfig()`  | The resolved `course.config.yml`: `title`, `tagline`, `favicon`, `language`, `labels`, `theme`, `export`, `checks`, `commands` and `footer`, with every default filled in |
+| `api.scanCourse()`        | The `course/` tree as the sync and the exports read it: one entry per module, in order, with its items                                                                    |
+| `api.useProjectLock(cmd)` | Makes the command take the project lock while it runs; pass it the command `program.command()` returned. Returns the command                                              |
 
 A custom command does not take the project lock unless it asks with
 `api.useProjectLock`. Ask when the command renames, moves or deletes files under

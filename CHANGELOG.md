@@ -28,6 +28,12 @@
   template was the course, from wherever the command ran. Run commands from
   inside the course project. A course without a `course.config.yml` needs one,
   even an empty file, to be found.
+- `favicon:` in `course.config.yml` gives the website an icon of your own: a
+  path to the file inside a `static/` folder in the project, such as
+  `favicon: img/my-course.png`. A path that names no file there is ignored with
+  a warning. Until now a course could replace the icon only by overwriting the
+  file Coursewright ships. See
+  [The Site Icon](docs/customisation.md#the-site-icon).
 - **Breaking, for a course made from the 1.x template:** the writing-style and
   course-context guides `npx course setup` writes into `context/` link to the
   docs and templates through `node_modules/coursewright/`, where a course that

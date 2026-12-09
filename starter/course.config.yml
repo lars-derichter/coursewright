@@ -11,6 +11,10 @@ title: Coursewright
 # Printed above the title on export covers.
 # tagline: Bachelor 1, semester 2
 
+# The website's icon in the browser tab, as a path inside a static/ folder in
+# this project. Optional; Coursewright's own icon until you set it.
+# favicon: img/my-course.png
+
 # Colour and site typography, for the preview site, Canvas HTML and PDF
 # exports alike. Built-in themes: github, thomas-more. The value is a name
 # under src/css/themes/, or a path to a CSS file of your own. Copy a built-in
