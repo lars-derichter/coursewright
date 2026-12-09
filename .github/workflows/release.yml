@@ -10,10 +10,13 @@ name: Release
 #
 # It deliberately runs no checks of its own. The tag is cut from a commit that
 # already passed the full suite in step 3 and the `npx course check` pre-push
-# hook, and `test.yml` and `course-checks.yml` both run against the tag in
-# parallel with this. Gating the release on those would trade a release that is
-# published a minute early for one that needs a `workflow_run` chain to publish
-# at all, and an unpublished release is the failure this file exists to fix.
+# hook. The tag push also starts `test.yml`, which lists `v*` tags among its
+# triggers, and `course-checks.yml`, which runs on every push; both run in
+# parallel with this and report on the tagged commit, but neither holds it up,
+# and a manual re-run of this workflow starts neither. Gating the release on
+# them would trade a release that is published a minute early for one that
+# needs a `workflow_run` chain to publish at all, and an unpublished release is
+# the failure this file exists to fix.
 
 on:
   push:

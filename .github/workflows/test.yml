@@ -3,6 +3,10 @@ name: Checks
 on:
   push:
     branches: [main, develop]
+    # A release tag too, so the commit `release.yml` publishes has a result of
+    # its own on the tag. `release.yml` does not wait for it; see the comment
+    # at its top for why.
+    tags: ["v*"]
   pull_request:
 
 # Tests read the repository and nothing else.
@@ -15,6 +19,16 @@ jobs:
   # differently there. Nobody here develops on Windows, so this matrix is the
   # only Windows end-to-end the project has. `fail-fast: false` keeps a red leg
   # on one OS from cancelling the other, so a single run always reports both.
+  #
+  # Node runs on two versions. 26 is the one `.node-version` pins and the one
+  # every other workflow uses; 24 is the floor `engines` in package.json
+  # promises a course author, and nothing else checks that it still holds.
+  # The floor leg is Linux only: what differs between Node versions is the
+  # language and the standard library, not the platform, and a fourth leg on
+  # Windows would double the slowest job for a question the third already
+  # answers. It runs every step, the build and the smoke test included,
+  # because a course author on 24 runs `npm run build` and the extension's
+  # `npx course` on that Node as well.
   test:
     # Only where this tooling lives. Every course project created from the
     # template inherits this file, and there the job tests nothing the author
@@ -39,13 +53,17 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        node: [26]
+        include:
+          - os: ubuntu-latest
+            node: 24
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ matrix.node }}
       - run: npm ci
       - run: npm test
       # Checks that only hold in this repository: they read the files a course

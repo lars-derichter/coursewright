@@ -65,6 +65,14 @@ runs in a course, and it asks about the course rather than about the tooling —
 `npx course check` and `npm run build`. That one is ungated, so a break in it
 fails here before every course inherits it.
 
+The `test` job runs on two Node versions: 26, the one `.node-version` pins, on
+Linux and Windows, and 24, the floor `engines` in `package.json` promises, on
+Linux alone. Nothing else checks that floor, and what changes between Node
+versions is the language and the standard library rather than the platform, so a
+Windows leg on 24 would double the slowest job for nothing. `test.yml` also runs
+on a pushed `v*` tag, which gives the commit `release.yml` publishes a result of
+its own; the release does not wait for it.
+
 The glob in that script is double-quoted (`"test/**/*.test.js"`), and it has to
 stay that way. npm runs scripts through `cmd.exe` on Windows, and cmd does not
 strip single quotes the way `sh` does, so the single-quoted form arrives at

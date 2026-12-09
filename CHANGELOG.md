@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The tooling's CI tests Node 24 again, the lowest version `package.json`
+  accepts, alongside Node 26 on Linux and Windows, and also runs on a pushed
+  release tag. It moved to 26 alone with the toolchain, which left the version a
+  course author is promised unchecked; and the release workflow's comment said
+  the tests ran on the tag when nothing started them there. See
+  [The Two Suites](docs/tests.md#the-two-suites).
 - Course Manager now shows you what a command made or moved. **Course: New
   Item** opens the page, assignment, discussion or external URL it created, and
   selects a new subsection or file item in the tree; **Course: Rename Item**,
