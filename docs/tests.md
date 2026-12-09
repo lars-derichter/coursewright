@@ -231,6 +231,13 @@ at all.
      Canvas file stays, and the verbose log names the row still holding it (the
      ordinary report does not). Drop the page's reference too, and the next
      whole-course prune sweeps the file and removes its row.
+   - **Rename a file item's binary**: rename the binary under `_files/` and
+     point the file item at the new name, then `npx course push`. The upload
+     comes back under a new file id, so the push recreates the module item in
+     place and removes the old one, which leaves a gap in the module's positions
+     that Canvas never closes. Add a new item after the file item, and one at
+     the end of the module, and push again: the Canvas module lists the items in
+     the local order, and the next `npx course status` is clean.
 8. **Kill recovery.** Add six new pages, then
    `node cli/index.js sync & sleep 8; kill -9 $!` (kill node itself, not an
    `npx` wrapper). Rerun `npx course sync`: it duplicates at most the one action

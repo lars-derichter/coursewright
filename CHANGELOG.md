@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- A push or sync now puts an item it creates or moves into a module right after
+  the item before it locally, read off the module's live positions in Canvas. It
+  used to send the item to its local index, and Canvas never closes the gap a
+  deleted module item leaves, so in a module with a gap every new item landed
+  one slot early. Renaming a file item's binary leaves such a gap every time,
+  because the push recreates the module item and removes the old one: six items
+  added after the last item of that module all went in before it, and the next
+  `status` read the module as reordered. A module Canvas will not list falls
+  back to the local index and says so. A module that already went out of order
+  this way stays out of order in Canvas, and the next `status` reports it as
+  "would have taken the Canvas order (only this side reordered)": a `sync` would
+  then renumber your files to match it. Run `npx course status` before your next
+  sync, and where a module shows up like that, put its items back in order in
+  Canvas first. See
+  [Manual Sync End-to-End Checklist](docs/tests.md#manual-sync-end-to-end-checklist).
+
 ## 1.9.0 (2026-12-09)
 
 - The release workflow audits the production dependencies before it creates a

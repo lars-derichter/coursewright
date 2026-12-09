@@ -5389,3 +5389,174 @@ describe('plan: a page Canvas lists but will not return walls its module', () =>
     );
   });
 });
+
+// ---------------------------------------------------------------------------
+// Where a Canvas create or move goes: after its neighbour, not to an index
+// ---------------------------------------------------------------------------
+
+describe('plan: the predecessors a Canvas create or move carries', () => {
+  // Canvas never closes the gap a deleted module item leaves, so the executor
+  // places an item one past the nearest of these it finds on Canvas rather
+  // than at `position` (`canvasSlotAfter` in `lib/sync/apply.js`).
+  const X = '01-intro/04-x.md';
+
+  it('names every path before a new item in local order, nearest last', () => {
+    const result = plan({
+      ...ordered({ local: [A, B, X, C] }),
+      policy: {},
+    });
+
+    const create = only(result, 'create-canvas-item');
+    assert.equal(create.itemPath, X);
+    assert.deepEqual(create.predecessors, [A, B]);
+    assert.equal(create.position, 3, 'the index stays, as the fallback');
+  });
+
+  it('names none for a new item at the top of its module', () => {
+    const result = plan({
+      ...ordered({ local: [X, A, B, C] }),
+      policy: {},
+    });
+
+    assert.deepEqual(only(result, 'create-canvas-item').predecessors, []);
+  });
+
+  it('names text headers among them, since they are module items too', () => {
+    const header = plainHeader();
+    const result = plan({
+      base: {
+        modules: {
+          [FOLDER]: {
+            ...bMod([A]),
+            item_order: [A, HEADER],
+            items: { ...bMod([A]).items, [HEADER]: header.row },
+          },
+        },
+      },
+      local: {
+        modules: [
+          {
+            ...lMod(FOLDER, [A]),
+            items: [
+              ...lMod(FOLDER, [A]).items,
+              { ...header.local, position: 2 },
+              lItem(X, { position: 3 }),
+            ],
+          },
+        ],
+      },
+      canvas: {
+        modules: [
+          {
+            ...cMod([A]),
+            items: [...cMod([A]).items, { ...header.canvas, position: 2 }],
+          },
+        ],
+      },
+      policy: {},
+    });
+
+    assert.deepEqual(only(result, 'create-canvas-item').predecessors, [
+      A,
+      HEADER,
+    ]);
+  });
+
+  it('names the local predecessors of an object it places', () => {
+    const result = plan({
+      base: {
+        modules: {
+          [FOLDER]: bMod([A, B], {
+            rows: {
+              [B]: {
+                module_item_id: undefined,
+                local_hash: undefined,
+                canvas_hash: undefined,
+              },
+            },
+          }),
+        },
+      },
+      local: { modules: [lMod(FOLDER, [A, B])] },
+      canvas: { modules: [cMod([A])] },
+      policy: { write: { local: false }, conflict: 'local', adopt: 'local' },
+    });
+
+    const create = only(result, 'create-canvas-item');
+    assert.equal(create.placing, true);
+    assert.deepEqual(create.predecessors, [A]);
+  });
+
+  it('names the local predecessors in the target module of a move', () => {
+    const MOVED = '02-basics/02-welcome.md';
+    const FIRST = '02-basics/01-first.md';
+    const LAST = '02-basics/03-last.md';
+    const result = plan({
+      base: {
+        modules: {
+          [FOLDER]: bMod([PATH]),
+          '02-basics': bMod([FIRST, LAST], {
+            canvasModuleId: 200,
+            name: 'Basics',
+            position: 2,
+          }),
+        },
+      },
+      local: {
+        modules: [
+          lMod(FOLDER, []),
+          lMod('02-basics', [FIRST, MOVED, LAST], {
+            name: 'Basics',
+            position: 2,
+            items: { [MOVED]: { localHash: `L:${PATH}` } },
+          }),
+        ],
+      },
+      canvas: {
+        modules: [
+          cMod([PATH]),
+          cMod([FIRST, LAST], {
+            canvasModuleId: 200,
+            name: 'Basics',
+            position: 2,
+          }),
+        ],
+      },
+      policy: {},
+    });
+
+    const move = only(result, 'move-canvas-item');
+    assert.equal(move.itemPath, MOVED);
+    assert.deepEqual(move.predecessors, [FIRST]);
+  });
+
+  it('follows the sequence the module ends in when Canvas wins its order', () => {
+    // Canvas reordered to C, A, B and gained N after A; local added X after A.
+    // Canvas's order wins, and the local reorder puts X after everything Canvas
+    // holds. Placed after A, its local predecessor, X would sit in the middle
+    // on Canvas while its file sorts last, and the next run would read the
+    // module as reordered.
+    const result = plan({
+      ...ordered({ local: [A, X, B, C], canvas: [C, A, B] }),
+      canvas: {
+        modules: [
+          cMod([C, A, B], {
+            extraItems: [
+              cItem('01-intro/09-n.md', {
+                position: 3,
+                suggestedPath: '01-intro/03-n.md',
+                title: 'n',
+              }),
+            ],
+          }),
+        ],
+      },
+      policy: {},
+    });
+
+    const create = only(result, 'create-canvas-item');
+    assert.equal(create.itemPath, X);
+    assert.equal(create.predecessors.at(-1), B);
+    assert.equal(create.position, create.predecessors.length + 1);
+  });
+});

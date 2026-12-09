@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 
 const { mockCanvas, silence } = require('../helpers/canvas-mock');
+const { fakeCanvasModules } = require('../helpers/canvas-modules-fake');
 
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
@@ -952,6 +953,112 @@ describe('an upload that comes back under a new file id', () => {
     const row = state.modules['01-intro'].items[WRAPPER];
     assert.equal(row.canvas_id, NEW_FILE_ID);
     assert.equal(row.module_item_id, 92);
+  });
+
+  it('leaves a gap Canvas never closes, and a create after it still lands in order', async () => {
+    silence();
+    // The live run of 2026-12-09 in one plan, against a Canvas that keeps its
+    // positions. The replacement goes in at the old item's slot and the old
+    // item comes out, which leaves the module at 1, 3, 4: Canvas renumbers
+    // nothing after a delete. The create before it read the module's
+    // positions; the one after must read them again, or it trusts a cache that
+    // says "First" is at 3 and lands in front of it.
+    const courseDir = tempCourse();
+    for (const [name, title] of [
+      ['04-after.md', 'After'],
+      ['05-first.md', 'First'],
+      ['06-second.md', 'Second'],
+    ]) {
+      fs.writeFileSync(
+        path.join(courseDir, '01-intro', name),
+        `---\ntitle: ${title}\ncanvas_type: external_url\n` +
+          `external_url: https://example.com/${title.toLowerCase()}\n---\n`,
+        'utf8',
+      );
+    }
+    const state = stateWithFileItem();
+    state.modules['01-intro'].item_order.push('01-intro/04-after.md');
+    state.modules['01-intro'].items['01-intro/04-after.md'] = {
+      canvas_type: 'external_url',
+      module_item_id: 93,
+      title: 'After',
+    };
+    const canvas = fakeCanvasModules({
+      modules: [
+        {
+          id: MODULE_ID,
+          name: 'Intro',
+          items: [
+            {
+              id: MODULE_ITEM_ID,
+              type: 'File',
+              title: 'Syllabus',
+              content_id: OLD_FILE_ID,
+              position: 1,
+              indent: 0,
+            },
+            {
+              id: 93,
+              type: 'ExternalUrl',
+              title: 'After',
+              external_url: 'https://example.com/after',
+              position: 2,
+              indent: 0,
+            },
+          ],
+        },
+      ],
+      routes: [
+        ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
+        {
+          method: 'GET',
+          path: `/api/v1/files/${OLD_FILE_ID}`,
+          body: { id: OLD_FILE_ID, display_name: 'syllabus.pdf' },
+        },
+        { method: 'DELETE', path: `/api/v1/files/${OLD_FILE_ID}`, body: {} },
+      ],
+    });
+    const create = (itemPath, title, predecessors) => ({
+      type: 'create-canvas-item',
+      folder: '01-intro',
+      canvasModuleId: MODULE_ID,
+      itemPath,
+      title,
+      canvasType: 'external_url',
+      indent: 0,
+      position: predecessors.length + 1,
+      predecessors,
+    });
+    const before = [WRAPPER, '01-intro/04-after.md'];
+
+    const outcome = await run(
+      [
+        create('01-intro/05-first.md', 'First', before),
+        updateAction(),
+        create('01-intro/06-second.md', 'Second', [
+          ...before,
+          '01-intro/05-first.md',
+        ]),
+      ],
+      { courseDir, state },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(canvas.titles(MODULE_ID), [
+      'Syllabus',
+      'After',
+      'First',
+      'Second',
+    ]);
+    assert.deepEqual(
+      canvas.positions(MODULE_ID),
+      [1, 3, 4, 5],
+      'the replacement leaves the gap in place',
+    );
+    const lists = canvas.calls.filter(
+      (call) => call.method === 'GET' && /\/items(\?|$)/.test(call.url),
+    );
+    assert.equal(lists.length, 2, 'read once, and again after the replacement');
   });
 
   it('creates the item without a position when Canvas no longer has it', async () => {
