@@ -57,9 +57,12 @@ overridable key.
 Answer this one first. It also decides which README, course context and writing
 style guide you want below: each of those ships in more than one language.
 
-After changing the language or a label, re-push modules whose pages contain
-alerts (`npx course push`) and regenerate the glossary pages
-(`npx course build-glossary`), so Canvas picks up the new wording.
+After changing the language or a label, regenerate the glossary pages
+(`npx course build-glossary`): that rewrites their markdown, so the next push
+sends them with the new wording. Every other Canvas page picks up a new label
+the next time it is pushed, and a push writes a page only when its file has
+changed: the sync compares markdown, not rendered HTML, so a label change on its
+own re-sends nothing. Edit and push a page to give it the new wording.
 
 ## The Course Name
 

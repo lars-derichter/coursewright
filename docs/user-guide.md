@@ -177,10 +177,14 @@ Override groups and keys: `alerts` (`note`, `tip`, `important`, `warning`,
 (`credit`, `license`, the website footer). When the file or a key is missing,
 English is used.
 
-After changing the language or a label, re-push modules whose pages contain
-alerts (`npx course push`) and regenerate glossary pages
-(`npx course build-glossary`) so Canvas picks up the new labels. The file is
-listed in `protected_files`, so upstream updates never overwrite your choice.
+After changing the language or a label, regenerate the glossary pages
+(`npx course build-glossary`): that rewrites their markdown, so the next push
+sends them with the new wording. Every other Canvas page picks up a new label
+the next time it is pushed, and a push writes a page only when its file has
+changed: the sync compares markdown, not rendered HTML, so a label change on its
+own re-sends nothing, and running `npx course push` straight after it does
+nothing. Edit and push a page to give it the new labels. The file is listed in
+`protected_files`, so upstream updates never overwrite your choice.
 
 ## Markdown Files
 

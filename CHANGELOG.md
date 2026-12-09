@@ -291,6 +291,14 @@
   link to this course's own item, and a file there was downloaded from this
   instance under its id. See
   [Link Resolution](docs/architecture.md#link-resolution).
+- The user guide and the customisation guide said that re-pushing the modules
+  with alerts after a language or label change makes Canvas pick up the new
+  labels. It does not: a push writes a page only when its markdown changed, and
+  a label change alters no markdown, so that push sent nothing. Both guides now
+  say what the theme and table sections already did: a page gets the new labels
+  the next time it is pushed after an edit, and `npx course build-glossary`
+  works because it rewrites the glossary's markdown. See
+  [Language](docs/customisation.md#language).
 
 ## 1.8.1 (2026-11-23)
 
