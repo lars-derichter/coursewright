@@ -451,7 +451,7 @@ npx course export [options] [paths...]
 | Flag                       | Description                                                      |
 | -------------------------- | ---------------------------------------------------------------- |
 | `-m, --module <module...>` | Export whole modules: a folder name, a number, a range or a list |
-| `--toc <file>`             | Export the items listed in a TOC file                            |
+| `--toc <file>`             | Export the items listed in a TOC file, in its order              |
 | `--flagged`                | Only include items with frontmatter `export: true`               |
 | `-f, --format <format>`    | Output format: pdf, docx or md (default: pdf)                    |
 | `-o, --output <path>`      | Output file path                                                 |

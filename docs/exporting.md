@@ -54,6 +54,12 @@ table-of-contents option writes `exports/toc.md` and opens it for editing;
 delete the lines you do not want, and once the file exists, **Course: Export via
 TOC...** appears in the `…` dropdown to render it.
 
+The export follows the TOC file line by line, so reordering the lines reorders
+the document. A module's heading appears wherever the list enters that module,
+twice if the list leaves it and comes back. A line that names no course item,
+usually a page renamed outside the tool since the file was written, stops the
+export with every such line listed: no page is left out silently.
+
 The flagged scope, `--flagged` on the terminal, reads the `export: true`
 frontmatter flag, so you can mark the exam-relevant items once and keep
 exporting just those. See [Frontmatter](frontmatter.md#common-fields).

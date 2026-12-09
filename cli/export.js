@@ -16,6 +16,7 @@ const { loadCourseConfig } = require('../lib/config/course-config');
 const { loadTheme, themeVariables } = require('../lib/config/theme');
 const { getLabels, slugify } = require('../lib/config/labels');
 const { toPosixPath } = require('../lib/sync/state');
+const { RefusalError } = require('../lib/errors');
 
 const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
 
@@ -165,6 +166,30 @@ function groupByModule(entries, modules) {
   return order.filter((f) => byFolder.has(f)).map((f) => byFolder.get(f));
 }
 
+/**
+ * Group loose item entries in the order given, starting a new group whenever
+ * the module changes. A curated TOC is an order the author chose, so it is
+ * kept exactly: Beta, Alpha, Gamma across two modules comes out as Beta under
+ * its module, Alpha under the other, and Gamma under the first module's heading
+ * again. groupByModule would merge Beta and Gamma and put the modules back in
+ * course order.
+ */
+function groupConsecutive(entries) {
+  const groups = [];
+  for (const e of entries) {
+    const last = groups[groups.length - 1];
+    if (!last || last.moduleFolder !== e.moduleFolder) {
+      groups.push({
+        moduleTitle: e.moduleName,
+        moduleFolder: e.moduleFolder,
+        items: [],
+      });
+    }
+    groups[groups.length - 1].items.push(atItemLevel(e.item));
+  }
+  return groups;
+}
+
 /** Collect the posix relativePaths of every markdown item in the groups. */
 function collectIncludedPaths(groups) {
   const set = new Set();
@@ -250,8 +275,19 @@ function resolveMode(paths, options, index, labels = getLabels(), course = {}) {
     }
     const { meta, paths: tocPaths } = parseToc(text);
     const { valid, missing } = validateTocPaths(tocPaths, byPath);
-    for (const m of missing)
-      log.warn(`[export] TOC path not found, skipping: ${m}`);
+    // A stale line is an error, not a skip: a handout or a study pack missing
+    // a page it was meant to hold is worse than no file, and a warning above a
+    // "Wrote" line is easily missed. Usually a page renamed outside the tool.
+    if (missing.length > 0) {
+      throw new RefusalError(
+        `The TOC file ${options.toc} lists ${missing.length === 1 ? 'a path' : 'paths'} ` +
+          `that ${missing.length === 1 ? 'is' : 'are'} not a course item:\n` +
+          missing.map((m) => `  - ${m}`).join('\n') +
+          '\nCorrect or remove ' +
+          (missing.length === 1 ? 'that line' : 'those lines') +
+          ' and export again.',
+      );
+    }
     if (valid.length === 0)
       throw new Error('The TOC file lists no valid course items.');
 
@@ -260,9 +296,11 @@ function resolveMode(paths, options, index, labels = getLabels(), course = {}) {
     if (entries.length === 0)
       throw new Error('No TOC items matched the export.');
 
-    const groups = groupByModule(entries, modules);
+    const groups = groupConsecutive(entries);
     return {
       groups,
+      // More than one group means more than one module: consecutive grouping
+      // only starts a new group when the module changes.
       regime: groups.length > 1 ? 'course' : 'flat',
       defaultSlug: 'toc',
       defaultTitle: meta.title || courseTitle,
@@ -749,6 +787,7 @@ module.exports = exportCmd;
 module.exports.buildLinkContext = buildLinkContext;
 module.exports.collectVar = collectVar;
 module.exports.exportSlug = exportSlug;
+module.exports.groupConsecutive = groupConsecutive;
 module.exports.parseFormat = parseFormat;
 module.exports.resolveMarkdownOutput = resolveMarkdownOutput;
 module.exports.resolveMode = resolveMode;

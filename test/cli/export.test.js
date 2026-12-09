@@ -15,6 +15,8 @@ const {
 const { flattenItems } = require('../../lib/convert/course-scanner');
 const { getLabels } = require('../../lib/config/labels');
 const { buildPlainMarkdown } = require('../../lib/export/plain-markdown');
+const { buildCombinedMarkdown } = require('../../lib/export/assemble');
+const { RefusalError } = require('../../lib/errors');
 const { rewriteCrossLinks } = require('../../lib/export/preprocess');
 const { SCHEMA_VERSION } = require('../../lib/sync/state');
 
@@ -449,6 +451,129 @@ describe('resolveMode with a subfolder page', () => {
     assert.match(md, /^## Deep$/m);
     assert.doesNotMatch(md, /^###/m);
     assert.doesNotMatch(md, /^## Sub$/m);
+  });
+});
+
+describe('resolveMode with a curated TOC', () => {
+  // A TOC is an order the author chose. It used to go through the same
+  // grouping as --flagged, which rebuilt the groups in course order and merged
+  // a module's entries wherever the TOC had separated them.
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-export-toc-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  function tocMode(lines) {
+    const { index } = subfolderIndex();
+    const toc = path.join(dir, 'toc.md');
+    fs.writeFileSync(toc, lines.map((l) => `- ${l}\n`).join(''), 'utf8');
+    return resolveMode([], { toc }, index);
+  }
+
+  it('keeps the TOC order across modules', () => {
+    // Beta, Alpha, Gamma: Beta and Gamma in 01-a, Alpha in 02-b.
+    const mode = tocMode([
+      '01-a/02-sub/01-deep.md',
+      '02-b/01-other.md',
+      '01-a/01-loose.md',
+    ]);
+    assert.equal(mode.regime, 'course');
+    assert.deepEqual(
+      mode.groups.map((g) => g.moduleFolder),
+      ['01-a', '02-b', '01-a'],
+    );
+    assert.deepEqual(
+      nodesOf(mode).map((n) => n.title),
+      ['Deep', 'Other', 'Loose'],
+    );
+  });
+
+  it('groups consecutive entries of one module under one heading', () => {
+    const mode = tocMode([
+      '01-a/01-loose.md',
+      '01-a/02-sub/01-deep.md',
+      '02-b/01-other.md',
+    ]);
+    assert.deepEqual(
+      mode.groups.map((g) => [g.moduleFolder, g.items.length]),
+      [
+        ['01-a', 2],
+        ['02-b', 1],
+      ],
+    );
+  });
+
+  it('keeps one module in the flat regime, in TOC order', () => {
+    const mode = tocMode(['01-a/02-sub/01-deep.md', '01-a/01-loose.md']);
+    assert.equal(mode.regime, 'flat');
+    assert.deepEqual(
+      nodesOf(mode).map((n) => n.title),
+      ['Deep', 'Loose'],
+    );
+  });
+
+  it('writes the plain markdown in TOC order, the module heading repeated', () => {
+    const mode = tocMode([
+      '01-a/02-sub/01-deep.md',
+      '02-b/01-other.md',
+      '01-a/01-loose.md',
+    ]);
+    const md = buildPlainMarkdown(
+      mode.groups,
+      { regime: mode.regime },
+      { courseDir: dir },
+    );
+    const headings = md.match(/^#{1,2} .+$/gm);
+    assert.deepEqual(headings, [
+      '# A',
+      '## Deep',
+      '# B',
+      '## Other',
+      '# A',
+      '## Loose',
+    ]);
+  });
+
+  it('anchors a repeated module heading only once in the pandoc markdown', () => {
+    const mode = tocMode([
+      '01-a/01-loose.md',
+      '02-b/01-other.md',
+      '01-a/02-sub/01-deep.md',
+    ]);
+    const md = buildCombinedMarkdown(
+      mode.groups,
+      { regime: mode.regime },
+      { courseDir: dir, includedPaths: new Set() },
+    );
+    const moduleHeadings = md.match(/^# .+$/gm);
+    assert.equal(moduleHeadings.length, 3);
+    assert.match(moduleHeadings[0], /^# A \{#.+\}$/);
+    assert.equal(moduleHeadings[2], '# A');
+  });
+
+  it('refuses a stale entry and names it', () => {
+    // A page renumbered outside the tool: the TOC still names the old path.
+    assert.throws(
+      () => tocMode(['01-a/01-loose.md', '01-a/03-renamed.md']),
+      (err) =>
+        err instanceof RefusalError &&
+        /01-a\/03-renamed\.md/.test(err.message) &&
+        !/01-loose/.test(err.message),
+    );
+  });
+
+  it('refuses every stale entry at once', () => {
+    assert.throws(
+      () => tocMode(['01-a/09-gone.md', '02-b/09-gone.md', '02-b/01-other.md']),
+      (err) =>
+        /01-a\/09-gone\.md/.test(err.message) &&
+        /02-b\/09-gone\.md/.test(err.message),
+    );
   });
 });
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A curated export (`export --toc`) now keeps the order of its TOC file. It used
+  to put the modules back in course order and merge a module's entries that the
+  list had separated, so a TOC listing Beta, Alpha, Gamma across two modules
+  came out as Alpha, Beta, Gamma. A module heading now repeats where the list
+  returns to a module. A line naming a path that is no longer a course item
+  stops the export with every such line listed, where it used to be skipped with
+  a warning and the rest exported. See [Exporting](docs/exporting.md#exporting).
 - Renaming or moving an item no longer breaks the links to it. Every command
   that renames, moves or renumbers (`rename-item`, `rename-module`, `move-item`,
   `move-module`, `movetomodule-item`, and the renumbering in `new-item`,
