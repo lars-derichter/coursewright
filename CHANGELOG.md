@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Course Manager's delete and merge confirmations now say what they act on. The
+  modals for **Course: Delete Item**, **Course: Delete Module** and a merge name
+  each item by title, with its module or subsection and its path, where they
+  used to show a bare file name; the merge says which file is kept and which is
+  removed. Each adds that the change is local: Canvas changes on the next push,
+  and a push without a prune flag deletes nothing there. A merge source that was
+  moved, renamed or deleted is now cleared, on the next tree refresh or when the
+  merge runs, instead of merging from a path that names nothing, and a new
+  **Course: Clear Merge Source** cancels one set by mistake. See
+  [Context Menu](docs/vscode.md#context-menu).
 - Course Manager's **Open in Canvas** now checks that `.env` and
   `.canvas-sync.json` name the same Canvas course before it opens anything, the
   check every CLI command already made. It used to pair the ids in the sync

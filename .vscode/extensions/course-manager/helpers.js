@@ -152,6 +152,125 @@ function renameRequested(answer, current) {
 }
 
 /**
+ * What every confirmation in front of a local delete or merge adds, because
+ * none of them touches Canvas: the CLI command behind each changes `course/`,
+ * the next push carries the rest across, and a push deletes nothing on Canvas
+ * without a prune flag. The modal used to say only "will be deleted", which
+ * read as deleted everywhere.
+ */
+const LOCAL_CHANGE_NOTE =
+  'This changes the files in course/ only. Canvas changes on your next push, and a push without a prune flag deletes nothing there: the Canvas copy of what this removes stays until a prune removes it.';
+
+/**
+ * The path a confirmation names: project-relative with forward slashes, the
+ * way the CLI prints paths, or the absolute path for one outside the project.
+ *
+ * @param {string} workspaceRoot
+ * @param {string} absPath
+ */
+function projectPath(workspaceRoot, absPath) {
+  const rel = workspaceRoot ? path.relative(workspaceRoot, absPath) : '';
+  if (!rel || leavesCourse(rel)) return absPath;
+  return rel.split(path.sep).join('/');
+}
+
+/**
+ * Where an item sits, by the names the tree shows: its module's label, and its
+ * subsection's after a ` › ` when it is one level down. For a subsection
+ * folder, that is the module alone. Null outside a numbered module.
+ *
+ * @param {string} workspaceRoot
+ * @param {string} itemPath - Absolute path of the item file or folder.
+ * @returns {string|null}
+ */
+function itemPlace(workspaceRoot, itemPath) {
+  const location = courseLocation(workspaceRoot, itemPath);
+  if (!location) return null;
+  const moduleDir = path.join(workspaceRoot, 'course', location.moduleFolder);
+  const parts = [
+    readCategoryLabel(moduleDir) || displayTitle(location.moduleFolder),
+  ];
+  if (location.segments.length > 1) {
+    parts.push(itemDisplayName(path.join(moduleDir, location.segments[0])));
+  }
+  return parts.join(' › ');
+}
+
+/** `"Title" (course/…/03-loops.md, in Module › Subsection)`. */
+function describeItem(workspaceRoot, itemPath) {
+  const place = itemPlace(workspaceRoot, itemPath);
+  const where = projectPath(workspaceRoot, itemPath);
+  return `"${itemDisplayName(itemPath)}" (${where}${place ? `, in ${place}` : ''})`;
+}
+
+/**
+ * The modal that stands in front of "Course: Delete Item": the title in the
+ * question, and in the detail which file or folder goes, from where, and what
+ * that does to Canvas.
+ *
+ * @param {string} workspaceRoot
+ * @param {string} itemPath - Absolute path of the item file or subsection folder.
+ * @returns {{message: string, detail: string}}
+ */
+function deleteItemPrompt(workspaceRoot, itemPath) {
+  let isDirectory = false;
+  try {
+    isDirectory = fs.statSync(itemPath).isDirectory();
+  } catch {
+    // Gone since the pick: the CLI reports that, and says it better.
+  }
+  const title = itemDisplayName(itemPath);
+  const place = itemPlace(workspaceRoot, itemPath);
+  const where = projectPath(workspaceRoot, itemPath);
+  const what = isDirectory
+    ? `the subsection folder ${where}/ and every item in it`
+    : where;
+  return {
+    message: isDirectory
+      ? `Delete the subsection "${title}" and all its items?`
+      : `Delete "${title}"?`,
+    detail: `Removes ${what}${place ? ` from ${place}` : ''}; the items after it renumber. ${LOCAL_CHANGE_NOTE}`,
+  };
+}
+
+/**
+ * The modal in front of "Course: Delete Module": the module's label, its
+ * folder, and what that does to Canvas.
+ *
+ * @param {string} workspaceRoot
+ * @param {string} folder - Module folder name, e.g. '03-loops'.
+ * @returns {{message: string, detail: string}}
+ */
+function deleteModulePrompt(workspaceRoot, folder) {
+  const moduleDir = path.join(workspaceRoot, 'course', folder);
+  const label = readCategoryLabel(moduleDir) || displayTitle(folder);
+  return {
+    message: `Delete the module "${label}" and all its contents?`,
+    detail: `Removes the folder course/${folder}/ and every item in it; the modules after it renumber. ${LOCAL_CHANGE_NOTE}`,
+  };
+}
+
+/**
+ * The modal in front of a merge: which item keeps the content and which file
+ * is removed, each by title and place, and what that does to Canvas.
+ *
+ * @param {string} workspaceRoot
+ * @param {string} sourcePath - Absolute path of the item appended, then deleted.
+ * @param {string} targetPath - Absolute path of the item that receives it.
+ * @returns {{message: string, detail: string}}
+ */
+function mergePrompt(workspaceRoot, sourcePath, targetPath) {
+  const source = itemDisplayName(sourcePath);
+  const target = itemDisplayName(targetPath);
+  return {
+    message: `Merge "${source}" into "${target}"?`,
+    detail:
+      `Keeps ${describeItem(workspaceRoot, targetPath)}, with the content of "${source}" appended under a heading carrying its title. ` +
+      `Removes ${describeItem(workspaceRoot, sourcePath)}. ${LOCAL_CHANGE_NOTE}`,
+  };
+}
+
+/**
  * Numeric filename prefix of an entry, or 0 when there is none.
  */
 function extractPosition(name) {
@@ -1772,6 +1891,12 @@ function curatedTocPath(root) {
 }
 
 module.exports = {
+  LOCAL_CHANGE_NOTE,
+  projectPath,
+  itemPlace,
+  deleteItemPrompt,
+  deleteModulePrompt,
+  mergePrompt,
   displayTitle,
   safeReadJSON,
   readCategoryLabel,

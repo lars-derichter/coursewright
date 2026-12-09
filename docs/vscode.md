@@ -117,13 +117,18 @@ output in the shared terminal instead:
   its subsections). Subsections themselves can also be moved, but always to a
   module root: they cannot be nested inside another subsection.
 - **Course: Delete Item** and **Course: Delete Module**: delete an item or
-  module, after a modal confirmation
+  module, after a modal confirmation that names it by title, with its module or
+  subsection and the path that goes
 - **Open External Link** (external URL items only): open the URL in the item's
   `external_url` frontmatter. It needs no Canvas configuration, so it works
   before **Course: Init (Canvas Setup)** and before the first push.
 - **Merge: Set as Source** / **Merge with Source**, two-step merge: right-click
   the source item first, then right-click the target item to merge them. A modal
-  names both files and warns that the source is deleted.
+  names both items by title and place, and says which file is kept and which is
+  removed. **Course: Clear Merge Source**, in the same menu and the title bar's
+  dropdown while a source is set, cancels the first step. A source that is
+  moved, renamed or deleted before the second step is cleared, with a message
+  saying so.
 - **Course: Export Item to PDF/DOCX...**: export the item, or **Course: Export
   Module to PDF/DOCX...** for the whole module. Select several items first
   (Ctrl/Cmd-click or Shift-click in the tree) to export them together as one
@@ -209,6 +214,7 @@ with Canvas**, **Course: Push to Canvas**, **Course: Pull from Canvas**,
 **Course: Status** and **Course: Validate** for quick access to sync commands,
 plus **Course: Export Course to PDF/DOCX...**, a quick pick to export the full
 course, only flagged items, or a curated selection via a table of contents.
+While a merge source is set, it also offers **Course: Clear Merge Source**.
 Choosing the TOC option opens the generated list for editing and reveals
 **Course: Export via TOC...** once it is ready; when the list already exists, it
 opens that instead, unless you choose to regenerate it and confirm.
@@ -256,6 +262,7 @@ opens that instead, unless you choose to regenerate it and confirm.
 | Course: Rename Item          | Rename an item                                                        |
 | Course: Delete Item          | Delete an item and renumber remaining                                 |
 | Course: Merge Items          | Merge two items into one                                              |
+| Course: Clear Merge Source   | Forget the item Merge: Set as Source chose                            |
 | Course: Split Item at Cursor | Split the active file at the cursor into two files                    |
 
 ### Search

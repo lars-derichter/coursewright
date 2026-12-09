@@ -151,6 +151,11 @@
         "title": "Merge with Source"
       },
       {
+        "command": "course.mergeClearSource",
+        "title": "Course: Clear Merge Source",
+        "icon": "$(close)"
+      },
+      {
         "command": "course.mergeItems",
         "title": "Course: Merge Items"
       },
@@ -331,6 +336,10 @@
         {
           "command": "course.exportCourseToc",
           "when": "view == courseTree && course.tocReady"
+        },
+        {
+          "command": "course.mergeClearSource",
+          "when": "view == courseTree && course.mergeSourceSet"
         }
       ],
       "view/item/context": [
@@ -391,6 +400,11 @@
         },
         {
           "command": "course.mergeWithSource",
+          "when": "view == courseTree && viewItem =~ /^(page|assignment)$/ && course.mergeSourceSet",
+          "group": "1_edit"
+        },
+        {
+          "command": "course.mergeClearSource",
           "when": "view == courseTree && viewItem =~ /^(page|assignment)$/ && course.mergeSourceSet",
           "group": "1_edit"
         },

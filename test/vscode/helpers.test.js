@@ -60,6 +60,12 @@ const {
   classifyPreviewResponse,
   normaliseCanvasBaseUrl,
   stateEnvMismatch,
+  LOCAL_CHANGE_NOTE,
+  projectPath,
+  itemPlace,
+  deleteItemPrompt,
+  deleteModulePrompt,
+  mergePrompt,
 } = require('../../.vscode/extensions/course-manager/helpers');
 const dotenv = require('dotenv');
 const { reorder } = require('../../cli/renumber');
@@ -1922,6 +1928,122 @@ describe('helpers: stateEnvMismatch agrees with assertStateMatchesEnv', () => {
 
   it('finds nothing to compare without a sync state', () => {
     assert.equal(stateEnvMismatch(null, { CANVAS_COURSE_ID: '42' }), null);
+  });
+});
+
+describe('helpers: the delete and merge confirmations', () => {
+  // Each modal used to name a bare file name ("Delete 03-loops.md?"), and the
+  // merge said only that the source "will be deleted", which read as deleted
+  // on Canvas too. They now name titles, places and paths, and say the change
+  // is local.
+  let root;
+  let mod;
+  let sub;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'helpers-prompts-'));
+    mod = path.join(root, 'course', '03-control-flow');
+    sub = path.join(mod, '02-loops');
+    fs.mkdirSync(sub, { recursive: true });
+    fs.writeFileSync(
+      path.join(mod, '_category_.json'),
+      JSON.stringify({ label: 'Control Flow' }),
+    );
+    fs.writeFileSync(
+      path.join(sub, '_category_.json'),
+      JSON.stringify({ label: 'Loops' }),
+    );
+    fs.writeFileSync(
+      path.join(mod, '01-if.md'),
+      '---\ntitle: If Statements\n---\n',
+    );
+    fs.writeFileSync(
+      path.join(sub, '01-for.md'),
+      '---\ntitle: For Loops\n---\n',
+    );
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('places an item by the labels the tree shows', () => {
+    assert.equal(itemPlace(root, path.join(mod, '01-if.md')), 'Control Flow');
+    assert.equal(
+      itemPlace(root, path.join(sub, '01-for.md')),
+      'Control Flow › Loops',
+    );
+    assert.equal(
+      itemPlace(root, sub),
+      'Control Flow',
+      'a subsection sits in its module',
+    );
+    assert.equal(itemPlace(root, path.join(root, 'README.md')), null);
+  });
+
+  it('names paths the way the CLI prints them', () => {
+    assert.equal(
+      projectPath(root, path.join(sub, '01-for.md')),
+      'course/03-control-flow/02-loops/01-for.md',
+    );
+    const outside = path.join(os.tmpdir(), 'elsewhere.md');
+    assert.equal(projectPath(root, outside), outside);
+  });
+
+  it('asks to delete an item by title, and says where it goes from', () => {
+    const { message, detail } = deleteItemPrompt(
+      root,
+      path.join(sub, '01-for.md'),
+    );
+    assert.equal(message, 'Delete "For Loops"?');
+    assert.match(
+      detail,
+      /^Removes course\/03-control-flow\/02-loops\/01-for\.md from Control Flow › Loops;/,
+    );
+    assert.ok(detail.endsWith(LOCAL_CHANGE_NOTE));
+  });
+
+  it('says a subsection takes its items with it', () => {
+    const { message, detail } = deleteItemPrompt(root, sub);
+    assert.equal(message, 'Delete the subsection "Loops" and all its items?');
+    assert.match(
+      detail,
+      /the subsection folder course\/03-control-flow\/02-loops\/ and every item in it from Control Flow;/,
+    );
+  });
+
+  it('asks to delete a module by its label, naming the folder', () => {
+    const { message, detail } = deleteModulePrompt(root, '03-control-flow');
+    assert.equal(
+      message,
+      'Delete the module "Control Flow" and all its contents?',
+    );
+    assert.match(detail, /course\/03-control-flow\//);
+    assert.ok(detail.endsWith(LOCAL_CHANGE_NOTE));
+  });
+
+  it('says which item a merge keeps and which file it removes', () => {
+    const { message, detail } = mergePrompt(
+      root,
+      path.join(sub, '01-for.md'),
+      path.join(mod, '01-if.md'),
+    );
+    assert.equal(message, 'Merge "For Loops" into "If Statements"?');
+    assert.match(
+      detail,
+      /^Keeps "If Statements" \(course\/03-control-flow\/01-if\.md, in Control Flow\)/,
+    );
+    assert.match(
+      detail,
+      /Removes "For Loops" \(course\/03-control-flow\/02-loops\/01-for\.md, in Control Flow › Loops\)\./,
+    );
+    assert.ok(detail.endsWith(LOCAL_CHANGE_NOTE));
+  });
+
+  it('tells the author Canvas is untouched until a push, and a prune', () => {
+    assert.match(LOCAL_CHANGE_NOTE, /course\/ only/);
+    assert.match(LOCAL_CHANGE_NOTE, /next push/);
+    assert.match(LOCAL_CHANGE_NOTE, /without a prune flag deletes nothing/);
   });
 });
 

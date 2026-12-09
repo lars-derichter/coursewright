@@ -3,7 +3,11 @@ const path = require('path');
 const { validateWorkspace } = require('../workspace');
 const { runCli } = require('../runner');
 const { listModuleFolders, resolveModuleFolder } = require('../pickers');
-const { displayTitle, readCategoryLabel } = require('../helpers');
+const {
+  deleteModulePrompt,
+  displayTitle,
+  readCategoryLabel,
+} = require('../helpers');
 
 /** Making, renaming, reordering and deleting a module folder. */
 function registerModuleCommands({ register, workspaceRoot }) {
@@ -58,9 +62,10 @@ function registerModuleCommands({ register, workspaceRoot }) {
       'Select module to delete',
     );
     if (!folder) return;
+    const { message, detail } = deleteModulePrompt(workspaceRoot, folder);
     const choice = await vscode.window.showWarningMessage(
-      `Delete module "${folder}" and all its contents?`,
-      { modal: true },
+      message,
+      { modal: true, detail },
       'Delete',
     );
     if (choice !== 'Delete') return;

@@ -13,6 +13,7 @@ const {
 } = require('../pickers');
 const {
   courseLocation,
+  deleteItemPrompt,
   isCourseItemLocation,
   itemDisplayName,
   newItemTypes,
@@ -25,7 +26,7 @@ const {
  * Everything done to one item: making, renaming, reordering, moving it to
  * another module, deleting it, merging two of them and splitting one in half.
  */
-function registerItemCommands({ register, workspaceRoot }) {
+function registerItemCommands({ register, workspaceRoot, courseTreeProvider }) {
   // --- Item commands (context-aware) ---
 
   register('course.newItem', async (treeItem) => {
@@ -182,13 +183,10 @@ function registerItemCommands({ register, workspaceRoot }) {
     if (!validateWorkspace()) return;
     const itemPath = await resolveItemPath(treeItem, 'Select item to delete');
     if (!itemPath) return;
-    const isDir =
-      fs.existsSync(itemPath) && fs.statSync(itemPath).isDirectory();
-    const label =
-      path.basename(itemPath) + (isDir ? '/ and all its contents' : '');
+    const { message, detail } = deleteItemPrompt(workspaceRoot, itemPath);
     const choice = await vscode.window.showWarningMessage(
-      `Delete ${label}?`,
-      { modal: true },
+      message,
+      { modal: true, detail },
       'Delete',
     );
     if (choice !== 'Delete') return;
@@ -198,18 +196,54 @@ function registerItemCommands({ register, workspaceRoot }) {
   // --- Merge (two-step context menu) ---
   let mergeSource = null;
 
+  // The stored source and the context key that shows "Merge with Source" and
+  // "Course: Clear Merge Source" move together, so a menu never offers a merge from a
+  // source that is gone.
+  const setMergeSource = (treeItem) => {
+    mergeSource = treeItem;
+    vscode.commands.executeCommand(
+      'setContext',
+      'course.mergeSourceSet',
+      treeItem != null,
+    );
+  };
+
+  // A source moved, renamed or deleted since it was set is no source: its
+  // path names nothing. Checked on every tree refresh, which follows each of
+  // those, and again when it is used, in case no refresh has run yet.
+  const dropMissingMergeSource = () => {
+    if (!mergeSource || fs.existsSync(mergeSource.filePath)) return false;
+    const name = path.basename(mergeSource.filePath);
+    setMergeSource(null);
+    vscode.window.showInformationMessage(
+      `Coursewright: Merge source cleared: ${name} was moved, renamed or deleted. Set a source again to merge.`,
+    );
+    return true;
+  };
+  courseTreeProvider?.onDidChangeTreeData(dropMissingMergeSource);
+
   register('course.mergeSetSource', (treeItem) => {
     if (!treeItem?.filePath) return;
-    mergeSource = treeItem;
-    vscode.commands.executeCommand('setContext', 'course.mergeSourceSet', true);
+    setMergeSource(treeItem);
     vscode.window.showInformationMessage(
-      `Coursewright: Merge source set to "${path.basename(treeItem.filePath)}". Now right-click the target item.`,
+      `Coursewright: Merge source set to "${itemDisplayName(treeItem.filePath)}". Now right-click the target item, or run "Course: Clear Merge Source" to cancel.`,
     );
+  });
+
+  register('course.mergeClearSource', () => {
+    if (!mergeSource) {
+      vscode.window.showInformationMessage(
+        'Coursewright: No merge source is set.',
+      );
+      return;
+    }
+    setMergeSource(null);
   });
 
   register('course.mergeWithSource', async (treeItem) => {
     if (!mergeSource?.filePath || !treeItem?.filePath) return;
     if (!validateWorkspace()) return;
+    if (dropMissingMergeSource()) return;
 
     const sourcePath = mergeSource.filePath;
     const targetPath = treeItem.filePath;
@@ -218,12 +252,7 @@ function registerItemCommands({ register, workspaceRoot }) {
     // author can go straight to another target instead of setting it again.
     if (!(await confirmMerge(sourcePath, targetPath))) return;
 
-    mergeSource = null;
-    vscode.commands.executeCommand(
-      'setContext',
-      'course.mergeSourceSet',
-      false,
-    );
+    setMergeSource(null);
 
     await runCli([
       'merge-items',

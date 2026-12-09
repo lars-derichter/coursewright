@@ -4,6 +4,7 @@ const fs = require('fs');
 const {
   courseLocation,
   displayTitle,
+  mergePrompt,
   promoteActive,
   readCategoryLabel,
 } = require('./helpers');
@@ -148,11 +149,14 @@ async function pickItemPath(placeHolder, { preselect = true } = {}) {
  * stands between a click and the source file being deleted.
  */
 async function confirmMerge(sourcePath, targetPath) {
-  const source = path.basename(sourcePath);
-  const target = path.basename(targetPath);
+  const { message, detail } = mergePrompt(
+    workspaceRoot,
+    sourcePath,
+    targetPath,
+  );
   const choice = await vscode.window.showWarningMessage(
-    `Merge "${source}" into "${target}"? "${source}" will be deleted.`,
-    { modal: true },
+    message,
+    { modal: true, detail },
     'Merge',
   );
   return choice === 'Merge';

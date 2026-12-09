@@ -649,15 +649,15 @@ describe('VS Code extension: merge confirmation', () => {
   it('confirms in a modal naming both files and the one that goes', () => {
     // A merge deletes the source, and neither entry point used to ask
     // anything: the CLI's own y/N question is on its interactive path, which
-    // --source/--target skips.
+    // --source/--target skips. What the modal says is mergePrompt's, pinned
+    // in helpers.test.js; this pins that the modal shows it.
     assert.ok(start !== -1, 'confirmMerge should exist');
-    assert.ok(
-      helper.includes(
-        'Merge "${source}" into "${target}"? "${source}" will be deleted.',
-      ),
-      'the modal has to name the target and, twice, the file being deleted',
+    assert.match(
+      helper,
+      /mergePrompt\(\s*workspaceRoot,\s*sourcePath,\s*targetPath,?\s*\)/,
+      'the modal has to be built from both paths',
     );
-    assert.match(helper, /modal: true/);
+    assert.match(helper, /modal: true, detail/);
     assert.match(helper, /'Merge'/);
     assert.match(
       helper,

@@ -514,6 +514,111 @@ describe('VS Code extension: activated, and run', () => {
     });
   });
 
+  describe('merge source and the delete confirmations', () => {
+    const dir = () => path.join(workspace, 'course', '09-merge');
+    const source = () => path.join(dir(), '01-source.md');
+    const target = () => path.join(dir(), '02-target.md');
+    const contextKeys = () =>
+      of('command')
+        .filter((e) => e.args[0] === 'setContext')
+        .map((e) => e.args.slice(1));
+
+    beforeEach(() => {
+      fs.mkdirSync(dir(), { recursive: true });
+      fs.writeFileSync(source(), '---\ntitle: Source Page\n---\n');
+      fs.writeFileSync(target(), '---\ntitle: Target Page\n---\n');
+    });
+
+    afterEach(async () => {
+      // Leave no source armed for the next test.
+      await registered['course.mergeClearSource']();
+      fs.rmSync(dir(), { recursive: true, force: true });
+    });
+
+    it('confirms a merge by title, and says Canvas waits for a push', async () => {
+      await registered['course.mergeSetSource']({ filePath: source() });
+      answers.warning = 'Merge';
+      await registered['course.mergeWithSource']({ filePath: target() });
+      const [modal] = of('warning');
+      assert.equal(modal.text, 'Merge "Source Page" into "Target Page"?');
+      assert.equal(modal.items[0].modal, true);
+      assert.match(modal.items[0].detail, /Keeps "Target Page"/);
+      assert.match(modal.items[0].detail, /Removes "Source Page"/);
+      assert.match(modal.items[0].detail, /next push/);
+      assert.equal(spawns.length, 1);
+      assert.deepEqual(contextKeys().at(-1), ['course.mergeSourceSet', false]);
+    });
+
+    it('drops a source that was deleted, on the next tree refresh', async () => {
+      await registered['course.mergeSetSource']({ filePath: source() });
+      fs.rmSync(source());
+      await registered['course.refreshTree']();
+      assert.deepEqual(contextKeys().at(-1), ['course.mergeSourceSet', false]);
+      assert.match(
+        of('info').at(-1).text,
+        /Merge source cleared: 01-source\.md/,
+      );
+      // A refresh with nothing armed says nothing.
+      events = [];
+      await registered['course.refreshTree']();
+      assert.deepEqual(of('info'), []);
+    });
+
+    it('drops a source that vanished before any refresh, and merges nothing', async () => {
+      await registered['course.mergeSetSource']({ filePath: source() });
+      fs.rmSync(source());
+      await registered['course.mergeWithSource']({ filePath: target() });
+      assert.deepEqual(
+        of('warning'),
+        [],
+        'no modal for a merge that cannot run',
+      );
+      assert.deepEqual(spawns, []);
+      assert.deepEqual(contextKeys().at(-1), ['course.mergeSourceSet', false]);
+    });
+
+    it('clears an armed source on request', async () => {
+      await registered['course.mergeSetSource']({ filePath: source() });
+      await registered['course.mergeClearSource']();
+      assert.deepEqual(contextKeys().at(-1), ['course.mergeSourceSet', false]);
+      await registered['course.mergeWithSource']({ filePath: target() });
+      assert.deepEqual(spawns, [], 'nothing is left to merge from');
+    });
+
+    it('confirms deleting an item by title and place', async () => {
+      fs.writeFileSync(
+        path.join(dir(), '_category_.json'),
+        JSON.stringify({ label: 'Merging' }),
+      );
+      await registered['course.deleteItem']({ filePath: target() });
+      const [modal] = of('warning');
+      assert.equal(modal.text, 'Delete "Target Page"?');
+      assert.match(
+        modal.items[0].detail,
+        /^Removes course\/09-merge\/02-target\.md from Merging;/,
+      );
+      assert.deepEqual(spawns, [], 'dismissed, so nothing is deleted');
+    });
+
+    it('confirms deleting a module by its label', async () => {
+      fs.writeFileSync(
+        path.join(dir(), '_category_.json'),
+        JSON.stringify({ label: 'Merging' }),
+      );
+      await registered['course.deleteModule']({
+        contextValue: 'module',
+        moduleFolderName: '09-merge',
+      });
+      const [modal] = of('warning');
+      assert.equal(
+        modal.text,
+        'Delete the module "Merging" and all its contents?',
+      );
+      assert.match(modal.items[0].detail, /course\/09-merge\//);
+      assert.match(modal.items[0].detail, /prune/);
+    });
+  });
+
   describe('Open in Canvas and Open External Link', () => {
     const dir = () => path.join(workspace, 'course', '08-links');
     const link = () => path.join(dir(), '01-docs.md');

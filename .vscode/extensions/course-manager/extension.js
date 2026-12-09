@@ -62,7 +62,7 @@ function activate(context) {
     context.subscriptions.push(watcher);
   }
 
-  const wiring = { context, register, workspaceRoot };
+  const wiring = { context, register, workspaceRoot, courseTreeProvider };
   registerStreamingCommands(wiring);
   registerModuleCommands(wiring);
   registerItemCommands(wiring);
