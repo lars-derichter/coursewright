@@ -30,26 +30,32 @@ $endif$
   note: (
     fg: pick("$cw-alert-note-fg$", "#0969da"),
     bg: pick("$cw-alert-note-bg$", "#ddf4ff"),
+    title: pick("$cw-alert-note-title$", "#0969da"),
   ),
   tip: (
     fg: pick("$cw-alert-tip-fg$", "#1a7f37"),
     bg: pick("$cw-alert-tip-bg$", "#dafbe1"),
+    title: pick("$cw-alert-tip-title$", "#1a7f37"),
   ),
   important: (
     fg: pick("$cw-alert-important-fg$", "#8250df"),
     bg: pick("$cw-alert-important-bg$", "#fbefff"),
+    title: pick("$cw-alert-important-title$", "#8250df"),
   ),
   warning: (
     fg: pick("$cw-alert-warning-fg$", "#9a6700"),
     bg: pick("$cw-alert-warning-bg$", "#fff8c5"),
+    title: pick("$cw-alert-warning-title$", "#9a6700"),
   ),
   caution: (
     fg: pick("$cw-alert-caution-fg$", "#cf222e"),
     bg: pick("$cw-alert-caution-bg$", "#ffebe9"),
+    title: pick("$cw-alert-caution-title$", "#cf222e"),
   ),
   check: (
     fg: pick("$cw-alert-check-fg$", "#59636e"),
     bg: pick("$cw-alert-check-bg$", "#f6f8fa"),
+    title: pick("$cw-alert-check-title$", "#59636e"),
   ),
 )
 
@@ -96,7 +102,7 @@ $endif$
     below: 1.2em,
     breakable: breakable,
   )[
-    #block(sticky: true, above: 0pt, text(weight: "bold", fill: palette.fg)[#title])
+    #block(sticky: true, above: 0pt, text(weight: "bold", fill: palette.title)[#title])
     #v(3pt)
     #body
   ])

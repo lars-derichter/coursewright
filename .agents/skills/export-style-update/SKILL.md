@@ -45,7 +45,7 @@ document/site", hand off to `/export-style-init`.
    | ------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------- |
    | Heading colour           | `--cw-heading` in the theme                                      | `Heading1/2/3` in `word/styles.xml`                      |
    | Link/accent colour       | `--cw-link`, `--cw-accent` in the theme                          | `Hyperlink` colour                                       |
-   | Alert colours            | `--cw-alert-<kind>-fg` / `-bg` in the theme                      | the per-kind `AlertTitle<Kind>`/`AlertBody<Kind>` styles |
+   | Alert colours            | `--cw-alert-<kind>-fg` / `-bg` / optional `-title` in the theme  | the per-kind `AlertTitle<Kind>`/`AlertBody<Kind>` styles |
    | Body/muted/border colour | `--cw-fg`, `--cw-fg-muted`, `--cw-border` in the theme           | the matching Word styles                                 |
    | Heading font             | `show heading: set text(font:)` in `template.typ`                | `Heading1/2/3` in `word/styles.xml`                      |
    | Body font/size           | `font:`/`fontsize:` in `conf()`                                  | `Normal` + theme `<a:latin>`                             |

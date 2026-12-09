@@ -49,13 +49,20 @@
   --cw-code-bg: #eff1f3;
 
   /* --- Headings and links ------------------------------------------------ */
-  /* Headings stay near-black: colour carries meaning in alerts and links only. */
+  /* Headings stay near-black: colour carries meaning in alerts and links only.
+     `link` is the text colour of every link, the active sidebar entry and the
+     table of contents' current heading, so it has to read at 4.5:1 on both
+     `surface` and `surface-subtle`. The accent can stay a brand hue: it draws
+     bars, borders and fills. */
   --cw-heading: #1f2328;
   --cw-link: #0969da;
 
   /* --- Alerts ------------------------------------------------------------ */
-  /* `fg` is the left rule and the title; `bg` fills the box. Values are
-     Primer's semantic foreground/subtle pairs.
+  /* `fg` is the left rule, the icon and the title; `bg` fills the box. Values
+     are Primer's semantic foreground/subtle pairs, each at least 4.5:1, so no
+     title needs a colour of its own. A theme whose `fg` is too light to read
+     as text adds `--cw-alert-<kind>-title` for the title alone (see
+     thomas-more.css); without one, the title takes `fg`.
 
      GitHub has no `check` kind — it is this project's extra alert for
      checklists and self-tests. Neutral grey keeps it distinct from the five

@@ -166,6 +166,35 @@ describe('markdownToHtml tables', () => {
 });
 
 describe('markdownToHtml alerts', () => {
+  it('colours the title from the theme title token and the rule from fg', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'alert-theme-'));
+    try {
+      fs.mkdirSync(path.join(tmpDir, THEMES_SUBDIR), { recursive: true });
+      fs.writeFileSync(
+        path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
+        `:root {\n  --cw-fg: #111111;\n` +
+          ALERT_KINDS.map(
+            (kind) =>
+              `  --cw-alert-${kind}-fg: #aa0000;\n` +
+              `  --cw-alert-${kind}-bg: #bb0000;\n`,
+          ).join('') +
+          `  --cw-alert-tip-title: #123456;\n` +
+          `  --cw-border: #cccccc;\n  --cw-surface-subtle: #eeeeee;\n}\n`,
+      );
+      clearThemeCache();
+      clearConfigCache();
+      const tip = markdownToHtml('> [!TIP]\n> Body.', { rootDir: tmpDir });
+      assert.match(tip, /border-left: \.25em solid #aa0000/);
+      assert.match(tip, /markdown-alert-title" style="color: #123456;/);
+      const note = markdownToHtml('> [!NOTE]\n> Body.', { rootDir: tmpDir });
+      assert.match(note, /markdown-alert-title" style="color: #aa0000;/);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      clearThemeCache();
+      clearConfigCache();
+    }
+  });
+
   it('converts NOTE alert to styled div', () => {
     const md = '> [!NOTE]\n> This is a note.';
     const html = markdownToHtml(md);

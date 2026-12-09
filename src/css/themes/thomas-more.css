@@ -41,22 +41,34 @@
   --cw-code-bg: #e8ebee;
 
   /* --- Headings and links ------------------------------------------------ */
+  /* Headings keep the brand orange: they are large text, where 3:1 is enough
+     and #fa6432 measures 3.03 on white. Link text is body-size and needs
+     4.5:1, so it takes the darkest step of the accent ramp (5.35 on white,
+     4.89 on the sidebar's surface-subtle, where the active page is shown). */
   --cw-heading: #fa6432;
-  --cw-link: #fa6432;
+  --cw-link: #c53707;
 
   /* --- Alerts ------------------------------------------------------------ */
   /* Backgrounds are the flat equivalents of the 6% tints the site used before
-     tokens existed, so one hex value can serve both the site and the PDF. */
+     tokens existed, so one hex value can serve both the site and the PDF.
+     The pastel `fg` values draw the rule and the icon; the titles are text
+     and take `title`, the same hue darkened to at least 4.5:1 on its `bg`.
+     `check` is dark enough already and falls back to its `fg`. */
   --cw-alert-note-fg: #4bafe1;
   --cw-alert-note-bg: #f4fafd;
+  --cw-alert-note-title: #1c77a5;
   --cw-alert-tip-fg: #64c8c8;
   --cw-alert-tip-bg: #f6fcfc;
+  --cw-alert-tip-title: #2d7d7d;
   --cw-alert-important-fg: #967dc8;
   --cw-alert-important-bg: #f9f7fc;
+  --cw-alert-important-title: #7d5fbb;
   --cw-alert-warning-fg: #ffc87d;
   --cw-alert-warning-bg: #fffcf7;
+  --cw-alert-warning-title: #a86100;
   --cw-alert-caution-fg: #fa6432;
   --cw-alert-caution-bg: #fff6f3;
+  --cw-alert-caution-title: #c53707;
   --cw-alert-check-fg: #00283c;
   --cw-alert-check-bg: #f5f6f7;
 

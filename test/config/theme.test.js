@@ -117,6 +117,19 @@ describe('loadTheme', () => {
     }
   });
 
+  it('gives each alert a title colour, falling back to fg', () => {
+    fs.writeFileSync(
+      path.join(tmpDir, THEMES_SUBDIR, `${DEFAULT_THEME}.css`),
+      MINIMAL_THEME.replace(
+        '--cw-alert-tip-fg:',
+        '--cw-alert-tip-title: #123456;\n  --cw-alert-tip-fg:',
+      ),
+    );
+    const { alerts } = loadTheme(tmpDir);
+    assert.strictEqual(alerts.tip.title, '#123456');
+    assert.strictEqual(alerts.note.title, alerts.note.fg);
+  });
+
   it('keeps only plain hex values in colors', () => {
     const { colors } = loadTheme(tmpDir);
     assert.strictEqual(colors.fg, '#111111');
@@ -171,6 +184,18 @@ describe('themeVariables and themeFingerprint', () => {
       'cw-fg': '#111111',
       'cw-alert-note-fg': '#0969da',
     });
+  });
+
+  it('passes every alert title, resolving the fallback to fg', () => {
+    const vars = themeVariables({
+      colors: { 'alert-tip-title': '#123456', 'alert-tip-fg': '#aaaaaa' },
+      alerts: {
+        note: { fg: '#0969da', bg: '#ddf4ff', title: '#0969da' },
+        tip: { fg: '#aaaaaa', bg: '#ffffff', title: '#123456' },
+      },
+    });
+    assert.strictEqual(vars['cw-alert-note-title'], '#0969da');
+    assert.strictEqual(vars['cw-alert-tip-title'], '#123456');
   });
 
   it('is stable under key order and changes with a colour', () => {

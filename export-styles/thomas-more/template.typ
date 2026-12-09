@@ -42,31 +42,39 @@ $endif$
 ]
 
 // Alert kinds mirror ALERT_KINDS in lib/config/theme.js and the per-kind Alert
-// styles in reference.docx.
+// styles in reference.docx. `fg` draws the rule, `title` the title text, which
+// has to read against `bg`; themeVariables always passes a title, falling back
+// to the theme's `fg`.
 #let alert-colors = (
   note: (
     fg: pick("$cw-alert-note-fg$", "#4bafe1"),
     bg: pick("$cw-alert-note-bg$", "#f4fafd"),
+    title: pick("$cw-alert-note-title$", "#1c77a5"),
   ),
   tip: (
     fg: pick("$cw-alert-tip-fg$", "#64c8c8"),
     bg: pick("$cw-alert-tip-bg$", "#f6fcfc"),
+    title: pick("$cw-alert-tip-title$", "#2d7d7d"),
   ),
   important: (
     fg: pick("$cw-alert-important-fg$", "#967dc8"),
     bg: pick("$cw-alert-important-bg$", "#f9f7fc"),
+    title: pick("$cw-alert-important-title$", "#7d5fbb"),
   ),
   warning: (
     fg: pick("$cw-alert-warning-fg$", "#ffc87d"),
     bg: pick("$cw-alert-warning-bg$", "#fffcf7"),
+    title: pick("$cw-alert-warning-title$", "#a86100"),
   ),
   caution: (
     fg: pick("$cw-alert-caution-fg$", "#fa6432"),
     bg: pick("$cw-alert-caution-bg$", "#fff6f3"),
+    title: pick("$cw-alert-caution-title$", "#c53707"),
   ),
   check: (
     fg: pick("$cw-alert-check-fg$", "#00283c"),
     bg: pick("$cw-alert-check-bg$", "#f5f6f7"),
+    title: pick("$cw-alert-check-title$", "#00283c"),
   ),
 )
 
@@ -97,7 +105,7 @@ $endif$
     breakable: breakable,
   )[
     #block(sticky: true, above: 0pt,
-      text(weight: "bold", fill: palette.fg.darken(10%))[#title])
+      text(weight: "bold", fill: palette.title)[#title])
     #v(2pt)
     #body
   ])

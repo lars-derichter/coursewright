@@ -212,9 +212,19 @@ Every token is prefixed `--cw-` and sits under a comment saying what it colours,
 so [`github.css`](../src/css/themes/github.css) reads as the token reference.
 Two groups are worth knowing before you open it: the alert colours come as a
 `--cw-alert-<kind>-fg` / `-bg` pair for each of `note`, `tip`, `important`,
-`warning`, `caution` and `check`, where `fg` is the left rule and the title and
-`bg` fills the box; and the font tokens set the website's typography only:
-export typography belongs to the export style below.
+`warning`, `caution` and `check`, where `fg` is the left rule, the icon and the
+title and `bg` fills the box; and the font tokens set the website's typography
+only: export typography belongs to the export style below.
+
+Text colours have to stay readable. `--cw-link` colours every link, the active
+sidebar entry and the current heading in the table of contents, so it needs a
+contrast of at least 4.5:1 against both `--cw-surface` and
+`--cw-surface-subtle`; `--cw-accent` draws bars, borders and fills and can stay
+a lighter brand hue. An alert title needs 4.5:1 against its `bg`, because Canvas
+renders it at body weight. When a pastel `fg` is too light for that, add an
+optional `--cw-alert-<kind>-title` for the title alone and keep `fg` for the
+rule and the icon; `thomas-more.css` does this for five kinds. A test checks
+every shipped theme against these thresholds.
 
 Some tokens are required. Alongside the twelve alert values, a theme has to
 define `--cw-border` and `--cw-surface-subtle`: they draw the tables in Canvas

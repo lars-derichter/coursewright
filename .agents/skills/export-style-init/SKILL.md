@@ -60,16 +60,16 @@ source is not a document, URL, or stylesheet.
 3. **Present the style spec** as a table, one row per decision with where it
    applies:
 
-   | Decision           | Value | Where it goes                               | DOCX (reference.docx)             |
-   | ------------------ | ----- | ------------------------------------------- | --------------------------------- |
-   | Body font          | …     | `font:` in `conf()`                         | `Normal` + theme `<a:latin>`      |
-   | Heading font       | …     | `show heading` rule                         | `Heading1/2/3`                    |
-   | Heading colour     | …     | `--cw-heading` in the theme                 | `Heading1/2/3` colour             |
-   | Body size          | …     | `fontsize:` in `conf()`                     | `Normal` size                     |
-   | Link/accent colour | …     | `--cw-link` / `--cw-accent` in the theme    | `Hyperlink` colour                |
-   | Alert colours      | …     | `--cw-alert-<kind>-fg` / `-bg` in the theme | per-kind `AlertTitle`/`AlertBody` |
-   | Margins            | …     | `margin:` in `conf()`                       | `<w:pgMar>`                       |
-   | Paper              | …     | `paper:` in `conf()`                        | `<w:pgSz>`                        |
+   | Decision           | Value | Where it goes                                                   | DOCX (reference.docx)             |
+   | ------------------ | ----- | --------------------------------------------------------------- | --------------------------------- |
+   | Body font          | …     | `font:` in `conf()`                                             | `Normal` + theme `<a:latin>`      |
+   | Heading font       | …     | `show heading` rule                                             | `Heading1/2/3`                    |
+   | Heading colour     | …     | `--cw-heading` in the theme                                     | `Heading1/2/3` colour             |
+   | Body size          | …     | `fontsize:` in `conf()`                                         | `Normal` size                     |
+   | Link/accent colour | …     | `--cw-link` / `--cw-accent` in the theme                        | `Hyperlink` colour                |
+   | Alert colours      | …     | `--cw-alert-<kind>-fg` / `-bg` / optional `-title` in the theme | per-kind `AlertTitle`/`AlertBody` |
+   | Margins            | …     | `margin:` in `conf()`                                           | `<w:pgMar>`                       |
+   | Paper              | …     | `paper:` in `conf()`                                            | `<w:pgSz>`                        |
 
    When the reference implies new colours, say which theme you will write them
    to: a copy of the active theme under `sources/` (then set `theme:` to that

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The `thomas-more` theme now meets WCAG AA contrast for text. Links, the active
+  sidebar entry and the table of contents' current heading take a darker
+  `--cw-link` (#c53707, 5.35:1 on white), and the site now colours that text
+  from `--cw-link` rather than `--cw-accent`, which keeps drawing the bars and
+  borders. Alert titles take a new optional `--cw-alert-<kind>-title` token, the
+  same hue darkened to at least 4.5:1 on the alert's background, while the
+  pastel `fg` keeps the rule and the icon. The site, Canvas pages and both PDF
+  templates read the title token, falling back to `fg` in a theme without one,
+  so a custom theme renders as before. A test checks every shipped theme's text
+  pairs at 4.5:1. A Canvas page shows the new colours once it is pushed again,
+  and the first push re-uploads the alert icons because the theme's colours
+  changed. See [Colour: The Theme](docs/customisation.md#colour-the-theme).
 - The website now leaves out a folder below a module's one level of subfolders,
   as Canvas and the exports already did. The CLI warned and dropped such a
   folder, but Docusaurus published its pages, so a page could reach the site and
