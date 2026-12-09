@@ -710,3 +710,46 @@ relative link.
   so a crash never leaves the project shut. `status`, dry runs and the commands
   that write nothing a sync reads never take it. `cli/project-lock.js` holds the
   list, and `lib/sync/lock.js` the mechanism.
+
+## Distribution
+
+Up to and including the 1.x releases the project ships as one GitHub template.
+"Use this template" copies the tooling and the course into a single repository,
+and `update-from-upstream.sh` carries each later release across by squash merge;
+[Updating Your Project](updating-your-project.md) describes that route.
+
+Version 2.0 replaces the copy with a dependency. The tooling and the course stop
+sharing a repository, and what a course author installs is four products, all
+built from this one repository and released from it:
+
+| Product   | Ships as                                                 | Version                        |
+| --------- | -------------------------------------------------------- | ------------------------------ |
+| Engine    | The npm package `coursewright`, with the `course` binary | Semver, and the reference line |
+| Starter   | A GitHub template repository, generated from `starter/`  | The engine's                   |
+| Extension | The VS Code Marketplace, Open VSX and a `.vsix` download | Its own, with a CLI range      |
+| Skills    | Inside the package, and as a plugin and a git install    | The engine's                   |
+
+The engine is the sync, export and preview code in `cli/`, `lib/` and `src/`,
+with the themes, export styles and templates it ships. The starter is a thin
+course project: `course/`, `context/`, `course.config.yml` and a `package.json`
+that depends on the engine. Updating a course becomes a version bump in that
+file.
+
+Two contracts hold the four together, and each is guarded by a test instead of
+by convention:
+
+1. **The project format.** A Coursewright project is the nearest folder that
+   holds `course.config.yml`, with `course/`, `context/`, `sources/` and
+   `.canvas-sync.json` beside it. The engine, the extension and the skills all
+   find a project by that marker, never by where their own files happen to sit.
+2. **The CLI surface.** The commands, their flags and the paths the engine
+   reports for its own shipped files. The extension and the skills reach the
+   engine through it and through nothing else, so neither requires a file from
+   `lib/`. `test/vscode/cli-contract.test.js` already holds the extension to it:
+   every command line the extension builds has to name a subcommand and flags
+   the CLI registers.
+
+The extension does nothing without the engine: it is installed and versioned
+separately, and drives whichever engine the open project has installed. A skill
+states whether it needs the CLI or only the project format, and one that needs
+only the format works in a repository that never installed the engine.
