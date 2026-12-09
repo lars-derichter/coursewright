@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.0 (2026-12-09)
 
 - The release workflow audits the production dependencies before it creates a
   GitHub release, and stops on a high or critical advisory that nobody has
