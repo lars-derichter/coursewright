@@ -25,6 +25,7 @@ const {
   validateBatchDrop,
   leavesCourse,
   courseLocation,
+  isCourseItemLocation,
   promoteActive,
   seedsDestination,
   getCanvasId,
@@ -1921,6 +1922,44 @@ describe('helpers: renameRequested', () => {
   it('takes a changed name', () => {
     assert.equal(renameRequested('For Loops', 'Loops'), true);
     assert.equal(renameRequested('loops', 'Loops'), true);
+  });
+});
+
+describe('helpers: isCourseItemLocation', () => {
+  it('takes an item at module root or one subsection down', () => {
+    assert.equal(
+      isCourseItemLocation({ moduleFolder: '01-a', segments: ['01-p.md'] }),
+      true,
+    );
+    assert.equal(
+      isCourseItemLocation({
+        moduleFolder: '01-a',
+        segments: ['02-sub', '01-p.md'],
+      }),
+      true,
+    );
+  });
+
+  it('refuses an asset, an internal entry, a deeper file and no location', () => {
+    assert.equal(isCourseItemLocation(null), false);
+    assert.equal(
+      isCourseItemLocation({
+        moduleFolder: '01-a',
+        segments: ['_files', 'pack.md'],
+      }),
+      false,
+    );
+    assert.equal(
+      isCourseItemLocation({ moduleFolder: '01-a', segments: ['_draft.md'] }),
+      false,
+    );
+    assert.equal(
+      isCourseItemLocation({
+        moduleFolder: '01-a',
+        segments: ['02-sub', '03-deep', '01-p.md'],
+      }),
+      false,
+    );
   });
 });
 

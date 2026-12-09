@@ -446,6 +446,74 @@ describe('VS Code extension: activated, and run', () => {
     }
   });
 
+  describe('Split Item at Cursor', () => {
+    const editorFor = (file, { saves = true, stillDirty = false } = {}) => ({
+      document: {
+        fileName: file,
+        uri: { scheme: 'file', fsPath: file },
+        isDirty: true,
+        save() {
+          events.push({ kind: 'save' });
+          if (saves && !stillDirty) this.isDirty = false;
+          return Promise.resolve(saves);
+        },
+      },
+      selection: { active: { line: 4 } },
+    });
+
+    let file;
+    beforeEach(() => {
+      file = path.join(workspace, 'course', '07-split', '01-page.md');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, '---\ntitle: Page\n---\n\nA\n\nB\n');
+    });
+
+    afterEach(() => {
+      vscodeStub.window.activeTextEditor = undefined;
+      fs.rmSync(path.dirname(file), { recursive: true, force: true });
+    });
+
+    it('splits after a successful save', async () => {
+      vscodeStub.window.activeTextEditor = editorFor(file);
+      await registered['course.splitItem']();
+      assert.equal(of('save').length, 1);
+      assert.deepEqual(spawns[0].args.slice(1), [
+        'split-item',
+        '--file',
+        file,
+        '--line',
+        '5',
+      ]);
+    });
+
+    it('stops when the save fails', async () => {
+      vscodeStub.window.activeTextEditor = editorFor(file, { saves: false });
+      await registered['course.splitItem']();
+      assert.deepEqual(spawns, []);
+      assert.match(of('error')[0].text, /Could not save 01-page\.md/);
+    });
+
+    it('stops when the document is still dirty after saving', async () => {
+      vscodeStub.window.activeTextEditor = editorFor(file, {
+        stillDirty: true,
+      });
+      await registered['course.splitItem']();
+      assert.deepEqual(spawns, []);
+      assert.equal(of('error').length, 1);
+    });
+
+    it('refuses a markdown file that is not a course item', async () => {
+      const asset = path.join(path.dirname(file), '_files', 'pack.md');
+      fs.mkdirSync(path.dirname(asset), { recursive: true });
+      fs.writeFileSync(asset, '# Pack\n');
+      vscodeStub.window.activeTextEditor = editorFor(asset);
+      await registered['course.splitItem']();
+      assert.deepEqual(spawns, []);
+      assert.deepEqual(of('save'), [], 'nothing is saved for a refused split');
+      assert.match(of('error')[0].text, /course item/);
+    });
+  });
+
   it('registers exactly the commands the manifest declares', () => {
     // `activate()` is a list of `register*(wiring)` calls, and a list is a
     // thing that silently loses an entry. Dropping `registerStreamingCommands`

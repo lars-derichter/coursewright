@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Course: Split Item at Cursor** no longer splits a file whose unsaved changes
+  could not be saved. It used to ignore the result of the save and split the
+  file on disk at the cursor's line, which then meant something else, with the
+  editor's next save writing over the halves. It also refuses a markdown file
+  that is not a course item, such as a study pack under `_files/`.
 - **Course: Rename Item** run from the command palette now pre-fills the item's
   title, as it does from the tree. It used to offer the file name, so pressing
   Enter renamed `03-loops.md` to `03-03-loops-md.md` titled "03-loops.md".

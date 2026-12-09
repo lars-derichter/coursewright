@@ -13,6 +13,7 @@ const {
 } = require('../pickers');
 const {
   courseLocation,
+  isCourseItemLocation,
   itemDisplayName,
   newItemTypes,
   renameRequested,
@@ -268,10 +269,29 @@ function registerItemCommands({ register, workspaceRoot }) {
       );
       return;
     }
-    if (editor.document.isDirty) {
-      await editor.document.save();
-    }
     const filePath = editor.document.uri.fsPath;
+    if (
+      editor.document.uri.scheme !== 'file' ||
+      !isCourseItemLocation(courseLocation(workspaceRoot, filePath))
+    ) {
+      vscode.window.showErrorMessage(
+        'Coursewright: Split works on a course item: a page, assignment or discussion in a module under course/.',
+      );
+      return;
+    }
+    // The CLI splits the file on disk at the cursor's line number. An unsaved
+    // editor would be split at a line that means something else on disk, and
+    // the halves would then be overwritten by the editor's next save, so a
+    // save that fails or leaves the document dirty stops here.
+    if (editor.document.isDirty) {
+      const saved = await editor.document.save();
+      if (!saved || editor.document.isDirty) {
+        vscode.window.showErrorMessage(
+          `Coursewright: Could not save ${path.basename(filePath)}, so it was not split. Save it, then run "Course: Split Item at Cursor" again.`,
+        );
+        return;
+      }
+    }
     const line = editor.selection.active.line + 1; // VS Code is 0-based
     await runCli(['split-item', '--file', filePath, '--line', String(line)]);
   });

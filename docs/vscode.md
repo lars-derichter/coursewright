@@ -152,8 +152,11 @@ filename, whatever type each one declares.
 One command sits in the editor's right-click menu instead of the tree's:
 **Course: Split Item at Cursor**, offered on any markdown file inside `course/`.
 It splits the file at the line the cursor is on, saving it first if it has
-unsaved changes, so it needs an open editor rather than a tree row. It is in the
-palette too.
+unsaved changes, so it needs an open editor rather than a tree row. When that
+save fails, the split does not run. The menu offers it on every markdown file,
+but it runs only on a course item, a page at module root or one subsection down:
+a file under `_files/` or another `_` folder is refused. It is in the palette
+too.
 
 ### Drag and Drop
 

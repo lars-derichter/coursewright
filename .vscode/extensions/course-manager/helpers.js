@@ -471,6 +471,26 @@ function courseLocation(workspaceRoot, filePath) {
 }
 
 /**
+ * Whether a `courseLocation` is a course item the CLI's scanner reads: a file
+ * at module root or one subsection down, with no `_` or `.` entry on the way
+ * (`_files/` assets, drafts). The split command needs one, because
+ * `split-item` renumbers the item's siblings and records the halves in the
+ * sync state, which means nothing for a file the scanner never sees.
+ *
+ * @param {{moduleFolder: string, segments: string[]}|null} location
+ * @returns {boolean}
+ */
+function isCourseItemLocation(location) {
+  if (!location) return false;
+  const { segments } = location;
+  return (
+    segments.length >= 1 &&
+    segments.length <= 2 &&
+    segments.every((segment) => !/^[_.]/.test(segment))
+  );
+}
+
+/**
  * The quick-pick list with the first entry `isActive` matches moved to the
  * front, its description carrying `note` so the author can see why it leads.
  * Detection may only reorder, never skip a pick or drop a choice: every entry
@@ -1717,6 +1737,7 @@ module.exports = {
   validateBatchDrop,
   leavesCourse,
   courseLocation,
+  isCourseItemLocation,
   promoteActive,
   seedsDestination,
   getCanvasId,
