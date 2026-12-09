@@ -18,7 +18,7 @@ where the repo now contradicts it, and says so in the report.
 
 1. **Read `context/course-context.md` as it stands.** Note which sections are
    still the shipped template (marked `TODO`) and which are filled in. If every
-   section is still `TODO` and a `templates/course-context-<lang>.md` matches
+   section is still `TODO` and a `<templates>/course-context-<lang>.md` matches
    the author's working language better than the current scaffold, offer to
    start from that one (the same scaffold, headings and guidance comments in
    that language) before filling anything in.
@@ -33,7 +33,8 @@ where the repo now contradicts it, and says so in the report.
    - Any course-specific doc under `context/` or `sources/` (e.g. a pedagogical
      framework, a competency profile, card or page-type descriptions). These are
      prime sources for the Learning goals, Pedagogy and Module conventions
-     sections. `docs/` holds the coursewright tooling docs and is not a source.
+     sections. A `docs/` folder that holds the Coursewright tooling docs is not
+     a source.
    - `evaluations/` if it exists: the most recent evaluation shows the forms,
      question types and weights the Assessment section should record.
    - The existing modules under `course/` (folder names, page files, `_files/`
@@ -77,10 +78,12 @@ where the repo now contradicts it, and says so in the report.
    filled in. Point to repo files (framework docs, worked-example modules and
    lessons) rather than copying their content.
 
-6. **Check the update config.** Confirm `update-from-upstream.conf` still lists
-   `context/course-context.md` under `protected_files`, as the shipped conf
-   does. If it was removed, warn the author: without it the next upstream update
-   overwrites their version with the template. Do not edit the conf yourself.
+6. **Check the update config**, when the project has an
+   `update-from-upstream.conf`, as a course made from the 1.x template does.
+   Confirm it still lists `context/course-context.md` under `protected_files`,
+   as the shipped conf does. If it was removed, warn the author: without it the
+   next upstream update overwrites their version with the template. Do not edit
+   the conf yourself.
 
 7. **Report changes.** List what changed per section. Then name the maintenance
    loop in one line: the lesson skills offer `/course-context-update` for facts
@@ -92,6 +95,10 @@ where the repo now contradicts it, and says so in the report.
 - **Language.** Write the doc in the language the author works in, as the tip at
   the top asks. That need not be the course language, which
   `context/writing-style.md` states. Interview and reply in the same language.
+- **Engine files.** `<templates>` is the folder the engine ships its templates
+  in: `npx --no-install course paths --json` prints it under `templates`. When
+  that command fails, the CLI is not installed: fetch `<templates>/<file>` from
+  `https://raw.githubusercontent.com/lars-derichter/coursewright/main/templates/<file>`.
 - Never invent course facts. Everything in the doc comes from the repo or from
   the author; when in doubt, ask or leave `TODO`.
 - Do not modify `context/writing-style.md`, `AGENTS.md`, or course content: the

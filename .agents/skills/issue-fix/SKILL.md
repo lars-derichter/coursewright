@@ -20,11 +20,9 @@ entries. Empty means every entry under `## Open`.
 ### Phase A: Triage (Writes Nothing)
 
 1. **Read the fixed inputs**: `sources/issues.md` in full (`## Open` _and_
-   `## Resolved`),
-   [`context/writing-style.md`](../../../context/writing-style.md), and
-   [`context/course-context.md`](../../../context/course-context.md). If the
-   queue file is absent or `## Open` is empty, say so, mention `/issue-report`,
-   and stop. Never create the queue file here.
+   `## Resolved`), `context/writing-style.md`, and `context/course-context.md`.
+   If the queue file is absent or `## Open` is empty, say so, mention
+   `/issue-report`, and stop. Never create the queue file here.
 
 2. **Verify every entry in scope** against the current files: find the quoted
    passage. Number the entries 1..N for the plan. A passage that is already

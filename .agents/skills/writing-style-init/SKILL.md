@@ -6,9 +6,9 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 
 # Writing Style Init
 
-Adapt [`context/writing-style.md`](../../../context/writing-style.md) (the
-writing-style guide your AI assistant follows when drafting course content) to
-the course author's own voice and audience.
+Adapt `context/writing-style.md` (the writing-style guide your AI assistant
+follows when drafting course content) to the course author's own voice and
+audience.
 
 ## Input
 
@@ -41,32 +41,33 @@ treat paths as the step 1 samples. Empty means ask for samples.
      strictly neutral.
    - AI tells the author particularly dislikes: prime with examples from the
      current `writing-style.md` and from the AI-tells section of the
-     [`templates/`](../../../templates/) baseline matching the course language
-     (the same baseline step 4 starts from).
+     `<templates>` baseline matching the course language (the same baseline step
+     4 starts from).
 
 3. **Summarise and confirm** the intended changes before writing anything.
 
 4. **Pick the starting point.** `context/writing-style.md` ships as the English
    baseline, which primes badly for a course in another language. Unless the
    course language already matches what the file holds, copy the right baseline
-   from [`templates/`](../../../templates/) over `context/writing-style.md`
-   first and adapt from there:
+   from `<templates>` over `context/writing-style.md` first and adapt from
+   there:
    - `writing-style-en.md`: English, UK spelling, title-case headings. The
      shipped `context/writing-style.md` starts from this baseline.
    - `writing-style-en-us.md`: English, US spelling, title-case headings.
    - `writing-style-nl-be.md`: Nederlands, Vlaamse variant.
    - `writing-style-nl.md`: Nederlands, variant Nederland.
 
-   A copied baseline still links to its `templates/` siblings by bare filename;
-   repoint those links (`writing-style-en-us.md` →
-   `../templates/writing-style-en-us.md`) and drop the copy-me tip at the top.
+   A copied baseline still links to its siblings by bare filename. Repoint those
+   links when the project has a `templates/` folder of its own
+   (`writing-style-en-us.md` → `../templates/writing-style-en-us.md`), unlink
+   them when it has none, and drop the copy-me tip at the top.
 
    For a course in a language no baseline covers, start from
    `writing-style-en.md` and write the adapted guide in the course language: the
    structure is what matters, and step 5 preserves it.
 
-   Never edit anything in `templates/` itself: those are shipped defaults,
-   overwritten on upstream updates.
+   Never edit anything in `<templates>` itself: those are shipped defaults,
+   overwritten on every update.
 
 5. **Rewrite `context/writing-style.md`.** Read its current headings first and
    preserve the document's structure, in particular the shared-rules section and
@@ -89,6 +90,10 @@ treat paths as the step 1 samples. Empty means ask for samples.
 - **Language.** The guide is written in the language it prescribes, so a course
   in another language gets a guide in that language. Interview and reply in the
   language the author writes in.
+- **Engine files.** `<templates>` is the folder the engine ships its templates
+  in: `npx --no-install course paths --json` prints it under `templates`. When
+  that command fails, the CLI is not installed: fetch `<templates>/<file>` from
+  `https://raw.githubusercontent.com/lars-derichter/coursewright/main/templates/<file>`.
 - Never guess beyond what samples plus interview support; when in doubt, ask.
 - No commits, no pushes, no staging.
 - Run `npm run format` on the guide after writing when the project's

@@ -8,8 +8,8 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 
 Build a grading rubric for one assignment (a homework page under `course/` or an
 evaluation under `evaluations/`), aligned with the learning goals it serves,
-written as a colleague-facing markdown file. Markdown only: pushing rubrics to
-Canvas would need a `lib/canvas/rubrics.js` that does not exist.
+written as a colleague-facing markdown file. Markdown only: Coursewright has no
+rubric sync, so nothing here pushes a rubric to Canvas.
 
 ## Input
 
@@ -26,14 +26,13 @@ not a markdown file under `course/` or `evaluations/`.
 1. **Read the fixed inputs**, in this order:
    - The assignment itself, in full. Its stated requirements are the primary
      source of criteria.
-   - [`context/course-context.md`](../../../context/course-context.md): the
-     learning-goal scheme and its notation. If it is `TODO`, infer goals from
-     the lesson plan the assignment belongs to, or ask the author once, and
-     offer `/course-context-update` at the end to record what you learned.
+   - `context/course-context.md`: the learning-goal scheme and its notation. If
+     it is `TODO`, infer goals from the lesson plan the assignment belongs to,
+     or ask the author once, and offer `/course-context-update` at the end to
+     record what you learned.
    - The lesson plan(s) in `sources/lessons/` that the assignment belongs to,
      for the goals it practises and the level at which they were taught.
-   - [`context/writing-style.md`](../../../context/writing-style.md): the rubric
-     is colleague-facing.
+   - `context/writing-style.md`: the rubric is colleague-facing.
    - Existing rubrics under `evaluations/**/rubric*.md` or `sources/rubrics/`,
      if any, as the structural worked example.
 

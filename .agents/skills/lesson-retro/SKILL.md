@@ -8,9 +8,8 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 
 Capture how a lesson actually went while the author still remembers, and turn it
 into durable improvements: timing corrections and notes-to-self in the lesson
-plan, course-wide insights in
-[`context/course-context.md`](../../../context/course-context.md), content fixes
-in the issue queue, and a dated section in the lesson's retro report under
+plan, course-wide insights in `context/course-context.md`, content fixes in the
+issue queue, and a dated section in the lesson's retro report under
 `sources/retros/`, the record of the run. The interview is a conversation, not a
 form: one question at a time, following up before moving on.
 
@@ -34,8 +33,8 @@ plausibly recent, propose it in the same breath.
      corrected last time (follow up on it: "Block 2 overran last year; did the
      new budget hold?") and whether this year's sections carry class-group
      labels.
-   - [`context/course-context.md`](../../../context/course-context.md), to
-     recognise when an observation is course-wide rather than lesson-specific.
+   - `context/course-context.md`, to recognise when an observation is
+     course-wide rather than lesson-specific.
 
    Do not summarise these back to the author. They taught the lesson; go
    straight to the first question.

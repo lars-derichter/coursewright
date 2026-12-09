@@ -32,12 +32,10 @@ when the request plausibly concerns it, otherwise ask what to translate.
 3. **Determine the target language.** Take it from `$ARGUMENTS` when named. When
    the source is not in the course language, propose the course language and
    confirm. When the source already is in the course language, ask. The course
-   language is the one
-   [`context/writing-style.md`](../../../context/writing-style.md) states.
-   `course.config.yml`'s `language` key only picks generated labels and cannot
-   express a variety. Ask about the variety (Flemish against Netherlands Dutch,
-   UK against US English) only when it is unsettled and the text is long enough
-   for it to show.
+   language is the one `context/writing-style.md` states. `course.config.yml`'s
+   `language` key only picks generated labels and cannot express a variety. Ask
+   about the variety (Flemish against Netherlands Dutch, UK against US English)
+   only when it is unsettled and the text is long enough for it to show.
 
 4. **Fix the register and the ruleset**, in this order:
    - Target is the course language and the text is student-facing (`course/`,
@@ -68,12 +66,11 @@ when the request plausibly concerns it, otherwise ask what to translate.
    frontmatter keys, alert markers (`[!NOTE]` and its siblings), numeric
    filename prefixes, HTML comments. Translate what a reader reads: prose,
    headings, link text, alt text, table cells, captions, and code comments where
-   the comment-language rule in
-   [`context/course-context.md`](../../../context/course-context.md) calls for
-   it. Terms the course deliberately keeps in another language stay as they are.
-   The course glossary and writing-style.md's terminology rule decide, and
-   neither permits inventing a house translation for a term a student meets in
-   the tooling.
+   the comment-language rule in `context/course-context.md` calls for it. Terms
+   the course deliberately keeps in another language stay as they are. The
+   course glossary and writing-style.md's terminology rule decide, and neither
+   permits inventing a house translation for a term a student meets in the
+   tooling.
 
 8. **Flag, never invent.** Puns, mnemonics, acronyms that only expand in the
    source language, culture-bound examples, and institution or interface labels

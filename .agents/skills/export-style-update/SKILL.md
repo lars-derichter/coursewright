@@ -13,8 +13,8 @@ it and applies it straight away; it does not sweep the conversation for
 decisions to record.
 
 Two files can carry a change. **Colour** lives in the theme
-(`src/css/themes/<name>.css`), shared with the preview site and Canvas and
-injected into the PDF at export time. **Layout** lives in the export style
+(`<themes>/<name>.css`), shared with the preview site and Canvas and injected
+into the PDF at export time. **Layout** lives in the export style
 (`template.typ`, `reference.docx`). A colour request edits the theme, plus
 `reference.docx`, which cannot read it.
 
@@ -36,17 +36,16 @@ document/site", hand off to `/export-style-init`.
    **Fork the defaults if needed.** Read `course.config.yml` for the active
    `theme` and `export.style`.
    - Layout files live in `sources/export-style/`; if a file you need is not
-     there, copy it from `export-styles/<style>/` first.
+     there, copy it from `<exportStyles>/<style>/` first.
    - The theme, if the change is about colour, must be a copy under `sources/`:
-     `cp src/css/themes/<theme>.css sources/theme.css` and set
+     `cp <themes>/<theme>.css sources/theme.css` and set
      `theme: sources/theme.css` in `course.config.yml`. Skip this when it
      already points into `sources/`.
 
-   Never edit `export-styles/` or `src/css/themes/` in place: shipped defaults,
-   overwritten on upstream updates.
+   Never edit `<exportStyles>` or `<themes>` in place: shipped defaults,
+   overwritten on every update.
 
-2. **Locate the change** (see
-   [`docs/export-styling.md`](../../../docs/export-styling.md) if unsure):
+2. **Locate the change** (see `<docs>/export-styling.md` if unsure):
 
    | Request                  | Site, Canvas and PDF                                             | DOCX: `reference.docx`                                   |
    | ------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------- |
@@ -101,6 +100,10 @@ document/site", hand off to `/export-style-init`.
 
 - **Language.** Reply in chat in the language the author writes in; these style
   files carry no course prose.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`.
+  `<exportStyles>` and `<themes>` are its export styles and themes, under
+  `exportStyles` and `themes` in the same output.
 - Write only under `sources/` (and `course.config.yml` when pointing `theme:` at
   a copy there).
 - Do not silently redesign: make the requested change and nothing more.

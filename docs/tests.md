@@ -47,7 +47,7 @@ belong to this repository rather than to the tooling. So they live in
 reach them, and run as `npm run test:template`. CI runs both suites, so a real
 regression still fails loudly here.
 
-Four files are in there. `setup-integrity.check.js` holds the wizard's
+Five files are in there. `setup-integrity.check.js` holds the wizard's
 pristine-detection checks. `docs-labels.check.js` walks every tracked markdown
 file, a course's own pages included, so it would fail on any course that writes
 "Course:" in its material; both sides of what it compares are the tooling's own,
@@ -59,7 +59,8 @@ skill to the frontmatter
 [Writing Your Own Skills](writing-skills.md#the-shared-template) prescribes. It
 reads every folder in `.agents/skills/`, and in a course that folder also holds
 the author's own skills, for which the `compatibility` line is only a
-recommendation.
+recommendation. `skills-paths.check.js` holds the same folders to the path rules
+on that page, for the same reason.
 
 The rule for a new check: if it reads a file the author owns, it belongs in
 `test/template/`.

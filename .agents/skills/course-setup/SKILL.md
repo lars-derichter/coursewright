@@ -50,15 +50,14 @@ only what the author asks for.
      they want one on export covers.
    - Which writing-style baseline fits: `en`, `en-us`, `nl-be` or `nl`. Name
      what each prescribes rather than making them guess.
-   - Theme and export style, from what `src/css/themes/` and `export-styles/`
-     actually contain.
+   - Theme and export style, from what `<themes>` and `<exportStyles>` actually
+     contain.
    - The website footer: a one-line notice in markdown (who wrote the course,
      and where; `{year}` stands for the year of the build), or `none` to keep no
-     notice, and the licence button: one of the Creative Commons SPDX ids
-     [The Site Footer](../../../docs/customisation.md#the-site-footer) lists, or
-     `none`. Propose the licence that `course/LICENSE.md` declares, and flag it
-     when the author picks another, since the button and that file must name the
-     same licence.
+     notice, and the licence button: one of the Creative Commons SPDX ids listed
+     under The Site Footer in `<docs>/customisation.md`, or `none`. Propose the
+     licence that `course/LICENSE.md` declares, and flag it when the author
+     picks another, since the button and that file must name the same licence.
    - Whether to replace the course home page (`course/index.md`) with the
      language-matched template, carrying the answer into step 3's flags: under
      `--yes` the command leaves the file alone unless `--course-home copy` says
@@ -125,9 +124,13 @@ only what the author asks for.
   differ from the course language. What goes into the README follows
   `context/writing-style.md` and the course language, not the interview
   language.
-- Never edit anything in `templates/`, `export-styles/` or `src/css/themes/`:
-  they are shipped defaults, overwritten on upstream updates. Copy out of them,
-  which is what `npx course setup` does.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`. `<templates>`,
+  `<exportStyles>` and `<themes>` are its templates, export styles and themes,
+  under `templates`, `exportStyles` and `themes` in the same output.
+- Never edit anything in `<templates>`, `<exportStyles>` or `<themes>`: they are
+  shipped defaults, overwritten on every update. Copy out of them, which is what
+  `npx course setup` does.
 - Never invent a course fact. When the repo is silent and the author has not
   said, ask, or leave a `TODO` in the README.
 - Never run `npx course push`: publishing is the author's call.

@@ -7,10 +7,8 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 # Evaluation Design
 
 Design an exam or test together with the author and write it under
-`evaluations/<year>/<slug>/`, following
-[`context/course-context.md`](../../../context/course-context.md). The
-evaluation itself is student-facing material per
-[`context/writing-style.md`](../../../context/writing-style.md); the
+`evaluations/<year>/<slug>/`, following `context/course-context.md`. The
+evaluation itself is student-facing material per `context/writing-style.md`; the
 accompanying blueprint is colleague-facing.
 
 ## Input

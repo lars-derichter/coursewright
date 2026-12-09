@@ -87,9 +87,8 @@ stripped (`03-methods` renders as "Methods"). Empty means ask what to report.
   not. Run it only when step 5 reaches the push reminder.
 - Append-only: never restructure, reword, or reorder existing entries.
   Hand-added bullets are first-class, however minimal.
-- Course specifics come from
-  [`context/course-context.md`](../../../context/course-context.md) at runtime;
-  hardcode nothing.
+- Course specifics come from `context/course-context.md` at runtime; hardcode
+  nothing.
 - No commits, no pushes, no staging.
 - Run `npm run format` on the queue file after appending when the project's
   `package.json` defines that script; Prettier owns markdown wrapping.

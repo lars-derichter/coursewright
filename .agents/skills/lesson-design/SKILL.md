@@ -8,8 +8,7 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 
 Design a new lesson plan together with the author and write it to
 `sources/lessons/lesson-NN.md` in the colleague-facing register of
-[`context/writing-style.md`](../../../context/writing-style.md), following
-[`context/course-context.md`](../../../context/course-context.md).
+`context/writing-style.md`, following `context/course-context.md`.
 
 ## Input
 

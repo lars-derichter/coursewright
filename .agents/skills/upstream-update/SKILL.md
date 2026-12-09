@@ -54,10 +54,11 @@ before going on.
    (`git diff <base> HEAD -- <file>` is not empty): an extra CLI command and its
    registration, `package.json` scripts, an entry in `.prettierignore` or
    `eslint.config.js`. Cross-check it against any local section of `AGENTS.md`
-   and against the drift report, which lists the same files under "Drifted":
+   and against the drift report, which lists the same files under "Drifted"
+   (`<skill folder>` is the folder this `SKILL.md` is in):
 
    ```bash
-   node .agents/skills/upstream-update/scripts/upstream-drift.js --no-fetch
+   node <skill folder>/scripts/upstream-drift.js --no-fetch
    ```
 
 4. **Read what upstream changed in the protected paths.** The script restores
@@ -119,24 +120,25 @@ before going on.
    markers in the file: resolve them, and confirm
    `grep -nE '^(<{7}|={7}|>{7})' <file>` finds none before committing. Never
    `git checkout HEAD~1 -- <file>`: that also reverts what upstream changed in
-   the same file, so the recipe in
-   [docs/updating-your-project.md](../../../docs/updating-your-project.md#recovering-local-changes-to-tooling-files)
-   fits only a file upstream left alone. Run `npm install` when `package.json`
-   or the lockfile changed, and confirm `npx course --help` lists the local
-   commands. Commit.
+   the same file, so the recipe in Recovering Local Changes to Tooling Files in
+   `docs/updating-your-project.md` fits only a file upstream left alone. Run
+   `npm install` when `package.json` or the lockfile changed, and confirm
+   `npx course --help` lists the local commands. Commit.
 
 9. **Integrate.** Apply the protected-file edits and the content fixes approved
    in Phase A, one commit per concern.
 
 10. **Verify**, in this order: `npm run format`, `npm run lint`, `npm test`,
     `npm run test:template`, `npm run build`, `npx course validate`,
-    `npm run lint:links`, `npx course check`. The template suite fails on
-    exactly four checks in a course repository, the ones that read `README.md`,
-    `course/index.md` and the two guides in `context/`
-    ([docs/tests.md](../../../docs/tests.md#the-two-suites)); a fifth failure is
-    a regression. So is anything else that passed before the update. Finish with
-    the drift report from step 3: "Drifted" should now name only the known local
-    customisations.
+    `npm run lint:links`, `npx course check`. The template suite fails on four
+    checks in every course repository, the ones that read `README.md`,
+    `course/index.md` and the two guides in `context/` (The Two Suites in
+    `docs/tests.md`). Its two skill checks also fail on a skill of the author's
+    own that has no `compatibility` line or links out of its folder: those rules
+    bind the shipped skills and only advise the author's, so name such a failure
+    and do not fix the skill unasked. Any other failure is a regression. So is
+    anything else that passed before the update. Finish with the drift report
+    from step 3: "Drifted" should now name only the known local customisations.
 
 11. **Report.** The commits that landed; what was rejoined and why; the
     verification table with the expected failures named as such; and what stays

@@ -7,10 +7,9 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 # Proofread
 
 Review one markdown document for spelling, grammar, naturalness of the prose (no
-translated feel), and
-[`context/writing-style.md`](../../../context/writing-style.md) compliance.
-Report findings grouped by severity; fixes are applied only when the author
-picks them from the report (step 7).
+translated feel), and `context/writing-style.md` compliance. Report findings
+grouped by severity; fixes are applied only when the author picks them from the
+report (step 7).
 
 ## Input
 
@@ -69,7 +68,7 @@ ask. Only proceed for `.md` files. For other extensions, stop and explain.
    in `cSpell.words` (`.vscode/settings.json`) or used as identifiers in the
    file's own code blocks. Without hunspell, scan visually, note in the report
    that no system spell-checker ran, and point to the install instructions in
-   [`docs/ai-assistants.md`](../../../docs/ai-assistants.md).
+   `<docs>/ai-assistants.md`.
 
 5. **Content checks** (judgement-based; do not flood the report):
    - Prose that reads as translated rather than written: literal idiom
@@ -106,6 +105,10 @@ ask. Only proceed for `.md` files. For other extensions, stop and explain.
 
 - **Language.** Report in the language the author writes in; findings and
   proposed replacements stay in the document's own language.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`. When that
+  command fails, the CLI is not installed: read `<docs>/<file>` at
+  `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - Treat the colleague-facing register as a peer dialect with its own rules in
   writing-style.md's colleague-facing section, not as a watered-down student
   register.

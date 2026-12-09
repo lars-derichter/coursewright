@@ -21,18 +21,15 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
 ### Phase A: Design (Writes Nothing)
 
 1. **Read**, in order: the source lesson plan (full);
-   [`context/course-context.md`](../../../context/course-context.md) (module
-   conventions, code-and-downloads rules, glossary); for a needed section still
-   `TODO`, infer the answer from existing modules or ask once, offering
-   `/course-context-update` at the end to record it;
-   [`context/writing-style.md`](../../../context/writing-style.md) (the pages
-   use the student-facing register);
-   [`docs/frontmatter.md`](../../../docs/frontmatter.md); the one or two
-   lowest-numbered existing modules under `course/` as worked examples; the
-   canonical glossary file, if the course has one (default
-   `sources/reference-materials/glossary.yml`; path per `course-context.md`). If
-   no modules exist yet, the Phase A proposal doubles as a proposal for the
-   module conventions. Confirm it explicitly.
+   `context/course-context.md` (module conventions, code-and-downloads rules,
+   glossary); for a needed section still `TODO`, infer the answer from existing
+   modules or ask once, offering `/course-context-update` at the end to record
+   it; `context/writing-style.md` (the pages use the student-facing register);
+   `<docs>/frontmatter.md`; the one or two lowest-numbered existing modules
+   under `course/` as worked examples; the canonical glossary file, if the
+   course has one (default `sources/reference-materials/glossary.yml`; path per
+   `course-context.md`). If no modules exist yet, the Phase A proposal doubles
+   as a proposal for the module conventions. Confirm it explicitly.
 
 2. **Inventory the plan.**
    - **Goals.** List the lesson's goals, in the course's own notation. Note for
@@ -92,10 +89,10 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
 
 6. **Markdown pages.** Student-facing register per `context/writing-style.md`
    (voice, punctuation, page-title emoji, callouts). Frontmatter per
-   `docs/frontmatter.md`: homework becomes `canvas_type: assignment`; mirror the
-   worked example's homework page or ask for the values once. A page opens with
-   its frontmatter and nothing else above its first `##`: the `title` is the
-   page heading in every output, so never write a `#` line in the body.
+   `<docs>/frontmatter.md`: homework becomes `canvas_type: assignment`; mirror
+   the worked example's homework page or ask for the values once. A page opens
+   with its frontmatter and nothing else above its first `##`: the `title` is
+   the page heading in every output, so never write a `#` line in the body.
    Conventions and formatting mirror the worked examples and
    `course-context.md`; content comes from the plan alone. Use the canonical
    glossary's base terms: a term's listed synonyms may be named once at first
@@ -157,6 +154,10 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
   not. Without the CLI, skip each `npx course` command and say in the report
   what went unchecked or undone because of it ("not validated: the Coursewright
   CLI is not installed here"): a skipped check is never reported as passed.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`. When that
+  command fails, the CLI is not installed: read `<docs>/<file>` at
+  `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - Never change the source lesson or other existing modules under `course/`.
 - No commits, no pushes, no staging.
 - Run `npm run format` on what you wrote when the project's `package.json`

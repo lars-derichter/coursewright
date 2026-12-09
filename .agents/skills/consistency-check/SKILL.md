@@ -20,20 +20,18 @@ still verified.
 
 ## Steps
 
-1. **Read the course facts.**
-   [`context/course-context.md`](../../../context/course-context.md): whether
-   the course keeps a glossary and where (default
+1. **Read the course facts.** `context/course-context.md`: whether the course
+   keeps a glossary and where (default
    `sources/reference-materials/glossary.yml`), and the module conventions.
-   [`docs/frontmatter.md`](../../../docs/frontmatter.md): valid frontmatter per
-   content type. If the Glossary section is `TODO`, check whether the default
-   glossary file exists; if the repo gives no answer, ask the author once and
-   offer to save the answer into `course-context.md`.
+   `<docs>/frontmatter.md`: valid frontmatter per content type. If the Glossary
+   section is `TODO`, check whether the default glossary file exists; if the
+   repo gives no answer, ask the author once and offer to save the answer into
+   `course-context.md`.
 
-   [`context/writing-style.md`](../../../context/writing-style.md): the language
-   and regional variety the course prose is written in. It is the authority on
-   that: `course.config.yml`'s `language` key only sets the generated **label**
-   language and cannot express a variety. Note the language before running step
-   6, which greps prose.
+   `context/writing-style.md`: the language and regional variety the course
+   prose is written in. It is the authority on that: `course.config.yml`'s
+   `language` key only sets the generated **label** language and cannot express
+   a variety. Note the language before running step 6, which greps prose.
 
 2. **Inventory the course.** List every module folder, its pages, and its
    `_files/` contents (`find course -type f`). Record each page's numeric
@@ -74,7 +72,7 @@ still verified.
      those into step 3's findings. Raw HTML references it only warns about as
      never syncing, without checking the target exists; that existence check
      stays step 3's. What no command checks stays a judgement call against
-     `docs/frontmatter.md`: assignment pages missing the fields the worked
+     `<docs>/frontmatter.md`: assignment pages missing the fields the worked
      examples carry. Without the CLI, check the points `validate` covers by
      hand, from step 2's inventory, and say in the report that they were checked
      by hand because `npx course validate` did not run.
@@ -143,6 +141,10 @@ still verified.
   not. Without the CLI, skip each `npx course` command and say in the report
   what went unchecked or undone because of it ("not validated: the Coursewright
   CLI is not installed here"): a skipped check is never reported as passed.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`. When that
+  command fails, the CLI is not installed: read `<docs>/<file>` at
+  `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - Every mechanical finding is verified against the filesystem or a command
   result; a grep hit alone is not a finding.
 - Skip code blocks, inline code, URLs, frontmatter, and HTML comments for every

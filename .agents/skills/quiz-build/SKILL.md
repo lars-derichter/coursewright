@@ -17,17 +17,15 @@ free text. Question sources, in order of preference: a markdown file given as a
 path (e.g. an `instructions.md` from `/evaluation-design`; its `blueprint.md`
 holds short descriptions, not question text); questions drafted earlier in the
 conversation; or nothing yet, then draft questions from the lesson plans in
-scope as part of Phase A, after reading
-[`context/course-context.md`](../../../context/course-context.md).
+scope as part of Phase A, after reading `context/course-context.md`.
 
 ## Steps
 
 ### Phase A: Inventory (Writes Nothing)
 
-1. **Read** [`context/writing-style.md`](../../../context/writing-style.md)
-   (question text is student-facing) and the question source; draft questions
-   now, in chat, if they must come from lessons. Read the Learning goals section
-   of [`context/course-context.md`](../../../context/course-context.md) too,
+1. **Read** `context/writing-style.md` (question text is student-facing) and the
+   question source; draft questions now, in chat, if they must come from
+   lessons. Read the Learning goals section of `context/course-context.md` too,
    unless it is `TODO`.
 
 2. **Confirm the destination** in one sentence: `evaluations/<year>/<slug>/`,
@@ -101,8 +99,8 @@ scope as part of Phase A, after reading
    write it by hand: `course/<NN-module>/<NN-slug>.md`, frontmatter only, with
    `title` exactly the quiz title, `canvas_type: quiz`, and `quiz_ref` the zip's
    path **from the repository root**. The body stays empty; the questions live
-   in the package and in Canvas. Fields and their rules:
-   [`docs/frontmatter.md`](../../../docs/frontmatter.md#quiz).
+   in the package and in Canvas. Fields and their rules: the Quiz section of
+   `<docs>/frontmatter.md`.
 
    Name the order this imposes: import the package first. Push places the item
    but never creates a quiz, so pushing before the import refuses the item with
@@ -121,10 +119,14 @@ scope as part of Phase A, after reading
 - **CLI.** Run `npx --no-install course --version`: it prints a version number
   when the Coursewright CLI is installed in this project, and fails when it is
   not. Only step 7 depends on it.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`. When that
+  command fails, the CLI is not installed: read `<docs>/<file>` at
+  `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - No Canvas API calls from here: Canvas has no API for a QTI import, so the
   package goes in by hand. Sync tracks quizzes only as a reference: which quiz
-  sits where in a module, never its questions
-  ([Limitations](../../../docs/limitations.md#quiz-questions-never-sync)).
+  sits where in a module, never its questions (Quiz Questions Never Sync in
+  `<docs>/limitations.md`).
 - Every non-essay question needs a correct answer on record before Phase B.
   Never guess a correct answer; ask.
 - Generated code, ids, and filenames: lowercase, hyphenated, ASCII.

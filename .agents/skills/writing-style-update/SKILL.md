@@ -7,9 +7,8 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 # Writing Style Update
 
 Turn one-off style corrections from the current conversation into permanent
-entries in [`context/writing-style.md`](../../../context/writing-style.md), so
-the author does not have to repeat the same feedback next time the assistant
-drafts material.
+entries in `context/writing-style.md`, so the author does not have to repeat the
+same feedback next time the assistant drafts material.
 
 ## Input
 

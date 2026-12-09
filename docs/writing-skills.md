@@ -105,6 +105,37 @@ predictable for both the reader and the model:
   from. Its test lives in `test/skills/`, so `npm test` covers it.
   `study-pack-build` is the model: `scripts/pack-tool.js` and
   `test/skills/pack-tool.test.js`.
+- **Never reach a file through the skill's own location.** A skill can sit in
+  the project, in a plugin or in a home folder, so a relative link that climbs
+  out of the skill folder (`../../../context/writing-style.md`) resolves in only
+  one of those. `test/template/skills-paths.check.js` holds the shipped skills
+  to the rules below; it is in the template suite, so a skill of your own that
+  breaks one still passes your `npm test`, and works only where its links
+  resolve.
+  - A project file (the two guides in `context/`, anything under `course/`,
+    `sources/` or `evaluations/`) is written as a path from the project root, in
+    code formatting and without a link: `context/writing-style.md`.
+  - A file the engine ships is found through the CLI, which answers the same in
+    a course made from the template and in a project that installs the engine.
+    Write a doc as `<docs>/frontmatter.md` and say once where `<docs>` is, in an
+    `**Engine files.**` bullet under `## Rules`, after `**Language.**` and
+    `**CLI.**`, with the canonical sentence: "`<docs>` is the folder the engine
+    ships its docs in: `npx --no-install course paths --json` prints it under
+    `docs`." A layout-only skill adds the fallback for a repository without the
+    CLI: "When that command fails, the CLI is not installed: read
+    `<docs>/<file>` at
+    `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`."
+    `<templates>`, `<exportStyles>` and `<themes>` are written the same way,
+    under the keys `templates`, `exportStyles` and `themes`. A layout-only skill
+    that copies a template falls back to
+    `https://raw.githubusercontent.com/lars-derichter/coursewright/main/templates/<file>`.
+  - A file of the skill's own, in `references/` or `scripts/`, keeps its
+    relative link: it travels with the skill. Run a script as
+    `node <skill folder>/scripts/<name>.js` and say beside the first use that
+    "`<skill folder>` is the folder this `SKILL.md` is in". The script finds the
+    project from its arguments or the working directory, by the
+    `course.config.yml` marker, and never from its own location.
+  - Another skill is named as `/name`.
 - **Course-agnostic.** No hardcoded course vocabulary, module names, or paths
   that exist in only one course; course facts come from `course-context.md` at
   runtime.

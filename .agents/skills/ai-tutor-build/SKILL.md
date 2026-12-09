@@ -30,21 +30,18 @@ free text. Empty means: propose defaults.
    sentence that this skill needs it: `npm install` in a course project,
    `npm install coursewright` in a repository that has only the folder layout.
 
-   **Read**, in order:
-   [`context/course-context.md`](../../../context/course-context.md): Course
-   Overview (language, level), Assessment (evaluation moments, aids allowed),
-   Pedagogy, Code and Downloads (filled in, it marks a course with code),
-   Glossary, Scope Boundaries. For a needed section still `TODO`, ask once and
-   offer `/course-context-update` at the end to record the answer. Then
-   [`context/writing-style.md`](../../../context/writing-style.md) (the pages
-   use the student-facing register),
-   [`docs/frontmatter.md`](../../../docs/frontmatter.md), both `references/`
-   files of this skill, the list of modules under `course/`, the lowest-numbered
-   module other than the AI module as the worked example for page conventions,
-   and any existing AI-policy page: search page titles for AI and policy words
-   in the course language, and ask when unsure. A policy page says what students
-   may and may not do per assessment moment; a page about using AI tools is not
-   one.
+   **Read**, in order: `context/course-context.md`: Course Overview (language,
+   level), Assessment (evaluation moments, aids allowed), Pedagogy, Code and
+   Downloads (filled in, it marks a course with code), Glossary, Scope
+   Boundaries. For a needed section still `TODO`, ask once and offer
+   `/course-context-update` at the end to record the answer. Then
+   `context/writing-style.md` (the pages use the student-facing register),
+   `<docs>/frontmatter.md`, both `references/` files of this skill, the list of
+   modules under `course/`, the lowest-numbered module other than the AI module
+   as the worked example for page conventions, and any existing AI-policy page:
+   search page titles for AI and policy words in the course language, and ask
+   when unsure. A policy page says what students may and may not do per
+   assessment moment; a page about using AI tools is not one.
 
 2. **Classify the course** (code? exams or tests? writing?) and propose at most
    four prompt types by default: the tutor always, then the best fits for the
@@ -161,6 +158,8 @@ free text. Empty means: propose defaults.
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`.
 - Packs are `/study-pack-build`'s: this skill proposes them and never writes
   one, and a regeneration is that skill's job.
 - A re-run on a course that already has the AI module proposes only additions

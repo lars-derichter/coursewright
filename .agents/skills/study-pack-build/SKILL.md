@@ -34,15 +34,12 @@ export lives next to it, and the compact pack ships with the course.
    sentence that this skill needs it: `npm install` in a course project,
    `npm install coursewright` in a repository that has only the folder layout.
 
-   **Read**, in order:
-   [`context/course-context.md`](../../../context/course-context.md): Course
-   Overview (language), Assessment, Code and Downloads, Glossary, Scope
-   Boundaries. Then
-   [`context/writing-style.md`](../../../context/writing-style.md) for the title
-   legend, which is where the verbatim prefixes come from;
-   [`docs/frontmatter.md`](../../../docs/frontmatter.md#file-item) for the file
-   item; [`references/pack-compression.md`](references/pack-compression.md);
-   every recipe in `sources/study-packs/` with its raw export in `raw/`; and the
+   **Read**, in order: `context/course-context.md`: Course Overview (language),
+   Assessment, Code and Downloads, Glossary, Scope Boundaries. Then
+   `context/writing-style.md` for the title legend, which is where the verbatim
+   prefixes come from; `<docs>/frontmatter.md` for the file item;
+   [`references/pack-compression.md`](references/pack-compression.md); every
+   recipe in `sources/study-packs/` with its raw export in `raw/`; and the
    existing wrappers, the file items whose `file_ref` points at a `_files/*.md`,
    which say where the packs ship.
 
@@ -92,11 +89,12 @@ export lives next to it, and the compact pack ships with the course.
 5. **What to condense**:
 
    ```bash
-   node .agents/skills/study-pack-build/scripts/pack-tool.js changed sources/study-packs/<pack>.toc.md <old raw in the scratchpad>
+   node <skill folder>/scripts/pack-tool.js changed sources/study-packs/<pack>.toc.md <old raw in the scratchpad>
    ```
 
    lists the H1 sections that were added or changed, and those that were
-   removed. For a new pack everything is added.
+   removed. For a new pack everything is added. `<skill folder>` is the folder
+   this `SKILL.md` is in.
 
 6. **Condense** the listed sections one at a time, per the rulebook's chunk
    procedure: `section` prints the raw section, the condensed text goes to the
@@ -106,21 +104,20 @@ export lives next to it, and the compact pack ships with the course.
 7. **Check** the whole pack:
 
    ```bash
-   node .agents/skills/study-pack-build/scripts/pack-tool.js check sources/study-packs/<pack>.toc.md
+   node <skill folder>/scripts/pack-tool.js check sources/study-packs/<pack>.toc.md
    ```
 
    It names every broken invariant and prints the sizes and the ratio. Fix the
    compact section it names and run it again; a pack ships only when it passes.
 
-8. **Wrapper**, when none exists: a file item per
-   [`docs/frontmatter.md`](../../../docs/frontmatter.md#file-item) in the
-   study-packs subsection, with `canvas_type: file`,
-   `file_ref: ../_files/<pack>.md` and a colon-free title with the 📦 emoji in
-   the course language (a colon, as in `📦 Study Pack: Getting Started`, needs
-   YAML quoting). A `.md` file item works in the preview and on Canvas, because
-   the wrapper emits a `@site/` URL that Docusaurus bundles as an asset; a plain
-   link to a pack in a page body does not, so never link a pack from a page
-   body.
+8. **Wrapper**, when none exists: a file item per the File Item section of
+   `<docs>/frontmatter.md`, in the study-packs subsection, with
+   `canvas_type: file`, `file_ref: ../_files/<pack>.md` and a colon-free title
+   with the 📦 emoji in the course language (a colon, as in
+   `📦 Study Pack: Getting Started`, needs YAML quoting). A `.md` file item
+   works in the preview and on Canvas, because the wrapper emits a `@site/` URL
+   that Docusaurus bundles as an asset; a plain link to a pack in a page body
+   does not, so never link a pack from a page body.
 
 9. **Ignore files**: `.prettierignore` carries `course/**/_files/*.md`,
    `sources/study-packs/*.toc.md` and `sources/study-packs/raw/`; add what is
@@ -144,6 +141,8 @@ export lives next to it, and the compact pack ships with the course.
 - **Language.** Everything a student sees, the compact packs and the wrappers,
   is in the language `context/writing-style.md` states the course uses; reply in
   chat in the language the author writes in.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`.
 - A raw pack comes from the CLI and goes into version control unedited; a
   compact pack is condensed from it per the rulebook and passes the check;
   neither is patched by hand. To change a pack, change the course page and

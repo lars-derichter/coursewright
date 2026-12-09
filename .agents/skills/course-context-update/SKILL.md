@@ -7,10 +7,10 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 # Course Context Update
 
 Turn course-design facts settled in the current conversation into permanent
-entries in [`context/course-context.md`](../../../context/course-context.md), so
-the lesson skills work from them instead of asking the same question next
-session. The session-sized counterpart to `/course-context-init`, which fills
-the whole document from the repo and an interview.
+entries in `context/course-context.md`, so the lesson skills work from them
+instead of asking the same question next session. The session-sized counterpart
+to `/course-context-init`, which fills the whole document from the repo and an
+interview.
 
 ## Input
 

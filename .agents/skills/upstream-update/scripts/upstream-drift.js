@@ -6,7 +6,10 @@
  * template. Read-only: it changes nothing, it only says what
  * update-from-upstream.sh left behind.
  *
- *   node .agents/skills/upstream-update/scripts/upstream-drift.js [--no-fetch] [<ref>]
+ * Run it from the repository, wherever the skill is installed; <skill folder>
+ * is the folder that holds the skill's SKILL.md:
+ *
+ *   node <skill folder>/scripts/upstream-drift.js [--no-fetch] [<ref>]
  *
  * <ref> defaults to <upstream_remote>/<upstream_branch> from
  * update-from-upstream.conf, and the remote is fetched first unless --no-fetch

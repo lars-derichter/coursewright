@@ -24,18 +24,15 @@ three starting points.
 
 ### Phase A: Interview (Writes Nothing)
 
-1. **Read**, in order:
-   [`context/course-context.md`](../../../context/course-context.md): Assessment
-   (the evaluation moments, their form, the aids allowed), Pedagogy, Scope
-   Boundaries, and Course Overview for language and level. For a needed section
-   still `TODO`, ask once and offer `/course-context-update` at the end to
-   record the answer. Then
-   [`context/writing-style.md`](../../../context/writing-style.md) (the page
-   uses the student-facing register),
-   [`docs/frontmatter.md`](../../../docs/frontmatter.md), the AI module under
-   `course/` (the policy stub `/ai-tutor-build` leaves, marked by a TODO comment
-   that names this skill, or an existing policy page: search page titles for AI
-   and policy words in the course language and ask when unsure), and
+1. **Read**, in order: `context/course-context.md`: Assessment (the evaluation
+   moments, their form, the aids allowed), Pedagogy, Scope Boundaries, and
+   Course Overview for language and level. For a needed section still `TODO`,
+   ask once and offer `/course-context-update` at the end to record the answer.
+   Then `context/writing-style.md` (the page uses the student-facing register),
+   `<docs>/frontmatter.md`, the AI module under `course/` (the policy stub
+   `/ai-tutor-build` leaves, marked by a TODO comment that names this skill, or
+   an existing policy page: search page titles for AI and policy words in the
+   course language and ask when unsure), and
    [`references/frameworks.md`](references/frameworks.md). When the course has
    no AI module, propose a location for the page or `/ai-tutor-build` first, and
    stop.
@@ -104,6 +101,10 @@ three starting points.
 - **CLI.** Run `npx --no-install course --version`: it prints a version number
   when the Coursewright CLI is installed in this project, and fails when it is
   not. Only the push reminder in step 7 depends on it.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`. When that
+  command fails, the CLI is not installed: read `<docs>/<file>` at
+  `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - Never invent institution policy. When the teacher has none and wants to add it
   later, write a visible `TODO` where the link would go.
 - Never edit `context/course-context.md`, its template, or any page other than

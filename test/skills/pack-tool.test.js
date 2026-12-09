@@ -142,6 +142,8 @@ function failures(result) {
 
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pack-tool-'));
+  // A recipe belongs to a project, and the tool refuses one that has none.
+  write('course.config.yml', 'language: en\n');
 });
 
 after(() => {
@@ -160,6 +162,124 @@ describe('readRecipe', () => {
   it('refuses a recipe without a compact path', () => {
     const file = write('bare.toc.md', '---\ntitle: "x"\n---\n');
     assert.throws(() => tool.readRecipe(file), /compact:/);
+  });
+
+  // The script can sit anywhere: in the project, in a plugin, in a home
+  // folder. The project is found from the recipe, by the marker the engine
+  // uses.
+  it('resolves the compact path against the project the recipe is in', () => {
+    write('proj/course.config.yml', 'language: en\n');
+    const file = write(
+      'proj/sources/study-packs/rel.toc.md',
+      '---\ncompact: course/00-ai/_files/rel.md\n---\n',
+    );
+    const r = tool.readRecipe(file);
+    assert.equal(r.root, path.join(dir, 'proj'));
+    assert.equal(
+      r.compact,
+      path.join(dir, 'proj', 'course', '00-ai', '_files', 'rel.md'),
+    );
+  });
+});
+
+describe('a recipe with no course.config.yml above it', () => {
+  // Each in a folder of its own: the shared one holds the marker.
+  let base;
+  const RECIPE = '---\ncompact: course/00-ai/_files/pack.md\n---\n';
+  const SECTION = '# Lesson 1: Arrays\n\nShort.\n';
+
+  function put(name, text) {
+    const file = path.join(base, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+    return file;
+  }
+
+  function run(cwd, args) {
+    try {
+      const stdout = execFileSync(process.execPath, [SCRIPT, ...args], {
+        cwd,
+        stdio: 'pipe',
+        encoding: 'utf8',
+      });
+      return { status: 0, stdout, stderr: '' };
+    } catch (err) {
+      return { status: err.status, stdout: err.stdout, stderr: err.stderr };
+    }
+  }
+
+  function tree(root) {
+    return fs
+      .readdirSync(root, { recursive: true })
+      .map((name) => name.split(path.sep).join('/'))
+      .sort();
+  }
+
+  before(() => {
+    base = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'pack-tool-bare-')),
+    );
+    // A course made from the template that deleted the marker: the engine
+    // still takes it for a project by its course/ folder.
+    put('legacy/course/00-ai/index.md', 'x\n');
+    put('legacy/sources/study-packs/pack.toc.md', RECIPE);
+    put('legacy/sources/study-packs/raw/pack.md', RAW);
+    put('legacy/section.md', SECTION);
+    // And a folder that is no course at all.
+    put('stray/pack.toc.md', RECIPE);
+    put('stray/raw/pack.md', RAW);
+    put('stray/section.md', SECTION);
+  });
+
+  after(() => fs.rmSync(base, { recursive: true, force: true }));
+
+  it('works from the root of a course that has course/ and no marker', () => {
+    const legacy = path.join(base, 'legacy');
+    const r = run(legacy, [
+      'splice',
+      path.join('sources', 'study-packs', 'pack.toc.md'),
+      'section.md',
+    ]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /splice\s+inserted\s+"Lesson 1: Arrays"/);
+    assert.ok(
+      fs.existsSync(path.join(legacy, 'course', '00-ai', '_files', 'pack.md')),
+    );
+  });
+
+  it('refuses a stray folder, naming the marker, and creates nothing', () => {
+    const stray = path.join(base, 'stray');
+    const had = tree(stray);
+    for (const args of [
+      ['splice', 'pack.toc.md', 'section.md'],
+      ['check', 'pack.toc.md'],
+      ['changed', 'pack.toc.md', path.join('raw', 'pack.md')],
+      ['drop', 'pack.toc.md', 'Lesson 1: Arrays'],
+    ]) {
+      const r = run(stray, args);
+      assert.equal(r.status, 1, args.join(' '));
+      assert.match(r.stderr, /no course\.config\.yml in any folder above/);
+      assert.equal(r.stdout, '');
+    }
+    assert.deepEqual(tree(stray), had);
+  });
+
+  it('refuses a recipe outside the course the command runs in', () => {
+    // The working directory is a course, and the recipe is not one of its.
+    const legacy = path.join(base, 'legacy');
+    const had = tree(legacy);
+    const r = run(legacy, [
+      'splice',
+      path.join(base, 'stray', 'pack.toc.md'),
+      'section.md',
+    ]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /no course\.config\.yml in any folder above/);
+    assert.deepEqual(tree(legacy), had);
+    assert.deepEqual(
+      tree(path.join(base, 'stray')).filter((name) => name.includes('course')),
+      [],
+    );
   });
 });
 
@@ -242,6 +362,21 @@ describe('check', () => {
     assert.deepEqual(failures(r), [
       `leftover line ${lines} fenced div ":::"`,
       `leftover line ${lines + 2} local link ](../01-x/card.md)`,
+    ]);
+  });
+
+  it('reports an absolute path into the project as a leftover', () => {
+    write('proj/course.config.yml', 'language: en\n');
+    write('proj/sources/study-packs/raw/abs.md', RAW);
+    const where = path.join(dir, 'proj', 'course', '01-x', 'card.md');
+    write('proj/abs-compact.md', COMPACT + `See ${where}.\n`);
+    const file = write(
+      'proj/sources/study-packs/abs.toc.md',
+      '---\ncompact: abs-compact.md\nverbatim: ["📐", "📘 Glossary"]\n---\n',
+    );
+    const r = tool.check(tool.readRecipe(file));
+    assert.deepEqual(failures(r), [
+      `leftover line ${COMPACT.split('\n').length} absolute repository path`,
     ]);
   });
 

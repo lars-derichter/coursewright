@@ -5,14 +5,17 @@
  * Check, diff and splice study packs: the compact pack a course ships against
  * the raw export it was condensed from. A recipe is the pack's TOC file in
  * sources/study-packs/. Its frontmatter names the compact pack (`compact:`, a
- * path from the repository root) and the page-title prefixes whose sections
- * stay verbatim (`verbatim:`, a flow list), and the raw export lives next to
- * it at raw/<recipe basename>.md.
+ * path from the project root) and the page-title prefixes whose sections stay
+ * verbatim (`verbatim:`, a flow list), and the raw export lives next to it at
+ * raw/<recipe basename>.md.
  *
- *   node .agents/skills/study-pack-build/scripts/pack-tool.js changed <recipe> <old-raw>
- *   node .agents/skills/study-pack-build/scripts/pack-tool.js check <recipe> [--section "<H1 title>"]
- *   node .agents/skills/study-pack-build/scripts/pack-tool.js section <file> "<H1 title>"
- *   node .agents/skills/study-pack-build/scripts/pack-tool.js splice <recipe> <section.md>
+ * Run it from wherever the skill is installed; <skill folder> is the folder
+ * that holds the skill's SKILL.md:
+ *
+ *   node <skill folder>/scripts/pack-tool.js changed <recipe> <old-raw>
+ *   node <skill folder>/scripts/pack-tool.js check <recipe> [--section "<H1 title>"]
+ *   node <skill folder>/scripts/pack-tool.js section <file> "<H1 title>"
+ *   node <skill folder>/scripts/pack-tool.js splice <recipe> <section.md>
  *
  * changed lists the H1 sections of the raw export that differ from an older
  * copy of it, so a re-run condenses only those. check proves the compact pack
@@ -28,7 +31,64 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.resolve(__dirname, '..', '..', '..', '..');
+const MARKER = 'course.config.yml';
+
+/**
+ * The project a recipe belongs to: the nearest folder above it that holds
+ * course.config.yml, the marker the engine finds a project by. Where this
+ * script sits says nothing about it, because a skill can be installed outside
+ * the project altogether.
+ *
+ * A course made from the template may have deleted the marker, and the engine
+ * still takes it for a project by its course/ folder. So does this: with no
+ * marker above the recipe, the working directory is the project when it holds
+ * course/ and the recipe is inside it. Anywhere else there is no project, and
+ * the recipe is refused before its compact path is resolved against a folder
+ * it was never meant for.
+ */
+function projectRoot(file) {
+  const recipe = path.resolve(file);
+  let dir = path.dirname(recipe);
+  for (;;) {
+    if (fs.existsSync(path.join(dir, MARKER))) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  const cwd = process.cwd();
+  if (isFolder(path.join(cwd, 'course')) && isInside(cwd, recipe)) return cwd;
+  throw new Error(
+    `${file}: no ${MARKER} in any folder above this recipe, and it is not ` +
+      'inside a working directory that has course/, so there is no project ' +
+      'to resolve its "compact:" path against.',
+  );
+}
+
+function isFolder(dir) {
+  try {
+    return fs.statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/** Whether `file` is below `dir`, both read through any symlink on the way. */
+function isInside(dir, file) {
+  const real = (p) => {
+    try {
+      return fs.realpathSync(p);
+    } catch {
+      return path.resolve(p);
+    }
+  };
+  const relative = path.relative(real(dir), real(file));
+  return (
+    relative !== '' &&
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+}
 
 /** Markup the markdown export never emits, so its presence means a hand slipped. */
 const LEFTOVERS = [
@@ -88,10 +148,12 @@ function readRecipe(file) {
     );
   }
   const name = path.basename(file).replace(/(\.toc)?\.md$/, '');
+  const root = projectRoot(file);
   return {
     file,
     name,
-    compact: path.resolve(ROOT, data.compact),
+    root,
+    compact: path.resolve(root, data.compact),
     raw: path.resolve(path.dirname(file), 'raw', `${name}.md`),
     verbatim: (Array.isArray(data.verbatim) ? data.verbatim : []).map(stripVs),
   };
@@ -410,7 +472,11 @@ function check(recipe, { section: only = null } = {}) {
       if (text.includes(needle))
         out.fail('leftover', `line ${i + 1}`, `${what} "${needle}"`);
     }
-    if (text.includes(ROOT))
+    // A root that is the filesystem root would match every path there is.
+    if (
+      recipe.root !== path.parse(recipe.root).root &&
+      text.includes(recipe.root)
+    )
       out.fail('leftover', `line ${i + 1}`, 'absolute repository path');
     const link = LOCAL_LINK.exec(text);
     if (link) out.fail('leftover', `line ${i + 1}`, `local link ${link[0]}`);

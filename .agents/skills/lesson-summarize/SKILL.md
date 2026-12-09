@@ -11,9 +11,9 @@ Turn a lesson plan under `sources/lessons/` into a class version under
 timeline in telegram style, a teaching reminder for in the classroom. It writes
 without an approval phase: the class version is a low-stakes derivation of an
 already-approved lesson plan. Conventions come from the Class versions section
-of [`context/course-context.md`](../../../context/course-context.md); the
-lowest-numbered file under `sources/lesson-plans/` (if any) is the worked
-example to mirror; where both are silent, use step 4's default structure.
+of `context/course-context.md`; the lowest-numbered file under
+`sources/lesson-plans/` (if any) is the worked example to mirror; where both are
+silent, use step 4's default structure.
 
 ## Input
 
@@ -31,8 +31,8 @@ not a `.md` under `sources/lessons/`.
    section (grouping labels) and the Learning goals section (the goal-reference
    notation); if Class versions is still `TODO`, use step 4's default structure
    and offer `/course-context-update` at the end to record the choices made;
-   [`context/writing-style.md`](../../../context/writing-style.md), shared rules
-   plus the colleague-facing section; the worked example, if any.
+   `context/writing-style.md`, shared rules plus the colleague-facing section;
+   the worked example, if any.
 
 3. **Check the source's learning goals.** The source must state lesson-specific
    goals in the course's notation. If they are missing, stop and tell the author

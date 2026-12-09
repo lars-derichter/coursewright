@@ -9,14 +9,14 @@ compatibility: Requires the Coursewright CLI (npx course), installed in a Course
 Turn a reference document, website, or stylesheet into a custom export style for
 `npx course export`. The style lives in `sources/export-style/` (protected from
 upstream updates) and overrides, per file, whichever style `export.style` in
-`course.config.yml` selects from `export-styles/`.
+`course.config.yml` selects from `<exportStyles>`.
 
 Layout and colour are separate axes. This skill owns **layout**: `template.typ`
-and `reference.docx`. **Colour** lives in the theme
-(`src/css/themes/<name>.css`), shared with the preview site and Canvas, and
-injected into `template.typ` at export time. A colour the reference calls for
-belongs in a theme file, not hardcoded in the template. `reference.docx` is the
-exception: Word styles cannot read the theme, so their colours are set directly.
+and `reference.docx`. **Colour** lives in the theme (`<themes>/<name>.css`),
+shared with the preview site and Canvas, and injected into `template.typ` at
+export time. A colour the reference calls for belongs in a theme file, not
+hardcoded in the template. `reference.docx` is the exception: Word styles cannot
+read the theme, so their colours are set directly.
 
 ## Input
 
@@ -36,16 +36,14 @@ source is not a document, URL, or stylesheet.
    `npm install coursewright` in a repository that has only the folder layout.
 
    **Read first**:
-   - [`docs/export-styling.md`](../../../docs/export-styling.md): what
-     `template.typ` (PDF via Typst) and `reference.docx` (DOCX via Word styles)
-     each control, and how `--var` variables map into the template.
-   - [`export-styles/generic/template.typ`](../../../export-styles/generic/template.typ),
-     the default you will fork: the `conf(...)` signature (font, codefont,
-     fontsize, margin, paper, logo), the `pick(...)` helper that reads theme
-     colours, and the `alert-colors` map.
+   - `<docs>/export-styling.md`: what `template.typ` (PDF via Typst) and
+     `reference.docx` (DOCX via Word styles) each control, and how `--var`
+     variables map into the template.
+   - `<exportStyles>/generic/template.typ`, the default you will fork: the
+     `conf(...)` signature (font, codefont, fontsize, margin, paper, logo), the
+     `pick(...)` helper that reads theme colours, and the `alert-colors` map.
    - The active theme, for the `--cw-*` colour tokens: the file `theme:` in
-     `course.config.yml` selects, e.g.
-     [`src/css/themes/github.css`](../../../src/css/themes/github.css).
+     `course.config.yml` selects, e.g. `<themes>/github.css`.
    - The custom paragraph styles inside the style's `reference.docx`: the six
      per-kind `AlertTitle<Kind>`/`AlertBody<Kind>` pairs (Note, Tip, Important,
      Warning, Caution, Check) plus `LinkCard`, `LinkCardTitle`, `Attachment`,
@@ -93,13 +91,12 @@ source is not a document, URL, or stylesheet.
 4. **Fork the selected style** into `sources/export-style/` (create the folder
    if absent). Resolve `<style>` from `export.style` in `course.config.yml`,
    defaulting to `generic`:
-   `cp export-styles/<style>/template.typ export-styles/<style>/reference.docx sources/export-style/`
+   `cp <exportStyles>/<style>/template.typ <exportStyles>/<style>/reference.docx sources/export-style/`
 
    If the spec includes colours, also copy the active theme (`<theme>` from
    `theme:` in `course.config.yml`):
-   `cp src/css/themes/<theme>.css sources/theme.css`, set
-   `theme: sources/theme.css` in `course.config.yml`, and edit the `--cw-*`
-   tokens there.
+   `cp <themes>/<theme>.css sources/theme.css`, set `theme: sources/theme.css`
+   in `course.config.yml`, and edit the `--cw-*` tokens there.
 
 5. **Edit `sources/export-style/template.typ`** (PDF): change the `conf()`
    defaults to the spec and add `show` rules for what the signature does not
@@ -140,17 +137,21 @@ source is not a document, URL, or stylesheet.
 7. **Regenerate and show the sample**: `npx course export --sample -f pdf`, then
    again with `-f docx` (`--format` takes one value per run). Surface
    `exports/style-sample.pdf` (and the DOCX), point out any DOCX degradation
-   that applies (see `docs/export-styling.md`), and iterate on request. Small
+   that applies (see `<docs>/export-styling.md`), and iterate on request. Small
    later tweaks are the job of `/export-style-update`.
 
 ## Rules
 
 - **Language.** Reply in chat in the language the author writes in; these style
   files carry no course prose.
+- **Engine files.** `<docs>` is the folder the engine ships its docs in:
+  `npx --no-install course paths --json` prints it under `docs`.
+  `<exportStyles>` and `<themes>` are its export styles and themes, under
+  `exportStyles` and `themes` in the same output.
 - Write only under `sources/` (and `course.config.yml` when pointing `theme:` at
   a copy there): `sources/export-style/` for the style files, a theme copied to
-  `sources/` for colours. Never edit `export-styles/` or `src/css/themes/`
-  (shipped defaults, overwritten on upstream updates).
+  `sources/` for colours. Never edit `<exportStyles>` or `<themes>` (shipped
+  defaults, overwritten on every update).
 - Keep PDF and DOCX in sync: apply each format-agnostic decision (fonts,
   colours, margins) to both files.
 - If the reference uses a licensed font the system lacks, say so. Typst uses

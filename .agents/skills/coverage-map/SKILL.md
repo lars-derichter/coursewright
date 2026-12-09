@@ -9,8 +9,8 @@ compatibility: Needs only the Coursewright project layout (course/, context/, so
 Cross-reference the course's learning goals with the lesson plans under
 `sources/lessons/`, the student modules under `course/`, and the assessment
 material under `evaluations/`, following the learning-goal scheme defined in
-[`context/course-context.md`](../../../context/course-context.md). Report which
-goals are taught, practised, and assessed, and where the gaps are.
+`context/course-context.md`. Report which goals are taught, practised, and
+assessed, and where the gaps are.
 
 ## Input
 
@@ -20,8 +20,7 @@ the whole course.
 
 ## Steps
 
-1. **Read the learning-goal scheme.** Read
-   [`context/course-context.md`](../../../context/course-context.md),
+1. **Read the learning-goal scheme.** Read `context/course-context.md`,
    specifically the Learning goals section: the course-wide goals and the exact
    notation lesson plans use to reference them. Read the Assessment section too,
    for the alignment rule the course holds itself to and the weight each

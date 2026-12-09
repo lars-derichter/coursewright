@@ -94,6 +94,20 @@
   skill of your own as well, and nothing fails without one. See
   [AI Assistants](docs/ai-assistants.md#skills) and
   [Writing Your Own Skills](docs/writing-skills.md#the-shared-template).
+- The skills no longer depend on where they are installed. A skill names your
+  own files (`context/writing-style.md`, a page under `course/`) by their path
+  from the project root, and finds the files Coursewright ships (its docs,
+  templates, themes and export styles) by asking `npx course paths`, so the same
+  skill works in a course made from the template and in a project that installs
+  Coursewright as a dependency. Without the CLI, a skill that needs a page of
+  the docs reads it on GitHub. The helper scripts of `/study-pack-build` and
+  `/upstream-update` run from the skill's own folder, wherever that is, and
+  `pack-tool.js` finds your project by its `course.config.yml` instead of by its
+  own location. Nothing changes in how you call a skill. For a skill of your
+  own, write a path from the project root, as `context/writing-style.md`, rather
+  than a link out of its folder (`../../../context/writing-style.md`), which
+  resolves only while the skill sits in your project. See
+  [Writing Your Own Skills](docs/writing-skills.md#the-shared-template).
 
 ## 1.9.3 (2026-12-09)
 
