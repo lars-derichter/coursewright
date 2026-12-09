@@ -271,6 +271,15 @@
   version does not know still load, so a row written by hand with only
   `canvas_type` and `canvas_id` is as valid as before. See
   [Corrupted .canvas-sync.json](docs/troubleshooting.md#corrupted-canvas-syncjson).
+- Canvas file transfers no longer hang on a dead connection or hold a whole file
+  in memory. A download had no timeout at all and an upload none for its bytes,
+  so a stalled transfer stopped the run for good, and both read the entire file
+  into memory first. Both now stream. A download is abandoned after 60 seconds
+  with nothing arriving, is checked against the length Canvas announced, and
+  lands in a temporary file that is renamed into place only when whole, so a
+  failed one leaves nothing behind. An upload gets 60 seconds plus its size at
+  32 KiB a second. A pulled embedded file also costs one metadata request
+  instead of two. See [Error Recovery](docs/architecture.md#error-recovery).
 
 ## 1.8.1 (2026-11-23)
 

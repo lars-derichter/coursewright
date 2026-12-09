@@ -621,6 +621,16 @@ relative link.
   worse than a clean failure.
 - **Rate limiting**: pauses 1 second when `x-rate-limit-remaining` drops
   below 50.
+- **File transfers**: the bytes of an upload or a download stream between disk
+  and Canvas rather than sitting in memory whole, and each has a time budget of
+  its own instead of the 60-second request timeout, which a large file on a slow
+  line would outrun. A download is abandoned after 60 seconds with nothing
+  arriving, however long it has been running, because a stall is the failure the
+  budget is there to catch. An upload's progress cannot be observed, so its
+  budget is 60 seconds plus its size at 32 KiB a second. A download lands in a
+  temporary file beside its destination, is checked against the length Canvas
+  announced, and is renamed into place only when whole; a failed one leaves
+  neither a partial file nor the temporary one.
 - **Stale IDs**: a 404 on updating a page, assignment or discussion means the
   object was deleted in Canvas, so it is created again. A module is not: a 404
   there fails the action, and the run reports it.

@@ -96,7 +96,11 @@ function writeAction(type) {
   };
 }
 
-/** The two metadata reads and the byte fetch one download costs. */
+/**
+ * The metadata read and the byte fetch one download costs. One read: it names
+ * the destination and the download URL alike, and a second one would find no
+ * route.
+ */
 function downloadRoutes() {
   const meta = {
     id: FILE_ID,
@@ -104,7 +108,6 @@ function downloadRoutes() {
     url: `https://files.example.com/blob/${FILE_ID}`,
   };
   return [
-    { method: 'GET', path: `/api/v1/files/${FILE_ID}`, body: meta },
     { method: 'GET', path: `/api/v1/files/${FILE_ID}`, body: meta },
     { method: 'GET', path: `/blob/${FILE_ID}`, body: BINARY },
   ];

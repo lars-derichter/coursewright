@@ -866,9 +866,8 @@ describe('npx course pull, over uncommitted work', () => {
       ...fixture,
       routes: [
         ...readRoutes({ pages: [embedding], fetch: [embedding] }),
-        // Two metadata reads: one to name the destination, one inside
-        // `downloadFile` to find the bytes. Then the bytes.
-        { method: 'GET', path: `/api/v1/files/${EMBED_FILE_ID}`, body: meta },
+        // One metadata read, which names the destination and the download
+        // URL alike. Then the bytes.
         { method: 'GET', path: `/api/v1/files/${EMBED_FILE_ID}`, body: meta },
         {
           method: 'GET',

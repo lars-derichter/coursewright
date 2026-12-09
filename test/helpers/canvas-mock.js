@@ -1,13 +1,26 @@
 const { mock } = require('node:test');
 
 /** A fake Response object compatible with the fetch API. */
-function fakeResponse(body, { status = 200 } = {}) {
+function fakeResponse(body, { status = 200, headers = {} } = {}) {
+  const bytes = () =>
+    Buffer.isBuffer(body)
+      ? body
+      : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
   return {
     ok: status >= 200 && status < 300,
     status,
-    headers: { get: () => null },
+    headers: {
+      get: (name) => headers[String(name).toLowerCase()] ?? null,
+    },
     json: async () => body,
     text: async () => JSON.stringify(body),
+    // What `downloadFile` streams to disk: the same bytes as `arrayBuffer`. A
+    // route can hand over a ready-made web stream instead, to stall or fail
+    // partway.
+    get body() {
+      if (body instanceof ReadableStream) return body;
+      return new Blob([bytes()]).stream();
+    },
     // `downloadFile` reads the bytes rather than the JSON, so a route that
     // stands in for a binary hands its body over as a string or a Buffer and
     // gets those exact bytes written to disk.
@@ -80,7 +93,10 @@ function mockCanvas(routes) {
     // What else happens while Canvas answers: an editor saving the file a
     // push is in the middle of sending, say.
     if (route.onMatch) await route.onMatch(url, opts);
-    return fakeResponse(route.body, { status: route.status || 200 });
+    return fakeResponse(route.body, {
+      status: route.status || 200,
+      headers: route.headers,
+    });
   });
   return calls;
 }

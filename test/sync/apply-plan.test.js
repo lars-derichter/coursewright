@@ -942,9 +942,8 @@ describe('the fingerprint invariant, a file item and its binary', () => {
 
     mockCanvas([
       ...canvasReads(),
-      // A second metadata read plus the bytes: `downloadFile` asks Canvas where
-      // the file is before fetching it.
-      { method: 'GET', path: '/api/v1/files/770', body: file },
+      // The bytes only: the gather's metadata read already named the download
+      // URL, and the mock answers a second read of it with a 400.
       { method: 'GET', path: '/download/770', body: 'handbook bytes' },
     ]);
     let canvas = await gatherCanvas({ courseId: COURSE_ID, base: state });
