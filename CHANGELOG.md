@@ -22,6 +22,12 @@
   every push. A course made from the template is not affected until it moves to
   a version that installs Coursewright as a dependency. See
   [Contributing](docs/contributing.md#contributing-with-a-pull-request).
+- **Breaking:** `npx course` finds its project by `course.config.yml` alone, in
+  the folder you run it from or a folder above it. It no longer falls back to
+  the folder Coursewright itself sits in, which in a course made from the 1.x
+  template was the course, from wherever the command ran. Run commands from
+  inside the course project. A course without a `course.config.yml` needs one,
+  even an empty file, to be found.
 
 ## 1.10.0 (2026-12-09)
 

@@ -12,10 +12,10 @@ const { RefusalError } = require('../lib/errors');
  * through `__dirname`, as `lib/convert/alert-icons.js` does).
  *
  * `PROJECT_ROOT` is the course project this run serves: `course/`,
- * `course.config.yml`, `.canvas-sync.json`, `.env`, `exports/`. In the 1.x
- * layout the repository is both at once, so the two are the same folder; once
- * the tooling is installed as a dependency they are not, and every path has to
- * say which of the two it means.
+ * `course.config.yml`, `.canvas-sync.json`, `.env`, `exports/`. Installed as a
+ * dependency, the package sits in the project's `node_modules/`; in this
+ * repository the project is `starter/`. Either way the two are different
+ * folders, and every path has to say which of the two it means.
  *
  * `PROJECT_ROOT` is, in order:
  *
@@ -29,24 +29,27 @@ const { RefusalError } = require('../lib/errors');
  *    `package.json`, which picked the wrong project whenever there was a nearer
  *    one, such as a lesson's starter code with its own package.json under
  *    `course/<module>/_files/`. Starter code carries no `course.config.yml`.
- * 3. `PACKAGE_ROOT`, when it is a project itself: the 1.x layout, from any
- *    working directory, which is what this file always answered before. It
- *    counts as one when it holds `course.config.yml` or a `course/` folder,
- *    because `loadCourseConfig` treats a missing config file as all defaults,
- *    and a course that deleted it has to keep working.
- * 4. None. Merely loading this module must not throw, because `--help`,
+ * 3. None. Merely loading this module must not throw, because `--help`,
  *    `--version` and `paths` work outside any project, and about twenty modules
  *    build paths from `PROJECT_ROOT` when they load. So `PROJECT_ROOT` is then
  *    the working directory, as a placeholder, `PROJECT_FOUND` is false, and a
  *    `preAction` hook in `cli/index.js` calls `assertProjectFound` before any
  *    command that needs a project runs.
+ *
+ * There used to be a step between the two: `PACKAGE_ROOT` itself when it held
+ * `course.config.yml` or `course/`, for the 1.x layout, where the repository
+ * was the tooling and the course at once and a command run from outside it
+ * still served it. No package folder holds a course any more (the course moved
+ * to `starter/`, and the published package ships neither), so it could only
+ * ever have answered with the wrong folder. A 1.x course runs its own copy of
+ * this file, which still has it.
  */
 const PACKAGE_ROOT = path.resolve(__dirname, '..');
 
 const PROJECT_MARKER = 'course.config.yml';
 
 /**
- * Where the project was found: 'env', 'cwd', 'package', or null for none.
+ * Where the project was found: 'env', 'cwd', or null for none.
  * Exported for the tests; code that only needs the folder reads
  * `PROJECT_ROOT`.
  */
@@ -59,14 +62,12 @@ const PROJECT_ROOT = resolveRoot(PROJECT_ROOT_SOURCE);
 function resolveSource() {
   if (process.env.CW_PROJECT_ROOT) return 'env';
   if (findMarkerAbove(process.cwd())) return 'cwd';
-  if (isLegacyProject(PACKAGE_ROOT)) return 'package';
   return null;
 }
 
 function resolveRoot(source) {
   if (source === 'env') return realOrResolved(process.env.CW_PROJECT_ROOT);
   if (source === 'cwd') return realOrResolved(findMarkerAbove(process.cwd()));
-  if (source === 'package') return PACKAGE_ROOT;
   return realOrResolved(process.cwd());
 }
 
@@ -74,25 +75,32 @@ function resolveRoot(source) {
  * The nearest folder from `start` upwards that holds the project marker, or
  * null.
  *
+ * The marker is a file. A folder of that name marks nothing: taking it for
+ * one made a project whose configuration no command could read, and every
+ * one of them then died on EISDIR instead of saying there is no project. The
+ * VS Code extension reads the marker the same way (`isCourseProject` in
+ * `vscode/helpers.js`).
+ *
  * @param {string} start
  * @returns {string|null}
  */
 function findMarkerAbove(start) {
   let dir = path.resolve(start);
   for (;;) {
-    if (fs.existsSync(path.join(dir, PROJECT_MARKER))) return dir;
+    if (isFile(path.join(dir, PROJECT_MARKER))) return dir;
     const parent = path.dirname(dir);
     if (parent === dir) return null;
     dir = parent;
   }
 }
 
-/** Whether the package folder is also a course project: the 1.x layout. */
-function isLegacyProject(dir) {
-  return (
-    fs.existsSync(path.join(dir, PROJECT_MARKER)) ||
-    fs.existsSync(path.join(dir, 'course'))
-  );
+/** Whether `file` is a regular file, or a link to one. */
+function isFile(file) {
+  try {
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -39,12 +39,13 @@ const MARKER = 'course.config.yml';
  * script sits says nothing about it, because a skill can be installed outside
  * the project altogether.
  *
- * A course made from the template may have deleted the marker, and the engine
- * still takes it for a project by its course/ folder. So does this: with no
- * marker above the recipe, the working directory is the project when it holds
- * course/ and the recipe is inside it. Anywhere else there is no project, and
- * the recipe is refused before its compact path is resolved against a folder
- * it was never meant for.
+ * A course made from the 1.x template may have deleted the marker, and the
+ * engine such a course carries takes it for a project by its course/ folder
+ * (an engine installed as a dependency goes by the marker alone). This serves
+ * both, so with no marker above the recipe, the working directory is the
+ * project when it holds course/ and the recipe is inside it. Anywhere else
+ * there is no project, and the recipe is refused before its compact path is
+ * resolved against a folder it was never meant for.
  */
 function projectRoot(file) {
   const recipe = path.resolve(file);

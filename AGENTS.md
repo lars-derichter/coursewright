@@ -246,9 +246,9 @@ alerts, link resolution and embedded files.
 `cli/project-root.js` exports two folders. `PACKAGE_ROOT` is where
 Coursewright's own files are (the folder above `cli/`); `PROJECT_ROOT` is the
 course project, the nearest folder above the working directory that holds
-`course.config.yml`, falling back to `PACKAGE_ROOT` in the 1.x layout where the
-two are one folder. Anything the package ships (themes, export styles,
-templates, icons, the CLI entry itself) resolves from `PACKAGE_ROOT` or
+`course.config.yml`, and nothing else: the package folder is never a project,
+not even one holding a course. Anything the package ships (themes, export
+styles, templates, icons, the CLI entry itself) resolves from `PACKAGE_ROOT` or
 `__dirname`; anything the author owns resolves from `PROJECT_ROOT`. A bare theme
 or export-style name is a built-in in the package, a path is in the project.
 Loading the module never throws: outside a project a `preAction` hook in

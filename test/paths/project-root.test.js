@@ -105,6 +105,21 @@ describe('PROJECT_ROOT', () => {
     }
   });
 
+  it('takes a folder called course.config.yml for no marker', () => {
+    // The marker is a file. A folder of that name used to make a project
+    // whose configuration every command then failed to read, with EISDIR.
+    const outer = fs.mkdtempSync(path.join(scratch, 'outer-'));
+    fs.writeFileSync(path.join(outer, 'course.config.yml'), '');
+    const inner = path.join(outer, 'inner');
+    fs.mkdirSync(path.join(inner, 'course.config.yml'), { recursive: true });
+    // Skipped, so the walk goes on to the real one above it.
+    assert.equal(rootFrom(inner, env), outer);
+
+    const alone = fs.mkdtempSync(path.join(scratch, 'folder-marker-'));
+    fs.mkdirSync(path.join(alone, 'course.config.yml'));
+    assert.equal(resolvedFrom(alone, env).found, false);
+  });
+
   it('takes CW_PROJECT_ROOT when the test suite sets it, marker or not', () => {
     const fixture = fs.mkdtempSync(path.join(scratch, 'env-'));
     const seen = resolvedFrom(REPO, { ...env, CW_PROJECT_ROOT: fixture });
@@ -138,18 +153,20 @@ describe('PROJECT_ROOT', () => {
       assert.equal(seen.root, elsewhere);
     });
 
-    it('is a 1.x project of its own with a course/ folder and no config file', () => {
-      // course.config.yml is optional in 1.x: a missing one means all defaults.
-      // A course that deleted it still has to be found from any folder.
-      const legacyRoot = path.join(scratch, 'legacy', 'coursewright');
-      const legacy = installedCopy(legacyRoot);
-      fs.mkdirSync(path.join(legacyRoot, 'course'));
-      const elsewhere = fs.mkdtempSync(path.join(scratch, 'legacy-cwd-'));
-      assert.deepEqual(resolvedFrom(elsewhere, env, legacy), {
-        root: legacyRoot,
-        packageRoot: legacyRoot,
-        found: true,
-        source: 'package',
+    it('never serves its own folder, even one that holds a course', () => {
+      // The 1.x layout made the package folder the project from anywhere.
+      // Nothing ships a course in the package now, and a folder that did
+      // would be the wrong project for every run outside it.
+      const ownRoot = path.join(scratch, 'own', 'coursewright');
+      const own = installedCopy(ownRoot);
+      fs.mkdirSync(path.join(ownRoot, 'course'));
+      fs.writeFileSync(path.join(ownRoot, 'course.config.yml'), '');
+      const elsewhere = fs.mkdtempSync(path.join(scratch, 'own-cwd-'));
+      assert.deepEqual(resolvedFrom(elsewhere, env, own), {
+        root: elsewhere,
+        packageRoot: ownRoot,
+        found: false,
+        source: null,
       });
     });
 
@@ -176,9 +193,9 @@ describe('the CLI outside a project', () => {
   let elsewhere;
   let linked = true;
   before(() => {
-    // This checkout is a project from any folder (the 1.x fallback), so the
-    // CLI is run through a package folder that is not one: links to the code,
-    // with Node told to keep the linked path as `__dirname`.
+    // The CLI is run the way an installed one is, from a package folder of
+    // its own beside the folder it is run in: links to the code, with Node
+    // told to keep the linked path as `__dirname`.
     scratch = fs.realpathSync(
       fs.mkdtempSync(path.join(os.tmpdir(), 'cw-no-project-')),
     );
@@ -215,6 +232,50 @@ describe('the CLI outside a project', () => {
       const result = run(flag);
       assert.equal(result.status, 0, result.stderr);
     }
+  });
+
+  /** The command names under `Commands:` in a help text, `help` left out. */
+  function commandsIn(help) {
+    const names = [];
+    let listed = false;
+    for (const line of help.split('\n')) {
+      if (/^Commands:/.test(line)) listed = true;
+      else if (listed && /^ {2}[a-z]/.test(line)) names.push(line.trim());
+    }
+    return names
+      .map((line) => line.split(/[\s|]/)[0])
+      .filter((name) => name !== 'help');
+  }
+
+  it('refuses every command but paths, and writes nothing', (t) => {
+    if (!linked) return t.skip('cannot create links here');
+    // `search` gets the argument commander asks for before it runs the hook
+    // that refuses; nothing reads it. No command gets as far as a prompt, a
+    // file or Canvas, which is the point: the folder stays empty.
+    const required = { search: ['keyword'] };
+    const pending = commandsIn(run('--help').stdout).map((name) => [name]);
+    const refused = [];
+    const allowed = [];
+    while (pending.length > 0) {
+      const command = pending.shift();
+      const name = command.join(' ');
+      const result = run(...command, ...(required[name] || []));
+      // A group such as `skills` prints its own commands instead of running.
+      const nested = commandsIn(result.stdout + result.stderr);
+      if (nested.length > 0) {
+        pending.push(...nested.map((sub) => [...command, sub]));
+      } else if (result.status === 0) {
+        allowed.push(name);
+      } else {
+        assert.equal(result.status, 1, `${name}: ${result.stderr}`);
+        assert.match(result.stderr, /No Coursewright project here/, name);
+        refused.push(name);
+      }
+    }
+    assert.deepEqual(allowed, ['paths']);
+    assert.ok(refused.length > 30, `only ${refused.length} commands refused`);
+    assert.ok(refused.includes('skills install'), refused.join(', '));
+    assert.deepEqual(fs.readdirSync(elsewhere), []);
   });
 
   it('refuses a command that needs a project, naming the marker', (t) => {
