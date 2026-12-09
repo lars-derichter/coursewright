@@ -48,7 +48,7 @@ describe('PROJECT_ROOT', () => {
     try {
       assert.equal(
         rootFrom(REPO, { ...env, CW_PROJECT_ROOT: fixture }),
-        fs.realpathSync.native(fixture),
+        fs.realpathSync(fixture),
       );
     } finally {
       fs.rmSync(fixture, { recursive: true, force: true });

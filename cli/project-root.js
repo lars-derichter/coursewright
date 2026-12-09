@@ -28,10 +28,16 @@ const PROJECT_ROOT = process.env.CW_PROJECT_ROOT
  * under macOS's `/var/folders`, which is `/private/var/folders` on disk, has
  * to compare equal to the paths the relinker and the containment checks
  * resolve.
+ *
+ * The JavaScript `realpathSync`, not `.native`: both follow the symlink, but
+ * on Windows the native call also expands an 8.3 short name, and the runner's
+ * temp folder is one (`C:\Users\RUNNER~1`). The paths a test passes the CLI,
+ * and the child's own `process.cwd()`, keep the short spelling, so a root in
+ * the long one put every one of them outside `course/`.
  */
 function realOrResolved(dir) {
   try {
-    return fs.realpathSync.native(path.resolve(dir));
+    return fs.realpathSync(path.resolve(dir));
   } catch {
     return path.resolve(dir);
   }
