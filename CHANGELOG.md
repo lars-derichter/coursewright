@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.2 (2026-12-09)
 
 - `npx course push --reorder` puts the local order on Canvas for every module
   whose two sides hold their items in different orders, whichever side was
