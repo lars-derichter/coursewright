@@ -39,12 +39,23 @@ async function exportTocCmd(options = {}) {
   });
 
   const output = options.output || path.join(EXPORTS_DIR, 'toc.md');
+  const rel = path.relative(process.cwd(), output);
+  // A TOC file is what the author has curated by deleting lines from it, and
+  // exports/ is gitignored, so writing over one loses that work for good.
+  // The same holds for a study-pack recipe under sources/. Replacing is a
+  // choice, made with --force.
+  if (fs.existsSync(output) && !options.force) {
+    log.error(
+      `[export-toc] ${rel} already exists, and it may hold a selection you ` +
+        'curated. Pass --force to replace it, or -o to write somewhere else.',
+    );
+    process.exit(1);
+  }
   // dirname rather than EXPORTS_DIR: -o may point at a folder that does not
   // exist yet, such as a fresh sources/study-packs/.
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, body, 'utf8');
 
-  const rel = path.relative(process.cwd(), output);
   log.info(`[export-toc] Wrote ${rel}`);
   log.info('[export-toc] Delete the lines you do not want, then run:');
   log.info(`[export-toc]   npx course export --toc ${rel}`);

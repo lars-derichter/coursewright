@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- A curated TOC is no longer replaced by accident. `export-toc` refuses to write
+  over an existing file unless given `--force`, and Course Manager's
+  table-of-contents option, chosen while `exports/toc.md` exists, now offers to
+  open that selection (the default) or to regenerate it after a modal
+  confirmation. It used to regenerate every time, and `exports/` is gitignored,
+  so the curated list was lost. **Course: Export via TOC...** now saves an open
+  TOC with unsaved changes before exporting it, and stops if the save fails. See
+  [Exporting](docs/exporting.md#exporting).
 - **Course: Split Item at Cursor** no longer splits a file whose unsaved changes
   could not be saved. It used to ignore the result of the save and split the
   file on disk at the cursor's line, which then meant something else, with the

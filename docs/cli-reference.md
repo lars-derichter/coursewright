@@ -505,12 +505,17 @@ npx course export-toc [options]
 | `--title <text>`           | Title for the TOC frontmatter                                                  |
 | `--subtitle <text>`        | Subtitle for the TOC frontmatter                                               |
 | `-o, --output <path>`      | Output file path (default `exports/toc.md`)                                    |
+| `--force`                  | Replace the TOC file when it already exists                                    |
 
 `-m` takes the same forms as it does for `export`:
 
 ```bash
 npx course export-toc -m 03-05       # list the items of modules 03 to 05
 ```
+
+An existing TOC file is refused rather than replaced: it holds the selection you
+made by deleting lines, and `exports/` is not in version control. Pass `--force`
+to start over from the full list.
 
 ## Advanced
 

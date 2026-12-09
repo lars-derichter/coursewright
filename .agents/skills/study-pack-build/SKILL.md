@@ -68,7 +68,9 @@ export lives next to it, and the compact pack ships with the course.
    `npx course export-toc -o sources/study-packs/<pack>.toc.md` (with `-m` or
    `--flagged` as agreed), strike the lines that do not belong, add `compact:`
    and `verbatim:` to the frontmatter. The recipe is the one file of a pack that
-   is edited by hand, and only its list and its frontmatter.
+   is edited by hand, and only its list and its frontmatter. `export-toc`
+   refuses to write over an existing recipe; pass `--force` only when the
+   teacher has asked to start that recipe over.
 
 4. **Raw export**. For a re-run, first copy the committed raw to the session
    scratchpad. Then:

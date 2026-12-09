@@ -201,7 +201,8 @@ with Canvas**, **Course: Push to Canvas**, **Course: Pull from Canvas**,
 plus **Course: Export Course to PDF/DOCX...**, a quick pick to export the full
 course, only flagged items, or a curated selection via a table of contents.
 Choosing the TOC option opens the generated list for editing and reveals
-**Course: Export via TOC...** once it is ready.
+**Course: Export via TOC...** once it is ready; when the list already exists, it
+opens that instead, unless you choose to regenerate it and confirm.
 
 ## Commands
 

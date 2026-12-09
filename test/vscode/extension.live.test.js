@@ -1374,6 +1374,83 @@ describe('VS Code extension: activated, and run', () => {
     );
   });
 
+  describe('an existing curated TOC', () => {
+    let exportsDir;
+    let tocPath;
+
+    beforeEach(() => {
+      exportsDir = path.join(workspace, 'exports');
+      tocPath = path.join(exportsDir, 'toc.md');
+      fs.mkdirSync(exportsDir, { recursive: true });
+      fs.writeFileSync(tocPath, '- my curated line\n');
+    });
+
+    afterEach(() => {
+      vscodeStub.workspace.textDocuments = undefined;
+      fs.rmSync(exportsDir, { recursive: true, force: true });
+    });
+
+    /** Answer the scope pick with the TOC option, then `then` for the next. */
+    function chooseToc(then) {
+      answers.quickPick = (items) =>
+        items.find((item) => item.scope === 'toc') || then(items);
+    }
+
+    it('opens the existing selection by default, regenerating nothing', async () => {
+      chooseToc((items) => items.find((item) => item.action === 'open'));
+      await registered['course.exportCourse']();
+      assert.deepEqual(spawns, [], 'export-toc never ran');
+      assert.equal(fs.readFileSync(tocPath, 'utf8'), '- my curated line\n');
+      const second = of('quickpick')[1];
+      assert.equal(second.items[0].action, 'open', 'open is the default');
+    });
+
+    it('regenerates only after a modal yes, with --force', async () => {
+      chooseToc((items) => items.find((item) => item.action === 'regenerate'));
+      await registered['course.exportCourse']();
+      assert.deepEqual(spawns, [], 'no answer to the modal, no regeneration');
+
+      answers.warning = 'Regenerate';
+      events = [];
+      await registered['course.exportCourse']();
+      assert.equal(spawns.length, 1);
+      assert.deepEqual(spawns[0].args.slice(1), ['export-toc', '--force']);
+    });
+
+    it('saves a dirty TOC editor before exporting it', async () => {
+      const doc = {
+        uri: { fsPath: tocPath },
+        isDirty: true,
+        save() {
+          events.push({ kind: 'save' });
+          this.isDirty = false;
+          return Promise.resolve(true);
+        },
+      };
+      vscodeStub.workspace.textDocuments = [doc];
+      answers.quickPick = (items) =>
+        items.find((item) => item.format === 'pdf');
+      await registered['course.exportCourseToc']();
+      assert.equal(of('save').length, 1);
+      assert.equal(of('terminal.send').length, 1);
+    });
+
+    it('exports nothing when that save fails', async () => {
+      vscodeStub.workspace.textDocuments = [
+        {
+          uri: { fsPath: tocPath },
+          isDirty: true,
+          save: () => Promise.resolve(false),
+        },
+      ];
+      answers.quickPick = (items) =>
+        items.find((item) => item.format === 'pdf');
+      await registered['course.exportCourseToc']();
+      assert.deepEqual(of('terminal.send'), []);
+      assert.match(of('error')[0].text, /Could not save exports\/toc\.md/);
+    });
+  });
+
   it('settles a run whose reporting throws, and keeps the queue moving', async () => {
     // A disposed output channel, a stdout that is not the string it is read
     // as: anything in the completion callback can throw, and a throw that

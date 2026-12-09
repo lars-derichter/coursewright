@@ -113,9 +113,45 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     if (scope.scope === 'toc') {
       // Two-step flow: generate the TOC, open it for editing, then arm the key
       // that offers "Course: Export via TOC..." in the view menu.
-      const ok = await runCli(['export-toc']);
-      if (!ok) return;
+      //
+      // An existing TOC is the author's curated selection, and exports/ is not
+      // in git: regenerating it used to be the only thing this option did, so
+      // coming back to export the same selection again threw it away. Opening
+      // it is now the default, and replacing it takes a second, modal yes.
       const tocPath = curatedTocPath(workspaceRoot);
+      if (fs.existsSync(tocPath)) {
+        const next = await vscode.window.showQuickPick(
+          [
+            {
+              label: 'Open the existing selection',
+              description: 'exports/toc.md',
+              action: 'open',
+            },
+            {
+              label: 'Regenerate (replaces your selection)',
+              description: 'lists every item again',
+              action: 'regenerate',
+            },
+          ],
+          { placeHolder: 'exports/toc.md already exists' },
+        );
+        if (!next) return;
+        if (next.action === 'regenerate') {
+          const confirm = await vscode.window.showWarningMessage(
+            'Replace exports/toc.md with the full list of items?',
+            {
+              modal: true,
+              detail:
+                'The lines you deleted come back, and exports/ is not in version control, so the current selection cannot be recovered.',
+            },
+            'Regenerate',
+          );
+          if (confirm !== 'Regenerate') return;
+          if (!(await runCli(['export-toc', '--force']))) return;
+        }
+      } else if (!(await runCli(['export-toc']))) {
+        return;
+      }
       try {
         const doc = await vscode.workspace.openTextDocument(tocPath);
         await vscode.window.showTextDocument(doc);
@@ -158,6 +194,22 @@ function registerExportCommands({ context, register, workspaceRoot }) {
         'Coursewright: There is no exports/toc.md to export. Run "Course: Export Course to PDF/DOCX..." and pick the table-of-contents option to make one.',
       );
       return;
+    }
+    // The export reads the file on disk. Lines deleted in an editor that has
+    // not saved them would still be exported, so a dirty TOC is saved first,
+    // and a save that does not take stops the export.
+    const tocPath = curatedTocPath(workspaceRoot);
+    const open = (vscode.workspace.textDocuments || []).find(
+      (doc) => doc.uri && doc.uri.fsPath === tocPath && doc.isDirty,
+    );
+    if (open) {
+      const saved = await open.save();
+      if (!saved || open.isDirty) {
+        vscode.window.showErrorMessage(
+          'Coursewright: Could not save exports/toc.md, so nothing was exported. Save it, then run "Course: Export via TOC..." again.',
+        );
+        return;
+      }
     }
     const format = await pickFormat();
     if (!format) return;

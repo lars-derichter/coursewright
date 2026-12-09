@@ -401,6 +401,7 @@ program
   .option('--title <text>', 'Title for the TOC frontmatter')
   .option('--subtitle <text>', 'Subtitle for the TOC frontmatter')
   .option('-o, --output <path>', 'Output file path (default exports/toc.md)')
+  .option('--force', 'Replace the TOC file when it already exists')
   .action(require('./export-toc'));
 
 program
