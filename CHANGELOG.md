@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `npx course serve` serves the website `npx course build` made, and
+  `npx course clear` deletes that build and Docusaurus's cache. `npm run serve`
+  and `npm run clear` now call them instead of the `docusaurus` command, which a
+  project that installs Coursewright as a dependency does not have on its path.
+  Extra arguments go to Docusaurus, as with `preview`. See
+  [CLI Reference](docs/cli-reference.md#serve).
+
 ## 1.10.0 (2026-12-09)
 
 - `npx course` finds the course it works on by looking for `course.config.yml`

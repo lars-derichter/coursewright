@@ -113,6 +113,9 @@ const COMMAND_SYNC_STATE_POLICY = {
   'check-links': NEVER_OPENS,
   'export-toc': NEVER_OPENS,
   paths: NEVER_OPENS,
+  // Serve or delete the built site, which holds no sync state of its own.
+  serve: NEVER_OPENS,
+  clear: NEVER_OPENS,
   // Keyed by the whole path (`cli/command-name.js`): `skills status` never
   // opens the sync state, unlike the `status` it shares a word with.
   'skills status': NEVER_OPENS,

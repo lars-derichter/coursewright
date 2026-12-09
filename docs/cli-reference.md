@@ -1,6 +1,6 @@
 # CLI Reference
 
-Every `npx course` subcommand but four is also a command in the
+Every `npx course` subcommand but six is also a command in the
 [VS Code extension](vscode.md): the palette, the sidebar tree, or both. What the
 extension does not reach is the flags. This page lists every flag each
 subcommand declares, the npm scripts, and the handful of capabilities (listed at
@@ -11,7 +11,7 @@ see the [user guide](user-guide.md); for the sidebar and palette, see
 [the VS Code extension](vscode.md).
 
 Every command also takes `-h, --help` to print this same information at the
-terminal; [`preview`](#preview) takes `--help` only.
+terminal; [`preview`](#preview) and [`serve`](#serve) take `--help` only.
 
 ## Setup
 
@@ -537,10 +537,11 @@ to start over from the full list.
 
 ## Website
 
-`npm start` and `npm run build` call these two, so either spelling works. They
-run the [Docusaurus](https://docusaurus.io/) that Coursewright installs, on the
-course project: the site reads `course/`, and the build and Docusaurus's own
-cache (`build/`, `.docusaurus/`) land in the project. A project with a
+`npm start` and `npm run build` call the first two, `npm run serve` and
+`npm run clear` the other two, so either spelling works. They run the
+[Docusaurus](https://docusaurus.io/) that Coursewright installs, on the course
+project: the site reads `course/`, and the build and Docusaurus's own cache
+(`build/`, `.docusaurus/`) land in the project. A project with a
 `docusaurus.config.js` of its own uses it; one without gets the configuration
 the package ships.
 
@@ -581,6 +582,30 @@ No flags of its own. Every argument after `build` goes to `docusaurus build`
 unchanged, and so does the environment, which is how the deploy workflow passes
 the site address in through `CW_SITE_URL` and `CW_BASE_URL`. A broken internal
 link fails it, so run it before you push.
+
+### `serve`
+
+Serve the site `build` made, at `localhost:3000` unless you pick another port,
+to see what publishing will put online.
+
+```bash
+npx course serve [docusaurus options]
+```
+
+No flags of its own. Every argument after `serve` goes to `docusaurus serve`
+unchanged; `--build` builds first. Like `preview`, it prints its own help for
+`--help` alone, because `-h` is the host.
+
+### `clear`
+
+Delete the website build and the cache Docusaurus keeps (`build/` and
+`.docusaurus/`), for a preview that shows stale pages after an upgrade.
+
+```bash
+npx course clear
+```
+
+No flags of its own.
 
 ## Package Paths
 
@@ -773,7 +798,8 @@ From the root `package.json`.
 | ------------------------ | --------------------------------------------- | -------------------------------- |
 | `npm start`              | `npx course preview`, the live preview        | **Course: Preview**              |
 | `npm run build`          | `npx course build`, the production build      | none                             |
-| `npm run serve`          | `docusaurus serve`, serves that build         | none                             |
+| `npm run serve`          | `npx course serve`, serves that build         | none                             |
+| `npm run clear`          | `npx course clear`, deletes build and cache   | none                             |
 | `npm run format`         | `prettier --write .`                          | none                             |
 | `npm run lint`           | `eslint .`                                    | none                             |
 | `npm run vscode:install` | Packages and installs the extension itself    | none (it installs the extension) |
@@ -792,9 +818,9 @@ use throughout.
 ## What Only the Terminal Can Do
 
 The extension reaches every `npx course` subcommand but `check-links`, which
-**Course: Check** runs as one of its checks, `build`, `paths` and the `skills`
-commands, and not every flag. It reaches `preview` through `npm start`. These
-have no route through the sidebar or the palette:
+**Course: Check** runs as one of its checks, `build`, `serve`, `clear`, `paths`
+and the `skills` commands, and not every flag. It reaches `preview` through
+`npm start`. These have no route through the sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -806,7 +832,7 @@ have no route through the sidebar or the palette:
 | `export -o`, `--title`, `--subtitle`, `--style`, `--var`, `-f md`                                                 | yes           |
 | `build-glossary --check`, `-m`, `-g`                                                                              | yes           |
 | `check-links` on its own, and its `--root`                                                                        | yes           |
-| `build`, and any Docusaurus option to `preview` but the port                                                      | yes           |
+| `build`, `serve`, `clear`, and any Docusaurus option to `preview` but the port                                    | yes           |
 | `paths` and its `--json`                                                                                          | yes           |
 | `skills status`, `skills install` and `skills update`                                                             | yes           |
 | `reset-canvas --dry-run`                                                                                          | yes           |

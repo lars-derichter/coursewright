@@ -499,6 +499,27 @@ program
   .allowExcessArguments()
   .action(require('./site').buildCommand);
 
+// `serve` answers to `--help` alone for the reason `preview` does: `-h` is
+// the host option of `docusaurus serve`.
+program
+  .command('serve')
+  .description(
+    'Serve the built website from build/; extra arguments go to docusaurus serve',
+  )
+  .helpOption('--help', 'display help for command')
+  .allowUnknownOption()
+  .allowExcessArguments()
+  .action(require('./site').serveCommand);
+
+program
+  .command('clear')
+  .description(
+    "Delete the website build and Docusaurus's cache (build/, .docusaurus/)",
+  )
+  .allowUnknownOption()
+  .allowExcessArguments()
+  .action(require('./site').clearCommand);
+
 program
   .command('paths')
   .description(

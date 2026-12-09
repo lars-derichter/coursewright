@@ -67,6 +67,9 @@ const COMMAND_LOCK_POLICY = {
   // Write build/ and .docusaurus/, which nothing in a sync reads.
   preview: NO_LOCK,
   build: NO_LOCK,
+  // Read or delete those same two folders.
+  serve: NO_LOCK,
+  clear: NO_LOCK,
   // Write .agents/skills/ and .claude/skills, which a sync neither gathers nor
   // saves. Taking the lock would stop an install for as long as a push runs
   // and protect nothing. Keyed by the whole path (`cli/command-name.js`), so

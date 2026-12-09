@@ -76,6 +76,23 @@ describe('docusaurusArgs', () => {
     ]);
   });
 
+  it('hands docusaurus serve the packaged config too', () => {
+    const args = docusaurusArgs('serve', [], thin);
+    assert.deepEqual(args.slice(1), [
+      'serve',
+      thin,
+      '--config',
+      PACKAGED_CONFIG,
+    ]);
+  });
+
+  it('hands docusaurus clear no config, an option it refuses', () => {
+    assert.deepEqual(docusaurusArgs('clear', [], thin).slice(1), [
+      'clear',
+      thin,
+    ]);
+  });
+
   it('passes every extra argument through, in order, after its own', () => {
     const args = docusaurusArgs('start', ['--port', '3001', '--no-open'], thin);
     assert.deepEqual(args.slice(-3), ['--port', '3001', '--no-open']);
@@ -90,7 +107,7 @@ describe('docusaurusArgs', () => {
   });
 });
 
-describe('npx course build and preview', () => {
+describe('npx course build, preview and serve', () => {
   function course(...args) {
     return spawnSync(process.execPath, [CLI, ...args], {
       cwd: REPO,
@@ -128,6 +145,17 @@ describe('npx course build and preview', () => {
     const help = course('preview', '--help');
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, /Usage: course preview/);
+  });
+
+  it('leaves -h to docusaurus serve as well', () => {
+    const missing = path.join(os.tmpdir(), 'cw-no-such-config.js');
+    const run = course('serve', '-h', '127.0.0.1', '--config', missing);
+    assert.notEqual(run.status, 0, run.stdout);
+    assert.match(run.stdout + run.stderr, /Config file at ".*" not found/);
+
+    const help = course('serve', '--help');
+    assert.equal(help.status, 0, help.stderr);
+    assert.match(help.stdout, /Usage: course serve/);
   });
 });
 

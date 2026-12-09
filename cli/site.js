@@ -6,8 +6,8 @@ const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { environmentWithoutProjectEnv } = require('./project-env');
 
 /**
- * `npx course preview` and `npx course build`: the Docusaurus binary, run on
- * the course project.
+ * `npx course preview`, `build`, `serve` and `clear`: the Docusaurus binary,
+ * run on the course project.
  *
  * Why a wrapper at all: `npm start` used to call `docusaurus start`, which
  * works only while `@docusaurus/core` is a direct dependency of the project,
@@ -57,9 +57,16 @@ function docusaurusBin() {
 }
 
 /**
+ * The Docusaurus subcommands that take no `--config`: `docusaurus clear`
+ * deletes the generated folders by name and loads no configuration, and
+ * refuses an option it does not know.
+ */
+const TAKES_NO_CONFIG = new Set(['clear']);
+
+/**
  * The argv for the Docusaurus CLI.
  *
- * @param {'start'|'build'} subcommand
+ * @param {'start'|'build'|'serve'|'clear'} subcommand
  * @param {string[]} extra - What the author passed after ours.
  * @param {string} [projectDir]
  * @returns {string[]}
@@ -72,7 +79,9 @@ function docusaurusArgs(subcommand, extra = [], projectDir = PROJECT_ROOT) {
   const configGiven = extra.some(
     (arg) => arg === '--config' || arg.startsWith('--config='),
   );
-  if (!ownConfig && !configGiven) args.push('--config', PACKAGED_CONFIG);
+  if (!ownConfig && !configGiven && !TAKES_NO_CONFIG.has(subcommand)) {
+    args.push('--config', PACKAGED_CONFIG);
+  }
   return [...args, ...extra];
 }
 
@@ -126,10 +135,25 @@ async function buildCommand(...actionArgs) {
   await runDocusaurus('build', passThrough(actionArgs[actionArgs.length - 1]));
 }
 
+/**
+ * `serve` and `clear` exist for the reason the other two do: a project that
+ * depends on the engine has no `docusaurus` on its path, so `npm run serve`
+ * and `npm run clear` can no longer call it by name.
+ */
+async function serveCommand(...actionArgs) {
+  await runDocusaurus('serve', passThrough(actionArgs[actionArgs.length - 1]));
+}
+
+async function clearCommand(...actionArgs) {
+  await runDocusaurus('clear', passThrough(actionArgs[actionArgs.length - 1]));
+}
+
 module.exports = {
   PACKAGED_CONFIG,
   buildCommand,
+  clearCommand,
   docusaurusArgs,
   docusaurusBin,
   previewCommand,
+  serveCommand,
 };
