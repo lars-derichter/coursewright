@@ -9,6 +9,20 @@ range.
 
 - The tutorial link in the empty Course Manager view points at the tutorial's
   new place in the Coursewright repository, `starter/course/01-getting-started`.
+- **Needs Coursewright 1.10.0 or later.** Preview starts the site with the CLI's
+  own `npx course preview --port <port>` instead of `npm start`, so it works
+  whatever the project's `package.json` scripts are called. A project on an
+  older Coursewright gets the warning to update it.
+- The commands that run in a terminal check first that the project has a
+  Coursewright CLI, and when it has none they say what to do (run `npm install`,
+  or open the course project folder) and type nothing. They now type
+  `npx --no-install course …`, which refuses instead of offering to download an
+  unrelated npm package named `course` into a project that has not run
+  `npm install` yet.
+- The version check and the Node.js check read the Coursewright that actually
+  runs. A project whose `node_modules/coursewright` names no usable `course`
+  command falls back to its own `cli/index.js`, and both checks now read that
+  one too, instead of the broken install.
 
 ## 1.10.0 (2026-12-09)
 

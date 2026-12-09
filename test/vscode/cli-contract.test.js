@@ -41,6 +41,8 @@ const EXT_DIR = path.join(ROOT, 'vscode');
  *     the source rather than executing it. That direction over-reports: a flag
  *     that never reaches the CLI is checked anyway, which costs nothing, while
  *     the reverse would let one through.
+ *   - The flags given to a command that passes options it does not declare
+ *     on to Docusaurus (`preview --port`): commander accepts any of them.
  *   - Whether a literal that begins with `npx course` is a command line or
  *     prose about one. The stray-line check below reports both. Distinguishing
  *     them would mean rejecting bare literal words after the subcommand, and a
@@ -75,7 +77,13 @@ function contractFrom(program) {
 
   const commands = new Map();
   for (const command of program.commands) {
-    const entry = { name: command.name(), flags: flagsOf(command) };
+    const entry = {
+      name: command.name(),
+      flags: flagsOf(command),
+      // `preview`, `build`, `serve` and `clear` hand every option they do not
+      // declare to Docusaurus, so commander accepts any flag after them.
+      passesUnknownOptions: Boolean(command._allowUnknownOption),
+    };
     commands.set(entry.name, entry);
     for (const alias of command.aliases()) commands.set(alias, entry);
   }
@@ -172,6 +180,20 @@ const MAX_VARIANTS = 16;
  * an inner `queueRun`, unlisted for the same reason.
  */
 const RUNNERS = new Set(['runCli', 'runCliResult', 'runInTerminal']);
+
+/** npx's flag that makes `npx course` refuse rather than download a package. */
+const NO_INSTALL = '--no-install';
+
+/**
+ * Whether a line reads as a command line for the CLI. Anything that starts
+ * with `npx` counts, not only the two forms `parseCommandLine` accepts: a line
+ * spelt `npx --yes course sync` or `npx -y course sync` is the one that
+ * downloads the unrelated package without even asking, and read as prose it
+ * would pass every check below unseen.
+ */
+function isCommandLine(line) {
+  return /^npx(\s|$)/.test(line.trimStart());
+}
 
 /**
  * The escape hatch for the unknown-runner guard, which reports anything else
@@ -576,11 +598,14 @@ function scanSource(
 
   const parseCommandLine = (line, node) => {
     const words = line.trim().split(/\s+/).filter(Boolean);
-    if (words[0] !== 'npx' || words[1] !== 'course') {
+    // `npx --no-install course`, the form the extension types, takes npx's
+    // own flag before the command; the CLI never sees it.
+    const start = words[1] === NO_INSTALL ? 2 : 1;
+    if (words[0] !== 'npx' || words[start] !== 'course') {
       fail(node, `command line does not start with "npx course": ${line}`);
     }
     // One line, one node: every token in it is written at the same place.
-    const tokens = words.slice(2).map((value) => ({ value, node }));
+    const tokens = words.slice(start + 1).map((value) => ({ value, node }));
     return parseArgv(tokens, node, line);
   };
 
@@ -872,6 +897,21 @@ function scanSource(
     }
   }
 
+  // A command line typed straight into a terminal the extension created, as
+  // the Preview terminal is, rather than through the pool: the line is spelt
+  // out at the `sendText` call, so it is read and checked like a builder's.
+  for (const call of calls) {
+    if (calleeName(call) !== 'sendText' || !call.arguments[0]) continue;
+    for (const { line, node } of foldLines(call.arguments[0])) {
+      if (!isCommandLine(line)) continue;
+      terminalLines.add(line);
+      invocations.push({
+        shape: 'command-line',
+        ...parseCommandLine(line, node),
+      });
+    }
+  }
+
   // A command line built anywhere but a `runInTerminal` builder — a bare
   // `terminal.sendText('npx course …')`, a helper written next year — would
   // otherwise sail past this whole test unseen. Every literal in the file that
@@ -881,7 +921,7 @@ function scanSource(
   const strayLines = [];
   for (const literal of literals) {
     for (const line of renderLines(literal) ?? []) {
-      if (!line.trimStart().startsWith('npx course')) continue;
+      if (!isCommandLine(line)) continue;
       if (!terminalLines.has(line)) {
         strayLines.push(`${where(literal)}: ${line}`);
       }
@@ -1150,6 +1190,24 @@ describe('the VS Code extension and the CLI agree', () => {
     );
   });
 
+  it('types every command line as npx --no-install course', () => {
+    // Before `npm install`, a project that depends on the engine has no
+    // `course` binary, and a bare `npx course` offers to download an
+    // unrelated npm package of that name. The extension refuses to type
+    // anything when it finds no CLI, and the form it types refuses too.
+    const ext = extensionScan();
+    const lines = ext.invocations
+      .filter((invocation) => invocation.shape === 'command-line')
+      .map((invocation) => invocation.rendered);
+    assert.ok(lines.length > 0);
+    for (const line of lines) {
+      assert.ok(
+        line.startsWith(`npx ${NO_INSTALL} course `),
+        `${line} can download a package named course`,
+      );
+    }
+  });
+
   it('builds no npx course command line outside a runInTerminal builder', () => {
     const ext = extensionScan();
     assert.deepEqual(
@@ -1200,6 +1258,9 @@ describe('the VS Code extension and the CLI agree', () => {
         }
       }
       for (const flag of invocation.flags) {
+        // A command that passes unknown options on accepts any flag, and
+        // whether Docusaurus knows it is beyond what this file can see.
+        if (command.passesUnknownOptions) continue;
         // The program's own options are accepted after a subcommand too, since
         // commander walks up to the parent for an option the child does not
         // know. There are four of them (`--version`, `--verbose`, `--quiet`,
@@ -1411,10 +1472,35 @@ describe('the contract scan itself', () => {
 
   it('reports a command line built outside a builder', () => {
     const { strayLines } = scan(
-      'function f() { terminal.sendText("npx course sync --dry-run"); }',
+      'const line = "npx course sync --dry-run"; function f() { send(line); }',
     );
     assert.equal(strayLines.length, 1);
     assert.match(strayLines[0], /npx course sync --dry-run/);
+  });
+
+  it('checks a command line spelt out at a sendText call', () => {
+    // The Preview terminal is typed into directly, outside the pool, and its
+    // line is checked like a builder's rather than reported as a stray.
+    const { invocations, strayLines } = scan(
+      'function f(t) { t.sendText(`npx --no-install course synk --port 1`); }',
+    );
+    assert.deepEqual(strayLines, []);
+    assert.equal(invocations[0].subcommand, 'synk');
+  });
+
+  it('refuses an npx line in any other spelling, wherever it is written', () => {
+    // `--yes` is the flag that makes npx download without asking. Neither
+    // line starts with `npx course` or `npx --no-install course`, and a scan
+    // that took them for prose for that reason would let them through.
+    assert.throws(
+      () => scan('function f(t) { t.sendText("npx --yes course sync"); }'),
+      /does not start with "npx course"/,
+    );
+    const { strayLines } = scan(
+      'const line = "npx -y course sync"; function f() { send(line); }',
+    );
+    assert.equal(strayLines.length, 1);
+    assert.match(strayLines[0], /npx -y course sync/);
   });
 
   it('surfaces a bogus flag and a bogus subcommand as themselves', () => {

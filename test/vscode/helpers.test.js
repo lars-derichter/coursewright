@@ -54,6 +54,7 @@ const {
   parseEngineRange,
   parseEngineVersion,
   installedEngineVersion,
+  resolveEngine,
   engineCompatibility,
   engineVersionWarning,
   cliChildEnv,
@@ -4288,12 +4289,20 @@ describe('helpers: installedEngineVersion and engineVersionWarning', () => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(value));
   };
-  const project = (value) => writeJson(path.join(root, 'package.json'), value);
-  const installed = (value) =>
-    writeJson(
-      path.join(root, 'node_modules', 'coursewright', 'package.json'),
-      value,
-    );
+  // Each with the CLI file its layout runs: a version is read only from the
+  // engine the runner would start (`resolveEngine`).
+  const project = (value) => {
+    writeJson(path.join(root, 'package.json'), value);
+    writeJson(path.join(root, 'cli', 'index.js'), {});
+  };
+  const installed = (value) => {
+    const engineDir = path.join(root, 'node_modules', 'coursewright');
+    writeJson(path.join(engineDir, 'package.json'), {
+      bin: { course: 'cli/index.js' },
+      ...value,
+    });
+    writeJson(path.join(engineDir, 'cli', 'index.js'), {});
+  };
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'helpers-engine-version-'));
@@ -4360,6 +4369,31 @@ describe('helpers: installedEngineVersion and engineVersionWarning', () => {
     installed({ name: 'coursewright' });
     assert.equal(engineVersionWarning(root, range), null);
   });
+
+  it('reads the engine the runner starts, not one whose bin is unusable', () => {
+    // The runner falls back to the 1.x cli/index.js when the installed
+    // engine names no usable bin, so the version is the 1.x one's too.
+    project({ name: 'coursewright', version: '1.9.3' });
+    writeJson(path.join(root, 'node_modules', 'coursewright', 'package.json'), {
+      name: 'coursewright',
+      version: '2.1.0',
+      bin: { course: 'cli/missing.js' },
+    });
+    assert.deepEqual(installedEngineVersion(root), {
+      version: '1.9.3',
+      layout: 'template',
+    });
+    assert.equal(resolveEngine(root).entry, path.join(root, 'cli', 'index.js'));
+  });
+
+  it('reads no version where there is no CLI to run', () => {
+    writeJson(path.join(root, 'package.json'), {
+      name: 'coursewright',
+      version: '1.9.3',
+    });
+    assert.equal(installedEngineVersion(root), null);
+    assert.equal(resolveEngine(root), null);
+  });
 });
 
 describe('helpers: cliChildEnv', () => {
@@ -4425,6 +4459,10 @@ describe('helpers: resolveCliNode', () => {
       path.join(root, 'package.json'),
       JSON.stringify({ engines: { node: '>=24.0.0' } }),
     );
+    // The 1.x layout's CLI, which makes the package.json above the one whose
+    // engines.node counts (`resolveEngine`).
+    fs.mkdirSync(path.join(root, 'cli'));
+    fs.writeFileSync(path.join(root, 'cli', 'index.js'), '');
   });
 
   afterEach(() => {
@@ -4450,8 +4488,14 @@ describe('helpers: resolveCliNode', () => {
     fs.mkdirSync(engineDir, { recursive: true });
     fs.writeFileSync(
       path.join(engineDir, 'package.json'),
-      JSON.stringify({ name: 'coursewright', engines: { node: '>=26.0.0' } }),
+      JSON.stringify({
+        name: 'coursewright',
+        bin: { course: 'cli/index.js' },
+        engines: { node: '>=26.0.0' },
+      }),
     );
+    fs.mkdirSync(path.join(engineDir, 'cli'));
+    fs.writeFileSync(path.join(engineDir, 'cli', 'index.js'), '');
     const { childProcess } = answering('v24.1.0\n');
     const result = await resolveCliNode({
       env: { PATH: binDir },

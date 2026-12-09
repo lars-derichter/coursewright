@@ -819,8 +819,8 @@ use throughout.
 
 The extension reaches every `npx course` subcommand but `check-links`, which
 **Course: Check** runs as one of its checks, `build`, `serve`, `clear`, `paths`
-and the `skills` commands, and not every flag. It reaches `preview` through
-`npm start`. These have no route through the sidebar or the palette:
+and the `skills` commands, and not every flag. These have no route through the
+sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |

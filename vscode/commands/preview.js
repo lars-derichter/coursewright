@@ -1,7 +1,7 @@
 const vscode = require('vscode');
 const http = require('http');
 const { validateWorkspace } = require('../workspace');
-const { currentFlavour, quoterFor } = require('../terminal');
+const { cliAvailable, currentFlavour, quoterFor } = require('../terminal');
 const {
   classifyPreviewResponse,
   previewPort,
@@ -33,7 +33,7 @@ let previewEntry = null;
 /**
  * The startup in progress, per workspace root: `{ closed }`, set while this
  * extension is polling a server it just started. A second Preview during that
- * time used to type `npm start` into the terminal already running one; now it
+ * time used to type a second start into the terminal already running one; now it
  * says the preview is on its way and leaves the first startup to finish.
  * Held in memory: a window reload forgets it, and the probe then finds the
  * running server anyway.
@@ -44,6 +44,7 @@ function registerPreviewCommands({ register, workspaceRoot }) {
   // --- Preview (Docusaurus dev server) ---
   register('course.preview', async () => {
     if (!validateWorkspace()) return;
+    if (!cliAvailable()) return;
 
     // Read here rather than at activation: a setting changed to get out of a
     // port clash has to work on the next preview, not after a reload.
@@ -107,8 +108,14 @@ function registerPreviewCommands({ register, workspaceRoot }) {
     // default profile stands in as a guess (see `runInTerminal`). The port is
     // quoted like any other value a command line carries, so that nothing here
     // depends on what `previewPort` happens to return.
+    //
+    // The CLI's own `preview`, not `npm start`: every engine this extension
+    // supports has it, and it does not depend on what the project's
+    // package.json scripts are called.
     const q = quoterFor(previewEntry.flavour);
-    previewTerminal.sendText(`npm start -- --port ${q(port)}`);
+    previewTerminal.sendText(
+      `npx --no-install course preview --port ${q(port)}`,
+    );
 
     // Polling stops when the terminal running the server is closed: nothing
     // is going to answer, and two minutes of a progress spinner would say

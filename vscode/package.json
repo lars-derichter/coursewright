@@ -26,7 +26,7 @@
     "vscode": "^1.93.0"
   },
   "coursewright": {
-    "engine": ">=1.9.3 <2.0.0"
+    "engine": ">=1.10.0 <2.0.0"
   },
   "categories": [
     "Education",

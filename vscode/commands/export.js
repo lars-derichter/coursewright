@@ -72,7 +72,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     if (!format) return;
     runInTerminal(
       (q) =>
-        `npx course export ${paths.map(q).join(' ')} --format ${q(format)}`,
+        `npx --no-install course export ${paths.map(q).join(' ')} --format ${q(format)}`,
     );
   });
 
@@ -86,7 +86,8 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     const format = await pickFormat();
     if (!format) return;
     runInTerminal(
-      (q) => `npx course export --module ${q(folder)} --format ${q(format)}`,
+      (q) =>
+        `npx --no-install course export --module ${q(folder)} --format ${q(format)}`,
     );
   });
 
@@ -175,9 +176,13 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     // exemption from the rule, and an exemption is something a reader has to
     // prove rather than read.
     if (scope.scope === 'flagged') {
-      runInTerminal((q) => `npx course export --flagged --format ${q(format)}`);
+      runInTerminal(
+        (q) => `npx --no-install course export --flagged --format ${q(format)}`,
+      );
     } else {
-      runInTerminal((q) => `npx course export --format ${q(format)}`);
+      runInTerminal(
+        (q) => `npx --no-install course export --format ${q(format)}`,
+      );
     }
   });
 
@@ -215,7 +220,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     if (!format) return;
     runInTerminal(
       (q) =>
-        `npx course export --toc ${q('exports/toc.md')} --format ${q(format)}`,
+        `npx --no-install course export --toc ${q('exports/toc.md')} --format ${q(format)}`,
     );
     // The key is not cleared here: the file is still on disk, and exporting the
     // same curated list to the other format as well is the ordinary next step.

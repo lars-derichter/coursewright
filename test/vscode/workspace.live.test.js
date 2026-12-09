@@ -69,8 +69,14 @@ describe('VS Code extension: the engine version check at activation', () => {
     fs.mkdirSync(engineDir, { recursive: true });
     fs.writeFileSync(
       path.join(engineDir, 'package.json'),
-      JSON.stringify({ name: 'coursewright', version }),
+      JSON.stringify({
+        name: 'coursewright',
+        version,
+        bin: { course: 'cli/index.js' },
+      }),
     );
+    fs.mkdirSync(path.join(engineDir, 'cli'));
+    fs.writeFileSync(path.join(engineDir, 'cli', 'index.js'), '');
     return dir;
   }
 

@@ -823,7 +823,7 @@ describe('VS Code extension: activated, and run', () => {
     }
     assert.deepEqual(
       of('terminal.send').map((event) => event.text),
-      ["npx course push --module '01-seeded'"],
+      ["npx --no-install course push --module '01-seeded'"],
     );
   });
 
@@ -1362,6 +1362,25 @@ describe('VS Code extension: activated, and run', () => {
     assert.equal(await runCli(['validate']), true);
   });
 
+  it('types nothing into a terminal when the workspace has no CLI', async () => {
+    // A project that has not run `npm install` yet: a typed `npx course`
+    // would offer to download an unrelated package named course, so the
+    // terminal commands say what to do instead and type nothing.
+    fs.rmSync(path.join(workspace, 'cli'), { recursive: true, force: true });
+    try {
+      await registered['course.validate']();
+      await registered['course.preview']();
+      assert.deepEqual(of('terminal.send'), [], 'nothing may be typed');
+      assert.equal(of('error').length, 2);
+      for (const error of of('error')) {
+        assert.match(error.text, /No course CLI in this workspace/);
+      }
+    } finally {
+      fs.mkdirSync(path.join(workspace, 'cli'));
+      fs.writeFileSync(path.join(workspace, 'cli', 'index.js'), '', 'utf8');
+    }
+  });
+
   it('keeps the queue moving when the spawn itself throws', async () => {
     // execFile validates its arguments synchronously, so a bad argv throws
     // where the run is started rather than where it ends. That rejection
@@ -1507,7 +1526,7 @@ describe('VS Code extension: activated, and run', () => {
 
     assert.deepEqual(
       of('terminal.send').map((event) => event.text),
-      [`npm start -- --port '${port}'`],
+      [`npx --no-install course preview --port '${port}'`],
     );
     assert.deepEqual(of('open'), [], 'nothing to open until it answers');
 
@@ -1596,7 +1615,7 @@ describe('VS Code extension: activated, and run', () => {
     await registered['course.preview']();
     await registered['course.preview']();
 
-    assert.equal(of('terminal.send').length, 1, 'one npm start, not two');
+    assert.equal(of('terminal.send').length, 1, 'one preview start, not two');
     assert.equal(of('info').length, 1);
     assert.match(of('info')[0].text, /still starting/);
 
@@ -1812,7 +1831,7 @@ describe('VS Code extension: activated, and run', () => {
     // shell here is bash.
     assert.equal(
       sent[0].text,
-      "npx course export --toc 'exports/toc.md' --format 'pdf'",
+      "npx --no-install course export --toc 'exports/toc.md' --format 'pdf'",
     );
     assert.deepEqual(
       tocKeyWrites(),

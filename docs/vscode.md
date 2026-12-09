@@ -364,15 +364,16 @@ Two settings, under **Course Manager** in the settings UI:
 | `courseManager.previewPort` | `3000`  | The port the preview runs on                         |
 | `courseManager.nodePath`    | empty   | The `node` the background runner starts the CLI with |
 
-**Course: Preview** starts the dev server with `npm start -- --port <port>` and
-opens that port in the browser, so set it when something else on the machine
-already holds 3000, or when two courses are open in two windows: each preview
-needs a port of its own, and Preview refuses a port where another course's site
-answers. It is read on every run, so a change takes effect on the next preview
-rather than after a reload. A value that is not a port number between 1 and
-65535 (a float, a boolean, `0`, a string like `"007"`) draws a warning naming
-the value, and the preview falls back to 3000; a plain digit string such as
-`"3001"` is accepted, because that is the mistake a settings file invites.
+**Course: Preview** starts the dev server with
+`npx --no-install course preview --port <port>` and opens that port in the
+browser, so set it when something else on the machine already holds 3000, or
+when two courses are open in two windows: each preview needs a port of its own,
+and Preview refuses a port where another course's site answers. It is read on
+every run, so a change takes effect on the next preview rather than after a
+reload. A value that is not a port number between 1 and 65535 (a float, a
+boolean, `0`, a string like `"007"`) draws a warning naming the value, and the
+preview falls back to 3000; a plain digit string such as `"3001"` is accepted,
+because that is the mistake a settings file invites.
 
 Left empty, `courseManager.nodePath` means the first `node` on the PATH VS Code
 started with. Set it to the full path of a node executable when VS Code is
@@ -432,18 +433,23 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   installed, the file `node_modules/coursewright/package.json` names as
   `bin.course`, which is what `npx course` runs in a terminal too; in a project
   made from the 1.x template, which carries the CLI itself, it is
-  `cli/index.js`. When both exist, the installed one wins. It used to run the
-  CLI on VS Code's own Electron binary, whose bundled Node (20.15 in VS Code
-  1.93, the oldest version the extension supports) cannot load the CLI's
-  dependencies, so every background command failed there before the CLI printed
-  a line. Terminal commands were never affected: they run `npx course` in your
-  shell.
+  `cli/index.js`. When both exist, the installed one wins, unless its
+  `bin.course` names no file that is there: then the `cli/index.js` runs, and
+  the version check and the Node check read that one's `package.json` too. It
+  used to run the CLI on VS Code's own Electron binary, whose bundled Node
+  (20.15 in VS Code 1.93, the oldest version the extension supports) cannot load
+  the CLI's dependencies, so every background command failed there before the
+  CLI printed a line. Terminal commands were never affected: they run in your
+  shell, typed as `npx --no-install course`, the form that refuses instead of
+  offering to download an unrelated npm package named `course` when the project
+  has none.
 - The background runner needs one of those two in the open folder, and says what
   to do when there is neither. A project whose `package.json` lists
   `coursewright` but has not installed it is told to run `npm install` in the
   project folder; any other folder is told to open the course project folder
   itself, the one that holds `course.config.yml`. Nothing is spawned in either
-  case.
+  case, and the terminal commands and Preview give the same message and type
+  nothing.
 - In a workspace with several folders, the course project is the first folder
   that holds `course.config.yml`, then the first that carries a CLI, then the
   first folder. The extension never looks above or below an open folder, so open
@@ -459,16 +465,17 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   folders so you can select which one to push, with the active file's module
   listed first.
 - **Course: Preview** checks whether this course's Docusaurus site is already
-  running on the configured port. If not, it starts `npm start -- --port <port>`
-  in a Preview terminal and opens the browser as soon as the server responds, or
-  gives up after two minutes and points at that terminal. A response counts only
-  when it is a success page that Docusaurus generated and whose title is the
-  `title` in `course.config.yml`; anything else on the port (another
-  application, another course's preview, an error page) draws an error naming
-  the port, with a button that opens the `courseManager.previewPort` setting,
-  and nothing is opened or started. Running Preview again while the server is
-  still starting says so instead of starting a second one, and closing the
-  Preview terminal during startup stops the wait.
+  running on the configured port. If not, it starts
+  `npx --no-install course preview --port <port>` in a Preview terminal and
+  opens the browser as soon as the server responds, or gives up after two
+  minutes and points at that terminal. A response counts only when it is a
+  success page that Docusaurus generated and whose title is the `title` in
+  `course.config.yml`; anything else on the port (another application, another
+  course's preview, an error page) draws an error naming the port, with a button
+  that opens the `courseManager.previewPort` setting, and nothing is opened or
+  started. Running Preview again while the server is still starting says so
+  instead of starting a second one, and closing the Preview terminal during
+  startup stops the wait.
 - At activation the extension reads the version of the project's engine from
   disk, from `node_modules/coursewright/package.json` or, in a project made from
   the 1.x template, from the project's own `package.json`, and compares it with

@@ -472,7 +472,7 @@ npm start          # live preview at localhost:3000 while you write
 npm run build      # production build, the same one publishing runs
 ```
 
-`npm start` is what **Course: Preview** runs behind the scenes, so the two are
+`npm start` runs the same preview **Course: Preview** starts, so the two are
 interchangeable. `npm run build` has no extension equivalent: run it from the
 terminal. The two scripts call `npx course preview` and `npx course build`,
 which you can type instead; see [CLI Reference](cli-reference.md#website).

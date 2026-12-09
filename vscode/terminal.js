@@ -1,5 +1,7 @@
 const vscode = require('vscode');
 const {
+  cliEntryPoint,
+  missingCliMessage,
   pickTerminal,
   shellFlavour,
   shellQuote,
@@ -56,6 +58,25 @@ function quoterFor(flavour) {
 }
 
 /**
+ * Whether the workspace has a CLI for a typed command line to run, saying why
+ * not when it has none.
+ *
+ * Checked before anything is typed, for the case the guard exists for: a
+ * project that depends on the engine and has not run `npm install`. There
+ * `npx course` finds no local binary and offers to download an unrelated npm
+ * package named `course`. The lines themselves say `npx --no-install course`,
+ * which refuses instead, but an author should hear what to do rather than
+ * read npx's refusal, and nothing should be typed that cannot run.
+ */
+function cliAvailable() {
+  if (cliEntryPoint(workspaceRoot)) return true;
+  vscode.window.showErrorMessage(
+    `Coursewright: ${missingCliMessage(workspaceRoot)}`,
+  );
+  return false;
+}
+
+/**
  * Send a command line to a pooled terminal.
  *
  * `build` is handed the quoting function for the shell running in the terminal
@@ -87,6 +108,7 @@ function quoterFor(flavour) {
  * the reason instead of a mangled command line.
  */
 function runInTerminal(build) {
+  if (!cliAvailable()) return;
   const choice = pickTerminal(terminalPool, TERMINAL_BASE_NAME);
   const reused = choice.action === 'reuse' ? terminalPool[choice.index] : null;
   const flavour = reused?.flavour ?? currentFlavour();
@@ -207,6 +229,7 @@ function initTerminals({ context, workspaceRoot: root }) {
 
 module.exports = {
   initTerminals,
+  cliAvailable,
   runInTerminal,
   currentFlavour,
   quoterFor,

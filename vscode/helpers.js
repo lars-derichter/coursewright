@@ -1327,11 +1327,60 @@ function engineBinPath(engine) {
  * `missingCliMessage`) is worth more than a second way to fail.
  */
 function cliEntryPoint(workspaceRoot) {
+  const engine = resolveEngine(workspaceRoot);
+  return engine ? engine.entry : null;
+}
+
+/**
+ * The engine the extension drives for the project at `workspaceRoot`, as
+ * `{ entry, layout, manifest, nodeRange }`, or null when there is none. The one place
+ * that decides which engine that is: `cliEntryPoint` takes its `entry`,
+ * `installedEngineVersion` its version and `projectNodeRange` its
+ * `engines.node`, so the three can never describe two different engines.
+ *
+ * - `installed`: `node_modules/coursewright` with a usable `bin.course`.
+ *   `manifest` is that package's `package.json`.
+ * - `template`: the 1.x layout's `cli/index.js`, used when there is no usable
+ *   installed engine. `manifest` is the project's own `package.json` when it
+ *   names itself `coursewright`, as the template's does, and null otherwise:
+ *   a `package.json` under another name is not the engine's, and its version
+ *   says nothing about the CLI that runs. Its `engines.node` still counts:
+ *   the template's CLI runs on whatever Node the project's `package.json`
+ *   asks for, renamed or not.
+ *
+ * An installed engine whose bin is missing or unusable counts as no engine at
+ * all. Before this resolver, the version check and the Node check read its
+ * `package.json` all the same, while the runner had already fallen back to
+ * `cli/index.js`: a warning about one engine and a run of another.
+ */
+function resolveEngine(workspaceRoot) {
   if (!workspaceRoot) return null;
-  const installed = engineBinPath(installedEngine(workspaceRoot));
-  if (installed) return installed;
+  const installed = installedEngine(workspaceRoot);
+  const bin = engineBinPath(installed);
+  if (bin) {
+    return {
+      entry: bin,
+      layout: 'installed',
+      manifest: installed.manifest,
+      nodeRange: nodeRangeOf(installed.manifest),
+    };
+  }
   const entry = path.join(workspaceRoot, 'cli', 'index.js');
-  return fs.existsSync(entry) ? entry : null;
+  if (!fs.existsSync(entry)) return null;
+  const own = safeReadJSON(path.join(workspaceRoot, 'package.json'), null);
+  const isObject = own && typeof own === 'object' && !Array.isArray(own);
+  return {
+    entry,
+    layout: 'template',
+    manifest: isObject && own.name === ENGINE_PACKAGE ? own : null,
+    nodeRange: isObject ? nodeRangeOf(own) : null,
+  };
+}
+
+/** A manifest's `engines.node`, or null. */
+function nodeRangeOf(manifest) {
+  const engines = manifest && manifest.engines;
+  return (engines && typeof engines.node === 'string' && engines.node) || null;
 }
 
 /** Whether `workspaceRoot` holds the project marker, `course.config.yml`. */
@@ -1486,18 +1535,11 @@ function parseEngineVersion(text) {
  * engine, and its version says nothing about one.
  */
 function installedEngineVersion(workspaceRoot) {
-  const engine = installedEngine(workspaceRoot);
-  if (engine) {
-    return typeof engine.manifest.version === 'string'
-      ? { version: engine.manifest.version, layout: 'installed' }
-      : null;
-  }
-  if (!workspaceRoot) return null;
-  const own = safeReadJSON(path.join(workspaceRoot, 'package.json'), null);
-  if (own && own.name === ENGINE_PACKAGE && typeof own.version === 'string') {
-    return { version: own.version, layout: 'template' };
-  }
-  return null;
+  const engine = resolveEngine(workspaceRoot);
+  if (!engine || !engine.manifest) return null;
+  return typeof engine.manifest.version === 'string'
+    ? { version: engine.manifest.version, layout: engine.layout }
+    : null;
 }
 
 /**
@@ -1729,19 +1771,17 @@ function versionAtLeast(a, b) {
 }
 
 /**
- * The `engines.node` the CLI declares, or null: the installed engine's own
- * (`node_modules/coursewright/package.json`) when the project has one, else
- * the project's package.json, which in the 1.x layout is the engine's.
+ * The `engines.node` the CLI declares, or null: from the `package.json` of
+ * the engine `resolveEngine` picks, the installed engine's own when it is the
+ * one that runs, else the 1.x layout's, which is the engine's too.
  *
- * The engine's wins because it is the engine's code that runs: a project
- * that depends on it may declare no Node version at all, or an older one.
+ * The engine's and not the project's, because it is the engine's code that
+ * runs: a project that depends on it may declare no Node version at all, or
+ * an older one.
  */
 function projectNodeRange(workspaceRoot) {
-  const engine = installedEngine(workspaceRoot);
-  const pkg = engine
-    ? engine.manifest
-    : safeReadJSON(path.join(workspaceRoot, 'package.json'), null);
-  return (pkg && pkg.engines && pkg.engines.node) || null;
+  const engine = resolveEngine(workspaceRoot);
+  return engine ? engine.nodeRange : null;
 }
 
 /** What `resolveCliNode` asks the node it found. */
@@ -2365,6 +2405,7 @@ module.exports = {
   parseEngineRange,
   parseEngineVersion,
   installedEngineVersion,
+  resolveEngine,
   engineCompatibility,
   engineVersionWarning,
   cliChildEnv,
