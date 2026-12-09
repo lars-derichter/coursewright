@@ -252,10 +252,15 @@ async function pull(options = {}) {
   // makes it not. The report reads the answer rather than the flag: "nothing
   // above was deleted; each line says why" is a claim about the plan, and after
   // a decline there is no plan behind it to say why.
+  // Why it stopped goes along too, because pointing at `--prune-local` is wrong
+  // for a run that was given it: what it lacked was the yes.
   let pruning = pruneLocal;
+  let unconfirmed;
   if (pruneLocal) {
-    pruning = await confirmPrune(report, { interactive, dryRun, force });
+    const answer = await confirmPrune(report, { interactive, dryRun, force });
+    pruning = answer === 'confirmed';
     if (!pruning) {
+      unconfirmed = answer;
       // Re-planned rather than filtered, so the report is built from a plan
       // that never held those deletes: the orphans go back to being listed as
       // orphans, with the flag's own line under them.
@@ -290,6 +295,7 @@ async function pull(options = {}) {
     // reads as the preview it is. Every other run hands over what actually ran.
     applied: dryRun ? undefined : outcome.applied,
     pruneLocal: pruning,
+    pruneLocalUnconfirmed: unconfirmed,
     baseUrl: state.canvas_base_url,
     courseId,
     verbose: log.isVerbose(),
@@ -333,20 +339,22 @@ async function pull(options = {}) {
  * deletes behind a prompt the run will never act on is the opposite of what a
  * preview is for.
  *
- * @returns {Promise<boolean>} Whether the deletes should stay in the plan.
+ * @returns {Promise<'confirmed'|'cannot-ask'|'declined'>} Whether the deletes
+ *   stay in the plan, and if not, why. A run with nothing to ask about, and a
+ *   dry run, count as confirmed.
  */
 async function confirmPrune(report, { interactive, dryRun, force }) {
   const { count } = describeLocalPrune(report.actions || [], { tag: 'pull' });
-  if (count === 0) return true;
+  if (count === 0) return 'confirmed';
 
-  if (dryRun) return true;
+  if (dryRun) return 'confirmed';
 
   if (!interactive) {
     log.warn(
       `[pull] ${plural(count, 'thing')} would be deleted, and this run cannot ` +
         'ask. Nothing was pruned; run it in a terminal.',
     );
-    return false;
+    return 'cannot-ask';
   }
 
   // What the undo is, and it is not the same sentence in both cases. Without
@@ -364,9 +372,9 @@ async function confirmPrune(report, { interactive, dryRun, force }) {
   const rl = createRL();
   const answer = await prompt(rl, '[pull] Delete these from course/? (y/N)');
   rl.close();
-  const ok = answer.trim().toLowerCase() === 'y';
-  if (!ok) log.info('[pull] Nothing was deleted.');
-  return ok;
+  if (answer.trim().toLowerCase() === 'y') return 'confirmed';
+  log.info('[pull] Nothing was deleted.');
+  return 'declined';
 }
 
 module.exports = pull;

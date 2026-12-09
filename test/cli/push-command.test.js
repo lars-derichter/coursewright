@@ -999,12 +999,18 @@ describe('npx course push --prune-canvas', () => {
     assert.deepEqual(writes(calls), []);
     assert.ok(readState(file).modules['01-intro'].items['01-intro/02-gone.md']);
     // Re-planned without the prune, so the orphan is listed as an orphan again
-    // rather than as something the run claims to have deleted.
+    // rather than as something the run claims to have deleted. The footer says
+    // the author declined: pointing at `--prune-canvas` would name a flag the
+    // run was given.
     assert.match(printed(out), /Orphaned on Canvas/);
-    assert.match(printed(out), /`--prune-canvas` is what deletes these/);
+    assert.match(
+      printed(out),
+      /Nothing was deleted: you answered no to the prune\./,
+    );
+    assert.doesNotMatch(printed(out), /is what deletes these/);
   });
 
-  it('deletes nothing when it cannot ask', async () => {
+  it('deletes nothing when it cannot ask, and says that is why', async () => {
     const out = silence();
     const { courseDir, file, routes } = orphaned();
     const calls = mockCanvas(routes);
@@ -1020,6 +1026,15 @@ describe('npx course push --prune-canvas', () => {
     assert.deepEqual(writes(calls), [], 'nothing may be deleted unconfirmed');
     assert.ok(readState(file).modules['01-intro'].items['01-intro/02-gone.md']);
     assert.match(printed(out), /Orphaned on Canvas/);
+    assert.match(
+      printed(out),
+      /Nothing was deleted: the prune needs a yes, and this run could not ask for one\./,
+    );
+    assert.doesNotMatch(printed(out), /is what deletes these/);
+    assert.match(
+      out.warn.mock.calls.map((call) => call.arguments.join(' ')).join('\n'),
+      /\[push\] 1 thing would be deleted, and this run cannot ask\./,
+    );
   });
 
   it('lists what it would delete on a dry run, and asks nothing', async () => {
@@ -1166,6 +1181,177 @@ describe('npx course push --prune-canvas', () => {
       /gradebook half of quiz 77/,
     );
     assert.equal(process.exitCode, 1);
+  });
+});
+
+describe('npx course push --prune-canvas: what the question names', () => {
+  /**
+   * Two pages deleted locally and still in module Intro on Canvas. A page
+   * named in `placedElsewhere` also sits in a second module, Week 9, which
+   * this tree does not track, so the prune only unlinks it from Intro and the
+   * page stays.
+   */
+  function orphans(placedElsewhere) {
+    const fixture = syncedFixture();
+    const state = readState(fixture.file);
+    const module = state.modules['01-intro'];
+    const pages = [PAGE];
+    const intro = [ITEM];
+    const week9 = [];
+    for (const [n, slug, title] of [
+      [2, 'gone', 'Gone'],
+      [3, 'also-gone', 'Also gone'],
+    ]) {
+      const itemPath = `01-intro/0${n}-${slug}.md`;
+      module.item_order.push(itemPath);
+      module.items[itemPath] = {
+        canvas_type: 'page',
+        canvas_id: 500 + n,
+        page_url: slug,
+        module_item_id: 90 + n,
+        title,
+        local_hash: 'whatever-it-was',
+        canvas_hash: `stored-${slug}-hash`,
+        canvas_updated_at: '2026-08-20T11:00:00.000Z',
+        synced_at: '2026-08-20T09:00:00.000Z',
+      };
+      pages.push({
+        page_id: 500 + n,
+        url: slug,
+        title,
+        body: `<p>${title}.</p>`,
+        updated_at: '2026-08-20T11:00:00.000Z',
+      });
+      const placement = {
+        type: 'Page',
+        title,
+        page_url: slug,
+        content_id: 500 + n,
+        indent: 0,
+      };
+      intro.push({ ...placement, id: 90 + n, position: n });
+      if (placedElsewhere.includes(slug))
+        week9.push({ ...placement, id: 190 + n, position: week9.length + 1 });
+    }
+    fs.writeFileSync(fixture.file, JSON.stringify(state, null, 2), 'utf8');
+
+    return {
+      ...fixture,
+      routes: [
+        { method: 'GET', path: '/modules/10/items', body: intro },
+        { method: 'GET', path: '/modules/20/items', body: week9 },
+        {
+          method: 'GET',
+          path: '/modules',
+          body: [
+            { id: 10, name: 'Intro', position: 1 },
+            { id: 20, name: 'Week 9', position: 2 },
+          ],
+        },
+        ...pages.map((page) => ({
+          method: 'GET',
+          path: `/pages/${page.url}`,
+          body: page,
+        })),
+        { method: 'GET', path: '/pages', body: pages.map(pageRow) },
+      ],
+    };
+  }
+
+  /** What readline wrote to stdout, which is where the question goes. */
+  function asked(wrote) {
+    return wrote.mock.calls.map((call) => String(call.arguments[0])).join('');
+  }
+
+  /**
+   * Record what readline writes to stdout, and keep it off the terminal. Only
+   * strings are kept back: under `node --test` this file runs in a child
+   * process that reports each result to the runner as a Buffer on the same
+   * stream, and swallowing those drops tests from the count unseen.
+   */
+  function quietStdout() {
+    const write = process.stdout.write.bind(process.stdout);
+    return mock.method(process.stdout, 'write', (chunk, ...rest) =>
+      typeof chunk === 'string' ? true : write(chunk, ...rest),
+    );
+  }
+
+  async function answerNo(placedElsewhere) {
+    const out = silence();
+    const { courseDir, file, routes } = orphans(placedElsewhere);
+    const calls = mockCanvas(routes);
+    const wrote = quietStdout();
+    await withStdin('n\n', () =>
+      push({
+        courseDir,
+        syncFile: file,
+        gitDirty: CLEAN,
+        interactive: true,
+        pruneCanvas: true,
+      }),
+    );
+    wrote.mock.restore();
+    assert.deepEqual(writes(calls), [], 'a no removes nothing');
+    return { out, question: asked(wrote) };
+  }
+
+  async function cannotAsk(placedElsewhere) {
+    const out = silence();
+    const { courseDir, file, routes } = orphans(placedElsewhere);
+    const calls = mockCanvas(routes);
+    await push({
+      courseDir,
+      syncFile: file,
+      gitDirty: CLEAN,
+      interactive: false,
+      pruneCanvas: true,
+    });
+    assert.deepEqual(writes(calls), [], 'nothing may be removed unconfirmed');
+    return out.warn.mock.calls
+      .map((call) => call.arguments.join(' '))
+      .join('\n');
+  }
+
+  it('asks to delete when every removal is a delete', async () => {
+    const { out, question } = await answerNo([]);
+    assert.match(question, /\[push\] Delete these from Canvas\? \(y\/N\)/);
+    assert.match(printed(out), /\[push\] Nothing was deleted\./);
+  });
+
+  it('asks to unlink when every removal is an unlink', async () => {
+    // The live case: the listing said "to unlink from its module only", and
+    // the question under it still asked to delete.
+    const { out, question } = await answerNo(['gone', 'also-gone']);
+    assert.match(
+      question,
+      /\[push\] Unlink these from their modules\? \(y\/N\)/,
+    );
+    assert.doesNotMatch(question, /Delete/);
+    assert.match(printed(out), /\[push\] Nothing was unlinked\./);
+  });
+
+  it('asks to delete and unlink when the plan holds both', async () => {
+    const { out, question } = await answerNo(['gone']);
+    assert.match(
+      question,
+      /\[push\] Delete and unlink these in Canvas\? \(y\/N\)/,
+    );
+    assert.match(printed(out), /\[push\] Nothing was deleted or unlinked\./);
+  });
+
+  it('says what it would have done when it cannot ask', async () => {
+    assert.match(
+      await cannotAsk([]),
+      /\[push\] 2 things would be deleted, and this run cannot ask\./,
+    );
+    assert.match(
+      await cannotAsk(['gone', 'also-gone']),
+      /\[push\] 2 things would be unlinked, and this run cannot ask\./,
+    );
+    assert.match(
+      await cannotAsk(['gone']),
+      /\[push\] 2 things would be deleted or unlinked, and this run cannot ask\./,
+    );
   });
 });
 

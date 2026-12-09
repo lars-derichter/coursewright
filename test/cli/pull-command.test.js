@@ -1374,7 +1374,11 @@ describe('npx course pull --prune-local', () => {
     // Re-planned without the prune, so the orphan is listed as an orphan again
     // rather than as something the run claims to have deleted.
     assert.match(printed(out), /Orphaned locally/);
-    assert.match(printed(out), /`--prune-local` is what deletes these/);
+    assert.match(
+      printed(out),
+      /Nothing was deleted: you answered no to the prune\./,
+    );
+    assert.doesNotMatch(printed(out), /is what deletes these/);
   });
 
   it('deletes nothing when it cannot ask', async () => {
@@ -1392,6 +1396,11 @@ describe('npx course pull --prune-local', () => {
 
     assert.ok(fs.existsSync(path.join(courseDir, '01-intro/02-gone.md')));
     assert.match(printed(out), /Orphaned locally/);
+    assert.match(
+      printed(out),
+      /Nothing was deleted: the prune needs a yes, and this run could not ask for one\./,
+    );
+    assert.doesNotMatch(printed(out), /is what deletes these/);
   });
 
   it('lists what it would delete on a dry run, and asks nothing', async () => {

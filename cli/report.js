@@ -202,6 +202,33 @@ function orphanDeleted(orphan, side, run) {
 }
 
 /**
+ * The line under an orphan listing, saying why nothing in it was deleted.
+ *
+ * A run that still prunes has a reason on every line. One that was not given
+ * the flag is pointed at it. One that was given the flag and stopped at the
+ * question is not: the flag is already there, and what the run lacked was the
+ * yes, either because it had no terminal to ask in or because the author said
+ * no.
+ *
+ * @param {boolean} pruning           - Whether the run still prunes this side.
+ * @param {string} [unconfirmed]      - 'cannot-ask' or 'declined', when the
+ *                                      flag was given and the prune stopped.
+ * @param {string} flag               - The flag that prunes this side.
+ * @returns {string}
+ */
+function orphanFooter(pruning, unconfirmed, flag) {
+  if (pruning) return '  Nothing above was deleted; each line says why.';
+  if (unconfirmed === 'cannot-ask')
+    return (
+      '  Nothing was deleted: the prune needs a yes, and this run could not ' +
+      'ask for one.'
+    );
+  if (unconfirmed === 'declined')
+    return '  Nothing was deleted: you answered no to the prune.';
+  return `  Nothing was deleted. \`${flag}\` is what deletes these.`;
+}
+
+/**
  * Why an orphan is still listed, when there is anything to say.
  *
  * Two different facts, and the planner can only know one of them. It sets
@@ -289,8 +316,13 @@ function reorderLanded(entry, run) {
  * @param {object} [options]
  * @param {object[]} [options.applied]    - The actions `applyPlan` actually
  *   ran. Absent means "nothing was executed": report the plan as a preview.
- * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given.
- * @param {boolean} [options.pruneLocal]  - Whether `--prune-local` was given.
+ * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
+ *   and the run still prunes: false after a prune that was not confirmed.
+ * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.
+ * @param {string}  [options.pruneCanvasUnconfirmed] - Why a given
+ *   `--prune-canvas` did not prune: 'cannot-ask' or 'declined'.
+ * @param {string}  [options.pruneLocalUnconfirmed]  - The same for
+ *   `--prune-local`.
  * @param {string}  [options.baseUrl]     - For linking Canvas objects.
  * @param {string|number} [options.courseId]
  * @param {boolean} [options.verbose]     - List the path of each local create
@@ -373,9 +405,11 @@ function buildReport(report, options = {}) {
       return `  - ${orphan.itemPath || orphan.moduleFolder}: ${what}${canvasItemUrl(options, orphan)}${why}`;
     });
     body.push(
-      options.pruneCanvas
-        ? '  Nothing above was deleted; each line says why.'
-        : '  Nothing was deleted. `--prune-canvas` is what deletes these.',
+      orphanFooter(
+        options.pruneCanvas,
+        options.pruneCanvasUnconfirmed,
+        '--prune-canvas',
+      ),
     );
     if (!options.pruneCanvas) body.push(`  ${BACKUP_HINT}`);
     section('Orphaned on Canvas (gone locally, still there)', body);
@@ -395,9 +429,11 @@ function buildReport(report, options = {}) {
       return `  - ${orphan.itemPath || orphan.moduleFolder}: ${what}${why}`;
     });
     body.push(
-      options.pruneLocal
-        ? '  Nothing above was deleted; each line says why.'
-        : '  Nothing was deleted. `--prune-local` is what deletes these.',
+      orphanFooter(
+        options.pruneLocal,
+        options.pruneLocalUnconfirmed,
+        '--prune-local',
+      ),
     );
     if (!options.pruneLocal) body.push(`  ${BACKUP_HINT}`);
     // Deleting is one of two routes, and the only one a flag covers. The other

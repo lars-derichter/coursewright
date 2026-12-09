@@ -14,7 +14,11 @@ const {
 } = require('./module-utils');
 const { BACKUP_HINT, submissionRiskSuffix } = require('./backup-warning');
 const { warnGradeImpact } = require('./grade-impact');
-const { describeCanvasPrune, describeLocalPrune } = require('./prune-warning');
+const {
+  describeCanvasPrune,
+  describeLocalPrune,
+  pruneOutcome,
+} = require('./prune-warning');
 const {
   buildReport,
   checkModuleFilter,
@@ -159,40 +163,56 @@ async function askPending(report, { interactive }) {
  * it. A preview drops the orphans a plan means to prune out of the report,
  * which used to leave `--dry-run` with the count as its whole account.
  *
- * @returns {Promise<boolean>} Whether the deletes should stay in the plan.
+ * An unlink is counted with the deletes. It removes a module item from Canvas
+ * and leaves the object, which is less than a delete but still a removal the
+ * author did not see happen, and a plan holding only unlinks used to pass this
+ * gate unlisted and unasked. The question names which of the two it asks
+ * about, and only one that deletes carries the submission risk.
+ *
+ * @returns {Promise<'confirmed'|'cannot-ask'|'declined'>} Whether the deletes
+ *   stay in the plan, and if not, why. A run with nothing to ask about, a dry
+ *   run and `--yes` count as confirmed.
  */
 async function confirmPrune(courseId, report, { interactive, yes, dryRun }) {
   const actions = report.actions || [];
-  const doomed = actions.filter((action) =>
-    action.type.startsWith('delete-'),
+  const doomed = actions.filter(
+    (action) =>
+      action.type.startsWith('delete-') || action.type === 'unlink-canvas-item',
   ).length;
-  if (doomed === 0) return true;
+  if (doomed === 0) return 'confirmed';
 
-  const { risk } = await describeCanvasPrune(courseId, actions, {
+  const canvas = await describeCanvasPrune(courseId, actions, {
     tag: 'sync',
   });
-  describeLocalPrune(actions, { tag: 'sync' });
+  const local = describeLocalPrune(actions, { tag: 'sync' });
 
-  if (dryRun) return true;
-  if (yes) return true;
+  if (dryRun) return 'confirmed';
+  if (yes) return 'confirmed';
+
+  const unlinks = canvas.unlinks;
+  const deletes = canvas.count - unlinks + local.count;
   if (!interactive) {
     log.warn(
-      `[sync] ${plural(doomed, 'thing')} would be deleted, and this run cannot ` +
-        'ask. Nothing was pruned; run it in a terminal, or pass --yes.',
+      `[sync] ${plural(deletes + unlinks, 'thing')} would be ` +
+        `${pruneOutcome(deletes, unlinks)}, and this run cannot ask. Nothing ` +
+        'was pruned; run it in a terminal, or pass --yes.',
     );
-    return false;
+    return 'cannot-ask';
   }
 
+  const question =
+    deletes === 0
+      ? 'Unlink them from their modules'
+      : unlinks === 0
+        ? `Delete them${submissionRiskSuffix(canvas.risk)}`
+        : `Delete and unlink them${submissionRiskSuffix(canvas.risk)}`;
   log.info(`\n[sync] ${BACKUP_HINT}`);
   const rl = createRL();
-  const answer = await prompt(
-    rl,
-    `[sync] Delete them${submissionRiskSuffix(risk)}? (y/N)`,
-  );
+  const answer = await prompt(rl, `[sync] ${question}? (y/N)`);
   rl.close();
-  const ok = answer.trim().toLowerCase() === 'y';
-  if (!ok) log.info('[sync] Nothing was deleted.');
-  return ok;
+  if (answer.trim().toLowerCase() === 'y') return 'confirmed';
+  log.info(`[sync] Nothing was ${pruneOutcome(deletes, unlinks)}.`);
+  return 'declined';
 }
 
 // ---------------------------------------------------------------------------
@@ -319,20 +339,24 @@ async function sync(options = {}) {
   // above was deleted; each line says why" is a claim about the plan, and after
   // a decline there is no plan behind it to say why — the planner emitted no
   // delete, so no orphan carries a reason and every line would be silent.
+  // Why it stopped goes along too, for each side whose flag was given, because
+  // pointing at a flag the run was given is wrong: what it lacked was the yes.
   let pruningCanvas = wantsPruneCanvas;
   let pruningLocal = wantsPruneLocal;
+  let unconfirmed;
 
   // A dry run deletes nothing, so it gets the listing and the warnings and no
   // question: hiding the deletes behind a prompt the run will never act on is
   // the opposite of what a preview is for. `confirmPrune` draws that line
   // itself, so the flags alone decide whether it runs.
   if (wantsPruneCanvas || wantsPruneLocal) {
-    const ok = await confirmPrune(courseId, report, {
+    const answer = await confirmPrune(courseId, report, {
       interactive,
       yes,
       dryRun,
     });
-    if (!ok) {
+    if (answer !== 'confirmed') {
+      unconfirmed = answer;
       pruningCanvas = false;
       pruningLocal = false;
       report = plan({
@@ -381,6 +405,8 @@ async function sync(options = {}) {
     applied: dryRun ? undefined : outcome.applied,
     pruneCanvas: pruningCanvas,
     pruneLocal: pruningLocal,
+    pruneCanvasUnconfirmed: wantsPruneCanvas ? unconfirmed : undefined,
+    pruneLocalUnconfirmed: wantsPruneLocal ? unconfirmed : undefined,
     baseUrl: state.canvas_base_url,
     courseId,
     verbose: log.isVerbose(),

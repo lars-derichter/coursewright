@@ -33,6 +33,20 @@
   a push left it and a sync asked, instead of taking the Canvas order. Existing
   state files repair themselves on the next sync, push or pull, which mention it
   only under `--verbose`. `status` and `--dry-run` still write nothing.
+- The `--prune-canvas` question now names what the prune does: "Delete these
+  from Canvas?" when it only deletes, "Unlink these from their modules?" when it
+  only removes the module item of an object placed in a second module, and
+  "Delete and unlink these in Canvas?" for both. Push asked to delete in every
+  case, over a listing that said the item would only be unlinked. The warning a
+  run without a terminal prints names the same thing. `sync --prune-canvas` used
+  to unlink without listing or asking at all when unlinks were all the prune
+  held; it now lists them and asks, as for a delete. And a prune that was not
+  confirmed no longer ends its orphan listing with "`--prune-canvas` is what
+  deletes these", which pointed at a flag the run had been given: it now says
+  "Nothing was deleted: the prune needs a yes, and this run could not ask for
+  one." after a run without a terminal, and "Nothing was deleted: you answered
+  no to the prune." after a no. The same goes for `--prune-local` under `sync`
+  and `pull`.
 
 ## 1.9.0 (2026-12-09)
 

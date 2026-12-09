@@ -21,7 +21,7 @@ const {
   submissionRiskSuffix,
 } = require('./backup-warning');
 const { warnGradeImpact } = require('./grade-impact');
-const { describeCanvasPrune } = require('./prune-warning');
+const { describeCanvasPrune, pruneOutcome } = require('./prune-warning');
 const { buildReport, plural, printErrors } = require('./report');
 const log = require('./logger');
 
@@ -215,11 +215,19 @@ async function push(options = {}) {
   // Whether this run is still one that prunes, which a declined confirmation
   // makes it not. The report reads the answer rather than the flag: "nothing
   // above was deleted; each line says why" is a claim about the plan, and after
-  // a decline there is no plan behind it to say why.
+  // a decline there is no plan behind it to say why. Why it stopped goes along
+  // too, because pointing at `--prune-canvas` is wrong for a run that was given
+  // it: what it lacked was the yes.
   let pruning = pruneCanvas;
+  let unconfirmed;
   if (pruneCanvas) {
-    pruning = await confirmPrune(courseId, report, { interactive, dryRun });
+    const answer = await confirmPrune(courseId, report, {
+      interactive,
+      dryRun,
+    });
+    pruning = answer === 'confirmed';
     if (!pruning) {
+      unconfirmed = answer;
       // Re-planned rather than filtered, so the report is built from a plan
       // that never held those deletes: the orphans go back to being listed as
       // orphans, with the flag's own line under them.
@@ -250,6 +258,7 @@ async function push(options = {}) {
     // which for one the icon upload aborted is nothing.
     applied: dryRun ? undefined : outcome.applied,
     pruneCanvas: pruning,
+    pruneCanvasUnconfirmed: unconfirmed,
     baseUrl: state.canvas_base_url,
     courseId,
     verbose: log.isVerbose(),
@@ -287,36 +296,47 @@ async function push(options = {}) {
  * question: hiding the deletes behind a prompt the run will never act on is the
  * opposite of what a preview is for.
  *
- * @returns {Promise<boolean>} Whether the deletes should stay in the plan.
+ * The question names what the plan does. An unlink removes the module item and
+ * leaves the object in Canvas, so a plan holding only unlinks is asked about
+ * unlinking, and carries no submission risk: no student work goes with it.
+ *
+ * @returns {Promise<'confirmed'|'cannot-ask'|'declined'>} Whether the deletes
+ *   stay in the plan, and if not, why. A run with nothing to ask about, and a
+ *   dry run, count as confirmed.
  */
 async function confirmPrune(courseId, report, { interactive, dryRun }) {
-  const { count, risk } = await describeCanvasPrune(
+  const { count, unlinks, risk } = await describeCanvasPrune(
     courseId,
     report.actions || [],
     { tag: 'push' },
   );
-  if (count === 0) return true;
+  if (count === 0) return 'confirmed';
 
-  if (dryRun) return true;
+  if (dryRun) return 'confirmed';
 
+  const deletes = count - unlinks;
   if (!interactive) {
     log.warn(
-      `[push] ${plural(count, 'thing')} would be deleted, and this run cannot ` +
-        'ask. Nothing was pruned; run it in a terminal.',
+      `[push] ${plural(count, 'thing')} would be ` +
+        `${pruneOutcome(deletes, unlinks)}, and this run cannot ask. Nothing ` +
+        'was pruned; run it in a terminal.',
     );
-    return false;
+    return 'cannot-ask';
   }
 
+  const question =
+    deletes === 0
+      ? 'Unlink these from their modules'
+      : unlinks === 0
+        ? `Delete these from Canvas${submissionRiskSuffix(risk)}`
+        : `Delete and unlink these in Canvas${submissionRiskSuffix(risk)}`;
   log.info(`\n[push] ${BACKUP_HINT}`);
   const rl = createRL();
-  const answer = await prompt(
-    rl,
-    `[push] Delete these from Canvas${submissionRiskSuffix(risk)}? (y/N)`,
-  );
+  const answer = await prompt(rl, `[push] ${question}? (y/N)`);
   rl.close();
-  const ok = answer.trim().toLowerCase() === 'y';
-  if (!ok) log.info('[push] Nothing was deleted.');
-  return ok;
+  if (answer.trim().toLowerCase() === 'y') return 'confirmed';
+  log.info(`[push] Nothing was ${pruneOutcome(deletes, unlinks)}.`);
+  return 'declined';
 }
 
 module.exports = push;

@@ -283,8 +283,10 @@ function describeUnlink(action) {
  *                               are picked out here.
  * @param {object} options
  * @param {string} options.tag - The calling command's log tag.
- * @returns {Promise<{count: number, risk: {graded: number, unknown: number,
- *   newQuizzes: number}}>}
+ * @returns {Promise<{count: number, unlinks: number, risk: {graded: number,
+ *   unknown: number, newQuizzes: number}}>} `count` is everything listed,
+ *   `unlinks` the part of it that only loses its module item, so a question
+ *   can say which of the two it is asking about.
  */
 async function describeCanvasPrune(courseId, actions, { tag }) {
   const doomedModules = actions.filter(
@@ -312,7 +314,11 @@ async function describeCanvasPrune(courseId, actions, { tag }) {
     unlinks.length;
   if (count === 0) {
     log.info(`\n[${tag}] Prune: nothing to remove from Canvas.`);
-    return { count, risk: { graded: 0, unknown: 0, newQuizzes: 0 } };
+    return {
+      count,
+      unlinks: 0,
+      risk: { graded: 0, unknown: 0, newQuizzes: 0 },
+    };
   }
 
   if (doomedModules.length > 0) {
@@ -380,7 +386,23 @@ async function describeCanvasPrune(courseId, actions, { tag }) {
     log.warn(`\n[${tag}] ${line}`);
   }
 
-  return { count, risk };
+  return { count, unlinks: unlinks.length, risk };
+}
+
+/**
+ * What a prune does to the things it listed, as the word the question and the
+ * cannot-ask warning share. An unlink takes the module item and leaves the
+ * object in Canvas, so a question that only said "delete" over a listing of
+ * unlinks would ask about something the run is not going to do.
+ *
+ * @param {number} deletes - Modules, items and files the prune deletes.
+ * @param {number} unlinks - Module items it only unlinks.
+ * @returns {string} "deleted", "unlinked", or "deleted or unlinked".
+ */
+function pruneOutcome(deletes, unlinks) {
+  if (unlinks === 0) return 'deleted';
+  if (deletes === 0) return 'unlinked';
+  return 'deleted or unlinked';
 }
 
 /**
@@ -438,5 +460,6 @@ module.exports = {
   describeCanvasPrune,
   describeDoomedItem,
   describeLocalPrune,
+  pruneOutcome,
   submissionRiskNoun,
 };
