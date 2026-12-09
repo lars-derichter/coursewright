@@ -21,9 +21,18 @@
   another module, at its place in the module's base order, after the item before
   it locally. It used to record it last, so a file added between two others left
   a base order that matched neither side once Canvas drifted, and the next run
-  read the module as reordered on both sides and would not repair it. An item an
-  earlier version recorded last keeps that slot until a sync next reorders its
-  module.
+  read the module as reordered on both sides and would not repair it. A base
+  order an earlier version recorded this way repairs itself; see the next entry.
+- A sync, push or pull now repairs a module's recorded item order when local and
+  Canvas agree on the order and only the sync state differs, by writing the
+  shared order to `.canvas-sync.json` and nothing else. Every version up to
+  1.9.0 recorded an item it created at the end of that order, and a pull still
+  does when the item takes a free number, so a state file could hold a base
+  order that matched neither side. Nothing showed until the module really
+  changed: a reorder made in Canvas then read as both sides having reordered, so
+  a push left it and a sync asked, instead of taking the Canvas order. Existing
+  state files repair themselves on the next sync, push or pull, which mention it
+  only under `--verbose`. `status` and `--dry-run` still write nothing.
 
 ## 1.9.0 (2026-12-09)
 

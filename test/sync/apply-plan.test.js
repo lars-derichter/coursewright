@@ -6600,3 +6600,226 @@ describe('links to the wrapper kinds, and links on another Canvas host', () => {
     assert.deepEqual(state.files, {});
   });
 });
+
+describe('repairing a recorded order both sides contradict', () => {
+  // The live state from 2026-12-09: the Handout was created between Links and
+  // Partial Page, and the version that created it recorded it last.
+  const FOLDER = '01-intro';
+  const LINKS = '01-intro/01-links.md';
+  const HANDOUT = '01-intro/02-handout.md';
+  const PARTIAL_PAGE = '01-intro/03-partial-page.md';
+  const PARTIAL_ASSIGNMENT = '01-intro/04-partial-assignment.md';
+  const AFTER = '01-intro/05-after.md';
+  const RECORDED = [LINKS, PARTIAL_PAGE, PARTIAL_ASSIGNMENT, HANDOUT, AFTER];
+  const SHARED = [LINKS, HANDOUT, PARTIAL_PAGE, PARTIAL_ASSIGNMENT, AFTER];
+  const RENAMED = '01-intro/02-hand-out.md';
+
+  /** The number in a path's filename, which every id here derives from. */
+  const numberOf = (itemPath) =>
+    Number(
+      itemPath
+        .split('/')
+        .pop()
+        .match(/^(\d+)/)[1],
+    );
+
+  function row(itemPath) {
+    const n = numberOf(itemPath);
+    return {
+      canvas_type: 'page',
+      canvas_id: 100 + n,
+      page_url: `page-${n}`,
+      module_item_id: 500 + n,
+      local_hash: `L:${n}`,
+      canvas_hash: `C:${n}`,
+      title: `Item ${n}`,
+    };
+  }
+
+  function stateWith(order, rows = order) {
+    const state = emptyState();
+    state.modules[FOLDER] = {
+      canvas_module_id: 10,
+      name: 'Intro',
+      position: 1,
+      item_order: [...order],
+      items: Object.fromEntries(rows.map((p) => [p, row(p)])),
+    };
+    return state;
+  }
+
+  function localOf(paths) {
+    return {
+      modules: [
+        {
+          folder: FOLDER,
+          name: 'Intro',
+          position: 1,
+          items: paths.map((itemPath, index) => ({
+            itemPath,
+            title: `Item ${numberOf(itemPath)}`,
+            canvasType: 'page',
+            position: index + 1,
+            localHash: `L:${numberOf(itemPath)}`,
+          })),
+        },
+      ],
+    };
+  }
+
+  function canvasOf(paths) {
+    return {
+      modules: [
+        {
+          canvasModuleId: 10,
+          name: 'Intro',
+          position: 1,
+          items: paths.map((itemPath, index) => {
+            const n = numberOf(itemPath);
+            return {
+              moduleItemId: 500 + n,
+              canvasType: 'page',
+              rawType: 'Page',
+              canvasId: 100 + n,
+              pageUrl: `page-${n}`,
+              title: `Item ${n}`,
+              position: index + 1,
+              canvasHash: `C:${n}`,
+              suggestedPath: itemPath,
+              recognised: true,
+            };
+          }),
+        },
+      ],
+    };
+  }
+
+  it('records the shared order, and the next Canvas reorder is Canvas alone', async () => {
+    const state = stateWith(RECORDED);
+    const calls = mockCanvas([]);
+    const lines = [];
+    const planned = plan({
+      base: state,
+      local: localOf(SHARED),
+      canvas: canvasOf(SHARED),
+      policy: {},
+    });
+    assert.deepEqual(
+      planned.actions.map((action) => action.type),
+      ['record-base-order'],
+    );
+
+    const outcome = await run(planned, {
+      courseDir: tempCourse(),
+      state,
+      gitDirty: CLEAN,
+      log: {
+        info: () => {},
+        warn: () => {},
+        error: () => {},
+        verbose: (line) => lines.push(line),
+      },
+    });
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(calls, [], 'nothing may reach Canvas');
+    assert.deepEqual(state.modules[FOLDER].item_order, SHARED);
+    assert.deepEqual(lines, [
+      '  [sync] 01-intro: recorded the order both sides already share.',
+    ]);
+    assert.deepEqual(
+      buildReport(planned, { applied: outcome.applied }),
+      [],
+      'the ordinary report reads as a run with nothing to do',
+    );
+
+    const again = plan({
+      base: state,
+      local: localOf(SHARED),
+      canvas: canvasOf(SHARED),
+      policy: {},
+    });
+    assert.deepEqual(again.actions, []);
+
+    const drifted = [AFTER, LINKS, HANDOUT, PARTIAL_PAGE, PARTIAL_ASSIGNMENT];
+    const next = plan({
+      base: state,
+      local: localOf(SHARED),
+      canvas: canvasOf(drifted),
+      policy: {},
+    });
+    assert.deepEqual(
+      next.actions.map((action) => action.type),
+      ['reorder-local-module'],
+    );
+    assert.equal(next.ordering[0].reason, 'only this side reordered');
+  });
+
+  it('runs after a re-key in the same run and names only the new path', async () => {
+    const state = stateWith(RECORDED);
+    mockCanvas([]);
+    const planned = plan({
+      base: state,
+      local: localOf([LINKS, RENAMED, PARTIAL_PAGE, PARTIAL_ASSIGNMENT, AFTER]),
+      canvas: canvasOf(SHARED),
+      policy: {},
+    });
+    assert.deepEqual(
+      planned.actions.map((action) => action.type),
+      ['rekey-base', 'record-base-order'],
+    );
+
+    const outcome = await run(planned, {
+      courseDir: tempCourse(),
+      state,
+      gitDirty: CLEAN,
+    });
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(state.modules[FOLDER].item_order, [
+      LINKS,
+      RENAMED,
+      PARTIAL_PAGE,
+      PARTIAL_ASSIGNMENT,
+      AFTER,
+    ]);
+    assert.ok(!state.modules[FOLDER].items[HANDOUT]);
+  });
+
+  it('keeps a path the sequence does not name after the path it follows', async () => {
+    // A sequence naming the new path of a re-key that never landed, and an
+    // order holding a path linked on one side only. The old path keeps its
+    // slot, the new one is not invented, and the one-sided path stays where
+    // it was relative to its predecessor.
+    const ONE_SIDED = '01-intro/06-only-here.md';
+    const state = stateWith([
+      LINKS,
+      PARTIAL_PAGE,
+      ONE_SIDED,
+      PARTIAL_ASSIGNMENT,
+      HANDOUT,
+      AFTER,
+    ]);
+    mockCanvas([]);
+    const outcome = await run(
+      {
+        actions: [
+          {
+            type: 'record-base-order',
+            folder: FOLDER,
+            order: [AFTER, LINKS, RENAMED, PARTIAL_PAGE, PARTIAL_ASSIGNMENT],
+          },
+        ],
+      },
+      { courseDir: tempCourse(), state, gitDirty: CLEAN },
+    );
+
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(state.modules[FOLDER].item_order, [
+      AFTER,
+      LINKS,
+      PARTIAL_PAGE,
+      ONE_SIDED,
+      PARTIAL_ASSIGNMENT,
+      HANDOUT,
+    ]);
+  });
+});

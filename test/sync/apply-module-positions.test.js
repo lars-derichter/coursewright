@@ -648,4 +648,61 @@ describe('the base order a create or a move records', () => {
     const again = await planSync(courseDir, state);
     assert.deepEqual(again.actions, [], 'a sync after a sync must do nothing');
   });
+
+  it('repairs an order an earlier version recorded, before a create lands in it', async () => {
+    silence();
+    const courseDir = tempCourse({
+      '01-week/_category_.json': '{ "label": "Week", "position": 1 }\n',
+      '01-week/01-a.md': link('A'),
+      '01-week/02-b.md': link('B'),
+      '01-week/04-c.md': link('C'),
+    });
+    const state = emptyState();
+    const canvas = fakeCanvasModules();
+
+    let outcome = await run(await planSync(courseDir, state), {
+      courseDir,
+      state,
+    });
+    assert.deepEqual(outcome.errors, []);
+    // What 1.9.0 left when B was created between A and C: B recorded last.
+    state.modules['01-week'].item_order = [
+      '01-week/01-a.md',
+      '01-week/04-c.md',
+      '01-week/02-b.md',
+    ];
+
+    writeTree(courseDir, { '01-week/03-x.md': link('X') });
+    const planned = await planSync(courseDir, state);
+    assert.deepEqual(
+      planned.actions.map((action) => action.type),
+      ['record-base-order', 'create-canvas-item'],
+    );
+    outcome = await run(planned, { courseDir, state });
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(state.modules['01-week'].item_order, [
+      '01-week/01-a.md',
+      '01-week/02-b.md',
+      '01-week/03-x.md',
+      '01-week/04-c.md',
+    ]);
+
+    const again = await planSync(courseDir, state);
+    assert.deepEqual(again.actions, [], 'a sync after a sync must do nothing');
+
+    // --- Canvas drifts: only Canvas reordered, not both sides ----------------
+    const moduleId = state.modules['01-week'].canvas_module_id;
+    await updateModuleItem(
+      COURSE_ID,
+      moduleId,
+      state.modules['01-week'].items['01-week/04-c.md'].module_item_id,
+      { position: 1 },
+    );
+    assert.deepEqual(canvas.titles(moduleId), ['C', 'A', 'B', 'X']);
+    const drifted = await planSync(courseDir, state);
+    assert.deepEqual(
+      drifted.ordering.map(({ winner, reason }) => ({ winner, reason })),
+      [{ winner: 'canvas', reason: 'only this side reordered' }],
+    );
+  });
 });

@@ -1588,6 +1588,25 @@ describe('the sync report', () => {
     ]);
   });
 
+  it('never counts the base order repair, in any section', () => {
+    // It records an order both sides already share, so there is nothing for
+    // the author to see; the executor says so under `--verbose` instead.
+    const repair = {
+      type: 'record-base-order',
+      folder: '01-intro',
+      order: ['01-intro/01-a.md', '01-intro/02-b.md'],
+    };
+    const plan = planOf([repair]);
+
+    assert.deepEqual(buildReport(plan), [], 'a preview');
+    assert.deepEqual(buildReport(plan, { applied: [repair] }), [], 'a run');
+    assert.deepEqual(
+      buildReport(planOf([], { withheld: [repair] })),
+      [],
+      'status',
+    );
+  });
+
   it('renders no Applied section when every action failed', () => {
     const plan = planOf([{ type: 'create-canvas-item', itemPath: 'a/b.md' }]);
     assert.deepEqual(buildReport(plan, { applied: [] }), []);

@@ -73,10 +73,13 @@ const VERB_LABELS = {
  * nothing on either side moved. Counted, the first run after updating would
  * open with "Sync state: 40 hashes refreshed" in every course with file items,
  * and `status` would list the same under "Left alone" as though there were
- * something to sync. The other base-side actions stay counted: a re-key or a
- * dropped row is a consequence of something the author did.
+ * something to sync. `record-base-order` is the same kind of thing: it writes
+ * the order local and Canvas already share over a base order an earlier
+ * version recorded wrong, and the executor says so under `--verbose`. The
+ * other base-side actions stay counted: a re-key or a dropped row is a
+ * consequence of something the author did.
  */
-const UNREPORTED_ACTIONS = new Set(['refresh-base-hash']);
+const UNREPORTED_ACTIONS = new Set(['refresh-base-hash', 'record-base-order']);
 
 /**
  * Where a local create lands, for the verbose report: the item's path once

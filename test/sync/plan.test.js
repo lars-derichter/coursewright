@@ -1403,7 +1403,8 @@ describe('plan: ordering', () => {
       policy: { order: 'ask' },
     });
 
-    assert.deepEqual(types(result), []);
+    // Only the base is out of step, so only the base is written.
+    assert.deepEqual(types(result), ['record-base-order']);
     assert.deepEqual(result.ordering, []);
   });
 
@@ -1694,6 +1695,194 @@ describe('plan: ordering', () => {
     );
     assert.equal(only(result, 'update-local-item').itemPath, HEADER);
     assert.equal(only(result, 'update-local-item').title, 'Background');
+  });
+});
+
+describe('plan: a recorded order both sides contradict', () => {
+  // The live state from 2026-12-09. Every version from schema v4 to 1.9.0
+  // appended a new path to `item_order`, so the Handout created between Links
+  // and Partial Page was recorded last. Local and Canvas agree; only the base
+  // is wrong, and it stayed wrong because the planner read "both sides moved
+  // to the same order" and did nothing.
+  const LINKS = '01-intro/01-links.md';
+  const HANDOUT = '01-intro/02-handout.md';
+  const PARTIAL_PAGE = '01-intro/03-partial-page.md';
+  const PARTIAL_ASSIGNMENT = '01-intro/04-partial-assignment.md';
+  const AFTER = '01-intro/05-after.md';
+  const RECORDED = [LINKS, PARTIAL_PAGE, PARTIAL_ASSIGNMENT, HANDOUT, AFTER];
+  const SHARED = [LINKS, HANDOUT, PARTIAL_PAGE, PARTIAL_ASSIGNMENT, AFTER];
+
+  function live({ order = RECORDED, local = SHARED, canvas = SHARED } = {}) {
+    return {
+      base: { modules: { [FOLDER]: bMod(SHARED, { order }) } },
+      local: { modules: [lMod(FOLDER, local)] },
+      canvas: { modules: [cMod(canvas)] },
+    };
+  }
+
+  it('records the order both sides share, and reorders nothing', () => {
+    for (const policy of [{}, { order: 'ask' }]) {
+      const result = plan({ ...live(), policy });
+
+      assert.deepEqual(result.actions, [
+        { type: 'record-base-order', folder: FOLDER, order: SHARED },
+      ]);
+      assert.deepEqual(result.ordering, [], 'nothing to report or ask');
+      assert.deepEqual(result.pending.order, []);
+    }
+  });
+
+  it('then reads a Canvas reorder as Canvas alone', () => {
+    const drifted = [AFTER, LINKS, HANDOUT, PARTIAL_PAGE, PARTIAL_ASSIGNMENT];
+
+    // The defect: against the order an earlier version recorded, a reorder
+    // made in Canvas reads as both sides having moved, and is left alone.
+    const before = plan({ ...live({ canvas: drifted }), policy: {} });
+    assert.equal(before.ordering[0].skipped, true);
+    assert.match(before.ordering[0].reason, /^both sides reordered/);
+
+    // The base the repair records is the sequence it carried.
+    const repaired = plan({ ...live(), policy: {} });
+    const { order } = only(repaired, 'record-base-order');
+    const after = plan({ ...live({ order, canvas: drifted }), policy: {} });
+
+    assert.deepEqual(types(after), ['reorder-local-module']);
+    assert.equal(after.ordering[0].winner, 'canvas');
+    assert.equal(after.ordering[0].reason, 'only this side reordered');
+    assert.deepEqual(
+      only(after, 'reorder-local-module').order.map((o) => o.itemPath),
+      drifted,
+    );
+  });
+
+  it('emits nothing when the base already matches', () => {
+    const result = plan({ ...live({ order: SHARED }), policy: {} });
+
+    assert.deepEqual(result.actions, []);
+    assert.deepEqual(result.withheld, []);
+  });
+
+  it('repairs under push and pull, and only previews under status', () => {
+    const repair = { type: 'record-base-order', folder: FOLDER, order: SHARED };
+    for (const policy of [
+      {
+        write: { canvas: true, local: false },
+        conflict: 'local',
+        adopt: 'local',
+      },
+      {
+        write: { canvas: false, local: true },
+        conflict: 'canvas',
+        adopt: 'canvas',
+      },
+    ]) {
+      const result = plan({ ...live(), policy });
+      assert.deepEqual(result.actions, [repair]);
+      assert.deepEqual(result.withheld, []);
+    }
+
+    const status = plan({
+      ...live(),
+      policy: { write: { canvas: false, local: false } },
+    });
+    assert.deepEqual(status.actions, []);
+    assert.deepEqual(
+      status.withheld.map((action) => action.type),
+      ['record-base-order'],
+    );
+  });
+
+  it('carries the paths a rename in the same run re-keys to', () => {
+    // Handout renamed by hand: same content, so an exact rename and a
+    // `rekey-base` at rank 0. The repair shares that rank and runs after it,
+    // so it has to name the new path and never the old one.
+    const RENAMED = '01-intro/02-hand-out.md';
+    const local = lMod(FOLDER, [
+      LINKS,
+      RENAMED,
+      PARTIAL_PAGE,
+      PARTIAL_ASSIGNMENT,
+      AFTER,
+    ]);
+    local.items[1] = {
+      ...local.items[1],
+      title: titleOf(HANDOUT),
+      localHash: `L:${HANDOUT}`,
+    };
+    const result = plan({
+      base: { modules: { [FOLDER]: bMod(SHARED, { order: RECORDED }) } },
+      local: { modules: [local] },
+      canvas: { modules: [cMod(SHARED)] },
+      policy: {},
+    });
+
+    assert.deepEqual(types(result), ['rekey-base', 'record-base-order']);
+    assert.deepEqual(only(result, 'record-base-order').order, [
+      LINKS,
+      RENAMED,
+      PARTIAL_PAGE,
+      PARTIAL_ASSIGNMENT,
+      AFTER,
+    ]);
+  });
+
+  it('leaves the base to a reorder the same run makes', () => {
+    // An item new on Canvas lands between two others, so the local side is
+    // renumbered, and a reorder that runs rewrites `item_order` itself.
+    const NEW = '01-intro/03-new.md';
+    const canvas = cMod(SHARED);
+    canvas.items.splice(
+      2,
+      0,
+      cItem(NEW, { moduleItemId: 6000, canvasId: 6001, pageUrl: 'new' }),
+    );
+    canvas.items.forEach((item, index) => {
+      item.position = index + 1;
+    });
+    const course = {
+      base: { modules: { [FOLDER]: bMod(SHARED, { order: RECORDED }) } },
+      local: { modules: [lMod(FOLDER, SHARED)] },
+      canvas: { modules: [canvas] },
+    };
+    const result = plan({ ...course, policy: {} });
+
+    assert.ok(types(result).includes('reorder-local-module'));
+    assert.ok(!types(result).includes('record-base-order'));
+
+    // A push writes no file, so no reorder runs, and the repair is back.
+    const pushed = plan({
+      ...course,
+      policy: {
+        write: { canvas: true, local: false },
+        conflict: 'local',
+        adopt: 'local',
+      },
+    });
+    assert.ok(!types(pushed).includes('reorder-local-module'));
+    assert.deepEqual(only(pushed, 'record-base-order').order, SHARED);
+  });
+
+  it('leaves a frozen module alone', () => {
+    const canvas = cMod(SHARED, {
+      extraItems: [
+        {
+          moduleItemId: 9999,
+          canvasType: null,
+          rawType: 'AssessmentQuestion',
+          title: 'Something new',
+          position: 99,
+          recognised: false,
+        },
+      ],
+    });
+    const result = plan({
+      base: { modules: { [FOLDER]: bMod(SHARED, { order: RECORDED }) } },
+      local: { modules: [lMod(FOLDER, SHARED)] },
+      canvas: { modules: [canvas] },
+      policy: {},
+    });
+
+    assert.deepEqual(result.actions, []);
   });
 });
 

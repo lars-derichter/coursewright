@@ -114,7 +114,11 @@ Key properties:
   under it. `item_order` is the order the module's items were in at the last
   sync, and it is the base leg of the three-way ordering comparison, so a
   renamed item keeps its slot instead of moving to the end, where it would read
-  as a reorder nobody made.
+  as a reorder nobody made. When local and Canvas agree on the order of the
+  items all three hold and only `item_order` differs, a run that writes records
+  the shared order there (`record-base-order`), so a base order recorded wrong
+  repairs itself instead of turning the next one-sided reorder into a question
+  about both sides.
 - **items**: keyed by the item's path under `course/`, with forward slashes on
   every platform and always beginning with its module's folder name. Path as
   key, Canvas ids as values. Keying on the path is what makes a committed file
