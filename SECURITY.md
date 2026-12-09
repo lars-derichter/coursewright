@@ -86,6 +86,11 @@ be pushed or to reach Canvas.
   they run in Node when `npm run build` renders each page, and in the browser of
   everyone who opens the page, in the preview and on the published site alike.
 
+`course.config.yml` runs code as well. Every file it lists under `commands:` is
+loaded with `require` on each `npx course` run inside the project, `--help`
+included, before any command is chosen; see
+[Custom Commands](docs/customisation.md#custom-commands).
+
 Two details about the frontmatter route, both verified rather than reasoned
 about:
 

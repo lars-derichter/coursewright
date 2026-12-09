@@ -16,6 +16,11 @@ const log = require('./logger');
 const { RefusalError } = require('../lib/errors');
 const { guardCourseMatch } = require('./sync-state-guard');
 const { lockForCommand } = require('./project-lock');
+const {
+  customCommandSkipsLock,
+  isCustomCommand,
+  loadCustomCommands,
+} = require('./custom-commands');
 
 /**
  * Commands that run outside a course project. Every other command refuses
@@ -26,6 +31,21 @@ const RUNS_WITHOUT_PROJECT = new Set(['paths']);
 
 /** The release for the lock this run took, if it took one. */
 let releaseProjectLock = null;
+
+/**
+ * What `commands:` in course.config.yml listed that could not be loaded, set
+ * where the files are loaded, below the built-in commands.
+ *
+ * @type {import('./custom-commands').CommandProblem[]}
+ */
+let customCommandProblems = [];
+
+/**
+ * Set by `check` for the commands it runs as child processes, so a broken
+ * custom command file is warned about once per `npx course check`, not once
+ * per check.
+ */
+const COMMAND_WARNINGS_GIVEN = 'CW_COMMAND_WARNINGS_GIVEN';
 
 const program = new Command();
 
@@ -39,7 +59,20 @@ program
     const opts = program.opts();
     log.configure({ verbose: opts.verbose, quiet: opts.quiet });
   })
-  // Second, before anything reads the project: refuse a command that needs one
+  // Then say which custom command files were skipped. Here rather than where
+  // they are loaded, so `--quiet` covers the warning like any other, and a
+  // warning rather than a refusal, because the command about to run is not one
+  // of theirs: a slip in a helper script must not stop a sync. Typing a command
+  // no file registered is refused with these same causes, further down.
+  .hook('preAction', () => {
+    if (process.env[COMMAND_WARNINGS_GIVEN]) return;
+    for (const problem of customCommandProblems) {
+      if (problem.config) continue;
+      log.warn(`[commands] Skipped: ${problem.message}`);
+      if (problem.stack) log.verbose(problem.stack);
+    }
+  })
+  // Next, before anything reads the project: refuse a command that needs one
   // when no folder from the working directory up holds course.config.yml.
   // Loading `cli/project-root.js` cannot throw for that, because `--help` has
   // to work anywhere, so the refusal lives here, where the command name is
@@ -47,25 +80,33 @@ program
   .hook('preAction', (_program, actionCommand) => {
     if (!RUNS_WITHOUT_PROJECT.has(actionCommand.name())) assertProjectFound();
   })
-  // Third, and before any command's action: refuse a sync state that describes
+  // After that, and before any command's action: refuse a sync state that describes
   // another Canvas course. Here rather than in each command because the nine
   // that used to reach the check through `recordRenames` reached it after they
   // had already written to disk, and one of them only sometimes. One hook is
   // also one place to read: `cli/sync-state-guard.js` says which commands are
   // exempt and why. Registered after the logging hook so `--verbose` is already
   // configured if this one throws.
+  // A custom command is exempt: nothing its `api` offers reaches the sync
+  // state (`cli/custom-commands.js`).
   .hook('preAction', (_program, actionCommand) => {
+    if (isCustomCommand(actionCommand)) return;
     guardCourseMatch(actionCommand.name());
   })
-  // Fourth: one writing command at a time per project, so two runs cannot each
+  // Last: one writing command at a time per project, so two runs cannot each
   // save a sync state that drops the other's ids. After the course check, so a
   // command that refuses on that never takes the lock. `cli/project-lock.js`
   // says which commands take it; the release is in `postAction`, and on exit
   // and the terminal's signals for a run that never gets there.
+  // A custom command takes it only when it asked, through
+  // `api.useProjectLock`, and then whatever it is called: the table in
+  // `cli/project-lock.js` knows the built-in names only.
   .hook('preAction', (_program, actionCommand) => {
+    if (customCommandSkipsLock(actionCommand)) return;
     releaseProjectLock = lockForCommand(
       actionCommand.name(),
       actionCommand.opts(),
+      { always: isCustomCommand(actionCommand) },
     );
   })
   .hook('postAction', () => {
@@ -474,6 +515,43 @@ program
   .option('--dry-run', 'Show what would be deleted without deleting anything')
   .action(require('./reset-canvas'));
 
+// Commands the course adds itself, listed under `commands:` in
+// course.config.yml, after the built-ins so a clash with one is caught.
+// Outside a project there is no config to list them. A file that cannot be
+// loaded is skipped and reported as a problem; the run goes on without it.
+if (PROJECT_FOUND) {
+  customCommandProblems = loadCustomCommands(program, {
+    projectRoot: PROJECT_ROOT,
+  });
+}
+
+/**
+ * The refusal for a command nothing registered, when a custom command file was
+ * skipped: the command typed may well be one of that file's, and commander's
+ * own "unknown command" would send the author looking for a typo. Null when
+ * the command is known, or when every file loaded and commander's answer is
+ * the right one.
+ *
+ * The two global flags take no value, so the first argument that is not a flag
+ * is the command.
+ *
+ * @param {string[]} argv - The arguments after `course`.
+ * @returns {string|null}
+ */
+function unknownCommandRefusal(argv) {
+  if (customCommandProblems.length === 0) return null;
+  const typed = argv.find((arg) => !arg.startsWith('-'));
+  if (!typed || typed === 'help') return null;
+  const known = program.commands.some(
+    (command) => command.name() === typed || command.aliases().includes(typed),
+  );
+  if (known) return null;
+  return [
+    `Unknown command "${typed}". If it is a custom command, this is why it was not loaded:`,
+    ...customCommandProblems.map((problem) => `  - ${problem.message}`),
+  ].join('\n');
+}
+
 // Parse argv explicitly rather than letting commander auto-detect the runtime.
 // When the VS Code extension runs this via process.execPath (VS Code's Electron
 // binary with an inherited ELECTRON_RUN_AS_NODE=1), commander's electron
@@ -486,27 +564,33 @@ program
 // rejects with surfaces as an unhandled rejection — a stack dump around the
 // message rather than the message. Awaiting it is what gives a rejection
 // somewhere to land.
-program.parseAsync(process.argv.slice(2), { from: 'user' }).catch((err) => {
-  // A refusal is a decision this tool made and can explain — a question that
-  // reached the end of its input stream, a sync state describing another
-  // Canvas course. It earns the message it was written with and the non-zero
-  // exit that stops a pipeline reading the silence as success, and nothing
-  // else: the stack frames say where the check lives, which is no help to the
-  // person who has to act on it, and printing them makes a deliberate stop read
-  // as a crash.
-  //
-  // Anything else keeps its stack. A TypeError in the planner has no message
-  // worth reading and every frame worth keeping, and swallowing it would turn
-  // the defects this tool still has into silent one-liners. The class at the
-  // throw site is the whole of the distinction — see `lib/errors.js`.
-  //
-  // `--verbose` still shows the stack for both, because the flag exists to
-  // answer "why is it doing that", and a refusal nobody expected is exactly
-  // that question.
-  if (err instanceof RefusalError) {
-    log.error(program.opts().verbose ? err.stack : err.message);
-    process.exitCode = 1;
-    return;
-  }
-  throw err;
-});
+const unknownCommand = unknownCommandRefusal(process.argv.slice(2));
+if (unknownCommand) {
+  log.error(unknownCommand);
+  process.exitCode = 1;
+} else {
+  program.parseAsync(process.argv.slice(2), { from: 'user' }).catch((err) => {
+    // A refusal is a decision this tool made and can explain — a question
+    // that reached the end of its input stream, a sync state describing
+    // another Canvas course. It earns the message it was written with and the
+    // non-zero exit that stops a pipeline reading the silence as success, and
+    // nothing else: the stack frames say where the check lives, which is no
+    // help to the person who has to act on it, and printing them makes a
+    // deliberate stop read as a crash.
+    //
+    // Anything else keeps its stack. A TypeError in the planner has no message
+    // worth reading and every frame worth keeping, and swallowing it would turn
+    // the defects this tool still has into silent one-liners. The class at the
+    // throw site is the whole of the distinction — see `lib/errors.js`.
+    //
+    // `--verbose` still shows the stack for both, because the flag exists to
+    // answer "why is it doing that", and a refusal nobody expected is exactly
+    // that question.
+    if (err instanceof RefusalError) {
+      log.error(program.opts().verbose ? err.stack : err.message);
+      process.exitCode = 1;
+      return;
+    }
+    throw err;
+  });
+}

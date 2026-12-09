@@ -91,11 +91,15 @@ function takesLock(commandName, opts = {}) {
  * @param {object} [opts]
  * @param {object} [options]
  * @param {string} [options.file] - Injection point for tests.
+ * @param {boolean} [options.always] - Take it whatever the table says of the
+ *   name: a custom command that asked for the lock. The table classifies the
+ *   built-ins, and a custom subcommand may share a name with one (`games
+ *   build`, `games status`) that takes none.
  * @returns {Function|null}
  * @throws {RefusalError} When another live command holds it.
  */
 function lockForCommand(commandName, opts = {}, options = {}) {
-  if (!takesLock(commandName, opts)) return null;
+  if (!options.always && !takesLock(commandName, opts)) return null;
   return acquireLock({
     command: commandName,
     file: options.file || lockFileFor(),

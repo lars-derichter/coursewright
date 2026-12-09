@@ -359,11 +359,82 @@ checks:
 each relative to the project root. The default is `course` alone; add a folder
 here when you keep markdown students read elsewhere. `extra` lists subcommands
 `check` runs after its built-in list, each written as you would type it after
-`npx course`, so a command your course registered itself is gated by the same
-command and the same hook. An entry the CLI does not know fails the run, which
-is the point: a typo here should not pass as green. Both keys are optional, and
-a value of the wrong shape is ignored with a warning naming it. The
+`npx course`, so a command your course registered itself (see
+[Custom Commands](#custom-commands)) is gated by the same command and the same
+hook. An entry the CLI does not know fails the run, which is the point: a typo
+here should not pass as green. Both keys are optional, and a value of the wrong
+shape is ignored with a warning naming it. The
 [CLI reference](cli-reference.md#checks) has the two commands and their flags.
+
+## Custom Commands
+
+A course can add commands of its own to `npx course`: a script that builds an
+exercise set, a check that only this course needs. List the files under
+`commands:` in `course.config.yml`, each relative to the project root:
+
+```yaml
+commands:
+  - scripts/build-games.js
+```
+
+Each file is a CommonJS module that exports `register(program, api)`. `program`
+is the [commander](https://github.com/tj/commander.js) program the built-in
+commands are registered on, so a custom command is declared the same way theirs
+are, and shows up in `npx course --help` beside them:
+
+```js
+// scripts/build-games.js
+exports.register = (program, api) => {
+  program
+    .command('build-games')
+    .description('Build the games pages from sources/games/')
+    .option('--dry-run', 'Show what would be written')
+    .action((options) => {
+      const { title } = api.loadCourseConfig();
+      const modules = api.scanCourse();
+      api.log.info(`[build-games] ${title}: ${modules.length} module(s)`);
+    });
+};
+```
+
+The files load after the built-in commands, on every run. A file that cannot be
+used is skipped with a warning naming it and the cause, and everything else runs
+as usual, so a slip in a helper script never stops a sync. That covers a file
+that is not there or sits outside the project, one that exports no `register`
+function, one that throws while it loads or registers, and one that registers a
+name or alias another command already has: a custom command can never replace a
+built-in. A file that fails halfway registers nothing. `--quiet` hides the
+warning, and `--verbose` adds the stack of an error the file threw.
+
+Typing a command that no file registered, while one was skipped, is refused with
+those same causes in place of a bare "unknown command". A wrong shape for
+`commands:` itself (a single string rather than a list) is ignored with a
+warning naming it, as for `checks:`, and explained the same way when you type a
+command that is not there.
+
+A skipped file is a warning, so make the commands that matter fail loudly: put a
+custom command under `checks.extra` and `npx course check` and the pre-push hook
+run it with the [pre-ship checks](#pre-ship-checks), and fail when it did not
+load.
+
+`api` is the whole of what Coursewright promises a custom command. Anything you
+`require` from the package's `lib/` yourself is internal and may change in any
+release.
+
+| Member                    | What it is                                                                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api.projectRoot`         | The absolute path of the course project, the folder that holds `course.config.yml`                                                                             |
+| `api.log`                 | The CLI's logger: `info`, `warn`, `verbose` and `error`, which follow `--quiet` and `--verbose` like the built-in commands' output                             |
+| `api.loadCourseConfig()`  | The resolved `course.config.yml`: `title`, `tagline`, `language`, `labels`, `theme`, `export`, `checks`, `commands` and `footer`, with every default filled in |
+| `api.scanCourse()`        | The `course/` tree as the sync and the exports read it: one entry per module, in order, with its items                                                         |
+| `api.useProjectLock(cmd)` | Makes the command take the project lock while it runs; pass it the command `program.command()` returned. Returns the command                                   |
+
+A custom command does not take the project lock unless it asks with
+`api.useProjectLock`. Ask when the command renames, moves or deletes files under
+`course/` or writes `.canvas-sync.json`, so it cannot run beside a push; a
+command that only reads, or writes files nothing in a sync reads, needs no lock.
+The check that stops a command when the sync state names another Canvas course
+never stops a custom command, because nothing in `api` reaches the sync state.
 
 ## Licence
 

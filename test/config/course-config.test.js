@@ -8,6 +8,7 @@ const log = require('../../cli/logger');
 const {
   CONFIG_FILENAME,
   loadCourseConfig,
+  readCommandFiles,
   _clearCache,
 } = require('../../lib/config/course-config');
 
@@ -271,6 +272,77 @@ describe('loadCourseConfig', () => {
     assert.equal(messages.length, 2);
     assert.match(messages[0], /unknown key "checks\.extras"/);
     assert.match(messages[1], /unknown key "checks\.links\.root"/);
+  });
+
+  it('defaults the commands list to empty, without warning', () => {
+    assert.deepEqual(loadCourseConfig(tmpDir).commands, []);
+    assert.equal(warnMock.mock.callCount(), 0);
+  });
+
+  it('reads the custom command files as written', () => {
+    writeConfig(
+      [
+        'commands:',
+        '  - scripts/build-games.js',
+        '  - " tools/x.js "',
+        '',
+      ].join('\n'),
+    );
+    assert.deepEqual(loadCourseConfig(tmpDir).commands, [
+      'scripts/build-games.js',
+      'tools/x.js',
+    ]);
+    assert.equal(warnMock.mock.callCount(), 0);
+  });
+
+  it('warns and ignores a commands value that is not a list', () => {
+    writeConfig('commands: scripts/build-games.js\n');
+    assert.deepEqual(loadCourseConfig(tmpDir).commands, []);
+    assert.equal(warnMock.mock.callCount(), 1);
+    assert.match(
+      warnMock.mock.calls[0].arguments[0],
+      /Ignoring "commands" in course\.config\.yml: expected a list/,
+    );
+  });
+
+  it('drops a non-string entry from commands and keeps the rest', () => {
+    writeConfig(['commands:', '  - a.js', '  - { x: 1 }', ''].join('\n'));
+    assert.deepEqual(loadCourseConfig(tmpDir).commands, ['a.js']);
+    assert.equal(warnMock.mock.callCount(), 1);
+  });
+
+  describe('readCommandFiles', () => {
+    // What cli/index.js reads before commander has parsed --quiet, on every
+    // run, for commands that never load the config at all.
+    it('returns the list loadCourseConfig would, for every shape', () => {
+      for (const yaml of [
+        '',
+        'commands:\n  - scripts/a.js\n  - " tools/x.js "\n',
+        'commands: scripts/a.js\n',
+        'commands:\n  - a.js\n  - { x: 1 }\n',
+      ]) {
+        writeConfig(yaml);
+        const quiet = readCommandFiles(tmpDir);
+        _clearCache();
+        assert.deepEqual(quiet, loadCourseConfig(tmpDir).commands, yaml);
+      }
+    });
+
+    it('warns about nothing, and leaves every warning for the first real load', () => {
+      writeConfig('bogus: 1\nlanguage: xx\ncommands: scripts/a.js\n');
+      assert.deepEqual(readCommandFiles(tmpDir), []);
+      assert.equal(warnMock.mock.callCount(), 0);
+
+      // Not cached either: the command that does read the config still says
+      // all three things, once.
+      loadCourseConfig(tmpDir);
+      assert.equal(warnMock.mock.callCount(), 3);
+    });
+
+    it('throws on a file that does not parse, as loadCourseConfig does', () => {
+      writeConfig('title: [unclosed\n');
+      assert.throws(() => readCommandFiles(tmpDir), /Cannot parse/);
+    });
   });
 
   it('defaults the footer when it is absent, without warning', () => {

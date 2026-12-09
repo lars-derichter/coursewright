@@ -112,6 +112,16 @@ gets the shell's environment without what the CLI loaded from `.env`
 its own `docusaurus.config.js` gets `lib/site/docusaurus.config.js`.
 `npx course paths` prints the package's own asset folders.
 
+A course adds commands of its own through `commands:` in `course.config.yml`:
+project-relative CommonJS files exporting `register(program, api)`, loaded by
+`cli/custom-commands.js` after the built-ins. A file that cannot be used
+(missing, outside the project, no `register`, a throw, a name clash) is skipped
+with a warning and never fails the run; typing a command nothing registered is
+refused with the cause. `api` is the documented surface
+(`docs/customisation.md#custom-commands`); keep it small. A custom command skips
+the sync-state guard and takes the project lock only through
+`api.useProjectLock`.
+
 **Read [`docs/limitations.md`](docs/limitations.md) before answering what the
 tool does or does not do.** In short: a page, an assignment, a discussion and a
 file sync as content, a quiz and an external tool only as a reference to a

@@ -32,6 +32,17 @@
   `CW_BASE_URL` the deploy workflow sets included. The build still lands in
   `build/`, and Docusaurus still sees nothing from `.env`. See
   [CLI Reference](docs/cli-reference.md#website).
+- A course can add commands of its own to `npx course`. List JavaScript files
+  under the new `commands:` key in `course.config.yml`; each exports
+  `register(program, api)` and declares its commands the way the built-in ones
+  are declared, so they show up in `npx course --help` and can be gated through
+  `checks.extra`. A file that cannot be used (missing, outside the project,
+  without `register`, throwing, or claiming a name another command already has)
+  is skipped with a warning naming it, and every other command runs as usual; a
+  custom command can never replace a built-in. Typing a command from a skipped
+  file is refused with the reason. A custom command takes the project lock only
+  when it asks for it. See
+  [Custom Commands](docs/customisation.md#custom-commands).
 
 ## 1.9.3 (2026-12-09)
 

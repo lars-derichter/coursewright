@@ -51,6 +51,15 @@ footer:
 #   extra:
 #     - build-games
 
+# Commands of your own for `npx course`. Each entry is a JavaScript file,
+# relative to this folder, that exports `register(program, api)` and adds its
+# commands there. A file that is missing, or that claims a name a built-in
+# command already has, is skipped with a warning naming it. List a command
+# under `checks.extra` to have `npx course check` fail when it did not load.
+# See docs/customisation.md.
+# commands:
+#   - scripts/build-games.js
+
 # Course-facing label language. Built-in sets: en, nl.
 # Individual labels can be overridden under `labels:`; anything you leave out
 # falls back to the built-in set for the language above. The commented block

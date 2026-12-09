@@ -73,7 +73,11 @@ async function checkCommand() {
       // the two apart: a `build` under `checks.extra` that inherited the
       // Canvas credentials would take them for the shell's and hand them to
       // Docusaurus (`cli/project-env.js`).
-      env: environmentWithoutProjectEnv(),
+      env: {
+        ...environmentWithoutProjectEnv(),
+        // This run already warned about any custom command file it skipped.
+        CW_COMMAND_WARNINGS_GIVEN: '1',
+      },
       stdio: 'inherit',
     });
     if (result.status !== 0) failed.push(check.label);

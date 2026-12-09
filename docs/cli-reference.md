@@ -632,6 +632,15 @@ npx course reset-canvas [options]
 | ----------- | ---------------------------------------------------- |
 | `--dry-run` | Show what would be deleted without deleting anything |
 
+## Custom Commands
+
+A course can register commands of its own through `commands:` in
+`course.config.yml`. They run as `npx course <name>`, appear in
+`npx course --help`, and take whatever flags their file declares; none of them
+reaches the VS Code extension.
+[Custom Commands](customisation.md#custom-commands) describes the file format
+and the `api` each one receives.
+
 ## Global Flags
 
 These sit before the subcommand: `npx course --verbose sync`, not
