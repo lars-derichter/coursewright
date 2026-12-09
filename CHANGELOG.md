@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- PDF and Word exports now keep every valid image. An image path used to be cut
+  at its first space, so a project folder with a space in its name, or an
+  angle-bracketed path such as `![](<_files/my image.png>)`, lost the image; a
+  filename with parentheses was cut short, a `%20` escape was looked up
+  literally and an image title was dropped. The exporter now parses the image as
+  markdown does, alt text and title intact, and hands pandoc a path it reads
+  whole.
 - A curated export (`export --toc`) now keeps the order of its TOC file. It used
   to put the modules back in course order and merge a module's entries that the
   list had separated, so a TOC listing Beta, Alpha, Gamma across two modules

@@ -89,7 +89,129 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `![alt](${path.resolve('/course/01-mod/_files/img.svg')})`,
+      `![alt](<${path.resolve('/course/01-mod/_files/img.svg')}>)`,
+    );
+  });
+
+  it('keeps a project folder with a space in one destination', () => {
+    // A bare destination ends at the first space, so pandoc used to read
+    // `/Users/me/My` as the path and the rest as a broken title.
+    const out = rewriteImagePaths(
+      '![alt](_files/img.png)',
+      '01-mod/01-page.md',
+      '/Users/me/My Course/course',
+    );
+    assert.equal(
+      out,
+      `![alt](<${path.resolve('/Users/me/My Course/course/01-mod/_files/img.png')}>)`,
+    );
+  });
+
+  it('reads an angle-bracketed destination with a space whole', () => {
+    const out = rewriteImagePaths(
+      '![alt](<_files/my image.png>)',
+      '01-mod/01-page.md',
+      courseDir,
+    );
+    assert.equal(
+      out,
+      `![alt](<${path.resolve('/course/01-mod/_files/my image.png')}>)`,
+    );
+  });
+
+  it('keeps the title, in each of its three spellings', () => {
+    const abs = path.resolve('/course/01-mod/_files/img.png');
+    for (const title of ['"A title"', "'A title'", '(A title)']) {
+      assert.equal(
+        rewriteImagePaths(
+          `![alt](_files/img.png ${title})`,
+          '01-mod/01-page.md',
+          courseDir,
+        ),
+        `![alt](<${abs}> "A title")`,
+        title,
+      );
+    }
+  });
+
+  it('escapes a quote in the title it writes back', () => {
+    const abs = path.resolve('/course/01-mod/_files/img.png');
+    assert.equal(
+      rewriteImagePaths(
+        `![alt](_files/img.png 'Say "hi"')`,
+        '01-mod/01-page.md',
+        courseDir,
+      ),
+      `![alt](<${abs}> "Say \\"hi\\"")`,
+    );
+  });
+
+  it('keeps balanced parentheses in a bare filename', () => {
+    const out = rewriteImagePaths(
+      'Before ![alt](_files/diagram(1).png) after.',
+      '01-mod/01-page.md',
+      courseDir,
+    );
+    assert.equal(
+      out,
+      `Before ![alt](<${path.resolve('/course/01-mod/_files/diagram(1).png')}>) after.`,
+    );
+  });
+
+  it('decodes a percent escape for the file it points at', () => {
+    const out = rewriteImagePaths(
+      '![alt](_files/my%20image.png)',
+      '01-mod/01-page.md',
+      courseDir,
+    );
+    assert.equal(
+      out,
+      `![alt](<${path.resolve('/course/01-mod/_files/my image.png')}>)`,
+    );
+  });
+
+  it('writes a literal percent sign as %25, which pandoc decodes back', () => {
+    const out = rewriteImagePaths(
+      '![alt](<_files/100%25 done.png>)',
+      '01-mod/01-page.md',
+      courseDir,
+    );
+    assert.equal(
+      out,
+      `![alt](<${path.resolve('/course/01-mod/_files/100%25 done.png')}>)`,
+    );
+  });
+
+  it('keeps the alt text, brackets and all', () => {
+    const out = rewriteImagePaths(
+      '![a [nested] alt](_files/img.png)',
+      '01-mod/01-page.md',
+      courseDir,
+    );
+    assert.equal(
+      out,
+      `![a [nested] alt](<${path.resolve('/course/01-mod/_files/img.png')}>)`,
+    );
+  });
+
+  it('rewrites two images on one line independently', () => {
+    const a = path.resolve('/course/01-mod/_files/a.png');
+    const b = path.resolve('/course/01-mod/_files/b.png');
+    assert.equal(
+      rewriteImagePaths(
+        '![a](_files/a.png) and ![b](_files/b.png "B")',
+        '01-mod/01-page.md',
+        courseDir,
+      ),
+      `![a](<${a}>) and ![b](<${b}> "B")`,
+    );
+  });
+
+  it('leaves text that only looks like an image alone', () => {
+    const input = '![not closed](_files/a.png and ![x] (y.png)';
+    assert.equal(
+      rewriteImagePaths(input, '01-mod/01-page.md', courseDir),
+      input,
     );
   });
 
