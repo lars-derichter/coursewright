@@ -258,8 +258,8 @@ together. When the gate fails:
 
 `.github/workflows/release.yml` runs the script before it creates the release,
 and step 3 of [Releasing](#releasing) runs it before anything is pushed. The
-workflow alone would come too late to stop anything reaching a course project:
-by the time the tag arrives, `main` has been pushed.
+workflow alone would come too late: by the time the tag arrives, `main` has been
+pushed and the site published from it.
 
 The workflow audits only when it is about to create a release. A re-run that
 refreshes the notes of a release that already exists skips the audit, and so
@@ -352,8 +352,8 @@ engine's release; the extension has a version line of its own, described under
 [the extension's version](#the-extensions-version).
 
 The engine's version number lives in three files: `package.json`, which
-`npx course --version` prints and an upstream update carries into every course
-project; `package-lock.json`, which repeats it; and the plugin entry in
+`npx course --version` prints and the package a course installs carries;
+`package-lock.json`, which repeats it; and the plugin entry in
 `.claude-plugin/marketplace.json`, which is the version of the skills as a
 [Claude Code plugin](ai-assistants.md#installing-the-skills).
 `test/release-hygiene.test.js` fails while they differ, so `npm test` catches a
@@ -426,7 +426,13 @@ minor, and a change that breaks an existing project (a `schema_version` bump in
    ```
 
 Pushing `main` is what publishes the site. Pushing the tag is what announces the
-release, through the release workflow above.
+release, through the release workflow above, and what rebuilds the starter (see
+[Publishing the Starter](#publishing-the-starter)).
+
+These steps predate the npm package. Publishing the engine to npm, which the
+starter job checks for and fails without, and moving the `v2` tag that course
+workflows call this repository's reusable workflows at, are added to them with
+the first 2.0 release.
 
 ### Publishing the Starter
 
@@ -573,13 +579,13 @@ plain `v*` once, a glob that matches every tag starting with that letter, so
 
 The site serves the extension too, at
 [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),
-for whoever installs it without the Marketplace. `site.yml` packages it on every
-push to `main`, in a job of its own that hands it to the reusable `deploy.yml`
-every course calls, which carries nothing of the extension itself, and builds it
-from the files at the `extension-v<version>` tag that `vscode/package.json`
-names rather than from `main` itself. So the download and the Marketplace carry
-the same files, and a change to `vscode/` on `main` reaches neither until it is
-released. The rule that follows: a release that changes anything under `vscode/`
-is an extension release too, with a version bump and its tag. Until the tag for
-the current version exists, the site packages `main` and the deploy run carries
-a warning saying so.
+which is how a course author installs it while it is listed on no marketplace.
+`site.yml` packages it on every push to `main`, in a job of its own that hands
+it to the reusable `deploy.yml` every course calls, which carries nothing of the
+extension itself, and builds it from the files at the `extension-v<version>` tag
+that `vscode/package.json` names rather than from `main` itself. So the download
+and the GitHub release carry the same files, and a change to `vscode/` on `main`
+reaches neither until it is released. The rule that follows: a release that
+changes anything under `vscode/` is an extension release too, with a version
+bump and its tag. Until the tag for the current version exists, the site
+packages `main` and the deploy run carries a warning saying so.

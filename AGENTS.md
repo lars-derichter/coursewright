@@ -358,11 +358,11 @@ sidebar label and position.
 ## VS Code Extension
 
 `vscode/` is the extension that exposes the CLI in the command palette and in a
-Course Manager view. Users install it from the `.vsix` the site serves, and from
-the Marketplace and Open VSX once it is published there; in this repository
-`npm run vscode:install` packages and installs the working copy.
-[`docs/vscode.md`](docs/vscode.md) is the reference. Two placement rules are
-deliberate, so keep them:
+Course Manager view. Users install it from the `.vsix` the site serves, and
+nowhere else: it is on no marketplace, so never tell a user to search for it in
+the Extensions view. In this repository `npm run vscode:install` packages and
+installs the working copy. [`docs/vscode.md`](docs/vscode.md) is the reference.
+Two placement rules are deliberate, so keep them:
 
 - **The view holds no destructive command.** `reset-canvas`, `reset-sync-state`
   and `build-glossary` exist in the palette only, with no entry in the view, its
@@ -406,7 +406,10 @@ dotenv was declined.
 - A project that depends on the engine gets them with
   `npx course skills install`, which records what it wrote in
   `.agents/skills/.coursewright-skills.json`, so an update replaces only files
-  the author never edited and leaves a skill of the author's own alone.
+  the author never edited and leaves a skill of the author's own alone. The
+  published starter already holds them and that record, written by
+  `scripts/publish-starter.js` at the release, and `npx course upgrade` keeps
+  them current from there.
 - `.claude-plugin/marketplace.json` makes this repository a Claude Code
   marketplace with one plugin, `coursewright`, whose source is `./.agents`, so
   the plugin's default `skills/` folder is `.agents/skills/` and nothing is

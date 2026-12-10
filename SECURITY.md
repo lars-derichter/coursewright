@@ -4,17 +4,17 @@ This policy covers the **Coursewright tooling** (the CLI, the libraries under
 `lib/`, the Docusaurus site, and the VS Code extension) as published at
 [lars-derichter/coursewright](https://github.com/lars-derichter/coursewright).
 
-It does not cover the course material in a repository built from this template,
+It does not cover the course material in a repository that installs the tooling,
 and it does not cover your Canvas instance. Problems with Canvas itself belong
 with Instructure or with your institution's IT department.
 
 ## Supported Versions
 
-Only the latest `main` is supported. Coursewright is a template you copy rather
-than a package you install, so fixes reach you through
-`./update-from-upstream.sh` (see
-[Updating your project](docs/updating-your-project.md)) rather than through a
-patch release. There are no long-lived release branches and no backports.
+Only the latest release is supported. A fix ships as a new version of the npm
+package `coursewright`, which a course installs with
+`npm install coursewright@latest` followed by `npx course upgrade` (see
+[Updating your project](docs/updating-your-project.md)). There are no long-lived
+release branches and no backports.
 
 ## Reporting a Vulnerability
 
@@ -117,11 +117,3 @@ way you treat a repository you are about to install dependencies in:
   body.
 - Nothing here needs a `---js` block, so finding one is reason enough to delete
   it.
-
-## If You Created a Course From This Template
-
-This file is the upstream project's policy, and it arrived in your repository
-because GitHub copies the whole template. It stays accurate for the tooling, so
-keeping it costs nothing, but if you would rather your own repository did not
-advertise a security policy pointing elsewhere, see
-[Files that belong to the tooling project](docs/customisation.md#files-that-belong-to-the-tooling-project).

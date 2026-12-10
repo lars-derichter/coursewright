@@ -1,8 +1,8 @@
 # Third-Party Assets
 
 This repository is licensed under the MIT licence (tooling, see `LICENSE`) and
-CC BY-NC-SA 4.0 (course content, see `course/LICENSE.md`). The files listed
-below come from elsewhere and keep the licence of their own authors.
+CC BY-NC-SA 4.0 (course content, see `starter/course/LICENSE.md`). The files
+listed below come from elsewhere and keep the licence of their own authors.
 
 ## Bundled Under a Free Licence
 
@@ -36,10 +36,11 @@ repository's licences.
   in the `thomas-more` export style, a worked example of institutional branding.
 - The colours in `src/css/themes/thomas-more.css` are Thomas More's, in the
   theme of the same name.
-- `course/_files/buymeacoffee.svg`: the cup logo of Buy Me a Coffee, a trademark
-  of its owner, recoloured grey. The path comes from
+- `starter/course/_files/buymeacoffee.svg`: the cup logo of Buy Me a Coffee, a
+  trademark of its owner, recoloured grey. The path comes from
   [Simple Icons](https://simpleicons.org/) (CC0 1.0). It marks the support link
-  on the project's own home page, which `npx course setup` replaces.
+  on the home page of coursewright.md, and the published starter, which swaps
+  that page for the course-home template, leaves it out.
 
 ## Images Referenced but Not Bundled
 

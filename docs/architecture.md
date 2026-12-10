@@ -716,27 +716,34 @@ relative link.
 
 ## Distribution
 
-Up to and including the 1.x releases the project ships as one GitHub template.
-"Use this template" copies the tooling and the course into a single repository,
-and an update script in that copy carries each later release across by squash
+Up to and including the 1.x releases the project shipped as one GitHub template.
+"Use this template" copied the tooling and the course into a single repository,
+and an update script in that copy carried each later release across by squash
 merge.
 
-Version 2.0 replaces the copy with a dependency. The tooling and the course stop
-sharing a repository, and what a course author installs is four products, all
-built from this one repository and released from it:
+Version 2.0 replaces the copy with a dependency. The tooling and the course no
+longer share a repository, and what a course author installs is four products,
+all built from this one repository and released from it:
 
-| Product   | Ships as                                                 | Version                        |
-| --------- | -------------------------------------------------------- | ------------------------------ |
-| Engine    | The npm package `coursewright`, with the `course` binary | Semver, and the reference line |
-| Starter   | A GitHub template repository, generated from `starter/`  | The engine's                   |
-| Extension | The VS Code Marketplace, Open VSX and a `.vsix` download | Its own, with a CLI range      |
-| Skills    | Inside the package, and as a plugin and a git install    | The engine's                   |
+| Product   | Ships as                                                                                 | Version                        |
+| --------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
+| Engine    | The npm package `coursewright`, with the `course` binary                                 | Semver, and the reference line |
+| Starter   | The GitHub template repository `coursewright-starter`, generated from `starter/`         | The engine's                   |
+| Extension | A `.vsix` download from the site, and a GitHub release per version                       | Its own, with a CLI range      |
+| Skills    | Inside the package, copied into each course; also as a Claude Code plugin and a git copy | The engine's                   |
 
 The engine is the sync, export and preview code in `cli/`, `lib/` and `src/`,
-with the themes, export styles and templates it ships. The starter is a thin
-course project: `course/`, `context/`, `course.config.yml` and a `package.json`
-that depends on the engine. Updating a course becomes a version bump in that
-file.
+with the themes, export styles, templates, docs and skills it ships. The starter
+is a thin course project: `course/`, `context/`, `course.config.yml`, two
+workflow callers and a `package.json` that depends on the engine.
+`scripts/publish-starter.js` builds it from `starter/` at each release, with the
+dependency pinned to that release's major line and the skills and upgrade
+records already written, and the `starter` job in `release.yml` pushes it to the
+template repository. Updating a course is a new version of the dependency
+followed by `npx course upgrade`, which brings the files Coursewright keeps in
+the project (the workflow callers, the marked blocks of `.gitignore` and
+`AGENTS.md`, the npm scripts and the skills) up to that version, and leaves
+alone any of them the author edited.
 
 Two contracts hold the four together, and each is guarded by a test instead of
 by convention:
@@ -748,9 +755,9 @@ by convention:
 2. **The CLI surface.** The commands, their flags and the paths the engine
    reports for its own shipped files. The extension and the skills reach the
    engine through it and through nothing else, so neither requires a file from
-   `lib/`. `test/vscode/cli-contract.test.js` already holds the extension to it:
-   every command line the extension builds has to name a subcommand and flags
-   the CLI registers.
+   `lib/`. `test/vscode/cli-contract.test.js` holds the extension to it: every
+   command line the extension builds has to name a subcommand and flags the CLI
+   registers.
 
 The extension does nothing without the engine: it is installed and versioned
 separately, and drives whichever engine the open project has installed. A skill

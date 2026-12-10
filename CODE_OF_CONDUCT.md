@@ -2,10 +2,9 @@
 
 > [!NOTE]
 >
-> This code of conduct governs participation in the upstream Canvas Course
-> Builder project: its issues, pull requests and discussions. If this file
-> reached you inside a course repository built from the template, see
-> [Files that belong to the tooling project](docs/customisation.md#files-that-belong-to-the-tooling-project).
+> This code of conduct governs participation in the Coursewright project: its
+> issues, pull requests and discussions. A course repository made from the 1.x
+> template carries a copy, which it is free to delete.
 
 ## Our Pledge
 
