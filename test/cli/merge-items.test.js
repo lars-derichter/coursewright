@@ -6,6 +6,11 @@ const os = require('os');
 const matter = require('gray-matter');
 
 const { _mergeFiles } = require('../../cli/merge-items');
+const { attachSyncStateListener } = require('../helpers/sync-state-listener');
+
+// `_mergeFiles` is driven as a function, so the listener that carries its
+// renames into the sync state is attached here, as the CLI does at startup.
+attachSyncStateListener();
 
 /**
  * Create a markdown file with frontmatter and body content.
@@ -25,7 +30,7 @@ function createMdFile(dir, name, frontmatter, body) {
  * it does exist, and the mismatch guard refuses the whole run because the state
  * describes a different course than the fake credentials set below. `npm test`
  * has to pass in a course repository too (`docs/tests.md`), so the fixture owns
- * its state file the way `test/cli/sync-renames.test.js` does.
+ * its state file the way `test/cli/canvas/sync-renames.test.js` does.
  *
  * Given to every `_mergeFiles` call, not only the one that renumbers: the
  * others are safe today because an empty rename batch returns before the load,
@@ -637,6 +642,29 @@ describe('npx course merge-items when the renumber lands on the source path', ()
       run.stderr,
       /Renumbering moved 03-alerts\.md onto 02-alerts\.md/,
     );
+    assert.match(
+      run.stderr,
+      /01-intro\/02-alerts\.md — page "Alerts" \(Canvas id 502\)/,
+    );
+  });
+
+  it('has settled the sync state by the time it walks the course for links', () => {
+    // As `delete-item` has to: the walk for links at the merged-away source
+    // reads the whole course and can end the run, here on an `exports/toc.md`
+    // that is a folder. The source's row must have given way by then, or it
+    // sits at the path `03-alerts.md` now has and the two pages swap ids.
+    const dir = syncedProject({ twin: true });
+    dirs.push(dir);
+    fs.mkdirSync(path.join(dir, 'exports', 'toc.md'), { recursive: true });
+
+    const run = mergeItems(dir, [...FLAGS, '--yes']);
+
+    assert.notEqual(run.status, 0, 'the fixture has to stop the link walk');
+    const items = JSON.parse(
+      fs.readFileSync(path.join(dir, '.canvas-sync.json'), 'utf8'),
+    ).modules['01-intro'].items;
+    assert.deepEqual(Object.keys(items), [WELCOME, ALERTS]);
+    assert.equal(items[ALERTS].canvas_id, 604);
     assert.match(
       run.stderr,
       /01-intro\/02-alerts\.md — page "Alerts" \(Canvas id 502\)/,

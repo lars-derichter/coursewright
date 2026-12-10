@@ -10,7 +10,7 @@ const {
   createRL,
   printModules,
 } = require('./module-utils');
-const { applyRenames } = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 
 /**
  * Renumber modules at or above the given position by incrementing their prefix by 1.

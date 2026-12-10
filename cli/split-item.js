@@ -11,7 +11,7 @@ const {
 const { renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
-const { applyRenames } = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 
 /**
  * Count the number of lines occupied by frontmatter in the raw file.

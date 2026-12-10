@@ -1,15 +1,24 @@
-const { describe, it, beforeEach, afterEach } = require('node:test');
+const { describe, it, beforeEach, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const log = require('../../cli/logger');
+const log = require('../../../cli/logger');
+const { applyRenames } = require('../../../cli/course-changes');
 const {
-  applyRenames,
   dropRowsRenumberedOver,
   recordRenames,
-} = require('../../cli/sync-renames');
+  syncStateListener,
+} = require('../../../cli/canvas/sync-renames');
+const syncState = require('../../../lib/sync/state');
+const {
+  attachSyncStateListener,
+} = require('../../helpers/sync-state-listener');
+
+// `applyRenames` is core and hears about the sync state only through the
+// listener the Canvas module attaches when the CLI starts.
+attachSyncStateListener();
 
 /**
  * Every renaming command ends in `recordRenames`, handing it the batches it has
@@ -457,21 +466,151 @@ describe('the commands that rename', () => {
   for (const caller of callers) {
     it(`${caller} carries its renames into the sync state and the links`, () => {
       const source = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'cli', caller),
+        path.join(__dirname, '..', '..', '..', 'cli', caller),
         'utf8',
       );
-      assert.match(source, /require\('\.\/sync-renames'\)/);
+      assert.match(source, /require\('\.\/course-changes'\)/);
       assert.match(source, /await applyRenames\(/);
       assert.doesNotMatch(source, /recordRenames\(/);
+      // The sync state is the Canvas listener's to write: a command that
+      // wrote it too would make two writes of one change.
+      assert.doesNotMatch(source, /require\([^)]*lib\/sync\//);
+      assert.doesNotMatch(source, /dropRowsRenumberedOver\(/);
     });
   }
 
-  it('delete-module hands applyRenames the state it already loaded', () => {
-    const source = fs.readFileSync(
-      path.join(__dirname, '..', '..', 'cli', 'delete-module.js'),
+  for (const caller of [
+    'delete-item.js',
+    'delete-module.js',
+    'merge-items.js',
+  ]) {
+    it(`${caller} names what it deleted in the batch it hands applyRenames`, () => {
+      // The listener can only drop the row a renumber slid a sibling onto when
+      // the batch says which entry went.
+      const source = fs.readFileSync(
+        path.join(__dirname, '..', '..', '..', 'cli', caller),
+        'utf8',
+      );
+      assert.match(source, /deleted: /);
+    });
+  }
+});
+
+describe('the sync state listener', () => {
+  let root;
+  let courseDir;
+  let file;
+  const at = (...parts) => path.join(courseDir, ...parts);
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'state-listener-'));
+    courseDir = path.join(root, 'course');
+    file = path.join(root, '.canvas-sync.json');
+    fs.mkdirSync(courseDir, { recursive: true });
+  });
+
+  afterEach(() => {
+    mock.restoreAll();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  function writeState(modules) {
+    fs.writeFileSync(
+      file,
+      JSON.stringify({
+        schema_version: 4,
+        canvas_base_url: '',
+        course_id: 0,
+        last_sync: null,
+        modules,
+        icons: {},
+        files: {},
+      }) + '\n',
       'utf8',
     );
-    assert.match(source, /applyRenames\(batches, \{ state: syncData/);
+  }
+
+  it('drops the row renumbered over, then renames, and writes once', () => {
+    // delete-module of `01-intro` with `02-intro` behind it: the renumber
+    // slides `02-intro` onto the deleted folder's name. The deleted row gives
+    // way first, the survivor's row follows its folder, and the state is
+    // written once for the whole command, as delete-module always did.
+    writeState({
+      '01-intro': {
+        canvas_module_id: 100,
+        item_order: [],
+        items: {},
+      },
+      '02-intro': {
+        canvas_module_id: 200,
+        item_order: ['02-intro/01-a.md'],
+        items: { '02-intro/01-a.md': { canvas_type: 'page', canvas_id: 7 } },
+      },
+    });
+    const saves = mock.method(syncState, 'saveState');
+    const error = mock.method(log, 'error', () => {});
+
+    const moved = syncStateListener.renamed({
+      batches: [
+        {
+          fromDir: courseDir,
+          deleted: '01-intro',
+          renames: [{ from: '02-intro', to: '01-intro' }],
+        },
+      ],
+      courseDir,
+      tag: 'delete-module',
+      file,
+    });
+
+    assert.equal(moved, 1);
+    assert.equal(saves.mock.callCount(), 1, 'one write per command');
+    const state = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(state.modules['01-intro'].canvas_module_id, 200);
+    assert.equal(state.modules['02-intro'], undefined);
+    assert.equal(
+      state.modules['01-intro'].items['01-intro/01-a.md'].canvas_id,
+      7,
+    );
+    assert.ok(
+      error.mock.calls.some((call) =>
+        /\[delete-module\] Renumbering moved 02-intro onto 01-intro/.test(
+          call.arguments[0],
+        ),
+      ),
+    );
+  });
+
+  it('loads nothing and writes nothing when no batch renamed anything', () => {
+    // A file it cannot read would refuse the command if it were loaded.
+    fs.writeFileSync(file, '{ not json', 'utf8');
+    const saves = mock.method(syncState, 'saveState');
+    const moved = syncStateListener.renamed({
+      batches: [{ fromDir: at('01-mod'), deleted: '01-a.md', renames: [] }],
+      courseDir,
+      tag: 'delete-item',
+      file,
+    });
+    assert.equal(moved, 0);
+    assert.equal(saves.mock.callCount(), 0);
+  });
+
+  it('writes nothing when the course has never been synced', () => {
+    const saves = mock.method(syncState, 'saveState');
+    const moved = syncStateListener.renamed({
+      batches: [
+        {
+          fromDir: at('01-mod'),
+          renames: [{ from: '01-a.md', to: '01-b.md' }],
+        },
+      ],
+      courseDir,
+      tag: 'rename-item',
+      file,
+    });
+    assert.equal(moved, 0);
+    assert.equal(saves.mock.callCount(), 0);
+    assert.equal(fs.existsSync(file), false);
   });
 });
 

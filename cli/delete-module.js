@@ -9,12 +9,7 @@ const {
   printModules,
 } = require('./module-utils');
 const { renumberSequential } = require('./renumber');
-const {
-  applyRenames,
-  dropRowsRenumberedOver,
-  warnLinksToRemoved,
-} = require('./sync-renames');
-const { loadState, saveState } = require('../lib/sync/state');
+const { applyRenames } = require('./course-changes');
 
 /**
  * Get module entries in the format expected by renumberSequential.
@@ -40,19 +35,6 @@ function getModuleEntries(dirPath) {
 }
 
 async function deleteModule(options = {}) {
-  // First, before a question is asked and long before a folder is removed.
-  // `loadState` refuses a sync state that describes another Canvas course, and
-  // one written by another schema; both refusals exist to stop this command
-  // editing a state file that is not this course's. Loading it after the
-  // deletion inverted that promise — the folder was already gone by the time
-  // the refusal arrived — and loading it after the confirmation would still
-  // make the author answer "yes, delete it" to a run that then refuses.
-  //
-  // Read once and kept: nothing between here and `saveState` writes the file.
-  // `renumberSequential` and `module-utils` touch the filesystem and never the
-  // sync state, so the object read here is the one that gets written.
-  const syncData = loadState({ allowNull: true });
-
   let sourceModule;
 
   if (options.module) {
@@ -152,25 +134,17 @@ async function deleteModule(options = {}) {
   // Renumber remaining modules sequentially to close the gap
   const renames = renumberSequential(COURSE_DIR, getModuleEntries);
 
-  // Before `renameFolders`, not after. Closing the gap slides the next module
-  // into this one's slot, and when the two share a slug it lands on this one's
-  // folder name exactly — where the row just kept is still sitting.
-  // `renameFolder` refuses to overwrite it, `renameFolders` rolls the mover
-  // back, and the surviving folder silently inherits the deleted module's
-  // Canvas id while the live module it really is becomes a prune candidate.
-  // The state is handed in because this command holds it and saves once below.
-  if (syncData) {
-    dropRowsRenumberedOver(
-      [{ fromDir: COURSE_DIR, deleted: sourceModule.folderName, renames }],
-      { tag: 'delete-module', state: syncData },
-    );
-  }
-
-  // Before the relink, for the reason `findLinksTo` gives, and whether or not
-  // anything was renumbered: deleting the last module still strands every link
-  // into it.
-  const batches = [{ fromDir: COURSE_DIR, renames }];
-  warnLinksToRemoved(folderPath, batches, { tag: 'delete-module' });
+  // `deleted` names the folder that went. Closing the gap slides the next
+  // module into this one's slot, and when the two share a slug it lands on
+  // this one's folder name exactly, where the row just kept is still sitting.
+  // The sync state's listener (`cli/canvas/sync-renames.js`) gives that row up
+  // before it carries the renames; otherwise `renameFolders` would roll the
+  // mover back, and the surviving folder would silently inherit the deleted
+  // module's Canvas id while the live module it really is became a prune
+  // candidate.
+  const batches = [
+    { fromDir: COURSE_DIR, deleted: sourceModule.folderName, renames },
+  ];
 
   if (renames.length > 0) {
     console.log('[delete-module] Renumbered remaining modules:');
@@ -181,14 +155,14 @@ async function deleteModule(options = {}) {
   // A renumbered folder is a renamed one: its key, the paths of every item
   // inside it and its embedded-file rows all move together, and so does every
   // link into it. In one batch, because closing the gap slides every module
-  // into its neighbour's slot. The state is handed in, edited in place and
-  // saved once below; a course with none is relinked all the same.
-  await applyRenames(batches, { state: syncData || undefined });
-
-  if (syncData) {
-    saveState(syncData);
-    console.log('[delete-module] Sync state updated.');
-  }
+  // into its neighbour's slot. A course with no sync state is relinked all the
+  // same.
+  //
+  // `removed` has the links still pointing into the folder warned about, after
+  // the sync state is settled and before the relink, and whether or not
+  // anything was renumbered: deleting the last module still strands every link
+  // into it.
+  await applyRenames(batches, { tag: 'delete-module', removed: folderPath });
 }
 
 module.exports = deleteModule;

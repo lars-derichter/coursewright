@@ -11,7 +11,7 @@ const {
   printModules,
   safeReadJSON,
 } = require('./module-utils');
-const { applyRenames } = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 
 async function renameModule(options = {}) {
   let sourceModule;

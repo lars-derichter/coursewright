@@ -325,12 +325,25 @@ describe('movetomodule-item in a temp project', () => {
       __dirname,
       '../../cli/movetomodule-item.js',
     );
+    const changesModule = path.resolve(
+      __dirname,
+      '../../cli/course-changes.js',
+    );
+    const listenerModule = path.resolve(
+      __dirname,
+      '../../cli/canvas/sync-renames.js',
+    );
     fs.writeFileSync(
       path.join(dir, 'driver.js'),
       [
         `const fs = require('fs');`,
         `const path = require('path');`,
         `const { _moveEntry } = require(${JSON.stringify(moduleUnderTest)});`,
+        // Driven as a function, so the listener the CLI attaches at startup
+        // has to be attached here for the state to hear of the renames.
+        `require(${JSON.stringify(changesModule)}).addCourseChangeListener(`,
+        `  require(${JSON.stringify(listenerModule)}).syncStateListener,`,
+        `);`,
         `const real = fs.renameSync;`,
         `fs.renameSync = (from, to) => {`,
         `  if (path.basename(String(to)) === '02-inside.md') {`,

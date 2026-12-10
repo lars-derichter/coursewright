@@ -27,10 +27,13 @@ const { loadState } = require('../lib/sync/state');
  * whether the sync state describes this course does not depend on how many files
  * a command happens to touch.
  *
- * The hook is deliberately not the *only* check. `cli/delete-module.js` still
- * loads the state itself, because it needs the object anyway, and a command
- * called as a function rather than through the CLI — `cli/setup.js` invokes
- * `init` directly — never reaches a commander hook at all.
+ * The hook is deliberately not the *only* check. The sync state's
+ * course-change listener (`cli/canvas/sync-renames.js`) loads the state through
+ * `loadState` too, so a rename still refuses there, and a command called as a
+ * function rather than through the CLI — `cli/setup.js` invokes `init`
+ * directly — never reaches a commander hook at all. For `delete-module`, which
+ * used to load the state up front itself, this hook is now what refuses before
+ * the folder is deleted and before the confirmation is asked.
  */
 
 /** Refuse this command when the sync state describes another Canvas course. */

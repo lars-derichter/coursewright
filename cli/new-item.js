@@ -18,7 +18,7 @@ const {
 const { renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
-const { applyRenames } = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 const { reportResult } = require('./result');
 
 const VALID_TYPES = [

@@ -516,7 +516,7 @@ const MAX_SLUG_LENGTH = 60;
  * because every generated name carries the two-digit position in front of it,
  * and the one case where that stops being true — a renumber sliding one onto
  * the other's path — is already settled by `dropRowsRenumberedOver` in
- * `cli/sync-renames.js`.
+ * `cli/canvas/sync-renames.js`.
  */
 function truncateSlug(slug) {
   if (slug.length <= MAX_SLUG_LENGTH) return slug;

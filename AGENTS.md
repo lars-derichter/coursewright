@@ -308,6 +308,10 @@ alerts, link resolution and embedded files.
   `--quiet`) and one file per command. `sync.js`, `push.js`, `pull.js` and
   `status.js` are thin policy over `lib/sync/`: they set the flags, ask the
   questions the planner parked and print the report, and decide nothing else.
+  The item and module commands never write the sync state: each ends in
+  `applyRenames` (`course-changes.js`), which hands its batches to the
+  course-change listeners and then relinks the course, and the sync state's
+  listener is `cli/canvas/sync-renames.js`, one load and one save per command.
 - `vscode/`: the VS Code extension, a product of its own that drives the CLI and
   nothing else; see [VS Code Extension](#vs-code-extension).
 

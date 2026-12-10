@@ -8,11 +8,7 @@ const {
   selectTargetDir,
 } = require('./item-utils');
 const { renumberSequential } = require('./renumber');
-const {
-  applyRenames,
-  dropRowsRenumberedOver,
-  warnLinksToRemoved,
-} = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 
 /**
  * Core delete: removes the entry and renumbers the remaining siblings.
@@ -30,8 +26,8 @@ const {
  * and each becomes an orphan of its own.
  *
  * Links to the deleted entry stay too, and are listed: there is nothing for
- * them to point at, so `warnLinksToRemoved` names the files that hold them and
- * leaves the rewording to the author.
+ * them to point at, so `applyRenames`, told what was `removed`, names the
+ * files that hold them and leaves the rewording to the author.
  */
 async function deleteEntry(targetDir, entryName) {
   const itemPath = path.join(targetDir, entryName);
@@ -46,19 +42,13 @@ async function deleteEntry(targetDir, entryName) {
 
   // Renumber remaining items
   const renames = renumberSequential(targetDir, getItems);
-  // Before the renames are carried into the state, not after: the row left
-  // behind sits on the path a sibling sharing its slug is about to take, and
-  // `applyRenames` would resolve that by rolling the mover back and crossing
-  // the two items' Canvas ids in silence.
-  dropRowsRenumberedOver(
-    [{ fromDir: targetDir, deleted: entryName, renames }],
-    {
-      tag: 'delete-item',
-    },
-  );
-  const batches = [{ fromDir: targetDir, renames }];
-  warnLinksToRemoved(itemPath, batches, { tag: 'delete-item' });
-  await applyRenames(batches);
+  // `deleted` names what went, because the row left behind sits on the path a
+  // sibling sharing its slug is about to take. A listener that keeps rows by
+  // path (the sync state's, `cli/canvas/sync-renames.js`) has to give that row
+  // up before it carries the renames, or it would roll the mover back and
+  // cross the two items' Canvas ids in silence.
+  const batches = [{ fromDir: targetDir, deleted: entryName, renames }];
+  await applyRenames(batches, { tag: 'delete-item', removed: itemPath });
   if (renames.length > 0) {
     console.log('[delete-item] Renumbered remaining items:');
     for (const r of renames) {

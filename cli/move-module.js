@@ -7,7 +7,7 @@ const {
   printModules,
 } = require('./module-utils');
 const { reorder } = require('./renumber');
-const { applyRenames } = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 
 async function moveModule(options = {}) {
   let modules;

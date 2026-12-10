@@ -21,7 +21,7 @@ const {
   renumberUp,
   updateCategoryPosition,
 } = require('./renumber');
-const { applyRenames } = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 const log = require('./logger');
 const { reportResult } = require('./result');
 const {

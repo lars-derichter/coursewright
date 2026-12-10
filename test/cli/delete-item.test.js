@@ -537,6 +537,29 @@ describe('npx course delete-item when the renumber lands on the deleted path', (
     );
   });
 
+  it('has settled the sync state by the time it walks the course for links', () => {
+    // The walk that finds the links at the deleted page opens every markdown
+    // file and TOC in the project, and a run can end there: a file it cannot
+    // read, or Ctrl-C. Here `exports/toc.md` is a folder, which it cannot read.
+    // The files have moved by then, so a state still unwritten holds page 502's
+    // row at the path `03-alerts.md` now has: the next push would write that
+    // page into 502 and offer 604, the page it is, to a prune.
+    const dir = project({ twin: true });
+    fs.mkdirSync(path.join(dir, 'exports', 'toc.md'), { recursive: true });
+
+    const run = deleteItem(dir, ['--path', `course/${ALERTS}`, '--yes']);
+
+    assert.notEqual(run.status, 0, 'the fixture has to stop the link walk');
+    const items = stateOf(dir).modules['01-intro'].items;
+    assert.deepEqual(Object.keys(items), [WELCOME, ALERTS]);
+    assert.equal(items[ALERTS].canvas_id, 604);
+    assert.match(
+      run.stderr,
+      /01-intro\/02-alerts\.md — page "Alerts" \(Canvas id 502\)/,
+      'and the author has been told which page is out of reach',
+    );
+  });
+
   it('says nothing when the renumber lands nowhere near it', () => {
     // The fence. Every other delete keeps its row, and a command that warned
     // about stranding on those would be crying wolf on the common path.

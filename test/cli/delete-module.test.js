@@ -535,6 +535,28 @@ describe('npx course delete-module when the renumber lands on the deleted folder
     );
   });
 
+  it('has settled the sync state by the time it walks the course for links', () => {
+    // The walk for links into the deleted folder reads the whole course and
+    // can end the run, here on an `exports/toc.md` that is a folder. The
+    // folders have moved by then, so the state is written first: left as it
+    // was, `01-intro` would keep module 10's row while holding module 20.
+    const dir = syncedProject({ twinSlug: true });
+    fs.mkdirSync(path.join(dir, 'exports', 'toc.md'), { recursive: true });
+
+    const run = deleteModule(dir, ['--module', '01-intro', '--yes'], '', {
+      courseId: SYNCED_COURSE,
+    });
+
+    assert.notEqual(run.status, 0, 'the fixture has to stop the link walk');
+    const after = stateOf(dir);
+    assert.deepEqual(Object.keys(after.modules), ['01-intro']);
+    assert.equal(after.modules['01-intro'].canvas_module_id, 20);
+    assert.match(
+      run.stderr,
+      /01-intro — module "Intro" \(Canvas module id 10\)/,
+    );
+  });
+
   it('says nothing when the renumber lands nowhere near it', () => {
     const dir = syncedProject();
 

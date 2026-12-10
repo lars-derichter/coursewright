@@ -515,15 +515,22 @@ file nor downloaded, because its id names a file on that other instance.
 
 The relative links themselves are kept right by the relinker, which runs on the
 local side only. Every command that renames or moves an item, renumbering
-included, ends in `applyRenames` (`cli/sync-renames.js`), which re-keys the sync
-state with `recordRenames` and then hands the same batches to `relinkCourse`
-(`lib/convert/relink-files.js`). That walks every `*.md` under `course/` and the
-TOC files, works out where each file was from the batches, and respells any link
-whose target or starting folder moved; the pure respelling lives in
-`lib/convert/relink.js`. It reads nothing from `.canvas-sync.json`, so a course
-that has never been pushed is relinked the same way. For a command that removes
-a file, `findLinksTo` uses the same link matching to report what still points at
-it, before the relink runs.
+included, ends in `applyRenames` (`cli/course-changes.js`), which first hands
+the batches to every course-change listener and then to `relinkCourse`
+(`lib/convert/relink-files.js`). The one listener is Canvas's
+(`syncStateListener` in `cli/canvas/sync-renames.js`): it loads the sync state
+once, gives up the row of a deleted entry that the renumber slid a sibling onto,
+re-keys the rest with `recordRenames`, and saves once, so a command writes the
+state at most once and the commands themselves never touch it. The relinker
+walks every `*.md` under `course/` and the TOC files, works out where each file
+was from the batches, and respells any link whose target or starting folder
+moved; the pure respelling lives in `lib/convert/relink.js`. It reads nothing
+from `.canvas-sync.json`, so a course that has never been pushed is relinked the
+same way. For a command that removes a file, `findLinksTo` uses the same link
+matching to report what still points at it, before the relink runs.
+`applyRenames` makes that report itself, after the listeners: both walks read
+the whole course and can end a run, and by then the sync state has to match the
+files that moved.
 
 The sync engine renames files in one place, `reorder-local-module`, when Canvas
 wins a module's order, and it relinks there too. `reorderLocalModule` in

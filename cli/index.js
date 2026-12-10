@@ -30,6 +30,12 @@ const pkg = require('../package.json');
 const log = require('./logger');
 const { RefusalError } = require('../lib/errors');
 const { guardCourseMatch } = require('./sync-state-guard');
+const { addCourseChangeListener } = require('./course-changes');
+const { syncStateListener } = require('./canvas/sync-renames');
+
+// Every rename an item or module command makes is carried into the sync state
+// by this listener; the commands themselves only relink.
+addCourseChangeListener(syncStateListener);
 const { lockForCommand } = require('./project-lock');
 const { commandKey } = require('./command-name');
 const {

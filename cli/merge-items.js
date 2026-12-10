@@ -12,11 +12,7 @@ const { renumberSequential } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
 const { displayTitle } = require('../lib/convert/course-scanner');
-const {
-  applyRenames,
-  dropRowsRenumberedOver,
-  warnLinksToRemoved,
-} = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 
 /**
  * The blank lines at either end of a body, gone. What matters when two bodies
@@ -102,29 +98,24 @@ async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
 
   // Renumber remaining items. A merge closes the gap the source left, so it
   // can slide a sibling sharing that slug onto the source's own path — the
-  // same collision `delete-item` has, and settled the same way, before
-  // `applyRenames` resolves it the wrong way round.
+  // same collision `delete-item` has, settled the same way: the batch names
+  // the deleted source, and the sync state's listener gives its row up before
+  // it carries the renames.
   const renames = renumberSequential(targetDir, getItems);
-  dropRowsRenumberedOver(
-    [
-      {
-        fromDir: targetDir,
-        deleted: path.basename(sourcePath),
-        renames,
-      },
-    ],
-    { tag: 'merge-items', courseDir, file },
-  );
+  const batches = [
+    { fromDir: targetDir, deleted: path.basename(sourcePath), renames },
+  ];
   // A link at the source has nothing left to point at: its content is now a
   // section of the target, and which heading a link should land on is the
-  // author's call, so the linking files are named rather than rewritten.
-  const batches = [{ fromDir: targetDir, renames }];
-  warnLinksToRemoved(sourcePath, batches, {
+  // author's call, so the linking files are named rather than rewritten
+  // (`removed` and `mergedInto`).
+  await applyRenames(batches, {
     tag: 'merge-items',
+    removed: sourcePath,
     mergedInto: targetPath,
     courseDir,
+    file,
   });
-  await applyRenames(batches, { courseDir, file });
   if (renames.length > 0) {
     console.log('[merge-items] Renumbered remaining items:');
     for (const r of renames) {

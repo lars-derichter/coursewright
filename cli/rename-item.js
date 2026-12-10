@@ -14,7 +14,7 @@ const {
   selectModule,
   selectTargetDir,
 } = require('./item-utils');
-const { applyRenames } = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 const { reportResult } = require('./result');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');

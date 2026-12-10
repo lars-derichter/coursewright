@@ -8,7 +8,7 @@ const {
   selectTargetDir,
 } = require('./item-utils');
 const { reorder } = require('./renumber');
-const { applyRenames } = require('./sync-renames');
+const { applyRenames } = require('./course-changes');
 const { reportResult } = require('./result');
 
 /**
