@@ -229,6 +229,19 @@ migration, which `npx coursewright migrate` carries out and
   hand, when the run's notice says to: the workflow's token cannot move a tag
   onto a commit that changes a workflow. See
   [Releasing](docs/contributing.md#releasing).
+- The Canvas code has a boundary inside the package. Its seven commands and
+  their helpers moved to `cli/canvas/`, which registers them through
+  `register(program, api)` like a custom command file, listed in the one
+  composition root, `cli/builtin-modules.js`. What Canvas needs beyond `api` it
+  adds to small internal registries in the core: its rows in the lock table, the
+  sync-state guard as a before-command hook, the listener that carries renames
+  into the sync state, and the setup wizard's Canvas step. The item and module
+  commands no longer write the sync state, the export and the preview read it
+  through one lenient reader (`lib/project/sync-file.js`), and the lock, the
+  hashes, `toPosixPath`, the relinker and the asset carrying moved out of
+  `lib/sync/`. An ESLint rule stops a core file requiring `lib/canvas/`,
+  `lib/sync/` or `cli/canvas/`. See
+  [The Canvas Seam](docs/architecture.md#the-canvas-seam).
 
 ## 1.10.0 (2026-12-09)
 

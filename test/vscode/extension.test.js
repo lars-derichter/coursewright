@@ -99,6 +99,42 @@ describe('VS Code extension: the source walk the guards below stand on', () => {
         `rules that read these sources (${names.join(', ')})`,
     );
   });
+
+  it('requires nothing outside the extension folder but vscode and Node', () => {
+    // The packaged extension is this folder alone, so a require that leaves it
+    // resolves here and nowhere a user installs it. It is also why the lint
+    // rule that keeps the core out of the Canvas zone can leave `vscode/` out
+    // (`docs/architecture.md`, "The Canvas Seam"): nothing here reaches `lib/`
+    // or `cli/` to begin with, and the engine is driven through the CLI.
+    const { isBuiltin } = require('node:module');
+    const outside = [];
+    let seen = 0;
+    for (const { name, text } of extensionSources) {
+      const code = text
+        .split('\n')
+        .filter((line) => !/^\s*(\/\/|\/?\*)/.test(line))
+        .join('\n');
+      const from = path.dirname(path.join(extDir, ...name.split('/')));
+      for (const [, argument] of code.matchAll(
+        /\b(?:require(?:\.resolve)?|import)\s*\(([^)]*)\)/g,
+      )) {
+        seen += 1;
+        const literal = /^'([^']+)'$/.exec(argument.trim());
+        if (!literal) {
+          outside.push(`${name}: require(${argument.trim()})`);
+          continue;
+        }
+        const target = literal[1];
+        if (target === 'vscode' || isBuiltin(target)) continue;
+        const inside =
+          target.startsWith('.') &&
+          !path.relative(extDir, path.resolve(from, target)).startsWith('..');
+        if (!inside) outside.push(`${name}: require('${target}')`);
+      }
+    }
+    assert.ok(seen >= 30, `the scan found only ${seen} requires to check`);
+    assert.deepEqual(outside, []);
+  });
 });
 
 const packageJson = JSON.parse(

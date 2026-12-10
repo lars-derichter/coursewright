@@ -730,6 +730,79 @@ relative link.
   list, with the rows of the Canvas commands added by `cli/canvas/index.js` when
   it registers them, and `lib/project/lock.js` the mechanism.
 
+## The Canvas Seam
+
+Canvas is close to half of the engine's code, and it ships in the same package
+as everything else. What keeps it from spreading into the rest is a boundary
+inside the package, which an ESLint rule enforces.
+
+**The Canvas zone** is `lib/canvas/` (the REST client), `lib/sync/` (the
+reconcile engine and the sync state) and `cli/canvas/` (the seven commands that
+talk to Canvas or hold its state: `init`, `sync`, `push`, `pull`, `status`,
+`reset-sync-state`, `reset-canvas`, with their helpers). Everything else under
+`cli/`, `lib/`, `src/` and `scripts/` is the core.
+
+**The direction rule.** Canvas code may require the core; the core may not
+require the zone. A `require`, `require.resolve` or `import()` in a core file
+whose relative path runs through a folder called `sync` or `canvas` fails
+`npm run lint` with a message pointing here (`no-restricted-syntax` in
+`eslint.config.js`). A package is never the zone, whatever its name, so
+`csv-parse/sync` would pass. The rule reads the path as written, which is why it
+shows in the editor at the line; its blind spot is a path put together at run
+time (`path.join`, a concatenation, a template that opens with a placeholder),
+which no code uses across this boundary. `test/source-hygiene.test.js` runs the
+rule over code that crosses and code that only looks as if it does.
+
+**One composition root.** `cli/builtin-modules.js` lists the built-in modules,
+`[require('./canvas')]`, and is the one core file the rule exempts.
+`cli/index.js` calls each module's `register(program, api)` after the core
+commands and before the custom ones, with the same `api` object a custom command
+gets (see [Custom Commands](customisation.md#custom-commands)). Canvas adds its
+commands under a `Canvas:` heading in `--help`, so a custom command that takes
+one of their names is refused as a clash, as it was before.
+
+**Internal registries.** The public `api` gains nothing for Canvas: every member
+is a promise to every course, and Canvas, in the same package, needs no promise.
+What it needs beyond `api` are four small registries in core files, which it
+reaches by plain `require`, the allowed direction. None of them is documented
+for custom commands, and any of them can change in a release.
+
+| Registry                                            | Canvas adds                                               |
+| --------------------------------------------------- | --------------------------------------------------------- |
+| `registerLockPolicies` (`cli/project-lock.js`)      | Whether each of its seven commands takes the lock         |
+| `addBeforeCommandHook` (`cli/command-hooks.js`)     | The sync-state guard (`cli/canvas/sync-state-guard.js`)   |
+| `addCourseChangeListener` (`cli/course-changes.js`) | `syncStateListener`, which carries renames into the state |
+| `addSetupStep` (`cli/setup.js`)                     | The wizard's last question, which runs `init`             |
+
+The before-command hooks run from one `preAction` hook in `cli/index.js`, in a
+fixed place: after the logging, the custom-command warnings and the refusal
+outside a project, and before the project lock, so a command the guard refuses
+never takes the lock. The lock itself is core, because every item and module
+command takes it, and its file keeps the name `.canvas-sync.lock`. The guard's
+table stays whole in the zone, the core's command names included: it is Canvas's
+statement of which commands touch its state. The item and module commands report
+what they renamed through `applyRenames` and never write the sync state
+themselves; [Link Resolution](#link-resolution) describes the listener that
+does.
+
+**Reading and writing the sync file.** `.canvas-sync.json` is part of the
+project format, and reading it is core: `readSyncFile` in
+`lib/project/sync-file.js` gives the export and the preview the course's Canvas
+address and the item rows by path, or null. Writing it, and loading it strictly,
+is Canvas's, in `lib/sync/state.js` alone (see [Sync State](#sync-state)). A
+provider hook for the export instead would not have served the preview, which
+runs inside Docusaurus, where no module registers.
+
+**What the rule leaves out, on purpose.** The tests, because a test drives both
+halves: the command tests run the Canvas commands, and a core command driven as
+a function attaches the Canvas listener through `test/helpers/` to check what a
+rename does to the sync state. And `vscode/`, which requires nothing from `lib/`
+or `cli/` at all, and which `test/vscode/extension.test.js` holds to requiring
+no file outside its own folder: the extension reaches the engine through the CLI
+only, and reads the project files with its own parsers in `helpers.js`. The
+rule's four folders hold all of the engine's code; a skill's helper script under
+`.agents/skills/` is copied into each project and requires Node built-ins only.
+
 ## Distribution
 
 Up to and including the 1.x releases the project shipped as one GitHub template.

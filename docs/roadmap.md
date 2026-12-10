@@ -242,6 +242,24 @@ repository already makes a course in one step, together with the GitHub
 repository its workflows and Pages need, and a second route to the same files is
 a second thing to keep in step with every release.
 
+### Canvas as a Package of Its Own
+
+Canvas could ship as a separate npm package, a plugin the engine loads, so a
+course that never syncs would not install it. It was considered for 2.0 and
+deferred. The package already has the seam a split would cut along:
+`cli/canvas/` registers like a custom command, and a lint rule keeps the core
+from requiring `lib/canvas/`, `lib/sync/` or `cli/canvas/`
+([The Canvas Seam](architecture.md#the-canvas-seam)). What a split would add
+today is a second version to keep in step with the engine's, for every course
+and the extension, and no lighter install: the sync code has no dependencies of
+its own, and the project format (`.canvas-sync.json`, `canvas_type`, the `sync`,
+`push`, `pull` and `status` commands) is Canvas's content model.
+
+What would tip it: a second sync target, another LMS that a course would use
+instead of Canvas. Then the two targets are alternatives, each with code the
+other's courses do not need, and the seam becomes the interface between the
+engine and either of them.
+
 ## Course Manager Ideas
 
 ### A Welcome View That Knows Why the Tree Is Empty

@@ -118,3 +118,136 @@ describe('the project source', () => {
     }
   });
 });
+
+/**
+ * The Canvas seam, as `npm run lint` holds it: a core file may not require
+ * `lib/canvas/`, `lib/sync/` or `cli/canvas/` (`docs/architecture.md`, "The
+ * Canvas Seam"). The rule is a selector in `eslint.config.js`, which passes on
+ * a clean tree whether it works or not, so it is run here over code that
+ * crosses the boundary and code that only looks as if it does. Each snippet is
+ * linted as if it sat at the path given; no file is written.
+ */
+describe('the Canvas seam', () => {
+  const { ESLint } = require('eslint');
+  const eslint = new ESLint({ cwd: ROOT });
+
+  /** The lines of `code` the seam rule reports, were it the file at `file`. */
+  async function crossings(file, code) {
+    const [result] = await eslint.lintText(code, {
+      filePath: path.join(ROOT, file),
+    });
+    return result.messages
+      .filter(
+        (message) =>
+          message.ruleId === 'no-restricted-syntax' &&
+          /Canvas zone/.test(message.message),
+      )
+      .map((message) => message.line);
+  }
+
+  const CORE_FILES = [
+    'cli/export.js',
+    'lib/convert/relink.js',
+    'lib/project/hash.js',
+    'src/plugins/remark-reference-item.js',
+    'scripts/publish-starter.js',
+  ];
+
+  it('fails a core file that requires the zone, however it spells the path', async () => {
+    const code = [
+      "require('../lib/sync/state');",
+      "require('../../lib/canvas/client');",
+      "require('../sync/state');",
+      "require('./canvas');",
+      "require('./canvas/sync');",
+      "require('../sync');",
+      "require.resolve('../lib/sync/state');",
+      'require(`../lib/sync/state`);',
+      'require(`../lib/sync/${name}`);',
+      "import('../lib/canvas/client');",
+    ].join('\n');
+    for (const file of CORE_FILES) {
+      assert.deepEqual(
+        await crossings(file, code),
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        file,
+      );
+    }
+  });
+
+  it('names the page that explains the rule', async () => {
+    const [result] = await eslint.lintText("require('../lib/sync/state');", {
+      filePath: path.join(ROOT, 'cli/export.js'),
+    });
+    const message = result.messages.find(
+      (m) => m.ruleId === 'no-restricted-syntax',
+    );
+    assert.match(message.message, /docs\/architecture\.md#the-canvas-seam/);
+    assert.match(
+      fs.readFileSync(path.join(ROOT, 'docs', 'architecture.md'), 'utf8'),
+      /^## The Canvas Seam$/m,
+    );
+  });
+
+  it('passes a path or a package that only shares a word with the zone', async () => {
+    const code = [
+      "require('../lib/project/sync-file');",
+      "require('./sync-file');",
+      "require('./canvas-something');",
+      "require('./canvasx/sync-y');",
+      // A package is never the zone, whatever it is called.
+      "require('canvas');",
+      "require('sync');",
+      "require('csv-parse/sync');",
+      "const where = 'lib/sync/state and lib/canvas/client';",
+      "path.join('lib', 'sync', 'state.js');",
+    ].join('\n');
+    for (const file of CORE_FILES) {
+      assert.deepEqual(await crossings(file, code), [], file);
+    }
+  });
+
+  it('lets the zone require itself, and the composition root name it', async () => {
+    const code = [
+      "require('./state');",
+      "require('../sync/state');",
+      "require('../canvas/client');",
+      "require('./canvas');",
+      "require('../../lib/sync/state');",
+    ].join('\n');
+    for (const file of [
+      'lib/sync/apply.js',
+      'lib/canvas/icons.js',
+      'cli/canvas/index.js',
+      'cli/canvas/sync.js',
+      'cli/builtin-modules.js',
+    ]) {
+      assert.deepEqual(await crossings(file, code), [], file);
+    }
+  });
+
+  it('exempts no core file but the composition root', async () => {
+    // A second exempt file would be a second place the core names Canvas.
+    const names = fs
+      .readdirSync(path.join(ROOT, 'cli'))
+      .filter((name) => name.endsWith('.js'));
+    assert.ok(names.includes('builtin-modules.js'));
+    const exempt = [];
+    for (const name of names) {
+      const hits = await crossings(`cli/${name}`, "require('./canvas');");
+      if (hits.length === 0) exempt.push(name);
+    }
+    assert.deepEqual(exempt, ['builtin-modules.js']);
+  });
+
+  it('leaves a path put together at run time to the reviewer', async () => {
+    // The blind spot `docs/architecture.md` names. Pinned so that closing it
+    // is a decision, and so the page is not claiming more than the rule does.
+    const code = [
+      "require(path.join(__dirname, '..', 'lib', 'sync', 'state'));",
+      "require('../lib/' + 'sync/state');",
+      'require(`${root}/lib/sync/state`);',
+    ].join('\n');
+    assert.deepEqual(await crossings('cli/export.js', code), []);
+  });
+});

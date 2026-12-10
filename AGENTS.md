@@ -235,6 +235,16 @@ the four sync commands share, the state schema, resilience, content types,
 alerts, link resolution and embedded files.
 [`docs/frontmatter.md`](docs/frontmatter.md) documents every frontmatter field.
 
+**The Canvas seam.** `lib/canvas/`, `lib/sync/` and `cli/canvas/` are the Canvas
+zone; Canvas may require the core, and the core (the rest of `cli/`, `lib/`,
+`src/` and `scripts/`) may not require the zone. `npm run lint` fails a core
+file that does, except `cli/builtin-modules.js`, the composition root. What
+Canvas needs from the core it adds to internal registries by `require`; the
+public `api` of custom commands gains nothing for it. Reading
+`.canvas-sync.json` is core (`lib/project/sync-file.js`), writing it is Canvas
+(`lib/sync/state.js`). [The Canvas Seam](docs/architecture.md#the-canvas-seam)
+is the reference.
+
 ### Key Directories
 
 - `starter/`: the course project, laid out like any course's and the author's
