@@ -4,10 +4,13 @@ This project is set up for AI coding assistants that run in your terminal or
 inside VS Code, such as Claude Code and OpenAI Codex. They can read your project
 files, run commands, and make changes, all guided by natural language.
 
-An [AGENTS.md](../AGENTS.md) file at the project root gives any assistant full
-context about the project structure, available commands, and conventions, so it
-can help effectively out of the box. [CLAUDE.md](../CLAUDE.md) is a one-line
-import of the same file, because Claude Code reads that name.
+An `AGENTS.md` file at the root of your course gives any assistant full context
+about the project structure, available commands, and conventions, so it can help
+effectively out of the box. `CLAUDE.md` beside it is a one-line import of the
+same file, because Claude Code reads that name. Both come with the starter, and
+`npx course upgrade` keeps the section of `AGENTS.md` between its
+`coursewright:begin` and `coursewright:end` markers current; the rest of it is
+yours to add to.
 
 The lesson and evaluation skills sit on a didactic backbone: backward design and
 constructive alignment, read from your own `course-context.md`.
@@ -54,13 +57,12 @@ On Windows, skills need one git setting before they are found; see
 
 ## The Writing Style Guide
 
-Your AI assistant follows the conventions in
-[writing-style.md](../starter/context/writing-style.md) when drafting course
-content: language, register, tone, structure, formatting, and patterns to avoid.
-The shipped `writing-style.md` is the English baseline, usable as it stands; run
-`/writing-style-init` early to adapt it to your own voice and audience, or copy
-one of the ready baselines in `templates/` (US English, Flemish Dutch,
-Netherlands Dutch) over it and skip the interview (see
+Your AI assistant follows the conventions in `context/writing-style.md` when
+drafting course content: language, register, tone, structure, formatting, and
+patterns to avoid. The shipped `writing-style.md` is the English baseline,
+usable as it stands; run `/writing-style-init` early to adapt it to your own
+voice and audience, or copy one of the ready baselines in `templates/` (US
+English, Flemish Dutch, Netherlands Dutch) over it and skip the interview (see
 [Customisation](customisation.md#the-writing-style-guide)).
 
 You can also edit `writing-style.md` by hand at any time. Treat it as a living
@@ -71,14 +73,14 @@ are in [the catalogue below](#writing-style).
 
 ## Course Context
 
-Where `writing-style.md` captures _how you write_,
-[course-context.md](../starter/context/course-context.md) captures _what your
-course is_: subject, learning goals, assessment, pedagogy, lesson-plan
-conventions, module structure, code and download rules, glossary, and scope
-boundaries. Its sections run in backward-design order (what students should be
-able to do, how you will know they can, then how they get there), so the
-alignment between goals, assessment and teaching is written down once instead of
-re-derived per skill. The lesson skills read it before generating anything.
+Where `writing-style.md` captures _how you write_, `context/course-context.md`
+captures _what your course is_: subject, learning goals, assessment, pedagogy,
+lesson-plan conventions, module structure, code and download rules, glossary,
+and scope boundaries. Its sections run in backward-design order (what students
+should be able to do, how you will know they can, then how they get there), so
+the alignment between goals, assessment and teaching is written down once
+instead of re-derived per skill. The lesson skills read it before generating
+anything.
 
 `/course-context-init` fills it in from your repo and an interview, and
 `/course-context-update` folds in the design decisions you settle while working;
@@ -151,9 +153,9 @@ curl -fLO https://raw.githubusercontent.com/LibreOffice/dictionaries/master/en/e
 ```
 
 Without `hunspell`, the skill falls back to a visual spelling scan and says so
-in the report. It treats `cSpell.words` in
-[.vscode/settings.json](../.vscode/settings.json) and code-block tokens as the
-project whitelist.
+in the report. It treats `cSpell.words` in the project's
+`.vscode/settings.json`, when it has one, and code-block tokens as the project
+whitelist.
 
 ### Lessons
 
@@ -305,19 +307,17 @@ project whitelist.
   generate, before handing off to `/course-context-init` and
   `/writing-style-init`. It never connects Canvas for you: `npx course init`
   asks for credentials you type yourself.
-- **`/course-context-init`** fills in or refreshes
-  [course-context.md](../starter/context/course-context.md): it reads the repo,
-  infers everything it can, interviews you only about what the repo did not
-  answer, and writes the doc after per-section confirmation. Re-running is
-  expected; existing content is treated as confirmed.
+- **`/course-context-init`** fills in or refreshes `context/course-context.md`:
+  it reads the repo, infers everything it can, interviews you only about what
+  the repo did not answer, and writes the doc after per-section confirmation.
+  Re-running is expected; existing content is treated as confirmed.
 - **`/course-context-update`** reviews the current conversation for
   course-design decisions you settled (a learning-goal notation, an assessment
   rule, a scope boundary, a module convention) and folds them into
-  [course-context.md](../starter/context/course-context.md) as durable facts. It
-  reads the document's headings at runtime, so it fills a section still on
-  `TODO` or replaces a fact the conversation overtook, and never reorders the
-  sections. Writing-style corrections it notices go to `/writing-style-update`
-  instead.
+  `context/course-context.md` as durable facts. It reads the document's headings
+  at runtime, so it fills a section still on `TODO` or replaces a fact the
+  conversation overtook, and never reorders the sections. Writing-style
+  corrections it notices go to `/writing-style-update` instead.
 - **`/project-update`** moves a course that installs Coursewright as an npm
   package to a newer version. It reads the changelog between your version and
   the new one and proposes the whole update for approval: what the release

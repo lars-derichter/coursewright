@@ -11,11 +11,9 @@ would help you, there are two good routes:
 
 ## Skill Ideas
 
-All would follow the established pattern: read
-[`course-context.md`](../starter/context/course-context.md) and
-[`writing-style.md`](../starter/context/writing-style.md) first,
-design-then-write phases, no auto-commits, and an `<object>-<verb>` name so the
-skill sorts with its relatives (see
+All would follow the established pattern: read `context/course-context.md` and
+`context/writing-style.md` first, design-then-write phases, no auto-commits, and
+an `<object>-<verb>` name so the skill sorts with its relatives (see
 [Writing your own skills](writing-skills.md)). The names below are provisional;
 they firm up when someone builds one.
 

@@ -2,9 +2,10 @@
 
 Contributions are welcome: a bug report, a feature suggestion, or a pull request
 with a fix. Everyone taking part is expected to follow the
-[code of conduct](../CODE_OF_CONDUCT.md). For a technical overview of the
-codebase (the three layers, the sync state, the reconcile engine the four sync
-commands share, and link resolution), start at [architecture](architecture.md).
+[code of conduct](https://github.com/lars-derichter/coursewright/blob/main/CODE_OF_CONDUCT.md).
+For a technical overview of the codebase (the three layers, the sync state, the
+reconcile engine the four sync commands share, and link resolution), start at
+[architecture](architecture.md).
 
 ## Reporting an Issue
 
@@ -38,8 +39,9 @@ A good issue report includes:
 >
 > One exception: if what you found is a security vulnerability, don't open a
 > public issue. Report it privately as described in the
-> [security policy](../SECURITY.md). The same page explains how to handle your
-> Canvas API token: never paste it into an issue or a log excerpt.
+> [security policy](https://github.com/lars-derichter/coursewright/blob/main/SECURITY.md).
+> The same page explains how to handle your Canvas API token: never paste it
+> into an issue or a log excerpt.
 
 ## Suggesting Improvements
 
@@ -268,7 +270,8 @@ record the advisory on `develop` and cut a patch release.
 ## Documentation Style
 
 Everything in this project is written in English, and every heading takes its
-case from [`context/writing-style.md`](../starter/context/writing-style.md):
+case from the starter's writing style guide, `starter/context/writing-style.md`
+(the English baseline in [`templates/`](../templates/writing-style-en.md)):
 Chicago title case, with the carve-out that guide defines for the sentence-case
 labels the tooling generates.
 

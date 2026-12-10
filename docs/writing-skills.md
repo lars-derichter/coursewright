@@ -93,17 +93,15 @@ predictable for both the reader and the model:
     `npm start` and `npm run build`.
 - **State each rule once.** A rule already carried by a step does not reappear
   under `## Rules`; drop the Rules section if nothing is left.
-- **Defer, don't copy.** Content owned by
-  [writing-style.md](../starter/context/writing-style.md),
-  [frontmatter.md](frontmatter.md), or
-  [course-context.md](../starter/context/course-context.md) is referenced, never
-  inlined; copies drift. Dense reference payloads (format specs, protocol
-  details) go in a `references/` file inside the skill folder, read on demand.
-  Work the model should not do by hand (checking a generated file, diffing two
-  versions of it) goes in a `scripts/` file the skill runs with `node`, on Node
-  built-ins only: the skill folder has no `node_modules` to resolve a package
-  from. Its test lives in `test/skills/`, so `npm test` covers it.
-  `study-pack-build` is the model: `scripts/pack-tool.js` and
+- **Defer, don't copy.** Content owned by `context/writing-style.md`,
+  [frontmatter.md](frontmatter.md), or `context/course-context.md` is
+  referenced, never inlined; copies drift. Dense reference payloads (format
+  specs, protocol details) go in a `references/` file inside the skill folder,
+  read on demand. Work the model should not do by hand (checking a generated
+  file, diffing two versions of it) goes in a `scripts/` file the skill runs
+  with `node`, on Node built-ins only: the skill folder has no `node_modules` to
+  resolve a package from. Its test lives in `test/skills/`, so `npm test` covers
+  it. `study-pack-build` is the model: `scripts/pack-tool.js` and
   `test/skills/pack-tool.test.js`.
 - **Never reach a file through the skill's own location.** A skill can sit in
   the project, in a plugin or in a home folder, so a relative link that climbs

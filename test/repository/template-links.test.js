@@ -28,9 +28,10 @@ const TEMPLATES = path.join(ROOT, 'templates');
  * `starter/node_modules/coursewright/` to the repository root (`lychee.toml`)
  * and so cannot tell the two apart either.
  *
- * The README and course-home templates are not covered: they go elsewhere and
- * still link as the 1.x template had them. test/release-hygiene.test.js lists
- * what that leaves broken.
+ * The README and course-home templates are not covered here: they go to the
+ * project root and to `course/`, and link to the docs on GitHub.
+ * test/release-hygiene.test.js holds them to linking into no folder only the
+ * package has.
  */
 
 /** The files `setup` installs into `context/`. */

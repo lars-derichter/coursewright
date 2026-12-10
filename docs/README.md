@@ -6,8 +6,8 @@ computer to a published course, installing the Course Manager panel along the
 way, and the
 [built-in tutorial module](https://coursewright.md/getting-started/how-this-works/)
 you preview there is a guided walk through the sidebar and the three publish
-routes, and a working example of every content type (source:
-[`course/01-getting-started/`](../starter/course/01-getting-started/)).
+routes, and a working example of every content type. Every new course starts
+with a copy of it in `course/01-getting-started/`.
 
 ## Getting Started
 
@@ -48,17 +48,18 @@ routes, and a working example of every content type (source:
 
 ## Your Course's Own Files
 
-These two are not documentation and do not live in `docs/`. They sit in
-[`context/`](../starter/context/), they are yours to edit, no
+These two are not documentation and do not live in `docs/`. They sit in your
+course's `context/` folder, they are yours to edit, no
 [update](updating-your-project.md) touches them, and AI assistants read them
 before drafting anything.
 
-- [Writing style guide](../starter/context/writing-style.md): the per-course
-  style rules AI assistants follow (ships as the English baseline; make it yours
-  with `/writing-style-init`, or swap in another language from
-  [`templates/`](../templates/))
-- [Course context](../starter/context/course-context.md): the per-course design
-  template the lesson skills rely on
+- The writing style guide, `context/writing-style.md`: the per-course style
+  rules AI assistants follow. It starts as the
+  [English baseline](../templates/writing-style-en.md); make it yours with
+  `/writing-style-init`, or swap in another language from
+  [`templates/`](../templates/).
+- The course context, `context/course-context.md`: the per-course design
+  [template](../templates/course-context-en.md) the lesson skills rely on.
 
 ## Tools
 

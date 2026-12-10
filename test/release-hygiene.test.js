@@ -199,83 +199,6 @@ function byTarget(found) {
   );
 }
 
-/**
- * The links in the packed docs that leave the package, as they stand: the
- * target, from the package root, and the files that link to it. In a course
- * that installs the package every one of them goes nowhere, because
- * `node_modules/coursewright/` holds no `starter/`, `vscode/` or `SECURITY.md`.
- *
- * A list to empty, not to grow. The docs were written for a repository that
- * was the tooling and the course at once, and the docs sweep that retargets
- * them deletes each entry as it goes; the test fails on an entry that no
- * longer matches a link, so a fixed one cannot stay listed. A new link out of
- * the package fails too: point it at something the package carries, or at the
- * repository on GitHub.
- */
-const KNOWN_LINKS_OUT_OF_THE_PACKAGE = {
-  '.vscode/settings.json': ['docs/ai-assistants.md'],
-  'AGENTS.md': ['docs/ai-assistants.md'],
-  'CLAUDE.md': ['docs/ai-assistants.md'],
-  'CODE_OF_CONDUCT.md': ['docs/contributing.md'],
-  'SECURITY.md': ['docs/contributing.md'],
-  'starter/context': ['docs/README.md'],
-  'starter/context/course-context.md': [
-    'docs/README.md',
-    'docs/ai-assistants.md',
-    'docs/customisation.md',
-    'docs/didactics.md',
-    'docs/lesson-workflow.md',
-    'docs/roadmap.md',
-    'docs/sources.md',
-    'docs/user-guide.md',
-    'docs/writing-skills.md',
-  ],
-  'starter/context/writing-style.md': [
-    'docs/README.md',
-    'docs/ai-assistants.md',
-    'docs/contributing.md',
-    'docs/customisation.md',
-    'docs/didactics.md',
-    'docs/lesson-workflow.md',
-    'docs/roadmap.md',
-    'docs/user-guide.md',
-    'docs/writing-skills.md',
-  ],
-  'starter/course/01-getting-started': ['docs/README.md'],
-  'starter/course/LICENSE.md': ['docs/customisation.md'],
-};
-
-/**
- * The same for the templates `npx course setup` copies to a project's root
- * (`README-course-*`) and into its `course/` (`course-index-*`): the links
- * that, read from where the file lands, point into a folder only the package
- * has. A 1.x course had `docs/` at its root; a course that installs the
- * package reaches it through `node_modules/coursewright/`. Keyed by the path
- * in the project. The context templates are held to this by
- * test/repository/template-links.test.js, which has nothing left to allow.
- */
-const KNOWN_TEMPLATE_LINKS_INTO_PACKAGE_FOLDERS = Object.fromEntries(
-  [
-    'backups',
-    'canvas-setup',
-    'cli-reference',
-    'customisation',
-    'exporting',
-    'first-course',
-    'frontmatter',
-    'hosting',
-    'limitations',
-    'markdown',
-    'troubleshooting',
-    'updating-your-project',
-    'user-guide',
-    'vscode',
-  ].map((page) => [
-    `docs/${page}.md`,
-    ['templates/README-course-en.md', 'templates/README-course-nl.md'],
-  ]),
-);
-
 /** Where setup puts a template, as a folder in the project, by file name. */
 const TEMPLATE_DESTINATIONS = [
   [/^templates\/README-course-[^/]+\.md$/, '.'],
@@ -465,13 +388,19 @@ describe('the npm package', () => {
     );
   });
 
-  it('links from its docs and skills to nothing it leaves behind', () => {
+  it('links from its docs, skills and README to nothing it leaves behind', () => {
+    // In a course every packed page sits in node_modules/coursewright/, which
+    // holds no starter/, vscode/ or SECURITY.md: a link there goes nowhere.
+    // Point it at something the package carries, at the repository on
+    // GitHub, or at the reader's own file by name.
     const carried = (target) =>
       files.includes(target) ||
       files.some((file) => file.startsWith(`${target}/`));
     const found = [];
     const pages = files.filter((file) =>
-      /^(docs|\.agents\/skills)\/.*\.md$/.test(file),
+      /^((docs|\.agents\/skills)\/.*\.md|README\.md|CHANGELOG\.md|THIRD-PARTY\.md)$/.test(
+        file,
+      ),
     );
     assert.ok(pages.length > 40, `only ${pages.length} pages found`);
     for (const file of pages) {
@@ -481,10 +410,12 @@ describe('the npm package', () => {
         if (!carried(target)) found.push([target, file]);
       }
     }
-    assert.deepEqual(byTarget(found), KNOWN_LINKS_OUT_OF_THE_PACKAGE);
+    assert.deepEqual(byTarget(found), {});
   });
 
   it('links from an installed template into no folder a project lacks', () => {
+    // A 1.x course had docs/ at its root; a course that installs the package
+    // reaches it through node_modules/coursewright/, or on GitHub.
     const found = [];
     let templates = 0;
     for (const file of files) {
@@ -502,10 +433,7 @@ describe('the npm package', () => {
       }
     }
     assert.equal(templates, 4, 'the README and course-index templates');
-    assert.deepEqual(
-      byTarget(found),
-      KNOWN_TEMPLATE_LINKS_INTO_PACKAGE_FOLDERS,
-    );
+    assert.deepEqual(byTarget(found), {});
   });
 
   it('declares every package its code requires, and only those', () => {

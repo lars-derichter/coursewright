@@ -147,9 +147,9 @@ project rather than one directory: the first the source tree, the second the
 version number every release has to carry into three manifests at once, and what
 the npm package carries. That last part reads `npm pack --dry-run`: the `files`
 whitelist, the dependencies against the `require`s in the packed code, and the
-links in the packed docs and templates that lead out of the package. Those links
-are listed in the test, link by link, and the list only shrinks: a new one
-fails, and so does an entry whose link is gone.
+links in the packed docs and templates that lead out of the package. None is
+allowed: a packed page that links to a file the package leaves behind fails, and
+so does an installed template that links into a folder a course does not have.
 
 Coverage spans the config layer (`lib/config/`), the conversion layer
 (`lib/convert/`), the export layer (`lib/export/`), the reconcile engine
