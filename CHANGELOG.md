@@ -109,6 +109,10 @@
   course project installs them, as the starter's `package.json` does, because
   Docusaurus resolves them from the site's own folder. `clsx`, which nothing in
   Coursewright uses, is no longer installed with it.
+- `npx course setup` no longer deletes a `.github/FUNDING.yml` that holds the
+  Coursewright author's Sponsor button. It did so because "Use this template"
+  copied that file into every course; a course made from the starter never
+  receives it.
 
 ## 1.10.0 (2026-12-09)
 

@@ -54,21 +54,11 @@ const TUTORIAL_MODULE = path.join(PROJECT_ROOT, 'course', '01-getting-started');
  *
  * Two forms carry that name. Since the page body lost its `# Title`, the name is
  * the frontmatter `title`; before that it was the body's H1. Both stay
- * recognised because `course/` is a protected directory in
- * `update-from-upstream.sh`: a course project that pulls this CLI keeps the
- * `course/index.md` it already had, so the older file is exactly the one that
- * still needs the offer.
+ * recognised because no update ever touches `course/`: a course keeps the
+ * `course/index.md` it started with, so a course from an older release may
+ * still carry the older file, and that is exactly the one that needs the offer.
  */
 const TOOLING_INDEX_TITLE = 'Write Your Course in Markdown';
-
-/**
- * The upstream project's own funding file. GitHub turns it into a "Sponsor"
- * button for the tooling's author, which on a course repository would read as
- * sponsoring the course, so setup removes the shipped copy. A FUNDING.yml the
- * course wrote itself has other content and stays.
- */
-const FUNDING_FILE = path.join(PROJECT_ROOT, '.github', 'FUNDING.yml');
-const UPSTREAM_FUNDING = 'buy_me_a_coffee: larsderichter';
 
 /** Where the tutorial module stays readable after a course deletes its copy. */
 const TUTORIAL_UPSTREAM_URL =
@@ -350,20 +340,6 @@ function isToolingIndex(content) {
   }
   const heading = content.match(/^#\s+(.+)$/m);
   return Boolean(heading) && heading[1].trim().startsWith(TOOLING_INDEX_TITLE);
-}
-
-/**
- * True when .github/FUNDING.yml is still the upstream project's own, ignoring
- * comments, blank lines and line endings. A missing file is not upstream's:
- * there is nothing to remove.
- */
-function isUpstreamFunding(content) {
-  if (content == null) return false;
-  const lines = content
-    .split(/\r?\n/)
-    .map((line) => line.replace(/#.*/, '').trim())
-    .filter(Boolean);
-  return lines.join('\n') === UPSTREAM_FUNDING;
 }
 
 /**
@@ -802,14 +778,6 @@ async function setup(options = {}) {
       }
     }
 
-    // 9b. The upstream funding file. Never the course's, so no question.
-    if (isUpstreamFunding(readIfPresent(FUNDING_FILE))) {
-      fs.rmSync(FUNDING_FILE, { force: true });
-      log.info(
-        "[setup] Removed .github/FUNDING.yml: it was the tooling author's Sponsor button.",
-      );
-    }
-
     // 10. Canvas credentials — only interactively, since `init` prompts.
     let canvasConnected = false;
     if (interactive && options.canvas !== false) {
@@ -847,5 +815,4 @@ module.exports.isPristine = isPristine;
 module.exports.bodyOf = bodyOf;
 module.exports.isToolingReadme = isToolingReadme;
 module.exports.isToolingIndex = isToolingIndex;
-module.exports.isUpstreamFunding = isUpstreamFunding;
 module.exports.nextSteps = nextSteps;

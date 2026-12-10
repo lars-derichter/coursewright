@@ -184,12 +184,6 @@ a handful of files that govern the upstream project rather than your course: the
 so leaving them costs nothing and keeps the bug-report route to the upstream
 project open. Most people leave them.
 
-One file is handled for you: `.github/FUNDING.yml`, which puts a Sponsor button
-for the tooling's author on the repository page. On a course repository that
-button would read as sponsoring your course, so `npx course setup` deletes the
-shipped copy and the update script never brings it in. A `FUNDING.yml` you write
-yourself is kept.
-
 If you would rather not carry them, deleting the files is only half the job: the
 next update delivers them again. Delete them, commit the deletions, then list
 them here:

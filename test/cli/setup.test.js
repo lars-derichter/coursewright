@@ -18,7 +18,6 @@ const {
   bodyOf,
   isToolingReadme,
   isToolingIndex,
-  isUpstreamFunding,
   nextSteps,
 } = require('../../cli/setup');
 const {
@@ -536,35 +535,6 @@ describe('isToolingReadme', () => {
 
   it('treats a missing README as replaceable', () => {
     assert.equal(isToolingReadme(null), true);
-  });
-});
-
-describe('isUpstreamFunding', () => {
-  it('recognises the upstream funding file', () => {
-    assert.equal(isUpstreamFunding('buy_me_a_coffee: larsderichter\n'), true);
-  });
-
-  it('ignores comments, blank lines and line endings', () => {
-    assert.equal(
-      isUpstreamFunding(
-        '# Sponsor button\r\n\r\nbuy_me_a_coffee: larsderichter # me\r\n',
-      ),
-      true,
-    );
-  });
-
-  it('keeps a funding file the course wrote itself', () => {
-    assert.equal(isUpstreamFunding('buy_me_a_coffee: someteacher\n'), false);
-    assert.equal(
-      isUpstreamFunding(
-        'buy_me_a_coffee: larsderichter\ngithub: someteacher\n',
-      ),
-      false,
-    );
-  });
-
-  it('has nothing to remove when the file is missing', () => {
-    assert.equal(isUpstreamFunding(null), false);
   });
 });
 
