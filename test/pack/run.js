@@ -24,6 +24,11 @@ const path = require('path');
  * no `node_modules/`, build or `.env` comes along. Its `coursewright`
  * dependency is pointed at the tarball, which sits beside it.
  *
+ * Last, it builds the starter the template repository will hold, with
+ * scripts/publish-starter.js in tarball mode, and checks that tree: what it
+ * holds and what it must not, that git would commit all of it, and that it
+ * installs, passes `check` and is current.
+ *
  * Node built-ins only, and no shell script: it runs on the Windows CI leg as
  * well, where npm and the linked binaries are `.cmd` files that have to go
  * through the shell.
@@ -801,6 +806,135 @@ async function main() {
       'no .git/hooks/pre-push',
     );
   });
+
+  // The starter as the template repository will hold it, built by the same
+  // script the release runs, from a tarball because the version need not be
+  // on the registry yet. scripts/publish-starter.js says what differs from
+  // its release mode.
+  const starter = path.join(WORK, 'starter');
+  let built = false;
+  await step('publish-starter --tarball builds the starter', () => {
+    const result = succeeds(
+      run(
+        process.execPath,
+        [
+          path.join(REPO, 'scripts', 'publish-starter.js'),
+          '--out',
+          starter,
+          '--tarball',
+        ],
+        { cwd: REPO, timeout: 1200000 },
+      ),
+      'publish-starter --tarball',
+    );
+    built = true;
+    return result.stdout
+      .trim()
+      .split('\n')
+      .pop()
+      .replace(/^publish-starter: /, '');
+  });
+
+  if (built) {
+    const publish = require(path.join(REPO, 'scripts', 'publish-starter.js'));
+
+    await step(
+      'the built starter holds what a course needs, and nothing denied',
+      () => {
+        const files = publish.listTree(starter);
+        const denied = publish.deniedPaths(files);
+        expect(denied.length === 0, `denied paths: ${denied.join(', ')}`);
+        for (const file of [
+          ...publish.REQUIRED,
+          'README.md',
+          'course.config.yml',
+          '.github/workflows/course-checks.yml',
+          '.agents/skills/proofread/SKILL.md',
+        ]) {
+          expect(files.includes(file), `${file} is missing`);
+        }
+        for (const file of publish.DEMO_ONLY) {
+          expect(!files.includes(file), `${file} is still there`);
+        }
+        // Tarball mode leaves the lockfile out: it names this machine's path.
+        expect(!files.includes('package-lock.json'), 'a lockfile was written');
+        const manifest = JSON.parse(
+          fs.readFileSync(path.join(starter, 'package.json'), 'utf8'),
+        );
+        expect(
+          manifest.dependencies.coursewright === `^${PACKAGE.version}`,
+          `coursewright at ${manifest.dependencies.coursewright}`,
+        );
+        for (const record of [
+          '.coursewright-managed.json',
+          '.agents/skills/.coursewright-skills.json',
+        ]) {
+          const { version } = JSON.parse(
+            fs.readFileSync(path.join(starter, record), 'utf8'),
+          );
+          expect(version === PACKAGE.version, `${record} records ${version}`);
+        }
+        return `${files.length} files`;
+      },
+    );
+
+    await step('git would commit every file of the built starter', () => {
+      const git = (args) =>
+        succeeds(run('git', args, { cwd: starter }), `git ${args[0]}`);
+      git(['init', '--quiet']);
+      git(['add', '--all']);
+      const ignored = git(['status', '--porcelain', '--ignored'])
+        .stdout.split('\n')
+        .filter((line) => line.startsWith('!!'));
+      expect(ignored.length === 0, `ignored: ${ignored.join(', ')}`);
+      const tracked = git(['ls-files']).stdout.trim().split('\n').length;
+      const files = publish.listTree(starter).length;
+      expect(tracked === files, `git tracks ${tracked} of ${files} files`);
+    });
+
+    await step(
+      'the built starter installs, passes check and is current',
+      () => {
+        const at = { cwd: starter };
+        // --no-save: the tarball stands in for the registry without becoming
+        // the dependency, so package.json stays as published.
+        succeeds(
+          npm(
+            [
+              'install',
+              '--no-save',
+              '--no-audit',
+              '--no-fund',
+              path.join(WORK, tarball),
+            ],
+            { ...at, timeout: 1200000 },
+          ),
+          'npm install',
+        );
+        const cli = path.join(
+          starter,
+          'node_modules',
+          '.bin',
+          WINDOWS ? 'course.cmd' : 'course',
+        );
+        succeeds(run(cli, ['check'], at), 'course check');
+        const dry = succeeds(
+          run(cli, ['upgrade', '--dry-run'], at),
+          'upgrade --dry-run',
+        );
+        expect(
+          /already up to date/.test(dry.stdout),
+          'nothing up to date',
+          dry,
+        );
+        expect(
+          !/^\s+would /m.test(dry.stdout) && !/(Kept|Left) /.test(dry.stderr),
+          'upgrade --dry-run would change something',
+          dry,
+        );
+      },
+    );
+  }
 
   const seconds = Math.round((Date.now() - started) / 1000);
   console.log(

@@ -22,6 +22,9 @@ name: Release
 # with the commit, so a commit that passed in step 3 can fail it a day later,
 # and it costs seconds with nothing installed. It blocks only on what nobody
 # has looked at; see the step for what that means.
+#
+# A second job, `starter`, then rebuilds the starter template repository for
+# the release; it is described where it starts.
 
 # Version-shaped tags only, `v1.10.0` or `v2.0.0-rc.1`. A course's workflows
 # call this repository's reusable ones at `@v2`, a tag that moves to every 2.x
@@ -124,3 +127,127 @@ jobs:
             echo "Creating release $TAG."
             gh release create "$TAG" --title "$VERSION" --notes-file "$NOTES" --verify-tag
           fi
+
+  # The starter: what the template repository lars-derichter/coursewright-
+  # starter holds, rebuilt for each release by scripts/publish-starter.js and
+  # pushed there as one commit on its default branch. docs/contributing.md#
+  # publishing-the-starter says what the owner sets up and what this does.
+  #
+  # Never for a prerelease (`v2.0.0-rc.1`): "Use this template" copies the
+  # default branch, and a new course should start from a release. Never
+  # anywhere but this repository, for the reason the release job gives.
+  starter:
+    if: >-
+      endsWith(github.repository, '/coursewright') && !contains(inputs.tag ||
+      github.ref_name, '-')
+    # The starter installs the package from npm, so it has to be there first.
+    # The npm publish does not exist yet: when it does (step 5.2 of the 2.0
+    # plan), put its job in `needs:` beside `release`, and the registry check
+    # below becomes a backstop rather than the usual way this job fails.
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Read-only: the push goes out with a deploy key of the starter repository,
+    # not with this repository's token, which cannot write there anyway.
+    permissions:
+      contents: read
+    env:
+      STARTER_REPOSITORY: lars-derichter/coursewright-starter
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      # Inert until the owner has created the starter repository and stored a
+      # deploy key for it: the run then carries a notice naming what is
+      # missing and pushes nothing. The test reads whether the secret is set,
+      # never its value.
+      - id: setup
+        env:
+          HAS_KEY: ${{ secrets.STARTER_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Starter not published::The repository secret STARTER_DEPLOY_KEY is not set, so $STARTER_REPOSITORY was not updated for $TAG. See docs/contributing.md#publishing-the-starter."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Check that the package is on npm
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          VERSION="${TAG#v}"
+          if ! PUBLISHED="$(npm view "coursewright@$VERSION" version 2> /dev/null)" || [ "$PUBLISHED" != "$VERSION" ]; then
+            echo "::error title=Package not on npm::coursewright@$VERSION is not on the npm registry, and the starter installs it from there. Publish the package first, then re-run this job."
+            exit 1
+          fi
+
+      - name: Build the starter
+        if: steps.setup.outputs.ready == 'true'
+        run: node scripts/publish-starter.js --out "$RUNNER_TEMP/starter"
+
+      # The repository is public, so cloning needs no key. Everything the
+      # starter repository holds is replaced by the tree just built; a change
+      # made there by hand is undone by the next release, so make it in
+      # starter/ here.
+      - id: commit
+        name: Commit the starter
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          VERSION="${TAG#v}"
+          TARGET="$RUNNER_TEMP/target"
+          git clone --quiet "https://github.com/$STARTER_REPOSITORY.git" "$TARGET"
+          cd "$TARGET"
+          if git rev-parse --verify --quiet HEAD > /dev/null; then
+            BRANCH="$(git symbolic-ref --short HEAD)"
+            if [ "$(git log -1 --format=%s)" = "Coursewright $VERSION" ]; then
+              echo "::notice title=Starter already published::$STARTER_REPOSITORY already holds Coursewright $VERSION."
+              echo "push=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            BRANCH=main
+            git checkout --quiet -b "$BRANCH"
+          fi
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$RUNNER_TEMP/starter/." .
+          git add --all
+          if git diff --cached --quiet; then
+            echo "::notice title=Starter unchanged::The starter for $VERSION is identical to what $STARTER_REPOSITORY holds."
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit --quiet -m "Coursewright $VERSION" -m "Built from $GITHUB_REPOSITORY at $TAG ($GITHUB_SHA) by scripts/publish-starter.js."
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "push=true" >> "$GITHUB_OUTPUT"
+
+      # The one step that holds the key. A plain push: a starter repository
+      # that moved since the clone refuses it, and nothing here forces.
+      - name: Push the starter
+        if: steps.commit.outputs.push == 'true'
+        env:
+          DEPLOY_KEY: ${{ secrets.STARTER_DEPLOY_KEY }}
+          BRANCH: ${{ steps.commit.outputs.branch }}
+        run: |
+          KEY="$RUNNER_TEMP/starter-key"
+          HOSTS="$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$KEY"' EXIT
+          ( umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$KEY" )
+          # GitHub's published host key, so the push trusts nothing it is
+          # handed on first contact.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$HOSTS"
+          export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOSTS -o StrictHostKeyChecking=yes"
+          cd "$RUNNER_TEMP/target"
+          git push "git@github.com:$STARTER_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"

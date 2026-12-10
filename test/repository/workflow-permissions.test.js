@@ -218,11 +218,20 @@ describe('one deployment at a time', () => {
 
 describe('the two release workflows', () => {
   it('grants contents: write to their release job alone', () => {
+    assert.deepEqual(Object.keys(workflow('release.yml').jobs), [
+      'release',
+      'starter',
+    ]);
+    assert.deepEqual(Object.keys(workflow('release-extension.yml').jobs), [
+      'release',
+    ]);
     for (const name of ['release.yml', 'release-extension.yml']) {
       const { jobs } = workflow(name);
-      assert.deepEqual(Object.keys(jobs), ['release'], name);
       assert.deepEqual(jobs.release.permissions, { contents: 'write' }, name);
     }
+    assert.deepEqual(workflow('release.yml').jobs.starter.permissions, {
+      contents: 'read',
+    });
   });
 
   it('run only in the tooling repository, never in a course', () => {
@@ -276,6 +285,104 @@ describe('the two release workflows', () => {
       }
     }
     assert.equal(tagMatches('v*', 'v2'), true, 'the trap itself');
+  });
+});
+
+/**
+ * The job that pushes the starter template repository for a release. It holds
+ * a deploy key with write access to another repository, so where it runs and
+ * where the key reaches are pinned here; docs/contributing.md describes it.
+ */
+describe('the starter publish', () => {
+  const job = () => workflow('release.yml').jobs.starter;
+  const KEY = /\${{\s*secrets\.STARTER_DEPLOY_KEY\s*}}/;
+  const envValues = (step) => Object.values(step.env || {}).map(String);
+
+  it('runs in the tooling repository alone, and never for a prerelease', () => {
+    const condition = job().if.replace(/\s+/g, ' ');
+    assert.match(condition, /endsWith\(github\.repository, '\/coursewright'\)/);
+    assert.match(
+      condition,
+      /!contains\(inputs\.tag \|\| github\.ref_name, '-'\)/,
+    );
+  });
+
+  it('runs after the release job', () => {
+    const needs = [].concat(job().needs);
+    assert.ok(needs.includes('release'), `needs: ${needs.join(', ')}`);
+  });
+
+  it('is inert, with a notice, until the deploy key is set', () => {
+    const [first, ...rest] = job().steps;
+    assert.equal(first.id, 'setup');
+    // Whether the secret is set, never its value.
+    assert.deepEqual(envValues(first), [
+      "${{ secrets.STARTER_DEPLOY_KEY != '' }}",
+    ]);
+    assert.match(first.run, /::notice /);
+    assert.match(first.run, /STARTER_DEPLOY_KEY/);
+    for (const step of rest) {
+      assert.match(
+        step.if || '',
+        /steps\.(setup\.outputs\.ready|commit\.outputs\.push) == 'true'/,
+        step.name || step.uses || step.id,
+      );
+    }
+  });
+
+  it('checks the package is on npm before it builds', () => {
+    const { steps } = job();
+    const check = steps.findIndex(
+      (step) => typeof step.run === 'string' && /npm view/.test(step.run),
+    );
+    const build = steps.findIndex(
+      (step) =>
+        typeof step.run === 'string' &&
+        /scripts\/publish-starter\.js/.test(step.run),
+    );
+    assert.ok(check >= 0, 'a step asks the registry for the version');
+    assert.match(steps[check].run, /::error /);
+    assert.match(steps[check].run, /exit 1/);
+    assert.ok(build > check, 'the build comes after the registry check');
+    // Release mode: no --tarball, whose lockfile names a local path.
+    assert.doesNotMatch(steps[build].run, /--tarball/);
+  });
+
+  it('hands the key to the one step that pushes, and pushes without force', () => {
+    const { steps } = job();
+    const holding = steps.filter((step) =>
+      envValues(step).some((value) => KEY.test(value)),
+    );
+    assert.equal(holding.length, 1, 'one step holds the key');
+    assert.match(holding[0].run, /git push /);
+    const pushing = steps.filter(
+      (step) => typeof step.run === 'string' && /git push/.test(step.run),
+    );
+    assert.deepEqual(pushing, holding);
+    for (const line of holding[0].run
+      .split('\n')
+      .filter((text) => /git push/.test(text))) {
+      assert.doesNotMatch(line, /--force|\s-f\b|\s\+|"\+/, line);
+    }
+    // Nothing else in the job reads the secret: not `with:`, not job `env:`.
+    assert.doesNotMatch(
+      JSON.stringify({
+        ...job(),
+        steps: steps.filter((s) => s !== holding[0]),
+      }),
+      KEY,
+    );
+  });
+
+  it('commits as a bot, not as a person, naming the version', () => {
+    const commit = job().steps.find((step) => step.id === 'commit');
+    for (const name of ['GIT_AUTHOR_NAME', 'GIT_COMMITTER_NAME']) {
+      assert.equal(commit.env[name], 'github-actions[bot]', name);
+    }
+    for (const email of ['GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_EMAIL']) {
+      assert.match(commit.env[email], /@users\.noreply\.github\.com$/);
+    }
+    assert.match(commit.run, /git commit .*-m "Coursewright \$VERSION"/);
   });
 });
 

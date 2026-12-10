@@ -425,6 +425,73 @@ minor, and a change that breaks an existing project (a `schema_version` bump in
 Pushing `main` is what publishes the site. Pushing the tag is what announces the
 release, through the release workflow above.
 
+### Publishing the Starter
+
+A new course starts from the template repository
+`lars-derichter/coursewright-starter`, and this repository is where that
+repository's content comes from: `starter/`, rebuilt for each release by
+`scripts/publish-starter.js` and pushed there by the `starter` job in
+`.github/workflows/release.yml`. Nobody edits the starter repository by hand: a
+change made there is replaced by the next release, so make it in `starter/`.
+
+The script writes the tree to a folder and pushes nothing. Beside `starter/` as
+git tracks it, the tree holds the `coursewright` dependency at `^<version>`, so
+a new course installs that release or a later one on the same major line and
+never one older than its files; the skills, with `.claude/skills` linked to
+them, and the two records `npx course upgrade` reads, both written by that
+release's own `skills install` and `upgrade`, so a new course starts current and
+a later upgrade can tell an untouched file from an edited one; and a
+`package-lock.json`. The landing page of coursewright.md, which sells the
+tooling, is swapped for the course-home template, which `npx course setup`
+offers to replace. The script refuses a tree that holds `node_modules`, `.env`,
+the sync state, a build or exports.
+
+It has two modes. Release mode, the default, installs the version from the npm
+registry and refuses when the registry does not have it, when `starter/` has
+uncommitted changes, or when the version is not on the major line the starter's
+workflow callers name. Tarball mode packs this checkout and installs from that
+file, uncommitted changes included, so a tree can be built and inspected before
+anything is published:
+
+```bash
+node scripts/publish-starter.js --out ../starter-check --tarball
+```
+
+The folder has to be new or empty, and outside this repository: a tree built
+inside it would sit in the checkout as untracked files, and under `starter/` it
+would be packed into the tarball it installs from.
+
+The two trees differ in one file: tarball mode leaves out `package-lock.json`,
+because the lockfile npm writes there names the tarball's path on your machine.
+`npm run test:pack` builds a tree this way and checks it; see
+[the pack test](tests.md#the-pack-test).
+
+The job runs after the `release` job for a release tag, never for a prerelease
+such as `v2.0.0-rc.1`, and only in this repository. It checks that the version
+is on npm and fails, saying so, when it is not: the starter installs the
+published package, so the package has to be there first. It builds the tree in
+release mode, clones the starter repository, replaces everything in it with the
+tree, and commits as `github-actions[bot]` with the message
+`Coursewright <version>`. A plain push sends that one commit to the default
+branch; nothing forces, so a repository that moved since the clone refuses it. A
+starter repository whose last commit already names the version, or whose content
+is already the same, is left alone with a notice. The job's token is read-only,
+and the deploy key is in the one step that pushes.
+
+The job does nothing until the owner has set it up, and says so on every run
+until then, in a notice naming the missing secret. Once:
+
+1. Create `lars-derichter/coursewright-starter` as a public repository, empty or
+   with a first commit, and tick **Template repository** in its settings.
+2. Make a key pair for it, `ssh-keygen -t ed25519 -f starter-key -N ""`, and add
+   the public half, `starter-key.pub`, as a deploy key of the starter repository
+   with **Allow write access**.
+3. Store the private half, `starter-key`, as the repository secret
+   `STARTER_DEPLOY_KEY` of this repository, then delete both files.
+
+A release that went out before this setup gets its starter from a manual run of
+the release workflow on its tag, from the Actions tab.
+
 ### The Extension's Version
 
 The VS Code extension in `vscode/` is versioned on its own line, in

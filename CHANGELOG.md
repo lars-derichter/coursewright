@@ -131,6 +131,17 @@
   `npm test` over files it had replaced, and a course made from the starter has
   no `test/` at all. See
   [Tests](docs/tests.md#checks-on-this-repositorys-own-files).
+- **For work on Coursewright itself:** `scripts/publish-starter.js` builds what
+  the template repository `lars-derichter/coursewright-starter` holds for a
+  release: `starter/` with the dependency at `^<version>`, the skills and both
+  `upgrade` records written by that version, and a lockfile, without the
+  coursewright.md landing page. `--tarball` builds the same tree from a packed
+  checkout, without the lockfile, before the version is on npm, and
+  `npm run test:pack` checks a tree built that way. A `starter` job in the
+  release workflow pushes the tree as one commit per release; it does nothing,
+  and says so on the run, until the starter repository and its deploy key are
+  set up. See
+  [Publishing the Starter](docs/contributing.md#publishing-the-starter).
 
 ## 1.10.0 (2026-12-09)
 

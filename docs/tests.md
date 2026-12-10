@@ -585,6 +585,14 @@ part of `npm test`. Then, through the binaries npm linked:
   answered with a 200, then stopped with every process it started), `clear`,
   `module:new` and `module:delete`, and `hooks:install` in a fresh git
   repository. The `canvas:*` scripts need credentials and are never run.
+- The published starter, as
+  [Publishing the Starter](contributing.md#publishing-the-starter) describes it,
+  built by `scripts/publish-starter.js --tarball`: it holds the dependency at
+  `^<version>`, both records at that version, the skills and no lockfile, and no
+  path from the script's deny list (`node_modules`, `.env`, the sync state,
+  `build`, `.docusaurus`, `exports`); `git add --all` in it ignores no file;
+  installed from the tarball, it passes `check`, and `upgrade --dry-run` finds
+  everything current.
 
 Each step prints `ok`, `FAIL` or `skip` with its duration, and a failure shows
 the tail of the command's output. The run goes on after a failure and exits
