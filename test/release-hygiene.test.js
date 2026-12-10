@@ -5,7 +5,7 @@ const fs = require('fs');
 const { builtinModules } = require('module');
 const path = require('path');
 
-const { sectionFor } = require('../scripts/changelog-section.js');
+const { sectionFor, releaseFor } = require('../scripts/changelog-section.js');
 const {
   engineCompatibility,
   parseEngineRange,
@@ -83,14 +83,58 @@ describe('a release', () => {
     // being released, and `.github/workflows/release.yml` publishes that
     // section as the release notes. Miss the rename and the workflow fails
     // after the tag is already public, which is the expensive moment to find
-    // out; this fails in `npm test`, before step 3 lets the release proceed.
+    // out; this fails in `npm test`, before the release commit is made. A
+    // prerelease renames nothing: its notes are `## Unreleased` itself, which
+    // then has to hold something.
     const { 'package.json': version } = recordedVersions();
+    const { section } = releaseFor(`v${version}`);
     const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+    const body = sectionFor(changelog, section);
     assert.notEqual(
-      sectionFor(changelog, version),
+      body,
       null,
-      `CHANGELOG.md has no "## ${version}" section, and package.json says ` +
+      `CHANGELOG.md has no "## ${section}" section, and package.json says ` +
         `${version} is the version. See docs/contributing.md#releasing.`,
+    );
+    assert.notEqual(body, '', `the "## ${section}" section is empty`);
+  });
+
+  it('tells no author to install a prerelease once the version is stable', () => {
+    // The guides for 2.0 were written during its beta: they give the commands
+    // as `coursewright@beta` and say what holds "during the beta". After the
+    // stable release the `beta` dist-tag still names the last beta, so a line
+    // left behind sends an author to migrate with a package older than the
+    // release. docs/contributing.md is left out, because it explains a
+    // prerelease by example. Nothing is asked while the version is a
+    // prerelease, or still 1.x, which is what `develop` says until the first
+    // beta is cut.
+    const wording =
+      /coursewright@(?:alpha|beta|rc)\b|\b(?:in|the|2\.0) beta\b/i;
+    assert.match('npx coursewright@beta migrate', wording);
+    assert.match('## The VS Code Extension During the Beta', wording);
+    assert.doesNotMatch('npx coursewright@2 migrate', wording);
+
+    const { 'package.json': version } = recordedVersions();
+    if (version.includes('-') || Number(version.split('.')[0]) < 2) return;
+    const guides = fs
+      .readdirSync(path.join(ROOT, 'docs'), { recursive: true })
+      .filter((name) => name.endsWith('.md') && name !== 'contributing.md')
+      .map((name) => path.join('docs', name));
+    const left = [];
+    for (const file of ['README.md', ...guides]) {
+      const lines = fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n');
+      lines.forEach((line, index) => {
+        if (wording.test(line)) {
+          left.push(`  ${file}:${index + 1}: ${line.trim()}`);
+        }
+      });
+    }
+    assert.deepEqual(
+      left,
+      [],
+      `${version} is a stable release, and these lines still speak of a ` +
+        `prerelease:\n${left.join('\n')}\nSee ` +
+        'docs/contributing.md#a-stable-release.',
     );
   });
 });

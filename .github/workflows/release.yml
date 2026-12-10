@@ -1,35 +1,49 @@
 name: Release
 
-# Publish the GitHub release for a tag that has just been pushed, with the
-# tag's own changelog section as the notes.
+# Publish a release for a tag that has just been pushed: the GitHub release,
+# with the tag's changelog section as the notes, and the npm package, then the
+# starter template repository for a stable release. Pushing the tag is the
+# whole of the release; docs/contributing.md#releasing is the procedure this is
+# the last step of, and says what the owner sets up once.
 #
-# This is step 5 of docs/contributing.md#releasing, and it was the only step
-# with no command attached: 1.2.0 and 1.3.0 were both tagged and pushed without
-# one, because nothing failed when it was skipped. Pushing the tag is now the
-# whole of the release.
+# Four jobs, in this order:
+#
+#   plan     reads the tag and decides everything that depends on the version,
+#            through scripts/release-plan.js: the npm dist-tag, whether this
+#            is a prerelease, and whether the moving major tag should follow.
+#            It refuses a tag that is not the version in package.json, and a
+#            stable release whose commit is not on main.
+#   release  creates the GitHub release, after a dependency audit.
+#   publish  publishes the package to npm through trusted publishing.
+#   starter  rebuilds the starter template repository, for a stable release.
+#
+# A stable release is tagged on `main`; a prerelease (`v2.0.0-beta.1`) on
+# `develop`. Neither tag publishes the site: `site.yml` runs on a push to
+# `main`, which a stable release makes anyway and a prerelease never does.
 #
 # It runs one check of its own, the dependency audit below, and no tests. The
-# tag is cut from a commit that already passed the full suite in step 3 and the
-# `npx course check` pre-push hook. The tag push also starts `test.yml`, which
-# lists release tags among its triggers, and `course-checks.yml`, which runs on
-# every push; both run in parallel with this and report on the tagged commit,
-# but neither holds it up, and a manual re-run of this workflow starts neither.
-# Gating the release on them would trade a release that is published a minute
-# early for one that needs a `workflow_run` chain to publish at all, and an
-# unpublished release is the failure this file exists to fix.
+# tag is cut from a commit that already passed the full suite, on CI and on the
+# releaser's machine. The tag push also starts `test.yml`, which lists release
+# tags among its triggers; that runs in parallel with this and reports on the
+# tagged commit, but does not hold it up, and a manual re-run of this workflow
+# does not start it. Gating the release on it would trade a release that is
+# published a minute early for one that needs a `workflow_run` chain to publish
+# at all, and an unpublished release is the failure this file exists to fix.
 #
 # The audit is different: its answer changes with the advisory database, not
-# with the commit, so a commit that passed in step 3 can fail it a day later,
-# and it costs seconds with nothing installed. It blocks only on what nobody
-# has looked at; see the step for what that means.
+# with the commit, so a commit that passed yesterday can fail it today, and it
+# costs seconds with nothing installed. It blocks only on what nobody has
+# looked at; see the step for what that means.
 #
-# A second job, `starter`, then rebuilds the starter template repository for
-# the release; it is described where it starts.
+# Moving the major tag (`v2`) is not done here. The workflow's token cannot
+# move a tag onto a commit that changes a file under .github/workflows, which
+# most releases do, so the publish job ends with a notice saying whether to
+# move it, and the owner does it with their own credentials.
 
 # Version-shaped tags only, `v1.10.0` or `v2.0.0-rc.1`. A course's workflows
-# call this repository's reusable ones at `@v2`, a tag that moves to every 2.x
-# release, and moving it must publish nothing: plain `v*` matches it, and any
-# other tag that starts with the letter v.
+# call this repository's reusable ones at `@v2`, a tag that follows the newest
+# 2.x release, and moving it must publish nothing: plain `v*` matches it, and
+# any other tag that starts with the letter v.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
@@ -39,19 +53,64 @@ on:
         description: The release tag to publish, as in v1.3.0
         required: true
 
-# Read-only by default; the one job that writes a release asks for that below.
+# Read-only by default; the jobs that need more ask for it below.
 permissions:
   contents: read
 
+# A tag push and a manual run for the same tag would race to publish one
+# version twice.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
-  release:
+  # Everything the version decides, decided in one tested script rather than
+  # in shell here. The checkout fetches the whole history and every tag, which
+  # is what it needs to say whether the tag is on main and which version tags
+  # already exist.
+  plan:
     # Only where this tooling lives, for the reason `test.yml` gives at
     # length: a course made from the 1.x template carries a copy of this file,
     # and a course that tags its own material has no release procedure for
-    # this to be step 5 of, no `## 1.3.0` in a CHANGELOG.md it did not write,
-    # and no reason to hear about either. A course made from the starter has
-    # no copy.
+    # this to be the last step of, no changelog section to publish and no
+    # package. A course made from the starter has no copy. Every other job
+    # needs this one, so it is skipped with it.
     if: endsWith(github.repository, '/coursewright')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      dist_tag: ${{ steps.plan.outputs.dist_tag }}
+      major_tag: ${{ steps.plan.outputs.major_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - id: plan
+        name: Plan the release
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          ON_MAIN=false
+          if git merge-base --is-ancestor "refs/tags/$TAG" refs/remotes/origin/main; then
+            ON_MAIN=true
+          fi
+          git tag --list 'v*' > "$RUNNER_TEMP/tags.txt"
+          node scripts/release-plan.js "$TAG" --on-main "$ON_MAIN" < "$RUNNER_TEMP/tags.txt" > "$RUNNER_TEMP/plan.txt"
+          cat "$RUNNER_TEMP/plan.txt"
+          cat "$RUNNER_TEMP/plan.txt" >> "$GITHUB_OUTPUT"
+
+  release:
+    if: endsWith(github.repository, '/coursewright')
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -74,8 +133,9 @@ jobs:
       # today, on Docusaurus advisories with no fix on its 3.x line, which
       # docs/contributing.md#known-dependency-advisories records.
       #
-      # This stops the GitHub release, not the publication: `main` has already
-      # been pushed by the time the tag arrives. Step 3 of the procedure runs
+      # This stops the GitHub release and the npm publish, which needs this
+      # job. It does not stop the site: for a stable release `main` has
+      # already been pushed by the time the tag arrives. The procedure runs
       # the same script before anything is pushed, and this is the backstop.
       #
       # It gates creating a release only. A re-run that refreshes the notes of
@@ -102,7 +162,8 @@ jobs:
 
       # No `npm ci`: scripts/changelog-section.js and scripts/audit-gate.js
       # require Node built-ins only, and `npm audit` reads the lockfile, so
-      # nothing is installed.
+      # nothing is installed. A prerelease's notes are `## Unreleased` with a
+      # line on how to install it; the script says why.
       - id: notes
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
@@ -113,20 +174,97 @@ jobs:
       # Re-running this workflow on a tag that already has its release is a
       # normal thing to do after fixing a failure above, so an existing release
       # has its notes brought up to date rather than failing the run. Which of
-      # the two happened is in the log.
+      # the two happened is in the log. A prerelease is marked as one, which
+      # also keeps the repository page's Latest on the newest stable release.
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
           NOTES: ${{ steps.notes.outputs.path }}
           EXISTING: ${{ steps.existing.outputs.release }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
         run: |
           VERSION="${TAG#v}"
+          KIND=--prerelease
+          [ "$PRERELEASE" = true ] || KIND=--prerelease=false
           if [ "$EXISTING" = yes ]; then
             echo "Release $TAG exists; updating its notes."
-            gh release edit "$TAG" --title "$VERSION" --notes-file "$NOTES"
+            gh release edit "$TAG" --title "$VERSION" --notes-file "$NOTES" "$KIND"
           else
             echo "Creating release $TAG."
-            gh release create "$TAG" --title "$VERSION" --notes-file "$NOTES" --verify-tag
+            gh release create "$TAG" --title "$VERSION" --notes-file "$NOTES" --verify-tag "$KIND"
+          fi
+
+  # The npm package, published through a trusted publisher: npm takes the
+  # job's OIDC token in place of a stored one, so there is no npm secret
+  # anywhere, and attaches a provenance statement that ties the package to
+  # this workflow run and commit. The owner sets the publisher up on
+  # npmjs.com once; docs/contributing.md#releasing says how.
+  #
+  # After the release job, so the audit gates it, and gated to this one
+  # repository by name rather than by suffix: a fork named coursewright would
+  # fail at npm anyway, without the trusted publisher, but should not try.
+  publish:
+    if: github.repository == 'lars-derichter/coursewright'
+    needs: [plan, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # `id-token: write` is what lets npm exchange the job's identity for a
+    # publish token; nothing here writes to this repository.
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      DIST_TAG: ${{ needs.plan.outputs.dist_tag }}
+      MAJOR_TAG: ${{ needs.plan.outputs.major_tag }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      # No `cache: npm`: a cache another run could have written has no place
+      # in a job that can publish. `registry-url` points npm at the registry
+      # the trusted publisher is on.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+      - name: Check that npm can publish through a trusted publisher
+        run: node scripts/release-plan.js --npm-version "$(npm --version)"
+
+      # Publishing a version twice is refused by the registry for good, so a
+      # re-run after a later failure, or after the version went out by hand,
+      # ends here with a notice rather than an error. A version that is not
+      # there yet, or a package that is not there at all, reads as empty.
+      - id: registry
+        name: Check whether the version is already on npm
+        run: |
+          PUBLISHED="$(npm view "coursewright@$VERSION" version 2> /dev/null || true)"
+          if [ "$PUBLISHED" = "$VERSION" ]; then
+            echo "::notice title=Already on npm::coursewright@$VERSION is already on the npm registry; nothing was published."
+            echo "published=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The package has no build step: it ships its sources as they are. The
+      # install checks that the lockfile matches package.json, and runs no
+      # dependency's install scripts in a job that can publish.
+      - if: steps.registry.outputs.published == 'no'
+        run: npm ci --ignore-scripts
+      - name: Publish to npm
+        if: steps.registry.outputs.published == 'no'
+        run: npm publish --provenance --tag "$DIST_TAG"
+
+      # What to do with the moving major tag, which this workflow cannot move
+      # (see the top of this file). scripts/release-plan.js decided it.
+      - name: Say what happens to the major tag
+        run: |
+          if [ -n "$MAJOR_TAG" ]; then
+            echo "::notice title=Move $MAJOR_TAG::Move $MAJOR_TAG to $TAG now: git tag -f $MAJOR_TAG '$TAG^{}' && git push --force origin refs/tags/$MAJOR_TAG. See docs/contributing.md#releasing."
+          else
+            echo "::notice title=Leave the major tag::$TAG does not move the major tag: a newer or stable release of its major is already tagged, or its major has none."
           fi
 
   # The starter: what the template repository lars-derichter/coursewright-
@@ -134,18 +272,18 @@ jobs:
   # pushed there as one commit on its default branch. docs/contributing.md#
   # publishing-the-starter says what the owner sets up and what this does.
   #
-  # Never for a prerelease (`v2.0.0-rc.1`): "Use this template" copies the
-  # default branch, and a new course should start from a release. Never
-  # anywhere but this repository, for the reason the release job gives.
+  # Never for a prerelease (`v2.0.0-rc.1`; the plan job says which a tag is):
+  # "Use this template" copies the default branch, and a new course should
+  # start from a release. Never anywhere but this repository, for the reason
+  # the plan job gives.
   starter:
     if: >-
-      endsWith(github.repository, '/coursewright') && !contains(inputs.tag ||
-      github.ref_name, '-')
+      endsWith(github.repository, '/coursewright') &&
+      needs.plan.outputs.prerelease == 'false'
     # The starter installs the package from npm, so it has to be there first.
-    # The npm publish does not exist yet: when it does (step 5.2 of the 2.0
-    # plan), put its job in `needs:` beside `release`, and the registry check
-    # below becomes a backstop rather than the usual way this job fails.
-    needs: release
+    # The registry check below is the backstop for a publish that went out by
+    # hand.
+    needs: [plan, release, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Read-only: the push goes out with a deploy key of the starter repository,

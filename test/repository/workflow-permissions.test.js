@@ -219,7 +219,9 @@ describe('one deployment at a time', () => {
 describe('the two release workflows', () => {
   it('grants contents: write to their release job alone', () => {
     assert.deepEqual(Object.keys(workflow('release.yml').jobs), [
+      'plan',
       'release',
+      'publish',
       'starter',
     ]);
     assert.deepEqual(Object.keys(workflow('release-extension.yml').jobs), [
@@ -229,8 +231,13 @@ describe('the two release workflows', () => {
       const { jobs } = workflow(name);
       assert.deepEqual(jobs.release.permissions, { contents: 'write' }, name);
     }
-    assert.deepEqual(workflow('release.yml').jobs.starter.permissions, {
+    const { jobs } = workflow('release.yml');
+    for (const name of ['plan', 'starter']) {
+      assert.deepEqual(jobs[name].permissions, { contents: 'read' }, name);
+    }
+    assert.deepEqual(jobs.publish.permissions, {
       contents: 'read',
+      'id-token': 'write',
     });
   });
 
@@ -243,6 +250,18 @@ describe('the two release workflows', () => {
         name,
       );
     }
+    assert.equal(
+      workflow('release.yml').jobs.plan.if,
+      "endsWith(github.repository, '/coursewright')",
+    );
+  });
+
+  it('hold one release of a tag at a time, and cancel none', () => {
+    // A tag push and a manual run for the same tag would publish twice.
+    assert.deepEqual(workflow('release.yml').concurrency, {
+      group: 'release-${{ inputs.tag || github.ref_name }}',
+      'cancel-in-progress': false,
+    });
   });
 
   it('cannot both fire on one tag', () => {
@@ -266,8 +285,8 @@ describe('the two release workflows', () => {
 
   it('fire on a release tag and never on the moving major tag', () => {
     // A course's workflows call this repository's at `@v2`, a tag the release
-    // procedure moves to every 2.x release. Moving it must start nothing, and
-    // `v*` matched it: the engine release would have run on every move.
+    // procedure moves to the newest 2.x release. Moving it must start nothing,
+    // and `v*` matched it: the engine release would have run on every move.
     const triggers = tagTriggers();
     for (const name of ['release.yml', 'test.yml']) {
       const fired = (tag) => triggers[name].some((p) => tagMatches(p, tag));
@@ -301,15 +320,12 @@ describe('the starter publish', () => {
   it('runs in the tooling repository alone, and never for a prerelease', () => {
     const condition = job().if.replace(/\s+/g, ' ');
     assert.match(condition, /endsWith\(github\.repository, '\/coursewright'\)/);
-    assert.match(
-      condition,
-      /!contains\(inputs\.tag \|\| github\.ref_name, '-'\)/,
-    );
+    assert.match(condition, /needs\.plan\.outputs\.prerelease == 'false'/);
   });
 
-  it('runs after the release job', () => {
-    const needs = [].concat(job().needs);
-    assert.ok(needs.includes('release'), `needs: ${needs.join(', ')}`);
+  it('runs after the release and the npm publish', () => {
+    // The starter installs the package from npm.
+    assert.deepEqual([].concat(job().needs), ['plan', 'release', 'publish']);
   });
 
   it('is inert, with a notice, until the deploy key is set', () => {
@@ -383,6 +399,162 @@ describe('the starter publish', () => {
       assert.match(commit.env[email], /@users\.noreply\.github\.com$/);
     }
     assert.match(commit.run, /git commit .*-m "Coursewright \$VERSION"/);
+  });
+});
+
+/**
+ * The jobs that decide and publish a release to npm. The publish job can
+ * write a package every course installs, so what it may do, where it runs and
+ * what it runs are pinned here; docs/contributing.md#releasing describes it.
+ */
+describe('the npm publish', () => {
+  const { jobs } = workflow('release.yml');
+  const runs = (job) =>
+    job.steps.filter((step) => typeof step.run === 'string');
+
+  it('takes every decision from the tested plan script', () => {
+    const plan = jobs.plan.steps.find((step) => step.id === 'plan');
+    assert.match(plan.run, /node scripts\/release-plan\.js "\$TAG" --on-main/);
+    assert.match(plan.run, />> "\$GITHUB_OUTPUT"/);
+    const checkout = checkouts(jobs.plan)[0];
+    assert.equal(checkout.with['fetch-depth'], 0, 'history and tags');
+    // Whether the tag is on main is the one fact the script is handed, and a
+    // stable release published from develop is what it guards against: false
+    // unless git says the tag's commit is an ancestor of origin/main.
+    const lines = plan.run.split('\n').map((line) => line.trim());
+    const guard = lines.indexOf(
+      'if git merge-base --is-ancestor "refs/tags/$TAG" refs/remotes/origin/main; then',
+    );
+    assert.ok(guard > 0, 'no ancestry check against origin/main');
+    assert.deepEqual(lines.slice(guard - 1, guard + 3), [
+      'ON_MAIN=false',
+      lines[guard],
+      'ON_MAIN=true',
+      'fi',
+    ]);
+    assert.equal(lines.filter((line) => /ON_MAIN=/.test(line)).length, 2);
+    assert.match(plan.run, /--on-main "\$ON_MAIN" </);
+    assert.deepEqual(Object.keys(jobs.plan.outputs).sort(), [
+      'dist_tag',
+      'major_tag',
+      'prerelease',
+      'version',
+    ]);
+    // The workflow computes no dist-tag of its own.
+    assert.deepEqual(
+      jobs.publish.env.DIST_TAG,
+      '${{ needs.plan.outputs.dist_tag }}',
+    );
+  });
+
+  it('checks out the tag in every job, never the branch a manual run names', () => {
+    // The plan job vets the tag. A job that checked out anything else would
+    // release, publish or build a tree nobody vetted: on a manual run the
+    // default is the head of the branch the run was started from.
+    for (const [name, job] of Object.entries(jobs)) {
+      const steps = checkouts(job);
+      assert.ok(steps.length > 0, `${name} checks nothing out`);
+      for (const step of steps) {
+        assert.equal(step.with.ref, '${{ inputs.tag || github.ref }}', name);
+      }
+    }
+  });
+
+  it('runs in this repository alone, after the release job and its audit', () => {
+    assert.equal(
+      jobs.publish.if,
+      "github.repository == 'lars-derichter/coursewright'",
+    );
+    assert.deepEqual(jobs.publish.needs, ['plan', 'release']);
+    assert.deepEqual(jobs.release.needs, 'plan');
+  });
+
+  it('publishes through a trusted publisher, with provenance and no secret', () => {
+    const text = JSON.stringify(jobs.publish);
+    assert.doesNotMatch(text, /secrets\./);
+    assert.doesNotMatch(text, /NODE_AUTH_TOKEN|NPM_TOKEN/);
+    const setup =
+      jobs.publish.steps[stepUsing(jobs.publish.steps, 'actions/setup-node')];
+    assert.equal(setup.with['registry-url'], 'https://registry.npmjs.org');
+    assert.equal(setup.with.cache, undefined, 'no cache in a publishing job');
+    const publish = runs(jobs.publish).filter((step) =>
+      /npm publish/.test(step.run),
+    );
+    assert.equal(publish.length, 1);
+    assert.equal(publish[0].run, 'npm publish --provenance --tag "$DIST_TAG"');
+    // npm refuses the provenance statement of a package whose `repository.url`
+    // is not the repository the run happened in, and says so only at the
+    // publish.
+    const [, repository] = /'([^']+)'/.exec(jobs.publish.if);
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'),
+    );
+    assert.equal(manifest.repository.url, `https://github.com/${repository}`);
+  });
+
+  it('checks npm can do that before anything else', () => {
+    const [first] = runs(jobs.publish);
+    assert.match(
+      first.run,
+      /release-plan\.js --npm-version "\$\(npm --version\)"/,
+    );
+  });
+
+  it('skips a version the registry already has, with a notice', () => {
+    const steps = runs(jobs.publish);
+    const check = steps.find((step) => step.id === 'registry');
+    assert.match(check.run, /npm view "coursewright@\$VERSION" version/);
+    assert.match(check.run, /::notice /);
+    const install = steps.find((step) => /npm ci/.test(step.run));
+    assert.equal(install.run, 'npm ci --ignore-scripts');
+    for (const step of [
+      install,
+      steps.find((s) => /npm publish/.test(s.run)),
+    ]) {
+      assert.equal(step.if, "steps.registry.outputs.published == 'no'");
+    }
+    assert.ok(steps.indexOf(check) < steps.indexOf(install));
+  });
+
+  it('moves no tag: it says whether to, and the owner does', () => {
+    // The workflow token cannot move a tag onto a commit that changes a
+    // workflow file; see release.yml. The notice names the command, so only
+    // the lines that are not an `echo` are commands.
+    for (const [name, job] of Object.entries(jobs)) {
+      for (const step of runs(job)) {
+        for (const line of step.run.split('\n')) {
+          if (/^\s*echo /.test(line)) continue;
+          assert.doesNotMatch(
+            line,
+            /git tag (?!--list)|git push[^\n]*(refs\/tags|--tags|--follow-tags)|git\/refs/,
+            `${name}: ${line}`,
+          );
+        }
+      }
+    }
+    const last = runs(jobs.publish).at(-1);
+    assert.match(last.run, /\$MAJOR_TAG/);
+    assert.match(last.run, /::notice /);
+    // The command it names is pasted into a shell, and zsh with extended
+    // globbing reads an unquoted `^` as a pattern that matches nothing.
+    assert.match(last.run, /git tag -f \$MAJOR_TAG '\$TAG\^\{\}'/);
+  });
+
+  it('marks a prerelease as one on GitHub', () => {
+    const step = runs(jobs.release).find((s) =>
+      /gh release create/.test(s.run),
+    );
+    assert.equal(step.env.PRERELEASE, '${{ needs.plan.outputs.prerelease }}');
+    assert.match(step.run, /gh release create [^\n]*"\$KIND"/);
+    assert.match(step.run, /gh release edit [^\n]*"\$KIND"/);
+    // A prerelease unless the plan says otherwise, so a slip here marks a
+    // stable release as a prerelease and never a beta as Latest.
+    const lines = step.run.split('\n').map((line) => line.trim());
+    const kind = lines.filter((line) => /KIND=/.test(line));
+    assert.deepEqual(kind, [
+      'KIND=--prerelease',
+      '[ "$PRERELEASE" = true ] || KIND=--prerelease=false',
+    ]);
   });
 });
 

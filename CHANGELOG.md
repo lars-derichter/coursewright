@@ -49,10 +49,11 @@ migration, which `npx coursewright migrate` carries out and
   GitHub Pages deploy that Coursewright's own repository defines:
   `course-checks.yml` and `deploy.yml` there can be called from another
   repository, and the starter's two workflows are callers a few lines long,
-  pinned to `@v2`, a tag that moves to every 2.x release. The deploy's caller
-  grants the token `pages: write` and `id-token: write`; neither needs a secret,
-  and a course without Pages switched on still sees its deploys skipped rather
-  than failed. The course has no `npm test` of its own: `npx course check` and
+  pinned to `@v2`, a tag that follows the newest 2.x release, or the newest
+  prerelease until 2.0.0 is out. The deploy's caller grants the token
+  `pages: write` and `id-token: write`; neither needs a secret, and a course
+  without Pages switched on still sees its deploys skipped rather than failed.
+  The course has no `npm test` of its own: `npx course check` and
   `npm run build` are what the checks ask of it. See
   [Hosting](docs/hosting.md#setting-it-up).
 - **For a course made from the 1.x template:** the writing-style and
@@ -215,6 +216,19 @@ migration, which `npx coursewright migrate` carries out and
   and says so on the run, until the starter repository and its deploy key are
   set up. See
   [Publishing the Starter](docs/contributing.md#publishing-the-starter).
+- A pushed release tag now publishes the npm package too. A `publish` job in the
+  release workflow publishes through an npm trusted publisher, with provenance
+  and no stored token, under `latest` for a stable release and under the
+  prerelease's first word for a prerelease (`2.0.0-beta.1` under `beta`), and
+  skips a version the registry already has. A `plan` job decides the dist-tag,
+  whether the release is a prerelease and whether `v2` should follow, in
+  `scripts/release-plan.js`, and refuses a tag that is not the version in
+  `package.json` and a stable tag that is not on `main`. A prerelease is cut
+  from `develop`, its GitHub release is marked as one with `## Unreleased` as
+  its notes, and it publishes neither the site nor the starter. `v2` is moved by
+  hand, when the run's notice says to: the workflow's token cannot move a tag
+  onto a commit that changes a workflow. See
+  [Releasing](docs/contributing.md#releasing).
 
 ## 1.10.0 (2026-12-09)
 

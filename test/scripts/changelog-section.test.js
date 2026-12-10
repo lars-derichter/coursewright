@@ -1,10 +1,22 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
+const cp = require('child_process');
+const path = require('path');
+
 const {
   sectionFor,
   releaseFor,
+  prereleasePreface,
 } = require('../../scripts/changelog-section.js');
+
+const SCRIPT = path.join(
+  __dirname,
+  '..',
+  '..',
+  'scripts',
+  'changelog-section.js',
+);
 
 const CHANGELOG = [
   '# Changelog',
@@ -104,5 +116,53 @@ describe('the changelog a release argument names', () => {
     assert.equal(release.version, '1.10.0');
     assert.equal(release.changelog, 'vscode/CHANGELOG.md');
     assert.match(release.procedure, /#releasing-the-extension$/);
+  });
+
+  it('reads an engine prerelease from the Unreleased section', () => {
+    // A prerelease has no section of its own: the changelog keeps one for
+    // the release it leads up to, which the stable release renames.
+    const release = releaseFor('v2.0.0-beta.1');
+    assert.equal(release.version, '2.0.0-beta.1');
+    assert.equal(release.section, 'Unreleased');
+    assert.equal(release.prerelease, true);
+    assert.equal(release.changelog, 'CHANGELOG.md');
+    assert.equal(releaseFor('v2.0.0').section, '2.0.0');
+    assert.equal(releaseFor('v2.0.0').prerelease, false);
+  });
+
+  it('opens the notes of a prerelease with how to install it', () => {
+    const preface = prereleasePreface('2.0.0-rc.2');
+    assert.match(preface, /`rc` dist-tag/);
+    assert.match(preface, /npm install coursewright@2\.0\.0-rc\.2/);
+  });
+});
+
+describe('the notes the release workflow publishes', () => {
+  const run = (argument) =>
+    cp.spawnSync(process.execPath, [SCRIPT, argument], { encoding: 'utf8' });
+
+  it('are the Unreleased section, prefaced, for a prerelease tag', () => {
+    const changelog = require('fs').readFileSync(
+      path.join(__dirname, '..', '..', 'CHANGELOG.md'),
+      'utf8',
+    );
+    const unreleased = sectionFor(changelog, 'Unreleased');
+    const result = run('v99.0.0-beta.1');
+    // Right after a stable release the changelog has no Unreleased section
+    // until the next change lands, and a prerelease then has no notes.
+    if (!unreleased) {
+      assert.equal(result.status, 1);
+      return;
+    }
+    assert.equal(result.status, 0, result.stderr);
+    const [preface, ...body] = result.stdout.split('\n\n');
+    assert.equal(preface, prereleasePreface('99.0.0-beta.1'));
+    assert.equal(body.join('\n\n').trim(), unreleased);
+  });
+
+  it('refuse a stable tag with no section of its own', () => {
+    const result = run('v99.0.0');
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /no "## 99\.0\.0" section/);
   });
 });

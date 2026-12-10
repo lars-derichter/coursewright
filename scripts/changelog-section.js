@@ -40,30 +40,57 @@ function sectionFor(changelog, version) {
 }
 
 /**
- * Which changelog a release argument names, and the version to look up in it.
+ * Which changelog a release argument names, the version it is, and the
+ * section its notes come from.
  *
  * A tag is what a workflow has in hand, and the version is what the changelog
  * headings carry, so either is taken. Two release lines share this script: a
  * `v1.3.0` tag (or `1.3.0`) is the engine's, read from `CHANGELOG.md`, and an
  * `extension-v1.3.0` tag is the VS Code extension's, read from
  * `vscode/CHANGELOG.md`, which is what `release-extension.yml` passes.
+ *
+ * An engine prerelease, `v2.0.0-beta.1`, has no section of its own: its notes
+ * are `## Unreleased` as it stands at the tag, so the changelog keeps one
+ * section for the whole of 2.0.0 however many prereleases lead up to it, and
+ * the stable release renames it. docs/contributing.md#releasing has the rule.
  */
 function releaseFor(argument) {
   if (/^extension-v/.test(argument)) {
+    const version = argument.slice('extension-v'.length);
     return {
-      version: argument.slice('extension-v'.length),
+      version,
+      section: version,
+      prerelease: false,
       changelog: 'vscode/CHANGELOG.md',
       procedure: 'docs/contributing.md#releasing-the-extension',
     };
   }
+  const version = argument.replace(/^v/, '');
+  const prerelease = /^\d+\.\d+\.\d+-/.test(version);
   return {
-    version: argument.replace(/^v/, ''),
+    version,
+    section: prerelease ? 'Unreleased' : version,
+    prerelease,
     changelog: 'CHANGELOG.md',
     procedure: 'docs/contributing.md#releasing',
   };
 }
 
-module.exports = { sectionFor, releaseFor };
+/**
+ * The line a prerelease's notes open with, since they are a changelog section
+ * still being written: what it is and how to install it. The dist-tag comes
+ * from `release-plan.js`, which the publish job takes it from too.
+ */
+function prereleasePreface(version) {
+  const { distTagFor } = require('./release-plan.js');
+  return (
+    `A prerelease of Coursewright, published on npm under the ` +
+    `\`${distTagFor(version)}\` dist-tag: \`npm install coursewright@${version}\`. ` +
+    'These notes are the changes made so far towards the next release.'
+  );
+}
+
+module.exports = { sectionFor, releaseFor, prereleasePreface };
 
 // Run directly, this prints the section to stdout so a workflow can redirect
 // it into a notes file. Required as a module, it exports the parser alone.
@@ -77,22 +104,28 @@ if (require.main === module) {
     );
   }
 
-  const { version, changelog, procedure } = releaseFor(argument);
+  const { version, section, prerelease, changelog, procedure } =
+    releaseFor(argument);
   const body = sectionFor(
     fs.readFileSync(path.join(ROOT, changelog), 'utf8'),
-    version,
+    section,
   );
 
   if (body === null) {
     fail(
-      `${changelog} has no "## ${version}" section. The release procedure ` +
-        'renames `## Unreleased` to the version being released; this is ' +
-        `what it looks like when that was missed. See ${procedure}.`,
+      prerelease
+        ? `${changelog} has no "## Unreleased" section, which is where the ` +
+            `notes of a prerelease such as ${version} come from. See ${procedure}.`
+        : `${changelog} has no "## ${version}" section. The release procedure ` +
+            'renames `## Unreleased` to the version being released; this is ' +
+            `what it looks like when that was missed. See ${procedure}.`,
     );
   }
   if (body === '') {
-    fail(`the "## ${version}" section in ${changelog} is empty.`);
+    fail(`the "## ${section}" section in ${changelog} is empty.`);
   }
 
-  process.stdout.write(`${body}\n`);
+  process.stdout.write(
+    prerelease ? `${prereleasePreface(version)}\n\n${body}\n` : `${body}\n`,
+  );
 }

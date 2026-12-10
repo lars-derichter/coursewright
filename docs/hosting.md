@@ -55,16 +55,16 @@ passes no secret. `npx course upgrade` keeps the caller current, unless you edit
 it.
 
 Know what that call is: steps written in another repository, running in yours.
-`v2` is a tag the Coursewright repository moves at every 2.x release, so each
-run uses whatever that tag points at on the day, without a change you made or
-reviewed. Those steps can read everything in your repository, `evaluations/` and
-`sources/` included, and publish your Pages site; they cannot write to the
-repository, and they get no secret, because the caller passes none. The same
-goes for the course checks, with read access alone. If you would rather review
-each version before it runs, replace `@v2` in both files in `.github/workflows/`
-with the full commit SHA of a release. `npx course upgrade` then reports the two
-files as edited and leaves them alone, and moving to a later release is an edit
-you make yourself.
+`v2` is a tag the Coursewright repository moves to its newest 2.x release, or to
+the newest prerelease until 2.0.0 is out, so each run uses whatever that tag
+points at on the day, without a change you made or reviewed. Those steps can
+read everything in your repository, `evaluations/` and `sources/` included, and
+publish your Pages site; they cannot write to the repository, and they get no
+secret, because the caller passes none. The same goes for the course checks,
+with read access alone. If you would rather review each version before it runs,
+replace `@v2` in both files in `.github/workflows/` with the full commit SHA of
+a release. `npx course upgrade` then reports the two files as edited and leaves
+them alone, and moving to a later release is an edit you make yourself.
 
 Watch the first run under the **Actions** tab. When it finishes, your site is
 live.

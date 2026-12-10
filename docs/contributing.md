@@ -256,10 +256,11 @@ together. When the gate fails:
 - **An entry no longer reported**: the run names it as stale and passes. Delete
   it, and its row above if nothing else holds it there.
 
-`.github/workflows/release.yml` runs the script before it creates the release,
-and step 3 of [Releasing](#releasing) runs it before anything is pushed. The
-workflow alone would come too late: by the time the tag arrives, `main` has been
-pushed and the site published from it.
+`.github/workflows/release.yml` runs the script before it creates the release
+and publishes the package, and step 3 of [A Stable Release](#a-stable-release)
+runs it before anything is pushed. The workflow alone would come too late: by
+the time a stable release's tag arrives, `main` has been pushed and the site
+published from it.
 
 The workflow audits only when it is about to create a release. A re-run that
 refreshes the notes of a release that already exists skips the audit, and so
@@ -326,20 +327,25 @@ untouched.
 Two branches, and the split is not a formality.
 
 - **`develop`** is where the work goes. Everything since the last release lives
-  here.
+  here, and a prerelease (`2.0.0-beta.1`) is tagged here: it is published to npm
+  under its own dist-tag, so nobody gets it without asking for it, and it
+  publishes neither the site nor the starter.
 - **`main`** holds released states only. It is the branch
   `.github/workflows/site.yml` publishes to
   [coursewright.md](https://coursewright.md/), so every commit on it is one
-  every visitor sees, and the branch a release is tagged on: the version tag
-  `release.yml` turns into a GitHub release, the moving `v2` tag every course's
-  workflow callers run this repository's reusable workflows at, and the
-  published starter, which is built from `starter/` at the release tag. It moves
-  at a release and at no other time.
+  every visitor sees, and the branch a stable release is tagged on: the version
+  tag that `release.yml` turns into a GitHub release, an npm package under
+  `latest` and the published starter. It moves at a stable release and at no
+  other time.
 
 `main` stays the repository's default branch, so the repository page on GitHub
 shows the README and docs of the release a course installs rather than work in
 progress. That is also why a pull request opens against `main` by default and
 has to be pointed at `develop` by hand.
+
+The moving `v2` tag, which every course's workflow callers run this repository's
+reusable workflows at, follows the newest 2.x release, and a prerelease only
+while 2.x has no stable release: [Releasing](#releasing) says when it moves.
 
 Every change carries its own `## Unreleased` entry in `CHANGELOG.md`, in the
 same commit as the change. Writing the changelog as the work lands is what makes
@@ -374,92 +380,317 @@ nothing by every course still on an older skill.
 
 ## Releasing
 
-A release merges `develop` into `main` and tags it there. This section is the
-engine's release; the extension has a version line of its own, described under
+Pushing a version tag is the release: `.github/workflows/release.yml` turns it
+into a GitHub release, an npm package and, for a stable release, a new commit in
+the starter repository. Everything before the tag is preparation, and the one
+step after it is moving `v2`. This section is the engine's release; the
+extension has a version line of its own, described under
 [the extension's version](#the-extensions-version).
 
-The engine's version number lives in three files: `package.json`, which
-`npx course --version` prints and the package a course installs carries;
-`package-lock.json`, which repeats it; and the plugin entry in
-`.claude-plugin/marketplace.json`, which is the version of the skills as a
-[Claude Code plugin](ai-assistants.md#installing-the-skills).
-`test/release-hygiene.test.js` fails while they differ, so `npm test` catches a
-bump that reached only one. A bug fix bumps the patch number, a new feature the
-minor, and a change that breaks an existing project (a `schema_version` bump in
-`.canvas-sync.json`, a renamed command) the major.
+There are two kinds. A **stable release** (`2.1.0`) is cut from `main` after
+`develop` is merged into it, and goes to everyone: npm publishes it under
+`latest`, the site is rebuilt from `main`, and the starter is rebuilt from the
+tag. A **prerelease** (`2.0.0-beta.1`) is cut from `develop` and goes only to
+whoever asks for it: npm publishes it under the dist-tag its name starts with
+(`beta`, so `npm install coursewright@beta`), and neither the site nor the
+starter moves. A prerelease name starts with a word of lowercase letters,
+`beta`, `rc` or `alpha`, because that word becomes the dist-tag.
 
-1. On `develop`, rename `## Unreleased` in `CHANGELOG.md` to the new version
-   number and today's date. The next change in behaviour opens a fresh
+A bug fix bumps the patch number, a new feature the minor, and a change that
+breaks an existing project (a `schema_version` bump in `.canvas-sync.json`, a
+renamed command) the major.
+
+### Where the Version Lives
+
+Each of these has to agree with the version being released, and a test or the
+workflow stops the release when one does not:
+
+| What                                                                  | Release commit                                                                        | What catches a miss                                                                                                                         |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version` in `package.json` and its two copies in `package-lock.json` | set by `npm version`                                                                  | `npm test`: "carries one version number into every manifest"                                                                                |
+| the plugin `version` in `.claude-plugin/marketplace.json`             | set by hand; `npm version` does not know the file                                     | the same test                                                                                                                               |
+| the heading in `CHANGELOG.md`                                         | stable: `## Unreleased` renamed to `## 2.1.0 (2027-01-15)`; prerelease: left as it is | `npm test`: "has a changelog section under the version it records", which wants a non-empty `## Unreleased` for a prerelease                |
+| `coursewright.engine` in `vscode/package.json`                        | widened when the version crosses its upper bound                                      | `npm test`: "accepts the engine version this repository is at"; a prerelease counts as its stable version, so `2.0.0-beta.1` needs `<3.0.0` |
+| the `coursewright` range in `starter/package.json`                    | moved only at a new major, with the callers' `@v2` and the docs                       | `npm test`: "pins the starter to the major line it installs"; the starter job refuses another major                                         |
+| the tag                                                               | `v` and the version, on `main` for a stable release                                   | the workflow's `plan` job refuses another version, and a stable tag that is not on `main`                                                   |
+
+The starter's range is the major line, `^2.0.0`, and not the release: the
+starter job writes `^<version>` into the tree it publishes, so the published
+starter always names the release it was built from.
+
+### A Stable Release
+
+The example releases 2.1.0. Start on an up-to-date `develop` with a clean tree.
+
+1. Rename `## Unreleased` in `CHANGELOG.md` to the version and today's date,
+   `## 2.1.0 (2027-01-15)`. The next change in behaviour opens a fresh
    `## Unreleased` above it.
+
+   A stable release that follows prereleases also takes them out of the guides.
+   For 2.0.0 those are the passages on the beta in
+   [Migrating a 1.x Course to Coursewright 2](migrating-to-2.md) and the
+   `migrate` entry in the [CLI Reference](cli-reference.md#migrate). `npm test`
+   lists every line that still speaks of the beta once the version is stable.
 
 2. Bump the version. `npm version` also updates `package-lock.json`, which is
    why the number is not edited by hand:
 
    ```bash
-   npm version 1.0.1 --no-git-tag-version
+   npm version 2.1.0 --no-git-tag-version
    ```
 
-   `npm version` does not know `.claude-plugin/marketplace.json`, so set the
-   same number in its `version` by hand. Claude Code keeps everyone who
-   installed the plugin on the version they have until that string changes.
+   Then set the same number as the plugin's `version` in
+   `.claude-plugin/marketplace.json`. Claude Code keeps everyone who installed
+   the plugin on the version they have until that string changes. If the version
+   crosses the extension's upper bound, widen it now, as
+   [the extension's version](#the-extensions-version) says.
 
-   If `npm test` then fails on the extension's engine range, the new version
-   falls outside it: see [the extension's version](#the-extensions-version)
-   before going on.
-
-3. Run the checks in
-   [step 4 of the pull request guide](#contributing-with-a-pull-request), then
-   [the release audit](#the-release-audit), and commit as `Release 1.0.1`:
+3. Run every check, and the two that only a release runs:
 
    ```bash
+   npm run format:check && npm run lint && npm test
+   npm run build && npm run lint:links && npm run course -- validate
+   npm run test:vscode
+   npm run test:pack
    node scripts/audit-gate.js
    ```
 
-4. Fast-forward `main` onto that commit and tag it there. `--ff-only` is the
-   check that `main` holds nothing `develop` does not: if it refuses, something
-   was committed to `main` outside a release and has to be sorted out first.
+   Add `npm run test:export` when the release touches `lib/export/` or
+   `export-styles/`. `npm run test:pack` packs the package, installs it into a
+   copy of the starter and migrates a 1.x course with it, which is the nearest
+   thing to the published package before it exists; it needs the network.
+   `node scripts/audit-gate.js` is [the release audit](#the-release-audit),
+   which the workflow runs again.
+
+4. Commit as `Release 2.1.0`, push `develop`, and wait for the `Tests` workflow
+   on that commit to pass on every leg, Windows included. None of the checks in
+   step 3 ran on Windows, and the npm publish cannot be taken back.
+
+   ```bash
+   git commit -am "Release 2.1.0"
+   git push origin develop
+   ```
+
+5. Fast-forward `main` onto that commit, tag it there, and push both.
+   `--ff-only` is the check that `main` holds nothing `develop` does not: if it
+   refuses, something was committed to `main` outside a release and has to be
+   sorted out first.
 
    ```bash
    git checkout main
    git merge --ff-only develop
-   git tag -a v1.0.1 -m "Release 1.0.1"
-   git push --follow-tags
-   git checkout develop && git push
+   git tag -a v2.1.0 -m "Release 2.1.0"
+   git push origin main v2.1.0
+   git checkout develop
    ```
 
-   `--follow-tags` is the word that carries the tag, and a plain `git push` here
-   leaves it behind on your machine: `main` publishes, the release never
-   happens, and nothing anywhere says so. Making it the default costs nothing,
-   since the flag pushes only annotated tags reachable from what is being pushed
-   anyway:
+   Naming the tag in the push is what sends it; a plain `git push` leaves it
+   behind on your machine, and then `main` publishes the site while the release
+   never happens.
+
+6. Watch the Release workflow under **Actions**. What each job does is under
+   [What the Workflows Do](#what-the-workflows-do).
+
+7. Move `v2` if the run's notice says to. It says either "Move v2" with the
+   command, or "Leave the major tag" with the reason. The command, run from this
+   checkout:
 
    ```bash
-   git config --global push.followTags true
+   git tag -f v2 'v2.1.0^{}'
+   git push --force origin refs/tags/v2
    ```
 
-5. Nothing. `.github/workflows/release.yml` runs on the pushed tag and creates
-   the GitHub release from it, titled with the version and carrying that
-   version's `CHANGELOG.md` section as its notes.
+   `^{}` points `v2` at the commit rather than at the annotated tag. The same
+   decision can be had before the run, from the tags you have fetched:
+   `git tag --list 'v*' | node scripts/release-plan.js v2.1.0 --on-main true`.
 
-   It fails rather than publishing empty notes when the changelog has no section
-   for the version, which is what a skipped step 1 looks like from here.
-   `npm test` catches that before the tag is cut, so it should not get this far.
-   If it does, fix the changelog on `develop` and re-run the workflow from the
-   Actions tab, or publish by hand:
+8. Check the release, as [Checking a Release](#checking-a-release) lists.
+
+### A Prerelease
+
+The example releases 2.0.0-beta.1. Start on an up-to-date `develop` with a clean
+tree. `main` is not touched.
+
+1. Leave `## Unreleased` in `CHANGELOG.md` as it is: it is the prerelease's
+   notes, and the workflow publishes it under a line saying what a prerelease is
+   and how to install it. Read it as those notes, and make sure it says what the
+   prerelease holds. The stable release renames it, so the changelog keeps one
+   section for 2.0.0 however many prereleases lead up to it.
+
+2. Bump the version, as for a stable release:
 
    ```bash
-   node scripts/changelog-section.js v1.0.1 > notes.md
-   gh release create v1.0.1 --title 1.0.1 --notes-file notes.md
+   npm version 2.0.0-beta.1 --no-git-tag-version
    ```
 
-Pushing `main` is what publishes the site. Pushing the tag is what announces the
-release, through the release workflow above, and what rebuilds the starter (see
-[Publishing the Starter](#publishing-the-starter)).
+   Set the same number in `.claude-plugin/marketplace.json`. A first prerelease
+   of a new major crosses the extension's upper bound, so widen
+   `coursewright.engine` in `vscode/package.json` to the next major
+   (`>=1.10.0 <3.0.0`) once the extension has been checked against the engine;
+   `npm test` fails until it is.
 
-These steps predate the npm package. Publishing the engine to npm, which the
-starter job checks for and fails without, and moving the `v2` tag that course
-workflows call this repository's reusable workflows at, are added to them with
-the first 2.0 release.
+3. Run the checks in step 3 of [A Stable Release](#a-stable-release).
+
+4. Commit as `Release 2.0.0-beta.1`, push `develop`, and wait for the `Tests`
+   workflow on that commit to pass on every leg, Windows included.
+
+5. Tag that commit on `develop` and push the tag alone:
+
+   ```bash
+   git tag -a v2.0.0-beta.1 -m "Release 2.0.0-beta.1"
+   git push origin v2.0.0-beta.1
+   ```
+
+6. Watch the Release workflow. The `starter` job is skipped, and nothing
+   publishes the site.
+
+7. Move `v2` if the notice says to, with the commands in step 7 of
+   [A Stable Release](#a-stable-release) and the prerelease's tag. A prerelease
+   moves it only while 2.x has no stable release, so the first beta creates `v2`
+   and every later one moves it, until 2.0.0.
+
+8. Check the release, as [Checking a Release](#checking-a-release) lists.
+
+### What the Workflows Do
+
+`release.yml` runs on the pushed tag, in four jobs.
+
+- **`plan`** reads the tag and decides everything that depends on the version,
+  through `scripts/release-plan.js`, which has tests of its own: the npm
+  dist-tag, whether the release is a prerelease, and whether `v2` should follow.
+  It fails when the tag names another version than `package.json` at that
+  commit, when a stable tag is not on `main`, and when a prerelease name would
+  make a dist-tag npm refuses.
+- **`release`** runs [the release audit](#the-release-audit) and creates the
+  GitHub release, titled with the version. A stable release's notes are its
+  `CHANGELOG.md` section; a prerelease's are `## Unreleased`, and the release is
+  marked as a prerelease, which keeps the repository page's Latest on the newest
+  stable release.
+- **`publish`** publishes the package to npm through a
+  [trusted publisher](#setting-up-the-npm-publish), with provenance, under the
+  dist-tag the plan named. It holds no npm token: npm takes the job's OIDC
+  identity instead. A version that is already on the registry ends the job with
+  a notice, so a re-run is safe. It closes with a notice saying whether to move
+  `v2`.
+- **`starter`**, for a stable release only, rebuilds the starter repository; see
+  [Publishing the Starter](#publishing-the-starter).
+
+The workflow does not move `v2`. The token a workflow gets cannot move a tag
+onto a commit that changes a file under `.github/workflows/`, which most
+releases do, so step 7 is yours.
+
+Pushing `main` for a stable release also starts `site.yml`, which publishes
+coursewright.md from `main`. A tag starts `test.yml` too, which reports on the
+tagged commit and holds nothing up.
+
+### Checking a Release
+
+1. The dist-tags: `npm view coursewright dist-tags`. A stable release is
+   `latest`; a prerelease is under its word, `beta: '2.0.0-beta.1'`, and
+   `latest` has not moved. Until 2.0.0, `latest` is the placeholder `0.0.0` that
+   reserved the name, which has no CLI in it.
+2. The provenance: `npm view coursewright@2.1.0 dist.attestations` names a
+   provenance statement, and the package page on npmjs.com shows the workflow
+   run and commit it was built from.
+3. The GitHub release under **Releases**: the version as its title, the notes,
+   and **Latest** on a stable release or **Pre-release** on a prerelease.
+4. `v2`: `git ls-remote --tags origin v2` gives the same commit as
+   `git rev-parse 'v2.1.0^{}'`, when the notice said to move it.
+5. For a stable release, the starter repository
+   `lars-derichter/coursewright-starter`: its last commit is
+   `Coursewright 2.1.0`, and its `package.json` depends on `^2.1.0`.
+6. A scratch install, in an empty folder outside this repository:
+
+   ```bash
+   npm init -y > /dev/null
+   npm install coursewright@2.1.0
+   npx course --version
+   npm audit signatures
+   ```
+
+   `npx course --version` prints the version; `npm audit signatures` checks the
+   registry signature and the provenance of what was installed. For a
+   prerelease, install `coursewright@beta` and expect its version.
+
+### When a Release Goes Wrong
+
+- **npm never takes a version back.** A published version can be deprecated but
+  not replaced, and its number cannot be published again, not even after an
+  unpublish. A mistake in a published release is fixed by the next version:
+  `2.1.1`, or `2.0.0-beta.2`. Tell people off a broken one with
+  `npm deprecate coursewright@2.1.0 "Broken: use 2.1.1"`.
+- **The workflow failed before `publish`** (the plan refused, the audit failed,
+  the notes were missing): nothing reached npm, so the version number is still
+  free and the tag is still yours to replace. A cause outside the repository is
+  fixed where it is and the workflow re-run, as below. A cause in the repository
+  is fixed by a commit on `develop`: delete the GitHub release if the `release`
+  job made one, and the tag on GitHub and on your machine, then release again
+  from step 1, which tags the new commit.
+
+  ```bash
+  gh release delete v2.1.0 --yes
+  git push origin :refs/tags/v2.1.0
+  git tag -d v2.1.0
+  ```
+
+- **`publish` failed after the tag was pushed**: check the registry first,
+  `npm view coursewright@2.1.0 version`. Empty means nothing went out. A cause
+  outside the repository (the trusted publisher not set up, a registry outage)
+  is fixed where it is, and **Re-run failed jobs** on the failed run then tries
+  `publish` again on the same tag. **Run workflow** with the tag as its input
+  runs all of it again, the release job finding its release and refreshing the
+  notes, but choose the tag under **Use workflow from** first: the default there
+  is `main`, whose `release.yml` is the last stable release's, and until 2.0.0
+  that one has no `publish` job. A cause in the repository is handled as in the
+  point above. Once the registry has the version, the tag stays where it is, for
+  good.
+- **`publish` passed and something after it failed** (the starter job): re-run
+  the failed job. `publish` finds the version on the registry and skips it.
+- **`v2` was moved to the wrong commit**: move it again with step 7's commands
+  and the right tag. Courses run whatever it points at on their next push, so do
+  it at once.
+
+### Setting Up the npm Publish
+
+Once, before the first release that publishes, on
+[npmjs.com](https://www.npmjs.com/) signed in as an owner of the `coursewright`
+package:
+
+1. Open the package's **Settings**, find **Trusted Publisher**, and choose
+   **GitHub Actions**. Fill in the organisation or user `lars-derichter`, the
+   repository `coursewright` and the workflow filename `release.yml`. Leave the
+   environment empty: the workflow uses none. npm does not check any of it when
+   you save, so a typo shows only when the publish fails.
+2. Under the configuration's allowed actions, allow `npm publish`. A
+   configuration made after 3 September 2026 allows only `npm stage publish` by
+   default, and the workflow publishes directly. Leave **Allow npm dist-tag**
+   off: the workflow sets the dist-tag as it publishes. npm documents that
+   switch for the `npm dist-tag` command and does not say whether
+   `npm publish --tag` needs it, so if the first publish is refused over the
+   dist-tag, switch it on and re-run the failed job.
+3. Push the first release tag within two days. A configuration that has not
+   published within two days of being made expires and has to be made again.
+4. Once that release is on npm, set **Publishing access** to require two-factor
+   authentication and disallow tokens, so the workflow is the only way a version
+   gets out.
+
+`repository.url` in `package.json` has to name this repository, which it does;
+npm compares the two before it accepts a provenance statement.
+
+### Protecting the Tags
+
+Two tag rulesets, under **Settings**, **Rules**, **Rulesets**, **New tag
+ruleset**, keep a pushed release from changing under the courses that use it:
+
+1. **Release tags**: target `v*.*.*`; restrict creations, updates and deletions;
+   bypass for the **Repository admin** role. A version tag then never moves, and
+   only the owner can push one.
+2. **Major tags**: target `v2`, and each later `vN` as its major arrives;
+   restrict creations, updates and deletions; bypass for **Repository admin**.
+   The owner moves it in step 7, and nobody else can.
+
+The workflow needs no bypass: it creates no tag and moves none.
+`gh release create --verify-tag` refuses to create one.
 
 ### Publishing the Starter
 
@@ -502,17 +733,18 @@ because the lockfile npm writes there names the tarball's path on your machine.
 `npm run test:pack` builds a tree this way and checks it; see
 [the pack test](tests.md#the-pack-test).
 
-The job runs after the `release` job for a release tag, never for a prerelease
-such as `v2.0.0-rc.1`, and only in this repository. It checks that the version
-is on npm and fails, saying so, when it is not: the starter installs the
-published package, so the package has to be there first. It builds the tree in
-release mode, clones the starter repository, replaces everything in it with the
-tree, and commits as `github-actions[bot]` with the message
-`Coursewright <version>`. A plain push sends that one commit to the default
-branch; nothing forces, so a repository that moved since the clone refuses it. A
-starter repository whose last commit already names the version, or whose content
-is already the same, is left alone with a notice. The job's token is read-only,
-and the deploy key is in the one step that pushes.
+The job runs after the `release` and `publish` jobs for a release tag, never for
+a prerelease such as `v2.0.0-rc.1`, and only in this repository. It checks that
+the version is on npm and fails, saying so, when it is not: the starter installs
+the published package, so the package has to be there first, and the check is
+the backstop for a publish that went out by hand. It builds the tree in release
+mode, clones the starter repository, replaces everything in it with the tree,
+and commits as `github-actions[bot]` with the message `Coursewright <version>`.
+A plain push sends that one commit to the default branch; nothing forces, so a
+repository that moved since the clone refuses it. A starter repository whose
+last commit already names the version, or whose content is already the same, is
+left alone with a notice. The job's token is read-only, and the deploy key is in
+the one step that pushes.
 
 The job does nothing until the owner has set it up, and says so on every run
 until then, in a notice naming the missing secret. Once:
@@ -554,7 +786,11 @@ in an older project. The range names only engine versions that exist and that
 the extension was tested with, so the upper bound is the next engine major
 (`<2.0.0` while the engine is on 1.x) and is never set ahead of a release. The
 commit that bumps the engine to a new major widens it, once the extension has
-been checked against that engine.
+been checked against that engine, and that is the first prerelease of the major
+when there is one: the extension reads `2.0.0-beta.1` as `2.0.0`, so the
+`2.0.0-beta.1` release commit is where `<2.0.0` becomes `<3.0.0`. The extension
+itself is not released for an engine prerelease; the widened range goes out with
+the next extension release.
 
 `test/release-hygiene.test.js` holds the two lines together: it fails when the
 engine's version in `package.json` is outside the extension's range, and when
@@ -566,12 +802,21 @@ extension's version.
 
 ### Releasing the Extension
 
-The extension is released from `main` like the engine, on a tag of its own,
-`extension-v<version>`. Never a tag starting with `v`: `release.yml` and
-`test.yml` trigger on a tag shaped like a version, `v1.10.0` or `v2.0.0-rc.1`,
-and the prefix keeps the two apart whatever those filters become. They were
-plain `v*` once, a glob that matches every tag starting with that letter, so
-`vscode-v1.10.0` would have started the engine release as well.
+The extension is released from `main` like a stable engine release, on a tag of
+its own, `extension-v<version>`. Never a tag starting with `v`: `release.yml`
+and `test.yml` trigger on a tag shaped like a version, `v1.10.0` or
+`v2.0.0-rc.1`, and the prefix keeps the two apart whatever those filters become.
+They were plain `v*` once, a glob that matches every tag starting with that
+letter, so `vscode-v1.10.0` would have started the engine release as well.
+
+Before the first one, the owner creates the two repository secrets the workflow
+publishes with, under **Settings**, **Secrets and variables**, **Actions**:
+`VSCE_PAT`, an Azure DevOps token with the Marketplace (Manage) scope for the
+`lars-derichter` publisher, and `OVSX_PAT`, an Open VSX token for the
+`lars-derichter` namespace. Until both exist, push no `extension-v` tag: the
+workflow fails in its first step, naming the missing secret, and the version's
+release waits on a re-run. The extension's version can be bumped and its
+changelog renamed in the meantime; only the tag waits.
 
 1. On `develop`, rename `## Unreleased` in `vscode/CHANGELOG.md` to the new
    version and today's date, and bump the version:
@@ -584,25 +829,23 @@ plain `v*` once, a glob that matches every tag starting with that letter, so
    `Release extension 1.10.0`. If an engine release is going out too, the two
    can share the trip to `main`; they keep separate tags.
 
-3. Fast-forward `main` onto that commit as in step 4 above, and tag it there:
+3. Fast-forward `main` onto that commit as in step 5 of
+   [A Stable Release](#a-stable-release), and tag it there:
 
    ```bash
    git tag -a extension-v1.10.0 -m "Release extension 1.10.0"
-   git push --follow-tags
+   git push origin main extension-v1.10.0
    ```
 
 4. Nothing. `.github/workflows/release-extension.yml` runs on the pushed tag. It
    checks that the tag names the version in `vscode/package.json`, takes the
    notes from `vscode/CHANGELOG.md`, packages the extension, publishes it to the
    Visual Studio Marketplace and to Open VSX, and creates the GitHub release
-   with the package attached as `coursewright.vsix`. It needs two repository
-   secrets: `VSCE_PAT`, an Azure DevOps token with the Marketplace (Manage)
-   scope for the `lars-derichter` publisher, and `OVSX_PAT`, an Open VSX token
-   for the `lars-derichter` namespace. A missing one fails the run in its first
-   step, naming it. Re-running the workflow on the same tag is safe: both
-   publishers skip a version they already have, and an existing GitHub release
-   has its notes and package replaced. The release is not marked Latest, so the
-   repository page keeps pointing at the engine.
+   with the package attached as `coursewright.vsix`, using the two secrets
+   above. Re-running the workflow on the same tag is safe: both publishers skip
+   a version they already have, and an existing GitHub release has its notes and
+   package replaced. The release is not marked Latest, so the repository page
+   keeps pointing at the engine.
 
 The site serves the extension too, at
 [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),
