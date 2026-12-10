@@ -44,8 +44,9 @@ concurrency:
 jobs:
   release:
     # Only where this tooling lives, for the reason `test.yml` gives at
-    # length: every course project inherits this file, and a course has no
-    # extension to publish and no secrets to publish it with.
+    # length: a course made from the 1.x template carries a copy of this file,
+    # and a course has no extension to publish and no secrets to publish it
+    # with. A course made from the starter has no copy.
     if: endsWith(github.repository, '/coursewright')
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -136,8 +137,8 @@ jobs:
         run: npx ovsx publish vscode/coursewright.vsix --skip-duplicate
 
       # `--latest=false` keeps the engine's newest release as the one the
-      # repository page calls Latest: that is what a course project updates
-      # to, and an extension release would otherwise take the label from it.
+      # repository page calls Latest: that is the version a course installs,
+      # and an extension release would otherwise take the label from it.
       # A re-run on a tag that already has its release refreshes the notes and
       # replaces the attached package.
       - name: Create the GitHub release
