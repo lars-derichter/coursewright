@@ -23,6 +23,15 @@ range.
   runs. A project whose `node_modules/coursewright` names no usable `course`
   command falls back to its own `cli/index.js`, and both checks now read that
   one too, instead of the broken install.
+- When `.env` and `.canvas-sync.json` name different Canvas courses, the message
+  names the guide in `node_modules/coursewright/docs/`, where a course that
+  installs Coursewright has it, and Open Guide opens that copy; a course made
+  from the 1.x template still gets its own `docs/new-academic-year.md`.
+- The warning that a course made from the 1.x template has an engine too old for
+  the extension no longer tells you to run `update-from-upstream.sh`. It says to
+  move the course to Coursewright 2, as the guide `migrating-to-2.md` describes,
+  and not to run that script: from 2.0 it would merge the layout of
+  Coursewright's own repository into the course.
 
 ## 1.10.0 (2026-12-09)
 

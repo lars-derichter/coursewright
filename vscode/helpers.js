@@ -1559,7 +1559,12 @@ function engineCompatibility(version, range) {
 /** How each layout updates its engine, for the "update the project" warning. */
 const ENGINE_UPDATE_HINT = {
   installed: 'run `npm install coursewright@latest` in the project folder',
-  template: 'run `bash update-from-upstream.sh` in the project folder',
+  // Never the 1.x update script: once 2.0 is on `main` it merges the package
+  // repository's layout into the course.
+  template:
+    'this course was made from the 1.x template, so move it to Coursewright ' +
+    '2 as the guide migrating-to-2.md describes, and do not run its ' +
+    'update-from-upstream.sh, which no longer fits what it merges from',
 };
 
 /**

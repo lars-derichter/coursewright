@@ -12,8 +12,16 @@ const {
   stateEnvMismatch,
 } = require('../helpers');
 
-/** The guide that explains a .env and a sync state naming two courses. */
-const NEW_YEAR_GUIDE = path.join('docs', 'new-academic-year.md');
+/**
+ * The guide that explains a .env and a sync state naming two courses: in the
+ * docs the installed package carries, or in the project's own `docs/` in a
+ * course made from the 1.x template. The first is the one a message names
+ * when neither is there.
+ */
+const NEW_YEAR_GUIDES = [
+  path.join('node_modules', 'coursewright', 'docs', 'new-academic-year.md'),
+  path.join('docs', 'new-academic-year.md'),
+];
 
 /**
  * Opening what a tree row stands for, in a browser: its Canvas object, or for
@@ -128,10 +136,14 @@ function registerCanvasCommands({ register, workspaceRoot }) {
  * button to the guide when the project carries it.
  */
 async function courseMismatch(workspaceRoot, differences) {
-  const guide = path.join(workspaceRoot, NEW_YEAR_GUIDE);
-  const hasGuide = fs.existsSync(guide);
+  const found = NEW_YEAR_GUIDES.find((relative) =>
+    fs.existsSync(path.join(workspaceRoot, relative)),
+  );
+  const named = (found || NEW_YEAR_GUIDES[0]).split(path.sep).join('/');
+  const guide = found && path.join(workspaceRoot, found);
+  const hasGuide = Boolean(found);
   const choice = await vscode.window.showErrorMessage(
-    `Coursewright: .env and .canvas-sync.json name different Canvas courses: the sync state describes ${differences.join(', and ')}. The ids in it would open the wrong course. Point .env back at the course this project pushes to, or reset the sync state if you meant to switch; ${NEW_YEAR_GUIDE.split(path.sep).join('/')} explains both.`,
+    `Coursewright: .env and .canvas-sync.json name different Canvas courses: the sync state describes ${differences.join(', and ')}. The ids in it would open the wrong course. Point .env back at the course this project pushes to, or reset the sync state if you meant to switch; ${named} explains both.`,
     ...(hasGuide ? ['Open Guide'] : []),
   );
   if (choice === 'Open Guide') {

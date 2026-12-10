@@ -712,9 +712,34 @@ describe('VS Code extension: activated, and run', () => {
       const [error] = of('error');
       assert.match(error.text, /different Canvas courses/);
       assert.match(error.text, /course 42 \(\.env names course 43\)/);
-      assert.match(error.text, /docs\/new-academic-year\.md/);
-      // The scratch workspace carries no docs/, so there is no guide to open.
+      assert.match(
+        error.text,
+        /node_modules\/coursewright\/docs\/new-academic-year\.md explains/,
+      );
+      // The scratch workspace carries no docs, so there is no guide to open.
       assert.deepEqual(error.items, []);
+    });
+
+    it('offers the guide the installed package carries', async (t) => {
+      write(
+        '.env',
+        'CANVAS_API_URL=https://school.instructure.com\nCANVAS_COURSE_ID=43\n',
+      );
+      const docs = path.join(workspace, 'node_modules', 'coursewright', 'docs');
+      fs.mkdirSync(docs, { recursive: true });
+      t.after(() =>
+        fs.rmSync(path.join(workspace, 'node_modules'), {
+          recursive: true,
+          force: true,
+        }),
+      );
+      fs.writeFileSync(path.join(docs, 'new-academic-year.md'), '# Guide\n');
+      await registered['course.openInCanvas']({
+        contextValue: 'page',
+        filePath: page(),
+      });
+      const [error] = of('error');
+      assert.deepEqual(error.items, ['Open Guide']);
     });
 
     it('opens a link row as its Canvas module item', async () => {
