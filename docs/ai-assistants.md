@@ -352,14 +352,15 @@ ship inside the package, and `npx course skills install` copies them into the
 project's own `.agents/skills/` and links `.claude/skills` to that folder.
 Commit both, with the `.coursewright-skills.json` the command writes beside the
 skills: an agent that clones the repository finds the skills without an
-`npm install`. After you update Coursewright, `npx course skills update` brings
-the new skills across. It replaces only the files you never changed, keeps and
-names the ones you edited, and leaves a skill you wrote yourself alone. One that
-carries a shipped skill's name is left alone as well, and reported; only
-`--force` replaces it with the shipped one. To opt out of a shipped skill,
-delete its folder: every later update leaves it out and says so, until you pass
-`--force`. `npx course skills status` shows beforehand what an update would
-change. See [CLI Reference](cli-reference.md#skills).
+`npm install`. After you update Coursewright, `npx course upgrade` brings the
+new skills across with the other files Coursewright keeps in the project, and
+`npx course skills update` does the skills alone. It replaces only the files you
+never changed, keeps and names the ones you edited, and leaves a skill you wrote
+yourself alone. One that carries a shipped skill's name is left alone as well,
+and reported; only `--force` replaces it with the shipped one. To opt out of a
+shipped skill, delete its folder: every later update leaves it out and says so,
+until you pass `--force`. `npx course skills status` shows beforehand what an
+update would change. See [CLI Reference](cli-reference.md#skills).
 
 **The Claude Code plugin.** The Coursewright repository on GitHub is also a
 Claude Code marketplace holding one plugin, `coursewright`, which is the skills

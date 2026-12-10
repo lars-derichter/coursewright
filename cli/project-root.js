@@ -138,8 +138,36 @@ function realOrResolved(dir) {
   }
 }
 
+/**
+ * The starter in the package: in this repository the course project the demo
+ * site is built from, and in an installed package the files of it that `npm
+ * pack` ships, the source of what `npx course upgrade` keeps current in a
+ * project.
+ */
+const STARTER_DIR = path.join(PACKAGE_ROOT, 'starter');
+
+/**
+ * Whether `dir` is the package itself or its own starter: the one project the
+ * files `upgrade` and `skills install` copy come from, rather than go to. Only
+ * this repository has one, as `starter/`, and only `CW_PROJECT_ROOT` can make
+ * the package root a project; copying into either would write the engine's
+ * files over themselves, or a second copy of them beside the first.
+ *
+ * @param {string} dir
+ * @returns {boolean}
+ */
+function isPackageOwnProject(dir) {
+  const real = realOrResolved(dir);
+  return (
+    real === realOrResolved(PACKAGE_ROOT) ||
+    real === realOrResolved(STARTER_DIR)
+  );
+}
+
 module.exports = {
   PACKAGE_ROOT,
+  STARTER_DIR,
+  isPackageOwnProject,
   PROJECT_FOUND,
   PROJECT_MARKER,
   PROJECT_ROOT,

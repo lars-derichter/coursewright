@@ -120,6 +120,7 @@ const COMMAND_SYNC_STATE_POLICY = {
   // opens the sync state, unlike the `status` it shares a word with.
   'skills status': NEVER_OPENS,
   'skills install': NEVER_OPENS,
+  upgrade: NEVER_OPENS,
   'reset-sync-state': NEVER_OPENS,
   'reset-canvas': NEVER_OPENS,
 };

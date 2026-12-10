@@ -413,6 +413,12 @@ entry the CLI does not know fails the run. `npm run hooks:install` installs
 `git push --no-verify` bypasses it. The course CI workflow,
 `.github/workflows/course-checks.yml`, runs it too.
 
+Last, it warns when the files [`upgrade`](#upgrade) keeps current, or the
+skills, lag the installed version of Coursewright, or have no record yet, and
+names `npx course upgrade`. That is a warning and never a failure: a course that
+has just moved to a new version would otherwise fail every push until somebody
+ran the upgrade.
+
 ### `check-links`
 
 Report every relative markdown or image link whose target does not exist on
@@ -641,11 +647,10 @@ command that also runs outside a course project.
 The skills Coursewright ships, copied into the project's own `.agents/skills/`
 and kept current there. They are committed with the course, because that is
 where coding agents look and because an agent that clones the repository has to
-find them without `npm install`. In every project that exists today the package
-and the project are one folder: a project that installs the engine as a package
-exists from version 2.0. In a course made from the template the skills are
-already in the repository and arrive with each update, so the three commands say
-so and change nothing.
+find them without `npm install`. `npx course upgrade` runs the same install
+along with the rest of what it keeps current. In the Coursewright repository
+itself the skills ship from `.agents/skills/` and `starter/` holds no copy of
+them, so the three commands say so there and change nothing.
 [Installing the Skills](ai-assistants.md#installing-the-skills) lists every
 route, the Claude Code plugin and a copy by hand included.
 
@@ -744,6 +749,65 @@ be created, as on Windows without Developer Mode, it warns and points at
 Neither command takes the project lock or checks the sync state: they write
 nothing a sync reads.
 
+## Upgrading
+
+### `upgrade`
+
+Bring the files Coursewright keeps in the project up to date with the installed
+version, and the skills with them. Run it after the course moved to a new
+version of the `coursewright` package.
+
+```bash
+npx course upgrade [options]
+```
+
+| Flag        | Description                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| `--dry-run` | Show what would change without writing anything                                                      |
+| `--force`   | Also replace what you edited, restore what you removed, and append a block to a file without markers |
+
+What it keeps current comes from the starter, the folder a new course starts
+from, which the package ships:
+
+- **The workflows in `.github/workflows/`** that the starter has, the two
+  callers of the checks and the deploy in Coursewright's repository, whole. A
+  workflow of your own beside them is never touched.
+- **A block in `.gitignore` and in `AGENTS.md`**: the lines between a line
+  holding `coursewright:begin` and one holding `coursewright:end`, each in a
+  comment (`#` in `.gitignore`, `<!-- -->` in `AGENTS.md`). Everything outside
+  the two markers is yours and is never changed. A file without the markers is
+  reported and left alone, and so is one whose markers are damaged: one without
+  the other, two of one, or the end before the beginning. `--force` appends the
+  block to a file without markers, and never touches a damaged one.
+- **The scripts in `package.json`** that the starter has, each on its own. A
+  script you added is never touched; a new one goes in after the shipped script
+  that comes before it, and every other member of the file keeps its value and
+  its place, written back with the file's own indentation and line endings. The
+  file is written the way npm writes it, so formatting by hand inside it, a
+  short array kept on one line or a blank line between members, is not kept.
+- **The skills**, as `npx course skills install` does.
+
+Each file, block and script follows the rules `skills install` gives per file:
+one you never touched is replaced, one you edited is kept and reported, one you
+deleted stays deleted, and one the engine stopped shipping is removed unless you
+edited it. `--force` overrides the first two. A kept or left-out part is
+reported even under `--quiet`, and the exit code stays 0. A file missing from
+the project and never recorded is written whole from the starter. Nothing is
+written through a link or outside the project.
+
+What was written is recorded in `.coursewright-managed.json` at the project
+root: the engine version and a hash of each file, block and script, with no
+paths outside the project and no dates. Commit it with the files. Without it, a
+file that equals the shipped one is adopted and one that differs counts as
+yours, so a release could not tell your edit from its own older version. The
+command says so when it keeps a part in a project that had no record: compare it
+with the shipped copy, and pass `--force` if the difference is not yours.
+
+[`check`](#check) warns when any of this lags the installed engine, or when
+either record is missing. In the Coursewright repository, whose `starter/` is
+where the files come from, the command says so and changes nothing. It takes no
+project lock and does not check the sync state.
+
 ## Advanced
 
 `reset-sync-state` and `reset-canvas` are destructive. Read
@@ -825,9 +889,9 @@ use throughout.
 ## What Only the Terminal Can Do
 
 The extension reaches every `npx course` subcommand but `check-links`, which
-**Course: Check** runs as one of its checks, `build`, `serve`, `clear`, `paths`
-and the `skills` commands, and not every flag. These have no route through the
-sidebar or the palette:
+**Course: Check** runs as one of its checks, `build`, `serve`, `clear`, `paths`,
+the `skills` commands and `upgrade`, and not every flag. These have no route
+through the sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -842,6 +906,7 @@ sidebar or the palette:
 | `build`, `serve`, `clear`, and any Docusaurus option to `preview` but the port                                    | yes           |
 | `paths` and its `--json`                                                                                          | yes           |
 | `skills status`, `skills install` and `skills update`                                                             | yes           |
+| `upgrade`, its `--dry-run` and `--force`                                                                          | yes           |
 | `reset-canvas --dry-run`                                                                                          | yes           |
 | `new-item --position` and `new-module --position` (the panel appends; reorder afterwards with move or drag)       | yes           |
 | Multi-module `-m` on `sync`, `push`, `pull` or `status` (the panel only ever passes one module)                   | yes           |

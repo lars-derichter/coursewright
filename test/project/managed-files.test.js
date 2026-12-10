@@ -8,6 +8,7 @@ const {
   NOT_A_FILE,
   applyManagedPlan,
   decideFile,
+  entryAt,
   hashContent,
   listFiles,
   planManagedFiles,
@@ -782,5 +783,131 @@ describe('reading, planning and applying on disk', () => {
       'a/SKILL.md',
       'a/scripts/tool.js',
     ]);
+  });
+});
+
+describe('a set beyond one folder of text files', () => {
+  let root;
+  beforeEach(() => {
+    root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cw-mf2-')));
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  function write(base, key, content) {
+    const file = path.join(base, ...key.split('/'));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  }
+
+  it('hashes a binary by its bytes, so a CR in it counts', () => {
+    const lf = Buffer.from([0x89, 0x50, 0x00, 0x0a, 0xff]);
+    const crlf = Buffer.from([0x89, 0x50, 0x00, 0x0d, 0x0a, 0xff]);
+    assert.notEqual(hashContent(lf), hashContent(crlf));
+    // Not UTF-8, without a NUL byte: binary as well.
+    assert.notEqual(
+      hashContent(Buffer.from([0xc3, 0x0a])),
+      hashContent(Buffer.from([0xc3, 0x0d, 0x0a])),
+    );
+    // Text keeps its normalisation, so no recorded hash changes.
+    assert.equal(hashContent(Buffer.from('a\r\nb\r\n')), hashContent('a\nb\n'));
+  });
+
+  it('copies a binary byte for byte', () => {
+    const source = path.join(root, 'engine');
+    const dest = path.join(root, 'project');
+    const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x00]);
+    write(source, 'img/icon.png', bytes);
+    const manifestFile = path.join(dest, '.m.json');
+    const plan = planManagedFiles(
+      readManagedState({ sourceDir: source, destDir: dest, manifestFile }),
+    );
+    applyManagedPlan(plan, {
+      sourceDir: source,
+      destDir: dest,
+      manifestFile,
+      version: '2.0.0',
+    });
+    assert.deepEqual(
+      fs.readFileSync(path.join(dest, 'img', 'icon.png')),
+      bytes,
+    );
+  });
+
+  it('ships exactly the keys it is given, dot names included', () => {
+    const source = path.join(root, 'starter');
+    const dest = path.join(root, 'project');
+    write(source, '.github/workflows/a.yml', 'a\n');
+    write(source, 'README.md', 'not shipped\n');
+    const state = readManagedState({
+      sourceDir: source,
+      destDir: dest,
+      keys: ['.github/workflows/a.yml', '.github/workflows/gone.yml'],
+      manifest: null,
+    });
+    assert.deepEqual(Object.keys(state.source), ['.github/workflows/a.yml']);
+    const plan = planManagedFiles(state);
+    applyManagedPlan(plan, {
+      sourceDir: source,
+      destDir: dest,
+      manifestFile: null,
+    });
+    assert.equal(
+      fs.readFileSync(path.join(dest, '.github', 'workflows', 'a.yml'), 'utf8'),
+      'a\n',
+    );
+    assert.deepEqual(fs.readdirSync(dest), ['.github'], 'no manifest written');
+  });
+
+  it('round-trips further sets beside files, and checks their keys', () => {
+    const file = path.join(root, 'm.json');
+    fs.writeFileSync(
+      file,
+      serializeManifest({
+        version: '2.0.0',
+        files: { 'b.yml': 'h2', 'a.yml': 'h1' },
+        sets: {
+          blocks: { '.gitignore': 'h3' },
+          scripts: { 'check:links': 'h4' },
+        },
+      }),
+    );
+    const manifest = readManifest(file, {
+      sets: { blocks: 'path', scripts: 'name', absent: 'name' },
+    });
+    assert.deepEqual(manifest.blocks, { '.gitignore': 'h3' });
+    assert.deepEqual(manifest.scripts, { 'check:links': 'h4' });
+    assert.deepEqual(manifest.absent, {});
+    assert.equal(readManifest(file).blocks, undefined, 'unnamed sets dropped');
+
+    fs.writeFileSync(
+      file,
+      serializeManifest({
+        version: '2.0.0',
+        files: {},
+        sets: { blocks: { '../outside': 'h' } },
+      }),
+    );
+    assert.throws(
+      () => readManifest(file, { sets: { blocks: 'path' } }),
+      /not a path inside its folder/,
+    );
+  });
+
+  it('tells a file from nothing and from a link or a folder', () => {
+    write(root, 'dir/file.txt', 'x');
+    assert.equal(entryAt(root, 'dir/file.txt'), 'file');
+    assert.equal(entryAt(root, 'dir/none.txt'), 'missing');
+    assert.equal(entryAt(root, 'dir/file.txt/below'), 'other');
+    assert.equal(entryAt(root, 'dir'), 'other');
+    assert.equal(entryAt(root, '../escape'), 'other');
+    try {
+      fs.symlinkSync(
+        path.join(root, 'dir', 'file.txt'),
+        path.join(root, 'link'),
+      );
+    } catch {
+      return; // Windows without Developer Mode.
+    }
+    assert.equal(entryAt(root, 'link'), 'other');
   });
 });

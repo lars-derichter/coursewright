@@ -71,6 +71,24 @@
   It needs the network, so it is not part of `npm test`; CI runs it on Ubuntu
   and Windows, and once more with a nested install. See
   [Tests](docs/tests.md#the-pack-test).
+- `npx course upgrade` brings the files Coursewright keeps in a course up to
+  date after the course moves to a new version: the workflows in
+  `.github/workflows/` that call Coursewright's, the block between the
+  `coursewright:begin` and `coursewright:end` markers in `.gitignore` and
+  `AGENTS.md`, the scripts the starter has in `package.json`, and the skills.
+  What you edited is kept and reported, what you deleted stays deleted, and
+  everything outside the markers, a workflow or script of your own, and the rest
+  of `package.json` are never touched. `--dry-run` shows what it would change,
+  and `--force` replaces your edits too. What it wrote is recorded in
+  `.coursewright-managed.json`, to commit with the files. See
+  [CLI Reference](docs/cli-reference.md#upgrade).
+- `npx course check` warns, without failing, when those files or the skills lag
+  the installed version of Coursewright, and names `npx course upgrade`.
+- The npm package carries the starter's own files besides its course: the
+  workflows, ignore files, editor settings, `AGENTS.md`, `CLAUDE.md` and
+  `package.json` a new course starts from, which `npx course upgrade` copies
+  from. The tutorial, the context guides and the starter's `README.md` and
+  `course.config.yml` stay out.
 - **Breaking:** React, React DOM and `@mdx-js/react` are peer dependencies: the
   course project installs them, as the starter's `package.json` does, because
   Docusaurus resolves them from the site's own folder. `clsx`, which nothing in

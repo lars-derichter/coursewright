@@ -572,6 +572,10 @@ part of `npm test`. Then, through the binaries npm linked:
   them, their manifest and the `.claude/skills` link (or warns that it cannot,
   as on Windows without Developer Mode); `skills status` then finds them up to
   date.
+- `check` warns about the managed files and names `npx course upgrade`;
+  `upgrade --dry-run` writes nothing; `upgrade` finds the starter's files
+  current (its `.gitignore` included, which npm renamed to `.npmignore` in the
+  installed package) and writes its record; `check` then warns no more.
 - A custom command listed under `commands:` runs and shows in `--help`.
 - `require('coursewright')` and `require('coursewright/docusaurus')` give what
   they export and nothing deeper, and a `docusaurus.config.js` of the project's

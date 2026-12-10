@@ -148,12 +148,30 @@ holds under a shipped skill's name, never recorded as installed and with a file
 that differs from the shipped one, is a taken name and is left alone whole.
 `--force` overrides all three, which makes it the one case in which a skill of
 the author's own is overwritten, and only one that carries a shipped skill's
-name. Where the package and the project are one folder, as in a course made from
-the 1.x template, all three say so and change nothing; `starter/` holds no copy
-of the skills in this repository. The hooks in `cli/index.js` classify a command
-by `commandKey` (`cli/command-name.js`), the whole path below the program, so a
-nested command is keyed `skills status` in the lock and guard tables and never
-borrows the policy of the `status` it shares a word with.
+name. In a project of Coursewright's own, `starter/` here or the package root
+through `CW_PROJECT_ROOT` (`isPackageOwnProject` in `cli/project-root.js`), all
+three say so and change nothing: `starter/` holds no copy of the skills in this
+repository.
+
+`npx course upgrade` brings the rest of what the engine keeps in a project up to
+date after a version bump, then runs the skills install: the workflow callers in
+`.github/workflows/` (whole files), the block between the markers in
+`.gitignore` and `AGENTS.md`, and the starter's `scripts` in `package.json`
+(member by member, order and indentation kept), recorded in a committed
+`.coursewright-managed.json`. The source is the starter's own files, which the
+package ships through the `starter/…` entries in `files`, so `starter/` is what
+every course gets: change a workflow caller, the `.gitignore` block, a script or
+the managed section of `starter/AGENTS.md` and every course's next upgrade
+carries it. Keep the markers in those two files intact; a release whose starter
+lacks one, either file or every workflow caller refuses to upgrade, because read
+as no longer shipped they would be removed from every course. npm renames a
+packed `.gitignore` to `.npmignore` on install, which `cli/upgrade.js` allows
+for. In `starter/` here it is a no-op that says so. `npx course check` warns,
+and never fails, when any of it lags the installed engine. The hooks in
+`cli/index.js` classify a command by `commandKey` (`cli/command-name.js`), the
+whole path below the program, so a nested command is keyed `skills status` in
+the lock and guard tables and never borrows the policy of the `status` it shares
+a word with.
 
 A course adds commands of its own through `commands:` in `course.config.yml`:
 project-relative CommonJS files exporting `register(program, api)`, loaded by
@@ -245,7 +263,12 @@ alerts, link resolution and embedded files.
   Given a `groupOf`, a group the project holds without a record of it, with a
   file that differs from the shipped one, is `taken` and left alone whole. It
   knows nothing of skills, which are its first user (`cli/skills.js`), so keep
-  it that way.
+  it that way. Hashes are text-normalised for text and raw for a binary.
+  `lib/project/managed-parts.js` does the same for parts of files the author
+  also writes, a block between `coursewright:begin` and `coursewright:end`
+  marker lines and the members of a JSON object, through the same `decideFile`;
+  it knows nothing of which files those are either (`cli/upgrade.js` names
+  them).
 - `cli/`: the `commander` entry point (`index.js`, with global `--verbose` and
   `--quiet`) and one file per command. `sync.js`, `push.js`, `pull.js` and
   `status.js` are thin policy over `lib/sync/`: they set the flags, ask the

@@ -520,6 +520,45 @@ async function main() {
     return fs.existsSync(link) ? 'linked for Claude Code' : 'link refused';
   });
 
+  await step(
+    'upgrade: check warns, a dry run writes nothing, then current',
+    () => {
+      const manifest = path.join(PROJECT, '.coursewright-managed.json');
+      const before = succeeds(course(['check']), 'course check');
+      expect(
+        /npx course upgrade/.test(before.stderr),
+        'check does not name npx course upgrade for a project with no record',
+        before,
+      );
+      const dry = succeeds(
+        course(['upgrade', '--dry-run']),
+        'upgrade --dry-run',
+      );
+      expect(!fs.existsSync(manifest), 'the dry run wrote a record', dry);
+      const ignoreBefore = fs.readFileSync(
+        path.join(PROJECT, '.gitignore'),
+        'utf8',
+      );
+      const run = succeeds(course(['upgrade']), 'course upgrade');
+      expect(fs.existsSync(manifest), 'no record written', run);
+      // The installed starter's .gitignore is a .npmignore (npm renames it), and
+      // the block in it is the one the project has.
+      expect(
+        fs.readFileSync(path.join(PROJECT, '.gitignore'), 'utf8') ===
+          ignoreBefore,
+        'upgrade changed a .gitignore it should find current',
+        run,
+      );
+      expect(
+        /already up to date/.test(run.stdout) && !/Kept|Left/.test(run.stderr),
+        'the starter copy did not read as current',
+        run,
+      );
+      const after = succeeds(course(['check']), 'course check');
+      expect(!/not current/.test(after.stderr), 'check still warns', after);
+    },
+  );
+
   await step('a custom command through commands:', () => {
     const config = path.join(PROJECT, 'course.config.yml');
     const original = fs.readFileSync(config, 'utf8');

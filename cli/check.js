@@ -3,6 +3,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const log = require('./logger');
+const pkg = require('../package.json');
 const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { environmentWithoutProjectEnv } = require('./project-env');
 const { loadCourseConfig } = require('../lib/config/course-config');
@@ -83,6 +84,8 @@ async function checkCommand() {
     if (result.status !== 0) failed.push(check.label);
   }
 
+  checkManagedFiles();
+
   if (failed.length) {
     log.error(`\n[check] FAILED: ${failed.join(', ')}`);
     process.exit(1);
@@ -91,5 +94,50 @@ async function checkCommand() {
   log.info('\n[check] All checks passed.');
 }
 
+/**
+ * Warn when the files `npx course upgrade` keeps current, or the skills, lag
+ * the installed engine. A warning and never a failure: the day a course moves
+ * to a new version, its CI and its pre-push hook would otherwise stop every
+ * push until somebody ran the upgrade, which is a nudge too hard for a file
+ * the course works fine without.
+ *
+ * @param {object} [where] - For tests: `projectRoot`, `starterDir`,
+ *   `sourceDir`.
+ */
+function checkManagedFiles(where) {
+  log.info('\n[check] managed files');
+  let lag;
+  try {
+    lag = require('./upgrade').upgradeLag(where);
+  } catch (err) {
+    log.warn(`[check] managed files: could not be read: ${err.message}`);
+    return lag;
+  }
+  if (lag.skipped) {
+    log.info(`[check] managed files: skipped (${lag.skipped})`);
+    return lag;
+  }
+  const lines = [];
+  if (lag.parts.length) lines.push(`  behind: ${lag.parts.join(', ')}`);
+  if (lag.skills.length)
+    lines.push(`  skills behind: ${lag.skills.join(', ')}`);
+  if (lag.unrecorded.length) {
+    lines.push(`  no record yet: ${lag.unrecorded.join(', ')}`);
+  }
+  if (lines.length === 0) {
+    log.info(
+      `[check] managed files: the files and skills Coursewright ${pkg.version} keeps here are current.`,
+    );
+    return lag;
+  }
+  log.warn(
+    `[check] managed files: not current with Coursewright ${pkg.version}. ` +
+      'Run npx course upgrade (--dry-run shows what it would change).',
+  );
+  for (const line of lines) log.warn(line);
+  return lag;
+}
+
 module.exports = checkCommand;
+module.exports.checkManagedFiles = checkManagedFiles;
 module.exports.resolveChecks = resolveChecks;

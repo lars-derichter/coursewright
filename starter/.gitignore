@@ -1,3 +1,5 @@
+# coursewright:begin: npx course upgrade keeps this block current
+
 ### Node.js ###
 node_modules/
 
@@ -22,9 +24,12 @@ build/
 # PDF, Word and markdown exports, which you can always make again.
 exports/
 tmp/
-# The half-written record of the installed skills an interrupted
-# `npx course skills install` leaves behind.
+# The half-written records an interrupted `npx course skills install` or
+# `npx course upgrade` leaves behind. The records themselves are committed.
 .agents/skills/.coursewright-skills.json.tmp*
+.coursewright-managed.json.tmp*
+
+# coursewright:end: add lines of your own outside the block
 
 ### Editors and AI assistants ###
 .vscode/*

@@ -297,6 +297,26 @@ const PACKAGE_ONLY_FOLDERS = [
   'templates',
 ];
 
+/**
+ * The starter's files the package ships: every file git tracks in `starter/`
+ * but the course itself (`course/`, `context/`, `evaluations/`, `sources/`)
+ * and what makes it a particular course (`README.md`, which setup replaces,
+ * and `course.config.yml`). `npx course upgrade` copies from these, and so
+ * will the migration of a 1.x course; the tutorial and the guides' text have
+ * no business in every course's `node_modules/`.
+ */
+const STARTER_TOOLING = execSync('git ls-files starter', {
+  cwd: ROOT,
+  encoding: 'utf8',
+})
+  .split('\n')
+  .filter(Boolean)
+  .filter(
+    (file) =>
+      !/^starter\/(course|context|evaluations|sources)\//.test(file) &&
+      !/^starter\/(README\.md|course\.config\.yml)$/.test(file),
+  );
+
 /** The npm package a `require` specifier names: its scope and name. */
 function packageOf(specifier) {
   const parts = specifier.split('/');
@@ -336,6 +356,7 @@ describe('the npm package', () => {
       (file) =>
         !rootFiles.includes(file) &&
         !scripts.includes(file) &&
+        !STARTER_TOOLING.includes(file) &&
         !folders.some((folder) => file.startsWith(folder)),
     );
     assert.deepEqual(stray, [], 'files outside the package whitelist');
@@ -346,7 +367,9 @@ describe('the npm package', () => {
     // failure says which of them a change to `files` let through.
     const forbidden = [
       /^test\//,
-      /^starter\//,
+      // The starter's tooling files ship; its course and its identity do not.
+      /^starter\/(course|context|evaluations|sources)\//,
+      /^starter\/(README\.md|course\.config\.yml)$/,
       /^vscode\//,
       /^\.github\//,
       /^\.claude-plugin\//,
@@ -402,6 +425,25 @@ describe('the npm package', () => {
         files.some((file) => file.startsWith(folder)),
         `the package carries nothing under ${folder}`,
       );
+    }
+  });
+
+  it("ships the starter's tooling files, every one of them", () => {
+    // A file git tracks in the starter and npm leaves out is one `upgrade`
+    // cannot find. npm drops a `.gitignore` unless `files` names it, and
+    // renames it to `.npmignore` on install, which `cli/upgrade.js` allows for.
+    assert.deepEqual(
+      files.filter((file) => file.startsWith('starter/')).sort(),
+      [...STARTER_TOOLING].sort(),
+    );
+    for (const file of [
+      'starter/package.json',
+      'starter/.gitignore',
+      'starter/AGENTS.md',
+      'starter/.github/workflows/course-checks.yml',
+      'starter/.github/workflows/deploy.yml',
+    ]) {
+      assert.ok(files.includes(file), `the package does not carry ${file}`);
     }
   });
 

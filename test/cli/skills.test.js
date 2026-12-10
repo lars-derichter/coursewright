@@ -580,40 +580,46 @@ describe('npx course skills, in a thin project', () => {
   });
 });
 
-describe('npx course skills, where the skills ship with the project', () => {
-  // The 1.x layout, where the engine and the project are one folder: there is
-  // nothing to copy and nothing may be written. This checkout stopped being
-  // one when the course moved to starter/, so CW_PROJECT_ROOT makes it one.
-  function inRepo(args) {
-    const env = { ...process.env, CW_PROJECT_ROOT: REPO };
-    return spawnSync(process.execPath, [CLI, ...args], {
-      cwd: REPO,
-      env,
-      input: '',
-      encoding: 'utf8',
-      timeout: 60000,
-    });
-  }
-
-  for (const args of [
-    ['skills', 'status'],
-    ['skills', 'install'],
-    ['skills', 'update', '--force'],
+describe('npx course skills, in a project of Coursewright itself', () => {
+  // The skills ship from this repository, so there is nothing to copy into
+  // either project it can be: `starter/`, which receives them only when the
+  // starter is published, and the package root, which only CW_PROJECT_ROOT
+  // makes a project and whose own skills folder is the source.
+  for (const [where, root] of [
+    ['starter/', path.join(REPO, 'starter')],
+    ['the package root', REPO],
   ]) {
-    it(`${args.join(' ')} says so and changes nothing`, () => {
-      const run = ok(inRepo(args));
-      assert.match(run.stdout, /ship with this project/);
-      assert.ok(!fs.existsSync(path.join(SHIPPED, MANIFEST_NAME)));
+    function inRepo(args) {
+      return spawnSync(process.execPath, [CLI, ...args], {
+        cwd: root,
+        env: { ...process.env, CW_PROJECT_ROOT: root },
+        input: '',
+        encoding: 'utf8',
+        timeout: 60000,
+      });
+    }
+
+    for (const args of [
+      ['skills', 'status'],
+      ['skills', 'install'],
+      ['skills', 'update', '--force'],
+    ]) {
+      it(`${args.join(' ')} in ${where} says so and changes nothing`, () => {
+        const run = ok(inRepo(args));
+        assert.match(run.stdout, /part of Coursewright itself/);
+        assert.ok(!fs.existsSync(path.join(SHIPPED, MANIFEST_NAME)));
+        assert.ok(!fs.existsSync(path.join(REPO, 'starter', '.agents')));
+      });
+    }
+
+    it(`says so in the JSON status in ${where} too`, () => {
+      const status = JSON.parse(
+        ok(inRepo(['skills', 'status', '--json'])).stdout,
+      );
+      assert.equal(status.shipsWithProject, true);
+      assert.deepEqual(status.skills, []);
     });
   }
-
-  it('says so in the JSON status too', () => {
-    const status = JSON.parse(
-      ok(inRepo(['skills', 'status', '--json'])).stdout,
-    );
-    assert.equal(status.shipsWithProject, true);
-    assert.deepEqual(status.skills, []);
-  });
 });
 
 describe('installSkills, from a source that changes between releases', () => {

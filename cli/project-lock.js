@@ -76,6 +76,9 @@ const COMMAND_LOCK_POLICY = {
   // `skills status` is not `status`; `update` is an alias of `install`.
   'skills status': NO_LOCK,
   'skills install': NO_LOCK,
+  // Writes the workflows, .gitignore, AGENTS.md, package.json and the skills,
+  // none of which a sync gathers or saves, for the reason the skills have.
+  upgrade: NO_LOCK,
 };
 
 /**

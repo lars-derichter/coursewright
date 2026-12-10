@@ -2,6 +2,8 @@
 
 Guidance for AI coding agents working in this course repository.
 
+<!-- coursewright:begin: npx course upgrade keeps this section current -->
+
 This is a Coursewright course project: the course is written as markdown in
 `course/`, served as a website, exported to PDF and Word, and synced with Canvas
 LMS. The tooling is not in this repository. It is the npm package
@@ -14,23 +16,6 @@ Run `npm install` once in a fresh clone. Until then there is no `course`
 command, and a bare `npx course` offers to download an unrelated npm package of
 that name: answer no. To check whether the CLI is there without that risk, run
 `npx --no-install course --version`.
-
-## Which Guide Governs What You Write
-
-- **`course/` and `evaluations/`: read
-  [`context/writing-style.md`](context/writing-style.md) first, every session.**
-  It defines the language, tone, structure, headings, callouts and punctuation
-  for student-facing content. Apply it from the first draft. If the author asks
-  you to change how you write, offer to run `/writing-style-update` so the
-  preference lands there as a durable rule.
-- **Lesson design and module generation: read
-  [`context/course-context.md`](context/course-context.md) first.** It describes
-  the course itself: learning goals, assessment, pedagogy, module conventions
-  and scope. A section still marked `TODO` means: get the fact from the
-  repository or the author, and offer to save it back with
-  `/course-context-update`.
-- `sources/` (lesson plans, notes, drafts) takes the colleague-facing register
-  of the same guide.
 
 ## Where the Tool Is Documented
 
@@ -60,3 +45,32 @@ that name: answer no. To check whether the CLI is there without that risk, run
   `.canvas-sync.json` is committed: a sync that changes it leaves a change to
   commit with the content that caused it. Never run `sync`, `push` or `pull`
   unless the author asked for it.
+
+## Updating Coursewright
+
+Coursewright is a dependency in `package.json`. After it moves to a new version
+(`npm install coursewright@latest`, or a Dependabot pull request), run
+`npx course upgrade`: it brings the files the engine keeps in this repository up
+to date (the workflow callers in `.github/workflows/`, a block in `.gitignore`,
+the engine's scripts in `package.json`, this section of `AGENTS.md`, and the
+skills) and keeps whatever the author changed in them. `npx course check` warns
+when they lag the installed version.
+
+<!-- coursewright:end: write guidance of your own outside this section -->
+
+## Which Guide Governs What You Write
+
+- **`course/` and `evaluations/`: read
+  [`context/writing-style.md`](context/writing-style.md) first, every session.**
+  It defines the language, tone, structure, headings, callouts and punctuation
+  for student-facing content. Apply it from the first draft. If the author asks
+  you to change how you write, offer to run `/writing-style-update` so the
+  preference lands there as a durable rule.
+- **Lesson design and module generation: read
+  [`context/course-context.md`](context/course-context.md) first.** It describes
+  the course itself: learning goals, assessment, pedagogy, module conventions
+  and scope. A section still marked `TODO` means: get the fact from the
+  repository or the author, and offer to save it back with
+  `/course-context-update`.
+- `sources/` (lesson plans, notes, drafts) takes the colleague-facing register
+  of the same guide.

@@ -9,6 +9,30 @@ into your project.
 > Before updating, make sure all your local changes are committed. Run
 > `git status` to check: if it shows nothing to commit, you're good to go.
 
+## A Course That Installs Coursewright
+
+From version 2.0 a course installs Coursewright as an npm package, and the steps
+below, which merge the tooling into the repository, do not apply to it. Moving
+such a course to a new version is two commands:
+
+```bash
+npm install coursewright@latest
+npx course upgrade
+```
+
+The first moves the dependency; a Dependabot pull request does the same. The
+second brings the files Coursewright keeps in your repository up to date with
+that version: the two workflows in `.github/workflows/`, the block between the
+`coursewright:begin` and `coursewright:end` markers in `.gitignore` and
+`AGENTS.md`, the scripts the starter has in `package.json`, and the skills. What
+you changed in any of them is kept and reported, and what you deleted stays
+deleted. `npx course upgrade --dry-run` shows what would change first, and
+`npx course check` warns when those files lag the installed version.
+[CLI Reference](cli-reference.md#upgrade) has the details. Commit what it
+changed, `.coursewright-managed.json` included.
+
+The rest of this page is about a course made from the 1.x template.
+
 ## One-Time Setup
 
 Add the original Coursewright project as a remote called `upstream`. You only

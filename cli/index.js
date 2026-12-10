@@ -556,6 +556,20 @@ skills
   )
   .action(require('./skills').installCommand);
 
+// The files the engine keeps in the project besides the skills, and then the
+// skills: what to run after the course moved to a new version of the engine.
+program
+  .command('upgrade')
+  .description(
+    'Bring the workflows, .gitignore block, package.json scripts, AGENTS.md section and skills up to date with this version',
+  )
+  .option('--dry-run', 'Show what would change without writing anything')
+  .option(
+    '--force',
+    'Also replace what you edited, restore what you removed, and append a block to a file without markers',
+  )
+  .action(require('./upgrade').upgradeCommand);
+
 program
   .command('reset-sync-state')
   .description(

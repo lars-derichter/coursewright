@@ -363,6 +363,7 @@ describe('the command-to-policy table', () => {
       'setup',
       'skills install',
       'skills status',
+      'upgrade',
       'validate',
     ]);
     assert.deepEqual(named(GUARD), [

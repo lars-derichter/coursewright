@@ -3,7 +3,11 @@ const path = require('path');
 
 const log = require('./logger');
 const pkg = require('../package.json');
-const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
+const {
+  PACKAGE_ROOT,
+  PROJECT_ROOT,
+  isPackageOwnProject,
+} = require('./project-root');
 const { RefusalError } = require('../lib/errors');
 const { realPathOf } = require('../lib/paths/contain');
 const {
@@ -61,9 +65,10 @@ const STATUS_LABELS = {
 };
 
 /**
- * The source, the destination and the manifest, and whether the first two are
- * one folder: the 1.x layout, where the skills arrive with the rest of the
- * repository and there is nothing to copy.
+ * The source, the destination and the manifest, and whether the project is
+ * where the skills ship from: the package itself, or its own `starter/` in
+ * this repository, which receives the skills when the starter is published
+ * and never holds a copy of them here. There is nothing to install in either.
  *
  * @param {object} [options]
  * @param {string} [options.sourceDir]   - The shipped skills. For tests: the
@@ -80,7 +85,9 @@ function skillsLocations({
     destDir,
     manifestFile: path.join(destDir, MANIFEST_NAME),
     projectRoot,
-    sameFolder: realPathOf(sourceDir) === realPathOf(destDir),
+    shipsFromHere:
+      isPackageOwnProject(projectRoot) ||
+      realPathOf(sourceDir) === realPathOf(destDir),
   };
 }
 
@@ -169,7 +176,7 @@ function skillsFromEntries(entries) {
  */
 function planSkills({ force = false, ...where } = {}) {
   const locations = skillsLocations(where);
-  if (locations.sameFolder) return { ...locations, plan: null, skills: [] };
+  if (locations.shipsFromHere) return { ...locations, plan: null, skills: [] };
   const state = readManagedState(locations);
   // An engine without its skills is a broken install, not a release that
   // retired all of them: planned as one, every installed skill would be
@@ -230,6 +237,9 @@ function linkForClaude(projectRoot, { dryRun = false } = {}) {
  *   ones again and delete edited files the engine no longer ships.
  * @param {boolean} [options.dryRun] - Plan and report, write nothing.
  * @param {string} [options.version] - Recorded in the manifest. For tests.
+ * @param {ReturnType<typeof planSkills>} [options.plan] - A plan already
+ *   made with the same `force`, for a caller that plans everything before it
+ *   writes anything (`npx course upgrade`).
  * @param {string} [options.sourceDir]
  * @param {string} [options.projectRoot]
  */
@@ -237,10 +247,11 @@ function installSkills({
   force = false,
   dryRun = false,
   version = pkg.version,
+  plan,
   ...where
 } = {}) {
-  const result = planSkills({ force, ...where });
-  if (result.sameFolder) return { ...result, link: null };
+  const result = plan || planSkills({ force, ...where });
+  if (result.shipsFromHere) return { ...result, link: null };
   if (!dryRun) {
     applyManagedPlan(result.plan, {
       ...result,
@@ -261,10 +272,10 @@ function shown(projectRoot, file) {
     : file;
 }
 
-function reportSameFolder(result) {
+function reportShipsFromHere(result) {
   log.info(
-    `[skills] The skills ship with this project, in ${shown(result.projectRoot, result.destDir)}, ` +
-      'and are updated with it. Nothing to install.',
+    '[skills] This project is part of Coursewright itself, which ships the ' +
+      `skills from ${shown(result.projectRoot, result.sourceDir)}. Nothing to install.`,
   );
 }
 
@@ -350,8 +361,8 @@ function statusCommand(options = {}) {
     console.log(JSON.stringify(statusJson(result), null, 2));
     return;
   }
-  if (result.sameFolder) {
-    reportSameFolder(result);
+  if (result.shipsFromHere) {
+    reportShipsFromHere(result);
     return;
   }
   const into = shown(result.projectRoot, result.destDir);
@@ -394,9 +405,10 @@ function statusJson(result) {
     version: pkg.version,
     source: result.sourceDir,
     destination: result.destDir,
-    shipsWithProject: result.sameFolder,
+    shipsWithProject: result.shipsFromHere,
   };
-  if (result.sameFolder) return { ...base, installedVersion: null, skills: [] };
+  if (result.shipsFromHere)
+    return { ...base, installedVersion: null, skills: [] };
   return {
     ...base,
     installedVersion: result.installedVersion,
@@ -413,8 +425,8 @@ function installCommand(options = {}) {
   const dryRun = Boolean(options.dryRun);
   const force = Boolean(options.force);
   const result = installSkills({ force, dryRun });
-  if (result.sameFolder) {
-    reportSameFolder(result);
+  if (result.shipsFromHere) {
+    reportShipsFromHere(result);
     return;
   }
   reportInstall(result, { dryRun, force });
@@ -579,6 +591,7 @@ function reportInstall(result, { dryRun, force = false }) {
 
 module.exports = {
   MANIFEST_NAME,
+  reportInstall,
   installCommand,
   installSkills,
   linkForClaude,
