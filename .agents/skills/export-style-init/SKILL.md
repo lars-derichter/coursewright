@@ -7,9 +7,9 @@ compatibility: Requires the Coursewright CLI (npx course), installed in a Course
 # Export Style Init
 
 Turn a reference document, website, or stylesheet into a custom export style for
-`npx course export`. The style lives in `sources/export-style/` (protected from
-upstream updates) and overrides, per file, whichever style `export.style` in
-`course.config.yml` selects from `<exportStyles>`.
+`npx course export`. The style lives in `sources/export-style/` (yours, where no
+update of Coursewright reaches it) and overrides, per file, whichever style
+`export.style` in `course.config.yml` selects from `<exportStyles>`.
 
 Layout and colour are separate axes. This skill owns **layout**: `template.typ`
 and `reference.docx`. **Colour** lives in the theme (`<themes>/<name>.css`),

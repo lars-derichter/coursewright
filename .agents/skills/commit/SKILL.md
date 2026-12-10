@@ -17,15 +17,15 @@ message. Empty means commit the reviewed changes with a message you write.
 
 1. Review all changes with `git status` (never `-uall`) and `git diff`.
 2. **Before staging**, run `git remote get-url origin` to determine the mode:
-   - Origin URL contains the upstream path `lars-derichter/coursewright` →
-     **development mode**: skip all changes inside `course/` and the root
-     `.canvas-sync.json`, unless the author explicitly asks to include them.
-     This is the tool's own repository, so those are typically sync-test
-     artifacts: the sync state is committed rather than gitignored, and a test
-     run leaves it carrying a test Canvas course's module and item ids.
-     (Matching on the repository name alone is not enough: forks and template
-     copies may keep the name, and their `course/` content is real course
-     material.)
+   - Origin URL contains the path `lars-derichter/coursewright` (and not
+     `lars-derichter/coursewright-starter`) → **development mode**: skip all
+     changes inside `starter/course/` and `starter/.canvas-sync.json`, unless
+     the author explicitly asks to include them. This is the tool's own
+     repository, so those are typically sync-test artifacts: the sync state is
+     committed rather than gitignored, and a test run leaves it carrying a test
+     Canvas course's module and item ids. (Matching on the repository name alone
+     is not enough: a fork, or a course made from the 1.x template, may keep the
+     name, and its `course/` content is real course material.)
    - Otherwise → **production mode**: `course/` changes and the sync state are
      real course material; include them like anything else.
 3. Stage the intended files by name (`git add <file>...`), never `git add -A` or

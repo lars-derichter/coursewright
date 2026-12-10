@@ -149,6 +149,10 @@
   on an item gone from Canvas, and the warning when `skills install` cannot
   create the `.claude/skills` link. `npx course setup` names the tutorial
   module's place in the Coursewright repository as that, not as upstream.
+- `/commit` recognises the Coursewright repository's own checkout by its
+  `starter/course/` and `starter/.canvas-sync.json`, where the sync-test
+  artifacts it leaves out now sit, and treats a clone of the starter repository
+  as a course.
 
 ## 1.10.0 (2026-12-09)
 

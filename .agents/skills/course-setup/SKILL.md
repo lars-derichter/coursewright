@@ -1,6 +1,6 @@
 ---
 name: course-setup
-description: Turn a fresh copy of the Coursewright template into a real course (course.config.yml, the README, the course context and the writing style guide) by gathering the answers, running npx course setup, and writing the prose the command cannot. Phase A proposes every answer and stops for approval; Phase B applies them. Use for "set up the course", "set up this template", "make this template my course", "cursus opzetten", "dit template mijn cursus maken".
+description: Turn a fresh copy of the Coursewright starter into a real course (course.config.yml, the README, the course context and the writing style guide) by gathering the answers, running npx course setup, and writing the prose the command cannot. Phase A proposes every answer and stops for approval; Phase B applies them. Use for "set up the course", "set up this template", "make this template my course", "cursus opzetten", "dit template mijn cursus maken".
 compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
 ---
 
@@ -61,14 +61,15 @@ only what the author asks for.
    - Whether to replace the course home page (`course/index.md`) with the
      language-matched template, carrying the answer into step 3's flags: under
      `--yes` the command leaves the file alone unless `--course-home copy` says
-     otherwise. Upstream that file is the project's own landing page (this repo
-     publishes its `course/` as the project site), so a course that keeps it
-     markets the tooling to its own students.
+     otherwise. A fresh starter already holds the course-home template there; in
+     a course made from the 1.x template the file is the landing page of
+     coursewright.md, so a course that keeps it markets the tooling to its own
+     students.
    - Whether to remove `course/01-getting-started/`. Say what it is (a
      walkthrough of the project and a worked example of every content type a
      course can create on its own) and that it publishes to students on the
      first `npx course push` if it stays. Mention it remains readable at
-     https://coursewright.md/ and in the upstream repository afterwards.
+     https://coursewright.md/ and in the Coursewright repository afterwards.
 
 3. **Propose every answer and the exact command.** List the answers as a table,
    marking each as taken from the repo or from the interview, then show the

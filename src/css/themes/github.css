@@ -16,8 +16,9 @@
    DOCX is the exception: Word styles are baked into reference.docx and cannot
    be injected. See docs/export-styling.md.
 
-   To make this palette your own, copy this file into sources/ (which survives
-   upstream updates) and point `theme:` in course.config.yml at that path.
+   To make this palette your own, copy this file into your project's sources/
+   (the package's copy is put back by every npm install) and point `theme:` in
+   course.config.yml at that path.
    ========================================================================== */
 
 :root {

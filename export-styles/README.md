@@ -44,11 +44,11 @@ shares one copy of each.
 
 ## Adding Your Own
 
-Copy the closest style into `sources/` (which survives upstream updates) and
-point `export.style` at it:
+Copy the closest style into your project's `sources/` and point `export.style`
+at it:
 
 ```bash
-cp -r export-styles/generic sources/my-style
+cp -r node_modules/coursewright/export-styles/generic sources/my-style
 ```
 
 Then edit `sources/my-style/template.typ` and `reference.docx`, or let
@@ -59,5 +59,5 @@ To change one file of a shipped style without forking the rest, drop it in
 `sources/export-style/`: that path wins per file over whatever style is
 selected.
 
-Do not edit the folders here: they are shipped defaults and an upstream update
-overwrites them.
+Do not edit the folders here: they are shipped defaults inside the package, and
+the next `npm install` puts them back as they were.

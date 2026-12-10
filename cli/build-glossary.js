@@ -35,7 +35,7 @@ function defaultConfigFor(labels) {
 
 // English baseline. Per-course values come from course.config.yml (language +
 // label overrides) and from the glossary file's own `config:` block, which
-// sits under the protected sources/ tree and survives upstream updates.
+// sits in the author's sources/ tree, where no update of the package reaches.
 const DEFAULT_CONFIG = defaultConfigFor(LABEL_SETS.en);
 
 /**
