@@ -1859,7 +1859,7 @@ describe('helpers: stateEnvMismatch agrees with assertStateMatchesEnv', () => {
   // outside its own folder. This corpus holds the copy to the original, so a
   // change to either rule shows up here.
   const { assertStateMatchesEnv } = require('../../lib/sync/state');
-  const { normaliseBaseUrl } = require('../../lib/canvas/client');
+  const { normaliseBaseUrl } = require('../../lib/project/sync-file');
 
   const URLS = [
     undefined,

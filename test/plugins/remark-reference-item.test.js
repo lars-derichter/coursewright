@@ -255,7 +255,7 @@ describe('remarkReferenceItem', () => {
     fs.writeFileSync(
       path.join(tmpDir, '.canvas-sync.json'),
       JSON.stringify({
-        schema_version: 3,
+        schema_version: 4,
         canvas_base_url: 'https://canvas.example.com/api/v1',
         course_id: 42,
       }),
@@ -296,7 +296,7 @@ describe('remarkReferenceItem', () => {
   it('renders the card unlinked when the sync state addresses no course', () => {
     fs.writeFileSync(
       path.join(tmpDir, '.canvas-sync.json'),
-      JSON.stringify({ schema_version: 3, canvas_base_url: '', course_id: 0 }),
+      JSON.stringify({ schema_version: 4, canvas_base_url: '', course_id: 0 }),
     );
 
     const tree = makeTree([]);

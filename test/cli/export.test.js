@@ -18,7 +18,7 @@ const { buildPlainMarkdown } = require('../../lib/export/plain-markdown');
 const { buildCombinedMarkdown } = require('../../lib/export/assemble');
 const { RefusalError } = require('../../lib/errors');
 const { rewriteCrossLinks } = require('../../lib/export/preprocess');
-const { SCHEMA_VERSION } = require('../../lib/sync/state');
+const { SCHEMA_VERSION } = require('../../lib/project/sync-file');
 
 const CLI = path.join(__dirname, '..', '..', 'cli', 'index.js');
 
@@ -195,26 +195,41 @@ describe('buildLinkContext', () => {
 
   let dir;
   let file;
+  let envBefore;
+  const ENV_KEYS = ['CANVAS_API_URL', 'CANVAS_COURSE_ID'];
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-export-'));
     file = path.join(dir, '.canvas-sync.json');
+    envBefore = ENV_KEYS.map((key) => [key, process.env[key]]);
   });
 
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });
+    for (const [key, value] of envBefore) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   });
 
   function write(data) {
     fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n', 'utf8');
   }
 
+  /**
+   * The environment as a loaded `.env` naming this course leaves it. The
+   * reader takes no environment to inject, so the process's own is set: what
+   * these tests pin is that it is never consulted.
+   */
+  function envNames(courseId) {
+    process.env.CANVAS_API_URL = BASE_URL;
+    process.env.CANVAS_COURSE_ID = String(courseId);
+  }
+
   it('builds the link map from a matching state', () => {
     write(state(4242));
-    const ctx = buildLinkContext({
-      file,
-      env: { CANVAS_COURSE_ID: '4242', CANVAS_API_URL: BASE_URL },
-    });
+    envNames(4242);
+    const ctx = buildLinkContext({ file });
     assert.equal(ctx.courseId, 4242);
     assert.deepEqual(ctx.linkMap.get('01-intro/01-welcome.md'), {
       canvasType: 'page',
@@ -230,10 +245,8 @@ describe('buildLinkContext', () => {
     // with every cross-link quietly unresolved rather than either working or
     // saying anything.
     write(state(4242));
-    const ctx = buildLinkContext({
-      file,
-      env: { CANVAS_COURSE_ID: '9999', CANVAS_API_URL: BASE_URL },
-    });
+    envNames(9999);
+    const ctx = buildLinkContext({ file });
     assert.ok(ctx.linkMap, 'A mismatched `.env` emptied the link map');
     assert.deepEqual(ctx.linkMap.get('01-intro/01-welcome.md'), {
       canvasType: 'page',
@@ -246,10 +259,8 @@ describe('buildLinkContext', () => {
     // all: `canvas_id` 77 is a page in course 4242 and means nothing in 9999,
     // so the two halves of /courses/:id/pages/:id have to come from one place.
     write(state(4242));
-    const ctx = buildLinkContext({
-      file,
-      env: { CANVAS_COURSE_ID: '9999', CANVAS_API_URL: BASE_URL },
-    });
+    envNames(9999);
+    const ctx = buildLinkContext({ file });
     assert.equal(ctx.courseId, 4242);
   });
 
@@ -260,10 +271,8 @@ describe('buildLinkContext', () => {
     // assertStateMatchesEnv stamped the environment's id on the way through and
     // this shape never reached the link map.
     write(state(0));
-    const ctx = buildLinkContext({
-      file,
-      env: { CANVAS_COURSE_ID: '4242', CANVAS_API_URL: BASE_URL },
-    });
+    envNames(4242);
+    const ctx = buildLinkContext({ file });
     assert.equal(
       ctx.courseId,
       undefined,
@@ -278,10 +287,8 @@ describe('buildLinkContext', () => {
     // no course id means rewriteCrossLinks unlinks the target, exactly as it
     // does for one the link map has never heard of.
     write(state(0));
-    const ctx = buildLinkContext({
-      file,
-      env: { CANVAS_COURSE_ID: '4242', CANVAS_API_URL: BASE_URL },
-    });
+    envNames(4242);
+    const ctx = buildLinkContext({ file });
     const out = rewriteCrossLinks('[Welcome](01-welcome.md)', '01-intro/x.md', {
       includedPaths: new Set(),
       anchorFor: (p) => p,
@@ -292,21 +299,30 @@ describe('buildLinkContext', () => {
     assert.doesNotMatch(out, /courses\/0\//);
   });
 
-  it('still swallows a state file this version cannot read', () => {
-    // What the try/catch was always for. An export is worth finishing without
-    // footnotes; it is not worth failing over a schema it cannot parse.
+  it('still gives no context for a state file this version cannot read', () => {
+    // An export is worth finishing without footnotes; it is not worth failing
+    // over a schema it cannot parse, or over a file that is not JSON.
     write({ ...state(4242), schema_version: SCHEMA_VERSION + 1 });
-    assert.deepEqual(
-      buildLinkContext({ file, env: { CANVAS_COURSE_ID: '4242' } }),
-      {},
-    );
+    assert.deepEqual(buildLinkContext({ file }), {});
+    fs.writeFileSync(file, '<<<<<<< HEAD\n{}\n', 'utf8');
+    assert.deepEqual(buildLinkContext({ file }), {});
+  });
+
+  it('keeps the rows it can read from a state the sync would refuse', () => {
+    // `loadState` refuses a file with a malformed row, because a sync that
+    // guessed would write to the wrong object. A footnote risks nothing, so
+    // the rows that are rows still resolve.
+    const data = state(4242);
+    data.modules['01-intro'].items['01-intro/02-broken.md'] = 'not a row';
+    data.modules['02-odd'] = 'not a module';
+    write(data);
+    const ctx = buildLinkContext({ file });
+    assert.deepEqual([...ctx.linkMap.keys()], ['01-intro/01-welcome.md']);
+    assert.equal(ctx.courseId, 4242);
   });
 
   it('returns empty context when nothing has been synced', () => {
-    assert.deepEqual(
-      buildLinkContext({ file, env: { CANVAS_COURSE_ID: '4242' } }),
-      {},
-    );
+    assert.deepEqual(buildLinkContext({ file }), {});
   });
 });
 

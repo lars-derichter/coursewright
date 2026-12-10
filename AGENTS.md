@@ -338,8 +338,12 @@ require into the package fails.
 - `.canvas-sync.json`: **committed, not gitignored.** The single source of item
   identity: which Canvas object each file is, keyed by the file's path under
   `course/`, plus the ids of modules, icons and embedded files
-  (`lib/sync/state.js`). No markdown file carries an id, so a push or a pull
-  leaves a change here to commit alongside the content that caused it. Only
+  (`lib/sync/state.js`, its only writer and its only strict loader). No markdown
+  file carries an id, so a push or a pull leaves a change here to commit
+  alongside the content that caused it. What reads it without syncing (the
+  export's footnotes, the preview's quiz cards) goes through the lenient reader
+  in `lib/project/sync-file.js`, which answers null for a file it cannot use and
+  owns the file name, the schema version and `normaliseBaseUrl`. Only
   `.canvas-sync.json.tmp-*`, the half-written temp file an interrupted save
   leaves behind, is ignored.
 - `.canvas-sync.lock`: gitignored. The project lock a writing command holds

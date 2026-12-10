@@ -765,7 +765,7 @@ function getModuleCanvasId(workspaceRoot, moduleFolderName) {
 /**
  * A Canvas URL reduced to the form the sync state records: no trailing
  * slashes, no `/api/v1`. A copy of `normaliseBaseUrl` in
- * lib/canvas/client.js, which the extension cannot load (it ships no
+ * lib/project/sync-file.js, which the extension cannot load (it ships no
  * dependencies and requires no file outside its own folder); helpers.test.js
  * runs both over one corpus.
  *

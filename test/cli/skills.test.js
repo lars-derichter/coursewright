@@ -21,7 +21,7 @@ const {
   readManifest,
   serializeManifest,
 } = require('../../lib/project/managed-files');
-const { SCHEMA_VERSION } = require('../../lib/sync/state');
+const { SCHEMA_VERSION } = require('../../lib/project/sync-file');
 const {
   prettierCheck,
   seedPrettierConfig,

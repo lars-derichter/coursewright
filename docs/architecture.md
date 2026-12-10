@@ -47,6 +47,14 @@ half-finished puts conflict markers in it. A file that is there and cannot be
 parsed refuses the run rather than passing for a course that was never synced,
 and the refusal says when it found those markers.
 
+That strictness is the sync's, in `loadState` (`lib/sync/state.js`), which is
+also the only code that writes the file. The export, which footnotes a
+cross-link with its target's Canvas id, and the preview, which links a quiz card
+to its Canvas page, read it through `readSyncFile` in `lib/project/sync-file.js`
+instead: the course's address, its id and the item rows by path, or null for a
+file that is missing, unreadable or of another schema. Neither writes to Canvas,
+so a file it cannot use costs a link and nothing more.
+
 ```json
 {
   "schema_version": 4,
@@ -110,9 +118,9 @@ and the refusal says when it found those markers.
 Key properties:
 
 - **canvas_base_url**: the Canvas host, with no `/api/v1` suffix and no trailing
-  slash. `normaliseBaseUrl` in `lib/canvas/client.js` puts both this value and
-  the one in `.env` into that shape, so the two can differ by punctuation and
-  still agree.
+  slash. `normaliseBaseUrl` in `lib/project/sync-file.js` puts both this value
+  and the one in `.env` into that shape, so the two can differ by punctuation
+  and still agree.
 - **modules**: keyed by the local folder name; the Canvas module id is a value
   under it. `item_order` is the order the module's items were in at the last
   sync, and it is the base leg of the three-way ordering comparison, so a

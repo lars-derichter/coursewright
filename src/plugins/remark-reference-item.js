@@ -1,8 +1,11 @@
-const fs = require('fs');
 const path = require('path');
 
 const { LABEL_SETS } = require('../../lib/config/labels');
-const { normaliseBaseUrl } = require('../../lib/canvas/client');
+const {
+  normaliseBaseUrl,
+  readSyncFile,
+  syncFilePath,
+} = require('../../lib/project/sync-file');
 
 /** The Canvas types that carry no body of their own: the item is a reference
  *  to something that is authored and stored in Canvas. Each name doubles as
@@ -20,7 +23,7 @@ const itemCache = new Map();
  * site root so a `/api/v1` suffix (which `CANVAS_API_URL` is sometimes written
  * with) does not end up in a link a human is meant to click.
  *
- * The trimming is `normaliseBaseUrl` in lib/canvas/client.js, which is the one
+ * The trimming is `normaliseBaseUrl` in lib/project/sync-file.js, which is the one
  * definition of the shape `.env` and `.canvas-sync.json` hold. The surrounding
  * `.trim()` is this plugin's own: it reads a raw environment variable and a raw
  * Docusaurus option, neither of which has been through `init`.
@@ -45,52 +48,25 @@ function readCanvasLocation(projectDir) {
     return { baseUrl: envBaseUrl, courseId: envCourseId };
   }
 
-  try {
-    const raw = fs.readFileSync(
-      path.join(projectDir, '.canvas-sync.json'),
-      'utf8',
-    );
-    const state = JSON.parse(raw);
-    const baseUrl = cleanBaseUrl(state.canvas_base_url);
-    const courseId = String(state.course_id || '').trim();
-    // course_id 0 is the placeholder a sync file written without credentials
-    // carries, and it addresses no course.
+  // Missing, unreadable or corrupt sync state: no Canvas link, no crash.
+  const syncFile = readSyncFile(syncFilePath(projectDir));
+  if (syncFile) {
+    const baseUrl = syncFile.canvasBaseUrl;
+    const courseId = String(syncFile.courseId ?? '').trim();
+    // The reader answers null for course_id 0, the placeholder a sync file
+    // written without credentials carries, which addresses no course.
     if (baseUrl && courseId && courseId !== '0') return { baseUrl, courseId };
-  } catch {
-    // Missing, unreadable or corrupt sync state: no Canvas link, no crash.
   }
   return null;
 }
 
 /**
- * Every item row the sync state holds, keyed by its repo-relative path.
+ * The sync row for the file being rendered, or null.
  *
  * A quiz has no id of its own in the markdown file any more — identity lives in
  * `.canvas-sync.json` alone, keyed by path — so the card has to look its id up
  * the way every other reader does. A course that has never been pushed has no
  * state and no ids, which is not an error: the card renders without its link.
- */
-function readSyncItems(projectDir) {
-  const rows = new Map();
-  try {
-    const raw = fs.readFileSync(
-      path.join(projectDir, '.canvas-sync.json'),
-      'utf8',
-    );
-    const state = JSON.parse(raw);
-    for (const module of Object.values(state.modules || {})) {
-      for (const [itemPath, row] of Object.entries(module.items || {})) {
-        rows.set(itemPath, row);
-      }
-    }
-  } catch {
-    // Missing, unreadable or corrupt sync state: no ids, no crash.
-  }
-  return rows;
-}
-
-/**
- * The sync row for the file being rendered, or null.
  *
  * Docusaurus serves `course/` at the site root, so a vfile's path is absolute
  * and the sync key is what remains once the course directory is taken off the
@@ -102,7 +78,9 @@ function rowForFile(projectDir, vfile) {
   const relative = path.relative(path.join(projectDir, 'course'), filePath);
   if (!relative || relative.startsWith('..')) return null;
   if (!itemCache.has(projectDir)) {
-    itemCache.set(projectDir, readSyncItems(projectDir));
+    // Missing, unreadable or corrupt sync state: no ids, no crash.
+    const syncFile = readSyncFile(syncFilePath(projectDir));
+    itemCache.set(projectDir, syncFile ? syncFile.items : new Map());
   }
   return itemCache.get(projectDir).get(relative.split(path.sep).join('/'));
 }

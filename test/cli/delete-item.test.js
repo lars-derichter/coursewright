@@ -12,7 +12,7 @@ const {
 } = require('../../lib/sync/fingerprint');
 const { hashBinaryFile } = require('../../lib/project/hash');
 const { subHeaderHash } = require('../../lib/sync/gather');
-const { SCHEMA_VERSION } = require('../../lib/sync/state');
+const { SCHEMA_VERSION } = require('../../lib/project/sync-file');
 
 const CLI = path.join(__dirname, '..', '..', 'cli', 'index.js');
 const CANVAS_URL = 'https://canvas.example.com';

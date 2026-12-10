@@ -4,7 +4,8 @@ const dotenv = require('dotenv');
 
 const { PROJECT_ROOT } = require('./project-root');
 const { createRL, prompt } = require('./module-utils');
-const { instanceOrigin, normaliseBaseUrl } = require('../lib/canvas/client');
+const { instanceOrigin } = require('../lib/canvas/client');
+const { normaliseBaseUrl } = require('../lib/project/sync-file');
 const { RefusalError } = require('../lib/errors');
 const {
   emptyState,

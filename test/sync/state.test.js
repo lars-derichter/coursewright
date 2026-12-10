@@ -5,7 +5,6 @@ const os = require('os');
 const path = require('path');
 
 const {
-  SCHEMA_VERSION,
   allItems,
   assertStateMatchesEnv,
   deleteItem,
@@ -23,6 +22,7 @@ const {
   saveState,
   setItem,
 } = require('../../lib/sync/state');
+const { SCHEMA_VERSION } = require('../../lib/project/sync-file');
 const { RefusalError } = require('../../lib/errors');
 
 const URL = 'https://school.instructure.com';

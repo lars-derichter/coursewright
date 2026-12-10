@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { SCHEMA_VERSION } = require('../../lib/sync/state');
+const { SCHEMA_VERSION } = require('../../lib/project/sync-file');
 
 const CLI = path.join(__dirname, '..', '..', 'cli', 'index.js');
 

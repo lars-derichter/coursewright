@@ -7,7 +7,7 @@ const path = require('path');
 
 const { RefusalError } = require('../../lib/errors');
 const { UnanswerableError } = require('../../cli/module-utils');
-const { SCHEMA_VERSION } = require('../../lib/sync/state');
+const { SCHEMA_VERSION } = require('../../lib/project/sync-file');
 
 const CLI = path.join(__dirname, '..', '..', 'cli', 'index.js');
 const CANVAS_URL = 'https://canvas.example.com';

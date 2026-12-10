@@ -16,6 +16,7 @@ const { loadCourseConfig } = require('../lib/config/course-config');
 const { loadTheme, themeVariables } = require('../lib/config/theme');
 const { getLabels, slugify } = require('../lib/config/labels');
 const { toPosixPath } = require('../lib/paths/posix');
+const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
 const { RefusalError } = require('../lib/errors');
 const {
   validateExportDestination,
@@ -60,63 +61,39 @@ function parseFormat(value) {
  * id from .canvas-sync.json, used to footnote cross-links whose target falls
  * outside the export. Returns empty context when nothing has been synced.
  *
- * `skipEnvCheck` because the course-identity refusal in `loadState` exists to
- * stop a *write* reaching the wrong Canvas course, and export never writes to
- * Canvas. It reads the state for one thing: each item's Canvas id paired with
- * the course id recorded beside it, which is the only course those ids mean
- * anything in. What `.env` names does not enter into it, so a `.env` pointing
- * somewhere else is not export's problem to have an opinion about. Left to
- * throw, that refusal was swallowed by the catch below and the export came out
- * with every cross-course link silently unresolved — neither working nor
- * saying so.
+ * It reads the sync file through the lenient reader in
+ * `lib/project/sync-file.js`, not through `loadState`. The course-identity
+ * refusal there exists to stop a *write* reaching the wrong Canvas course, and
+ * export never writes to Canvas. It reads the file for one thing: each item's
+ * Canvas id paired with the course id recorded beside it, which is the only
+ * course those ids mean anything in, so what `.env` names does not enter into
+ * it. A file this version cannot read (another schema, unparseable) gives an
+ * empty context, because an export is not worth failing over when the only
+ * thing lost is a footnote.
  *
- * The catch stays, narrowed to what it was always for: a state file this
- * version cannot read. A schema from another version throws, an unreadable file
- * throws, and neither is worth failing a whole export over when the only thing
- * lost is a footnote.
+ * A file that claims no course (`course_id: 0`) cannot produce a Canvas URL,
+ * and half of one is worse than none: `/courses/0/pages/77` is a link that
+ * resolves nowhere, printed into a PDF as though it worked. Handing out no id
+ * at all puts the footnote through the same door as a target the link map has
+ * never heard of: `rewriteCrossLinks` guards on `courseId != null` and falls
+ * back to unlinked plain text.
  *
  * @param {object} [options]
- * @param {string} [options.file] - Injection point for tests, to `loadState`.
- * @param {object} [options.env]  - Injection point for tests, to `loadState`.
+ * @param {string} [options.file] - Injection point for tests: the sync file.
  */
-function buildLinkContext({ file, env } = {}) {
-  let loadState;
-  let allItems;
-  try {
-    ({ loadState, allItems } = require('../lib/sync/state'));
-  } catch {
-    return {};
-  }
-  let state;
-  try {
-    state = loadState({ allowNull: true, skipEnvCheck: true, file, env });
-  } catch {
-    return {};
-  }
-  if (!state || !state.modules) return {};
+function buildLinkContext({ file = syncFilePath(PROJECT_ROOT) } = {}) {
+  const syncFile = readSyncFile(file);
+  if (!syncFile) return {};
 
   const linkMap = new Map();
-  for (const { itemPath, entry } of allItems(state)) {
-    if (entry.canvas_id == null) continue;
+  for (const [itemPath, row] of syncFile.items) {
+    if (row.canvas_id == null) continue;
     linkMap.set(toPosixPath(itemPath), {
-      canvasType: entry.canvas_type,
-      canvasId: entry.canvas_id,
+      canvasType: row.canvas_type,
+      canvasId: row.canvas_id,
     });
   }
-  // A state that does not say which course it describes cannot produce a Canvas
-  // URL, and half of one is worse than none: `/courses/0/pages/77` is a link
-  // that resolves nowhere, printed into a PDF as though it worked. Handing out
-  // no id at all puts the footnote through the same door as a target the link
-  // map has never heard of — `rewriteCrossLinks` guards on `courseId != null`
-  // and falls back to unlinked plain text.
-  //
-  // Only skipping the env check makes this reachable. `assertStateMatchesEnv`
-  // used to stamp the environment's id onto a state that claimed none, so a
-  // `course_id: 0` never got this far. The test below is the same shape as the
-  // `fileCourse` expression there, deliberately: both have to agree on what
-  // counts as claiming no course, and 0 is how the state spells it.
-  const claimsCourse = state.course_id != null && Number(state.course_id) !== 0;
-  return { linkMap, courseId: claimsCourse ? state.course_id : undefined };
+  return { linkMap, courseId: syncFile.courseId ?? undefined };
 }
 
 /**
