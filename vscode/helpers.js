@@ -511,7 +511,7 @@ function validateBatchDrop(rows, dest, readDir) {
       return `"${row.subfolderName}" has no numeric prefix, so the batch cannot re-find it between moves.`;
     }
     if (row.contextValue === 'subheader' && destIsSubsection) {
-      return `"${row.entryName}" is a subsection, which can only land beside "${dest.subfolderName}" while dragged files land inside it — one batch cannot do both. Drop the subsections onto a module or a top-level item.`;
+      return `"${row.entryName}" is a subsection, which can only land beside "${dest.subfolderName}" while dragged files land inside it, so one batch cannot do both. Drop the subsections onto a module or a top-level item.`;
     }
   }
 

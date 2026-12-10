@@ -59,7 +59,7 @@ if (matched.length < MINIMUM) {
       'If the pattern still carries its quote characters, this is the ' +
       'Windows quoting bug: npm runs scripts through cmd.exe there, and ' +
       'cmd does not strip single quotes the way sh does, so `node --test` ' +
-      'is handed a literal that matches nothing. It does not complain — ' +
+      'is handed a literal that matches nothing. It does not complain: ' +
       "Node's own empty-run guard is skipped for any pattern containing " +
       'glob magic, and a `*` counts as magic even inside quotes that made ' +
       'the whole string literal. The run would report `tests 0` and exit 0.\n' +

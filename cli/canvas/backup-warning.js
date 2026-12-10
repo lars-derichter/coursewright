@@ -12,7 +12,7 @@ const BACKUP_DOC = docPath('backups.md');
  * The one sentence every destructive path ends on. Canvas has no undo, and a
  * course export takes a minute, so the pointer is worth repeating verbatim.
  */
-const BACKUP_HINT = `Canvas has no undo. Back the course up first — see ${BACKUP_DOC}.`;
+const BACKUP_HINT = `Canvas has no undo. Back the course up first: see ${BACKUP_DOC}.`;
 
 /**
  * Ask a yes/no question, defaulting to no. Anything other than "y" cancels,

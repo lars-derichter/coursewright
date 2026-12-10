@@ -306,8 +306,8 @@ function buildEnvFile(values) {
     throw new RefusalError(
       `[init] ${key} cannot be written to .env. Its value holds ` +
         `${listOf(parts)}, and none of the three ways this command writes a ` +
-        'value — bare, single-quoted, or double-quoted with the line breaks ' +
-        'escaped — is read back as the same value by `dotenv`, which is what ' +
+        'value (bare, single-quoted, or double-quoted with the line breaks ' +
+        'escaped) is read back as the same value by `dotenv`, which is what ' +
         `every command in this tool reads that file with.${trapped} Nothing ` +
         'was written. Run `npx course init` again with a value that drops one ' +
         'of those, or write the line into .env by hand.',
@@ -479,7 +479,7 @@ async function init() {
       `[init] Error: "${lastAnswer}" is not a Canvas course ID, and ` +
         `${COURSE_ID_ATTEMPTS} tries is as many as this command asks. It is ` +
         'the whole number in the address of the course in Canvas, the 45083 ' +
-        'in .../courses/45083. Nothing was written — find the number and run ' +
+        'in .../courses/45083. Nothing was written. Find the number and run ' +
         '`npx course init` again.',
     );
     process.exit(1);

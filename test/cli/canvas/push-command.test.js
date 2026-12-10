@@ -764,7 +764,7 @@ describe('npx course push, when Canvas was reordered', () => {
     ]);
     assert.match(
       printed(out),
-      /01-intro: took the local order — `--reorder` was given\./,
+      /01-intro: took the local order: `--reorder` was given\./,
     );
     assert.equal(process.exitCode, 0);
   });
@@ -788,7 +788,7 @@ describe('npx course push, when Canvas was reordered', () => {
     assert.equal(fs.readFileSync(file, 'utf8'), before);
     const text = printed(out);
     assert.match(text, /Would apply/);
-    assert.match(text, /01-intro: took the local order — `--reorder`/);
+    assert.match(text, /01-intro: took the local order: `--reorder`/);
   });
 
   it('promises no answer for a contested order, and names who does ask', async () => {
@@ -886,7 +886,7 @@ describe('npx course push, when Canvas was reordered', () => {
     assert.doesNotMatch(text, /awaiting an answer/);
     assert.match(
       text,
-      /01-intro: left as it is — both sides reordered, and this command never asks which wins; `npx course sync` is the one that does\. `npx course push --reorder` puts the local order on Canvas\./,
+      /01-intro: left as it is: both sides reordered, and this command never asks which wins; `npx course sync` is the one that does\. `npx course push --reorder` puts the local order on Canvas\./,
     );
   });
 });

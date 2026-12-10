@@ -17,6 +17,8 @@ range.
   leave out the sentence about Canvas. Init stays in the palette, and the
   commands appear as soon as it has written `.env`. It is the rule
   `npx course --help` follows from Coursewright 2.0.
+- The message that refuses a drop mixing subsections and files is punctuated
+  with a comma where it had an em-dash.
 - The tutorial link in the empty Course Manager view points at the tutorial's
   new place in the Coursewright repository, `starter/course/01-getting-started`.
 - **Needs Coursewright 1.10.0 or later.** Preview starts the site with the CLI's

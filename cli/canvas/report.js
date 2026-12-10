@@ -139,15 +139,15 @@ function summariseActions(actions, { verbose = false } = {}) {
 function canvasItemUrl({ baseUrl, courseId }, orphan) {
   if (!baseUrl || !courseId) return '';
   if (orphan.kind === 'module' && orphan.canvasModuleId != null) {
-    return ` — ${baseUrl}/courses/${courseId}/modules#module_${orphan.canvasModuleId}`;
+    return `, at ${baseUrl}/courses/${courseId}/modules#module_${orphan.canvasModuleId}`;
   }
   // An embedded binary is in the course Files area and in no module at all, so
   // a module-item URL would point at nothing.
   if (orphan.kind === 'file' && orphan.canvasFileId != null) {
-    return ` — ${baseUrl}/courses/${courseId}/files/${orphan.canvasFileId}`;
+    return `, at ${baseUrl}/courses/${courseId}/files/${orphan.canvasFileId}`;
   }
   if (orphan.moduleItemId != null) {
-    return ` — ${baseUrl}/courses/${courseId}/modules/items/${orphan.moduleItemId}`;
+    return `, at ${baseUrl}/courses/${courseId}/modules/items/${orphan.moduleItemId}`;
   }
   return '';
 }
@@ -249,7 +249,7 @@ function orphanNotes(orphan, run) {
   if (run.executed && orphan.pruned === true) {
     notes.push('the delete was attempted and it failed; see the errors below');
   }
-  return notes.length > 0 ? ` — ${notes.join('; ')}` : '';
+  return notes.length > 0 ? ` (${notes.join('; ')})` : '';
 }
 
 /**
@@ -379,8 +379,8 @@ function buildReport(report, options = {}) {
       const why = claimed
         ? ''
         : entry.applied === true
-          ? ' — the write failed, so nothing was claimed; see the errors below'
-          : ' — nothing was written, so the two are still unlinked';
+          ? ' (the write failed, so nothing was claimed; see the errors below)'
+          : ' (nothing was written, so the two are still unlinked)';
       return (
         `  - ${entry.itemPath}: ${entry.canvasType} "${entry.title}"` +
         `${canvasItemUrl(options, entry)}${why}`
@@ -481,7 +481,7 @@ function buildReport(report, options = {}) {
         conflict.kind === 'item'
           ? ` (local ${stamp(conflict.localMtimeMs)}, Canvas ${stamp(conflict.canvasUpdatedAt)})`
           : '';
-      return `  - ${where}: ${won} won — ${conflict.reason}.${when}${tail}`;
+      return `  - ${where}: ${won} won, ${conflict.reason}.${when}${tail}`;
     }),
   );
 
@@ -507,7 +507,7 @@ function buildReport(report, options = {}) {
       // word that line is tagged with.
       const remedy =
         conflict.applied === true
-          ? 'the write failed, so both sides are as they were — see the ' +
+          ? 'the write failed, so both sides are as they were; see the ' +
             'errors below, then run again.'
           : conflict.refusal
             ? `the write was refused (${conflict.refusal}), so nothing ` +
@@ -531,12 +531,12 @@ function buildReport(report, options = {}) {
         // `remedy` is the planner's, and only push carries one: see
         // `decideOrdering` in `lib/sync/plan.js`.
         const remedy = entry.remedy ? ` ${entry.remedy}` : '';
-        return `  - ${entry.folder}: left as it is — ${entry.reason}.${remedy}${orders}`;
+        return `  - ${entry.folder}: left as it is: ${entry.reason}.${remedy}${orders}`;
       }
       const from =
         entry.winner === 'local' ? 'the local order' : 'the Canvas order';
       if (reorderLanded(entry, run)) {
-        return `  - ${entry.folder}: took ${from} — ${entry.reason}.`;
+        return `  - ${entry.folder}: took ${from}: ${entry.reason}.`;
       }
       // Decided but never carried out, which is not the same as undecided: the
       // two sides are still in different orders, and this line is the only
@@ -666,7 +666,7 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
   if (missing.length === 0) return true;
 
   log.error(
-    `[${tag}] Error: no module named ${missing.join(', ')} — nothing under ` +
+    `[${tag}] Error: no module named ${missing.join(', ')}. Nothing under ` +
       'course/ and nothing in the Canvas course answers to it.',
   );
   return false;

@@ -507,7 +507,7 @@ describe('npx course delete-item when the renumber lands on the deleted path', (
     assert.match(run.stderr, /Delete them in Canvas by hand/);
     assert.match(
       run.stderr,
-      /01-intro\/02-alerts\.md — page "Alerts" \(Canvas id 502\)/,
+      /01-intro\/02-alerts\.md: page "Alerts" \(Canvas id 502\)/,
     );
   });
 
@@ -534,7 +534,7 @@ describe('npx course delete-item when the renumber lands on the deleted path', (
     assert.match(run.stderr, /Delete them in Canvas by hand/);
     assert.match(
       run.stderr,
-      /01-intro\/02-alerts\.md — page "Alerts" \(Canvas id 502\)/,
+      /01-intro\/02-alerts\.md: page "Alerts" \(Canvas id 502\)/,
     );
   });
 
@@ -556,7 +556,7 @@ describe('npx course delete-item when the renumber lands on the deleted path', (
     assert.equal(items[ALERTS].canvas_id, 604);
     assert.match(
       run.stderr,
-      /01-intro\/02-alerts\.md — page "Alerts" \(Canvas id 502\)/,
+      /01-intro\/02-alerts\.md: page "Alerts" \(Canvas id 502\)/,
       'and the author has been told which page is out of reach',
     );
   });

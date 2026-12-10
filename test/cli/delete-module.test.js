@@ -522,16 +522,16 @@ describe('npx course delete-module when the renumber lands on the deleted folder
     assert.match(run.stderr, /Renumbering moved 02-intro onto 01-intro/);
     assert.match(
       run.stderr,
-      /01-intro — module "Intro" \(Canvas module id 10\)/,
+      /01-intro: module "Intro" \(Canvas module id 10\)/,
     );
     assert.match(
       run.stderr,
-      /01-welcome\.md — page "Welcome" \(Canvas id 501\)/,
+      /01-welcome\.md: page "Welcome" \(Canvas id 501\)/,
     );
-    assert.match(run.stderr, /02-alerts\.md — page "Alerts" \(Canvas id 502\)/);
+    assert.match(run.stderr, /02-alerts\.md: page "Alerts" \(Canvas id 502\)/);
     assert.match(
       run.stderr,
-      /diagram\.png — embedded file \(Canvas file id 555\)/,
+      /diagram\.png: embedded file \(Canvas file id 555\)/,
     );
   });
 
@@ -553,7 +553,7 @@ describe('npx course delete-module when the renumber lands on the deleted folder
     assert.equal(after.modules['01-intro'].canvas_module_id, 20);
     assert.match(
       run.stderr,
-      /01-intro — module "Intro" \(Canvas module id 10\)/,
+      /01-intro: module "Intro" \(Canvas module id 10\)/,
     );
   });
 

@@ -89,11 +89,11 @@ not, then asks:
 [reset-canvas] Classic quizzes, discussions, announcements and rubrics are left alone, but the modules that linked them are not.
 [reset-canvas] 1 of the assignments on this course is the gradebook half of a graded quiz. It is skipped: deleting it deletes the quiz, its questions and every submission on it, and nothing here could rebuild the quiz afterwards.
   - Test 1 (kept, with its quiz)
-[reset-canvas] 1 of the assignments counted above is a New Quiz, which the line above does not cover: only Classic quizzes are left alone. A New Quiz is an assignment, so it is deleted with the rest — and that deletes the quiz, its questions and every submission on it. Nothing here could rebuild the questions afterwards.
+[reset-canvas] 1 of the assignments counted above is a New Quiz, which the line above does not cover: only Classic quizzes are left alone. A New Quiz is an assignment, so it is deleted with the rest, and that deletes the quiz, its questions and every submission on it. Nothing here could rebuild the questions afterwards.
   - Quiz 2 (New Quiz: deleted, with its questions)
 [reset-canvas] WARNING: 1 assignment being deleted has student submissions. Deleting an assignment deletes its gradebook column and every submission and grade in it.
   - Exercise 2 (has student submissions)
-[reset-canvas] Canvas has no undo. Back the course up first — see node_modules/coursewright/docs/backups.md.
+[reset-canvas] Canvas has no undo. Back the course up first: see node_modules/coursewright/docs/backups.md.
 [reset-canvas] Delete all content on course 123, including the student submissions and grades? (y/N)
 ```
 

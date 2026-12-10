@@ -246,7 +246,7 @@ async function push(options = {}) {
 
   let outcome = { applied: [], errors: [] };
   if (dryRun) {
-    log.info('[push] DRY RUN — nothing was written.');
+    log.info('[push] DRY RUN: nothing was written.');
   } else if (report.actions.length > 0) {
     outcome = await applyPlan(report, {
       courseId,

@@ -645,7 +645,7 @@ describe('npx course merge-items when the renumber lands on the source path', ()
     );
     assert.match(
       run.stderr,
-      /01-intro\/02-alerts\.md — page "Alerts" \(Canvas id 502\)/,
+      /01-intro\/02-alerts\.md: page "Alerts" \(Canvas id 502\)/,
     );
   });
 
@@ -668,7 +668,7 @@ describe('npx course merge-items when the renumber lands on the source path', ()
     assert.equal(items[ALERTS].canvas_id, 604);
     assert.match(
       run.stderr,
-      /01-intro\/02-alerts\.md — page "Alerts" \(Canvas id 502\)/,
+      /01-intro\/02-alerts\.md: page "Alerts" \(Canvas id 502\)/,
     );
   });
 });

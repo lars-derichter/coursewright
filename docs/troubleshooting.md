@@ -17,7 +17,7 @@ forms as their `-m`. Three messages come back for the same typo, because three
 sets of commands answer the question differently:
 
 ```text
-[status] Error: no module named 01-introduction — nothing under course/ and nothing in the Canvas course answers to it.
+[status] Error: no module named 01-introduction. Nothing under course/ and nothing in the Canvas course answers to it.
 [push] Error: no module folder named 01-introduction under course/.
 [new-item] Error: Module not found: 01-introduction
 ```
@@ -232,7 +232,7 @@ and nothing local can settle which:
 
 ```text
 Skipped
-  - 02-loops (folder-taken): Canvas module "Loops" would be pulled into 02-loops/, and another module already has that folder — a module's folder name is its name and its position, so two modules that agree on both derive the same one. Rename or renumber one of them in Canvas, then run again.
+  - 02-loops (folder-taken): Canvas module "Loops" would be pulled into 02-loops/, and another module already has that folder: a module's folder name is its name and its position, so two modules that agree on both derive the same one. Rename or renumber one of them in Canvas, then run again.
 ```
 
 Rename or renumber one of the two in Canvas, then run again. Until you do,

@@ -746,7 +746,7 @@ describe('dropRowsRenumberedOver', () => {
     );
 
     assert.deepEqual(stranded, [
-      '01-mod/02-alerts.md — page "Alerts" (Canvas id 502)',
+      '01-mod/02-alerts.md: page "Alerts" (Canvas id 502)',
     ]);
     assert.deepEqual(Object.keys(readState().modules['01-mod'].items), [
       '01-mod/03-alerts.md',
@@ -792,8 +792,8 @@ describe('dropRowsRenumberedOver', () => {
     );
 
     assert.deepEqual(stranded, [
-      '01-mod/02-deep — sub_header "Deep" (Canvas module item 93)',
-      '01-mod/02-deep/01-one.md — page "One" (Canvas id 601)',
+      '01-mod/02-deep: sub_header "Deep" (Canvas module item 93)',
+      '01-mod/02-deep/01-one.md: page "One" (Canvas id 601)',
     ]);
     assert.deepEqual(Object.keys(readState().modules['01-mod'].items), []);
   });
@@ -829,9 +829,9 @@ describe('dropRowsRenumberedOver', () => {
     );
 
     assert.deepEqual(stranded, [
-      '01-intro — module "Intro" (Canvas module id 10)',
-      '01-intro/01-welcome.md — page "Welcome" (Canvas id 501)',
-      '01-intro/_files/diagram.png — embedded file (Canvas file id 555)',
+      '01-intro: module "Intro" (Canvas module id 10)',
+      '01-intro/01-welcome.md: page "Welcome" (Canvas id 501)',
+      '01-intro/_files/diagram.png: embedded file (Canvas file id 555)',
     ]);
     const after = readState();
     assert.deepEqual(Object.keys(after.modules), []);

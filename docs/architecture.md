@@ -606,7 +606,7 @@ neither rename nor relink.
   title paragraph the icon sits in, so the markdown names no icon and the next
   push renders a fresh one from `state.icons`. `downloadReferencedFiles` in
   `lib/sync/local-write.js` cuts those paragraphs out of the HTML before it
-  scans for embedded binaries, for the same reason — a downloaded icon would be
+  scans for embedded binaries, for the same reason: a downloaded icon would be
   an orphan the moment it landed, referenced by no markdown and recorded in no
   `state.files` row. It excludes them by that shape rather than by id, because
   the ids in `state.icons` are only this course's current generation: a first

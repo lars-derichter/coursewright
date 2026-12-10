@@ -208,9 +208,20 @@ migration, which `npx coursewright migrate` carries out and
   deletes `.canvas-sync.json` and touches nothing under `course/`. The
   description still promised to clear Canvas ids from course files. No course
   file carries one, so the command never had anything there to clear.
-- The "got no answer" message of a command that cannot ask its question is
-  punctuated with a colon where it had a dash. A script that matches the whole
-  line has to follow; one that matches "got no answer" does not.
+- No message the CLI or the extension prints holds an em-dash any more; each got
+  a colon, a comma, parentheses or a second sentence in its place. The wording
+  is otherwise the same, so a script that matches a whole line of output has to
+  follow and one that matches a phrase does not. The lines most likely to be
+  matched:
+  - `[sync] DRY RUN: nothing was written.`, and the same for `push` and `pull`.
+  - `"…" got no answer: the input stream ended before one arrived.`
+  - In the sync report: `local won, newest: local.`,
+    `01-intro: took the local order: policy local.` and
+    `02-next: left as it is: both sides reordered …`. An orphan's Canvas address
+    follows `, at`, and the reason it is still listed is in parentheses.
+  - A Canvas object a delete or a merge can no longer reach:
+    `01-intro/02-alerts.md: page "Alerts" (Canvas id 502)`.
+  - `Canvas has no undo. Back the course up first: see …`.
 
 ### For Work on Coursewright Itself
 

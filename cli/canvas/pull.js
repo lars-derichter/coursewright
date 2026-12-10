@@ -270,7 +270,7 @@ async function pull(options = {}) {
 
   let outcome = { applied: [], errors: [] };
   if (dryRun) {
-    log.info('[pull] DRY RUN — nothing was written.');
+    log.info('[pull] DRY RUN: nothing was written.');
   } else if (report.actions.length > 0) {
     outcome = await applyPlan(report, {
       courseId,
@@ -366,8 +366,8 @@ async function confirmPrune(report, { interactive, dryRun, force }) {
       ? '\n[pull] --force is on, so the git guard is not standing between ' +
           'these files and their deletion. Anything among them git has no ' +
           `copy of is gone for good. See ${BACKUP_DOC}.`
-      : '\n[pull] Nothing above holds uncommitted work — the git guard keeps ' +
-          `those out of the list — so git brings all of it back. See ${BACKUP_DOC}.`,
+      : '\n[pull] Nothing above holds uncommitted work (the git guard keeps ' +
+          `those out of the list), so git brings all of it back. See ${BACKUP_DOC}.`,
   );
   const rl = createRL();
   const answer = await prompt(rl, '[pull] Delete these from course/? (y/N)');

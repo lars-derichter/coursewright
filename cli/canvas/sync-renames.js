@@ -96,7 +96,7 @@ function strandedBy(itemPath, row) {
         : null;
   if (id == null) return null;
   const title = row.title ? ` "${row.title}"` : '';
-  return `${itemPath} — ${row.canvas_type || 'item'}${title} (${id})`;
+  return `${itemPath}: ${row.canvas_type || 'item'}${title} (${id})`;
 }
 
 /**
@@ -158,7 +158,7 @@ function clearRowsAt(state, itemPath) {
     if (!p.startsWith(under)) continue;
     if (row && row.canvas_file_id != null) {
       stranded.push(
-        `${p} — embedded file (Canvas file id ${row.canvas_file_id})`,
+        `${p}: embedded file (Canvas file id ${row.canvas_file_id})`,
       );
     }
     delete state.files[p];
@@ -172,7 +172,7 @@ function clearRowsAt(state, itemPath) {
 function strandedByModule(folder, entry) {
   if (entry.canvas_module_id == null) return null;
   const name = entry.name ? ` "${entry.name}"` : '';
-  return `${folder} — module${name} (Canvas module id ${entry.canvas_module_id})`;
+  return `${folder}: module${name} (Canvas module id ${entry.canvas_module_id})`;
 }
 
 /**
@@ -291,7 +291,7 @@ function dropCollisions(held, batches, { tag, courseDir }) {
     const say = strands ? log.error : log.warn;
     say(
       `[${tag}] Renumbering moved ${movedFrom} onto ${deleted}, the entry ` +
-        'just deleted, and the sync state holds one row per path — so the ' +
+        'just deleted, and the sync state holds one row per path, so the ' +
         'deleted one gave way rather than let the two swap Canvas ids.',
     );
     if (strands) {

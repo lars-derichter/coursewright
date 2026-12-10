@@ -1621,7 +1621,7 @@ describe('the sync report', () => {
     assert.match(text, /Or put one back on Canvas/);
     assert.match(text, /docs\/frontmatter\.md/);
     // A conflict names the winner, both timestamps, and where the loser went.
-    assert.match(text, /04-both\.md: Canvas won — newest: Canvas/);
+    assert.match(text, /04-both\.md: Canvas won, newest: Canvas/);
     assert.match(text, /2026-08-19T08:00:00\.000Z.*2026-08-19T09:00:00\.000Z/);
     assert.match(text, /The version that was here is in git\./);
     // A skip carries its remedy.
@@ -2163,7 +2163,7 @@ describe('the sync report', () => {
     });
     assert.deepEqual(landed.slice(-2), [
       'Ordering',
-      '  - 01-intro: took the local order \u2014 policy local.',
+      '  - 01-intro: took the local order: policy local.',
     ]);
   });
 
@@ -2187,7 +2187,7 @@ describe('the sync report', () => {
 
     assert.deepEqual(buildReport(plan).slice(-2), [
       'Ordering',
-      '  - 01-intro: took the local order \u2014 policy local.',
+      '  - 01-intro: took the local order: policy local.',
     ]);
   });
 
@@ -2208,7 +2208,7 @@ describe('the sync report', () => {
     });
 
     const text = buildReport(plan, { applied: [] }).join('\n');
-    assert.match(text, /02-next: left as it is \u2014 both sides reordered/);
+    assert.match(text, /02-next: left as it is: both sides reordered/);
     assert.match(text, /here: {3}02-next\/01-a\.md \u2192 02-next\/02-b\.md/);
     assert.doesNotMatch(text, /would have taken/);
   });

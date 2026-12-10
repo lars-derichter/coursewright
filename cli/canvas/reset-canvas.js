@@ -94,7 +94,7 @@ function newQuizNotice(newQuizzes) {
     `${count} of the assignments counted above ${one ? 'is a' : 'are'} New ` +
     `${one ? 'Quiz' : 'Quizzes'}, which the line above does not cover: only ` +
     `Classic quizzes are left alone. A New Quiz is an assignment, so ` +
-    `${one ? 'it is' : 'they are'} deleted with the rest — and that deletes ` +
+    `${one ? 'it is' : 'they are'} deleted with the rest, and that deletes ` +
     `the quiz, its questions and every submission on it. Nothing here could ` +
     `rebuild the questions afterwards.`
   );
@@ -265,7 +265,7 @@ async function resetCanvas(options = {}) {
   );
   for (const assignment of quizBacked) {
     log.verbose(
-      `  Skipped assignment: ${assignment.name} — deleting it would delete ` +
+      `  Skipped assignment: ${assignment.name}, because deleting it would delete ` +
         `quiz ${assignment.quiz_id ?? '(id unknown)'} with it`,
     );
   }

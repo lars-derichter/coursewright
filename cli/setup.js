@@ -373,17 +373,17 @@ function addSetupStep(step) {
  * The closing "what's next" list, in the order a new course needs them.
  */
 function nextSteps({ canvasConnected = false, removedTutorial = false } = {}) {
-  const steps = ['npm start — preview the site and check the look'];
+  const steps = ['npm start: preview the site and check the look'];
   if (removedTutorial) {
-    steps.push('npx course new-module — create your first module');
+    steps.push('npx course new-module: create your first module');
   }
   steps.push(
-    '/course-context-init — fill in the course design context (AI assistants)',
+    '/course-context-init: fill in the course design context (AI assistants)',
   );
   steps.push(
     canvasConnected
-      ? 'npx course push — publish to Canvas'
-      : 'npx course init — connect Canvas when you are ready',
+      ? 'npx course push: publish to Canvas'
+      : 'npx course init: connect Canvas when you are ready',
   );
   return steps;
 }
@@ -402,7 +402,7 @@ async function confirm(rl, question, defaultYes) {
 async function choose(rl, question, choices, defaultValue) {
   log.info(`\n${question}`);
   for (const [index, choice] of choices.entries()) {
-    const label = choice.label ? ` — ${choice.label}` : '';
+    const label = choice.label ? `: ${choice.label}` : '';
     const current = choice.id === defaultValue ? '  (current)' : '';
     log.info(`  ${index + 1}) ${choice.id}${label}${current}`);
   }
@@ -469,13 +469,15 @@ async function installTemplate(rl, options) {
   const rel = path.relative(PROJECT_ROOT, dest);
 
   if (!fs.existsSync(src)) {
-    log.warn(`[setup] Template ${template} is missing — left ${rel} alone.`);
+    log.warn(
+      `[setup] Template ${template} is missing, so ${rel} was left alone.`,
+    );
     return false;
   }
 
   if (!pristine) {
     if (!interactive) {
-      log.warn(`[setup] ${rel} has your own edits — left it alone.`);
+      log.warn(`[setup] ${rel} has your own edits, so it was left alone.`);
       return false;
     }
     const overwrite = await confirm(
@@ -699,7 +701,7 @@ async function setup(options = {}) {
     const theme = interactive
       ? await chooseOrKeep(
           rl,
-          'Colour theme — the preview site, Canvas pages and PDF exports all read it:',
+          'Colour theme (the preview site, Canvas pages and PDF exports all read it):',
           themes,
           options.theme || current.theme,
         )
@@ -712,7 +714,7 @@ async function setup(options = {}) {
     const exportStyle = interactive
       ? await chooseOrKeep(
           rl,
-          'Export style — PDF and DOCX typography, margins and cover:',
+          'Export style (PDF and DOCX typography, margins and cover):',
           styles,
           options.exportStyle || current.export.style,
         )

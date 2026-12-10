@@ -102,7 +102,7 @@ to the file that writes it, and `npm run build` fails on an image path that
 resolves to nothing, so a slip does not reach students.
 
 One asymmetry to know about: push, the preview and the exports understand shared
-files fully, but a pull never creates one — a binary first met on Canvas is
+files fully, but a pull never creates one: a binary first met on Canvas is
 downloaded into the referencing module's own `_files/`. Move it to
 `course/_files/` and repoint the references when you want it shared. See
 [Limitations](limitations.md#push-and-pull-are-not-a-merge) for the details.

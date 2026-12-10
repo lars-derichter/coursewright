@@ -377,7 +377,7 @@ async function sync(options = {}) {
     // direction, so nothing is executed for the whole run either.
     log.error('[sync] Refusing to reconcile; no changes were made.');
   } else if (dryRun) {
-    log.info('[sync] DRY RUN — nothing was written.');
+    log.info('[sync] DRY RUN: nothing was written.');
   } else if (report.actions.length > 0) {
     outcome = await applyPlan(report, {
       courseId,
