@@ -29,8 +29,8 @@ npx course init          # Canvas credentials (only if you sync with Canvas)
 For the **Course Manager** panel, download
 [coursewright.vsix](https://coursewright.md/download/coursewright.vsix) and
 choose **Install from VSIX...** from the **...** menu of the Extensions view; it
-is not on the Visual Studio Marketplace yet. A book icon appears in the activity
-bar, showing your modules and items as a tree.
+is on no marketplace. A book icon appears in the activity bar, showing your
+modules and items as a tree.
 
 That panel is the shorter route to everything below. Each section names the
 button or menu entry first and the command second, because the panel runs the

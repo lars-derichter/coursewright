@@ -30,11 +30,11 @@ concurrency:
 
 jobs:
   # The VS Code extension as a download, at download/coursewright.vsix on the
-  # site, for whoever installs it without the Marketplace.
+  # site, which is where a course author gets it: it is on no marketplace.
   #
   # The package is built from the files of the extension release the manifest
   # names, the `extension-v<version>` tag, so the download is the extension
-  # the Marketplace has even when vscode/ on main has moved on without a
+  # as released even when vscode/ on main has moved on without a
   # release. Before that tag exists, it is built from this commit, with a
   # warning on the run. A run that could not ask origin for the tag does the
   # same, and its warning says that instead. The tag is fetched anonymously,
@@ -71,9 +71,9 @@ jobs:
             rm -rf vscode
             git checkout "$TAG" -- vscode
           elif [ "$asked" -eq 2 ]; then
-            echo "::warning::There is no $TAG tag, so download/coursewright.vsix is packaged from this commit and matches no Marketplace release. See docs/contributing.md#releasing-the-extension."
+            echo "::warning::There is no $TAG tag, so download/coursewright.vsix is packaged from this commit and matches no extension release. See docs/contributing.md#releasing-the-extension."
           else
-            echo "::warning::Could not ask origin for the $TAG tag (git ls-remote exited $asked), so download/coursewright.vsix is packaged from this commit and may differ from the Marketplace release. Re-run this workflow to try again."
+            echo "::warning::Could not ask origin for the $TAG tag (git ls-remote exited $asked), so download/coursewright.vsix is packaged from this commit and may differ from the released extension. Re-run this workflow to try again."
           fi
           npm run vscode:package
           mkdir -p site-extras/download

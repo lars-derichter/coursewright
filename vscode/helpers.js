@@ -1598,8 +1598,9 @@ function engineVersionWarning(workspaceRoot, range) {
     return (
       `This project's Coursewright engine is ${found.version}, newer than ` +
       `this version of the extension supports (below ${max.join('.')}). ` +
-      'Update the extension from the Extensions view, or download the ' +
-      'latest coursewright.vsix if you installed it from one.'
+      'Update the extension: download the latest coursewright.vsix from ' +
+      'https://coursewright.md/download/coursewright.vsix and install it ' +
+      'over this one.'
     );
   }
   return null;

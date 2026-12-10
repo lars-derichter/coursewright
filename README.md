@@ -69,7 +69,7 @@ Coursewright is four products, all built and released from this repository:
 - **The VS Code extension**, Course Manager: a sidebar and command palette for
   every command, as a download,
   [`coursewright.vsix`](https://coursewright.md/download/coursewright.vsix). It
-  is not on the Visual Studio Marketplace or Open VSX yet.
+  is on neither the Visual Studio Marketplace nor Open VSX.
 - **The skills**, packaged workflows for AI coding agents: lesson design, module
   building, proofreading, quizzes. They ship inside the engine and
   `npx course skills install` copies them into your course; Claude Code users

@@ -4357,7 +4357,12 @@ describe('helpers: installedEngineVersion and engineVersionWarning', () => {
       warning,
       /engine is 2\.0\.0, newer than this version of the extension supports \(below 2\.0\.0\)/,
     );
-    assert.match(warning, /Update the extension/);
+    // The download is the one place the extension comes from: it is on no
+    // marketplace, so the Extensions view has no update to offer.
+    assert.match(
+      warning,
+      /Update the extension: download the latest coursewright\.vsix from https:\/\/coursewright\.md\/download\/coursewright\.vsix /,
+    );
     assert.doesNotMatch(warning, /Update the project/);
   });
 

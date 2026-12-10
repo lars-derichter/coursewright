@@ -127,7 +127,7 @@ describe('the extension against the engine', () => {
   });
 
   it('has a changelog section under its own version', () => {
-    // vscode/CHANGELOG.md is what the Marketplace shows, and what
+    // vscode/CHANGELOG.md is the extension's own changelog, and what
     // release-extension.yml publishes the section of as the release notes.
     const changelog = fs.readFileSync(
       path.join(ROOT, 'vscode', 'CHANGELOG.md'),

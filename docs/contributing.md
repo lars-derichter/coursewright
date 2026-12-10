@@ -561,8 +561,8 @@ engine's version in `package.json` is outside the extension's range, and when
 the range is not in the form the extension reads. So an engine release that
 crosses the upper bound cannot pass `npm test` until the range has moved, and a
 range that moved is an extension release. It also fails when
-`vscode/CHANGELOG.md`, the changelog the Marketplace shows, has no section for
-the extension's version.
+`vscode/CHANGELOG.md`, the extension's own changelog, has no section for the
+extension's version.
 
 ### Releasing the Extension
 

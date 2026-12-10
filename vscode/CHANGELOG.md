@@ -32,6 +32,10 @@ range.
   move the course to Coursewright 2, as the guide `migrating-to-2.md` describes,
   and not to run that script: from 2.0 it would merge the layout of
   Coursewright's own repository into the course.
+- The warning that a project's Coursewright is newer than the extension supports
+  names the download to install over it. It used to say to update from the
+  Extensions view, which has no update to offer for an extension that is on no
+  marketplace.
 
 ## 1.10.0 (2026-12-09)
 
