@@ -1,8 +1,12 @@
 const { ask, createRL, EOF } = require('./module-utils');
 const log = require('./logger');
+const { docPath } = require('./project-root');
 
-/** Where the three backup routes are written out. Referenced by every warning. */
-const BACKUP_DOC = 'docs/backups.md';
+/**
+ * Where the three backup routes are written out, as a path from the project.
+ * Referenced by every warning.
+ */
+const BACKUP_DOC = docPath('backups.md');
 
 /**
  * The one sentence every destructive path ends on. Canvas has no undo, and a

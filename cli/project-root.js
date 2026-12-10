@@ -164,8 +164,32 @@ function isPackageOwnProject(dir) {
   );
 }
 
+/**
+ * A page of the docs the package ships, as a message names it: the path from
+ * the project to the copy the package carries, so a reader can open it from
+ * where they stand. In a course that installs Coursewright that is
+ * `node_modules/coursewright/docs/backups.md`, and the page is the one for the
+ * version installed; in this repository it is `../docs/backups.md`. On
+ * Windows, a package on another drive than the project is named by its
+ * absolute path. `page` may carry an anchor, which is kept.
+ *
+ * @param {string} page - A file under `docs/`, as `troubleshooting.md#x`.
+ * @param {string} [projectRoot]
+ * @returns {string}
+ */
+function docPath(page, projectRoot = PROJECT_ROOT) {
+  const [file, anchor] = page.split('#');
+  const target = path.join(PACKAGE_ROOT, 'docs', file);
+  const relative = path.relative(projectRoot, target);
+  const shown = path.isAbsolute(relative)
+    ? target
+    : relative.split(path.sep).join('/');
+  return anchor ? `${shown}#${anchor}` : shown;
+}
+
 module.exports = {
   PACKAGE_ROOT,
+  docPath,
   STARTER_DIR,
   isPackageOwnProject,
   PROJECT_FOUND,

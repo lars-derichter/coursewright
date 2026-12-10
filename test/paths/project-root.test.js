@@ -287,3 +287,41 @@ describe('the CLI outside a project', () => {
     assert.doesNotMatch(result.stderr, /at .*\.js:\d+/, 'no stack trace');
   });
 });
+
+describe('docPath', () => {
+  const { docPath } = require(MODULE);
+
+  it('names the copy in node_modules in a course that installs the package', (t) => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-path-'));
+    t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(project, 'course.config.yml'), 'title: X\n');
+    const installed = installedCopy(
+      path.join(project, 'node_modules', 'coursewright'),
+    );
+    const run = spawnSync(
+      process.execPath,
+      [
+        '-e',
+        `const { docPath } = require(${JSON.stringify(installed)});
+         process.stdout.write(JSON.stringify([
+           docPath('backups.md'),
+           docPath('troubleshooting.md#skills-not-found-on-windows'),
+         ]))`,
+      ],
+      { cwd: project, encoding: 'utf8', timeout: 30000 },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(run.stdout), [
+      'node_modules/coursewright/docs/backups.md',
+      'node_modules/coursewright/docs/troubleshooting.md#skills-not-found-on-windows',
+    ]);
+  });
+
+  it('reaches the page from the starter in this repository', () => {
+    assert.equal(
+      docPath('backups.md', path.join(REPO, 'starter')),
+      '../docs/backups.md',
+    );
+    assert.ok(fs.existsSync(path.join(REPO, 'docs', 'backups.md')));
+  });
+});

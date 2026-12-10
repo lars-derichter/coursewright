@@ -142,6 +142,13 @@
   and says so on the run, until the starter repository and its deploy key are
   set up. See
   [Publishing the Starter](docs/contributing.md#publishing-the-starter).
+- A message that points at a page of the documentation names it where you can
+  open it: `node_modules/coursewright/docs/backups.md` in a course that installs
+  Coursewright, instead of a `docs/` folder only the 1.x template had. That
+  covers the backup warnings of `sync`, `push` and `pull`, the report's advice
+  on an item gone from Canvas, and the warning when `skills install` cannot
+  create the `.claude/skills` link. `npx course setup` names the tutorial
+  module's place in the Coursewright repository as that, not as upstream.
 
 ## 1.10.0 (2026-12-09)
 

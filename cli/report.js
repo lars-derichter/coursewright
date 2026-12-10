@@ -1,5 +1,6 @@
 const { BACKUP_HINT } = require('./backup-warning');
 const log = require('./logger');
+const { docPath } = require('./project-root');
 
 /**
  * The closing report `sync`, `push`, `pull` and `status` all print.
@@ -452,8 +453,8 @@ function buildReport(report, options = {}) {
     body.push(
       '  Or put one back on Canvas: check it is really gone rather than ' +
         'sitting outside every module, then take its entry out of the sync ' +
-        'state and push, and it is created fresh; see docs/frontmatter.md, ' +
-        'under "Adopting an Item You Made by Hand in Canvas".',
+        'state and push, and it is created fresh; see ' +
+        `${docPath('frontmatter.md#adopting-an-item-you-made-by-hand-in-canvas')}.`,
     );
     section('Orphaned locally (gone from Canvas, still here)', body);
   }

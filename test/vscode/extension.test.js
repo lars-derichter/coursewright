@@ -1765,9 +1765,9 @@ describe('VS Code extension: empty-view welcome', () => {
       'utf-8',
     );
     const url = setupSource.match(
-      /const TUTORIAL_UPSTREAM_URL =\s*\n?\s*'([^']+)'/,
+      /const TUTORIAL_REPOSITORY_URL =\s*\n?\s*'([^']+)'/,
     );
-    assert.ok(url, 'cli/setup.js should define TUTORIAL_UPSTREAM_URL');
+    assert.ok(url, 'cli/setup.js should define TUTORIAL_REPOSITORY_URL');
     assert.ok(
       withFolder().contents.includes(`(${url[1]})`),
       `the welcome should link the tutorial at ${url[1]}`,

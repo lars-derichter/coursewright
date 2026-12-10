@@ -47,10 +47,10 @@ const COURSE_INDEX_FILE = path.join(PROJECT_ROOT, 'course', 'index.md');
 const TUTORIAL_MODULE = path.join(PROJECT_ROOT, 'course', '01-getting-started');
 
 /**
- * How the shipped `course/index.md` names itself. Upstream that file is the
- * project's own landing page, since this repo publishes its `course/` to GitHub
- * Pages, so a course that still carries it is publishing a pitch for the tooling
- * to its students and setup should offer to replace it.
+ * How the shipped `course/index.md` names itself. In the Coursewright
+ * repository that file is the landing page of coursewright.md, the site built
+ * from `starter/course/`, so a course that still carries it is publishing a
+ * pitch for the tooling to its students and setup should offer to replace it.
  *
  * Two forms carry that name. Since the page body lost its `# Title`, the name is
  * the frontmatter `title`; before that it was the body's H1. Both stay
@@ -61,10 +61,10 @@ const TUTORIAL_MODULE = path.join(PROJECT_ROOT, 'course', '01-getting-started');
 const TOOLING_INDEX_TITLE = 'Write Your Course in Markdown';
 
 /** Where the tutorial module stays readable after a course deletes its copy. */
-const TUTORIAL_UPSTREAM_URL =
+const TUTORIAL_REPOSITORY_URL =
   'https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started';
 
-/** The live copy of that module: the upstream project's own site. */
+/** The live copy of that module: Coursewright's own site. */
 const TUTORIAL_SITE_URL = 'https://coursewright.md/';
 
 /** Label-set languages, from lib/config/labels.js. */
@@ -578,8 +578,8 @@ async function setup(options = {}) {
       });
     }
 
-    // 4b. The course home page. Upstream this file sells the tooling, because
-    //     this repo publishes its own course/ as the project site. A real
+    // 4b. The course home page. The Coursewright repository's copy sells the
+    //     tooling, because it is the landing page of coursewright.md. A real
     //     course wants a course home there instead.
     const indexContent = readIfPresent(COURSE_INDEX_FILE);
     const indexPristine =
@@ -762,8 +762,8 @@ async function setup(options = {}) {
             '\n[setup] course folder, so `npx course push` would publish it to your' +
             '\n[setup] students. Deleting it locally costs nothing: it stays readable at' +
             `\n[setup]   ${TUTORIAL_SITE_URL}` +
-            '\n[setup] and in the upstream repository at' +
-            `\n[setup]   ${TUTORIAL_UPSTREAM_URL}`,
+            '\n[setup] and in the Coursewright repository at' +
+            `\n[setup]   ${TUTORIAL_REPOSITORY_URL}`,
         );
         removeTutorial = await confirm(
           rl,

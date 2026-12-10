@@ -6,6 +6,7 @@ const pkg = require('../package.json');
 const {
   PACKAGE_ROOT,
   PROJECT_ROOT,
+  docPath,
   isPackageOwnProject,
 } = require('./project-root');
 const { RefusalError } = require('../lib/errors');
@@ -51,7 +52,7 @@ const MANIFEST_NOTE =
 const CLAUDE_LINK = path.join('.claude', 'skills');
 const CLAUDE_LINK_TARGET = path.join('..', '.agents', 'skills');
 
-const WINDOWS_HELP = 'docs/troubleshooting.md#skills-not-found-on-windows';
+const WINDOWS_HELP = docPath('troubleshooting.md#skills-not-found-on-windows');
 
 /** The report's wording for each skill status, in the order it lists them. */
 const STATUS_LABELS = {

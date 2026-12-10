@@ -93,7 +93,7 @@ not, then asks:
   - Quiz 2 (New Quiz: deleted, with its questions)
 [reset-canvas] WARNING: 1 assignment being deleted has student submissions. Deleting an assignment deletes its gradebook column and every submission and grade in it.
   - Exercise 2 (has student submissions)
-[reset-canvas] Canvas has no undo. Back the course up first — see docs/backups.md.
+[reset-canvas] Canvas has no undo. Back the course up first — see node_modules/coursewright/docs/backups.md.
 [reset-canvas] Delete all content on course 123, including the student submissions and grades? (y/N)
 ```
 
