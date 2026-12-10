@@ -100,18 +100,19 @@ They share the same safety behaviour, so it is stated here once: skills that
 write anything substantial propose a design first and stop for your approval;
 checking skills report findings and never auto-fix without confirmation; and no
 skill commits to git, except `/commit`, whose whole job that is, and
-`/upstream-update`, which commits at the points you approved in its proposal.
+`/project-update` and `/upstream-update`, which commit at the points you
+approved in their proposal.
 
-Six skills need the Coursewright CLI, because what they produce comes out of the
-engine: `/course-setup`, `/export-style-init`, `/export-style-update`,
-`/ai-tutor-build`, `/study-pack-build` and `/upstream-update`. Each checks for
-it first and stops with one sentence when it is missing. The other twenty need
-only the project layout (`course/`, `context/`, `sources/`, `evaluations/`), so
-they also work in a repository that follows the layout and never installed the
-engine. There they skip the commands they would have run, a validation or a
-glossary rebuild, and say so in their report, so a skipped check is never
-mistaken for a passed one. The `compatibility` line in a skill's frontmatter
-says which of the two it is.
+Seven skills need the Coursewright CLI, because what they produce comes out of
+the engine: `/course-setup`, `/export-style-init`, `/export-style-update`,
+`/ai-tutor-build`, `/study-pack-build`, `/project-update` and
+`/upstream-update`. Each checks for it first and stops with one sentence when it
+is missing. The other twenty need only the project layout (`course/`,
+`context/`, `sources/`, `evaluations/`), so they also work in a repository that
+follows the layout and never installed the engine. There they skip the commands
+they would have run, a validation or a glossary rebuild, and say so in their
+report, so a skipped check is never mistaken for a passed one. The
+`compatibility` line in a skill's frontmatter says which of the two it is.
 
 ### Writing Style
 
@@ -318,6 +319,23 @@ project whitelist.
   `TODO` or replaces a fact the conversation overtook, and never reorders the
   sections. Writing-style corrections it notices go to `/writing-style-update`
   instead.
+- **`/project-update`** moves a course that installs Coursewright as an npm
+  package to a newer version. It reads the changelog between your version and
+  the new one and proposes the whole update for approval: what the release
+  changes for your course, breaking changes first; what `npx course upgrade`
+  will replace and what it will keep because you edited it, with the merge for
+  each kept workflow, marked block, script or skill; what the release changed in
+  files the upgrade never touches, such as the dependencies in `package.json`
+  and the templates your guides in `context/` came from; and what its new rules
+  flag in `course/`. On a new major version it stops at the breaking changes and
+  asks before anything else. Then it installs the version, runs the upgrade,
+  applies the merges, runs the checks and commits at the points you approved. It
+  never pushes, never passes `--force` without showing what that would discard,
+  and never syncs with Canvas: when a release changes what a sync does, it tells
+  you and leaves the sync to you. A course made from the 1.x template is not its
+  job: `/upstream-update`, next, updates one, and moving it to 2.0 is a
+  migration, for which the 2.0 docs carry a guide of their own,
+  `migrating-to-2.md`.
 - **`/upstream-update`** pulls a new Coursewright release into your course. It
   reads the release, predicts how `update-from-upstream.sh` will settle each
   conflict, and proposes the whole update for approval: which local edits to
@@ -338,7 +356,7 @@ project whitelist.
 There are four ways to get the skills, and which one applies depends on how your
 course repository came about. Whichever you use, the
 [`compatibility` line](#skills) of each skill says whether it needs the
-Coursewright CLI: without it, the six that do stop and say so, and the other
+Coursewright CLI: without it, the seven that do stop and say so, and the other
 twenty do their job with the project folders alone.
 
 **A course made from the template.** The skills are already in
@@ -410,7 +428,7 @@ copy for many agents at once and finds the skills in `.agents/skills/`, as in
 `npx skills add lars-derichter/coursewright --skill proofread`; see
 [its documentation](https://github.com/vercel-labs/skills).
 
-In a repository that has only the folder layout, the CLI the six CLI-bound
+In a repository that has only the folder layout, the CLI the seven CLI-bound
 skills ask for cannot be installed yet: installing the engine on its own becomes
 possible with version 2.0.
 

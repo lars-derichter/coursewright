@@ -249,7 +249,12 @@ describe('npx course skills, in a thin project', () => {
       text,
       /removed locally\s+quiz-build \(references\/qti-12\.md\)\n/,
     );
-    assert.match(text, /up to date\s+24\n/);
+    // Every shipped skill but those two, however many the engine ships.
+    const untouched =
+      fs
+        .readdirSync(SHIPPED, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).length - 2;
+    assert.match(text, new RegExp(`up to date\\s+${untouched}\\n`));
     assert.match(text, /Run npx course skills update/);
 
     // And the install does what the status said.

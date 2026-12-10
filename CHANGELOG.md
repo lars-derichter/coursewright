@@ -84,6 +84,22 @@
   [CLI Reference](docs/cli-reference.md#upgrade).
 - `npx course check` warns, without failing, when those files or the skills lag
   the installed version of Coursewright, and names `npx course upgrade`.
+- A new skill, `/project-update`, moves a course that installs Coursewright as a
+  dependency to a newer version. `npm install` and `npx course upgrade` do the
+  mechanical part and keep whatever you edited, which also means a release's
+  change to a workflow, a marked block, a script or a skill you edited never
+  arrives. The skill reads the changelog between the two versions first and says
+  what changes for your course, predicts what the upgrade will replace and what
+  it will keep, and proposes the merge for each kept part, along with what the
+  starter and the templates changed in files the upgrade never touches. After
+  approval it installs, upgrades, merges, fixes what the release's new rules
+  flag in `course/`, runs `npx course check` and `npx course build`, and commits
+  at the points approved in its proposal. On a new major version it stops at the
+  breaking changes and asks before anything else. It never passes `--force`
+  without showing what that would discard, never syncs with Canvas and never
+  pushes. In a course made from the 1.x template it stops and names the
+  migration guide. Seven skills now need the Coursewright CLI. See
+  [AI Assistants](docs/ai-assistants.md#project).
 - The npm package carries the starter's own files besides its course: the
   workflows, ignore files, editor settings, `AGENTS.md`, `CLAUDE.md` and
   `package.json` a new course starts from, which `npx course upgrade` copies

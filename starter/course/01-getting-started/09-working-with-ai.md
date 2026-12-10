@@ -73,7 +73,8 @@ course authoring. The main families:
 - **Project and housekeeping**: `/course-setup` walks you through the first-run
   setup, `/course-context-init` and `/course-context-update` keep the course
   context current, `/issue-report` and `/issue-fix` run a small issue queue in
-  `sources/issues.md`, and `/commit` writes a git commit.
+  `sources/issues.md`, `/project-update` moves your course to a new version of
+  Coursewright, and `/commit` writes a git commit.
 
 You do not have to memorise these. Type `/` in Claude Code (or ask any assistant
 what skills it sees) to get the list, or just describe what you want and let it

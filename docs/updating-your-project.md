@@ -31,6 +31,13 @@ deleted. `npx course upgrade --dry-run` shows what would change first, and
 [CLI Reference](cli-reference.md#upgrade) has the details. Commit what it
 changed, `.coursewright-managed.json` included.
 
+With an AI assistant, `/project-update` runs both commands for you and does what
+they cannot: it reads the changelog between the two versions and says what
+changes for your course, merges the release's changes into the parts the upgrade
+kept because you edited them, and fixes what the release's new rules flag in
+`course/`. See [AI assistants](ai-assistants.md#project). `/upstream-update`,
+further down, is the skill for a course made from the 1.x template.
+
 The rest of this page is about a course made from the 1.x template.
 
 ## One-Time Setup
