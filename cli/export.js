@@ -15,7 +15,7 @@ const { parseToc, validateTocPaths } = require('../lib/export/toc');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { loadTheme, themeVariables } = require('../lib/config/theme');
 const { getLabels, slugify } = require('../lib/config/labels');
-const { toPosixPath } = require('../lib/sync/state');
+const { toPosixPath } = require('../lib/paths/posix');
 const { RefusalError } = require('../lib/errors');
 const {
   validateExportDestination,

@@ -18,10 +18,10 @@ const {
   subHeaderHash,
 } = require('../../lib/sync/gather');
 const {
-  hashBinaryFile,
   hashLocalFile,
   legacyFileFingerprint,
 } = require('../../lib/sync/fingerprint');
+const { hashBinaryFile } = require('../../lib/project/hash');
 
 const COURSE_ID = 4242;
 

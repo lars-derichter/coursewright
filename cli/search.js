@@ -5,7 +5,7 @@ const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR } = require('./module-utils');
 const { scanCourse, flattenItems } = require('../lib/convert/course-scanner');
-const { toPosixPath } = require('../lib/sync/state');
+const { toPosixPath } = require('../lib/paths/posix');
 
 /**
  * Find the lines of `text` that contain `keyword`.

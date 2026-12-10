@@ -9,7 +9,7 @@ const {
   maskCodeRegions,
 } = require('../lib/convert/link-resolver');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
-const { hashBinaryFile } = require('../lib/sync/fingerprint');
+const { hashBinaryFile } = require('../lib/project/hash');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
 const { cleanTarget, decodeLinkPath, splitFragment } = require('./check-links');

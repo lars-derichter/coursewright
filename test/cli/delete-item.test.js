@@ -8,9 +8,9 @@ const path = require('path');
 const { mockCanvas, silence } = require('../helpers/canvas-mock');
 const {
   canvasFingerprint,
-  hashBinaryFile,
   hashLocalFile,
 } = require('../../lib/sync/fingerprint');
+const { hashBinaryFile } = require('../../lib/project/hash');
 const { subHeaderHash } = require('../../lib/sync/gather');
 const { SCHEMA_VERSION } = require('../../lib/sync/state');
 

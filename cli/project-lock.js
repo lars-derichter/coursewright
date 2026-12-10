@@ -1,7 +1,11 @@
-const { acquireLock, releaseLock, lockFileFor } = require('../lib/sync/lock');
+const {
+  acquireLock,
+  releaseLock,
+  lockFileFor,
+} = require('../lib/project/lock');
 
 /**
- * Which commands take the project lock (`lib/sync/lock.js` says what it is
+ * Which commands take the project lock (`lib/project/lock.js` says what it is
  * and why), asked once for every command from a `preAction` hook in
  * `cli/index.js`, the way `cli/sync-state-guard.js` asks its own question.
  */

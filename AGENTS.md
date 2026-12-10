@@ -270,7 +270,9 @@ alerts, link resolution and embedded files.
   `discussions` and `files` with full CRUD, `quizzes` and `external-tools`
   read-only by design, `icons` for the alert icons a theme uploads.
 - `lib/convert/`: markdown to Canvas HTML and back, link resolution, and
-  `course-scanner.js`, which reads the `course/` tree for every command. Every
+  `course-scanner.js`, which reads the `course/` tree for every command, plus
+  the local half of a rename: `relink-files.js` respells the links across the
+  course and `carry-assets.js` moves an item's binaries with it. Every
   frontmatter write goes through `serializeFrontmatter` in `frontmatter.js`,
   never `matter.stringify` directly: gray-matter bundles a js-yaml 3 whose
   dumper escapes an emoji into `\U0001F4D8`, so that function swaps the
@@ -299,7 +301,9 @@ alerts, link resolution and embedded files.
   also writes, a block between `coursewright:begin` and `coursewright:end`
   marker lines and the members of a JSON object, through the same `decideFile`;
   it knows nothing of which files those are either (`cli/upgrade.js` names
-  them).
+  them). Beside them, the helpers the sync shares with the rest of the CLI:
+  `lock.js` (the project lock), `hash.js` (the text and binary hashes every
+  record keeps); `lib/paths/posix.js` holds `toPosixPath`.
 - `cli/`: the `commander` entry point (`index.js`, with global `--verbose` and
   `--quiet`) and one file per command. `sync.js`, `push.js`, `pull.js` and
   `status.js` are thin policy over `lib/sync/`: they set the flags, ask the
@@ -339,9 +343,9 @@ require into the package fails.
   `.canvas-sync.json.tmp-*`, the half-written temp file an interrupted save
   leaves behind, is ignored.
 - `.canvas-sync.lock`: gitignored. The project lock a writing command holds
-  while it runs (`lib/sync/lock.js`, with the list of commands that take it in
-  `cli/project-lock.js`), so two runs cannot each save a sync state that drops
-  the other's ids. A lock whose process is gone is taken over.
+  while it runs (`lib/project/lock.js`, with the list of commands that take it
+  in `cli/project-lock.js`), so two runs cannot each save a sync state that
+  drops the other's ids. A lock whose process is gone is taken over.
 
 ### Course Configuration
 

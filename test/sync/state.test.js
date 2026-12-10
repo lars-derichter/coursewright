@@ -22,7 +22,6 @@ const {
   renamePaths,
   saveState,
   setItem,
-  toPosixPath,
 } = require('../../lib/sync/state');
 const { RefusalError } = require('../../lib/errors');
 
@@ -66,19 +65,6 @@ function twoModules() {
   );
   return state;
 }
-
-describe('toPosixPath', () => {
-  it('stores a Windows path the way every other platform reads it', () => {
-    assert.equal(
-      toPosixPath('01-intro\\01-welcome.md'),
-      '01-intro/01-welcome.md',
-    );
-    assert.equal(
-      toPosixPath('01-intro/01-welcome.md'),
-      '01-intro/01-welcome.md',
-    );
-  });
-});
 
 describe('emptyState', () => {
   it('seeds the schema version and all four containers', () => {

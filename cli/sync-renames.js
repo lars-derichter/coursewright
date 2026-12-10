@@ -10,15 +10,15 @@ const {
   renameFolders,
   renamePaths,
   saveState,
-  toPosixPath,
 } = require('../lib/sync/state');
+const { toPosixPath } = require('../lib/paths/posix');
 const { buildRenameMap } = require('../lib/convert/relink');
 const {
   courseRelativeBatches,
   courseRelativePath,
   findLinksTo,
   relinkCourse,
-} = require('../lib/sync/relink-files');
+} = require('../lib/convert/relink-files');
 
 /**
  * Carry the renames a command has just applied to disk into the sync state.

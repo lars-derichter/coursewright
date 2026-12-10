@@ -28,7 +28,7 @@ const {
   fileRefsRewritten,
   moveAssets,
   planAssetCarry,
-} = require('../lib/sync/carry-assets');
+} = require('../lib/convert/carry-assets');
 
 /**
  * Where a path is now, after a batch of sibling renames inside `dir` — the

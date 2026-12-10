@@ -28,9 +28,9 @@ const {
 const {
   canvasFingerprint,
   hashLocalFile,
-  hashText,
   legacyFileFingerprint,
 } = require('../../lib/sync/fingerprint');
+const { hashText } = require('../../lib/project/hash');
 const { buildReport } = require('../../cli/report');
 
 const COURSE_ID = 4242;

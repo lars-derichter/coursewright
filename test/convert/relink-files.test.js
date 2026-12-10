@@ -9,7 +9,7 @@ const {
   courseRelativePath,
   findLinksTo,
   relinkCourse,
-} = require('../../lib/sync/relink-files');
+} = require('../../lib/convert/relink-files');
 const { seedPrettierConfig } = require('../helpers/prettier-config');
 
 /**

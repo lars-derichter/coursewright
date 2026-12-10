@@ -14,7 +14,7 @@ const {
   scanCourse,
   flattenItems,
 } = require('../../lib/convert/course-scanner');
-const { toPosixPath } = require('../../lib/sync/state');
+const { toPosixPath } = require('../../lib/paths/posix');
 
 /** Build a minimal page item carrying inline markdown. */
 function page(relativePath, title, rawMd) {

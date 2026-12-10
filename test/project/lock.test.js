@@ -9,11 +9,11 @@ const {
   isAlive,
   lockFileFor,
   releaseLock,
-} = require('../../lib/sync/lock');
+} = require('../../lib/project/lock');
 const { takesLock } = require('../../cli/project-lock');
 const { RefusalError } = require('../../lib/errors');
 
-const LOCK_MODULE = path.join(__dirname, '../../lib/sync/lock.js');
+const LOCK_MODULE = path.join(__dirname, '../../lib/project/lock.js');
 
 let dir;
 let file;

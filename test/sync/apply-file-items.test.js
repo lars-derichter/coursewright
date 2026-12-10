@@ -24,9 +24,9 @@ const {
 const { plan } = require('../../lib/sync/plan');
 const {
   canvasFingerprint,
-  hashBinaryBytes,
   hashLocalFile,
 } = require('../../lib/sync/fingerprint');
+const { hashBinaryBytes } = require('../../lib/project/hash');
 
 /**
  * What a `file` item does to the Canvas file behind it.

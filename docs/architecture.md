@@ -509,7 +509,7 @@ The relative links themselves are kept right by the relinker, which runs on the
 local side only. Every command that renames or moves an item, renumbering
 included, ends in `applyRenames` (`cli/sync-renames.js`), which re-keys the sync
 state with `recordRenames` and then hands the same batches to `relinkCourse`
-(`lib/sync/relink-files.js`). That walks every `*.md` under `course/` and the
+(`lib/convert/relink-files.js`). That walks every `*.md` under `course/` and the
 TOC files, works out where each file was from the batches, and respells any link
 whose target or starting folder moved; the pure respelling lives in
 `lib/convert/relink.js`. It reads nothing from `.canvas-sync.json`, so a course
@@ -712,7 +712,7 @@ relative link.
   ends, on exit and on Ctrl-C, and a lock whose process is gone is taken over,
   so a crash never leaves the project shut. `status`, dry runs and the commands
   that write nothing a sync reads never take it. `cli/project-lock.js` holds the
-  list, and `lib/sync/lock.js` the mechanism.
+  list, and `lib/project/lock.js` the mechanism.
 
 ## Distribution
 

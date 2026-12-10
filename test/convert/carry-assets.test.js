@@ -7,7 +7,7 @@ const path = require('path');
 const {
   fileRefsRewritten,
   planAssetCarry,
-} = require('../../lib/sync/carry-assets');
+} = require('../../lib/convert/carry-assets');
 
 const made = [];
 afterEach(() => {
