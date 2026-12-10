@@ -10,7 +10,7 @@
       "name": "coursewright",
       "source": "./.agents",
       "description": "The Coursewright skills, from lesson design to proofreading. Most need only the Coursewright project layout; the ones that need the Coursewright CLI say so in their compatibility line.",
-      "version": "1.10.0",
+      "version": "2.0.0-beta.1",
       "author": {
         "name": "Lars De Richter"
       },

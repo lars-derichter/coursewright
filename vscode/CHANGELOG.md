@@ -17,6 +17,8 @@ range.
   leave out the sentence about Canvas. Init stays in the palette, and the
   commands appear as soon as it has written `.env`. It is the rule
   `npx course --help` follows from Coursewright 2.0.
+- Supports Coursewright 2.x: the engine range is now `>=1.10.0 <3.0.0`, so a
+  project on 2.0 no longer gets the warning to update the extension.
 - The message that refuses a drop mixing subsections and files is punctuated
   with a comma where it had an em-dash.
 - The tutorial link in the empty Course Manager view points at the tutorial's

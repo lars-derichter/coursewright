@@ -1,6 +1,6 @@
 {
   "name": "coursewright",
-  "version": "1.10.0",
+  "version": "2.0.0-beta.1",
   "description": "Write your course in markdown; publish it as a website, PDF or DOCX handouts, or straight into Canvas LMS",
   "license": "MIT",
   "author": "Lars De Richter",
