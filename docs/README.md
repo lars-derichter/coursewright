@@ -77,6 +77,8 @@ before drafting anything.
   branding, and licence
 - [Updating your project](updating-your-project.md): moving your course to a new
   Coursewright release
+- [Migrating a 1.x course](migrating-to-2.md): moving a course made from the 1.x
+  template to Coursewright 2
 - [New academic year](new-academic-year.md): pointing your course at a fresh
   Canvas course
 

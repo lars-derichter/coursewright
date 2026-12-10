@@ -32,9 +32,11 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
    `package.json` names `coursewright` among its dependencies. A project root
    that holds `cli/index.js` and `update-from-upstream.sh` instead is a course
    made from the 1.x template, a full copy of the tooling: stop, change nothing,
-   and say that moving it to 2.0 is a migration, which the guide
-   `migrating-to-2.md` in the docs of Coursewright 2.0 describes (the `docs/`
-   folder of `lars-derichter/coursewright` on GitHub).
+   and say that moving it to 2.0 is a migration, which
+   `npx coursewright@2 migrate` carries out and the guide `migrating-to-2.md`
+   describes. That course has no copy of the guide, since its own docs are
+   1.x's: read it at
+   `https://github.com/lars-derichter/coursewright/blob/main/docs/migrating-to-2.md`.
 
    `git status --porcelain` must be empty, so every commit of this run holds the
    update and nothing else. Otherwise ask the author to commit or stash first.

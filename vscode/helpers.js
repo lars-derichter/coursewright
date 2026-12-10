@@ -1560,11 +1560,15 @@ function engineCompatibility(version, range) {
 const ENGINE_UPDATE_HINT = {
   installed: 'run `npm install coursewright@latest` in the project folder',
   // Never the 1.x update script: once 2.0 is on `main` it merges the package
-  // repository's layout into the course.
+  // repository's layout into the course. A 1.x course has no copy of the
+  // guide, so it is named by its address on `main`: an extension carrying this
+  // text is released from `main`, which holds the guide from 2.0.0 on.
   template:
     'this course was made from the 1.x template, so move it to Coursewright ' +
-    '2 as the guide migrating-to-2.md describes, and do not run its ' +
-    'update-from-upstream.sh, which no longer fits what it merges from',
+    '2 with npx coursewright@2 migrate, as the guide at ' +
+    'https://github.com/lars-derichter/coursewright/blob/main/docs/migrating-to-2.md ' +
+    'describes, and do not run its update-from-upstream.sh, which no longer ' +
+    'fits what it merges from',
 };
 
 /**

@@ -1,6 +1,6 @@
 # CLI Reference
 
-Every `npx course` subcommand but six is also a command in the
+Every `npx course` subcommand but seven is also a command in the
 [VS Code extension](vscode.md): the palette, the sidebar tree, or both. What the
 extension does not reach is the flags. This page lists every flag each
 subcommand declares, the npm scripts, and the handful of capabilities (listed at
@@ -808,6 +808,47 @@ either record is missing. In the Coursewright repository, whose `starter/` is
 where the files come from, the command says so and changes nothing. It takes no
 project lock and does not check the sync state.
 
+## Migrating
+
+### `migrate`
+
+Turn a course made from the 1.x template, a full copy of the tooling, into a
+project that installs Coursewright as a package. It is the one command for a
+folder that is not a project yet, so it runs from the package, before the course
+has installed it. During the 2.0 beta:
+
+```bash
+npx coursewright@beta migrate [options]
+```
+
+From 2.0.0 on, `npx coursewright@2 migrate`.
+
+| Flag      | Description                                                                 |
+| --------- | --------------------------------------------------------------------------- |
+| `--apply` | Carry out the migration, in a clean git tree; without it nothing is written |
+
+Without `--apply` it is a dry run: it prints the whole plan and writes nothing.
+With it, it refuses a tree with uncommitted changes, then removes the tooling
+1.10.0 shipped, writes the starter's workflow callers, `AGENTS.md`, `.gitignore`
+and settings files, rewrites `package.json` to depend on Coursewright, installs
+the shipped skills over their 1.x copies, and writes the two records
+[`upgrade`](#upgrade) and [`skills install`](#skills-install) keep, so that
+`npx course upgrade --dry-run` finds everything current afterwards. A tooling
+file the author edited is removed or replaced all the same, and listed with
+where that kind of change goes in 2.0; an edited file that may be the author's
+own, such as a replaced favicon, is kept and listed. The course itself and
+everything the tooling never shipped stay as they are.
+
+It refuses a folder that is not a 1.x course, a Coursewright 2 project and
+Coursewright's own repository, and a course on a release other than 1.10.0,
+which it reads from `version` in `package.json`. It never commits, pushes,
+changes a git ref or talks to Canvas, and reads neither `.env` nor the custom
+commands in `course.config.yml`. An apply that was interrupted is finished by
+running it again, in a tree that holds no uncommitted change but the migration's
+own. With `--apply` it takes the project lock, which a 1.x sync running in the
+same course holds too; it never checks the sync state.
+[Migrating a 1.x Course to Coursewright 2](migrating-to-2.md) is the guide.
+
 ## Advanced
 
 `reset-sync-state` and `reset-canvas` are destructive. Read
@@ -888,8 +929,8 @@ use throughout.
 
 The extension reaches every `npx course` subcommand but `check-links`, which
 **Course: Check** runs as one of its checks, `build`, `serve`, `clear`, `paths`,
-the `skills` commands and `upgrade`, and not every flag. These have no route
-through the sidebar or the palette:
+the `skills` commands, `upgrade` and `migrate`, and not every flag. These have
+no route through the sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |

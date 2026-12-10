@@ -17,6 +17,12 @@ const LOCKS = 'locks';
 const LOCKS_UNLESS_DRY_RUN = 'locks-unless-dry-run';
 
 /**
+ * Takes the lock only with `--apply`: `migrate`, whose plain run is the dry
+ * run and writes nothing.
+ */
+const LOCKS_WITH_APPLY = 'locks-with-apply';
+
+/**
  * Never takes it. Either it writes nothing a sync reads or saves (`status`,
  * `validate`, `search`, the checks, the exports), or what it writes is markdown
  * content, the same as an edit in the editor, which no lock covers either
@@ -79,6 +85,11 @@ const COMMAND_LOCK_POLICY = {
   // Writes the workflows, .gitignore, AGENTS.md, package.json and the skills,
   // none of which a sync gathers or saves, for the reason the skills have.
   upgrade: NO_LOCK,
+  // Removes the 1.x tooling of a course made from the template, `cli/` and
+  // `lib/` among it, which a 1.x sync running beside it would be executing.
+  // The 1.x CLI holds this same lock file while it writes, so taking it makes
+  // the migration wait for none and refuse while one runs. Its dry run reads.
+  migrate: LOCKS_WITH_APPLY,
 };
 
 /**
@@ -93,6 +104,7 @@ function takesLock(commandName, opts = {}) {
   const policy = COMMAND_LOCK_POLICY[commandName] || LOCKS;
   if (policy === NO_LOCK) return false;
   if (policy === LOCKS_UNLESS_DRY_RUN) return !opts.dryRun;
+  if (policy === LOCKS_WITH_APPLY) return Boolean(opts.apply);
   return true;
 }
 
@@ -123,6 +135,7 @@ module.exports = {
   COMMAND_LOCK_POLICY,
   LOCKS,
   LOCKS_UNLESS_DRY_RUN,
+  LOCKS_WITH_APPLY,
   NO_LOCK,
   lockForCommand,
   releaseLock,

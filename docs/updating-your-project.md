@@ -112,8 +112,9 @@ install. The [changelog](../CHANGELOG.md) lists what each release changed.
 
 A course made with "Use this template" before 2.0 holds a full copy of the
 tooling, its own `docs/` and its own update script, and none of this page
-applies to it. Moving it to 2.0 is a migration, described in the guide
-`migrating-to-2.md` in the documentation of Coursewright 2.0.
+applies to it. Moving it to 2.0 is a migration, which `npx coursewright migrate`
+carries out and [Migrating a 1.x Course to Coursewright 2](migrating-to-2.md)
+describes.
 
 Until it has migrated, do not run its `./update-from-upstream.sh` again. The
 script merges the `main` branch of Coursewright's repository, and from 2.0 that

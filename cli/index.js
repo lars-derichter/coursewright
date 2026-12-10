@@ -1,5 +1,18 @@
 #!/usr/bin/env node
 
+/**
+ * The command this run was given: the first argument that is not a flag, as
+ * `unknownCommandRefusal` below reads it, since the two global flags take no
+ * value. Read before anything else because of one command: `migrate` turns a
+ * course made from the 1.x template into a project, and runs in a folder
+ * where the project logic below does not apply yet. It reads no `.env`, which
+ * holds Canvas credentials it has no use for, and loads no custom command
+ * file, which in a 1.x course may require tooling files it is about to
+ * remove.
+ */
+const INVOKED = process.argv.slice(2).find((arg) => !arg.startsWith('-'));
+const MIGRATING = INVOKED === 'migrate';
+
 const {
   PROJECT_FOUND,
   PROJECT_ROOT,
@@ -8,7 +21,9 @@ const {
 // Outside a project, PROJECT_ROOT is only a placeholder (see
 // `cli/project-root.js`), and a stray `.env` in whatever folder the terminal is
 // in has no business setting Canvas credentials.
-if (PROJECT_FOUND) require('./project-env').loadProjectEnv(PROJECT_ROOT);
+if (PROJECT_FOUND && !MIGRATING) {
+  require('./project-env').loadProjectEnv(PROJECT_ROOT);
+}
 
 const { Command } = require('commander');
 const pkg = require('../package.json');
@@ -32,7 +47,7 @@ const {
  * `commandKey` (`cli/command-name.js`), never by `name()`: a nested command
  * such as `skills status` would otherwise be classified as `status`.
  */
-const RUNS_WITHOUT_PROJECT = new Set(['paths']);
+const RUNS_WITHOUT_PROJECT = new Set(['paths', 'migrate']);
 
 /** The release for the lock this run took, if it took one. */
 let releaseProjectLock = null;
@@ -570,6 +585,20 @@ program
   )
   .action(require('./upgrade').upgradeCommand);
 
+// The one command for a course that is not a project yet: a course made from
+// the 1.x template, which holds a copy of the tooling. See the top of this
+// file for what it is spared.
+program
+  .command('migrate')
+  .description(
+    'Turn a course made from the 1.x template into a project that installs Coursewright; shows the plan unless --apply',
+  )
+  .option(
+    '--apply',
+    'Carry out the migration, in a clean git tree; without it nothing is written',
+  )
+  .action(require('./migrate').migrateCommand);
+
 program
   .command('reset-sync-state')
   .description(
@@ -587,9 +616,10 @@ program
 
 // Commands the course adds itself, listed under `commands:` in
 // course.config.yml, after the built-ins so a clash with one is caught.
-// Outside a project there is no config to list them. A file that cannot be
-// loaded is skipped and reported as a problem; the run goes on without it.
-if (PROJECT_FOUND) {
+// Outside a project there is no config to list them, and `migrate` loads none
+// (top of this file). A file that cannot be loaded is skipped and reported as
+// a problem; the run goes on without it.
+if (PROJECT_FOUND && !MIGRATING) {
   customCommandProblems = loadCustomCommands(program, {
     projectRoot: PROJECT_ROOT,
   });

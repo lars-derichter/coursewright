@@ -485,8 +485,9 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   the range of engine versions it declares. Outside that range it warns once per
   session and says which side to update: an engine older than the extension
   needs means updating the project (`npm install coursewright@latest`; a project
-  made from the 1.x template is told to move to Coursewright 2 and not to run
-  its update script, for the reason
+  made from the 1.x template is told to move to Coursewright 2, as
+  [Migrating a 1.x Course to Coursewright 2](migrating-to-2.md) describes, and
+  not to run its update script, for the reason
   [Updating Your Project](updating-your-project.md#a-course-made-from-the-1x-template)
   gives); one newer than the extension knows means updating the extension. When
   the version cannot be read it says nothing.

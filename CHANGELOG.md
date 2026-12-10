@@ -11,7 +11,8 @@ export styles, templates, documentation and skills all live in that package, in
 `node_modules/coursewright/`, and an update is `npm install` followed by
 `npx course upgrade`. The VS Code extension stays a download of its own. A
 course made from the 1.x template keeps working as it is; moving it to 2.0 is a
-migration, which the guide `migrating-to-2.md` describes.
+migration, which `npx coursewright migrate` carries out and
+[Migrating a 1.x Course to Coursewright 2](docs/migrating-to-2.md) describes.
 
 ### Breaking Changes
 
@@ -126,6 +127,20 @@ migration, which the guide `migrating-to-2.md` describes.
   upgraded. See [CLI Reference](docs/cli-reference.md#upgrade).
 - `npx course check` warns, without failing, when those files or the skills lag
   the installed version of Coursewright, and names `npx course upgrade`.
+- **For a course made from the 1.x template:** `npx coursewright migrate` moves
+  the course to 2.0. Run in the course's root, it prints the whole plan and
+  writes nothing; `--apply` carries it out, in a clean git tree only. It removes
+  the tooling 1.10.0 shipped, writes the starter's workflow callers,
+  `AGENTS.md`, `.gitignore` (your own lines kept below the starter's, with any
+  1.x rule that still ignores a file in your folder) and settings files,
+  rewrites `package.json` to depend on Coursewright with your own scripts and
+  dependencies kept, installs the shipped skills over their 1.x copies, and
+  writes the records `npx course upgrade` and `npx course skills install` keep.
+  A tooling file you edited, a command added to `cli/index.js` for one, is
+  listed with where that kind of change goes now; your course and every file the
+  tooling never shipped stay as they are. It never commits, pushes or talks to
+  Canvas, reads no `.env`, and needs the course on 1.10.0 first. See
+  [Migrating a 1.x Course to Coursewright 2](docs/migrating-to-2.md).
 - A new skill, `/project-update`, moves a course that installs Coursewright as a
   dependency to a newer version. `npm install` and `npx course upgrade` do the
   mechanical part and keep whatever you edited, which also means a release's

@@ -79,8 +79,9 @@ Coursewright is four products, all built and released from this repository:
   [AI assistants](docs/ai-assistants.md#installing-the-skills).
 
 A course made from the 1.x template, before 2.0, holds its own copy of all four
-and goes on working as it is. Moving it to 2.0 is a migration, and until then
-its `update-from-upstream.sh` must not be run again:
+and goes on working as it is. Moving it to 2.0 is a migration, which
+[Migrating a 1.x Course to Coursewright 2](docs/migrating-to-2.md) describes,
+and until then its `update-from-upstream.sh` must not be run again:
 [Updating Your Project](docs/updating-your-project.md#a-course-made-from-the-1x-template)
 says why.
 

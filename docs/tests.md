@@ -593,6 +593,18 @@ part of `npm test`. Then, through the binaries npm linked:
   `build`, `.docusaurus`, `exports`); `git add --all` in it ignores no file;
   installed from the tarball, it passes `check`, and `upgrade --dry-run` finds
   everything current.
+- `npx coursewright migrate` on a real course made from the 1.x template, run by
+  `test/pack/migrate.js` with the same tarball: the tree of the tag `v1.10.0`,
+  with a renamed module, a module and a component of the author's own that
+  imports `clsx`, a command added to `cli/index.js`, and a skill and a script of
+  the author's own, all committed. The dry run lists the plan, names the edited
+  `cli/index.js` and leaves the tree as it was; `--apply` removes the tooling
+  and keeps the author's files; installed from the tarball, the course passes
+  `check`, builds its pages, and `upgrade --dry-run` finds everything current.
+  It needs the tag, which a clone made with `--no-tags` and CI's checkout lack,
+  and is skipped without it. Not run again with `--nested`.
+  `test/cli/migrate.test.js` covers the command in `npm test` with a synthetic
+  1.x course instead (`test/helpers/legacy-course.js`).
 
 Each step prints `ok`, `FAIL` or `skip` with its duration, and a failure shows
 the tail of the command's output. The run goes on after a failure and exits

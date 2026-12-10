@@ -121,6 +121,9 @@ const COMMAND_SYNC_STATE_POLICY = {
   'skills status': NEVER_OPENS,
   'skills install': NEVER_OPENS,
   upgrade: NEVER_OPENS,
+  // Runs in a course made from the 1.x template, before it is a project, and
+  // leaves `.canvas-sync.json` as it is.
+  migrate: NEVER_OPENS,
   'reset-sync-state': NEVER_OPENS,
   'reset-canvas': NEVER_OPENS,
 };

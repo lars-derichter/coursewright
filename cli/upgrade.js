@@ -591,6 +591,7 @@ module.exports = {
   MANIFEST_NAME,
   applyUpgrade,
   planUpgrade,
+  shippedPath,
   upgradeCommand,
   upgradeLag,
   upgradeLocations,

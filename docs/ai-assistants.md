@@ -336,7 +336,7 @@ whitelist.
   and never syncs with Canvas: when a release changes what a sync does, it tells
   you and leaves the sync to you. A course made from the 1.x template is not its
   job: moving one to 2.0 is a migration, for which the 2.0 docs carry a guide of
-  their own, `migrating-to-2.md`.
+  their own, [Migrating a 1.x Course to Coursewright 2](migrating-to-2.md).
 - **`/commit`** makes committing safer and more consistent: it reviews the
   changes, stages the appropriate files, and creates a commit following the
   project conventions: imperative, present tense, verb-first summaries (`Add`,
@@ -370,7 +370,8 @@ folder: every later update leaves it out and says so, until you pass `--force`.
 **A course made from the 1.x template.** The skills are already in
 `.agents/skills/`, with the `.claude/skills` link beside them, and arrive with
 the rest of the tooling the template copied. There is nothing to install. Moving
-such a course to 2.0 is a migration, described in the guide `migrating-to-2.md`.
+such a course to 2.0 is a migration, described in
+[Migrating a 1.x Course to Coursewright 2](migrating-to-2.md).
 
 **The Claude Code plugin.** The Coursewright repository on GitHub is also a
 Claude Code marketplace holding one plugin, `coursewright`, which is the skills

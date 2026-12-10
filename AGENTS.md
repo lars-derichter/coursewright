@@ -175,6 +175,33 @@ whole path below the program, so a nested command is keyed `skills status` in
 the lock and guard tables and never borrows the policy of the `status` it shares
 a word with.
 
+`npx coursewright migrate` (`cli/migrate.js`) turns a course made from the 1.x
+template, a full copy of the tooling, into a thin project; dry run by default,
+`--apply` to write, in a clean git tree only, and never a commit, a push, a git
+ref, Canvas or `.env`. It is the one command for a folder that is not a project
+yet, so `cli/index.js` reads the invoked command from `argv` before anything
+else and, for `migrate`, loads neither `.env` nor the custom commands; it is in
+`RUNS_WITHOUT_PROJECT`, `NEVER_OPENS` in the guard table and `LOCKS_WITH_APPLY`
+in the lock table, because a 1.x sync holds the same lock file while it runs the
+`cli/` and `lib/` being removed. It knows a 1.x course by `cli/index.js`,
+`update-from-upstream.sh` and no `coursewright` dependency, and requires 1.10.0.
+An interrupted `--apply` leaves a note in the git folder, which lets the next
+run go on in the dirty tree only while every uncommitted change is the
+migration's own (`foreignChanges`), and carries the list of what to port by
+hand. What 1.10.0 shipped is `lib/migrate/legacy-1.10.0.json`, generated from
+the tag by `scripts/legacy-manifest.js` and never edited by hand, and read when
+`migrate` asks for it (`legacyManifest`), never when the module loads, so no
+other command depends on it; `test/migrate/legacy-manifest.test.js` regenerates
+it when the tag is in the clone. The class of each path (removed, kept, given,
+managed, a skill) is `lib/migrate/legacy.js`; `managed-files.js` and
+`managed-parts.js` know nothing of migration, and the records are written by
+`skills install --force` and `upgrade`'s own code at the end. Tests build a
+synthetic 1.x course (`test/helpers/legacy-course.js`) and never need the tag,
+which CI does not fetch; `npm run test:pack` migrates the real `v1.10.0` tree
+when the tag is there. [`docs/migrating-to-2.md`](docs/migrating-to-2.md) is the
+guide. It and the `migrate` entry in `docs/cli-reference.md` write the command
+for the 2.0 beta, `npx coursewright@beta migrate`, and both change at 2.0.0.
+
 A course adds commands of its own through `commands:` in `course.config.yml`:
 project-relative CommonJS files exporting `register(program, api)`, loaded by
 `cli/custom-commands.js` after the built-ins. A file that cannot be used

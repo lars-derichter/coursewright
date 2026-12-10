@@ -253,6 +253,11 @@ describe('the CLI outside a project', () => {
     // that refuses; nothing reads it. No command gets as far as a prompt, a
     // file or Canvas, which is the point: the folder stays empty.
     const required = { search: ['keyword'] };
+    // `migrate` runs without a project, since what it migrates is not one
+    // yet, and refuses an empty folder for a reason of its own.
+    const ownRefusal = {
+      migrate: /not a course made from the Coursewright 1\.x template/,
+    };
     const pending = commandsIn(run('--help').stdout).map((name) => [name]);
     const refused = [];
     const allowed = [];
@@ -268,13 +273,18 @@ describe('the CLI outside a project', () => {
         allowed.push(name);
       } else {
         assert.equal(result.status, 1, `${name}: ${result.stderr}`);
-        assert.match(result.stderr, /No Coursewright project here/, name);
+        assert.match(
+          result.stderr,
+          ownRefusal[name] || /No Coursewright project here/,
+          name,
+        );
         refused.push(name);
       }
     }
     assert.deepEqual(allowed, ['paths']);
     assert.ok(refused.length > 30, `only ${refused.length} commands refused`);
     assert.ok(refused.includes('skills install'), refused.join(', '));
+    assert.ok(refused.includes('migrate'), refused.join(', '));
     assert.deepEqual(fs.readdirSync(elsewhere), []);
   });
 

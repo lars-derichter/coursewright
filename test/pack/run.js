@@ -24,10 +24,13 @@ const path = require('path');
  * no `node_modules/`, build or `.env` comes along. Its `coursewright`
  * dependency is pointed at the tarball, which sits beside it.
  *
- * Last, it builds the starter the template repository will hold, with
+ * Then it builds the starter the template repository will hold, with
  * scripts/publish-starter.js in tarball mode, and checks that tree: what it
  * holds and what it must not, that git would commit all of it, and that it
  * installs, passes `check` and is current.
+ *
+ * Last, `test/pack/migrate.js` migrates the tree of the tag `v1.10.0` with
+ * the same tarball, when the tag is in this clone, and skips otherwise.
  *
  * Node built-ins only, and no shell script: it runs on the Windows CI leg as
  * well, where npm and the linked binaries are `.cmd` files that have to go
@@ -934,6 +937,30 @@ async function main() {
         );
       },
     );
+  }
+
+  // The migration of a real 1.10.0 course by the package just packed, once
+  // per run rather than again for --nested. It needs the tag v1.10.0, and
+  // says skip without it, as on CI. See test/pack/migrate.js.
+  if (!NESTED) {
+    await step('npx coursewright migrate on a 1.10.0 course', () => {
+      const result = run(
+        process.execPath,
+        [
+          path.join(__dirname, 'migrate.js'),
+          '--tarball',
+          path.join(WORK, tarball),
+          ...(KEEP ? ['--keep', path.join(WORK, 'migrate')] : []),
+        ],
+        { cwd: REPO, timeout: 2400000 },
+      );
+      succeeds(result, 'test/pack/migrate.js');
+      const skipped = /^skip /m.test(result.stdout);
+      const summary = /^test:migrate: .*$/m.exec(result.stdout);
+      return skipped
+        ? 'skipped, no tag v1.10.0 in this clone'
+        : summary && summary[0];
+    });
   }
 
   const seconds = Math.round((Date.now() - started) / 1000);

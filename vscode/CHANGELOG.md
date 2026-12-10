@@ -29,8 +29,9 @@ range.
   from the 1.x template still gets its own `docs/new-academic-year.md`.
 - The warning that a course made from the 1.x template has an engine too old for
   the extension no longer tells you to run `update-from-upstream.sh`. It says to
-  move the course to Coursewright 2, as the guide `migrating-to-2.md` describes,
-  and not to run that script: from 2.0 it would merge the layout of
+  move the course to Coursewright 2 with `npx coursewright@2 migrate`, as
+  [the migration guide](https://github.com/lars-derichter/coursewright/blob/main/docs/migrating-to-2.md)
+  describes, and not to run that script: from 2.0 it would merge the layout of
   Coursewright's own repository into the course.
 - The warning that a project's Coursewright is newer than the extension supports
   names the download to install over it. It used to say to update from the
