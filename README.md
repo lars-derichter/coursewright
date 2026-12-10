@@ -48,9 +48,41 @@ default your own conventions override. The reasoning is in
   proofread, and check course consistency, with any AI coding agent that reads
   `AGENTS.md`. The [lesson workflow](docs/lesson-workflow.md) shows how they
   chain from idea to published module.
-- **A template that stays updatable.** Create your course from this template and
-  keep pulling tooling improvements later; your course content is never
-  overwritten.
+- **A dependency that updates like any other.** Your course repository holds
+  your course and a `package.json` that names Coursewright; a new release is an
+  `npm install` and an `npx course upgrade`, and never touches your content.
+
+## Four Parts
+
+Coursewright is four products, all built and released from this repository:
+
+- **The engine**, the npm package `coursewright`: the `course` command, the
+  website, the exports and the Canvas sync, with the themes, export styles,
+  templates and these docs. A course installs it as a dependency, and runs it as
+  `npx course`.
+- **The starter**, the template repository
+  [`lars-derichter/coursewright-starter`](https://github.com/lars-derichter/coursewright-starter):
+  what a new course starts from. **Use this template** gives you a repository
+  holding a tutorial module, the two guides your AI assistant writes from, the
+  workflows that check and publish the course, and a `package.json` that
+  installs the engine.
+- **The VS Code extension**, Course Manager: a sidebar and command palette for
+  every command, as a download,
+  [`coursewright.vsix`](https://coursewright.md/download/coursewright.vsix). It
+  is not on the Visual Studio Marketplace or Open VSX yet.
+- **The skills**, packaged workflows for AI coding agents: lesson design, module
+  building, proofreading, quizzes. They ship inside the engine and
+  `npx course skills install` copies them into your course; Claude Code users
+  can also install them as a plugin, with
+  `/plugin marketplace add lars-derichter/coursewright` and
+  `/plugin install coursewright@coursewright`. See
+  [AI assistants](docs/ai-assistants.md#installing-the-skills).
+
+A course made from the 1.x template, before 2.0, holds its own copy of all four
+and goes on working as it is. Moving it to 2.0 is a migration, and until then
+its `update-from-upstream.sh` must not be run again:
+[Updating Your Project](docs/updating-your-project.md#a-course-made-from-the-1x-template)
+says why.
 
 ## What It Does Not Do
 
@@ -87,9 +119,9 @@ version control, whatever it ends up published to: a course website, a printed
 reader, Canvas, or all three. You don't need to be technical:
 [your first course](docs/first-course.md) starts from a computer with nothing
 installed, and there is a [git and GitHub guide](docs/git-and-github.md) for
-complete beginners. The project has many other files; day to day, only
-`course/`, `sources/`, `context/`, `evaluations/` and `README.md` are yours to
-edit.
+complete beginners. Day to day, `course/`, `sources/`, `context/`,
+`evaluations/` and `README.md` are the folders and files you edit; the tooling
+stays in `node_modules/`.
 
 ## Quick Start
 
@@ -99,14 +131,16 @@ experience with VS Code, the terminal, or git.
 
 The short version, if you have done this sort of thing before:
 
-1. Click **Use this template** on GitHub and create your course repository.
+1. Click **Use this template** on
+   [the starter repository](https://github.com/lars-derichter/coursewright-starter)
+   and create your course repository.
 2. Clone it, install Node.js 24+, and run `npm install`.
-3. Install the Coursewright extension for VS Code: run `npm run vscode:install`,
-   or
+3. Install the Coursewright extension for VS Code:
    [download `coursewright.vsix`](https://coursewright.md/download/coursewright.vsix)
-   and install that ([how](docs/vscode.md#installation)). A book icon appears in
-   the activity bar: the Course Manager panel, which is where the rest of this
-   happens by clicking.
+   and choose **Install from VSIX...** in the Extensions view
+   ([how](docs/vscode.md#installation)). A book icon appears in the activity
+   bar: the Course Manager panel, which is where the rest of this happens by
+   clicking.
 4. Make it your course with `npx course setup`: it asks for the language, the
    name and the look, and puts the matching templates in place (see
    [customisation](docs/customisation.md)). Preview the built-in tutorial module
@@ -122,12 +156,14 @@ The short version, if you have done this sort of thing before:
 
 ## Documentation
 
-The [docs folder](docs/README.md) has the full map. Start with:
+The [docs folder](docs/README.md) has the full map. It ships inside the package,
+so a course that has run `npm install` holds the docs of the version it
+installed in `node_modules/coursewright/docs/`. Start with:
 
 - [The built-in tutorial module](https://coursewright.md/): the tool's own
   course, a guided walk through the sidebar and the three publish routes, and a
-  live example of every content type; source in
-  [`course/01-getting-started/`](starter/course/01-getting-started/)
+  live example of every content type; every new course starts with a copy of it
+  in `course/01-getting-started/`
 - [Your first course](docs/first-course.md): the complete beginner walkthrough,
   from installing nothing to a published module
 - [VS Code extension](docs/vscode.md): the Course Manager panel and command
@@ -161,7 +197,8 @@ never drink coffee, so it'll go to tea, mostly ginger.
 
 - **Tooling** (CLI, libraries, site, VS Code extension): [MIT](LICENSE). Free to
   use, change and redistribute, as long as the copyright notice travels with it.
-- **Course content** (`course/`): [CC BY-NC-SA 4.0](starter/course/LICENSE.md)
+- **Course content** (the tutorial and the starter's `course/`):
+  [CC BY-NC-SA 4.0](https://github.com/lars-derichter/coursewright/blob/main/starter/course/LICENSE.md)
   by default. Content you write in your own course is yours to license as you
   wish.
 - **Borrowed assets** (the alert icons, the bundled Nunito typeface, and the
@@ -173,5 +210,6 @@ never drink coffee, so it'll go to tea, mostly ginger.
 Bug reports, ideas and pull requests are welcome: see the
 [contributing guide](docs/contributing.md) and the
 [ideas list](docs/roadmap.md). Taking part means following the
-[code of conduct](CODE_OF_CONDUCT.md); security problems have their own
-[private reporting route](SECURITY.md).
+[code of conduct](https://github.com/lars-derichter/coursewright/blob/main/CODE_OF_CONDUCT.md);
+security problems have their own
+[private reporting route](https://github.com/lars-derichter/coursewright/blob/main/SECURITY.md).
