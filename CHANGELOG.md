@@ -271,6 +271,13 @@ migration, which `npx coursewright migrate` carries out and
   `lib/sync/`. An ESLint rule stops a core file requiring `lib/canvas/`,
   `lib/sync/` or `cli/canvas/`. See
   [The Canvas Seam](docs/architecture.md#the-canvas-seam).
+- The extension's release workflow publishes to the Visual Studio Marketplace
+  through trusted publishing, with no stored token: Azure DevOps retired the
+  global personal access token it used on 1 December 2026. The Marketplace
+  publisher holds a policy naming the workflow; Open VSX still takes the
+  `OVSX_PAT` secret. The job installs without running install scripts, since any
+  step in it could ask for the publishing credential. See
+  [Releasing the Extension](docs/contributing.md#releasing-the-extension).
 
 ## 1.10.0 (2026-12-09)
 

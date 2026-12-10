@@ -218,6 +218,8 @@ describe('one deployment at a time', () => {
 
 describe('the two release workflows', () => {
   it('grants contents: write to their release job alone', () => {
+    // The extension's job also asks for an OIDC token, which the Marketplace
+    // takes in place of a secret: see "the Marketplace publish" below.
     assert.deepEqual(Object.keys(workflow('release.yml').jobs), [
       'plan',
       'release',
@@ -227,10 +229,16 @@ describe('the two release workflows', () => {
     assert.deepEqual(Object.keys(workflow('release-extension.yml').jobs), [
       'release',
     ]);
-    for (const name of ['release.yml', 'release-extension.yml']) {
-      const { jobs } = workflow(name);
-      assert.deepEqual(jobs.release.permissions, { contents: 'write' }, name);
-    }
+    assert.deepEqual(workflow('release.yml').jobs.release.permissions, {
+      contents: 'write',
+    });
+    assert.deepEqual(
+      workflow('release-extension.yml').jobs.release.permissions,
+      {
+        contents: 'write',
+        'id-token': 'write',
+      },
+    );
     const { jobs } = workflow('release.yml');
     for (const name of ['plan', 'starter']) {
       assert.deepEqual(jobs[name].permissions, { contents: 'read' }, name);
@@ -407,6 +415,33 @@ describe('the starter publish', () => {
  * write a package every course installs, so what it may do, where it runs and
  * what it runs are pinned here; docs/contributing.md#releasing describes it.
  */
+describe('the Marketplace publish', () => {
+  const job = workflow('release-extension.yml').jobs.release;
+  const runs = job.steps.filter((step) => typeof step.run === 'string');
+
+  it('publishes through trusted publishing, with no Marketplace secret', () => {
+    // Azure DevOps retired the global token a Marketplace publish needed on
+    // 1 December 2026; the policy on the publisher names this file.
+    const text = JSON.stringify(job);
+    assert.doesNotMatch(text, /VSCE_PAT/);
+    const publish = runs.filter((step) => /vsce publish/.test(step.run));
+    assert.equal(publish.length, 1);
+    assert.match(publish[0].run, /--oidc\b/);
+    assert.equal(publish[0].env, undefined);
+  });
+
+  it('runs no install script in the job that can mint that credential', () => {
+    // Any step of a job with id-token: write can ask for the OIDC token.
+    const installs = runs.filter((step) =>
+      /\bnpm (ci|install)\b/.test(step.run),
+    );
+    assert.deepEqual(
+      installs.map((step) => step.run),
+      ['npm ci --ignore-scripts'],
+    );
+  });
+});
+
 describe('the npm publish', () => {
   const { jobs } = workflow('release.yml');
   const runs = (job) =>

@@ -809,14 +809,24 @@ and `test.yml` trigger on a tag shaped like a version, `v1.10.0` or
 They were plain `v*` once, a glob that matches every tag starting with that
 letter, so `vscode-v1.10.0` would have started the engine release as well.
 
-Before the first one, the owner creates the two repository secrets the workflow
-publishes with, under **Settings**, **Secrets and variables**, **Actions**:
-`VSCE_PAT`, an Azure DevOps token with the Marketplace (Manage) scope for the
-`lars-derichter` publisher, and `OVSX_PAT`, an Open VSX token for the
-`lars-derichter` namespace. Until both exist, push no `extension-v` tag: the
-workflow fails in its first step, naming the missing secret, and the version's
-release waits on a re-run. The extension's version can be bumped and its
-changelog renamed in the meantime; only the tag waits.
+Before the first one, the owner sets up the two ways the workflow publishes:
+
+- **The Visual Studio Marketplace takes no token.** On
+  [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage),
+  open the `lars-derichter` publisher, choose **Trusted Publishing** and create
+  a policy with the repository owner `lars-derichter`, the repository
+  `coursewright`, the workflow `release-extension.yml` and no environment. The
+  publish step exchanges the job's GitHub identity for a credential that lasts
+  fifteen minutes. Azure DevOps retired the global personal access tokens a
+  Marketplace publish used to need on 1 December 2026.
+- **Open VSX takes a token**: the repository secret `OVSX_PAT`, under
+  **Settings**, **Secrets and variables**, **Actions**, an access token for the
+  `lars-derichter` namespace.
+
+Until both exist, push no `extension-v` tag: the workflow fails in its first
+step when the secret is missing, and in its publish step when the policy is, and
+the version's release waits on a re-run. The extension's version can be bumped
+and its changelog renamed in the meantime; only the tag waits.
 
 1. On `develop`, rename `## Unreleased` in `vscode/CHANGELOG.md` to the new
    version and today's date, and bump the version:
@@ -841,11 +851,11 @@ changelog renamed in the meantime; only the tag waits.
    checks that the tag names the version in `vscode/package.json`, takes the
    notes from `vscode/CHANGELOG.md`, packages the extension, publishes it to the
    Visual Studio Marketplace and to Open VSX, and creates the GitHub release
-   with the package attached as `coursewright.vsix`, using the two secrets
-   above. Re-running the workflow on the same tag is safe: both publishers skip
-   a version they already have, and an existing GitHub release has its notes and
-   package replaced. The release is not marked Latest, so the repository page
-   keeps pointing at the engine.
+   with the package attached as `coursewright.vsix`, through the policy and the
+   secret above. Re-running the workflow on the same tag is safe: both
+   publishers skip a version they already have, and an existing GitHub release
+   has its notes and package replaced. The release is not marked Latest, so the
+   repository page keeps pointing at the engine.
 
 The site serves the extension too, at
 [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),

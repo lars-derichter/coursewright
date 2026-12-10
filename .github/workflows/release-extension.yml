@@ -18,9 +18,14 @@ name: Release Extension
 # was pushed. What it does check is that the tag names the version in
 # vscode/package.json, since the two are typed by hand in different places.
 #
-# Two repository secrets, both required:
-#   VSCE_PAT  an Azure DevOps personal access token with the Marketplace
-#             (Manage) scope, for the `lars-derichter` publisher.
+# The Visual Studio Marketplace takes no token: the publish step exchanges
+# this job's GitHub OIDC identity for a short-lived credential, through a
+# trusted publishing policy on the `lars-derichter` publisher that names this
+# repository and this file (docs/contributing.md#releasing-the-extension).
+# Azure DevOps retired the global personal access tokens a Marketplace publish
+# needed on 1 December 2026.
+#
+# One repository secret, required:
 #   OVSX_PAT  an Open VSX access token for the `lars-derichter` namespace.
 
 on:
@@ -52,22 +57,24 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      # The Marketplace's trusted publishing. Any step can ask for this token,
+      # so nothing runs here that the lockfile does not pin, and `npm ci` runs
+      # no install scripts.
+      id-token: write
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       # First, before anything is installed: a missing secret is the likeliest
       # failure on a first release, and it should read as one line naming the
       # secret rather than as a publishing tool's stack trace minutes later.
-      - name: Check the publishing secrets
+      # The Marketplace's policy cannot be checked from here; a missing or
+      # mistyped one fails the publish step, which says so.
+      - name: Check the publishing secret
         env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
-          missing=""
-          [ -n "$VSCE_PAT" ] || missing="$missing VSCE_PAT"
-          [ -n "$OVSX_PAT" ] || missing="$missing OVSX_PAT"
-          if [ -n "$missing" ]; then
-            echo "::error::Missing repository secret(s):$missing. Add them under Settings > Secrets and variables > Actions; see the comment at the top of release-extension.yml for what each one is."
+          if [ -z "$OVSX_PAT" ]; then
+            echo "::error::Missing repository secret OVSX_PAT. Add it under Settings > Secrets and variables > Actions; see the comment at the top of release-extension.yml for what it is."
             exit 1
           fi
 
@@ -115,22 +122,20 @@ jobs:
       # publishers run the versions the lockfile pins, with everything they
       # depend on: `npm run test:vscode` tested that vsce, and no `npx --yes`
       # fetches whatever is newest into a job that holds publishing tokens.
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Package the extension
         run: npm run vscode:package
 
       # `--skip-duplicate` on both: a re-run after a later step failed finds
       # the version already published, and carries on instead of failing on it.
-      # Each tool reads its token from the environment by itself, VSCE_PAT and
-      # OVSX_PAT, so neither token is on a command line. ovsx tries its OIDC
-      # exchange only when it has no token, and this job grants no `id-token`
-      # permission for one.
+      # `--oidc` exchanges the job's OIDC token for a Marketplace credential
+      # that lasts fifteen minutes, and never falls back to a token. ovsx reads
+      # OVSX_PAT from the environment, so the token is on no command line, and
+      # tries its own OIDC exchange only when it has no token.
       - name: Publish to the Visual Studio Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run:
           npx @vscode/vsce publish --packagePath vscode/coursewright.vsix
-          --skip-duplicate
+          --skip-duplicate --oidc
       - name: Publish to Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
