@@ -50,6 +50,13 @@ there. [Commands](#commands) says how to run one against `starter/`.
   CI runs all three, plus the extension-host smoke test (`npm run test:vscode`)
   and the export smoke test (`npm run test:export`), which needs pandoc, Typst
   and poppler; run it after touching `lib/export/` or `export-styles/`.
+- `npm run test:pack` after touching `package.json` (its `files`, `exports`,
+  `bin` or dependencies), `cli/project-root.js`, anything that resolves a path
+  into the package, or `starter/`. It packs the repository, installs the tarball
+  into a copy of `starter/` from the registry and drives the CLI and the
+  starter's scripts through the installed binaries, so it needs the network and
+  about three minutes; CI runs it on Ubuntu and Windows.
+  [`docs/tests.md`](docs/tests.md#the-pack-test) says what it covers.
 - **`test/template/*.check.js` holds the checks that only pass here.** They read
   the files a course author replaces — `README.md`, `starter/course/index.md`,
   the two guides in `starter/context/` — so they are deliberately outside the

@@ -1,0 +1,780 @@
+const cp = require('child_process');
+const fs = require('fs');
+const http = require('http');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+
+/**
+ * Packs this repository as the npm package, installs the tarball into a copy
+ * of `starter/`, and drives the result the way a course does: through the
+ * binaries npm links, the starter's own npm scripts, and `require`.
+ *
+ * `npm run test:pack`, and deliberately not `npm test`: the install fetches
+ * Docusaurus and React from the registry, so it needs the network and takes
+ * minutes. Every other test runs the CLI from this checkout, where the whole
+ * dev tree is installed and every file is in reach; this is the one that runs
+ * what `npm publish` would ship, with nothing but the published files and
+ * their declared dependencies, so a file the `files` whitelist leaves out, a
+ * dependency only a hoisted copy satisfied, or a path that assumes the
+ * package and the project are one folder fails here.
+ *
+ * The copy of `starter/` is taken from the working tree, uncommitted edits
+ * included, as git lists it: tracked and untracked files, nothing ignored, so
+ * no `node_modules/`, build or `.env` comes along. Its `coursewright`
+ * dependency is pointed at the tarball, which sits beside it.
+ *
+ * Node built-ins only, and no shell script: it runs on the Windows CI leg as
+ * well, where npm and the linked binaries are `.cmd` files that have to go
+ * through the shell.
+ *
+ * Usage: `node test/pack/run.js [--nested] [--keep <dir>]`. `--nested`
+ * installs with `--install-strategy=nested`, which gives the package a
+ * `node_modules/` of its own and so finds a dependency it resolves only
+ * through hoisting. `--keep <dir>` works in that folder and leaves it there
+ * to look at; without it everything goes to a temporary folder that is
+ * removed afterwards, also when a step fails.
+ */
+
+const REPO = path.resolve(__dirname, '..', '..');
+const WINDOWS = process.platform === 'win32';
+const PACKAGE = JSON.parse(
+  fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'),
+);
+
+const argv = process.argv.slice(2);
+const NESTED = argv.includes('--nested');
+const KEEP = argv.includes('--keep')
+  ? path.resolve(argv[argv.indexOf('--keep') + 1])
+  : null;
+
+/** One test run's folders. */
+const WORK = KEEP || fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pack-'));
+const PROJECT = path.join(WORK, 'project');
+const OUTSIDE = path.join(WORK, 'outside');
+const ENGINE = path.join(PROJECT, 'node_modules', 'coursewright');
+
+/**
+ * The environment every command gets: this process's, without what would make
+ * a child run somewhere other than where it is started. `npm run test:pack`
+ * hands its script the `npm_*` variables of this repository's own run, which
+ * would point a nested `npm install` at the repository's prefix, and
+ * `CW_PROJECT_ROOT` would override the project the CLI finds. It also puts
+ * this repository's `node_modules/.bin` on the PATH, where a binary the
+ * starter forgot to depend on (Prettier, for one) would be found anyway.
+ */
+function childEnv(extra = {}) {
+  const env = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (/^npm_/i.test(name) && !/^npm_config_(cache|registry)$/i.test(name)) {
+      continue;
+    }
+    if (['INIT_CWD', 'CW_PROJECT_ROOT', 'CW_PACK_DUMMY'].includes(name)) {
+      continue;
+    }
+    env[name] =
+      name.toUpperCase() === 'PATH'
+        ? value
+            .split(path.delimiter)
+            .filter((dir) => !isInRepo(dir))
+            .join(path.delimiter)
+        : value;
+  }
+  return { ...env, ...extra };
+}
+
+/** Whether a PATH entry is a folder of this repository. */
+function isInRepo(dir) {
+  const relative = path.relative(REPO, path.resolve(dir));
+  return !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+/** An argument for cmd.exe, quoted when it has to be. */
+function quoted(arg) {
+  return /^[\w@%+=:,./\\-]+$/.test(arg) ? arg : `"${arg.replace(/"/g, '""')}"`;
+}
+
+/**
+ * How to start `command`: as it is, except for a `.cmd` file on Windows, which
+ * Node will not spawn directly and which has to go through the shell: npm,
+ * npx and every binary npm links are one. Node itself and git are real
+ * executables and never take that road, because cmd.exe cuts a command line
+ * off at its first newline, and the script handed to `node -e` has several.
+ */
+function invocation(command, args) {
+  if (!WINDOWS || !/\.(cmd|bat)$/i.test(command)) {
+    return { file: command, args, shell: false };
+  }
+  return {
+    file: [command, ...args].map(quoted).join(' '),
+    args: [],
+    shell: true,
+  };
+}
+
+/** Run a command to completion. */
+function run(command, args, { cwd = PROJECT, env, timeout = 600000 } = {}) {
+  const how = invocation(command, args);
+  const result = cp.spawnSync(how.file, how.args, {
+    cwd,
+    env: env || childEnv(),
+    shell: how.shell,
+    encoding: 'utf8',
+    input: '',
+    timeout,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return {
+    status: result.status,
+    stdout: result.stdout || '',
+    stderr: result.stderr || '',
+    error: result.error,
+    output: `${result.stdout || ''}${result.stderr || ''}`,
+  };
+}
+
+const npmCommand = WINDOWS ? 'npm.cmd' : 'npm';
+const npm = (args, options) => run(npmCommand, args, options);
+
+/** A binary npm linked into the project, by its absolute path. */
+function binPath(name) {
+  return path.join(
+    PROJECT,
+    'node_modules',
+    '.bin',
+    WINDOWS ? `${name}.cmd` : name,
+  );
+}
+const bin = (name, args, options) => run(binPath(name), args, options);
+const course = (args, options) => bin('course', args, options);
+
+/** Whether a tool answers `--version`. */
+function onPath(tool) {
+  const result = cp.spawnSync(tool, ['--version'], {
+    shell: WINDOWS,
+    stdio: 'ignore',
+  });
+  return result.status === 0;
+}
+
+// --- Reporting ---------------------------------------------------------------
+
+let failures = 0;
+let passes = 0;
+let skips = 0;
+
+class Failure extends Error {}
+
+/** Fail the current step, with the tail of a command's output for the log. */
+function fail(message, result) {
+  const tail = result
+    ? `\n${(result.error ? `${result.error.message}\n` : '') + result.output}`
+        .trimEnd()
+        .split('\n')
+        .slice(-25)
+        .map((line) => `      ${line}`)
+        .join('\n')
+    : '';
+  throw new Failure(`${message}${tail}`);
+}
+
+function expect(condition, message, result) {
+  if (!condition) fail(message, result);
+}
+
+/** A command that has to exit 0. */
+function succeeds(result, what) {
+  expect(
+    result.status === 0,
+    `${what} exited ${result.status === null ? 'by timeout or signal' : result.status}`,
+    result,
+  );
+  return result;
+}
+
+async function step(name, fn) {
+  const started = Date.now();
+  try {
+    const note = await fn();
+    passes += 1;
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    console.log(`ok   ${name} (${seconds}s)${note ? `: ${note}` : ''}`);
+  } catch (err) {
+    failures += 1;
+    console.log(`FAIL ${name}`);
+    console.log(
+      `     ${err instanceof Failure ? err.message : err.stack || err}`,
+    );
+  }
+}
+
+function skip(name, why) {
+  skips += 1;
+  console.log(`skip ${name}: ${why}`);
+}
+
+// --- Helpers -----------------------------------------------------------------
+
+function write(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+}
+
+/** A port nothing listens on right now. */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on('error', reject);
+    server.listen(0, () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+/** The status code of a GET, or null when nothing answers. */
+function get(url) {
+  return new Promise((resolve) => {
+    const request = http.get(url, (response) => {
+      response.resume();
+      resolve(response.statusCode);
+    });
+    request.on('error', () => resolve(null));
+    request.setTimeout(5000, () => request.destroy());
+  });
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The server `serves` has running right now, for a run that is interrupted. */
+let serving = null;
+
+/**
+ * Stop a server and everything it started. npm runs the script in a shell
+ * that runs Docusaurus, so the whole process tree has to go: on POSIX by
+ * signalling the process group the child leads, on Windows through
+ * `taskkill /T`.
+ */
+function stopServer(child, signal) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  if (WINDOWS) {
+    cp.spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+      stdio: 'ignore',
+    });
+    return;
+  }
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    // Already gone.
+  }
+}
+
+/** Remove the work folder, unless the run was asked to keep it. */
+function removeWork() {
+  if (KEEP) return;
+  try {
+    fs.rmSync(WORK, { recursive: true, force: true });
+  } catch (err) {
+    console.error(`Could not remove ${WORK}: ${err.message}`);
+  }
+}
+
+// Ctrl-C, or a CI job that is cancelled: the server is in a process group of
+// its own, where the terminal's signal does not reach it, so it is stopped
+// here, and the work folder goes as it does at the end of a run.
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    if (serving) stopServer(serving, 'SIGKILL');
+    removeWork();
+    process.exit(signal === 'SIGINT' ? 130 : 143);
+  });
+}
+
+/**
+ * Start a long-running npm script, wait until the site answers 200, then stop
+ * it and everything it started.
+ */
+async function serves(args, port, timeoutSeconds) {
+  const how = invocation(npmCommand, args);
+  const child = cp.spawn(how.file, how.args, {
+    cwd: PROJECT,
+    env: childEnv(),
+    shell: how.shell,
+    detached: !WINDOWS,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  serving = child;
+  let output = '';
+  child.stdout.on('data', (chunk) => (output += chunk));
+  child.stderr.on('data', (chunk) => (output += chunk));
+  const exited = new Promise((resolve) => child.on('exit', resolve));
+  let status = null;
+  const deadline = Date.now() + timeoutSeconds * 1000;
+  try {
+    while (Date.now() < deadline && child.exitCode === null) {
+      status = await get(`http://localhost:${port}/`);
+      if (status === 200) break;
+      await sleep(1000);
+    }
+  } finally {
+    stopServer(child, 'SIGTERM');
+    // A server that sits out the request to stop is killed, so no run leaves
+    // one behind on its port.
+    if ((await Promise.race([exited, sleep(15000)])) === undefined) {
+      stopServer(child, 'SIGKILL');
+      await Promise.race([exited, sleep(5000)]);
+    }
+    serving = null;
+  }
+  expect(
+    status === 200,
+    `nothing answered 200 on port ${port} within ${timeoutSeconds}s`,
+    { output, status: null },
+  );
+}
+
+/** The folder names under `course/`. */
+const modules = () =>
+  fs.readdirSync(path.join(PROJECT, 'course')).filter((name) => {
+    return fs.statSync(path.join(PROJECT, 'course', name)).isDirectory();
+  });
+
+/**
+ * Whether `inner` is `outer` or inside it, links resolved. Through the native
+ * realpath, which also spells a Windows 8.3 short name out (`RUNNER~1`, as
+ * `os.tmpdir()` gives it on a CI runner), so two spellings of one folder
+ * compare equal.
+ */
+function isWithin(outer, inner) {
+  const relative = path.relative(
+    fs.realpathSync.native(outer),
+    fs.realpathSync.native(inner),
+  );
+  return !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+// --- The run -----------------------------------------------------------------
+
+async function main() {
+  const started = Date.now();
+  fs.mkdirSync(OUTSIDE, { recursive: true });
+  console.log(
+    `test:pack: Coursewright ${PACKAGE.version}, ${NESTED ? 'nested' : 'default'} install, in ${WORK}`,
+  );
+
+  let tarball;
+  await step('pack the package', () => {
+    const result = succeeds(
+      npm(['pack', '--ignore-scripts', '--json', '--pack-destination', WORK], {
+        cwd: REPO,
+      }),
+      'npm pack',
+    );
+    const [info] = JSON.parse(result.stdout);
+    tarball = info.filename;
+    expect(fs.existsSync(path.join(WORK, tarball)), `${tarball} not written`);
+    return `${tarball}, ${info.entryCount} files, ${Math.round(info.size / 1024)} kB`;
+  });
+  if (!tarball) return;
+
+  await step('copy starter/ from the working tree', () => {
+    const listed = cp.execFileSync(
+      'git',
+      [
+        'ls-files',
+        '-z',
+        '--cached',
+        '--others',
+        '--exclude-standard',
+        'starter',
+      ],
+      { cwd: REPO, encoding: 'utf8' },
+    );
+    let copied = 0;
+    for (const file of listed.split('\0').filter(Boolean)) {
+      const from = path.join(REPO, file);
+      // Tracked but deleted in the working tree: not part of it.
+      if (!fs.existsSync(from)) continue;
+      const to = path.join(PROJECT, path.relative('starter', file));
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(from, to);
+      copied += 1;
+    }
+    const manifestFile = path.join(PROJECT, 'package.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    expect(manifest.dependencies.coursewright, 'no coursewright dependency');
+    manifest.dependencies.coursewright = `file:../${tarball}`;
+    fs.writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
+    return `${copied} files`;
+  });
+
+  let installed = false;
+  await step(`npm install${NESTED ? ' --install-strategy=nested' : ''}`, () => {
+    const args = ['install', '--no-audit', '--no-fund'];
+    if (NESTED) args.push('--install-strategy=nested');
+    succeeds(npm(args, { timeout: 1200000 }), 'npm install');
+    installed = true;
+    const own = path.join(ENGINE, 'node_modules');
+    return fs.existsSync(own)
+      ? `the package has ${fs.readdirSync(own).length} entries in its own node_modules`
+      : 'all dependencies hoisted';
+  });
+  if (!installed) return;
+
+  await step('the installed package is no project', () => {
+    // Before the `files` whitelist the package shipped course.config.yml and
+    // course/, and so passed for a project wherever it was installed.
+    for (const name of ['course.config.yml', 'course', 'starter/course']) {
+      expect(
+        !fs.existsSync(path.join(ENGINE, name)),
+        `node_modules/coursewright/${name} exists`,
+      );
+    }
+  });
+
+  await step('--version through both binaries', () => {
+    for (const name of ['course', 'coursewright']) {
+      const result = succeeds(bin(name, ['--version']), `${name} --version`);
+      expect(
+        result.stdout.trim() === PACKAGE.version,
+        `${name} --version printed ${result.stdout.trim()}`,
+        result,
+      );
+    }
+  });
+
+  await step('npx --no-install finds the linked binary', () => {
+    const npx = WINDOWS ? 'npx.cmd' : 'npx';
+    const result = succeeds(
+      run(npx, ['--no-install', 'course', '--version']),
+      'npx --no-install course --version',
+    );
+    expect(result.stdout.trim() === PACKAGE.version, 'wrong version', result);
+  });
+
+  await step('validate', () => {
+    succeeds(course(['validate']), 'course validate');
+  });
+
+  await step('check', () => {
+    succeeds(course(['check']), 'course check');
+  });
+
+  await step('build', () => {
+    succeeds(course(['build']), 'course build');
+    expect(
+      fs.existsSync(path.join(PROJECT, 'build', 'index.html')),
+      'build/index.html is missing',
+    );
+  });
+
+  await step('paths --json names folders inside the package', () => {
+    const result = succeeds(course(['paths', '--json']), 'course paths --json');
+    const paths = JSON.parse(result.stdout);
+    const keys = Object.keys(paths);
+    expect(keys.length >= 6, `only ${keys.join(', ')}`, result);
+    for (const [key, folder] of Object.entries(paths)) {
+      expect(fs.existsSync(folder), `${key}: ${folder} does not exist`);
+      expect(
+        fs.statSync(folder).isDirectory() && fs.readdirSync(folder).length > 0,
+        `${key}: ${folder} is not a folder with something in it`,
+      );
+      expect(
+        isWithin(ENGINE, folder),
+        `${key}: ${folder} is outside node_modules/coursewright`,
+      );
+    }
+    return keys.join(', ');
+  });
+
+  await step('skills status, before an install', () => {
+    const result = succeeds(course(['skills', 'status']), 'skills status');
+    expect(/not installed/.test(result.stdout), 'no skill listed', result);
+  });
+
+  await step('skills install, then status', () => {
+    const install = succeeds(course(['skills', 'install']), 'skills install');
+    const skills = path.join(PROJECT, '.agents', 'skills');
+    expect(
+      fs.existsSync(path.join(skills, '.coursewright-skills.json')),
+      'no manifest written',
+      install,
+    );
+    expect(
+      fs.existsSync(path.join(skills, 'proofread', 'SKILL.md')),
+      'proofread/SKILL.md not installed',
+      install,
+    );
+    // Windows without Developer Mode cannot make the link and says so.
+    const link = path.join(PROJECT, '.claude', 'skills');
+    expect(
+      fs.existsSync(link) || /Could not create the link/.test(install.stderr),
+      'neither a .claude/skills link nor a warning about it',
+      install,
+    );
+    const status = succeeds(course(['skills', 'status']), 'skills status');
+    expect(/up to date/.test(status.stdout), 'not up to date', status);
+    expect(!/not installed/.test(status.stdout), 'still not installed', status);
+    return fs.existsSync(link) ? 'linked for Claude Code' : 'link refused';
+  });
+
+  await step('a custom command through commands:', () => {
+    const config = path.join(PROJECT, 'course.config.yml');
+    const original = fs.readFileSync(config, 'utf8');
+    write(
+      path.join(PROJECT, 'scripts', 'pack-hello.js'),
+      [
+        'module.exports.register = (program, api) => {',
+        "  program.command('pack-hello').action(() => {",
+        "    const name = require('path').basename(api.projectRoot);",
+        '    console.log(`pack-hello in ${name}: ${api.loadCourseConfig().title}`);',
+        '  });',
+        '};',
+        '',
+      ].join('\n'),
+    );
+    try {
+      fs.writeFileSync(
+        config,
+        `${original.trimEnd()}\n\ncommands:\n  - scripts/pack-hello.js\n`,
+      );
+      const result = succeeds(course(['pack-hello']), 'course pack-hello');
+      expect(
+        /^pack-hello in project: /m.test(result.stdout),
+        'the command did not run in the project',
+        result,
+      );
+      const help = succeeds(course(['--help']), 'course --help');
+      expect(/pack-hello/.test(help.stdout), 'not in --help', help);
+    } finally {
+      fs.writeFileSync(config, original);
+      fs.rmSync(path.join(PROJECT, 'scripts'), {
+        recursive: true,
+        force: true,
+      });
+    }
+  });
+
+  await step("require('coursewright') and its docusaurus entry", () => {
+    const script = [
+      "const api = require('coursewright');",
+      "const site = require('coursewright/docusaurus');",
+      "let deep = 'allowed';",
+      "try { require('coursewright/lib/sync/plan'); } catch (err) { deep = err.code; }",
+      'console.log(JSON.stringify({',
+      '  api: Object.keys(api).sort(),',
+      '  site: Object.keys(site),',
+      '  title: api.loadCourseConfig(process.cwd()).title,',
+      '  deep,',
+      '}));',
+    ].join('\n');
+    const result = succeeds(run(process.execPath, ['-e', script]), 'node -e');
+    const answer = JSON.parse(result.stdout);
+    expect(
+      answer.api.join() === 'createConfig,loadCourseConfig,scanCourse',
+      `coursewright exports ${answer.api.join(', ')}`,
+    );
+    expect(answer.site.join() === 'createConfig', 'docusaurus entry');
+    expect(
+      answer.deep === 'ERR_PACKAGE_PATH_NOT_EXPORTED',
+      `deep: ${answer.deep}`,
+    );
+  });
+
+  await step('build with a docusaurus.config.js of the project', () => {
+    const config = path.join(PROJECT, 'docusaurus.config.js');
+    write(
+      config,
+      [
+        "const { createConfig } = require('coursewright/docusaurus');",
+        '',
+        'const config = createConfig(__dirname);',
+        "config.tagline = 'Built from the project config';",
+        'module.exports = config;',
+        '',
+      ].join('\n'),
+    );
+    try {
+      succeeds(course(['build', '--out-dir', 'build-own']), 'course build');
+      const generated = fs.readFileSync(
+        path.join(PROJECT, '.docusaurus', 'docusaurus.config.mjs'),
+        'utf8',
+      );
+      expect(
+        generated.includes('Built from the project config'),
+        'the generated site config is not the project one',
+      );
+    } finally {
+      fs.rmSync(config, { force: true });
+      fs.rmSync(path.join(PROJECT, 'build-own'), {
+        recursive: true,
+        force: true,
+      });
+    }
+  });
+
+  // A preload that reports, as the CLI exits, what `.env` put in its
+  // environment: the CLI loads `.env` into its own process, so that is the
+  // one place to see it from.
+  const probe = path.join(WORK, 'env-probe.js');
+  write(
+    probe,
+    "process.on('exit', () => process.stderr.write(`CW_PACK_DUMMY=${process.env.CW_PACK_DUMMY || ''}\\n`));\n",
+  );
+  const cliEntry = () =>
+    path.join(
+      ENGINE,
+      JSON.parse(fs.readFileSync(path.join(ENGINE, 'package.json'), 'utf8')).bin
+        .course,
+    );
+
+  await step('loads the project .env inside a project', () => {
+    const envFile = path.join(PROJECT, '.env');
+    write(envFile, 'CW_PACK_DUMMY=from-the-project\n');
+    try {
+      const result = succeeds(
+        run(process.execPath, ['-r', probe, cliEntry(), 'paths']),
+        'course paths',
+      );
+      expect(
+        /CW_PACK_DUMMY=from-the-project/.test(result.stderr),
+        'the project .env was not loaded',
+        result,
+      );
+    } finally {
+      fs.rmSync(envFile, { force: true });
+    }
+  });
+
+  await step('refuses outside any project, and reads no .env there', () => {
+    write(path.join(OUTSIDE, '.env'), 'CW_PACK_DUMMY=from-a-stray-file\n');
+    const before = fs.readdirSync(OUTSIDE).sort().join();
+    const outside = { cwd: OUTSIDE };
+    const refused = course(['validate'], outside);
+    expect(refused.status === 1, `validate exited ${refused.status}`, refused);
+    expect(
+      /course\.config\.yml/.test(refused.stderr),
+      'the refusal does not name course.config.yml',
+      refused,
+    );
+    succeeds(course(['--version'], outside), 'course --version');
+    succeeds(course(['paths'], outside), 'course paths');
+    const probed = succeeds(
+      run(process.execPath, ['-r', probe, cliEntry(), 'paths'], outside),
+      'course paths',
+    );
+    expect(
+      /CW_PACK_DUMMY=\n/.test(probed.stderr.replace(/\r/g, '')),
+      'a .env outside any project was loaded',
+      probed,
+    );
+    expect(
+      fs.readdirSync(OUTSIDE).sort().join() === before,
+      'something was written outside the project',
+    );
+  });
+
+  if (onPath('pandoc') && onPath('typst')) {
+    const page = path.join('course', '01-getting-started');
+    const first = fs
+      .readdirSync(path.join(PROJECT, page))
+      .find((name) => name.endsWith('.md') && !name.startsWith('_'));
+    for (const [format, magic] of [
+      ['pdf', '%PDF-'],
+      ['docx', 'PK'],
+    ]) {
+      await step(`export -f ${format}`, () => {
+        const out = path.join(WORK, `export.${format}`);
+        succeeds(
+          course(['export', '-f', format, '-o', out, path.join(page, first)]),
+          `course export -f ${format}`,
+        );
+        const head = fs.readFileSync(out).subarray(0, magic.length).toString();
+        expect(head === magic, `${out} starts with ${JSON.stringify(head)}`);
+      });
+    }
+  } else {
+    skip(
+      'export -f pdf and -f docx',
+      'pandoc and Typst are not both on the PATH',
+    );
+  }
+
+  // The starter's own scripts, as far as they run unattended. The `canvas:*`
+  // scripts need credentials and a course, and are never run here.
+  for (const script of ['check', 'check:links', 'build', 'format:check']) {
+    await step(`npm run ${script}`, () => {
+      succeeds(npm(['run', script]), `npm run ${script}`);
+    });
+  }
+
+  await step('npm run serve', async () => {
+    const port = await freePort();
+    await serves(
+      ['run', 'serve', '--', '--port', String(port), '--no-open'],
+      port,
+      90,
+    );
+  });
+
+  await step('npm start', async () => {
+    const port = await freePort();
+    await serves(
+      ['start', '--', '--port', String(port), '--no-open'],
+      port,
+      300,
+    );
+  });
+
+  await step('npm run clear', () => {
+    succeeds(npm(['run', 'clear']), 'npm run clear');
+    for (const name of ['build', '.docusaurus']) {
+      expect(
+        !fs.existsSync(path.join(PROJECT, name)),
+        `${name}/ is still there`,
+      );
+    }
+  });
+
+  await step('npm run module:new, then module:delete', () => {
+    const before = modules();
+    succeeds(
+      npm(['run', 'module:new', '--', '--name', 'Packtest']),
+      'npm run module:new',
+    );
+    const added = modules().filter((name) => !before.includes(name));
+    expect(added.length === 1, `modules added: ${added.join(', ') || 'none'}`);
+    succeeds(
+      npm(['run', 'module:delete', '--', '--module', added[0], '--yes']),
+      'npm run module:delete',
+    );
+    expect(modules().join() === before.join(), 'the module is still there');
+    return added[0];
+  });
+
+  await step('npm run hooks:install', () => {
+    succeeds(run('git', ['init', '--quiet']), 'git init');
+    succeeds(npm(['run', 'hooks:install']), 'npm run hooks:install');
+    expect(
+      fs.existsSync(path.join(PROJECT, '.git', 'hooks', 'pre-push')),
+      'no .git/hooks/pre-push',
+    );
+  });
+
+  const seconds = Math.round((Date.now() - started) / 1000);
+  console.log(
+    `\ntest:pack: ${passes} passed, ${failures} failed, ${skips} skipped, in ${seconds}s`,
+  );
+}
+
+main()
+  .catch((err) => {
+    failures += 1;
+    console.error(err.stack || err);
+  })
+  .finally(() => {
+    removeWork();
+    process.exitCode = failures > 0 ? 1 : 0;
+  });

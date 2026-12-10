@@ -25,11 +25,17 @@ npm run test:vscode
 npm run test:export
 ```
 
+```bash
+npm run test:pack
+```
+
 The second is [the template suite](#the-two-suites). The third is the
 [extension-host smoke test](#the-extension-host-smoke-test) and is deliberately
 not part of `npm test`: its first run downloads about 130MB of VS Code. The
 fourth is the [export smoke test](#the-export-smoke-test), which needs pandoc
-and Typst, so `npm test` cannot depend on it either.
+and Typst, so `npm test` cannot depend on it either. The fifth is
+[the pack test](#the-pack-test), which installs from the npm registry and so
+needs the network.
 
 ### The Two Suites
 
@@ -142,7 +148,8 @@ runs under `node --test`: it is the extension-host smoke test, whose files are a
 launcher, the cases that run inside VS Code, and an empty extension manifest.
 `test/export/smoke/` is the same kind of thing for the
 [export smoke test](#the-export-smoke-test): one script, run by
-`npm run test:export`. And `test/source-hygiene.test.js` and
+`npm run test:export`, and `test/pack/` for [the pack test](#the-pack-test), run
+by `npm run test:pack`. And `test/source-hygiene.test.js` and
 `test/release-hygiene.test.js` sit at the root because each covers the whole
 project rather than one directory: the first the source tree, the second the
 version number every release has to carry into three manifests at once, and what
@@ -538,3 +545,75 @@ run gives the same answer on the same commit whatever the runner image has moved
 to. The versions are the ones the exports were last checked with by hand; moving
 one means moving its checksum in the same edit. The job also runs
 `filter-tables.test.js`, which the `test` job skips for want of pandoc.
+
+## The Pack Test
+
+`npm run test:pack` runs `test/pack/run.js`: it packs this repository as the npm
+package, installs the tarball into a copy of `starter/`, and drives the result
+the way a course does. Every other test runs the CLI from this checkout, where
+the whole dev tree is installed and every file is in reach. This one runs what
+`npm publish` would ship, with nothing but the published files and their
+declared dependencies, so a file the `files` whitelist leaves out, a dependency
+only a hoisted copy satisfied, or a path that takes the package and the project
+for one folder fails here and nowhere else.
+
+The copy of `starter/` comes from the working tree, uncommitted edits included,
+as git lists it: tracked and untracked files, nothing ignored. Its
+`coursewright` dependency is pointed at the tarball, and `npm install` fetches
+the rest from the registry, which is why the test needs the network and is not
+part of `npm test`. Then, through the binaries npm linked:
+
+- `course --version` and `coursewright --version` print the package version, and
+  `npx --no-install course` finds the linked binary.
+- `validate`, `check` and `build` pass, and the build writes `index.html`.
+- `paths --json` names folders that exist, hold something and sit inside
+  `node_modules/coursewright`.
+- `skills status` lists the skills as not installed; `skills install` writes
+  them, their manifest and the `.claude/skills` link (or warns that it cannot,
+  as on Windows without Developer Mode); `skills status` then finds them up to
+  date.
+- A custom command listed under `commands:` runs and shows in `--help`.
+- `require('coursewright')` and `require('coursewright/docusaurus')` give what
+  they export and nothing deeper, and a `docusaurus.config.js` of the project's
+  own, built on `createConfig`, is the one the build uses.
+- A `.env` in the project is loaded, and one in a folder outside any project is
+  not: a preload reports what the CLI's own environment held when it exited.
+- Outside any project, `validate` refuses and names `course.config.yml`,
+  `--version` and `paths` work, and nothing is written there. The installed
+  package holds no `course.config.yml` or `course/`, so it is never taken for a
+  project.
+- PDF and DOCX exports, when pandoc and Typst are both on the PATH, and a line
+  saying they were skipped when not.
+- The starter's own npm scripts as far as they run unattended: `check`,
+  `check:links`, `build`, `format:check`, `serve` and `start` (each started,
+  answered with a 200, then stopped with every process it started), `clear`,
+  `module:new` and `module:delete`, and `hooks:install` in a fresh git
+  repository. The `canvas:*` scripts need credentials and are never run.
+
+Each step prints `ok`, `FAIL` or `skip` with its duration, and a failure shows
+the tail of the command's output. The run goes on after a failure and exits
+non-zero at the end. Everything happens in a temporary folder that is removed
+afterwards, and an interrupted run stops the server it has running and removes
+the folder too; give it one to keep for a look, and install nested as well:
+
+```bash
+npm run test:pack -- --keep ../pack-run
+npm run test:pack -- --nested
+```
+
+`--nested` installs with `--install-strategy=nested`, which gives the package a
+`node_modules/` of its own. That is the layout in which a dependency the package
+uses but does not declare stops resolving, where the default, hoisted install
+finds it anyway at the project's root. A run takes about three minutes on a warm
+npm cache, most of it the install and the four builds. Nested takes about five,
+and its `node_modules/` is about eight times the size (2.2 GB against 280 MB),
+since every package that would be shared at the root is installed again below
+each one that uses it.
+
+In CI it is the `pack` job in `test.yml`, on Ubuntu and Windows like the `test`
+job, and once more on Ubuntu with `--nested`. It needs no `npm ci` at the root,
+since packing installs nothing and the script uses Node's built-ins only, and it
+caches the npm cache keyed on the root lockfile and the starter's
+`package.json`, which between them pin what the install fetches. The CI runners
+have no pandoc or Typst, so the exports are skipped there; the `export` job
+covers them.

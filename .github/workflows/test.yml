@@ -98,6 +98,56 @@ jobs:
         if: runner.os != 'Linux'
         run: npm run test:vscode
 
+  # What `npm publish` would ship, installed the way a course installs it:
+  # `npm run test:pack` packs this repository, installs the tarball into a copy
+  # of starter/ and drives the CLI, the starter's npm scripts and `require`
+  # through the result. Every other job runs the CLI from this checkout, with
+  # the whole dev tree in reach, so a file the `files` whitelist leaves out or a
+  # dependency only a hoisted copy satisfied passes everywhere but here. See
+  # docs/tests.md.
+  #
+  # Windows for the reason the `test` matrix gives, and because the binaries
+  # npm links there are `.cmd` files, a path every other check skips. The
+  # nested leg installs with `--install-strategy=nested`, which gives the
+  # package a node_modules/ of its own, the layout in which a dependency the
+  # package does not declare stops resolving; once, on Linux, because what it
+  # finds does not depend on the platform.
+  #
+  # No `npm ci` at the root: packing needs nothing installed, and the script
+  # uses Node's built-ins only. The npm cache is keyed on the root lockfile and
+  # the starter's package.json, which between them pin what the install
+  # fetches: Docusaurus and React come through both. Exports are skipped here,
+  # for want of pandoc and Typst; the `export` job covers them.
+  pack:
+    if: endsWith(github.repository, '/coursewright')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        install: [default]
+        include:
+          - os: ubuntu-latest
+            install: nested
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            starter/package.json
+      - name: Pack, install and drive the package
+        if: matrix.install == 'default'
+        run: npm run test:pack
+      - name: Pack, install nested and drive the package
+        if: matrix.install == 'nested'
+        run: npm run test:pack -- --nested
+
   # Separate from `test` so a formatting nit never hides the test signal, and
   # deliberately not in the matrix above: ESLint and Prettier judge bytes, and
   # `.gitattributes` pins those to LF on every platform, so a second run on

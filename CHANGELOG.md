@@ -65,6 +65,12 @@
   that courses call the workflows at publishes nothing. coursewright.md is
   published by `site.yml`, which packages the extension download in a job of its
   own and builds the site through the same `deploy.yml` every course calls.
+- **For work on Coursewright itself:** `npm run test:pack` packs the package,
+  installs it into a copy of `starter/` and drives the CLI, the starter's npm
+  scripts and `require` through the installed binaries, the way a course would.
+  It needs the network, so it is not part of `npm test`; CI runs it on Ubuntu
+  and Windows, and once more with a nested install. See
+  [Tests](docs/tests.md#the-pack-test).
 - **Breaking:** React, React DOM and `@mdx-js/react` are peer dependencies: the
   course project installs them, as the starter's `package.json` does, because
   Docusaurus resolves them from the site's own folder. `clsx`, which nothing in
