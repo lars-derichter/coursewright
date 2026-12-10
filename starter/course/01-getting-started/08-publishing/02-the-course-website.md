@@ -16,8 +16,8 @@ address is `https://YOUR-USERNAME.github.io/your-project-name/`. If you own a
 domain and would rather use that, enter it on the same settings page.
 
 You are reading one right now: [coursewright.md](https://coursewright.md/) is
-the `course/` folder of the Coursewright repository, published exactly this way,
-custom domain and all.
+the starter’s `course/` folder in the Coursewright repository, published exactly
+this way, custom domain and all.
 
 > [!WARNING]
 >

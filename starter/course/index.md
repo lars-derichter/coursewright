@@ -38,9 +38,8 @@ review.
   and review every change before it goes live.
 - **A sidebar that covers the daily work.** The VS Code extension creates
   modules and items, opens the preview, publishes and exports. The tutorial
-  teaches every step that way, so the terminal stays optional. Install it from
-  your course project with one command, or
-  [download it as one file](https://coursewright.md/download/coursewright.vsix).
+  teaches every step that way, so the terminal stays optional. It installs from
+  [one downloaded file](https://coursewright.md/download/coursewright.vsix).
 - **Instant preview.** A local website shows your course as you write, in the
   structure students will see. That is what you are looking at now, and one
   GitHub Pages setting turns the same build into a public course website.
@@ -54,8 +53,8 @@ review.
   for consistency, with any coding agent that reads `AGENTS.md`. They start from
   the learning goals, then the assessment that evidences them, then the lessons
   ([didactic foundations](https://github.com/lars-derichter/coursewright/blob/main/docs/didactics.md)).
-- **A template that stays updatable.** Create your course from the template and
-  keep pulling in tooling improvements; your content is never overwritten.
+- **A dependency, not a copy.** Your course installs Coursewright as a package,
+  so updating it takes two commands, and neither touches your content.
 
 ## Who It Is For
 
@@ -85,8 +84,10 @@ six.
   the same path as one long page, with the per-system detail spelled out.
 - **[What It Does Not Do](https://github.com/lars-derichter/coursewright/blob/main/docs/limitations.md)**:
   read this before committing a semester to it.
+- **[The starter](https://github.com/lars-derichter/coursewright-starter)**: the
+  **Use this template** button every new course starts from.
 - **[The project on GitHub](https://github.com/lars-derichter/coursewright)**:
-  the code, the documentation, and the **Use this template** button.
+  the code and the documentation.
 - **[The source of this site](https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started)**:
   compare any page here with the markdown that made it.
 

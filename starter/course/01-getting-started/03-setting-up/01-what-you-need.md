@@ -5,8 +5,8 @@ canvas_type: page
 
 Coursewright lives on GitHub, at
 [github.com/lars-derichter/coursewright](https://github.com/lars-derichter/coursewright).
-You don’t download it from there like an app: you make your own copy of the
-project, one per course, and the next page shows you how.
+You don’t download it from there like an app: you make your own copy of a
+starter project, one per course, and the next page shows you how.
 
 First, your computer needs four things, all free: three programs and one
 account. You install them once and then forget about them. If you already have
@@ -32,7 +32,8 @@ defaults.
 
 On macOS, do one more thing while you are there: press **Cmd+Shift+P**, type
 `shell command`, and choose **Shell Command: Install 'code' command in PATH**.
-The Course Manager extension needs it later on.
+It lets you install the Course Manager extension from the terminal later on;
+installing it by clicking works without it.
 
 ## Node.js
 

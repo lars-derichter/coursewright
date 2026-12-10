@@ -181,10 +181,9 @@ palette.
 > [!NOTE]
 >
 > VS Code may offer to install the extensions this project recommends. That
-> covers Prettier and EditorConfig; Course Manager is not on the Visual Studio
-> Marketplace yet, so it comes from the download above, and a download does not
-> update itself. [VS Code integration](vscode.md#installation) says how to
-> install a newer one.
+> covers Prettier and EditorConfig; Course Manager is on no marketplace, so it
+> comes from the download above, and a download does not update itself.
+> [VS Code integration](vscode.md#installation) says how to install a newer one.
 
 > [!TIP]
 >

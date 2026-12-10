@@ -3,15 +3,15 @@ title: ⚙️ Your Course Project
 canvas_type: page
 ---
 
-Coursewright is a **template**: you make your own copy, and your copy is yours.
-Nothing you do to it touches the original, and you can make one copy per course.
-On GitHub each copy is a **repository**, one project’s files together with their
-whole history.
+A new course starts from the **Coursewright starter**, a **template**: you make
+your own copy, and your copy is yours. Nothing you do to it touches the
+original, and you can make one copy per course. On GitHub each copy is a
+**repository**, one project’s files together with their whole history.
 
 ## Make Your Copy
 
-1. Open the Coursewright project on GitHub:
-   [github.com/lars-derichter/coursewright](https://github.com/lars-derichter/coursewright).
+1. Open the Coursewright starter on GitHub:
+   [github.com/lars-derichter/coursewright-starter](https://github.com/lars-derichter/coursewright-starter).
 2. Click **Use this template** at the top right, then **Create a new
    repository**.
 3. Give it a name that says which course it is: `course-web-development`,
@@ -60,9 +60,10 @@ One command, in VS Code’s terminal:
 npm install
 ```
 
-It downloads what the tool runs on, takes a minute or two, and prints a lot of
-text along the way. You run it once now, and again whenever an update brings in
-something new.
+It downloads Coursewright itself, and what it runs on, into a folder called
+`node_modules`. It takes a minute or two and prints a lot of text along the way.
+You run it once now, and again whenever you move to a new version of
+Coursewright.
 
 ## Try It
 
@@ -72,7 +73,7 @@ something new.
 
 > [!CHECK]
 >
-> The Explorer shows folders called `course`, `docs` and `evaluations`, and
+> The Explorer shows folders called `context`, `course` and `evaluations`, and
 > `npx course --help` prints the list of commands.
 
 > [!NOTE]

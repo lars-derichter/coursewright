@@ -8,10 +8,11 @@ The course materials in this folder are licensed under the
 unless this file says otherwise.
 
 This file belongs to the course author. If you created your course from the
-Coursewright template, the content of `course/` is yours: keep this licence,
-adapt it, or replace it with one of your own choosing. The
-`docs/customisation.md` guide explains where licensing is declared.
+Coursewright starter, the content of `course/` is yours: keep this licence,
+adapt it, or replace it with one of your own choosing. The customisation guide,
+`node_modules/coursewright/docs/customisation.md`, explains where licensing is
+declared.
 
-The Coursewright tooling itself is MIT licensed (see the `LICENSE` file in the
-repository root). Third-party assets bundled with the template are listed in
-`THIRD-PARTY.md` and are covered by neither licence.
+The Coursewright tooling itself is MIT licensed (see
+`node_modules/coursewright/LICENSE`). Third-party assets bundled with it are
+listed in its `THIRD-PARTY.md` and are covered by neither licence.

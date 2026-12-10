@@ -3,22 +3,35 @@ title: ⚙️ The Course Manager
 canvas_type: page
 ---
 
-The Course Manager extension ships with your project and puts your course in VS
-Code’s sidebar, so every step from here on is a click, with the terminal there
-for anyone who would rather type. Your project folder should be the one open in
-VS Code before you start.
+The Course Manager extension puts your course in VS Code’s sidebar, so every
+step from here on is a click, with the terminal there for anyone who would
+rather type. Your project folder should be the one open in VS Code before you
+start.
 
 ## Installing the Extension
 
-Open VS Code’s terminal with **Ctrl+`** and run:
+The extension comes as one file you download, not from the Extensions
+marketplace, so a search for it there finds nothing.
 
-```bash
-npm run vscode:install
-```
+1. Download
+   [coursewright.vsix](https://coursewright.md/download/coursewright.vsix).
+2. In VS Code, open the Extensions view (the four squares in the activity bar),
+   click the **…** menu at its top and choose **Install from VSIX...**.
+3. Pick the file you downloaded, then run **Developer: Reload Window** from the
+   command palette.
 
-Then run **Developer: Reload Window** from the command palette. Do both again
-whenever the extension is updated. This is the one command everybody types; the
-rest of this page is buttons.
+An extension installed this way doesn’t update itself. When a new version comes
+out, download it and install it over the old one the same way.
+
+> [!TIP]
+>
+> **Terminal:** with the `code` command from
+> [What You Need](01-what-you-need.md), run this in the folder you downloaded
+> the file to:
+>
+> ```bash
+> code --install-extension coursewright.vsix
+> ```
 
 ## The Panel
 
