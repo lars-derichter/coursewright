@@ -160,7 +160,7 @@ function unanswerableMessage(question, hint) {
     : 'Run this in a terminal';
   const scripted = flags ? `, or pass ${flags} to answer from flags.` : '.';
   return (
-    `${tag}Error: "${question}" got no answer — the input stream ended ` +
+    `${tag}Error: "${question}" got no answer: the input stream ended ` +
     `before one arrived. ${terminal}${scripted}`
   );
 }

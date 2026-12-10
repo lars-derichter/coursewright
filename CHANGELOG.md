@@ -208,6 +208,9 @@ migration, which `npx coursewright migrate` carries out and
   deletes `.canvas-sync.json` and touches nothing under `course/`. The
   description still promised to clear Canvas ids from course files. No course
   file carries one, so the command never had anything there to clear.
+- The "got no answer" message of a command that cannot ask its question is
+  punctuated with a colon where it had a dash. A script that matches the whole
+  line has to follow; one that matches "got no answer" does not.
 
 ### For Work on Coursewright Itself
 
