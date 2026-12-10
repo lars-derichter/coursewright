@@ -217,7 +217,7 @@ describe('one deployment at a time', () => {
 });
 
 describe('the two release workflows', () => {
-  it('grants contents: write to their release job alone', () => {
+  it('grants contents: write to the jobs that write a release alone', () => {
     // The extension's job also asks for an OIDC token, which the Marketplace
     // takes in place of a secret: see "the Marketplace publish" below.
     assert.deepEqual(Object.keys(workflow('release.yml').jobs), [
@@ -225,6 +225,7 @@ describe('the two release workflows', () => {
       'release',
       'publish',
       'starter',
+      'extension',
     ]);
     assert.deepEqual(Object.keys(workflow('release-extension.yml').jobs), [
       'release',
@@ -247,6 +248,9 @@ describe('the two release workflows', () => {
       contents: 'read',
       'id-token': 'write',
     });
+    // It uploads the prerelease's extension to the release the release job
+    // created.
+    assert.deepEqual(jobs.extension.permissions, { contents: 'write' });
   });
 
   it('run only in the tooling repository, never in a course', () => {
@@ -438,6 +442,53 @@ describe('the Marketplace publish', () => {
     assert.deepEqual(
       installs.map((step) => step.run),
       ['npm ci --ignore-scripts'],
+    );
+  });
+
+  it('refuses an extension tag that names a prerelease', () => {
+    // vsce would refuse the publish anyway, after the GitHub release step
+    // had a chance to run; the check stops the job at the start.
+    const check = runs.find((step) => step.id === 'version');
+    assert.match(check.run, /case "\$VERSION" in\s+\*-\*\)[\s\S]*?exit 1/);
+  });
+});
+
+/**
+ * A prerelease's extension is never published, so release.yml attaches it to
+ * the prerelease's GitHub release instead.
+ */
+describe('the extension of a prerelease', () => {
+  const job = workflow('release.yml').jobs.extension;
+  const runs = job.steps.filter((step) => typeof step.run === 'string');
+
+  it('runs for a prerelease only, after its release exists', () => {
+    assert.match(job.if, /needs\.plan\.outputs\.prerelease == 'true'/);
+    assert.match(job.if, /endsWith\(github\.repository, '\/coursewright'\)/);
+    assert.deepEqual(job.needs, ['plan', 'release']);
+  });
+
+  it('packages the extension and attaches it, replacing an earlier upload', () => {
+    assert.ok(runs.some((step) => step.run === 'npm run vscode:package'));
+    const upload = runs.filter((step) => /gh release upload/.test(step.run));
+    assert.equal(upload.length, 1);
+    assert.match(upload[0].run, /vscode\/coursewright\.vsix --clobber/);
+  });
+
+  it('runs no install script in a job that can write to the release', () => {
+    const installs = runs.filter((step) =>
+      /\bnpm (ci|install)\b/.test(step.run),
+    );
+    assert.deepEqual(
+      installs.map((step) => step.run),
+      ['npm ci --ignore-scripts'],
+    );
+  });
+
+  it('checks the extension carries the release version', () => {
+    assert.ok(
+      runs.some((step) =>
+        /require\('\.\/vscode\/package\.json'\)\.version/.test(step.run),
+      ),
     );
   });
 });

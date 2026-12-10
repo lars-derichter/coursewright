@@ -11,8 +11,8 @@ that range.
 - The extension's version follows Coursewright's: this one is 2.0.0-beta.1, the
   number `npx course --version` prints for the release it was built with. A
   prerelease of the extension is not published on the Marketplace, which refuses
-  prerelease versions; it is installed from a checkout of Coursewright's
-  repository.
+  prerelease versions; it is attached to the prerelease's GitHub release as
+  `coursewright.vsix`.
 
 - A course that does not use Canvas no longer sees the Canvas commands. Until
   the project holds a `.canvas-sync.json`, or `.env` sets one of

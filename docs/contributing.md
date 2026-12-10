@@ -560,7 +560,7 @@ tree. `main` is not touched.
 
 ### What the Workflows Do
 
-`release.yml` runs on the pushed tag, in four jobs.
+`release.yml` runs on the pushed tag, in five jobs.
 
 - **`plan`** reads the tag and decides everything that depends on the version,
   through `scripts/release-plan.js`, which has tests of its own: the npm
@@ -581,6 +581,10 @@ tree. `main` is not touched.
   `v2`.
 - **`starter`**, for a stable release only, rebuilds the starter repository; see
   [Publishing the Starter](#publishing-the-starter).
+- **`extension`**, for a prerelease only, packages the VS Code extension and
+  attaches it to the GitHub release as `coursewright.vsix`, the one place a
+  prerelease of the extension is published; the notes say so under their first
+  line. A re-run replaces the attachment.
 
 The workflow does not move `v2`. The token a workflow gets cannot move a tag
 onto a commit that changes a file under `.github/workflows/`, which most
@@ -782,11 +786,12 @@ npm --prefix vscode version 2.1.0 --no-git-tag-version
 So a fix to the extension alone goes out as a patch release of the engine, and
 an engine release that changes nothing in `vscode/` still moves the extension's
 number. A prerelease such as `2.0.0-beta.1` is never published as an extension,
-because the Visual Studio Marketplace refuses a prerelease version: it is
-installed from a checkout of `develop` with `npm run vscode:install`, and its
-notes stay under `## Unreleased` in `vscode/CHANGELOG.md`, as the engine's do. A
-stable release renames that section to its version, and writes "No changes to
-the extension." under the heading when nothing changed.
+because the Visual Studio Marketplace refuses a prerelease version: the release
+workflow attaches it to the prerelease's GitHub release as `coursewright.vsix`
+instead, a checkout of `develop` installs it with `npm run vscode:install`, and
+its notes stay under `## Unreleased` in `vscode/CHANGELOG.md`, as the engine's
+do. A stable release renames that section to its version, and writes "No changes
+to the extension." under the heading when nothing changed.
 
 The extension declares which engine versions it works with, as
 `coursewright.engine` in the same manifest, in the one form it reads:

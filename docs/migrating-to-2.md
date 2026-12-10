@@ -212,24 +212,24 @@ what you changed against the release you last merged, before you delete the tag.
 
 The extension download on [coursewright.md](https://coursewright.md/) is the
 1.10.0 extension, which supports engines below 2.0.0 and warns, in a migrated
-course, that the project's Coursewright is newer than it supports. Until an
-extension for 2.0 is released, install it from a clone of Coursewright's
-repository, on the `develop` branch:
+course, that the project's Coursewright is newer than it supports. Every beta's
+release on [GitHub](https://github.com/lars-derichter/coursewright/releases)
+carries the extension for that beta, as `coursewright.vsix` under **Assets**.
+Download the one of the beta your course was migrated with, and install it:
 
 ```bash
-git clone --branch develop https://github.com/lars-derichter/coursewright.git
-cd coursewright
-npm install
-npm run vscode:install
+code --install-extension coursewright.vsix
 ```
 
-That needs the `code` command on your path; see
-[From This Repository, for Development](vscode.md#from-this-repository-for-development).
+or choose **Install from VSIX…** in the Extensions view's `…` menu. That needs
+the `code` command on your path; see [As a Download](vscode.md#as-a-download).
+If the Extensions view also lists an older copy named `local.coursewright`,
+installed from a checkout of the repository, uninstall it, as
+[Moving from the Local Install](vscode.md#moving-from-the-local-install) says.
+
 The Extensions view then shows it as version 2.0.0-beta.1, the same number
 `npx course --version` prints in the migrated course: from 2.0 the extension
-carries the version of the Coursewright release it was built with. Everything
-the extension does goes through the CLI, so the terminal does all of it in the
-meantime.
+carries the version of the Coursewright release it was built with.
 
 ## Committing
 

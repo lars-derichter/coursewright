@@ -77,16 +77,23 @@ function releaseFor(argument) {
 }
 
 /**
- * The line a prerelease's notes open with, since they are a changelog section
- * still being written: what it is and how to install it. The dist-tag comes
- * from `release-plan.js`, which the publish job takes it from too.
+ * The paragraphs a prerelease's notes open with, since they are a changelog
+ * section still being written: what it is, how to install it, and where its
+ * VS Code extension is, which the release workflow's `extension` job attaches
+ * to the release. The dist-tag comes from `release-plan.js`, which the publish
+ * job takes it from too.
  */
 function prereleasePreface(version) {
   const { distTagFor } = require('./release-plan.js');
   return (
     `A prerelease of Coursewright, published on npm under the ` +
     `\`${distTagFor(version)}\` dist-tag: \`npm install coursewright@${version}\`. ` +
-    'These notes are the changes made so far towards the next release.'
+    'These notes are the changes made so far towards the next release.\n\n' +
+    `The VS Code extension for this prerelease, version ${version}, is ` +
+    'attached below as `coursewright.vsix`: install it with ' +
+    '`code --install-extension coursewright.vsix` or "Install from VSIX…" in ' +
+    'the Extensions view. A prerelease of the extension is not on the ' +
+    'Marketplace, which refuses prerelease versions.'
   );
 }
 

@@ -105,7 +105,7 @@ jobs:
           VERSION="${TAG#extension-v}"
           case "$VERSION" in
             *-*)
-              echo "::error::$TAG is a prerelease. The Visual Studio Marketplace refuses prerelease versions, so a prerelease of the extension is installed from a checkout of develop with npm run vscode:install and never published."
+              echo "::error::$TAG is a prerelease. The Visual Studio Marketplace refuses prerelease versions, so a prerelease of the extension is never published there: release.yml attaches it to the prerelease's GitHub release instead."
               exit 1
               ;;
           esac

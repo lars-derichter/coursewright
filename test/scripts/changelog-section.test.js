@@ -135,6 +135,16 @@ describe('the changelog a release argument names', () => {
     assert.match(preface, /`rc` dist-tag/);
     assert.match(preface, /npm install coursewright@2\.0\.0-rc\.2/);
   });
+
+  it('says where the prerelease of the extension is', () => {
+    // release.yml's `extension` job attaches it under this name.
+    const preface = prereleasePreface('2.0.0-rc.2');
+    assert.match(
+      preface,
+      /extension for this prerelease, version 2\.0\.0-rc\.2/,
+    );
+    assert.match(preface, /attached below as `coursewright\.vsix`/);
+  });
 });
 
 describe('the notes the release workflow publishes', () => {
@@ -155,9 +165,9 @@ describe('the notes the release workflow publishes', () => {
       return;
     }
     assert.equal(result.status, 0, result.stderr);
-    const [preface, ...body] = result.stdout.split('\n\n');
-    assert.equal(preface, prereleasePreface('99.0.0-beta.1'));
-    assert.equal(body.join('\n\n').trim(), unreleased);
+    const preface = `${prereleasePreface('99.0.0-beta.1')}\n\n`;
+    assert.ok(result.stdout.startsWith(preface), result.stdout.slice(0, 400));
+    assert.equal(result.stdout.slice(preface.length).trim(), unreleased);
   });
 
   it('refuse a stable tag with no section of its own', () => {

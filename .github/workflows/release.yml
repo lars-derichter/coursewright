@@ -6,16 +6,18 @@ name: Release
 # whole of the release; docs/contributing.md#releasing is the procedure this is
 # the last step of, and says what the owner sets up once.
 #
-# Four jobs, in this order:
+# Five jobs, in this order:
 #
-#   plan     reads the tag and decides everything that depends on the version,
-#            through scripts/release-plan.js: the npm dist-tag, whether this
-#            is a prerelease, and whether the moving major tag should follow.
-#            It refuses a tag that is not the version in package.json, and a
-#            stable release whose commit is not on main.
-#   release  creates the GitHub release, after a dependency audit.
-#   publish  publishes the package to npm through trusted publishing.
-#   starter  rebuilds the starter template repository, for a stable release.
+#   plan       reads the tag and decides everything that depends on the
+#              version, through scripts/release-plan.js: the npm dist-tag,
+#              whether this is a prerelease, and whether the moving major tag
+#              should follow. It refuses a tag that is not the version in
+#              package.json, and a stable release whose commit is not on main.
+#   release    creates the GitHub release, after a dependency audit.
+#   publish    publishes the package to npm through trusted publishing.
+#   starter    rebuilds the starter template repository, for a stable release.
+#   extension  attaches the VS Code extension to the GitHub release, for a
+#              prerelease.
 #
 # A stable release is tagged on `main`; a prerelease (`v2.0.0-beta.1`) on
 # `develop`. Neither tag publishes the site: `site.yml` runs on a push to
@@ -390,3 +392,56 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOSTS -o StrictHostKeyChecking=yes"
           cd "$RUNNER_TEMP/target"
           git push "git@github.com:$STARTER_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+
+  # The VS Code extension of a prerelease, attached to its GitHub release as
+  # `coursewright.vsix`. The extension carries the engine's version, and the
+  # Visual Studio Marketplace refuses a prerelease version, so a prerelease of
+  # the extension is never published there: this attachment is how it is
+  # installed without a checkout (docs/contributing.md#the-extensions-version).
+  # A stable release's extension goes out through release-extension.yml, on a
+  # tag of its own.
+  extension:
+    if: >-
+      endsWith(github.repository, '/coursewright') &&
+      needs.plan.outputs.prerelease == 'true'
+    needs: [plan, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # `contents: write` is for the upload to the release; `gh` authenticates
+    # with GH_TOKEN, so the checkout keeps no token.
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      # No `cache: npm`, as in the other jobs that write.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      # npm test holds the two versions together, so this only fails on a tag
+      # cut from a tree that never passed it.
+      - name: Check the extension's version against the release
+        run: |
+          MANIFEST="$(node -p "require('./vscode/package.json').version")"
+          if [ "$MANIFEST" != "$VERSION" ]; then
+            echo "::error::vscode/package.json at $TAG says $MANIFEST, and the release is $VERSION. The extension carries the engine's version: see docs/contributing.md#the-extensions-version."
+            exit 1
+          fi
+
+      # vsce is a devDependency. No dependency's install scripts run in a job
+      # that can write to the release.
+      - run: npm ci --ignore-scripts
+      - run: npm run vscode:package
+
+      # `--clobber` replaces the package an earlier run attached, so a re-run
+      # is safe.
+      - name: Attach the extension to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" vscode/coursewright.vsix --clobber

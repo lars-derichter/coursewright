@@ -176,9 +176,9 @@ migration, which `npx coursewright migrate` carries out and
 - **For the VS Code extension:** its version is now Coursewright's, so the
   number in the Extensions view is the one `npx course --version` prints for the
   release it was built with: 2.0.0-beta.1 for the extension in this beta, up
-  from its own 1.10.0. A prerelease of the extension is installed from a
-  checkout of the repository and is not on the Marketplace, which refuses
-  prerelease versions.
+  from its own 1.10.0. A prerelease of the extension is attached to the
+  prerelease's GitHub release as `coursewright.vsix` and is not on the
+  Marketplace, which refuses prerelease versions.
 - A message that points at a page of the documentation names it where you can
   open it: `node_modules/coursewright/docs/backups.md` in a course that installs
   Coursewright, instead of a `docs/` folder only the 1.x template had. That
@@ -236,7 +236,9 @@ migration, which `npx coursewright migrate` carries out and
   `vscode/CHANGELOG.md`, and `npm test` fails when the extension's version
   differs from the engine's. An extension release is a stable engine release
   with a second tag, `extension-v<version>` on the same commit, and the release
-  workflow refuses one that names a prerelease.
+  workflow refuses one that names a prerelease. For a prerelease, `release.yml`
+  packages the extension and attaches it to the GitHub release instead, and the
+  notes say so under their first line.
 - The release and test workflows start on version-shaped tags only (`v1.10.0`,
   `v2.0.0-rc.1`), so moving the `v2` tag that courses call the workflows at
   publishes nothing. coursewright.md is published by `site.yml`, which packages
