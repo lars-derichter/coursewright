@@ -1,371 +1,116 @@
 # Updating Your Project
 
-The original Coursewright project may receive bug fixes, new features, or
-improved documentation over time. This guide shows you how to pull those updates
-into your project.
+A course installs Coursewright as an npm package, named in its `package.json`
+like any other dependency. A new release reaches the course in two steps: move
+the dependency, then let `npx course upgrade` bring the handful of files
+Coursewright keeps in your repository up to date with it. Your course itself is
+never part of either step.
 
 > [!TIP]
 >
-> Before updating, make sure all your local changes are committed. Run
-> `git status` to check: if it shows nothing to commit, you're good to go.
+> Commit your own work before you update. Run `git status`: when it shows
+> nothing to commit, the update lands in commits of its own and is easy to
+> review or undo.
 
-## A Course That Installs Coursewright
+## Moving to a New Version
 
-From version 2.0 a course installs Coursewright as an npm package, and the steps
-below, which merge the tooling into the repository, do not apply to it. Moving
-such a course to a new version is two commands:
+Move the dependency, to the newest release or to one you name:
 
 ```bash
 npm install coursewright@latest
+npm install coursewright@2.1.0
+```
+
+Then see what the upgrade would change, and run it:
+
+```bash
+npx course upgrade --dry-run
 npx course upgrade
 ```
 
-The first moves the dependency; a Dependabot pull request does the same. The
-second brings the files Coursewright keeps in your repository up to date with
-that version: the two workflows in `.github/workflows/`, the block between the
-`coursewright:begin` and `coursewright:end` markers in `.gitignore` and
-`AGENTS.md`, the scripts the starter has in `package.json`, and the skills. What
-you changed in any of them is kept and reported, and what you deleted stays
-deleted. `npx course upgrade --dry-run` shows what would change first, and
-`npx course check` warns when those files lag the installed version.
-[CLI Reference](cli-reference.md#upgrade) has the details. Commit what it
-changed, `.coursewright-managed.json` included.
+Commit what it changed, together with `package.json`, `package-lock.json` and
+the two records it keeps: `.coursewright-managed.json` at the root and
+`.agents/skills/.coursewright-skills.json`. Until you run it, `npx course check`
+warns, without failing, that those files lag the installed version.
+[CLI Reference](cli-reference.md#upgrade) has every flag.
 
-With an AI assistant, `/project-update` runs both commands for you and does what
-they cannot: it reads the changelog between the two versions and says what
-changes for your course, merges the release's changes into the parts the upgrade
-kept because you edited them, and fixes what the release's new rules flag in
-`course/`. See [AI assistants](ai-assistants.md#project). `/upstream-update`,
-further down, is the skill for a course made from the 1.x template.
+## What Upgrade Keeps Current
 
-The rest of this page is about a course made from the 1.x template.
+The files a course gets from the starter fall into two groups. A few belong to
+Coursewright as much as to you, and a new release may need to change them:
 
-## One-Time Setup
+- the two workflows in `.github/workflows/`, which call the course checks and
+  the GitHub Pages deploy in Coursewright's own repository;
+- the block between the `coursewright:begin` and `coursewright:end` markers in
+  `.gitignore` and in `AGENTS.md`;
+- the scripts the starter has in `package.json`;
+- the skills in `.agents/skills/`, as `npx course skills install` keeps them.
 
-Add the original Coursewright project as a remote called `upstream`. You only
-need to do this once:
+Those are what `upgrade` keeps current. It compares three versions of each part:
+what the new release ships, what your project holds, and what the last upgrade
+wrote, as recorded in `.coursewright-managed.json`.
 
-```bash
-git remote add upstream https://github.com/lars-derichter/coursewright.git
-```
+- **A part you never touched** is replaced with the new release's version.
+- **A part you edited** is kept and reported, and the release's change to it
+  does not arrive. Merge it by hand, or let `/project-update` do it (below).
+- **A part you deleted** stays deleted, in this upgrade and every later one.
+- **A file without its markers**, or with damaged ones, is left alone and
+  reported.
 
-You can verify it was added:
+`--force` replaces what you edited and restores what you deleted; run it with
+`--dry-run` first to see what it would discard. Everything outside the markers,
+a workflow or script of your own, and the rest of `package.json` are never
+touched.
 
-```bash
-git remote -v
-```
+The other starter files are given once and never upgraded: `.editorconfig`,
+`.prettierrc.json`, `.prettierignore`, `.gitattributes`, `.env.example`,
+`CLAUDE.md`, `.github/dependabot.yml` and `.vscode/extensions.json`. That is a
+decision, not a gap: they are settings a course makes its own, and nothing in a
+release depends on them. The same holds for your content and everything that
+makes it a particular course: `course/`, `context/`, `sources/`, `evaluations/`,
+`course.config.yml`, `README.md` and the dependencies in `package.json`.
 
-You should see both `origin` (your project) and `upstream` (the original
-project).
+## With an AI Assistant
 
-The first time you run the script it creates a configuration file,
-`update-from-upstream.conf`, and exits without merging anything. Review the
-file, commit it, then run the script again. See
-[Configuring what's protected](#configuring-whats-protected) for what the
-settings mean.
+`/project-update` runs the whole update and does what the two commands cannot.
+It reads the changelog between your version and the new one and says what
+changes for your course, breaking changes first; it proposes the merge for every
+part the upgrade will keep because you edited it, and for what the starter
+changed in files the upgrade never touches; then, once you approve, it installs,
+upgrades, merges, fixes what the release's new rules flag in `course/`, runs the
+checks and commits. See [AI Assistants](ai-assistants.md#project).
 
-## Pulling Updates
+## Dependabot
 
-The easiest way to update is with the included script:
+The starter ships `.github/dependabot.yml`, so once your course is on GitHub,
+Dependabot checks once a week and opens a pull request for each new release of
+Coursewright and of the packages the website needs, with React and its MDX
+bindings in one pull request because they move together. Merging one moves the
+dependency and nothing else: pull the merge, run `npx course upgrade`, and
+commit the result. Until you do, `npx course check` warns that the managed files
+lag the installed version.
 
-```bash
-bash update-from-upstream.sh
-```
+## A New Major Version
 
-The script:
-
-1. Fetches the latest changes from upstream.
-2. Squash-merges them into a **single commit** on your branch: upstream's full
-   history is not imported.
-3. Always keeps your protected paths. The content directories (`course/`,
-   `evaluations/`, `sources/`) and the protected files (`README.md`,
-   `AGENTS.md`, `CLAUDE.md`, the style and course-context guides,
-   `course.config.yml`, and the config file itself) are restored from your
-   version, never overwritten by upstream.
-4. Prompts you for any **other** file that changed on both sides. For each
-   conflict you choose what to do (see
-   [Resolving conflicts](#resolving-conflicts) below).
-5. Tags the merge point so you can see
-   [which upstream version you're on](#which-version-you-are-on).
-
-With an AI assistant, `/upstream-update` runs the script for you and also does
-what a squash merge cannot: it re-applies local edits to tooling files that a
-conflict resolved to upstream dropped, carries upstream's changes to the
-protected files into your copies, fixes what the release's new rules flag in
-`course/`, and runs every check. See [AI assistants](ai-assistants.md#project).
-
-After running the script, install any updated dependencies:
-
-```bash
-npm install
-```
-
-Then push your updated branch to GitHub:
-
-```bash
-git push
-```
+A major version (2.x to 3.0) is the one that may break something in your course.
+Its breaking changes are the changelog entries that open with **Breaking**, and
+`/project-update` stops at them before doing anything else. The workflow callers
+name the major line they call, `@v2` for every 2.x release, so a major upgrade
+replaces them too; a caller you edited keeps calling the old line until you
+merge the change. See [Hosting](hosting.md#setting-it-up) for what that tag
+means.
 
 ## Which Version You Are On
 
-`npx course --version` prints the version of the tooling in your project. It
-reads `package.json`, which every update brings along, so the number is current
-after each run of the script, and it works in a fresh clone of your project too.
+`npx course --version` prints the version installed in `node_modules/`, and
+`package.json` names the range your course accepts. The `version` in
+`.coursewright-managed.json` is the release your managed files came from, so a
+difference between the two means `npx course upgrade` has not run since the last
+install. The [changelog](../CHANGELOG.md) lists what each release changed.
 
-The tag the script leaves, `last-upstream-merge`, says more precisely where you
-stand. Releases of the original project are tagged `v1.0.0`, `v1.0.1` and so on,
-and `git fetch upstream` brings those tags along, so git can name the release
-your last update came from:
+## A Course Made from the 1.x Template
 
-```bash
-git describe --tags --match 'v*' last-upstream-merge
-```
-
-`v1.0.1` means your last update took that release exactly; `v1.0.1-7-g3f2a9c1`
-means it took seven commits more. The [changelog](../CHANGELOG.md) lists what
-each release changed. The tag lives only on the machine that ran the update, so
-on another clone fall back to `npx course --version`.
-
-## Configuring What's Protected
-
-The script reads its settings from `update-from-upstream.conf`. The file uses a
-simple `key = value` format with space-separated lists; lines starting with `#`
-are comments.
-
-```ini
-# Directories whose local content is always kept (never overwritten by upstream).
-protected_dirs = course evaluations sources
-
-# Individual files always kept. Includes this config file itself so your
-# customizations here survive future upstream updates.
-protected_files = README.md AGENTS.md CLAUDE.md context/writing-style.md context/course-context.md update-from-upstream.conf course.config.yml
-
-# Upstream git remote and branch to merge from.
-upstream_remote = upstream
-upstream_branch = main
-```
-
-- **`protected_dirs`**: directories whose local content is always kept. Anything
-  upstream adds inside them is dropped.
-- **`protected_files`**: individual files always kept. The config file lists
-  itself here, so your edits to it survive future updates. Add any tooling file
-  you've customised and don't want upstream to touch.
-- **`upstream_remote`** / **`upstream_branch`**: where to merge from.
-
-> [!NOTE]
->
-> When upstream introduces a new file you want protected, take the update that
-> brings it in first, then add it to `protected_files` and commit. Don't add it
-> by hand before it exists in your project: the protection step deletes
-> protected files that are absent from your history, so it would eat the
-> incoming file instead of keeping it.
-
-Because the config file is itself protected, edits you make here are never
-overwritten. Commit the file after changing it.
-
-> [!TIP]
->
-> `export-styles/` and `src/css/themes/` ship unprotected on purpose: they hold
-> defaults you copy out of, not edit in place. Keep your own export style or
-> theme under `sources/` and point `export.style:` / `theme:` in
-> `course.config.yml` at it. `sources/` is protected and `course.config.yml` is
-> too. If you would rather edit a shipped file in place, add it to
-> `protected_files`, or choose `a` at the conflict prompt. See
-> [Customisation](customisation.md#branding).
-
-### Deleting Files That Belong to the Tooling Project
-
-"Use this template" copies the whole repository, so your course starts out with
-a handful of files that govern the upstream project rather than your course: the
-[code of conduct](../CODE_OF_CONDUCT.md), the [security policy](../SECURITY.md),
-`.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`,
-[CONTRIBUTING.md](../CONTRIBUTING.md) and the tooling's
-[CHANGELOG.md](../CHANGELOG.md). Each says up front which project it applies to,
-so leaving them costs nothing and keeps the bug-report route to the upstream
-project open. Most people leave them.
-
-If you would rather not carry them, deleting the files is only half the job: the
-next update delivers them again. Delete them, commit the deletions, then list
-them here:
-
-```ini
-protected_dirs = course evaluations sources .github/ISSUE_TEMPLATE
-protected_files = README.md AGENTS.md CLAUDE.md context/writing-style.md context/course-context.md update-from-upstream.conf course.config.yml CODE_OF_CONDUCT.md SECURITY.md .github/PULL_REQUEST_TEMPLATE.md
-```
-
-Protection restores a path from your own history, and a protected path absent
-from your history gets removed instead, which is what you want here. Commit the
-deletions first, so "absent from your history" is true by the time the next
-update runs.
-
-> [!WARNING]
->
-> Protect the individual paths, not `.github` as a whole. That directory also
-> holds the CI workflow and the [GitHub Pages](hosting.md) deploy workflow;
-> protecting it wholesale would freeze both at the version you happen to have
-> today.
-
-`LICENSE` and `THIRD-PARTY.md` are a different case: they cover code that stays
-in your repository, so leave them alone.
-
-### Renamed Files and Folders
-
-Upstream occasionally renames a skill folder or a docs file. A squash merge does
-not delete the old path in your project, so the update script prunes known old
-paths automatically, but it can only do that from the run _after_ the one that
-brought it the new list. After an update that renames files, either run the
-update once more or remove the old paths yourself with `git rm -r`. If you
-customised one of the old files, re-apply your edits to the renamed successor;
-the old content stays in your git history.
-
-A **protected** file that moves is the one case the script cannot prune for you:
-it restores your version at the old path before pruning would run, so deleting
-the old path automatically would throw your customisations away. Move those by
-hand.
-
-## Resolving Conflicts
-
-A conflict only happens when a file outside your protected paths was changed
-**both** locally and upstream. For each such file the script shows when each
-side was last committed and prompts:
-
-```
-Conflict: docusaurus.config.js
-  local last commit:    2026-05-20
-  upstream last commit: 2026-05-28
-  [l]ocal  [u]pstream  [m]erge in editor  [a]lways keep local   (default: upstream = most recent)
-```
-
-| Choice | What it does                                                                                                                          |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `l`    | Keep your version of the file.                                                                                                        |
-| `u`    | Take the upstream version.                                                                                                            |
-| `m`    | Open the conflict-marked file in your editor so you can merge by hand. The script waits, then checks that no conflict markers remain. |
-| `a`    | Keep your version **and** add the file to `protected_files` in the config, so it stops conflicting on future updates.                 |
-| Enter  | Apply the default: whichever side was committed most recently (ties go to upstream).                                                  |
-
-If the script runs without a terminal (e.g. from another script), it applies the
-default automatically for every conflict.
-
-A file deleted on one side and changed on the other is a conflict too. Choosing
-the side that deleted it deletes the file in your project; choosing the side
-that changed it keeps that version. The script names each file it deletes.
-
-If `git merge` fails without leaving any conflicts to resolve, for instance
-because another git process holds the repository's lock, the script stops with
-git's error and moves nothing: no commit is made and `last-upstream-merge` stays
-where it was, so the next run retries the same update.
-
-The `a` option is the clean way to "pin" a tooling file you've customised: the
-next update restores it from your version before the resolver ever runs, so you
-won't be asked again.
-
-## Recovering Local Changes to Tooling Files
-
-If you took the upstream version (`u`, or the default) of a file you'd actually
-customised, you can recover your version afterwards.
-
-**Before pushing**, restore your version from the previous commit:
-
-```bash
-git checkout HEAD~1 -- path/to/file
-git add path/to/file
-git commit -m "Restore local changes to path/to/file"
-```
-
-**After pushing**, recover from an earlier commit:
-
-```bash
-# See what changed
-git diff HEAD~1 HEAD -- path/to/file
-
-# Restore your version entirely
-git checkout HEAD~1 -- path/to/file
-
-# Or selectively re-apply your edits on top of the upstream version
-```
-
-Restoring the whole file also throws away whatever upstream changed in it.
-`/upstream-update` re-applies only your own hunks instead.
-
-> [!TIP]
->
-> To stop being asked about a file you always want to keep, choose `a` (always
-> keep local) at the prompt, or add it to `protected_files` yourself.
-
-## Manual Workflow
-
-If you prefer to run the steps yourself instead of using the script:
-
-1. **Fetch** the latest changes:
-
-   ```bash
-   git fetch upstream
-   ```
-
-2. **Squash merge** the changes. The `--squash` flag applies all upstream
-   changes without importing their commit history. The
-   `--allow-unrelated-histories` flag is needed because your project was created
-   from a template, not forked:
-
-   ```bash
-   git merge upstream/main --allow-unrelated-histories --squash
-   ```
-
-3. **Restore your content from HEAD**, then resolve any remaining conflicts. A
-   squash merge only flags conflicts when both sides modify the same file: files
-   that exist upstream but not locally are added silently as staged additions.
-   `git checkout HEAD --` will not unstage them (they are absent from HEAD), so
-   first reset the index for those paths, then check out from HEAD, then clean
-   the working tree:
-
-   ```bash
-   # Unstage upstream-only additions in your content paths
-   git reset HEAD -- course/ evaluations/ sources/ 2>/dev/null || true
-
-   # Restore your content and protected files from HEAD
-   git checkout HEAD -- course/ evaluations/ sources/ \
-     README.md AGENTS.md CLAUDE.md context/writing-style.md context/course-context.md \
-     update-from-upstream.conf course.config.yml 2>/dev/null || true
-
-   # Drop the now-untracked upstream-only files
-   git clean -fd -- course/ evaluations/ sources/
-
-   # For each remaining conflicted file, keep your version...
-   git checkout HEAD -- path/to/conflicted-file
-   # ...or take upstream's:
-   git checkout --theirs -- path/to/conflicted-file
-
-   # Stage everything
-   git add -A
-   ```
-
-   The protected paths above mirror the defaults in `update-from-upstream.conf`;
-   adjust the list to match your own config.
-
-4. **Commit** the result:
-
-   ```bash
-   git commit -m "Import upstream updates from coursewright"
-   ```
-
-5. **Tag** the merge point for future reference:
-
-   ```bash
-   git tag -f last-upstream-merge upstream/main
-   ```
-
-6. **Install** updated dependencies and **push**:
-
-   ```bash
-   npm install
-   git push
-   ```
-
-> [!TIP]
->
-> If a merge gets too complicated, you can abort it and try again later:
->
-> ```bash
-> git merge --abort
-> ```
+A course made with "Use this template" before 2.0 holds a full copy of the
+tooling, its own `docs/` and its own update script, and none of this page
+applies to it. Moving it to 2.0 is a migration, described in the guide
+`migrating-to-2.md` in the documentation of Coursewright 2.0.

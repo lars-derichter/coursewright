@@ -93,10 +93,12 @@ there. [Commands](#commands) says how to run one against `starter/`.
 ## Branches
 
 Work goes on `develop`, directly or on a branch off it. `main` holds released
-states only, because it is the branch `update-from-upstream.sh` merges from and
-the branch `.github/workflows/site.yml` publishes to
-[coursewright.md](https://coursewright.md/): a commit on `main` is a commit
-every course project can pull and every visitor can see.
+states only. It is the branch `.github/workflows/site.yml` publishes to
+[coursewright.md](https://coursewright.md/), so a commit on `main` is one every
+visitor sees, and the branch a release is tagged on: the version tag that
+`release.yml` turns into a GitHub release, the moving `v2` tag every course's
+workflow callers run this repository's reusable workflows at, and the published
+starter, which is built from `starter/` at the release tag.
 
 So never commit to `main` outside a release, and never merge `develop` into it
 except as the release itself. That overrides any general "commit on main"

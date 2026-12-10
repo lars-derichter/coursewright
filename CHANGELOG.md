@@ -98,7 +98,7 @@
   breaking changes and asks before anything else. It never passes `--force`
   without showing what that would discard, never syncs with Canvas and never
   pushes. In a course made from the 1.x template it stops and names the
-  migration guide. Seven skills now need the Coursewright CLI. See
+  migration guide. Six skills now need the Coursewright CLI. See
   [AI Assistants](docs/ai-assistants.md#project).
 - The npm package carries the starter's own files besides its course: the
   workflows, ignore files, editor settings, `AGENTS.md`, `CLAUDE.md` and
@@ -113,6 +113,17 @@
   Coursewright author's Sponsor button. It did so because "Use this template"
   copied that file into every course; a course made from the starter never
   receives it.
+- **Breaking:** `update-from-upstream.sh`, its `update-from-upstream.conf` and
+  the `/upstream-update` skill are gone, and with them the 1.x route of merging
+  each release into a copy of the tooling. A course that installs Coursewright
+  updates with `npm install` and `npx course upgrade`, or with `/project-update`
+  for the whole job. A course made from the 1.x template keeps its own copy of
+  the script and the skill until it migrates. In a course that installs the
+  skills, the next `npx course skills install` or `npx course upgrade` deletes
+  `.agents/skills/upstream-update/` when you never edited it, and keeps and
+  reports a file of it you did edit. `/course-context-init` no longer looks for
+  the update configuration. See
+  [Updating Your Project](docs/updating-your-project.md).
 
 ## 1.10.0 (2026-12-09)
 
@@ -656,7 +667,7 @@
   name with an accented or other non-ASCII character, which git quotes in its
   plain listing, no longer fails to resolve, and the script checks that no
   unmerged file remains before it commits. See
-  [Resolving Conflicts](docs/updating-your-project.md#resolving-conflicts).
+  [Resolving Conflicts](https://github.com/lars-derichter/coursewright/blob/v1.10.0/docs/updating-your-project.md#resolving-conflicts).
 - A page, an assignment or a discussion placed in more than one module no longer
   binds to the wrong placement. The sync matched a tracked row to the first
   module item Canvas listed for its content, so with the same page in two

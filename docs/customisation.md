@@ -10,13 +10,14 @@ decides which of the later templates you want.
 
 > [!NOTE]
 >
-> Everything this page asks you to edit survives an
-> [upstream update](updating-your-project.md): `README.md`, `course.config.yml`,
-> both files under `context/`, and anything you keep in `sources/`. The folders
-> you copy _out of_ (`templates/`, `export-styles/`, `src/css/themes/`) are
-> deliberately unprotected: they hold shipped defaults, so take a copy rather
-> than editing one in place. `npx course paths` prints where each of them is,
-> which is also the way a script or a skill finds them.
+> Everything this page asks you to edit is yours, and no
+> [update](updating-your-project.md) touches it: `README.md`,
+> `course.config.yml`, both files under `context/`, and anything you keep in
+> `sources/`. The folders you copy _out of_ (`templates/`, `export-styles/`,
+> `src/css/themes/`) ship inside the package, in `node_modules/coursewright/`,
+> where the next `npm install` puts them back as they were: take a copy into
+> your project rather than editing one in place. `npx course paths` prints where
+> each of them is, which is also the way a script or a skill finds them.
 
 ## Run the Wizard First
 
@@ -496,12 +497,3 @@ so you can consult it, or copy it back, long after your own course has replaced
 it. To keep it locally without publishing it, rename the folder with a leading
 underscore (`_01-getting-started`), which excludes it from Canvas syncing while
 the website still ignores it too.
-
-## Files That Belong to the Tooling Project
-
-"Use this template" copies the whole repository, so your course also inherits
-the files that govern the upstream project: its code of conduct, security
-policy, issue and pull-request templates, contributing guide and changelog.
-Leaving them costs nothing; deleting them takes one extra step, because the next
-upstream update would otherwise deliver them again. See
-[deleting files that belong to the tooling project](updating-your-project.md#deleting-files-that-belong-to-the-tooling-project).

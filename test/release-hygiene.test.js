@@ -16,8 +16,8 @@ const ROOT = path.join(__dirname, '..');
 /**
  * Every file that records the engine's version, and the value each holds.
  *
- * The root manifest is what `npx course --version` prints and what an upstream
- * update carries into a course project. The lockfile repeats it twice, and
+ * The root manifest is what `npx course --version` prints and what npm installs
+ * into a course project. The lockfile repeats it twice, and
  * `npm version` keeps those in step while a hand edit does not. Nothing ties
  * the three together at build time, so a release can bump one and leave a
  * user reading two different numbers.
@@ -216,12 +216,8 @@ const KNOWN_LINKS_OUT_OF_THE_PACKAGE = {
   '.vscode/settings.json': ['docs/ai-assistants.md'],
   'AGENTS.md': ['docs/ai-assistants.md'],
   'CLAUDE.md': ['docs/ai-assistants.md'],
-  'CODE_OF_CONDUCT.md': [
-    'docs/contributing.md',
-    'docs/updating-your-project.md',
-  ],
-  'CONTRIBUTING.md': ['docs/updating-your-project.md'],
-  'SECURITY.md': ['docs/contributing.md', 'docs/updating-your-project.md'],
+  'CODE_OF_CONDUCT.md': ['docs/contributing.md'],
+  'SECURITY.md': ['docs/contributing.md'],
   'starter/context': ['docs/README.md'],
   'starter/context/course-context.md': [
     'docs/README.md',
@@ -247,7 +243,6 @@ const KNOWN_LINKS_OUT_OF_THE_PACKAGE = {
   ],
   'starter/course/01-getting-started': ['docs/README.md'],
   'starter/course/LICENSE.md': ['docs/customisation.md'],
-  'update-from-upstream.sh': ['docs/contributing.md'],
 };
 
 /**

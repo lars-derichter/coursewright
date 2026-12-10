@@ -718,8 +718,8 @@ relative link.
 
 Up to and including the 1.x releases the project ships as one GitHub template.
 "Use this template" copies the tooling and the course into a single repository,
-and `update-from-upstream.sh` carries each later release across by squash merge;
-[Updating Your Project](updating-your-project.md) describes that route.
+and an update script in that copy carries each later release across by squash
+merge.
 
 Version 2.0 replaces the copy with a dependency. The tooling and the course stop
 sharing a repository, and what a course author installs is four products, all

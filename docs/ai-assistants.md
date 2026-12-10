@@ -100,19 +100,18 @@ They share the same safety behaviour, so it is stated here once: skills that
 write anything substantial propose a design first and stop for your approval;
 checking skills report findings and never auto-fix without confirmation; and no
 skill commits to git, except `/commit`, whose whole job that is, and
-`/project-update` and `/upstream-update`, which commit at the points you
-approved in their proposal.
+`/project-update`, which commits at the points you approved in its proposal.
 
-Seven skills need the Coursewright CLI, because what they produce comes out of
-the engine: `/course-setup`, `/export-style-init`, `/export-style-update`,
-`/ai-tutor-build`, `/study-pack-build`, `/project-update` and
-`/upstream-update`. Each checks for it first and stops with one sentence when it
-is missing. The other twenty need only the project layout (`course/`,
-`context/`, `sources/`, `evaluations/`), so they also work in a repository that
-follows the layout and never installed the engine. There they skip the commands
-they would have run, a validation or a glossary rebuild, and say so in their
-report, so a skipped check is never mistaken for a passed one. The
-`compatibility` line in a skill's frontmatter says which of the two it is.
+Six skills need the Coursewright CLI, because what they produce comes out of the
+engine: `/course-setup`, `/export-style-init`, `/export-style-update`,
+`/ai-tutor-build`, `/study-pack-build` and `/project-update`. Each checks for it
+first and stops with one sentence when it is missing. The other twenty need only
+the project layout (`course/`, `context/`, `sources/`, `evaluations/`), so they
+also work in a repository that follows the layout and never installed the
+engine. There they skip the commands they would have run, a validation or a
+glossary rebuild, and say so in their report, so a skipped check is never
+mistaken for a passed one. The `compatibility` line in a skill's frontmatter
+says which of the two it is.
 
 ### Writing Style
 
@@ -333,19 +332,8 @@ project whitelist.
   never pushes, never passes `--force` without showing what that would discard,
   and never syncs with Canvas: when a release changes what a sync does, it tells
   you and leaves the sync to you. A course made from the 1.x template is not its
-  job: `/upstream-update`, next, updates one, and moving it to 2.0 is a
-  migration, for which the 2.0 docs carry a guide of their own,
-  `migrating-to-2.md`.
-- **`/upstream-update`** pulls a new Coursewright release into your course. It
-  reads the release, predicts how `update-from-upstream.sh` will settle each
-  conflict, and proposes the whole update for approval: which local edits to
-  tooling files the merge will drop and how to put them back, what upstream
-  changed in the files the script protects (`AGENTS.md`, the guide templates)
-  and how to carry it into your copies, and what the release's new rules flag in
-  `course/`. Then it runs the script, re-applies the dropped edits, runs every
-  check and commits at the points you approved. It never pushes. A bundled drift
-  report lists every file that still differs from upstream outside the protected
-  paths.
+  job: moving one to 2.0 is a migration, for which the 2.0 docs carry a guide of
+  their own, `migrating-to-2.md`.
 - **`/commit`** makes committing safer and more consistent: it reviews the
   changes, stages the appropriate files, and creates a commit following the
   project conventions: imperative, present tense, verb-first summaries (`Add`,
@@ -356,13 +344,13 @@ project whitelist.
 There are four ways to get the skills, and which one applies depends on how your
 course repository came about. Whichever you use, the
 [`compatibility` line](#skills) of each skill says whether it needs the
-Coursewright CLI: without it, the seven that do stop and say so, and the other
+Coursewright CLI: without it, the six that do stop and say so, and the other
 twenty do their job with the project folders alone.
 
-**A course made from the template.** The skills are already in
-`.agents/skills/`, with the `.claude/skills` link beside them, and every
-[update](updating-your-project.md) brings the new release's skills along with
-the rest of the tooling. There is nothing to install.
+**A course made from the 1.x template.** The skills are already in
+`.agents/skills/`, with the `.claude/skills` link beside them, and arrive with
+the rest of the tooling the template copied. There is nothing to install. Moving
+such a course to 2.0 is a migration, described in the guide `migrating-to-2.md`.
 
 **A project that depends on the engine.** From version 2.0 a course can install
 Coursewright as an npm package instead of carrying a copy of it. The skills then

@@ -394,9 +394,9 @@ describe('npx course skills, in a thin project', () => {
     // A copy that is the shipped one, with a file missing: completed.
     const drift = path.join(
       skillsDir(dir),
-      'upstream-update',
-      'scripts',
-      'upstream-drift.js',
+      'quiz-build',
+      'references',
+      'qti-12.md',
     );
     fs.rmSync(drift);
 
@@ -408,9 +408,7 @@ describe('npx course skills, in a thin project', () => {
     assert.ok(taken.files.every((f) => f.status === 'taken'));
     assert.ok(
       status.skills
-        .filter(
-          (s) => !['study-pack-build', 'upstream-update'].includes(s.name),
-        )
+        .filter((s) => !['study-pack-build', 'quiz-build'].includes(s.name))
         .every((s) => s.status === 'up-to-date'),
     );
     const text = ok(course(dir, ['skills', 'status'])).stdout;

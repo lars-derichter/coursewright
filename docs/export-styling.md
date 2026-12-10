@@ -77,10 +77,10 @@ every style shares one copy of each.
 
 Resolution is per file: a `--template` or `--reference-doc` CLI flag wins, then
 `sources/export-style/<file>`, then the selected style (or, for the shared
-files, the root of `export-styles/`). `sources/` is protected during
-[upstream updates](updating-your-project.md), so a file you put there survives
-them, which is how you change one part of a shipped style without forking the
-rest.
+files, the root of `export-styles/`). `sources/` is yours and no
+[update](updating-your-project.md) touches it, so a file you put there survives
+every one, which is how you change one part of a shipped style without forking
+the rest.
 
 | File             | Where     | Renderer    | Controls                                                                                                                                                                                                                                                                        |
 | ---------------- | --------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

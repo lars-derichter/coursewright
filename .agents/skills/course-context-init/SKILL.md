@@ -78,14 +78,7 @@ where the repo now contradicts it, and says so in the report.
    filled in. Point to repo files (framework docs, worked-example modules and
    lessons) rather than copying their content.
 
-6. **Check the update config**, when the project has an
-   `update-from-upstream.conf`, as a course made from the 1.x template does.
-   Confirm it still lists `context/course-context.md` under `protected_files`,
-   as the shipped conf does. If it was removed, warn the author: without it the
-   next upstream update overwrites their version with the template. Do not edit
-   the conf yourself.
-
-7. **Report changes.** List what changed per section. Then name the maintenance
+6. **Report changes.** List what changed per section. Then name the maintenance
    loop in one line: the lesson skills offer `/course-context-update` for facts
    they gather as they work, and re-running this skill after major repo changes
    keeps the doc current.

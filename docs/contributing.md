@@ -149,12 +149,12 @@ courses is welcome as a pull request; the template's course-agnostic and
 language-agnostic rules apply doubly to one meant for courses other than your
 own.
 
-If your change renames or removes a skill folder or a docs file, add the old
-path as it exists in downstream projects (e.g. `.agents/skills/<old-name>`) to
-`STALE_PATHS` in [update-from-upstream.sh](../update-from-upstream.sh). A
-downstream project prunes it on the update after the one that brings the rename:
-the script runs as it was before the merge rewrote it, so the new list takes
-effect one update later. Say so in the changelog entry.
+A change that renames or removes a skill needs nothing more than the change. The
+next `npx course skills install` or `npx course upgrade` in a course deletes the
+old folder when the author never edited it, and keeps and reports it when they
+did. Say so in the changelog entry, so an author with an edited copy knows to
+carry the edits across to the new name. A renamed docs file needs nothing at
+all: the docs ship inside the package, and an install replaces them whole.
 
 ## Code Style
 
@@ -191,8 +191,8 @@ only read it, and reformatting it would put changes they never made into their
 working tree. It costs nothing against `prettier --check`, because the option
 above leaves frontmatter alone.
 
-`.editorconfig` covers the file types Prettier cannot parse:
-`update-from-upstream.sh`, `export-styles/filter.lua`, the Typst templates.
+`.editorconfig` covers the file types Prettier cannot parse: `scripts/pre-push`,
+`export-styles/filter.lua`, the Typst templates.
 
 One repo-wide reformat is recorded in `.git-blame-ignore-revs`. GitHub skips it
 automatically; to skip it locally too:
@@ -307,7 +307,7 @@ content as the first.
 
 The per-course guides in `starter/context/` govern course content. A course
 author is free to rewrite them; the project's own docs are not theirs to
-restyle, because an upstream update overwrites them.
+restyle, because they ship inside the package and every install replaces them.
 
 Two sets of files are deliberate exceptions. The style baselines in `templates/`
 are each written in the language and variety they prescribe, so two of the four
@@ -325,16 +325,18 @@ Two branches, and the split is not a formality.
 - **`develop`** is where the work goes. Everything since the last release lives
   here.
 - **`main`** holds released states only. It is the branch
-  [`update-from-upstream.sh`](updating-your-project.md) merges from, so every
-  commit on it is one every course project pulls, and the branch
   `.github/workflows/site.yml` publishes to
   [coursewright.md](https://coursewright.md/), so every commit on it is one
-  every visitor sees. It moves at a release and at no other time.
+  every visitor sees, and the branch a release is tagged on: the version tag
+  `release.yml` turns into a GitHub release, the moving `v2` tag every course's
+  workflow callers run this repository's reusable workflows at, and the
+  published starter, which is built from `starter/` at the release tag. It moves
+  at a release and at no other time.
 
-`main` stays the repository's default branch, because **Use this template**
-copies whatever the default is and a new course should start from a release, not
-from work in progress. That is also why a pull request opens against `main` by
-default and has to be pointed at `develop` by hand.
+`main` stays the repository's default branch, so the repository page on GitHub
+shows the README and docs of the release a course installs rather than work in
+progress. That is also why a pull request opens against `main` by default and
+has to be pointed at `develop` by hand.
 
 Every change carries its own `## Unreleased` entry in `CHANGELOG.md`, in the
 same commit as the change. Writing the changelog as the work lands is what makes
@@ -420,18 +422,8 @@ minor, and a change that breaks an existing project (a `schema_version` bump in
    gh release create v1.0.1 --title 1.0.1 --notes-file notes.md
    ```
 
-Pushing `main` is what publishes: it deploys the site and is what every course
-project's next update pulls. Pushing the tag is what announces it, through the
-release workflow above. Nothing else about a release reaches anyone.
-
-The tag is what lets a course project name the release it is on. A project made
-with **Use this template** shares no history with this repository, so git there
-has nothing but the tags to go on: `git fetch upstream` brings them along, and
-`update-from-upstream.sh` records the upstream commit it merged as
-`last-upstream-merge`, which `git describe` resolves against the nearest release
-tag. See
-[which version you are on](updating-your-project.md#which-version-you-are-on).
-Without the tag, a project knows its version only from `package.json`.
+Pushing `main` is what publishes the site. Pushing the tag is what announces the
+release, through the release workflow above.
 
 ### The Extension's Version
 

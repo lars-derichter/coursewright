@@ -52,14 +52,18 @@ documentation is in `node_modules/coursewright/docs/`.
 ## Updating Coursewright
 
 Coursewright is a dependency like any other: `npm install coursewright@latest`
-moves the course to the newest release. Then bring the files Coursewright keeps
-in this repository up to date: the two workflows in `.github/workflows/`, a
-block in `.gitignore`, the scripts in `package.json`, a section of `AGENTS.md`
-and the skills in `.agents/skills/`. What you changed in them is kept.
+moves the course to the newest release, and so does merging the pull request
+Dependabot opens for it. Then bring the files Coursewright keeps in this
+repository up to date: the two workflows in `.github/workflows/`, a block in
+`.gitignore`, the scripts in `package.json`, a section of `AGENTS.md` and the
+skills in `.agents/skills/`. What you changed in them is kept.
 
 ```bash
 npx course upgrade
 ```
 
 `npx course upgrade --dry-run` shows what it would change first, and
-`npx course check` warns when those files lag the installed version.
+`npx course check` warns when those files lag the installed version. With an AI
+assistant, `/project-update` does the whole update: it reads what the new
+release changes for your course, merges it into the files you edited, runs the
+checks and commits.

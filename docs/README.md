@@ -49,8 +49,8 @@ routes, and a working example of every content type (source:
 ## Your Course's Own Files
 
 These two are not documentation and do not live in `docs/`. They sit in
-[`context/`](../starter/context/), they are yours to edit, they are protected
-during [upstream updates](updating-your-project.md), and AI assistants read them
+[`context/`](../starter/context/), they are yours to edit, no
+[update](updating-your-project.md) touches them, and AI assistants read them
 before drafting anything.
 
 - [Writing style guide](../starter/context/writing-style.md): the per-course
@@ -74,8 +74,8 @@ before drafting anything.
 
 - [Customisation](customisation.md): README, language, colours and fonts,
   branding, and licence
-- [Updating your project](updating-your-project.md): pulling tooling
-  improvements from upstream
+- [Updating your project](updating-your-project.md): moving your course to a new
+  Coursewright release
 - [New academic year](new-academic-year.md): pointing your course at a fresh
   Canvas course
 
