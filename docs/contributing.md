@@ -345,6 +345,33 @@ Every change carries its own `## Unreleased` entry in `CHANGELOG.md`, in the
 same commit as the change. Writing the changelog as the work lands is what makes
 a release a rename rather than an archaeology session.
 
+## The Changelog
+
+`CHANGELOG.md` runs newest first, one `## <version> (<date>)` section per
+release below `## Unreleased`, written for a course author. Two programs read it
+besides people. `scripts/changelog-section.js` cuts one release's section out as
+the notes of its GitHub release, from its `## ` heading to the next. And
+`/project-update` reads every section between the version a course is on and the
+one it moves to, to tell the author what changes for them. A course runs the
+skill its installed version shipped, so the shape below has to hold from 2.0.0
+on: a release that marks a breaking change some other way is read as breaking
+nothing by every course still on an older skill.
+
+- **A breaking change goes under `### Breaking Changes`**, the first heading of
+  its release, and nowhere else. A release that has that heading puts every
+  other entry under a heading too, in this order and leaving out the ones it has
+  nothing for: `### New`, `### Changed`, `### For Work on Coursewright Itself`.
+  The 2.0.0 section is the model. A release that breaks nothing may stay one
+  flat list, as the 1.x releases are.
+- **An entry for some readers only opens with a bold lead-in naming them**:
+  `**For work on Coursewright itself:**`,
+  `**For a course made from the 1.x template:**`,
+  `**For the VS Code extension:**`. Keep those three spellings. The skill leaves
+  out the first two, and everything under `### For Work on Coursewright Itself`,
+  because neither reader is a course that installs the package.
+- **No `## ` heading inside a release's section**: it would end the section for
+  both readers.
+
 ## Releasing
 
 A release merges `develop` into `main` and tags it there. This section is the

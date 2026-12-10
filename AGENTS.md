@@ -84,9 +84,11 @@ there. [Commands](#commands) says how to run one against `starter/`.
   templates are checked by `test/repository/template-links.test.js` instead.
 - `npm run course -- validate` after touching `starter/course/`.
 - A change in behaviour gets an entry under `## Unreleased` in `CHANGELOG.md`,
-  in the shape of the entries already there, **in the same commit as the change
-  itself**. The changelog is written as the work lands, never reconstructed from
-  the log at release time.
+  **in the same commit as the change itself**. The changelog is written as the
+  work lands, never reconstructed from the log at release time. Its shape is
+  read by `/project-update` in every course: a breaking change goes under
+  `### Breaking Changes` and nowhere else, as
+  [`docs/contributing.md`](docs/contributing.md#the-changelog) describes.
 
 ## Branches
 

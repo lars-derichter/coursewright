@@ -93,12 +93,12 @@ lag the installed version.
 ## A New Major Version
 
 A major version (2.x to 3.0) is the one that may break something in your course.
-Its breaking changes are the changelog entries that open with **Breaking**, and
-`/project-update` stops at them before doing anything else. The workflow callers
-name the major line they call, `@v2` for every 2.x release, so a major upgrade
-replaces them too; a caller you edited keeps calling the old line until you
-merge the change. See [Hosting](hosting.md#setting-it-up) for what that tag
-means.
+Its breaking changes are listed first in that version's section of the
+[changelog](../CHANGELOG.md), under Breaking Changes, and `/project-update`
+stops at them before doing anything else. The workflow callers name the major
+line they call, `@v2` for every 2.x release, so a major upgrade replaces them
+too; a caller you edited keeps calling the old line until you merge the change.
+See [Hosting](hosting.md#setting-it-up) for what that tag means.
 
 ## Which Version You Are On
 
@@ -114,3 +114,13 @@ A course made with "Use this template" before 2.0 holds a full copy of the
 tooling, its own `docs/` and its own update script, and none of this page
 applies to it. Moving it to 2.0 is a migration, described in the guide
 `migrating-to-2.md` in the documentation of Coursewright 2.0.
+
+Until it has migrated, do not run its `./update-from-upstream.sh` again. The
+script merges the `main` branch of Coursewright's repository, and from 2.0 that
+branch holds the package's own repository, which is not laid out as a course.
+Nothing in the script notices. The merge puts the tutorial project in `starter/`
+beside your course and replaces `package.json` and the deploy workflow with ones
+that act on `starter/` or wait to be called, so `npm start`, `npm run build` and
+the GitHub Pages deploy stop serving your course. If it has run, it made one
+commit, "Import upstream updates from coursewright": undo that commit with
+`git revert` before anything else. A 1.x course goes on working without updates.
