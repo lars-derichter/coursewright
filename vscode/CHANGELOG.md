@@ -1,11 +1,18 @@
 # Changelog
 
-The Coursewright extension for VS Code. Its version numbers are its own, and are
-not the version of Coursewright a course project has installed: the extension
-states which of those it supports and warns when a project is outside that
-range.
+The Coursewright extension for VS Code. From 2.0 its version is the number of
+the Coursewright release it was built with; up to 1.10.0 it had numbers of its
+own. That is not necessarily the version a course project has installed: the
+extension states which of those it supports and warns when a project is outside
+that range.
 
 ## Unreleased
+
+- The extension's version follows Coursewright's: this one is 2.0.0-beta.1, the
+  number `npx course --version` prints for the release it was built with. A
+  prerelease of the extension is not published on the Marketplace, which refuses
+  prerelease versions; it is installed from a checkout of Coursewright's
+  repository.
 
 - A course that does not use Canvas no longer sees the Canvas commands. Until
   the project holds a `.canvas-sync.json`, or `.env` sets one of

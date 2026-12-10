@@ -16,7 +16,8 @@ name: Release Extension
 # Like `release.yml` it runs no tests. The tag is cut from a commit on `main`
 # that passed the full suite, the extension-host smoke test included, before it
 # was pushed. What it does check is that the tag names the version in
-# vscode/package.json, since the two are typed by hand in different places.
+# vscode/package.json, since the two are typed by hand in different places,
+# and that the version is not a prerelease, which the Marketplace refuses.
 #
 # The Visual Studio Marketplace takes no token: the publish step exchanges
 # this job's GitHub OIDC identity for a short-lived credential, through a
@@ -102,6 +103,12 @@ jobs:
               ;;
           esac
           VERSION="${TAG#extension-v}"
+          case "$VERSION" in
+            *-*)
+              echo "::error::$TAG is a prerelease. The Visual Studio Marketplace refuses prerelease versions, so a prerelease of the extension is installed from a checkout of develop with npm run vscode:install and never published."
+              exit 1
+              ;;
+          esac
           MANIFEST="$(node -p "require('./vscode/package.json').version")"
           if [ "$VERSION" != "$MANIFEST" ]; then
             echo "::error::$TAG names version $VERSION, but vscode/package.json at that tag says $MANIFEST. Tag the commit that bumped the extension, or bump it and tag again."

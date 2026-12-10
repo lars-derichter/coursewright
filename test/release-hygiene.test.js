@@ -43,6 +43,9 @@ function recordedVersions() {
     'package-lock.json (packages[""])': lock.packages[''].version,
     '.claude-plugin/marketplace.json (plugin coursewright)':
       plugin && plugin.version,
+    // The extension carries the engine's number, so the Extensions view and
+    // `npx course --version` name the same release.
+    'vscode/package.json': readJson('vscode/package.json').version,
   };
 }
 
@@ -154,10 +157,10 @@ describe('the extension against the engine', () => {
   });
 
   it('accepts the engine version this repository is at', () => {
-    // The two version lines are free to differ, but the extension built from
-    // this tree has to work with the engine built from it: a release that
-    // raised the engine past the extension's upper bound, or an extension
-    // that raised its minimum past the engine, would warn every author.
+    // The extension built from this tree has to work with the engine built
+    // from it: a release that raised the engine past the extension's upper
+    // bound, or an extension that raised its minimum past the engine, would
+    // warn every author.
     const { 'package.json': engine } = recordedVersions();
     assert.equal(
       engineCompatibility(engine, range),
@@ -170,29 +173,26 @@ describe('the extension against the engine', () => {
     );
   });
 
-  it('has a changelog section under its own version', () => {
+  it('has a changelog section under its version', () => {
     // vscode/CHANGELOG.md is the extension's own changelog, and what
     // release-extension.yml publishes the section of as the release notes.
+    // A prerelease is never published, so, like the engine's, it renames
+    // nothing and its notes are a non-empty `## Unreleased`.
+    const { version } = extension;
+    const section = /^\d+\.\d+\.\d+-/.test(version) ? 'Unreleased' : version;
     const changelog = fs.readFileSync(
       path.join(ROOT, 'vscode', 'CHANGELOG.md'),
       'utf8',
     );
+    const body = sectionFor(changelog, section);
     assert.notEqual(
-      sectionFor(changelog, extension.version),
+      body,
       null,
-      `vscode/CHANGELOG.md has no "## ${extension.version}" section, and ` +
-        `vscode/package.json says ${extension.version} is the version. See ` +
-        'docs/contributing.md#releasing-the-extension.',
+      `vscode/CHANGELOG.md has no "## ${section}" section, and ` +
+        `vscode/package.json says ${version} is the version. See ` +
+        'docs/contributing.md#the-extensions-version.',
     );
-  });
-
-  it('records its own version in the form a release tag is cut from', () => {
-    assert.match(
-      extension.version,
-      /^\d+\.\d+\.\d+$/,
-      `vscode/package.json version ${JSON.stringify(extension.version)} is ` +
-        'not MAJOR.MINOR.PATCH',
-    );
+    assert.notEqual(body, '', `the "## ${section}" section is empty`);
   });
 });
 

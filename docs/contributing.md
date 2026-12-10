@@ -384,8 +384,8 @@ Pushing a version tag is the release: `.github/workflows/release.yml` turns it
 into a GitHub release, an npm package and, for a stable release, a new commit in
 the starter repository. Everything before the tag is preparation, and the one
 step after it is moving `v2`. This section is the engine's release; the
-extension has a version line of its own, described under
-[the extension's version](#the-extensions-version).
+extension carries the same number and goes out on a tag of its own, described
+under [the extension's version](#the-extensions-version).
 
 There are two kinds. A **stable release** (`2.1.0`) is cut from `main` after
 `develop` is merged into it, and goes to everyone: npm publishes it under
@@ -409,6 +409,8 @@ workflow stops the release when one does not:
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `version` in `package.json` and its two copies in `package-lock.json` | set by `npm version`                                                                  | `npm test`: "carries one version number into every manifest"                                                                                |
 | the plugin `version` in `.claude-plugin/marketplace.json`             | set by hand; `npm version` does not know the file                                     | the same test                                                                                                                               |
+| `version` in `vscode/package.json`                                    | set by `npm --prefix vscode version`                                                  | the same test                                                                                                                               |
+| the heading in `vscode/CHANGELOG.md`                                  | as in `CHANGELOG.md`                                                                  | `npm test`: "has a changelog section under its version"                                                                                     |
 | the heading in `CHANGELOG.md`                                         | stable: `## Unreleased` renamed to `## 2.1.0 (2027-01-15)`; prerelease: left as it is | `npm test`: "has a changelog section under the version it records", which wants a non-empty `## Unreleased` for a prerelease                |
 | `coursewright.engine` in `vscode/package.json`                        | widened when the version crosses its upper bound                                      | `npm test`: "accepts the engine version this repository is at"; a prerelease counts as its stable version, so `2.0.0-beta.1` needs `<3.0.0` |
 | the `coursewright` range in `starter/package.json`                    | moved only at a new major, with the callers' `@v2` and the docs                       | `npm test`: "pins the starter to the major line it installs"; the starter job refuses another major                                         |
@@ -424,7 +426,9 @@ The example releases 2.1.0. Start on an up-to-date `develop` with a clean tree.
 
 1. Rename `## Unreleased` in `CHANGELOG.md` to the version and today's date,
    `## 2.1.0 (2027-01-15)`. The next change in behaviour opens a fresh
-   `## Unreleased` above it.
+   `## Unreleased` above it. Do the same in `vscode/CHANGELOG.md`, with "No
+   changes to the extension." under the heading when its `## Unreleased` is
+   empty.
 
    A stable release that follows prereleases also takes them out of the guides.
    For 2.0.0 those are the passages on the beta in
@@ -437,6 +441,7 @@ The example releases 2.1.0. Start on an up-to-date `develop` with a clean tree.
 
    ```bash
    npm version 2.1.0 --no-git-tag-version
+   npm --prefix vscode version 2.1.0 --no-git-tag-version
    ```
 
    Then set the same number as the plugin's `version` in
@@ -515,12 +520,14 @@ tree. `main` is not touched.
    notes, and the workflow publishes it under a line saying what a prerelease is
    and how to install it. Read it as those notes, and make sure it says what the
    prerelease holds. The stable release renames it, so the changelog keeps one
-   section for 2.0.0 however many prereleases lead up to it.
+   section for 2.0.0 however many prereleases lead up to it. The same goes for
+   `## Unreleased` in `vscode/CHANGELOG.md`, which `npm test` wants non-empty.
 
 2. Bump the version, as for a stable release:
 
    ```bash
    npm version 2.0.0-beta.1 --no-git-tag-version
+   npm --prefix vscode version 2.0.0-beta.1 --no-git-tag-version
    ```
 
    Set the same number in `.claude-plugin/marketplace.json`. A first prerelease
@@ -762,17 +769,24 @@ the release workflow on its tag, from the Actions tab.
 
 ### The Extension's Version
 
-The VS Code extension in `vscode/` is versioned on its own line, in
+The VS Code extension in `vscode/` carries the engine's version number, in
 `vscode/package.json`: the number VS Code shows next to Course Manager in the
-Extensions view. An engine release leaves it alone, and an extension release
-leaves the engine alone. The same bump rules apply, judged by what a course
-author sees of the extension: a fix is a patch, a new command or setting a
-minor, a renamed command id or setting key a major. Bump it with npm, which
-keeps the manifest's formatting:
+Extensions view is the one `npx course --version` prints for the release it was
+built with. Every release commit bumps both, the extension with npm, which keeps
+the manifest's formatting:
 
 ```bash
-npm --prefix vscode version 1.10.0 --no-git-tag-version
+npm --prefix vscode version 2.1.0 --no-git-tag-version
 ```
+
+So a fix to the extension alone goes out as a patch release of the engine, and
+an engine release that changes nothing in `vscode/` still moves the extension's
+number. A prerelease such as `2.0.0-beta.1` is never published as an extension,
+because the Visual Studio Marketplace refuses a prerelease version: it is
+installed from a checkout of `develop` with `npm run vscode:install`, and its
+notes stay under `## Unreleased` in `vscode/CHANGELOG.md`, as the engine's do. A
+stable release renames that section to its version, and writes "No changes to
+the extension." under the heading when nothing changed.
 
 The extension declares which engine versions it works with, as
 `coursewright.engine` in the same manifest, in the one form it reads:
@@ -788,17 +802,15 @@ the extension was tested with, so the upper bound is the next engine major
 commit that bumps the engine to a new major widens it, once the extension has
 been checked against that engine, and that is the first prerelease of the major
 when there is one: the extension reads `2.0.0-beta.1` as `2.0.0`, so the
-`2.0.0-beta.1` release commit is where `<2.0.0` becomes `<3.0.0`. The extension
-itself is not released for an engine prerelease; the widened range goes out with
-the next extension release.
+`2.0.0-beta.1` release commit is where `<2.0.0` becomes `<3.0.0`.
 
-`test/release-hygiene.test.js` holds the two lines together: it fails when the
-engine's version in `package.json` is outside the extension's range, and when
-the range is not in the form the extension reads. So an engine release that
-crosses the upper bound cannot pass `npm test` until the range has moved, and a
-range that moved is an extension release. It also fails when
-`vscode/CHANGELOG.md`, the extension's own changelog, has no section for the
-extension's version.
+`test/release-hygiene.test.js` holds the two together: it fails when the
+extension's version differs from the engine's, when the engine's version is
+outside the extension's range, and when the range is not in the form the
+extension reads. So an engine release that crosses the upper bound cannot pass
+`npm test` until the range has moved. It also fails when `vscode/CHANGELOG.md`,
+the extension's own changelog, has no section for the extension's version, or a
+non-empty `## Unreleased` for a prerelease.
 
 ### Releasing the Extension
 
@@ -825,29 +837,28 @@ Before the first one, the owner sets up the two ways the workflow publishes:
 
 Until both exist, push no `extension-v` tag: the workflow fails in its first
 step when the secret is missing, and in its publish step when the policy is, and
-the version's release waits on a re-run. The extension's version can be bumped
-and its changelog renamed in the meantime; only the tag waits.
+the version's release waits on a re-run. The extension's number moves with every
+release in the meantime; only the tag waits.
 
-1. On `develop`, rename `## Unreleased` in `vscode/CHANGELOG.md` to the new
-   version and today's date, and bump the version:
+An extension release is a stable engine release with a second tag. The release
+commit already carries the extension's version and its changelog section,
+because [A Stable Release](#a-stable-release) bumps and renames both, so:
 
-   ```bash
-   npm --prefix vscode version 1.10.0 --no-git-tag-version
-   ```
-
-2. Run the checks, `npm run test:vscode` among them, and commit as
-   `Release extension 1.10.0`. If an engine release is going out too, the two
-   can share the trip to `main`; they keep separate tags.
-
-3. Fast-forward `main` onto that commit as in step 5 of
-   [A Stable Release](#a-stable-release), and tag it there:
+1. In step 5 of [A Stable Release](#a-stable-release), tag the same commit on
+   `main` for the extension as well, and push the two tags together:
 
    ```bash
-   git tag -a extension-v1.10.0 -m "Release extension 1.10.0"
-   git push origin main extension-v1.10.0
+   git tag -a v2.1.0 -m "Release 2.1.0"
+   git tag -a extension-v2.1.0 -m "Release extension 2.1.0"
+   git push origin main v2.1.0 extension-v2.1.0
    ```
 
-4. Nothing. `.github/workflows/release-extension.yml` runs on the pushed tag. It
+   Leaving the extension tag out is allowed: that version of the extension is
+   then never published, and the Marketplace goes from the last tagged version
+   straight to the next one. An `extension-v` tag naming a prerelease is refused
+   by the workflow.
+
+2. Nothing. `.github/workflows/release-extension.yml` runs on the pushed tag. It
    checks that the tag names the version in `vscode/package.json`, takes the
    notes from `vscode/CHANGELOG.md`, packages the extension, publishes it to the
    Visual Studio Marketplace and to Open VSX, and creates the GitHub release
@@ -866,6 +877,6 @@ extension itself, and builds it from the files at the `extension-v<version>` tag
 that `vscode/package.json` names rather than from `main` itself. So the download
 and the GitHub release carry the same files, and a change to `vscode/` on `main`
 reaches neither until it is released. The rule that follows: a release that
-changes anything under `vscode/` is an extension release too, with a version
-bump and its tag. Until the tag for the current version exists, the site
-packages `main` and the deploy run carries a warning saying so.
+changes anything under `vscode/` is an extension release too, with its tag.
+Until the tag for the current version exists, the site packages `main` and the
+deploy run carries a warning saying so.

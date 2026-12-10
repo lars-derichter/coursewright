@@ -225,8 +225,11 @@ npm run vscode:install
 
 That needs the `code` command on your path; see
 [From This Repository, for Development](vscode.md#from-this-repository-for-development).
-Everything the extension does goes through the CLI, so the terminal does all of
-it in the meantime.
+The Extensions view then shows it as version 2.0.0-beta.1, the same number
+`npx course --version` prints in the migrated course: from 2.0 the extension
+carries the version of the Coursewright release it was built with. Everything
+the extension does goes through the CLI, so the terminal does all of it in the
+meantime.
 
 ## Committing
 

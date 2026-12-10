@@ -2,7 +2,7 @@
   "name": "coursewright",
   "displayName": "Coursewright",
   "description": "Course Manager sidebar and palette commands for Coursewright: write a course in markdown, sync it with Canvas LMS, export it to PDF and Word",
-  "version": "1.10.0",
+  "version": "2.0.0-beta.1",
   "publisher": "lars-derichter",
   "license": "MIT",
   "icon": "media/icon.png",
