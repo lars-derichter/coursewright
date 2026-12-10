@@ -300,6 +300,46 @@
         {
           "command": "course.statusItem",
           "when": "false"
+        },
+        {
+          "command": "course.sync",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.syncDryRun",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.push",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.pushDryRun",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.pushModule",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.pull",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.pullDryRun",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.status",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.resetSyncState",
+          "when": "course.canvasInUse"
+        },
+        {
+          "command": "course.resetCanvas",
+          "when": "course.canvasInUse"
         }
       ],
       "editor/context": [
@@ -335,20 +375,24 @@
           "when": "view == courseTree"
         },
         {
+          "command": "course.init",
+          "when": "view == courseTree && !course.canvasInUse"
+        },
+        {
           "command": "course.sync",
-          "when": "view == courseTree"
+          "when": "view == courseTree && course.canvasInUse"
         },
         {
           "command": "course.push",
-          "when": "view == courseTree"
+          "when": "view == courseTree && course.canvasInUse"
         },
         {
           "command": "course.pull",
-          "when": "view == courseTree"
+          "when": "view == courseTree && course.canvasInUse"
         },
         {
           "command": "course.status",
-          "when": "view == courseTree"
+          "when": "view == courseTree && course.canvasInUse"
         },
         {
           "command": "course.validate",
@@ -370,12 +414,12 @@
       "view/item/context": [
         {
           "command": "course.pushItem",
-          "when": "view == courseTree && viewItem == module",
+          "when": "view == courseTree && viewItem == module && course.canvasInUse",
           "group": "inline"
         },
         {
           "command": "course.openInCanvas",
-          "when": "view == courseTree && viewItem =~ /^(module|page|assignment|discussion|quiz|external_url|external_tool|file)$/",
+          "when": "view == courseTree && viewItem =~ /^(module|page|assignment|discussion|quiz|external_url|external_tool|file)$/ && course.canvasInUse",
           "group": "inline"
         },
         {
@@ -455,22 +499,22 @@
         },
         {
           "command": "course.syncItem",
-          "when": "view == courseTree && viewItem == module",
+          "when": "view == courseTree && viewItem == module && course.canvasInUse",
           "group": "4_canvas@1"
         },
         {
           "command": "course.pushItem",
-          "when": "view == courseTree && viewItem == module",
+          "when": "view == courseTree && viewItem == module && course.canvasInUse",
           "group": "4_canvas@2"
         },
         {
           "command": "course.pullItem",
-          "when": "view == courseTree && viewItem == module",
+          "when": "view == courseTree && viewItem == module && course.canvasInUse",
           "group": "4_canvas@3"
         },
         {
           "command": "course.statusItem",
-          "when": "view == courseTree && viewItem == module",
+          "when": "view == courseTree && viewItem == module && course.canvasInUse",
           "group": "4_canvas@4"
         }
       ]

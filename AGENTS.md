@@ -444,6 +444,15 @@ Two placement rules are deliberate, so keep them:
   `when: "false"` entry under `menus.commandPalette`, because each acts on the
   tree row it was invoked from and does nothing without one.
 
+The Canvas commands are also hidden, never unregistered, in a course that does
+not use Canvas: the `course.canvasInUse` context key gates the sync commands,
+their dry runs and the two resets in the palette, Sync, Push, Pull and Status in
+the view's title menu, and the Canvas entries on rows, and while it is false the
+title menu offers Init. `registerCanvasCommands` in `commands/canvas.js` sets it
+at activation and on every change to `.env` or `.canvas-sync.json`, from
+`canvasInUse` in `helpers.js`, a copy of the CLI's rule in
+`cli/canvas/in-use.js` that `test/vscode/helpers.test.js` holds to it.
+
 `extension.js` is activation wiring only. Every command handler but the tree
 refresh lives in `commands/`; `CourseTreeProvider.js` builds the tree; the three
 things the handlers share each own a file (the terminal pool in `terminal.js`,

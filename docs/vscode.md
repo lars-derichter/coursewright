@@ -22,6 +22,22 @@ The Course Manager view has no entry for any of them, in its title bar or in a
 right-click menu, so no stray click in the tree can start one. Both resets run
 in the terminal, where the CLI's own y/N questions still gate them.
 
+### A Course Without Canvas
+
+The Canvas commands stay out of sight until the course uses Canvas. A course
+uses it once its project holds `.canvas-sync.json`, or once one of
+`CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` is set in `.env`,
+the rule by which `npx course --help` lists them (see
+[Canvas Sync](user-guide.md#canvas-sync)); a value set in the environment VS
+Code was started from counts too. Before that, the palette offers none of the
+sync commands, their dry runs, **Course: Push Module to Canvas...** or the two
+resets; the view's dropdown offers **Course: Init (Canvas Setup)** in place of
+Sync, Push, Pull and Status; no row shows a Canvas button, and a module's
+right-click menu has no Canvas entries; and the delete and merge confirmations
+leave out their sentence about Canvas. **Course: Init (Canvas Setup)** is in the
+palette throughout. The extension watches both files, so the commands appear as
+soon as Init has written them, without a reload.
+
 ## Installation
 
 The extension drives the Coursewright CLI installed in the course project you

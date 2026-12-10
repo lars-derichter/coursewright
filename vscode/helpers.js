@@ -200,10 +200,17 @@ function renameRequested(answer, current) {
  * none of them touches Canvas: the CLI command behind each changes `course/`,
  * the next push carries the rest across, and a push deletes nothing on Canvas
  * without a prune flag. The modal used to say only "will be deleted", which
- * read as deleted everywhere.
+ * read as deleted everywhere. A course that does not use Canvas
+ * (`canvasInUse`) has nothing there to warn about, so the three prompts below
+ * leave the sentence out when told so.
  */
 const LOCAL_CHANGE_NOTE =
   'This changes the files in course/ only. Canvas changes on your next push, and a push without a prune flag deletes nothing there: the Canvas copy of what this removes stays until a prune removes it.';
+
+/** A confirmation's detail, with LOCAL_CHANGE_NOTE after it when `canvas`. */
+function withCanvasNote(detail, canvas) {
+  return canvas ? `${detail} ${LOCAL_CHANGE_NOTE}` : detail;
+}
 
 /**
  * The path a confirmation names: project-relative with forward slashes, the
@@ -254,9 +261,11 @@ function describeItem(workspaceRoot, itemPath) {
  *
  * @param {string} workspaceRoot
  * @param {string} itemPath - Absolute path of the item file or subsection folder.
+ * @param {{canvas?: boolean}} [options] - `canvas: false` leaves out
+ *   LOCAL_CHANGE_NOTE, for a course that does not use Canvas.
  * @returns {{message: string, detail: string}}
  */
-function deleteItemPrompt(workspaceRoot, itemPath) {
+function deleteItemPrompt(workspaceRoot, itemPath, { canvas = true } = {}) {
   let isDirectory = false;
   try {
     isDirectory = fs.statSync(itemPath).isDirectory();
@@ -273,7 +282,10 @@ function deleteItemPrompt(workspaceRoot, itemPath) {
     message: isDirectory
       ? `Delete the subsection "${title}" and all its items?`
       : `Delete "${title}"?`,
-    detail: `Removes ${what}${place ? ` from ${place}` : ''}; the items after it renumber. ${LOCAL_CHANGE_NOTE}`,
+    detail: withCanvasNote(
+      `Removes ${what}${place ? ` from ${place}` : ''}; the items after it renumber.`,
+      canvas,
+    ),
   };
 }
 
@@ -283,14 +295,19 @@ function deleteItemPrompt(workspaceRoot, itemPath) {
  *
  * @param {string} workspaceRoot
  * @param {string} folder - Module folder name, e.g. '03-loops'.
+ * @param {{canvas?: boolean}} [options] - `canvas: false` leaves out
+ *   LOCAL_CHANGE_NOTE, for a course that does not use Canvas.
  * @returns {{message: string, detail: string}}
  */
-function deleteModulePrompt(workspaceRoot, folder) {
+function deleteModulePrompt(workspaceRoot, folder, { canvas = true } = {}) {
   const moduleDir = path.join(workspaceRoot, 'course', folder);
   const label = readCategoryLabel(moduleDir) || displayTitle(folder);
   return {
     message: `Delete the module "${label}" and all its contents?`,
-    detail: `Removes the folder course/${folder}/ and every item in it; the modules after it renumber. ${LOCAL_CHANGE_NOTE}`,
+    detail: withCanvasNote(
+      `Removes the folder course/${folder}/ and every item in it; the modules after it renumber.`,
+      canvas,
+    ),
   };
 }
 
@@ -301,16 +318,25 @@ function deleteModulePrompt(workspaceRoot, folder) {
  * @param {string} workspaceRoot
  * @param {string} sourcePath - Absolute path of the item appended, then deleted.
  * @param {string} targetPath - Absolute path of the item that receives it.
+ * @param {{canvas?: boolean}} [options] - `canvas: false` leaves out
+ *   LOCAL_CHANGE_NOTE, for a course that does not use Canvas.
  * @returns {{message: string, detail: string}}
  */
-function mergePrompt(workspaceRoot, sourcePath, targetPath) {
+function mergePrompt(
+  workspaceRoot,
+  sourcePath,
+  targetPath,
+  { canvas = true } = {},
+) {
   const source = itemDisplayName(sourcePath);
   const target = itemDisplayName(targetPath);
   return {
     message: `Merge "${source}" into "${target}"?`,
-    detail:
+    detail: withCanvasNote(
       `Keeps ${describeItem(workspaceRoot, targetPath)}, with the content of "${source}" appended under a heading carrying its title. ` +
-      `Removes ${describeItem(workspaceRoot, sourcePath)}. ${LOCAL_CHANGE_NOTE}`,
+        `Removes ${describeItem(workspaceRoot, sourcePath)}.`,
+      canvas,
+    ),
   };
 }
 
@@ -914,6 +940,39 @@ function readEnvConfig(root) {
   } catch {
     return {};
   }
+}
+
+/** The variables `npx course init` writes into `.env`, as cli/canvas/in-use.js lists them. */
+const CANVAS_ENV_KEYS = [
+  'CANVAS_API_URL',
+  'CANVAS_API_TOKEN',
+  'CANVAS_COURSE_ID',
+];
+
+/**
+ * Whether the course in `root` uses Canvas: `.canvas-sync.json` is there, or
+ * one of the three Canvas variables is set to something other than blank.
+ *
+ * A copy of `canvasInUse` in cli/canvas/in-use.js, which the extension cannot
+ * load, and held to it by a test in helpers.test.js. The CLI reads the
+ * variables from its environment after dotenv has loaded `.env` into it,
+ * which keeps a value the shell already set; so here a key the extension
+ * host's environment holds wins over the file, and the file answers for the
+ * rest. The `course.canvasInUse` context key is this answer, and the delete
+ * and merge confirmations ask it before mentioning Canvas.
+ *
+ * @param {string} root - The workspace root.
+ * @param {object} [env] - The environment, `process.env` by default.
+ * @returns {boolean}
+ */
+function canvasInUse(root, env = process.env) {
+  if (!root) return false;
+  if (fs.existsSync(path.join(root, '.canvas-sync.json'))) return true;
+  const fromFile = readEnvConfig(root);
+  return CANVAS_ENV_KEYS.some((key) => {
+    const value = key in env ? env[key] : fromFile[key];
+    return String(value ?? '').trim() !== '';
+  });
 }
 
 /**
@@ -2392,6 +2451,8 @@ module.exports = {
   stateEnvMismatch,
   readSyncState,
   readEnvConfig,
+  CANVAS_ENV_KEYS,
+  canvasInUse,
   DEFAULT_PREVIEW_PORT,
   previewPort,
   previewTerminalEntry,

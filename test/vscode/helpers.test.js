@@ -34,6 +34,8 @@ const {
   getModuleCanvasId,
   canvasModuleUrl,
   readEnvConfig,
+  CANVAS_ENV_KEYS,
+  canvasInUse,
   DEFAULT_PREVIEW_PORT,
   previewPort,
   previewTerminalEntry,
@@ -1853,6 +1855,74 @@ describe('helpers: classifyPreviewResponse', () => {
   });
 });
 
+describe('helpers: canvasInUse agrees with the CLI', () => {
+  // The course.canvasInUse context key and `npx course --help` hide the same
+  // commands by one rule, written twice because the extension loads nothing
+  // outside its own folder. The CLI asks its environment after dotenv has
+  // loaded .env into it, which keeps a value the shell set; this builds that
+  // environment the same way and runs both over every combination.
+  const cli = require('../../cli/canvas/in-use');
+
+  let root;
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-in-use-'));
+  });
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  it('reads the same three variables', () => {
+    assert.deepEqual(CANVAS_ENV_KEYS, cli.CANVAS_ENV_KEYS);
+  });
+
+  it('answers as the CLI does, for every sync file, .env and shell', () => {
+    const FILES = [
+      null,
+      '',
+      'CANVAS_COURSE_ID=\n',
+      'CANVAS_COURSE_ID=   \n',
+      'CANVAS_COURSE_ID=""\n',
+      'CANVAS_COURSE_ID=42\n',
+      '# CANVAS_API_TOKEN=secret\n',
+      'export CANVAS_API_URL="https://school.instructure.com"\n',
+      'CANVAS_API_TOKEN=abc # token\nOTHER=1\n',
+      'UNRELATED=1\n',
+    ];
+    const SHELLS = [
+      {},
+      { CANVAS_COURSE_ID: '' },
+      { CANVAS_COURSE_ID: '  ' },
+      { CANVAS_COURSE_ID: '7' },
+      { CANVAS_API_TOKEN: 'shell' },
+      { OTHER: 'x' },
+    ];
+    let inUse = 0;
+    let rows = 0;
+    for (const withSyncFile of [false, true]) {
+      for (const file of FILES) {
+        for (const shell of SHELLS) {
+          fs.rmSync(path.join(root, '.env'), { force: true });
+          fs.rmSync(path.join(root, '.canvas-sync.json'), { force: true });
+          if (file !== null) fs.writeFileSync(path.join(root, '.env'), file);
+          if (withSyncFile) {
+            fs.writeFileSync(path.join(root, '.canvas-sync.json'), '{}\n');
+          }
+          const loaded = { ...dotenv.parse(file ?? ''), ...shell };
+          const expected = cli.canvasInUse({ projectRoot: root, env: loaded });
+          const label = JSON.stringify({ withSyncFile, file, shell });
+          assert.equal(canvasInUse(root, shell), expected, label);
+          rows += 1;
+          if (expected) inUse += 1;
+        }
+      }
+    }
+    // Both answers have to occur, or the corpus proves nothing.
+    assert.ok(inUse > 0 && inUse < rows, `${inUse} of ${rows} in use`);
+  });
+
+  it('is false with no workspace', () => {
+    assert.equal(canvasInUse(undefined, {}), false);
+  });
+});
+
 describe('helpers: stateEnvMismatch agrees with assertStateMatchesEnv', () => {
   // "Open in Canvas" refuses the same mismatch every CLI command refuses, with
   // a copy of the check: the extension ships no dependencies and loads no file
@@ -2075,6 +2145,29 @@ describe('helpers: the delete and merge confirmations', () => {
     assert.equal(
       itemPickEntry(mod, { name: '03-notes.pdf', isDirectory: false }).label,
       'Notes',
+    );
+  });
+
+  it('leaves Canvas out of all three for a course that does not use it', () => {
+    const quiet = { canvas: false };
+    const prompts = [
+      deleteItemPrompt(root, path.join(sub, '01-for.md'), quiet),
+      deleteModulePrompt(root, '03-control-flow', quiet),
+      mergePrompt(
+        root,
+        path.join(sub, '01-for.md'),
+        path.join(mod, '01-if.md'),
+        quiet,
+      ),
+    ];
+    for (const { detail } of prompts) {
+      assert.ok(!detail.includes(LOCAL_CHANGE_NOTE), detail);
+      assert.doesNotMatch(detail, /Canvas/);
+      assert.match(detail, /\.$/);
+    }
+    assert.equal(
+      prompts[1].detail,
+      'Removes the folder course/03-control-flow/ and every item in it; the modules after it renumber.',
     );
   });
 

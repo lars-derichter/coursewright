@@ -413,7 +413,25 @@ describe('VS Code extension: command palette visibility', () => {
     'course.pullItem',
     'course.statusItem',
   ];
+  // And these ten are there only in a course that uses Canvas: the sync
+  // commands, their dry runs and the two resets, gated on the context key the
+  // extension sets from the CLI's own rule. Init is the way in, so it is not.
+  const canvasOnly = [
+    'course.sync',
+    'course.syncDryRun',
+    'course.push',
+    'course.pushDryRun',
+    'course.pushModule',
+    'course.pull',
+    'course.pullDryRun',
+    'course.status',
+    'course.resetSyncState',
+    'course.resetCanvas',
+  ];
   const paletteMenus = packageJson.contributes.menus.commandPalette;
+  const neverInPalette = paletteMenus
+    .filter((m) => m.when === 'false')
+    .map((m) => m.command);
 
   const handlerFor = handlerSource;
 
@@ -425,16 +443,28 @@ describe('VS Code extension: command palette visibility', () => {
   });
 
   it('hides exactly the commands that cannot run without a tree item', () => {
+    assert.deepEqual([...neverInPalette].sort(), [...contextOnly].sort());
+  });
+
+  it('gates exactly the Canvas commands on course.canvasInUse, and no more', () => {
     for (const entry of paletteMenus) {
+      if (entry.when === 'false') continue;
       assert.equal(
         entry.when,
-        'false',
-        `${entry.command} should be hidden with when: "false"`,
+        'course.canvasInUse',
+        `${entry.command} is gated on something other than Canvas being in use`,
       );
     }
     assert.deepEqual(
-      paletteMenus.map((m) => m.command).sort(),
-      [...contextOnly].sort(),
+      paletteMenus
+        .filter((m) => m.when !== 'false')
+        .map((m) => m.command)
+        .sort(),
+      [...canvasOnly].sort(),
+    );
+    assert.ok(
+      !paletteMenus.some((m) => m.command === 'course.init'),
+      'Init connects a course to Canvas, so it has to be there before',
     );
   });
 
@@ -494,7 +524,7 @@ describe('VS Code extension: command palette visibility', () => {
   // open instead of failing it for the wrong reason.
   it('prefixes every palette-visible label with "Course: "', () => {
     const prefix = 'Course: ';
-    const hidden = new Set(paletteMenus.map((m) => m.command));
+    const hidden = new Set(neverInPalette);
     for (const cmd of packageCommands) {
       if (hidden.has(cmd.command)) continue;
       const label = cmd.category ? `${cmd.category}: ${cmd.title}` : cmd.title;
@@ -510,7 +540,7 @@ describe('VS Code extension: command palette visibility', () => {
   });
 
   it('leaves the commands that ask for their target visible', () => {
-    const hidden = new Set(paletteMenus.map((m) => m.command));
+    const hidden = new Set(neverInPalette);
     for (const id of [
       'course.pushModule',
       'course.mergeItems',
@@ -616,11 +646,18 @@ describe('VS Code extension: advanced commands', () => {
     }
   });
 
-  it('leaves them visible in the palette', () => {
-    const hidden = new Set(menus.commandPalette.map((m) => m.command));
+  it('leaves them visible in the palette, the resets while Canvas is in use', () => {
+    const when = new Map(menus.commandPalette.map((m) => [m.command, m.when]));
     for (const id of Object.keys(advanced)) {
-      assert.ok(!hidden.has(id), `${id} is the palette's alone to offer`);
+      assert.notEqual(
+        when.get(id),
+        'false',
+        `${id} is the palette's alone to offer`,
+      );
     }
+    assert.equal(when.get('course.buildGlossary'), undefined);
+    assert.equal(when.get('course.resetSyncState'), 'course.canvasInUse');
+    assert.equal(when.get('course.resetCanvas'), 'course.canvasInUse');
   });
 
   it('exempts Setup, Init and the two resets from the course/ warning', () => {
@@ -730,7 +767,7 @@ describe('VS Code extension: merge confirmation', () => {
     assert.ok(start !== -1, 'confirmMerge should exist');
     assert.match(
       helper,
-      /mergePrompt\(\s*workspaceRoot,\s*sourcePath,\s*targetPath,?\s*\)/,
+      /mergePrompt\(\s*workspaceRoot,\s*sourcePath,\s*targetPath,\s*\{\s*canvas: canvasInUse\(workspaceRoot\),?\s*\},?\s*\)/,
       'the modal has to be built from both paths',
     );
     assert.match(helper, /modal: true, detail/);
@@ -1473,7 +1510,9 @@ describe('VS Code extension: module-scoped sync family', () => {
     // whole-course Sync, Push, Pull and Status. A palette entry here would
     // have no row to read and would return silently.
     const hidden = new Set(
-      packageJson.contributes.menus.commandPalette.map((m) => m.command),
+      packageJson.contributes.menus.commandPalette
+        .filter((m) => m.when === 'false')
+        .map((m) => m.command),
     );
     for (const id of Object.keys(family)) {
       assert.ok(hidden.has(id), `${id} has no tree row in the palette`);
@@ -2962,5 +3001,83 @@ describe('VS Code extension: the flavour the quoting is done for', () => {
       !/flavour: currentFlavour\(\)/.test(wiring),
       'an adopted terminal must not be stamped with the current profile',
     );
+  });
+});
+
+describe('VS Code extension: Canvas commands in a course without Canvas', () => {
+  // `course.canvasInUse` is the CLI's rule (cli/canvas/in-use.js), applied by
+  // the extension: a course with no .canvas-sync.json and no Canvas settings
+  // shows no Canvas command anywhere but Init.
+  const menus = packageJson.contributes.menus;
+  const KEY = 'course.canvasInUse';
+  const gated = (entry) => /(^|&&\s*)course\.canvasInUse\s*$/.test(entry.when);
+
+  it('hides Sync, Push, Pull and Status in the view title menu', () => {
+    for (const id of [
+      'course.sync',
+      'course.push',
+      'course.pull',
+      'course.status',
+    ]) {
+      const entries = menus['view/title'].filter((e) => e.command === id);
+      assert.ok(entries.length > 0, `${id} is in the view title menu`);
+      for (const entry of entries) {
+        assert.ok(gated(entry), `${id} in view/title is gated on ${KEY}`);
+      }
+    }
+  });
+
+  it('offers Init in the view title menu until Canvas is in use', () => {
+    const entries = menus['view/title'].filter(
+      (e) => e.command === 'course.init',
+    );
+    assert.deepEqual(entries, [
+      { command: 'course.init', when: `view == courseTree && !${KEY}` },
+    ]);
+  });
+
+  it('hides the inline Push and Open in Canvas, and the 4_canvas group', () => {
+    const rows = menus['view/item/context'].filter(
+      (e) =>
+        (e.group === 'inline' &&
+          ['course.pushItem', 'course.openInCanvas'].includes(e.command)) ||
+        /^4_canvas/.test(e.group || ''),
+    );
+    assert.equal(rows.length, 6);
+    for (const entry of rows) {
+      assert.ok(gated(entry), `${entry.command} on a row is gated on ${KEY}`);
+    }
+  });
+
+  it('gates nothing else on the key', () => {
+    const elsewhere = Object.entries(menus)
+      .filter(([name]) => name !== 'commandPalette')
+      .flatMap(([, entries]) => entries)
+      .filter((e) => String(e.when).includes(KEY))
+      .map((e) => e.command);
+    assert.deepEqual([...new Set(elsewhere)].sort(), [
+      'course.init',
+      'course.openInCanvas',
+      'course.pull',
+      'course.pullItem',
+      'course.push',
+      'course.pushItem',
+      'course.status',
+      'course.statusItem',
+      'course.sync',
+      'course.syncItem',
+    ]);
+  });
+
+  it('sets the key at activation and on a change to .env or the sync file', () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, '..', '..', 'vscode', 'commands', 'canvas.js'),
+      'utf8',
+    );
+    assert.match(source, /'setContext',\s*'course\.canvasInUse'/);
+    assert.match(source, /'\{\.env,\.canvas-sync\.json\}'/);
+    for (const event of ['onDidCreate', 'onDidChange', 'onDidDelete']) {
+      assert.match(source, new RegExp(`canvasWatcher\\.${event}\\(`));
+    }
   });
 });

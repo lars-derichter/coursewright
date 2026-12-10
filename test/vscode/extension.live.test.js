@@ -531,16 +531,24 @@ describe('VS Code extension: activated, and run', () => {
         .filter((e) => e.args[0] === 'setContext')
         .map((e) => e.args.slice(1));
 
+    // The confirmations mention Canvas only in a course that uses it, so each
+    // test here starts in one: a sync file, which settles the rule whatever
+    // the shell's environment holds. The test that wants a course without
+    // Canvas takes it away and clears the three variables itself.
+    const syncFile = () => path.join(workspace, '.canvas-sync.json');
+
     beforeEach(() => {
       fs.mkdirSync(dir(), { recursive: true });
       fs.writeFileSync(source(), '---\ntitle: Source Page\n---\n');
       fs.writeFileSync(target(), '---\ntitle: Target Page\n---\n');
+      fs.writeFileSync(syncFile(), '{}\n');
     });
 
     afterEach(async () => {
       // Leave no source armed for the next test.
       await registered['course.mergeClearSource']();
       fs.rmSync(dir(), { recursive: true, force: true });
+      fs.rmSync(syncFile(), { force: true });
     });
 
     it('confirms a merge by title, and says Canvas waits for a push', async () => {
@@ -642,6 +650,34 @@ describe('VS Code extension: activated, and run', () => {
       );
       assert.match(modal.items[0].detail, /course\/09-merge\//);
       assert.match(modal.items[0].detail, /prune/);
+    });
+
+    it('says nothing about Canvas in a course that does not use it', async () => {
+      fs.rmSync(syncFile());
+      const keys = ['CANVAS_API_URL', 'CANVAS_API_TOKEN', 'CANVAS_COURSE_ID'];
+      const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+      for (const key of keys) delete process.env[key];
+      try {
+        await registered['course.deleteItem']({ filePath: target() });
+        await registered['course.deleteModule']({
+          contextValue: 'module',
+          moduleFolderName: '09-merge',
+        });
+        await registered['course.mergeSetSource']({ filePath: source() });
+        await registered['course.mergeWithSource']({ filePath: target() });
+      } finally {
+        for (const key of keys) {
+          if (saved[key] === undefined) delete process.env[key];
+          else process.env[key] = saved[key];
+        }
+      }
+      const modals = of('warning');
+      assert.equal(modals.length, 3);
+      for (const modal of modals) {
+        assert.equal(modal.items[0].modal, true);
+        assert.doesNotMatch(modal.items[0].detail, /Canvas|push|prune/);
+      }
+      assert.deepEqual(spawns, [], 'dismissed, so nothing is changed');
     });
   });
 
@@ -1815,6 +1851,83 @@ describe('VS Code extension: activated, and run', () => {
       );
     } finally {
       // Put the module back on the workspace the rest of this file runs in.
+      vscodeStub.workspace.workspaceFolders = original;
+      extension.activate({ subscriptions: [] });
+      fs.rmSync(fresh, { recursive: true, force: true });
+    }
+  });
+
+  // --- Whether the course uses Canvas ---
+  //
+  // `course.canvasInUse` hides every Canvas command in a course that does not
+  // use Canvas, by the CLI's own rule. Set on activation, because the key dies
+  // with the window, and by a watcher on the two files the rule reads.
+
+  it('sets course.canvasInUse on activation and keeps it current', async () => {
+    const fresh = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-canvas-'));
+    fs.mkdirSync(path.join(fresh, 'course'));
+    const original = vscodeStub.workspace.workspaceFolders;
+    const originalWatcher = vscodeStub.workspace.createFileSystemWatcher;
+    const keys = ['CANVAS_API_URL', 'CANVAS_API_TOKEN', 'CANVAS_COURSE_ID'];
+    const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    for (const key of keys) delete process.env[key];
+    const watched = {};
+    vscodeStub.workspace.createFileSystemWatcher = (pattern) => {
+      const handlers = {};
+      watched[pattern.pattern ?? pattern] = handlers;
+      return {
+        onDidCreate: (fn) => ((handlers.create = fn), disposable()),
+        onDidDelete: (fn) => ((handlers.delete = fn), disposable()),
+        onDidChange: (fn) => ((handlers.change = fn), disposable()),
+        dispose() {},
+      };
+    };
+    const canvasKeyWrites = () =>
+      events
+        .filter(
+          (event) =>
+            event.kind === 'command' &&
+            event.args[0] === 'setContext' &&
+            event.args[1] === 'course.canvasInUse',
+        )
+        .map((event) => event.args[2]);
+    try {
+      vscodeStub.workspace.workspaceFolders = [{ uri: { fsPath: fresh } }];
+      events = [];
+      extension.activate({ subscriptions: [] });
+      assert.deepEqual(canvasKeyWrites(), [false], 'a fresh course is quiet');
+
+      const watcher = watched['{.env,.canvas-sync.json}'];
+      assert.ok(watcher, 'the two files the rule reads are watched');
+      for (const kind of ['create', 'change', 'delete']) {
+        assert.equal(typeof watcher[kind], 'function', `${kind} is handled`);
+      }
+
+      fs.writeFileSync(path.join(fresh, '.canvas-sync.json'), '{}\n');
+      events = [];
+      await watcher.create();
+      assert.deepEqual(canvasKeyWrites(), [true], 'a sync file shows them');
+
+      fs.rmSync(path.join(fresh, '.canvas-sync.json'));
+      fs.writeFileSync(path.join(fresh, '.env'), 'CANVAS_COURSE_ID=\n');
+      events = [];
+      await watcher.change();
+      assert.deepEqual(canvasKeyWrites(), [false], 'a blank value is unset');
+
+      fs.writeFileSync(path.join(fresh, '.env'), 'CANVAS_COURSE_ID=42\n');
+      events = [];
+      await watcher.change();
+      assert.deepEqual(
+        canvasKeyWrites(),
+        [true],
+        '.env set by init shows them',
+      );
+    } finally {
+      for (const key of keys) {
+        if (saved[key] === undefined) delete process.env[key];
+        else process.env[key] = saved[key];
+      }
+      vscodeStub.workspace.createFileSystemWatcher = originalWatcher;
       vscodeStub.workspace.workspaceFolders = original;
       extension.activate({ subscriptions: [] });
       fs.rmSync(fresh, { recursive: true, force: true });

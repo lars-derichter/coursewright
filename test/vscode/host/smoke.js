@@ -44,20 +44,24 @@ const path = require('path');
  *    the runner starting the CLI on the editor's bundled Node, which on the
  *    VS Code this runs by default cannot load the CLI at all;
  * 7. the engine version the activation check reads from disk is there to be
- *    read, and inside the range the packaged manifest declares.
+ *    read, and inside the range the packaged manifest declares;
+ * 8. the `course.canvasInUse` context key is false in a course that does not
+ *    use Canvas, turns true when `.canvas-sync.json` appears and false again
+ *    when it goes, through the watcher in the host rather than a stub's.
  *
  * `test/vscode/host/run.js` boots it twice, and `CW_SMOKE_LAYOUT` says which
  * run this is. `legacy` opens a copy of the 1.x layout, and runs
  * every case above. `thin` opens a project that depends on the engine
  * instead of carrying it, with the CLI under `node_modules/coursewright` and
  * no `cli/` of its own, and runs the cases that hold for any project (1, 2,
- * 6 and 7) plus three of its own: the extension picks that folder, its tree
+ * 6, 7 and 8) plus three of its own: the extension picks that folder, its tree
  * shows that project's modules, and the background runner starts the engine
  * the project installed and serves that project rather than the package's
  * own folder.
  *
  * What it is not: an end-to-end test of the commands. Nothing here writes to
- * Canvas or to `course/`. The workspace is a throwaway copy, but a case that
+ * Canvas or to `course/`; case 8 writes an empty `.canvas-sync.json` into the
+ * throwaway workspace and removes it again. The workspace is a throwaway copy, but a case that
  * executed a sync would still sync whatever course the shell's environment
  * names. Keep it that way:
  * `course.refreshTree` is the only command invoked, because re-reading the
@@ -96,6 +100,27 @@ const PALETTE_HIDDEN = [
   'course.statusItem',
   'course.syncItem',
 ];
+
+/**
+ * The commands the palette offers only while the course uses Canvas, gated on
+ * `course.canvasInUse`: the sync commands, their dry runs and the two resets.
+ * Written out for the reason PALETTE_HIDDEN is.
+ */
+const PALETTE_CANVAS = [
+  'course.pull',
+  'course.pullDryRun',
+  'course.push',
+  'course.pushDryRun',
+  'course.pushModule',
+  'course.resetCanvas',
+  'course.resetSyncState',
+  'course.status',
+  'course.sync',
+  'course.syncDryRun',
+];
+
+/** How long the file watcher gets to bring the Canvas context key along. */
+const WATCH_TIMEOUT_MS = 15000;
 
 /** How long revealing the sidebar gets to reach the tree provider. */
 const REVEAL_TIMEOUT_MS = 20000;
@@ -514,12 +539,22 @@ check('keeps the context-menu-only commands out of the palette', async () => {
       '`false` puts a command that needs a tree item in front of someone who ' +
       'has not selected one.',
   );
+  const canvasGated = palette
+    .filter((entry) => String(entry.when).trim() === 'course.canvasInUse')
+    .map((entry) => entry.command)
+    .sort();
+  assert.deepEqual(
+    canvasGated,
+    PALETTE_CANVAS,
+    `gated on course.canvasInUse in the palette: ${canvasGated.join(', ')}`,
+  );
   const listed = palette.map((entry) => entry.command).sort();
   assert.deepEqual(
     listed,
-    PALETTE_HIDDEN,
+    [...PALETTE_HIDDEN, ...PALETTE_CANVAS].sort(),
     `the commandPalette menu lists ${listed.join(', ')}, which is not the ` +
-      'eight gates, so it is doing something this test does not describe',
+      'eight gates and the ten Canvas commands, so it is doing something ' +
+      'this test does not describe',
   );
 
   // Gating a command out of the palette is only safe while some other menu
@@ -682,6 +717,55 @@ check(
   ['thin'],
 );
 
+// --- Any layout, last, because it writes into the workspace ---
+
+check(
+  'sets course.canvasInUse, and follows the sync file through the watcher',
+  async () => {
+    const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    const syncFile = path.join(root, '.canvas-sync.json');
+    const { canvasInUse } = extensionModule('helpers.js');
+    const { currentCanvasInUse } = extensionModule('canvas.js');
+    assert.ok(
+      !fs.existsSync(syncFile) && !fs.existsSync(path.join(root, '.env')),
+      `${root} should hold neither .canvas-sync.json nor .env`,
+    );
+    if (canvasInUse(root)) {
+      skip(
+        'the environment this host inherited sets a CANVAS_ variable, so the ' +
+          'course reads as using Canvas with no file at all; the quiet state ' +
+          'cannot be shown here',
+      );
+    }
+    await waitFor(() => currentCanvasInUse() === false, WATCH_TIMEOUT_MS);
+    assert.equal(
+      currentCanvasInUse(),
+      false,
+      'activation did not set course.canvasInUse to false in a course with ' +
+        'no sync file and no .env',
+    );
+    try {
+      fs.writeFileSync(syncFile, '{}\n');
+      await waitFor(() => currentCanvasInUse() === true, WATCH_TIMEOUT_MS);
+      assert.equal(
+        currentCanvasInUse(),
+        true,
+        `.canvas-sync.json appeared and course.canvasInUse was still false ` +
+          `after ${WATCH_TIMEOUT_MS}ms: the watcher did not fire`,
+      );
+    } finally {
+      fs.rmSync(syncFile, { force: true });
+    }
+    await waitFor(() => currentCanvasInUse() === false, WATCH_TIMEOUT_MS);
+    assert.equal(
+      currentCanvasInUse(),
+      false,
+      '.canvas-sync.json went and course.canvasInUse stayed true',
+    );
+  },
+  ANY_LAYOUT,
+);
+
 /**
  * What VS Code calls. Runs every case in order, reports each one as it goes so
  * a hang names the case it hung in, and throws a summary if any failed.
@@ -698,7 +782,7 @@ exports.run = async function run() {
   // still prints, ending in `# fail 0` and exit 0. So the case list has a
   // floor too, and it is asserted before the first case rather than after the
   // last, because a run that registered nothing has nothing to report.
-  const floor = LAYOUT === 'thin' ? 8 : 11;
+  const floor = LAYOUT === 'thin' ? 9 : 12;
   assert.ok(
     cases.length >= floor,
     `only ${cases.length} smoke cases registered for the ${LAYOUT} layout, ` +

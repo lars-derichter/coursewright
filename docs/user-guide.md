@@ -518,7 +518,9 @@ The other six (`sync`, `push`, `pull`, `status`, `reset-sync-state` and
 `reset-canvas`) are hidden from the help, and typed anyway they refuse and name
 `npx course init`. A clone of a course that is already connected holds the
 committed sync file, so its commands show, and a sync there asks for `.env`
-first.
+first. The VS Code extension applies the same rule to the Course Manager panel
+and the palette, as [VS Code Integration](vscode.md#a-course-without-canvas)
+describes.
 
 The Course Manager panel's `…` dropdown carries the whole-course versions:
 **Course: Sync with Canvas**, **Course: Push to Canvas**, **Course: Pull from

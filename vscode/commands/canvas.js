@@ -2,6 +2,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const {
+  canvasInUse,
   canvasModuleUrl,
   getCanvasId,
   getModuleCanvasId,
@@ -24,10 +25,55 @@ const NEW_YEAR_GUIDES = [
 ];
 
 /**
- * Opening what a tree row stands for, in a browser: its Canvas object, or for
- * an external URL item the URL itself.
+ * The value `course.canvasInUse` was last set to, once VS Code has taken it;
+ * null before the first set. Read by the extension-host smoke test, which has
+ * no other way to see a context key.
  */
-function registerCanvasCommands({ register, workspaceRoot }) {
+let shownCanvasInUse = null;
+
+/** What `course.canvasInUse` holds now: see `registerCanvasCommands`. */
+function currentCanvasInUse() {
+  return shownCanvasInUse;
+}
+
+/**
+ * Opening what a tree row stands for, in a browser: its Canvas object, or for
+ * an external URL item the URL itself. And the context key that keeps every
+ * Canvas command out of sight in a course that does not use Canvas.
+ */
+function registerCanvasCommands({ context, register, workspaceRoot }) {
+  // --- Whether the course uses Canvas ---
+  //
+  // `course.canvasInUse` hides Sync, Push, Pull and Status in the view's title
+  // menu and on module rows, the inline Push and Open in Canvas, and the sync
+  // commands, their dry runs and the two resets in the palette; while it is
+  // false the title menu offers "Course: Init (Canvas Setup)" instead. The
+  // rule is `canvasInUse` in helpers.js, the CLI's own (cli/canvas/in-use.js),
+  // which hides the same commands from `npx course --help`.
+  //
+  // Set at activation, because context keys do not survive a reload, and again
+  // whenever `.env` or `.canvas-sync.json` appears, changes or goes: `init`
+  // writes both, so its last step is what brings the commands into view.
+  const refreshCanvasInUse = async () => {
+    const inUse = canvasInUse(workspaceRoot);
+    await vscode.commands.executeCommand(
+      'setContext',
+      'course.canvasInUse',
+      inUse,
+    );
+    shownCanvasInUse = inUse;
+  };
+  refreshCanvasInUse();
+  if (workspaceRoot) {
+    const canvasWatcher = vscode.workspace.createFileSystemWatcher(
+      new vscode.RelativePattern(workspaceRoot, '{.env,.canvas-sync.json}'),
+    );
+    canvasWatcher.onDidCreate(refreshCanvasInUse);
+    canvasWatcher.onDidChange(refreshCanvasInUse);
+    canvasWatcher.onDidDelete(refreshCanvasInUse);
+    context.subscriptions.push(canvasWatcher);
+  }
+
   // --- Open in Canvas ---
   register('course.openInCanvas', async (treeItem) => {
     if (!workspaceRoot) return;
@@ -152,4 +198,4 @@ async function courseMismatch(workspaceRoot, differences) {
   }
 }
 
-module.exports = { registerCanvasCommands };
+module.exports = { currentCanvasInUse, registerCanvasCommands };

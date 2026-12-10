@@ -12,6 +12,7 @@ const {
   resolveItemPath,
 } = require('../pickers');
 const {
+  canvasInUse,
   courseLocation,
   deleteItemPrompt,
   isCourseItemLocation,
@@ -223,7 +224,9 @@ function registerItemCommands({
     if (!validateWorkspace()) return;
     const itemPath = await resolveItemPath(treeItem, 'Select item to delete');
     if (!itemPath) return;
-    const { message, detail } = deleteItemPrompt(workspaceRoot, itemPath);
+    const { message, detail } = deleteItemPrompt(workspaceRoot, itemPath, {
+      canvas: canvasInUse(workspaceRoot),
+    });
     const choice = await vscode.window.showWarningMessage(
       message,
       { modal: true, detail },

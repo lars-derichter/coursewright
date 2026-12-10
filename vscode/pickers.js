@@ -2,6 +2,7 @@ const vscode = require('vscode');
 const path = require('path');
 const fs = require('fs');
 const {
+  canvasInUse,
   courseLocation,
   displayTitle,
   itemDisplayName,
@@ -161,6 +162,9 @@ async function confirmMerge(sourcePath, targetPath) {
     workspaceRoot,
     sourcePath,
     targetPath,
+    {
+      canvas: canvasInUse(workspaceRoot),
+    },
   );
   const choice = await vscode.window.showWarningMessage(
     message,

@@ -4,6 +4,7 @@ const { validateWorkspace } = require('../workspace');
 const { runCli } = require('../runner');
 const { listModuleFolders, resolveModuleFolder } = require('../pickers');
 const {
+  canvasInUse,
   deleteModulePrompt,
   displayTitle,
   readCategoryLabel,
@@ -62,7 +63,9 @@ function registerModuleCommands({ register, workspaceRoot }) {
       'Select module to delete',
     );
     if (!folder) return;
-    const { message, detail } = deleteModulePrompt(workspaceRoot, folder);
+    const { message, detail } = deleteModulePrompt(workspaceRoot, folder, {
+      canvas: canvasInUse(workspaceRoot),
+    });
     const choice = await vscode.window.showWarningMessage(
       message,
       { modal: true, detail },

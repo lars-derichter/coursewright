@@ -60,6 +60,12 @@ with Canvas**, **Course: Push to Canvas**, **Course: Pull from Canvas**,
 PDF/DOCX...**. **Course: Export via TOC...** joins them once you have a table of
 contents to render. The pages that follow explain what each one does.
 
+Until your course is connected to Canvas, you won’t see the Canvas commands at
+all: not in this dropdown, not on the rows, not in the command palette. The
+dropdown offers **Course: Init (Canvas Setup)** in their place, and the rest
+appear as soon as it has connected your course.
+[Canvas Syncing](../08-publishing/05-canvas-syncing.md) walks you through it.
+
 ### Hover Buttons
 
 Hover a module row and two small buttons appear: **Push This Module to Canvas**

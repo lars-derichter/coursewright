@@ -201,7 +201,9 @@ migration, which `npx coursewright migrate` carries out and
   `reset-sync-state` and `reset-canvas` still run when typed, and refuse with a
   message naming `npx course init`. Outside a project the help lists every
   command, and it no longer opens with "Sync course content with Canvas LMS".
-  See [Canvas Sync](docs/user-guide.md#canvas-sync).
+  The VS Code extension's next release hides them from its palette and the
+  Course Manager view by the same rule. See
+  [Canvas Sync](docs/user-guide.md#canvas-sync).
 
 ### For Work on Coursewright Itself
 
