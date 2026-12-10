@@ -47,12 +47,14 @@ function registeredCommands() {
 /** `registeredCommands` for one source file. */
 function registeredIn(source) {
   const parents = new Map(
-    [...source.matchAll(/const (\w+) = program\s*\.command\('([^']+)'\)/g)].map(
-      (match) => [match[1], match[2].split(' ')[0]],
-    ),
+    [
+      ...source.matchAll(
+        /const (\w+) = program\s*\.command\('([^']+)'(?:,[^)]*)?\)/g,
+      ),
+    ].map((match) => [match[1], match[2].split(' ')[0]]),
   );
   const parentNames = new Set(parents.values());
-  return [...source.matchAll(/(\w+)\s*\.command\('([^']+)'\)/g)]
+  return [...source.matchAll(/(\w+)\s*\.command\('([^']+)'(?:,[^)]*)?\)/g)]
     .map(([, receiver, spec]) => {
       const name = spec.split(' ')[0];
       return parents.has(receiver) ? `${parents.get(receiver)} ${name}` : name;
@@ -173,7 +175,7 @@ describe('-m on the four sync commands', () => {
     // so; the command itself always read a list.
     for (const name of ['sync', 'push', 'pull', 'status']) {
       const block = canvasSource
-        .split(`.command('${name}')`)[1]
+        .split(`.command('${name}'`)[1]
         .split('.action(')[0];
       assert.match(block, /'-m, --module <module\.\.\.>'/, name);
     }
@@ -186,7 +188,7 @@ describe('--reorder', () => {
     // that writes Canvas alone. `sync --order` already settles a contested
     // order, and `status` writes nothing it could reorder.
     const blockOf = (name) =>
-      canvasSource.split(`.command('${name}')`)[1].split('.action(')[0];
+      canvasSource.split(`.command('${name}'`)[1].split('.action(')[0];
     assert.match(blockOf('push'), /'--reorder',/);
     for (const name of ['sync', 'pull', 'status']) {
       assert.doesNotMatch(blockOf(name), /--reorder/, name);

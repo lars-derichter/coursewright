@@ -508,6 +508,18 @@ output lands, and how to change the look. See
 If you do not publish to Canvas, skip this whole section; nothing else in the
 tool depends on it.
 
+Until a course is connected, the Canvas commands stay out of the way. A course
+counts as connected once its project holds `.canvas-sync.json`, or once one of
+`CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` is set in `.env` or
+in the shell, which is what `npx course init` sets up (see
+[Canvas setup](canvas-setup.md)). Before that, `npx course --help` lists `init`
+alone under its `Canvas:` heading and ends with a line saying how to connect.
+The other six (`sync`, `push`, `pull`, `status`, `reset-sync-state` and
+`reset-canvas`) are hidden from the help, and typed anyway they refuse and name
+`npx course init`. A clone of a course that is already connected holds the
+committed sync file, so its commands show, and a sync there asks for `.env`
+first.
+
 The Course Manager panel's `…` dropdown carries the whole-course versions:
 **Course: Sync with Canvas**, **Course: Push to Canvas**, **Course: Pull from
 Canvas**, **Course: Status** and **Course: Validate**. Right-click a single

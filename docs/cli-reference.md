@@ -66,6 +66,16 @@ npx course init
 
 No flags beyond `-h`. See [Canvas setup](canvas-setup.md).
 
+`init`, the four sync commands below and the two resets under
+[Advanced](#advanced) are listed under their own `Canvas:` heading in
+`npx course --help`. In a course that is not connected to Canvas yet, with no
+`.canvas-sync.json` in the project and none of `CANVAS_API_URL`,
+`CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` set in `.env` or the shell, the help
+shows `init` alone there and ends with a line saying how to connect, and `sync`,
+`push`, `pull`, `status`, `reset-sync-state` and `reset-canvas` refuse when
+typed, naming `npx course init`. Outside a project the help lists them all. See
+[Canvas Sync](user-guide.md#canvas-sync).
+
 ## Syncing with Canvas
 
 `sync`, `push`, `pull` and `status` are one reconcile engine with the direction

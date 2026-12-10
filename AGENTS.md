@@ -178,7 +178,8 @@ and never fails, when any of it lags the installed engine. The hooks in
 is keyed `skills status` in the lock and guard tables and never borrows the
 policy of the `status` it shares a word with. They run in this order: logging,
 the custom-command warnings, the refusal outside a project, the before-command
-hooks (Canvas's sync-state guard), the project lock.
+hooks (Canvas's refusal of a command it hides in a course that does not use it,
+then its sync-state guard), the project lock.
 
 `npx coursewright migrate` (`cli/migrate.js`) turns a course made from the 1.x
 template, a full copy of the tooling, into a thin project; dry run by default,
@@ -321,7 +322,10 @@ is the reference.
   `--quiet`) and one file per core command. `builtin-modules.js` lists the
   built-in modules, which `index.js` registers with `register(program, api)`
   after the core commands and before the custom ones; it is the one core file
-  that names one.
+  that names one. The item and module commands never write the sync state: each
+  ends in `applyRenames` (`course-changes.js`), which hands its batches to the
+  course-change listeners and then relinks the course, and the sync state's
+  listener is `cli/canvas/sync-renames.js`, one load and one save per command.
 - `cli/canvas/`: the Canvas module. `index.js` registers its seven commands
   (`init`, `sync`, `push`, `pull`, `status`, `reset-sync-state`, `reset-canvas`)
   under a `Canvas:` help heading, hands their rows to the lock table
@@ -332,10 +336,10 @@ is the reference.
   `lib/sync/`: they set the flags, ask the questions the planner parked and
   print the report, and decide nothing else. The guard's table
   (`sync-state-guard.js`) stays whole here, the core's command names included.
-  The item and module commands never write the sync state: each ends in
-  `applyRenames` (`course-changes.js`), which hands its batches to the
-  course-change listeners and then relinks the course, and the sync state's
-  listener is `cli/canvas/sync-renames.js`, one load and one save per command.
+  In a course that does not use Canvas (`in-use.js`: no `.canvas-sync.json` and
+  no Canvas variable after `.env` is loaded), the six commands other than `init`
+  are registered hidden and refuse when typed, and `--help` ends with a line
+  naming `npx course init`.
 - `vscode/`: the VS Code extension, a product of its own that drives the CLI and
   nothing else; see [VS Code Extension](#vs-code-extension).
 

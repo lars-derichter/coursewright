@@ -102,7 +102,9 @@ describe('custom commands from course.config.yml', () => {
     const run = course(['--help']);
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /hello \[options\]\s+Say hello from the course/);
-    assert.match(run.stdout, /\bsync \[options\]/);
+    // A core built-in: the Canvas ones are hidden in a course, like this
+    // fixture, that has no sync state and no Canvas settings.
+    assert.match(run.stdout, /\bnew-module \[options\]/);
   });
 
   it('is gated by checks.extra like a built-in', () => {

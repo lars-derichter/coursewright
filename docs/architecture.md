@@ -767,16 +767,16 @@ What it needs beyond `api` are four small registries in core files, which it
 reaches by plain `require`, the allowed direction. None of them is documented
 for custom commands, and any of them can change in a release.
 
-| Registry                                            | Canvas adds                                               |
-| --------------------------------------------------- | --------------------------------------------------------- |
-| `registerLockPolicies` (`cli/project-lock.js`)      | Whether each of its seven commands takes the lock         |
-| `addBeforeCommandHook` (`cli/command-hooks.js`)     | The sync-state guard (`cli/canvas/sync-state-guard.js`)   |
-| `addCourseChangeListener` (`cli/course-changes.js`) | `syncStateListener`, which carries renames into the state |
-| `addSetupStep` (`cli/setup.js`)                     | The wizard's last question, which runs `init`             |
+| Registry                                            | Canvas adds                                                                                                          |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `registerLockPolicies` (`cli/project-lock.js`)      | Whether each of its seven commands takes the lock                                                                    |
+| `addBeforeCommandHook` (`cli/command-hooks.js`)     | The sync-state guard and, ahead of it in a course that does not use Canvas, the refusal of the commands hidden there |
+| `addCourseChangeListener` (`cli/course-changes.js`) | `syncStateListener`, which carries renames into the state                                                            |
+| `addSetupStep` (`cli/setup.js`)                     | The wizard's last question, which runs `init`                                                                        |
 
 The before-command hooks run from one `preAction` hook in `cli/index.js`, in a
 fixed place: after the logging, the custom-command warnings and the refusal
-outside a project, and before the project lock, so a command the guard refuses
+outside a project, and before the project lock, so a command one of them refuses
 never takes the lock. The lock itself is core, because every item and module
 command takes it, and its file keeps the name `.canvas-sync.lock`. The guard's
 table stays whole in the zone, the core's command names included: it is Canvas's

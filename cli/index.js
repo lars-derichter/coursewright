@@ -73,7 +73,7 @@ const program = new Command();
 
 program
   .name('course')
-  .description('Sync course content with Canvas LMS')
+  .description(pkg.description)
   .version(pkg.version)
   .option('-v, --verbose', 'Show detailed output including API request info')
   .option('-q, --quiet', 'Only show errors')
@@ -105,9 +105,11 @@ program
     }
   })
   // After that, and before any command's action: the checks the built-in
-  // modules add (`cli/command-hooks.js`). Canvas adds the one there is, the
-  // refusal of a sync state that describes another Canvas course
-  // (`cli/canvas/sync-state-guard.js` says which commands are exempt and why).
+  // modules add (`cli/command-hooks.js`). Canvas adds the refusal of a sync
+  // state that describes another Canvas course
+  // (`cli/canvas/sync-state-guard.js` says which commands are exempt and why)
+  // and, ahead of it in a course that does not use Canvas, the refusal of the
+  // commands it hides there.
   // One hook rather than a check in each command, because the commands that
   // used to reach that check through `recordRenames` reached it after they had
   // already written to disk. Registered after the logging hook so `--verbose`

@@ -193,6 +193,15 @@ migration, which `npx coursewright migrate` carries out and
   `starter/course/` and `starter/.canvas-sync.json`, where the sync-test
   artifacts it leaves out now sit, and treats a clone of the starter repository
   as a course.
+- A course that does not use Canvas no longer sees the Canvas commands in
+  `npx course --help`. Until the project holds a `.canvas-sync.json`, or one of
+  `CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` is set in `.env`
+  or the shell, the help lists `init` alone under a `Canvas:` heading and ends
+  with a line saying how to connect. `sync`, `push`, `pull`, `status`,
+  `reset-sync-state` and `reset-canvas` still run when typed, and refuse with a
+  message naming `npx course init`. Outside a project the help lists every
+  command, and it no longer opens with "Sync course content with Canvas LMS".
+  See [Canvas Sync](docs/user-guide.md#canvas-sync).
 
 ### For Work on Coursewright Itself
 

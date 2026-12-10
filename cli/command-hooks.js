@@ -5,7 +5,9 @@
  * place among the others: after the logging is configured, the skipped custom
  * command files are reported and a missing project is refused, and before the
  * project lock is taken, so a command a check refuses never takes the lock.
- * Canvas adds one, the sync-state guard (`cli/canvas/sync-state-guard.js`).
+ * Canvas adds the sync-state guard (`cli/canvas/sync-state-guard.js`) and,
+ * ahead of it in a course that does not use Canvas, the refusal of the
+ * commands it hides there (`cli/canvas/index.js`).
  *
  * Internal, like the other registries `docs/architecture.md` describes under
  * "The Canvas Seam": a built-in module reaches it by `require`, and the public
