@@ -1,7 +1,7 @@
 const fs = require('fs');
-const log = require('./logger');
+const log = require('../logger');
 const { confirm } = require('./backup-warning');
-const { SYNC_FILE } = require('../lib/sync/state');
+const { SYNC_FILE } = require('../../lib/sync/state');
 
 /**
  * Forget which Canvas objects this course's files are.

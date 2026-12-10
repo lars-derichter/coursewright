@@ -4,14 +4,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { mockCanvas, silence } = require('../helpers/canvas-mock');
-const log = require('../../cli/logger');
+const { mockCanvas, silence } = require('../../helpers/canvas-mock');
+const log = require('../../../cli/logger');
 
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = '4242';
 
-const push = require('../../cli/push');
+const push = require('../../../cli/canvas/push');
 
 const COURSE_ID = '4242';
 
@@ -47,8 +47,8 @@ function tempDir(tree = {}) {
 
 /** Alert icons recorded under the theme this repo is configured with. */
 function recordedIcons() {
-  const { ICON_FILES } = require('../../lib/convert/alert-icons');
-  const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
+  const { ICON_FILES } = require('../../../lib/convert/alert-icons');
+  const { loadTheme, themeFingerprint } = require('../../../lib/config/theme');
   const fingerprint = themeFingerprint(loadTheme());
   const icons = {};
   for (const type of Object.keys(ICON_FILES)) {
@@ -67,13 +67,13 @@ function recordedIcons() {
  * recorded icons stand and no upload follows.
  */
 function iconCheckRoutes() {
-  return Object.keys(require('../../lib/convert/alert-icons').ICON_FILES).map(
-    () => ({
-      method: 'GET',
-      path: '/api/v1/files/900',
-      body: { id: 900 },
-    }),
-  );
+  return Object.keys(
+    require('../../../lib/convert/alert-icons').ICON_FILES,
+  ).map(() => ({
+    method: 'GET',
+    path: '/api/v1/files/900',
+    body: { id: 900 },
+  }));
 }
 
 /** A sync state on disk, so the command's own load/save path is exercised. */
@@ -163,7 +163,7 @@ function syncedFixture({ localBody = 'Hello there.\n' } = {}) {
   const {
     hashLocalFile,
     canvasFingerprint,
-  } = require('../../lib/sync/fingerprint');
+  } = require('../../../lib/sync/fingerprint');
   const file = stateFile({
     modules: {
       '01-intro': {
@@ -646,7 +646,7 @@ describe('npx course push, when Canvas was reordered', () => {
     const {
       hashLocalFile,
       canvasFingerprint,
-    } = require('../../lib/sync/fingerprint');
+    } = require('../../../lib/sync/fingerprint');
     const row = (itemPath, item, content) => ({
       canvas_type: 'page',
       canvas_id: content.page_id,
@@ -821,7 +821,7 @@ describe('npx course push, when Canvas was reordered', () => {
     const {
       hashLocalFile,
       canvasFingerprint,
-    } = require('../../lib/sync/fingerprint');
+    } = require('../../../lib/sync/fingerprint');
     const row = (itemPath, item, content) => ({
       canvas_type: 'page',
       canvas_id: content.page_id,
@@ -964,7 +964,7 @@ describe('npx course push --prune-canvas', () => {
     };
 
     const fixture = syncedFixture();
-    const { canvasFingerprint } = require('../../lib/sync/fingerprint');
+    const { canvasFingerprint } = require('../../../lib/sync/fingerprint');
     const state = readState(fixture.file);
     const module = state.modules['01-intro'];
     module.item_order.push('01-intro/02-hw.md');
@@ -1147,7 +1147,7 @@ describe('npx course push --prune-canvas', () => {
     const {
       hashLocalFile,
       canvasFingerprint,
-    } = require('../../lib/sync/fingerprint');
+    } = require('../../../lib/sync/fingerprint');
     const file = stateFile({
       modules: {
         '01-intro': {

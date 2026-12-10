@@ -9,7 +9,7 @@ const { Command } = require('commander');
 const pkg = require('../../package.json');
 const { commandKey } = require('../../cli/command-name');
 const { takesLock } = require('../../cli/project-lock');
-const { requiresMatchingCourse } = require('../../cli/sync-state-guard');
+const { requiresMatchingCourse } = require('../../cli/canvas/sync-state-guard');
 const {
   MANIFEST_NAME,
   installSkills,
@@ -784,8 +784,14 @@ describe('how the hooks name a nested command', () => {
   });
 
   it('as cli/index.js passes it to every hook', () => {
+    // Two of the core's own hooks classify the command (the project-found
+    // refusal and the lock); the third is the sync-state guard, which Canvas
+    // adds as a before-command hook and which classifies it the same way.
     const source = read(CLI);
     assert.doesNotMatch(source, /actionCommand\.name\(\)/);
-    assert.equal(source.match(/commandKey\(actionCommand\)/g).length, 3);
+    assert.equal(source.match(/commandKey\(actionCommand\)/g).length, 2);
+    const canvas = read(path.join(REPO, 'cli', 'canvas', 'index.js'));
+    assert.doesNotMatch(canvas, /command\.name\(\)/);
+    assert.match(canvas, /guardCourseMatch\(commandKey\(command\)\)/);
   });
 });

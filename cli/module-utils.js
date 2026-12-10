@@ -233,7 +233,7 @@ function folderPrefix(folderName) {
  *
  * `passUnknownNames` is for the sync commands, which had a refusal of their own
  * for an unknown name long before this existed, worded for their own sides
- * (`checkModuleFilter` in `cli/report.js`, and push's local-only check). An
+ * (`checkModuleFilter` in `cli/canvas/report.js`, and push's local-only check). An
  * unknown name is handed back for that refusal to name, rather than refused
  * here in other words. A number or a range matching nothing is still an error
  * here: no folder is called `03`, so there is nothing to hand on.

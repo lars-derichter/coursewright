@@ -1,17 +1,17 @@
-const { plan } = require('../lib/sync/plan');
-const { applyPlan } = require('../lib/sync/apply');
+const { plan } = require('../../lib/sync/plan');
+const { applyPlan } = require('../../lib/sync/apply');
 const {
   gatherCanvas,
   gatherLocal,
   gitDirtyPaths,
-} = require('../lib/sync/gather');
-const { loadState, saveState } = require('../lib/sync/state');
+} = require('../../lib/sync/gather');
+const { loadState, saveState } = require('../../lib/sync/state');
 const {
   COURSE_DIR,
   createRL,
   prompt,
   resolveModuleFilter,
-} = require('./module-utils');
+} = require('../module-utils');
 const { BACKUP_HINT, submissionRiskSuffix } = require('./backup-warning');
 const { warnGradeImpact } = require('./grade-impact');
 const {
@@ -26,7 +26,7 @@ const {
   printErrors,
   stamp,
 } = require('./report');
-const log = require('./logger');
+const log = require('../logger');
 
 /**
  * Two-way sync: newest wins, nothing is deleted unless asked.
@@ -37,7 +37,7 @@ const log = require('./logger');
  * `lib/sync/apply.js`. What is left here is policy — the flags and the
  * questions — which is exactly the part that differs between `sync`, `push`,
  * `pull` and `status`. The report is the part that must not differ between
- * them, so it lives in `cli/report.js`, which all four import.
+ * them, so it lives in `cli/canvas/report.js`, which all four import.
  *
  * **Prompts re-plan; they never patch.** When the planner cannot decide
  * something on its own it says so in `pending` and emits no action for it. This

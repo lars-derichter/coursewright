@@ -4,14 +4,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { mockCanvas, silence } = require('../helpers/canvas-mock');
-const log = require('../../cli/logger');
+const { mockCanvas, silence } = require('../../helpers/canvas-mock');
+const log = require('../../../cli/logger');
 
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = '4242';
 
-const pull = require('../../cli/pull');
+const pull = require('../../../cli/canvas/pull');
 
 const COURSE_ID = '4242';
 
@@ -148,7 +148,7 @@ function pageRowState(courseDir, itemPath, item, content) {
   const {
     hashLocalFile,
     canvasFingerprint,
-  } = require('../../lib/sync/fingerprint');
+  } = require('../../../lib/sync/fingerprint');
   return {
     canvas_type: 'page',
     canvas_id: content.page_id,
@@ -652,7 +652,7 @@ describe('npx course pull, when a module was reordered', () => {
   it('previews the reorder without renaming or relinking anything', async () => {
     // `--dry-run` and `status` never reach the executor, which is where both
     // the renumber and the relink live.
-    const status = require('../../cli/status');
+    const status = require('../../../cli/canvas/status');
     for (const preview of [
       (courseDir, file) =>
         pull({ courseDir, syncFile: file, gitDirty: CLEAN, dryRun: true }),
@@ -1276,7 +1276,7 @@ describe('npx course pull --prune-local', () => {
       '01-intro/02-gone.md':
         '---\ntitle: Gone\ncanvas_type: page\n---\n\nGone from Canvas.\n',
     });
-    const { hashLocalFile } = require('../../lib/sync/fingerprint');
+    const { hashLocalFile } = require('../../../lib/sync/fingerprint');
     const file = stateFile({
       modules: {
         '01-intro': {
@@ -1499,7 +1499,7 @@ describe('npx course pull --prune-local', () => {
         '---\ntitle: While\ncanvas_type: page\n---\n\nRound and round.\n',
       '02-loops/_files/diagram.png': 'MY-ONLY-COPY',
     });
-    const { hashLocalFile } = require('../../lib/sync/fingerprint');
+    const { hashLocalFile } = require('../../../lib/sync/fingerprint');
     const file = stateFile({
       modules: {
         '01-intro': {

@@ -1,4 +1,4 @@
-const { loadState } = require('../lib/sync/state');
+const { loadState } = require('../../lib/sync/state');
 
 /**
  * Stop a command that would edit the wrong course's sync state, before it has
@@ -21,8 +21,10 @@ const { loadState } = require('../lib/sync/state');
  *   same command one position over refused. A guard that fires on some runs and
  *   not others teaches nobody anything.
  *
- * One `preAction` hook in `cli/index.js` asks the question for every command
- * instead, before the action runs. That does make a run that used to succeed
+ * One before-command hook asks the question for every command instead, before
+ * the action runs: `cli/canvas/index.js` adds it through `cli/command-hooks.js`,
+ * and `cli/index.js` runs it after the refusal outside a project and before the
+ * project lock. That does make a run that used to succeed
  * harmlessly — the `move-item` that renumbers nothing — refuse. It is the point:
  * whether the sync state describes this course does not depend on how many files
  * a command happens to touch.
@@ -41,12 +43,13 @@ const GUARD = 'guard';
 
 /**
  * Opens a mismatched sync state on purpose, and must not be stopped. None of
- * these writes to Canvas: `init` is the command that repairs the mismatch, and
- * `export` reads the ids only to footnote cross-links, so which course `.env`
- * names is no business of its own. Both already pass `skipEnvCheck` to
- * `loadState`; this is the same exemption one layer up. `preview` and `build`
- * run Docusaurus, whose reference-item plugin reads the file directly, without
- * `loadState`, for the ids that link a quiz page to Canvas.
+ * these writes to Canvas. `init` is the command that repairs the mismatch, and
+ * passes `skipEnvCheck` to `loadState`; this is the same exemption one layer
+ * up. `export` reads the ids only to footnote cross-links, so which course
+ * `.env` names is no business of its own, and `preview` and `build` run
+ * Docusaurus, whose reference-item plugin wants the ids that link a quiz page
+ * to Canvas. Those three read the file through `readSyncFile` in
+ * `lib/project/sync-file.js`, never through `loadState`.
  */
 const READS_ANY_COURSE = 'reads-any-course';
 
@@ -65,7 +68,8 @@ const NEVER_OPENS = 'never-opens';
 /**
  * What every registered command is, and why.
  *
- * Every name in `cli/index.js` appears here, and a test in
+ * Every command the CLI registers appears here, the core's in `cli/index.js`
+ * and Canvas's own in `cli/canvas/index.js`, and a test in
  * `test/cli/index.test.js` fails when one does not — which is what keeps this
  * from rotting into a list somebody forgot. An unclassified command is guarded
  * anyway, so the failure mode of ignoring that test is a loud refusal rather
@@ -76,9 +80,9 @@ const NEVER_OPENS = 'never-opens';
  * under ".canvas-sync.json describes course N", which holds the one full
  * list; `docs/advanced-commands.md` links it instead of keeping a copy, and
  * `docs/new-academic-year.md` repeats just the two facts its rollover steps
- * turn on. `test/cli/sync-state-guard-docs.test.js` reads all three against
- * this table, so a command that changes class here fails a test until the
- * prose moves with it.
+ * turn on. `test/cli/canvas/sync-state-guard-docs.test.js` reads all three
+ * against this table, so a command that changes class here fails a test until
+ * the prose moves with it.
  */
 const COMMAND_SYNC_STATE_POLICY = {
   // Reconcile against Canvas: the ids are the whole of what they act on.

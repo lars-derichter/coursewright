@@ -1,6 +1,6 @@
 const { BACKUP_HINT } = require('./backup-warning');
-const log = require('./logger');
-const { docPath } = require('./project-root');
+const log = require('../logger');
+const { docPath } = require('../project-root');
 
 /**
  * The closing report `sync`, `push`, `pull` and `status` all print.
@@ -8,7 +8,7 @@ const { docPath } = require('./project-root');
  * The four commands are one engine under four policies, and a run's account of
  * itself is the part of them that must not differ: the same sections in the same
  * order, whichever of the four asked for them. So it lives in a module all four
- * import rather than in any one of them. It used to hang off `cli/sync.js` as
+ * import rather than in any one of them. It used to hang off `cli/canvas/sync.js` as
  * `sync._buildReport`, which made the other three commands import a command to
  * print their own output, and made a change to sync's own policy look like a
  * change to everybody's report.
@@ -677,7 +677,7 @@ module.exports = {
   checkModuleFilter,
   plural,
   printErrors,
-  // `cli/sync.js` prints the same timestamps in the questions it asks about a
+  // `cli/canvas/sync.js` prints the same timestamps in the questions it asks about a
   // conflict as the report prints in its answer, so both read them off this.
   stamp,
 };

@@ -1,15 +1,15 @@
-const { getSubmissionStates } = require('../lib/canvas/assignments');
+const { getSubmissionStates } = require('../../lib/canvas/assignments');
 const {
   getDiscussion,
   isGradedDiscussion,
   discussionAssignmentId,
-} = require('../lib/canvas/discussions');
+} = require('../../lib/canvas/discussions');
 const {
   countSubmissionRisk,
   submissionWarningLines,
 } = require('./backup-warning');
 const { plural } = require('./report');
-const log = require('./logger');
+const log = require('../logger');
 
 /**
  * What a prune is about to take with it, said out loud before it asks.
@@ -23,7 +23,7 @@ const log = require('./logger');
  * Both `push --prune-canvas` and `sync --prune-canvas` run the same delete
  * against the same course, so both say the same words about it. This lives here
  * rather than in either command for the same reason the report lives in
- * `cli/report.js`: a home inside one of them would make the other require a
+ * `cli/canvas/report.js`: a home inside one of them would make the other require a
  * command to print its own warning, and a command is an entry point rather than
  * a library. One module both can import is what keeps the warning from drifting
  * between them.

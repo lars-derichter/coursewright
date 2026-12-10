@@ -1,18 +1,18 @@
-const { plan } = require('../lib/sync/plan');
+const { plan } = require('../../lib/sync/plan');
 const {
   gatherCanvas,
   gatherLocal,
   gitDirtyPaths,
-} = require('../lib/sync/gather');
-const { loadState } = require('../lib/sync/state');
-const { COURSE_DIR, resolveModuleFilter } = require('./module-utils');
+} = require('../../lib/sync/gather');
+const { loadState } = require('../../lib/sync/state');
+const { COURSE_DIR, resolveModuleFilter } = require('../module-utils');
 const { buildReport, checkModuleFilter } = require('./report');
-const log = require('./logger');
+const log = require('../logger');
 
 /**
  * Status: `sync`, up to the point where it would write.
  *
- * The same steps `cli/sync.js` takes — gather, plan, report — over the same
+ * The same steps `cli/canvas/sync.js` takes — gather, plan, report — over the same
  * engine, with one policy nothing can change:
  *
  *     { write: { canvas: false, local: false }, conflict: 'newest',

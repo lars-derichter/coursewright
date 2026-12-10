@@ -8,7 +8,9 @@
  * built-in tutorial module, and connecting Canvas.
  *
  * `npx course init` keeps its own job, the Canvas credentials, and this command
- * offers to run it at the end.
+ * offers to run it at the end. That offer is Canvas's step, added by
+ * `cli/canvas/index.js` through `addSetupStep`; the wizard knows no more of
+ * Canvas than the step's question and whether it ran.
  *
  * course.config.yml is edited line by line rather than through js-yaml: a
  * load/dump round trip would drop every comment in the file, including the
@@ -340,6 +342,31 @@ function isToolingIndex(content) {
   }
   const heading = content.match(/^#\s+(.+)$/m);
   return Boolean(heading) && heading[1].trim().startsWith(TOOLING_INDEX_TITLE);
+}
+
+/**
+ * The wizard's closing steps that belong to a built-in module, in the order
+ * they were added. Canvas adds the one there is: "Connect Canvas now?", which
+ * runs `init`.
+ *
+ * A step is `{ key, question, run }`. It is offered only interactively, since
+ * what it runs may prompt, and not when `options[key]` is false (`--no-canvas`
+ * for the step keyed `canvas`). A yes closes the wizard's own prompt and runs
+ * `run()`, which takes the terminal from there, so a step that ran is the last
+ * thing the wizard asks.
+ *
+ * Internal, like the other registries `docs/architecture.md` describes under
+ * "The Canvas Seam".
+ */
+const setupSteps = [];
+
+/**
+ * Add a closing step to the wizard.
+ *
+ * @param {{key: string, question: string, run: () => Promise<void>}} step
+ */
+function addSetupStep(step) {
+  setupSteps.push(step);
 }
 
 /**
@@ -778,20 +805,18 @@ async function setup(options = {}) {
       }
     }
 
-    // 10. Canvas credentials — only interactively, since `init` prompts.
-    let canvasConnected = false;
-    if (interactive && options.canvas !== false) {
-      const wantCanvas = await confirm(
-        rl,
-        '\nConnect Canvas now? You need the API URL, an access token and the course ID.',
-        false,
-      );
-      if (wantCanvas) {
-        if (rl) rl.close();
-        await require('./init')();
-        canvasConnected = true;
-      }
+    // 10. The steps built-in modules add: Canvas credentials, which `init`
+    // asks for. Only interactively, since what a step runs may prompt.
+    const ran = new Set();
+    for (const step of interactive ? setupSteps : []) {
+      if (options[step.key] === false) continue;
+      if (!(await confirm(rl, step.question, false))) continue;
+      if (rl) rl.close();
+      await step.run();
+      ran.add(step.key);
+      break;
     }
+    const canvasConnected = ran.has('canvas');
 
     log.info('\n[setup] Done. Next:');
     for (const step of nextSteps({ canvasConnected, removedTutorial })) {
@@ -803,6 +828,7 @@ async function setup(options = {}) {
 }
 
 module.exports = setup;
+module.exports.addSetupStep = addSetupStep;
 module.exports.rewriteCourseConfig = rewriteCourseConfig;
 module.exports.setScalar = setScalar;
 module.exports.setBlockScalar = setBlockScalar;

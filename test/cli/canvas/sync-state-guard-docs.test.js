@@ -8,7 +8,7 @@ const {
   GUARD,
   NEVER_OPENS,
   READS_ANY_COURSE,
-} = require('../../cli/sync-state-guard');
+} = require('../../../cli/canvas/sync-state-guard');
 
 /**
  * The mismatch guard's three-way split is documented in prose, and the prose
@@ -24,7 +24,7 @@ const {
  * checked too.
  */
 
-const DOCS = path.join(__dirname, '..', '..', 'docs');
+const DOCS = path.join(__dirname, '..', '..', '..', 'docs');
 
 function readDoc(name) {
   return fs.readFileSync(path.join(DOCS, name), 'utf8');
@@ -74,7 +74,7 @@ describe('the mismatch-guard split, as the docs tell it', () => {
       'docs/troubleshooting.md no longer has the section ' +
         '".canvas-sync.json describes course N" — the canonical list of ' +
         'guarded and unguarded commands lived there, and ' +
-        'cli/sync-state-guard.js points authors at it.',
+        'cli/canvas/sync-state-guard.js points authors at it.',
     );
   });
 
@@ -95,7 +95,7 @@ describe('the mismatch-guard split, as the docs tell it', () => {
       commandsNamedIn(para),
       [...ofClass(READS_ANY_COURSE), ...ofClass(NEVER_OPENS)].sort(),
       'The unguarded commands the paragraph names have drifted from ' +
-        'COMMAND_SYNC_STATE_POLICY in cli/sync-state-guard.js. Update ' +
+        'COMMAND_SYNC_STATE_POLICY in cli/canvas/sync-state-guard.js. Update ' +
         'whichever side is behind.',
     );
   });

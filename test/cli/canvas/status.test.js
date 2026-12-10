@@ -4,13 +4,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { mockCanvas, silence } = require('../helpers/canvas-mock');
+const { mockCanvas, silence } = require('../../helpers/canvas-mock');
 
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = '4242';
 
-const status = require('../../cli/status');
+const status = require('../../../cli/canvas/status');
 
 const COURSE_ID = '4242';
 
@@ -149,7 +149,7 @@ function pageRowState(courseDir, itemPath, item, content) {
   const {
     hashLocalFile,
     canvasFingerprint,
-  } = require('../../lib/sync/fingerprint');
+  } = require('../../../lib/sync/fingerprint');
   return {
     canvas_type: 'page',
     canvas_id: content.page_id,

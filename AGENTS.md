@@ -67,8 +67,8 @@ there. [Commands](#commands) says how to run one against `starter/`.
   requires each run of text starting with "Course:" to match a command title the
   VS Code extension manifest declares, character for character, and every
   declared title to appear in some markdown file.
-  `test/cli/sync-state-guard-docs.test.js` parses backticked `npx course …`
-  names out of named passages in `docs/troubleshooting.md`,
+  `test/cli/canvas/sync-state-guard-docs.test.js` parses backticked
+  `npx course …` names out of named passages in `docs/troubleshooting.md`,
   `docs/new-academic-year.md` and `docs/advanced-commands.md`; keep those names
   in backticks.
 - `npm run lint:links` after any markdown change
@@ -172,10 +172,13 @@ as no longer shipped they would be removed from every course. npm renames a
 packed `.gitignore` to `.npmignore` on install, which `cli/upgrade.js` allows
 for. In `starter/` here it is a no-op that says so. `npx course check` warns,
 and never fails, when any of it lags the installed engine. The hooks in
-`cli/index.js` classify a command by `commandKey` (`cli/command-name.js`), the
-whole path below the program, so a nested command is keyed `skills status` in
-the lock and guard tables and never borrows the policy of the `status` it shares
-a word with.
+`cli/index.js`, and the before-command hooks a built-in module adds through
+`cli/command-hooks.js`, classify a command by `commandKey`
+(`cli/command-name.js`), the whole path below the program, so a nested command
+is keyed `skills status` in the lock and guard tables and never borrows the
+policy of the `status` it shares a word with. They run in this order: logging,
+the custom-command warnings, the refusal outside a project, the before-command
+hooks (Canvas's sync-state guard), the project lock.
 
 `npx coursewright migrate` (`cli/migrate.js`) turns a course made from the 1.x
 template, a full copy of the tooling, into a thin project; dry run by default,
@@ -305,9 +308,20 @@ alerts, link resolution and embedded files.
   `lock.js` (the project lock), `hash.js` (the text and binary hashes every
   record keeps); `lib/paths/posix.js` holds `toPosixPath`.
 - `cli/`: the `commander` entry point (`index.js`, with global `--verbose` and
-  `--quiet`) and one file per command. `sync.js`, `push.js`, `pull.js` and
-  `status.js` are thin policy over `lib/sync/`: they set the flags, ask the
-  questions the planner parked and print the report, and decide nothing else.
+  `--quiet`) and one file per core command. `builtin-modules.js` lists the
+  built-in modules, which `index.js` registers with `register(program, api)`
+  after the core commands and before the custom ones; it is the one core file
+  that names one.
+- `cli/canvas/`: the Canvas module. `index.js` registers its seven commands
+  (`init`, `sync`, `push`, `pull`, `status`, `reset-sync-state`, `reset-canvas`)
+  under a `Canvas:` help heading, hands their rows to the lock table
+  (`registerLockPolicies` in `cli/project-lock.js`), adds the sync-state guard
+  as a before-command hook (`cli/command-hooks.js`), attaches the course-change
+  listener and adds the wizard's Canvas step (`addSetupStep` in `cli/setup.js`).
+  `sync.js`, `push.js`, `pull.js` and `status.js` are thin policy over
+  `lib/sync/`: they set the flags, ask the questions the planner parked and
+  print the report, and decide nothing else. The guard's table
+  (`sync-state-guard.js`) stays whole here, the core's command names included.
   The item and module commands never write the sync state: each ends in
   `applyRenames` (`course-changes.js`), which hands its batches to the
   course-change listeners and then relinks the course, and the sync state's

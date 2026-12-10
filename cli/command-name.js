@@ -1,6 +1,6 @@
 /**
  * The name a command is classified by in the tables of `cli/project-lock.js`
- * and `cli/sync-state-guard.js`, and in `RUNS_WITHOUT_PROJECT`.
+ * and `cli/canvas/sync-state-guard.js`, and in `RUNS_WITHOUT_PROJECT`.
  *
  * Commander hands a hook the command whose action runs, and its `name()` is the
  * leaf: `npx course skills status` reports `status`, the sync command's name.

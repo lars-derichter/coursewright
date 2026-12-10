@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 
 const { takesLock } = require('../../cli/project-lock');
-const { requiresMatchingCourse } = require('../../cli/sync-state-guard');
+const { requiresMatchingCourse } = require('../../cli/canvas/sync-state-guard');
 const {
   RESUME_NOTE,
   applyMigration,

@@ -31,7 +31,7 @@ const {
   legacyFileFingerprint,
 } = require('../../lib/sync/fingerprint');
 const { hashText } = require('../../lib/project/hash');
-const { buildReport } = require('../../cli/report');
+const { buildReport } = require('../../cli/canvas/report');
 
 const COURSE_ID = 4242;
 const CLEAN = { available: true, paths: new Set(), reason: null };

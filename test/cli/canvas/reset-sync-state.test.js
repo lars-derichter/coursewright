@@ -7,7 +7,7 @@ const { Readable } = require('stream');
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 
-const resetSyncState = require('../../cli/reset-sync-state');
+const resetSyncState = require('../../../cli/canvas/reset-sync-state');
 
 afterEach(() => {
   mock.restoreAll();

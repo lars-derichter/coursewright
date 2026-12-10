@@ -1992,7 +1992,7 @@ describe('a pulled file item onto an uncommitted binary', () => {
 
   it('downloads into a clean tree, so the guard has not turned file items off', async () => {
     silence();
-    // This is also the `--force` pin. `cli/pull.js` states the flag by handing
+    // This is also the `--force` pin. `cli/canvas/pull.js` states the flag by handing
     // the executor `{ available: true, paths: new Set() }` — `CLEAN`, exactly —
     // rather than threading a second condition through every guard, so a run
     // that forces its way past this refusal takes precisely this path.

@@ -7,7 +7,7 @@ const path = require('path');
 
 const pkg = require('../../package.json');
 const { takesLock } = require('../../cli/project-lock');
-const { requiresMatchingCourse } = require('../../cli/sync-state-guard');
+const { requiresMatchingCourse } = require('../../cli/canvas/sync-state-guard');
 const {
   MANIFEST_NAME,
   applyUpgrade,

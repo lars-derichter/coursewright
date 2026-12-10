@@ -224,7 +224,7 @@ Before it asks for confirmation, prune checks whether the items on its list
 already hold student submissions, because deleting an assignment or a graded
 discussion takes its gradebook column and every grade in it. The plan's delete
 actions carry Canvas ids and nothing about student work, so
-`cli/prune-warning.js` reads `has_submitted_submissions` off a single
+`cli/canvas/prune-warning.js` reads `has_submitted_submissions` off a single
 `listAssignments` call for the course rather than fetching each assignment. A
 discussion needs one step more: its own id is a DiscussionTopic id, which that
 list is not keyed by, so each doomed topic is fetched to find out whether it is
@@ -303,11 +303,11 @@ no separate push algorithm and no separate pull algorithm. The engine lives in
    for both sides after every write. `canvas-write.js` and `local-write.js` hold
    the per-type writes for each side.
 
-`cli/sync.js`, `cli/push.js`, `cli/pull.js` and `cli/status.js` set a policy,
-ask the questions the planner parked, and print the report `cli/report.js`
-renders for all four. They decide nothing else, which is why the four commands
-agree with each other by construction instead of by four implementations
-happening to match.
+`cli/canvas/sync.js`, `cli/canvas/push.js`, `cli/canvas/pull.js` and
+`cli/canvas/status.js` set a policy, ask the questions the planner parked, and
+print the report `cli/canvas/report.js` renders for all four. They decide
+nothing else, which is why the four commands agree with each other by
+construction instead of by four implementations happening to match.
 
 | Command  | Writes Canvas | Writes `course/` | Both sides changed    | Adopts |
 | -------- | ------------- | ---------------- | --------------------- | ------ |
@@ -727,7 +727,8 @@ relative link.
   ends, on exit and on Ctrl-C, and a lock whose process is gone is taken over,
   so a crash never leaves the project shut. `status`, dry runs and the commands
   that write nothing a sync reads never take it. `cli/project-lock.js` holds the
-  list, and `lib/project/lock.js` the mechanism.
+  list, with the rows of the Canvas commands added by `cli/canvas/index.js` when
+  it registers them, and `lib/project/lock.js` the mechanism.
 
 ## Distribution
 

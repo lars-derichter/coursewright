@@ -19,7 +19,7 @@ const STATE_COURSE = 45083;
 const ENV_COURSE = '58155';
 
 // The course the second half of this file uses, where state and environment
-// agree. Set before `cli/status` is required, the way
+// agree. Set before `cli/canvas/status` is required, the way
 // `test/cli/new-module.test.js` does it: the Canvas client reads the
 // environment as it loads.
 const SYNCED_COURSE = '4242';
@@ -27,7 +27,7 @@ process.env.CANVAS_API_URL = CANVAS_URL;
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = SYNCED_COURSE;
 
-const status = require('../../cli/status');
+const status = require('../../cli/canvas/status');
 
 // The fixture is in no git repository, and what git holds has no bearing on a
 // command that writes nothing to `course/`.

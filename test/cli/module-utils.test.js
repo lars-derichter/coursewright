@@ -22,7 +22,14 @@ const {
 const { _promptPosition: promptPosition } = require('../../cli/new-item');
 
 const CLI_INDEX = path.join(__dirname, '..', '..', 'cli', 'index.js');
-const INIT_SOURCE = path.join(__dirname, '..', '..', 'cli', 'init.js');
+const INIT_SOURCE = path.join(
+  __dirname,
+  '..',
+  '..',
+  'cli',
+  'canvas',
+  'init.js',
+);
 
 // A question that never settles used to leave the run at exit 0. Anything here
 // that sets a non-zero code has to put it back, or a suite where every test
@@ -555,7 +562,7 @@ describe('promptPosition', () => {
   });
 });
 
-describe('cli/init.js', () => {
+describe('cli/canvas/init.js', () => {
   it('takes its prompt from module-utils rather than carrying its own', () => {
     // init used to define a private copy of `prompt`, so fixing the shared one
     // left init hanging. Read as source: calling init() would read the real
@@ -566,7 +573,7 @@ describe('cli/init.js', () => {
       /^function prompt\(/m,
       'a second copy of prompt is a second copy of this defect',
     );
-    assert.match(source, /require\('\.\/module-utils'\)/);
+    assert.match(source, /require\('\.\.\/module-utils'\)/);
     assert.match(source, /createRL\(\{ command: 'init' \}\)/);
   });
 });

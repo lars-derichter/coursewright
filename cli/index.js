@@ -29,20 +29,16 @@ const { Command } = require('commander');
 const pkg = require('../package.json');
 const log = require('./logger');
 const { RefusalError } = require('../lib/errors');
-const { guardCourseMatch } = require('./sync-state-guard');
-const { addCourseChangeListener } = require('./course-changes');
-const { syncStateListener } = require('./canvas/sync-renames');
-
-// Every rename an item or module command makes is carried into the sync state
-// by this listener; the commands themselves only relink.
-addCourseChangeListener(syncStateListener);
+const { runBeforeCommandHooks } = require('./command-hooks');
 const { lockForCommand } = require('./project-lock');
 const { commandKey } = require('./command-name');
 const {
+  createApi,
   customCommandSkipsLock,
   isCustomCommand,
   loadCustomCommands,
 } = require('./custom-commands');
+const BUILTIN_MODULES = require('./builtin-modules');
 
 /**
  * Commands that run outside a course project. Every other command refuses
@@ -108,22 +104,20 @@ program
       assertProjectFound();
     }
   })
-  // After that, and before any command's action: refuse a sync state that describes
-  // another Canvas course. Here rather than in each command because the nine
-  // that used to reach the check through `recordRenames` reached it after they
-  // had already written to disk, and one of them only sometimes. One hook is
-  // also one place to read: `cli/sync-state-guard.js` says which commands are
-  // exempt and why. Registered after the logging hook so `--verbose` is already
-  // configured if this one throws.
-  // A custom command is exempt: nothing its `api` offers reaches the sync
-  // state (`cli/custom-commands.js`).
+  // After that, and before any command's action: the checks the built-in
+  // modules add (`cli/command-hooks.js`). Canvas adds the one there is, the
+  // refusal of a sync state that describes another Canvas course
+  // (`cli/canvas/sync-state-guard.js` says which commands are exempt and why).
+  // One hook rather than a check in each command, because the commands that
+  // used to reach that check through `recordRenames` reached it after they had
+  // already written to disk. Registered after the logging hook so `--verbose`
+  // is already configured if one throws.
   .hook('preAction', (_program, actionCommand) => {
-    if (isCustomCommand(actionCommand)) return;
-    guardCourseMatch(commandKey(actionCommand));
+    runBeforeCommandHooks(actionCommand);
   })
   // Last: one writing command at a time per project, so two runs cannot each
-  // save a sync state that drops the other's ids. After the course check, so a
-  // command that refuses on that never takes the lock. `cli/project-lock.js`
+  // save a sync state that drops the other's ids. After the checks above, so a
+  // command one of them refuses never takes the lock. `cli/project-lock.js`
   // says which commands take it; the release is in `postAction`, and on exit
   // and the terminal's signals for a run that never gets there.
   // A custom command takes it only when it asked, through
@@ -174,86 +168,6 @@ program
   .option('--no-canvas', 'Skip the Canvas connection question')
   .option('-y, --yes', 'Take the answers from the flags and never prompt')
   .action(require('./setup'));
-
-program
-  .command('init')
-  .description('Interactive setup for Canvas API credentials and sync file')
-  .action(require('./init'));
-
-program
-  .command('sync')
-  .description('Two-way sync with Canvas: newest wins, nothing is deleted')
-  .option('--dry-run', 'Show what would happen without writing anything')
-  .option(
-    '-m, --module <module...>',
-    'Only sync these modules: a folder name, a number (03), a range (03-05) or a list (03,05)',
-  )
-  .option('--prune-canvas', 'Delete Canvas items and modules gone locally')
-  .option('--prune-local', 'Delete local files and folders gone from Canvas')
-  .option('--prune', 'Both --prune-canvas and --prune-local')
-  .option(
-    '--conflict <policy>',
-    'Who wins when both sides changed: newest, local, canvas, ask',
-    'newest',
-  )
-  .option(
-    '--order <policy>',
-    'Who wins when both sides reordered: local, canvas, ask',
-    'ask',
-  )
-  .option(
-    '-y, --yes',
-    'Never ask: confirm a prune, and skip conflict and order questions',
-  )
-  .action(require('./sync'));
-
-program
-  .command('push')
-  .description('Push local course content to Canvas')
-  .option(
-    '-m, --module <module...>',
-    'Only push these modules: a folder name, a number (03), a range (03-05) or a list (03,05)',
-  )
-  .option('--dry-run', 'Show what would happen without writing to Canvas')
-  .option(
-    '--prune-canvas',
-    'Delete Canvas modules and items that no longer exist locally',
-  )
-  .option(
-    '--reorder',
-    "Put every module's Canvas items in the local order, also where Canvas was reordered",
-  )
-  // Registered only so the old spelling gets a pointer at the new one; push
-  // refuses it. Commander suggests nothing for it on its own.
-  .option('--prune', 'Renamed to --prune-canvas')
-  .action(require('./push'));
-
-program
-  .command('pull')
-  .description('Pull course content from Canvas into local markdown files')
-  .option(
-    '-m, --module <module...>',
-    'Only pull these modules: a folder name, a number (03), a range (03-05) or a list (03,05)',
-  )
-  .option('--dry-run', 'Show what would happen without writing anything')
-  .option(
-    '--prune-local',
-    'Delete local files and folders that no longer exist in Canvas',
-  )
-  .option(
-    '-f, --force',
-    'Write over local files that hold uncommitted or untracked work',
-  )
-  .action(require('./pull'));
-
-program
-  .command('status')
-  .description('Show what a sync would do, without writing anything')
-  .option(
-    '-m, --module <module...>',
-    'Only report on these modules: a folder name, a number (03), a range (03-05) or a list (03,05)',
-  )
-  .action(require('./status'));
 
 program
   .command('new-module')
@@ -605,20 +519,12 @@ program
   )
   .action(require('./migrate').migrateCommand);
 
-program
-  .command('reset-sync-state')
-  .description(
-    'Delete .canvas-sync.json and clear any Canvas ids older versions left in course files',
-  )
-  .action(require('./reset-sync-state'));
-
-program
-  .command('reset-canvas')
-  .description(
-    'Delete all modules, pages, assignments, and files from the Canvas course',
-  )
-  .option('--dry-run', 'Show what would be deleted without deleting anything')
-  .action(require('./reset-canvas'));
+// The built-in modules (`cli/builtin-modules.js`): Canvas, whose commands
+// come after the core's in `--help`, under a heading of their own. Each gets
+// the `api` a custom command gets, and registers before the custom commands so
+// a custom command that takes one of their names is caught as a clash.
+const api = createApi(PROJECT_ROOT);
+for (const builtin of BUILTIN_MODULES) builtin.register(program, api);
 
 // Commands the course adds itself, listed under `commands:` in
 // course.config.yml, after the built-ins so a clash with one is caught.
@@ -628,6 +534,7 @@ program
 if (PROJECT_FOUND && !MIGRATING) {
   customCommandProblems = loadCustomCommands(program, {
     projectRoot: PROJECT_ROOT,
+    api,
   });
 }
 

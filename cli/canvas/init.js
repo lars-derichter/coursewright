@@ -2,17 +2,17 @@ const fs = require('fs');
 const path = require('path');
 const dotenv = require('dotenv');
 
-const { PROJECT_ROOT } = require('./project-root');
-const { createRL, prompt } = require('./module-utils');
-const { instanceOrigin } = require('../lib/canvas/client');
-const { normaliseBaseUrl } = require('../lib/project/sync-file');
-const { RefusalError } = require('../lib/errors');
+const { PROJECT_ROOT } = require('../project-root');
+const { createRL, prompt } = require('../module-utils');
+const { instanceOrigin } = require('../../lib/canvas/client');
+const { normaliseBaseUrl } = require('../../lib/project/sync-file');
+const { RefusalError } = require('../../lib/errors');
 const {
   emptyState,
   loadState,
   saveState,
   SYNC_FILE,
-} = require('../lib/sync/state');
+} = require('../../lib/sync/state');
 
 const ENV_FILE = path.join(PROJECT_ROOT, '.env');
 

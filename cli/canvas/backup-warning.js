@@ -1,6 +1,6 @@
-const { ask, createRL, EOF } = require('./module-utils');
-const log = require('./logger');
-const { docPath } = require('./project-root');
+const { ask, createRL, EOF } = require('../module-utils');
+const log = require('../logger');
+const { docPath } = require('../project-root');
 
 /**
  * Where the three backup routes are written out, as a path from the project.

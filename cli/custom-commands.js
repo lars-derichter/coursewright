@@ -106,9 +106,11 @@ function removeCommandsAddedSince(program, before) {
  * @param {object} options
  * @param {string} options.projectRoot
  * @param {string[]} [options.files] - Defaults to `commands:` in the config.
+ * @param {object} [options.api] - The `api` to hand each file, so the built-in
+ *   modules and the custom commands get the one object; made here when absent.
  * @returns {CommandProblem[]} Empty when every file loaded.
  */
-function loadCustomCommands(program, { projectRoot, files }) {
+function loadCustomCommands(program, { projectRoot, files, api: given }) {
   /** @type {CommandProblem[]} */
   const problems = [];
   let list = files;
@@ -128,7 +130,7 @@ function loadCustomCommands(program, { projectRoot, files }) {
       return [{ message: err.message, config: true }];
     }
   }
-  const api = createApi(projectRoot);
+  const api = given || createApi(projectRoot);
 
   for (const entry of list) {
     const file = path.resolve(projectRoot, entry);

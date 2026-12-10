@@ -115,14 +115,15 @@ CI.
 ## Test Structure
 
 Tests live in `test/` and mirror the layout of the source directories they
-cover: `test/canvas/` for `lib/canvas/`, `test/cli/` for `cli/`, `test/config/`
-for `lib/config/`, `test/convert/` for `lib/convert/`, `test/export/` for
-`lib/export/`, `test/paths/` for `lib/paths/`, `test/sync/` for `lib/sync/`,
-`test/plugins/` for `src/plugins/`, `test/project/` for `lib/project/`,
-`test/scripts/` for `scripts/`, `test/skills/` for the helper scripts under
+cover: `test/canvas/` for `lib/canvas/`, `test/cli/` for `cli/` (and
+`test/cli/canvas/` for `cli/canvas/`), `test/config/` for `lib/config/`,
+`test/convert/` for `lib/convert/`, `test/export/` for `lib/export/`,
+`test/paths/` for `lib/paths/`, `test/sync/` for `lib/sync/`, `test/plugins/`
+for `src/plugins/`, `test/project/` for `lib/project/`, `test/scripts/` for
+`scripts/`, `test/skills/` for the helper scripts under
 `.agents/skills/*/scripts/`, and `test/vscode/` for the bundled VS Code
 extension. Each file is named after what it covers, e.g.
-`test/convert/course-scanner.test.js` or `test/cli/push-helpers.test.js`.
+`test/convert/course-scanner.test.js` or `test/cli/canvas/push-helpers.test.js`.
 
 Six places break that pattern. `test/repository/` holds
 [the checks on this repository's own files](#checks-on-this-repositorys-own-files),

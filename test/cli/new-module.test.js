@@ -17,13 +17,14 @@ const CLI = path.join(__dirname, '..', '..', 'cli', 'index.js');
 const CANVAS_URL = 'https://canvas.example.com';
 const COURSE_ID = '4242';
 
-// Before `cli/status` is required, the way `test/cli/status.test.js` does it:
-// the Canvas client reads the environment as it loads.
+// Before `cli/canvas/status` is required, the way
+// `test/cli/canvas/status.test.js` does it: the Canvas client reads the
+// environment as it loads.
 process.env.CANVAS_API_URL = CANVAS_URL;
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = COURSE_ID;
 
-const status = require('../../cli/status');
+const status = require('../../cli/canvas/status');
 
 // The tree the child renumbers is in no git repository, and what git holds has
 // no bearing on any of this: dirt gates writes into `course/`, and status makes

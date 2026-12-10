@@ -821,7 +821,7 @@ function stateEnvMismatch(state, env) {
  *
  * Canvas gives a module no page of its own: they all live on the course's
  * modules page, each one anchored by its id — the address `canvasItemUrl`
- * (cli/report.js) prints for an orphaned Canvas module too. So a module that
+ * (cli/canvas/report.js) prints for an orphaned Canvas module too. So a module that
  * has been pushed deep-links to its own place in that list, and one that has
  * not, with no id to anchor on, opens the list itself: still where the author
  * was going.

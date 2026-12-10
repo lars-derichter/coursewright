@@ -18,13 +18,14 @@ const CLI = path.join(__dirname, '..', '..', 'cli', 'index.js');
 const CANVAS_URL = 'https://canvas.example.com';
 const COURSE_ID = '4242';
 
-// Before `cli/status` is required, the way `test/cli/new-module.test.js` does
-// it: the Canvas client reads the environment as it loads.
+// Before `cli/canvas/status` is required, the way
+// `test/cli/new-module.test.js` does it: the Canvas client reads the
+// environment as it loads.
 process.env.CANVAS_API_URL = CANVAS_URL;
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = COURSE_ID;
 
-const status = require('../../cli/status');
+const status = require('../../cli/canvas/status');
 
 // The fixture is in no git repository, and dirt only gates writes into
 // `course/`, which status makes none of. Handed in so the answer does not
@@ -338,7 +339,7 @@ function printed(out) {
   return out.log.mock.calls.map((call) => call.arguments.join(' ')).join('\n');
 }
 
-/** The real `cli/status` over the fixture, against a stubbed Canvas. */
+/** The real `cli/canvas/status` over the fixture, against a stubbed Canvas. */
 async function statusOver(dir, options = {}) {
   const out = silence();
   mockCanvas(readRoutes(options));

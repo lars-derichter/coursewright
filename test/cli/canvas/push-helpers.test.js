@@ -11,8 +11,8 @@ process.env.CANVAS_API_TOKEN = 'test-token-123';
 const {
   warnGradeImpact,
   collectUpdatedAssignments,
-} = require('../../cli/grade-impact');
-const { serializeFrontmatter } = require('../../lib/convert/frontmatter');
+} = require('../../../cli/canvas/grade-impact');
+const { serializeFrontmatter } = require('../../../lib/convert/frontmatter');
 
 // ---------------------------------------------------------------------------
 // The grades an assignment update moves

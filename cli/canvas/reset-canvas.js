@@ -1,14 +1,14 @@
-const log = require('./logger');
-const { listModules, deleteModule } = require('../lib/canvas/modules');
-const { listPages, deletePage } = require('../lib/canvas/pages');
+const log = require('../logger');
+const { listModules, deleteModule } = require('../../lib/canvas/modules');
+const { listPages, deletePage } = require('../../lib/canvas/pages');
 const {
   listAssignments,
   deleteAssignment,
   hasStudentSubmissions,
   isQuizBackedAssignment,
   isNewQuizAssignment,
-} = require('../lib/canvas/assignments');
-const { listFiles, deleteFile } = require('../lib/canvas/files');
+} = require('../../lib/canvas/assignments');
+const { listFiles, deleteFile } = require('../../lib/canvas/files');
 const {
   BACKUP_HINT,
   confirm,

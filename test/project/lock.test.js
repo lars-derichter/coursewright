@@ -10,7 +10,8 @@ const {
   lockFileFor,
   releaseLock,
 } = require('../../lib/project/lock');
-const { takesLock } = require('../../cli/project-lock');
+const { registerLockPolicies, takesLock } = require('../../cli/project-lock');
+const { LOCK_POLICY: CANVAS_LOCK_POLICY } = require('../../cli/canvas');
 const { RefusalError } = require('../../lib/errors');
 
 const LOCK_MODULE = path.join(__dirname, '../../lib/project/lock.js');
@@ -234,6 +235,9 @@ describe('the lock across processes', () => {
 
 describe('which runs take the lock', () => {
   it('locks the writing commands and leaves previews and readers alone', () => {
+    // The Canvas commands' rows reach the table when the Canvas module
+    // registers, which a test that never starts the CLI does by hand.
+    registerLockPolicies(CANVAS_LOCK_POLICY);
     assert.equal(takesLock('push', {}), true);
     assert.equal(takesLock('push', { dryRun: true }), false);
     assert.equal(takesLock('sync', { dryRun: true }), false);
@@ -243,5 +247,13 @@ describe('which runs take the lock', () => {
     assert.equal(takesLock('status', {}), false);
     assert.equal(takesLock('export', {}), false);
     assert.equal(takesLock('a-command-nobody-classified', {}), true);
+  });
+
+  it('refuses a second, different answer for a command', () => {
+    registerLockPolicies(CANVAS_LOCK_POLICY);
+    assert.throws(
+      () => registerLockPolicies({ status: 'locks' }),
+      /already classifies "status"/,
+    );
   });
 });

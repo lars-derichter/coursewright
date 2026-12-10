@@ -7,7 +7,8 @@ const {
 /**
  * Which commands take the project lock (`lib/project/lock.js` says what it is
  * and why), asked once for every command from a `preAction` hook in
- * `cli/index.js`, the way `cli/sync-state-guard.js` asks its own question.
+ * `cli/index.js`, after the checks built-in modules add
+ * (`cli/command-hooks.js`), so a command one of them refuses never takes it.
  */
 
 /** Takes the lock: it writes the sync state, the course tree or Canvas. */
@@ -36,16 +37,13 @@ const LOCKS_WITH_APPLY = 'locks-with-apply';
 const NO_LOCK = 'no-lock';
 
 /**
- * Every registered command, classified. `test/cli/index.test.js` fails when a
- * command in `cli/index.js` is missing here; a name missing anyway takes the
- * lock, which is the safe answer.
+ * Every registered command, classified. The core commands are listed here; a
+ * built-in module adds the rows of its own commands with `registerLockPolicies`
+ * when it registers them (Canvas: `cli/canvas/index.js`).
+ * `test/cli/index.test.js` fails when a command the CLI registers is in
+ * neither; a name missing anyway takes the lock, which is the safe answer.
  */
 const COMMAND_LOCK_POLICY = {
-  sync: LOCKS_UNLESS_DRY_RUN,
-  push: LOCKS_UNLESS_DRY_RUN,
-  pull: LOCKS_UNLESS_DRY_RUN,
-  status: NO_LOCK,
-
   // Rename, move or delete files a sync gathers, and record it in the state.
   'new-module': LOCKS,
   'delete-module': LOCKS,
@@ -59,12 +57,9 @@ const COMMAND_LOCK_POLICY = {
   'merge-items': LOCKS,
   'split-item': LOCKS,
 
-  // Write or delete the sync state itself; `setup` calls `init` as a function.
+  // Writes course.config.yml and the templates, and its last step, Canvas's,
+  // runs `init` as a function, which writes the sync state.
   setup: LOCKS,
-  init: LOCKS,
-  'reset-sync-state': LOCKS,
-  // Deletes from Canvas what a running push may be writing.
-  'reset-canvas': LOCKS_UNLESS_DRY_RUN,
 
   export: NO_LOCK,
   'export-toc': NO_LOCK,
@@ -95,6 +90,29 @@ const COMMAND_LOCK_POLICY = {
   // the migration wait for none and refuse while one runs. Its dry run reads.
   migrate: LOCKS_WITH_APPLY,
 };
+
+/**
+ * Add the rows of a built-in module's commands to the table, when the module
+ * registers them. Internal, like the other registries `docs/architecture.md`
+ * describes under "The Canvas Seam": the public `api` has no member for it,
+ * and a custom command asks for the lock with `api.useProjectLock` instead.
+ *
+ * @param {Object<string, string>} rows - Command key to one of the four
+ *   policies above.
+ * @throws {Error} When a row names a command the table already classifies
+ *   differently: two answers for one command is a bug, not a choice.
+ */
+function registerLockPolicies(rows) {
+  for (const [command, policy] of Object.entries(rows)) {
+    const known = COMMAND_LOCK_POLICY[command];
+    if (known !== undefined && known !== policy) {
+      throw new Error(
+        `The project lock already classifies "${command}" as ${known}, not ${policy}.`,
+      );
+    }
+    COMMAND_LOCK_POLICY[command] = policy;
+  }
+}
 
 /**
  * Whether this run of a command takes the lock.
@@ -142,6 +160,7 @@ module.exports = {
   LOCKS_WITH_APPLY,
   NO_LOCK,
   lockForCommand,
+  registerLockPolicies,
   releaseLock,
   takesLock,
 };

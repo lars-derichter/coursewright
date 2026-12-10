@@ -6,7 +6,7 @@ process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = '42';
 
-const resetCanvas = require('../../cli/reset-canvas');
+const resetCanvas = require('../../../cli/canvas/reset-canvas');
 
 const {
   _partitionAssignments: partitionAssignments,

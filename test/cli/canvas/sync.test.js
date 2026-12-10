@@ -4,15 +4,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { mockCanvas, silence } = require('../helpers/canvas-mock');
-const log = require('../../cli/logger');
+const { mockCanvas, silence } = require('../../helpers/canvas-mock');
+const log = require('../../../cli/logger');
 
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = '4242';
 
-const sync = require('../../cli/sync');
-const { buildReport } = require('../../cli/report');
+const sync = require('../../../cli/canvas/sync');
+const { buildReport } = require('../../../cli/canvas/report');
 
 const COURSE_ID = '4242';
 const CLEAN = { available: true, paths: new Set(), reason: null };
@@ -74,8 +74,8 @@ function stateFile(state) {
 
 /** Alert icons recorded under the theme this repo is configured with. */
 function recordedIcons() {
-  const { ICON_FILES } = require('../../lib/convert/alert-icons');
-  const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
+  const { ICON_FILES } = require('../../../lib/convert/alert-icons');
+  const { loadTheme, themeFingerprint } = require('../../../lib/config/theme');
   const fingerprint = themeFingerprint(loadTheme());
   const icons = {};
   for (const type of Object.keys(ICON_FILES)) {
@@ -94,13 +94,13 @@ function recordedIcons() {
  * recorded icons stand and no upload follows.
  */
 function iconCheckRoutes() {
-  return Object.keys(require('../../lib/convert/alert-icons').ICON_FILES).map(
-    () => ({
-      method: 'GET',
-      path: '/api/v1/files/900',
-      body: { id: 900 },
-    }),
-  );
+  return Object.keys(
+    require('../../../lib/convert/alert-icons').ICON_FILES,
+  ).map(() => ({
+    method: 'GET',
+    path: '/api/v1/files/900',
+    body: { id: 900 },
+  }));
 }
 
 const PAGE = {
@@ -157,7 +157,7 @@ function syncedFixture({ localBody = 'Hello there.\n' } = {}) {
   const {
     hashLocalFile,
     canvasFingerprint,
-  } = require('../../lib/sync/fingerprint');
+  } = require('../../../lib/sync/fingerprint');
   const file = stateFile({
     modules: {
       '01-intro': {
@@ -935,7 +935,7 @@ describe('npx course sync', () => {
     /** A graded assignment deleted locally and still sitting in the course. */
     function doomedAssignment() {
       const fixture = syncedFixture();
-      const { canvasFingerprint } = require('../../lib/sync/fingerprint');
+      const { canvasFingerprint } = require('../../../lib/sync/fingerprint');
       const state = readState(fixture.file);
       const module = state.modules['01-intro'];
       module.item_order.push('01-intro/02-hw.md');
@@ -1237,7 +1237,7 @@ describe('npx course sync', () => {
           '---\ntitle: Homework\ncanvas_type: assignment\n' +
           'points_possible: 12\n---\n\nDo it.\n',
       });
-      const { canvasFingerprint } = require('../../lib/sync/fingerprint');
+      const { canvasFingerprint } = require('../../../lib/sync/fingerprint');
       const file = stateFile({
         modules: {
           '01-intro': {

@@ -1,13 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 
-const { parseFrontmatter } = require('../lib/convert/frontmatter');
+const { parseFrontmatter } = require('../../lib/convert/frontmatter');
 const {
   listAssignments,
   hasStudentSubmissions,
-} = require('../lib/canvas/assignments');
-const { assignmentStrategy } = require('../lib/sync/canvas-write');
-const log = require('./logger');
+} = require('../../lib/canvas/assignments');
+const { assignmentStrategy } = require('../../lib/sync/canvas-write');
+const log = require('../logger');
 
 /**
  * The grades an assignment update moves.
@@ -19,7 +19,7 @@ const log = require('./logger');
  * Canvas — `push` and `sync` both do.
  *
  * It lives here rather than in either of them for the same reason the report
- * lives in `cli/report.js`: a home inside one of them would make the other
+ * lives in `cli/canvas/report.js`: a home inside one of them would make the other
  * require a command to warn about its own writes, and a command is an entry
  * point rather than a library. One module both can import is what keeps the two
  * commands warning in the same words about the same fields, which is the whole

@@ -10,7 +10,7 @@ const {
   describeContents,
   submissionRiskSuffix,
   submissionWarningLines,
-} = require('../../cli/backup-warning');
+} = require('../../../cli/canvas/backup-warning');
 
 afterEach(() => {
   mock.restoreAll();
@@ -473,7 +473,7 @@ describe('BACKUP_DOC', () => {
   it('points at a guide that exists', () => {
     const fs = require('fs');
     const path = require('path');
-    const { PROJECT_ROOT } = require('../../cli/project-root');
+    const { PROJECT_ROOT } = require('../../../cli/project-root');
     const doc = path.resolve(PROJECT_ROOT, BACKUP_DOC);
     assert.ok(fs.existsSync(doc), `Expected ${BACKUP_DOC} to exist`);
     assert.match(BACKUP_DOC, /(^|\/)docs\/backups\.md$/);

@@ -10,7 +10,7 @@ const {
   describeCanvasPrune,
   describeDoomedItem,
   submissionRiskNoun,
-} = require('../../cli/prune-warning');
+} = require('../../../cli/canvas/prune-warning');
 
 /**
  * What `--prune-canvas` puts in front of the author before it asks.

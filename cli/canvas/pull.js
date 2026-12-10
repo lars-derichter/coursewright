@@ -1,17 +1,17 @@
-const { plan } = require('../lib/sync/plan');
-const { applyPlan } = require('../lib/sync/apply');
+const { plan } = require('../../lib/sync/plan');
+const { applyPlan } = require('../../lib/sync/apply');
 const {
   gatherCanvas,
   gatherLocal,
   gitDirtyPaths,
-} = require('../lib/sync/gather');
-const { loadState, saveState } = require('../lib/sync/state');
+} = require('../../lib/sync/gather');
+const { loadState, saveState } = require('../../lib/sync/state');
 const {
   COURSE_DIR,
   createRL,
   prompt,
   resolveModuleFilter,
-} = require('./module-utils');
+} = require('../module-utils');
 const { BACKUP_DOC, confirmForcedPull } = require('./backup-warning');
 const { describeLocalPrune } = require('./prune-warning');
 const {
@@ -20,12 +20,12 @@ const {
   plural,
   printErrors,
 } = require('./report');
-const log = require('./logger');
+const log = require('../logger');
 
 /**
  * Pull: `sync` with the direction pinned the other way from push.
  *
- * The same four steps `cli/sync.js` takes — gather, plan, apply, report — over
+ * The same four steps `cli/canvas/sync.js` takes — gather, plan, apply, report — over
  * the same engine, with one policy nothing can change:
  *
  *     { write: { canvas: false, local: true }, conflict: 'canvas',

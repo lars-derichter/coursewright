@@ -1,20 +1,20 @@
-const { listModules } = require('../lib/canvas/modules');
-const { listPages } = require('../lib/canvas/pages');
-const { listAssignments } = require('../lib/canvas/assignments');
-const { plan } = require('../lib/sync/plan');
-const { applyPlan } = require('../lib/sync/apply');
+const { listModules } = require('../../lib/canvas/modules');
+const { listPages } = require('../../lib/canvas/pages');
+const { listAssignments } = require('../../lib/canvas/assignments');
+const { plan } = require('../../lib/sync/plan');
+const { applyPlan } = require('../../lib/sync/apply');
 const {
   gatherCanvas,
   gatherLocal,
   gitDirtyPaths,
-} = require('../lib/sync/gather');
-const { loadState, saveState } = require('../lib/sync/state');
+} = require('../../lib/sync/gather');
+const { loadState, saveState } = require('../../lib/sync/state');
 const {
   COURSE_DIR,
   createRL,
   prompt,
   resolveModuleFilter,
-} = require('./module-utils');
+} = require('../module-utils');
 const {
   BACKUP_HINT,
   confirmFirstPush,
@@ -23,12 +23,12 @@ const {
 const { warnGradeImpact } = require('./grade-impact');
 const { describeCanvasPrune, pruneOutcome } = require('./prune-warning');
 const { buildReport, plural, printErrors } = require('./report');
-const log = require('./logger');
+const log = require('../logger');
 
 /**
  * Push: `sync` with the direction pinned.
  *
- * The same four steps `cli/sync.js` takes — gather, plan, apply, report — over
+ * The same four steps `cli/canvas/sync.js` takes — gather, plan, apply, report — over
  * the same engine, with one policy nothing can change:
  *
  *     { write: { canvas: true, local: false }, conflict: 'local',
@@ -68,7 +68,7 @@ const log = require('./logger');
  * that calls them can reach them without requiring a command. Two warnings left
  * for the same reason: `sync` writes assignments and deletes Canvas objects
  * too, and has to say the same words about both, so the grade check lives in
- * `cli/grade-impact.js` and the prune listing in `cli/prune-warning.js`. What is
+ * `cli/canvas/grade-impact.js` and the prune listing in `cli/canvas/prune-warning.js`. What is
  * left here is the question itself, which is push's own.
  */
 
@@ -89,7 +89,7 @@ async function push(options = {}) {
     return;
   }
 
-  // Registered in `cli/index.js` only so the old spelling gets a pointer rather
+  // Registered in `cli/canvas/index.js` only so the old spelling gets a pointer rather
   // than commander's bare "unknown option".
   if (options.prune === true) {
     log.error(

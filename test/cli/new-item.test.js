@@ -78,7 +78,8 @@ function assignment(dir, points) {
  * them all in at once does not work: readline hands a whole chunk out in one
  * synchronous pass, so every line after the first arrives before anything is
  * waiting for it and is dropped, and the run ends on "the input stream ended
- * before one arrived" (test/cli/init.test.js says the same thing about `init`).
+ * before one arrived" (test/cli/canvas/init.test.js says the same thing about
+ * `init`).
  *
  * The timeout is what turns a question this list does not answer into a failure
  * that names the transcript, rather than a suite that hangs.
