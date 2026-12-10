@@ -1,5 +1,5 @@
 # Per-course settings: name, language, look, and label overrides.
-# This file is protected during upstream updates (see update-from-upstream.conf).
+# This file is yours: no update of Coursewright touches it.
 
 # The name of this course. Titles the preview site and its navbar, and heads the
 # cover of a PDF or DOCX export of the whole course. Leave it out and it falls
@@ -16,17 +16,18 @@ title: Coursewright
 # favicon: img/my-course.png
 
 # Colour and site typography, for the preview site, Canvas HTML and PDF
-# exports alike. Built-in themes: github, thomas-more. The value is a name
-# under src/css/themes/, or a path to a CSS file of your own. Copy a built-in
-# into sources/ and point at it there. See docs/customisation.md.
+# exports alike. Built-in themes: github, thomas-more. The value is the name of
+# a built-in, or a path to a CSS file of your own. Copy a built-in (`npx course
+# paths` says where they are) into sources/ and point at it there. See
+# node_modules/coursewright/docs/customisation.md.
 theme: github
 
 # PDF and DOCX layout: typography, margins, cover, bundled fonts. Built-in
-# styles: generic, thomas-more. The value is a folder name under
-# export-styles/, or a path to a folder of your own. See
-# docs/export-styling.md. `number_headings: true` puts 1, 1.1, 1.1.1 in
-# front of every heading in both formats; off by default, because module and
-# page titles often carry a number of their own.
+# styles: generic, thomas-more. The value is the name of a built-in, or a path
+# to a folder of your own. See node_modules/coursewright/docs/export-styling.md.
+# `number_headings: true` puts 1, 1.1, 1.1.1 in front of every heading in both
+# formats; off by default, because module and page titles often carry a number
+# of their own.
 export:
   style: generic
   # number_headings: true
@@ -48,7 +49,8 @@ footer:
 # `links.roots` lists the folders check-links scans for broken relative links
 # (default: course). `extra` lists subcommands check runs after its built-in
 # list, each written as you would type it after `npx course`, so a command your
-# course registered itself is gated too. See docs/customisation.md.
+# course registered itself is gated too. See
+# node_modules/coursewright/docs/customisation.md.
 # checks:
 #   links:
 #     roots: [course, games]
@@ -60,7 +62,7 @@ footer:
 # commands there. A file that is missing, or that claims a name a built-in
 # command already has, is skipped with a warning naming it. List a command
 # under `checks.extra` to have `npx course check` fail when it did not load.
-# See docs/customisation.md.
+# See node_modules/coursewright/docs/customisation.md.
 # commands:
 #   - scripts/build-games.js
 

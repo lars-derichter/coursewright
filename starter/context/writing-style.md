@@ -6,8 +6,8 @@
 > starting point, not a requirement. Run `/writing-style-init` early to adapt it
 > to your own language, audience, and voice, or copy another baseline from
 > [`templates/`](../node_modules/coursewright/templates/) over this file: US
-> English, Flemish Dutch or Netherlands Dutch. The file is protected during
-> upstream updates, so your version sticks. See
+> English, Flemish Dutch or Netherlands Dutch. No update of Coursewright touches
+> this file, so your version sticks. See
 > [Customisation](../node_modules/coursewright/docs/customisation.md).
 
 Course materials are in English, and so is this guide, which AI tools read
@@ -28,15 +28,16 @@ file you are editing.
 The lowest-numbered lesson plan under `sources/lessons/` is the worked example
 for the colleague-facing register.
 
-`AGENTS.md` and the guides in `docs/` belong to the tooling project rather than
-to your course. They follow the colleague-facing register plus the rules in
+The guides in `node_modules/coursewright/docs/`, and the block Coursewright
+keeps in your `AGENTS.md`, belong to the tooling rather than to your course.
+They follow the colleague-facing register plus the rules in
 [Contributing](../node_modules/coursewright/docs/contributing.md#documentation-style),
-and they are not yours to restyle: an upstream update overwrites `docs/`
-outright, and `AGENTS.md` is protected from one, so an edit there is yours to
-carry forever. Change your course's voice here; leave those alone.
+and they are not yours to restyle: every `npm install` puts the guides back as
+they were, and `npx course upgrade` keeps that block current. Change your
+course's voice here; leave those alone.
 
-`README.md` changes hands. It is the tooling project's until `npx course setup`
-replaces it with your course's own, and yours after that.
+`README.md` changes hands. It is the starter's generic one until
+`npx course setup` replaces it with your course's own, and yours after that.
 
 The rest of this guide splits into **shared rules** (apply to both),
 **student-facing**, and **colleague-facing**.

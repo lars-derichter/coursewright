@@ -18,10 +18,9 @@
 > here; `/course-context-update` folds a working session's decisions in
 > afterwards. English-language courses want
 > [`course-context-en.md`](../node_modules/coursewright/templates/course-context-en.md)
-> instead. Keep `context/course-context.md` in `protected_files` in
-> `update-from-upstream.conf`, so
-> [upstream updates](../node_modules/coursewright/docs/updating-your-project.md)
-> never overwrite your version.
+> instead. No
+> [update](../node_modules/coursewright/docs/updating-your-project.md) of
+> Coursewright touches `context/course-context.md`, so your version stays yours.
 
 ## Overzicht van de cursus
 
@@ -98,7 +97,8 @@ TODO
 ## Moduleconventies
 
 <!-- Hoe een gegenereerde module onder `course/` opgebouwd wordt, bovenop wat
-docs/frontmatter.md en writing-style.md al vastleggen: de rollen van de pagina's
+node_modules/coursewright/docs/frontmatter.md en writing-style.md al vastleggen:
+de rollen van de pagina's
 en hun volgorde (overzicht, inhoudspagina's, referentiekaarten, samenvatting,
 woordenlijst, huiswerk), welke paginatypes je cursus gebruikt, conventies voor
 emoji of titels per paginatype, en terugkerende paginastructuren (bv. een

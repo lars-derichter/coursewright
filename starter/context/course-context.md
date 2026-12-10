@@ -16,9 +16,9 @@
 > afterwards. Write it in whichever language you and your assistant work in.
 > Dutch courses can copy
 > [`templates/course-context-nl.md`](../node_modules/coursewright/templates/course-context-nl.md)
-> over this file first. Keep the file in `protected_files` in
-> `update-from-upstream.conf`, so upstream updates never overwrite your version.
-> See [Customisation](../node_modules/coursewright/docs/customisation.md).
+> over this file first. No update of Coursewright touches this file, so your
+> version stays yours. See
+> [Customisation](../node_modules/coursewright/docs/customisation.md).
 
 ## Course Overview
 
@@ -93,7 +93,8 @@ TODO
 ## Module Conventions
 
 <!-- How a generated student-facing module under `course/` is built beyond
-what docs/frontmatter.md and writing-style.md already define: the page roles and their
+what node_modules/coursewright/docs/frontmatter.md and writing-style.md already
+define: the page roles and their
 order (overview, content pages, reference cards, summary, glossary, homework),
 which page types your course uses, per-page-type emoji or title conventions,
 and any recurring page structure (e.g. a three-part reference-card layout).

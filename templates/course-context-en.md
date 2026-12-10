@@ -18,10 +18,9 @@
 > working session's decisions in afterwards. Write it in whichever language you
 > and your assistant work in. Dutch-language courses want
 > [`course-context-nl.md`](../node_modules/coursewright/templates/course-context-nl.md)
-> instead. Keep `context/course-context.md` in `protected_files` in
-> `update-from-upstream.conf`, so
-> [upstream updates](../node_modules/coursewright/docs/updating-your-project.md)
-> never overwrite your version.
+> instead. No
+> [update](../node_modules/coursewright/docs/updating-your-project.md) of
+> Coursewright touches `context/course-context.md`, so your version stays yours.
 
 ## Course Overview
 
@@ -96,7 +95,8 @@ TODO
 ## Module Conventions
 
 <!-- How a generated student-facing module under `course/` is built beyond
-what docs/frontmatter.md and writing-style.md already define: the page roles and their
+what node_modules/coursewright/docs/frontmatter.md and writing-style.md already
+define: the page roles and their
 order (overview, content pages, reference cards, summary, glossary, homework),
 which page types your course uses, per-page-type emoji or title conventions,
 and any recurring page structure (e.g. a three-part reference-card layout).

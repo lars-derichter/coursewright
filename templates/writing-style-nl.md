@@ -11,9 +11,9 @@
 > instead, which adds the Flemish register rules. Adjust the few course-specific
 > spots (emoji meanings, code-comment language) to taste, or run
 > `/writing-style-init` to have your AI assistant adapt the whole guide to
-> samples of your own writing. `context/writing-style.md` is protected during
-> [upstream updates](../node_modules/coursewright/docs/updating-your-project.md),
-> so your copy sticks.
+> samples of your own writing. No
+> [update](../node_modules/coursewright/docs/updating-your-project.md) of
+> Coursewright touches `context/writing-style.md`, so your copy sticks.
 
 Het cursusmateriaal is in het Nederlands, en deze gids ook.
 
@@ -32,16 +32,16 @@ voor het bestand dat je onder handen hebt.
 Het laagst genummerde lesplan in `sources/lessons/` is het uitgewerkte voorbeeld
 voor het collegagerichte register.
 
-`AGENTS.md` en de gidsen in `docs/` horen bij het toolingproject, niet bij je
-cursus. Die volgen het collegagerichte register plus de regels in
+De gidsen in `node_modules/coursewright/docs/` en het blok dat Coursewright in
+je `AGENTS.md` bijhoudt, horen bij de tooling, niet bij je cursus. Die volgen
+het collegagerichte register plus de regels in
 [Contributing](../node_modules/coursewright/docs/contributing.md#documentation-style),
-en het is niet aan jou om ze te herschrijven: een upstream-update overschrijft
-`docs/` volledig, en `AGENTS.md` is daartegen beschermd, dus een aanpassing daar
-sleep je voorgoed mee. Pas hier de stem van je cursus aan; laat die bestanden
-met rust.
+en het is niet aan jou om ze te herschrijven: elke `npm install` zet de gidsen
+terug zoals ze waren, en `npx course upgrade` houdt dat blok bij. Pas hier de
+stem van je cursus aan; laat die twee met rust.
 
 `README.md` wisselt van eigenaar. Tot `npx course setup` het vervangt door dat
-van je cursus is het van het toolingproject, en daarna van jou.
+van je cursus is het de algemene README van de starter, en daarna van jou.
 
 De rest van deze gids valt uiteen in **gedeelde regels** (voor allebei),
 **studentgericht** en **collegagericht**.

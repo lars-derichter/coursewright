@@ -10,10 +10,9 @@
 > [`writing-style-en.md`](../node_modules/coursewright/templates/writing-style-en.md)
 > instead. Adjust the few course-specific spots (emoji meanings, code-comment
 > language) to taste, or run `/writing-style-init` to have your AI assistant
-> adapt the whole guide to samples of your own writing.
-> `context/writing-style.md` is protected during
-> [upstream updates](../node_modules/coursewright/docs/updating-your-project.md),
-> so your copy sticks.
+> adapt the whole guide to samples of your own writing. No
+> [update](../node_modules/coursewright/docs/updating-your-project.md) of
+> Coursewright touches `context/writing-style.md`, so your copy sticks.
 
 Course materials are in English, and so is this guide, which AI tools read
 before drafting anything for you.
@@ -33,15 +32,16 @@ file you are editing.
 The lowest-numbered lesson plan under `sources/lessons/` is the worked example
 for the colleague-facing register.
 
-`AGENTS.md` and the guides in `docs/` belong to the tooling project rather than
-to your course. They follow the colleague-facing register plus the rules in
+The guides in `node_modules/coursewright/docs/`, and the block Coursewright
+keeps in your `AGENTS.md`, belong to the tooling rather than to your course.
+They follow the colleague-facing register plus the rules in
 [Contributing](../node_modules/coursewright/docs/contributing.md#documentation-style),
-and they are not yours to restyle: an upstream update overwrites `docs/`
-outright, and `AGENTS.md` is protected from one, so an edit there is yours to
-carry forever. Change your course's voice here; leave those alone.
+and they are not yours to restyle: every `npm install` puts the guides back as
+they were, and `npx course upgrade` keeps that block current. Change your
+course's voice here; leave those alone.
 
-`README.md` changes hands. It is the tooling project's until `npx course setup`
-replaces it with your course's own, and yours after that.
+`README.md` changes hands. It is the starter's generic one until
+`npx course setup` replaces it with your course's own, and yours after that.
 
 The rest of this guide splits into **shared rules** (apply to both),
 **student-facing**, and **colleague-facing**.
