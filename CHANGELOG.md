@@ -204,6 +204,10 @@ migration, which `npx coursewright migrate` carries out and
   The VS Code extension's next release hides them from its palette and the
   Course Manager view by the same rule. See
   [Canvas Sync](docs/user-guide.md#canvas-sync).
+- `npx course reset-sync-state --help` describes what the command does: it
+  deletes `.canvas-sync.json` and touches nothing under `course/`. The
+  description still promised to clear Canvas ids from course files. No course
+  file carries one, so the command never had anything there to clear.
 
 ### For Work on Coursewright Itself
 

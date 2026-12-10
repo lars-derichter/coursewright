@@ -215,7 +215,7 @@ function register(program, api) {
     .command('reset-sync-state', hidden)
     .helpGroup(HELP_GROUP)
     .description(
-      'Delete .canvas-sync.json and clear any Canvas ids older versions left in course files',
+      'Delete .canvas-sync.json, so the course forgets every Canvas id it holds',
     )
     .action(require('./reset-sync-state'));
 
