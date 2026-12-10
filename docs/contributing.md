@@ -327,7 +327,7 @@ Two branches, and the split is not a formality.
 - **`main`** holds released states only. It is the branch
   [`update-from-upstream.sh`](updating-your-project.md) merges from, so every
   commit on it is one every course project pulls, and the branch
-  [`.github/workflows/deploy.yml`](hosting.md) publishes to
+  `.github/workflows/site.yml` publishes to
   [coursewright.md](https://coursewright.md/), so every commit on it is one
   every visitor sees. It moves at a release and at no other time.
 
@@ -473,8 +473,10 @@ the extension's version.
 
 The extension is released from `main` like the engine, on a tag of its own,
 `extension-v<version>`. Never a tag starting with `v`: `release.yml` and
-`test.yml` trigger on `v*`, a glob that matches every tag starting with that
-letter, so `vscode-v1.10.0` would start the engine release as well.
+`test.yml` trigger on a tag shaped like a version, `v1.10.0` or `v2.0.0-rc.1`,
+and the prefix keeps the two apart whatever those filters become. They were
+plain `v*` once, a glob that matches every tag starting with that letter, so
+`vscode-v1.10.0` would have started the engine release as well.
 
 1. On `develop`, rename `## Unreleased` in `vscode/CHANGELOG.md` to the new
    version and today's date, and bump the version:
@@ -509,12 +511,13 @@ letter, so `vscode-v1.10.0` would start the engine release as well.
 
 The site serves the extension too, at
 [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),
-for whoever installs it without the Marketplace. `deploy.yml` packages it on
-every push to `main`, in this repository only, and builds it from the files at
-the `extension-v<version>` tag that `vscode/package.json` names rather than from
-`main` itself. So the download and the Marketplace carry the same files, and a
-change to `vscode/` on `main` reaches neither until it is released. The rule
-that follows: a release that changes anything under `vscode/` is an extension
-release too, with a version bump and its tag. Until the tag for the current
-version exists, the site packages `main` and the deploy run carries a warning
-saying so.
+for whoever installs it without the Marketplace. `site.yml` packages it on every
+push to `main`, in a job of its own that hands it to the reusable `deploy.yml`
+every course calls, which carries nothing of the extension itself, and builds it
+from the files at the `extension-v<version>` tag that `vscode/package.json`
+names rather than from `main` itself. So the download and the Marketplace carry
+the same files, and a change to `vscode/` on `main` reaches neither until it is
+released. The rule that follows: a release that changes anything under `vscode/`
+is an extension release too, with a version bump and its tag. Until the tag for
+the current version exists, the site packages `main` and the deploy run carries
+a warning saying so.

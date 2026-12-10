@@ -1,14 +1,38 @@
 # Build the Docusaurus site and publish it to GitHub Pages.
 #
-# Nothing here is course-specific: GitHub Pages knows the address of whatever
-# repository the workflow runs in, and configure-pages hands it back, so the
-# same file serves every course built from this template. See docs/hosting.md.
+# A reusable workflow, and nothing else: it runs only when another workflow
+# calls it. A course's own `.github/workflows/deploy.yml`, which the starter
+# ships, is a caller a few lines long, pinned to the major line of the engine
+# (`@v2`); `site.yml` is this repository's caller, for coursewright.md. See
+# docs/hosting.md.
+#
+# Nothing here is course-specific. A called workflow runs in the caller's
+# repository, so the checkout is the course and `npm run build` is the course's
+# own script; GitHub Pages knows the address of that repository, and
+# configure-pages hands it back, so the same file serves every course.
+#
+# The caller grants the token what the jobs below ask for, on the job that
+# calls this one: `contents: read`, `pages: write` and `id-token: write`. A
+# called workflow can narrow the token but never widen it, so without that
+# grant the run fails before any job starts, naming the missing permission.
+# No secret is needed: the token is the caller's own.
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      node-version:
+        description: The Node.js version to build the site on (24 or later)
+        type: string
+        required: false
+        default: "26"
+      site-extras:
+        description:
+          The name of an artifact from the calling run whose files are copied
+          into the built site before it is published; empty for none
+        type: string
+        required: false
+        default: ""
 
 # Read-only by default. Each job names exactly what it needs, and a job-level
 # block replaces this one rather than adding to it, which is why each repeats
@@ -18,13 +42,6 @@ on:
 # the Pages settings.
 permissions:
   contents: read
-
-# One deployment at a time, but never cancel one that is already running: a
-# publish killed halfway through leaves the Pages site unpublished, and every
-# later push then deploys successfully to a site that serves a 404.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   # Publishing requires Settings > Pages > Source set to "GitHub Actions".
@@ -62,7 +79,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ inputs.node-version }}
           cache: npm
       - run: npm ci
       - id: pages
@@ -72,41 +89,15 @@ jobs:
         env:
           CW_SITE_URL: ${{ steps.pages.outputs.origin }}
           CW_BASE_URL: ${{ steps.pages.outputs.base_path }}/
-      # The VS Code extension as a download, at download/coursewright.vsix on
-      # the site, for whoever installs it without the Marketplace. Only where
-      # the tooling lives: this workflow runs in every course repository, and
-      # a course's site has no business serving the extension. The step shows
-      # as skipped there.
-      #
-      # The package is built from the files of the extension release the
-      # manifest names, the `extension-v<version>` tag, so the download is the
-      # extension the Marketplace has even when vscode/ on main has moved on
-      # without a release. Before that tag exists, it is built from this
-      # commit, with a warning on the run. A run that could not ask origin for
-      # the tag does the same, and its warning says that instead. The tag is
-      # fetched anonymously, which works because the repository is public.
-      - name: Package the extension into the site
-        if: endsWith(github.repository, '/coursewright')
-        run: |
-          VERSION="$(node -p "require('./vscode/package.json').version")"
-          TAG="extension-v$VERSION"
-          # ls-remote exits 2 for a tag origin does not have. Any other
-          # failure means it could not ask, which is not the same answer.
-          asked=0
-          git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null || asked=$?
-          if [ "$asked" -eq 0 ]; then
-            echo "Packaging vscode/ as released in $TAG."
-            git fetch --quiet --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
-            rm -rf vscode
-            git checkout "$TAG" -- vscode
-          elif [ "$asked" -eq 2 ]; then
-            echo "::warning::There is no $TAG tag, so download/coursewright.vsix is packaged from this commit and matches no Marketplace release. See docs/contributing.md#releasing-the-extension."
-          else
-            echo "::warning::Could not ask origin for the $TAG tag (git ls-remote exited $asked), so download/coursewright.vsix is packaged from this commit and may differ from the Marketplace release. Re-run this workflow to try again."
-          fi
-          npm run vscode:package
-          mkdir -p build/download
-          cp vscode/coursewright.vsix build/download/coursewright.vsix
+      # Files the caller made in a job of its own and wants on the site, as an
+      # artifact of the same run. A course passes nothing and skips this;
+      # coursewright.md passes the VS Code extension, which only `site.yml`
+      # packages, so no course's site can ever carry it.
+      - if: inputs.site-extras != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.site-extras }}
+          path: build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build
@@ -118,6 +109,22 @@ jobs:
       contents: read
       pages: write
       id-token: write
+    # One publish at a time, and never cancel one that is already running: a
+    # publish killed halfway through leaves the Pages site unpublished, and
+    # every later push then deploys successfully to a site that serves a 404.
+    #
+    # This is the backstop, for a caller that sets no concurrency of its own.
+    # The callers this repository ships (the starter's, and `site.yml`) hold
+    # the group `pages` for their whole run, as GitHub's own Pages workflows
+    # do, which also keeps two pushes in quick succession from publishing in
+    # the wrong order: here only the publish is serialised, and the builds
+    # before it are not. The name differs from theirs on purpose. A called
+    # workflow shares its caller's run, so a job here that asked for the group
+    # the run already holds would wait on its own run, and GitHub cancels that
+    # as a deadlock.
+    concurrency:
+      group: coursewright-pages-publish
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

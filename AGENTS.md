@@ -87,7 +87,7 @@ there. [Commands](#commands) says how to run one against `starter/`.
 
 Work goes on `develop`, directly or on a branch off it. `main` holds released
 states only, because it is the branch `update-from-upstream.sh` merges from and
-the branch `.github/workflows/deploy.yml` publishes to
+the branch `.github/workflows/site.yml` publishes to
 [coursewright.md](https://coursewright.md/): a commit on `main` is a commit
 every course project can pull and every visitor can see.
 

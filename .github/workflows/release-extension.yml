@@ -8,8 +8,10 @@ name: Release Extension
 #
 # The tag is `extension-v<version>`, never anything starting with `v`. A tag
 # filter is a glob matched against the whole tag name, and `release.yml` and
-# `test.yml` trigger on `v*`, which matches every tag whose name starts with
+# `test.yml` triggered on `v*`, which matches every tag whose name starts with
 # the letter v: `vscode-v1.10.0` would have started the engine release too.
+# Their filters are version-shaped now, and the prefix keeps the two apart
+# whatever either filter becomes.
 #
 # Like `release.yml` it runs no tests. The tag is cut from a commit on `main`
 # that passed the full suite, the extension-host smoke test included, before it

@@ -1,0 +1,17 @@
+# Check the course on every push: the pre-ship checks (`npm run check`) and a
+# build of the website (`npm run build`). The steps live in Coursewright's own
+# repository, in the workflow this one calls, so they move with the engine;
+# `@v2` follows every 2.x release. `npx course upgrade` keeps this file
+# current. See node_modules/coursewright/docs/hosting.md.
+name: Course checks
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  course:
+    uses: lars-derichter/coursewright/.github/workflows/course-checks.yml@v2

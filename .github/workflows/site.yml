@@ -1,0 +1,100 @@
+# Publish coursewright.md: the course in starter/, built by this checkout's
+# CLI, with the VS Code extension as a download beside it.
+#
+# The build and the publish are `deploy.yml`, the same reusable workflow every
+# course calls, so a push to `main` here runs the very file the courses run
+# and a break in it shows on this site first. What only this site has stays in
+# this file: the extension is packaged by a job of its own and handed to
+# `deploy.yml` as an artifact, through its `site-extras` input. Nothing about
+# the extension is in `deploy.yml`, so no course's run can reach it.
+#
+# This file is not in the starter, so no course has it.
+name: Publish coursewright.md
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, in the order of the pushes, and never cancel one
+# that is already running: a publish killed halfway through leaves the Pages
+# site unpublished, and every later push then deploys successfully to a site
+# that serves a 404. `deploy.yml` serialises its publish under a name of its
+# own, so the two do not wait on each other.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # The VS Code extension as a download, at download/coursewright.vsix on the
+  # site, for whoever installs it without the Marketplace.
+  #
+  # The package is built from the files of the extension release the manifest
+  # names, the `extension-v<version>` tag, so the download is the extension
+  # the Marketplace has even when vscode/ on main has moved on without a
+  # release. Before that tag exists, it is built from this commit, with a
+  # warning on the run. A run that could not ask origin for the tag does the
+  # same, and its warning says that instead. The tag is fetched anonymously,
+  # which works because the repository is public.
+  #
+  # Gated like the jobs in `test.yml`, so a copy of this file in a repository
+  # of another name publishes nothing; the publish below needs this job, so it
+  # is skipped with it.
+  extension:
+    if: endsWith(github.repository, '/coursewright')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm ci
+      - name: Package the extension
+        run: |
+          VERSION="$(node -p "require('./vscode/package.json').version")"
+          TAG="extension-v$VERSION"
+          # ls-remote exits 2 for a tag origin does not have. Any other
+          # failure means it could not ask, which is not the same answer.
+          asked=0
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null || asked=$?
+          if [ "$asked" -eq 0 ]; then
+            echo "Packaging vscode/ as released in $TAG."
+            git fetch --quiet --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+            rm -rf vscode
+            git checkout "$TAG" -- vscode
+          elif [ "$asked" -eq 2 ]; then
+            echo "::warning::There is no $TAG tag, so download/coursewright.vsix is packaged from this commit and matches no Marketplace release. See docs/contributing.md#releasing-the-extension."
+          else
+            echo "::warning::Could not ask origin for the $TAG tag (git ls-remote exited $asked), so download/coursewright.vsix is packaged from this commit and may differ from the Marketplace release. Re-run this workflow to try again."
+          fi
+          npm run vscode:package
+          mkdir -p site-extras/download
+          cp vscode/coursewright.vsix site-extras/download/coursewright.vsix
+      # The folder's contents, so the file lands at download/coursewright.vsix
+      # once `deploy.yml` copies the artifact into the built site.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-extras
+          path: site-extras
+          if-no-files-found: error
+          retention-days: 1
+
+  # The grant `deploy.yml` asks of every caller: a called workflow can only
+  # narrow the token, never widen it.
+  publish:
+    needs: extension
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      site-extras: site-extras

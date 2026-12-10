@@ -5,8 +5,10 @@ on:
     branches: [main, develop]
     # A release tag too, so the commit `release.yml` publishes has a result of
     # its own on the tag. `release.yml` does not wait for it; see the comment
-    # at its top for why.
-    tags: ["v*"]
+    # at its top for why. Version-shaped tags only (`v1.10.0`, `v2.0.0-rc.1`):
+    # `v2`, the moving tag a course's workflows call this repository's at, is
+    # no release, and plain `v*` would match it, as it would `vscode-v1.0.0`.
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
   pull_request:
 
 # Tests read the repository and nothing else.

@@ -11,7 +11,7 @@ name: Release
 # It runs one check of its own, the dependency audit below, and no tests. The
 # tag is cut from a commit that already passed the full suite in step 3 and the
 # `npx course check` pre-push hook. The tag push also starts `test.yml`, which
-# lists `v*` tags among its triggers, and `course-checks.yml`, which runs on
+# lists release tags among its triggers, and `course-checks.yml`, which runs on
 # every push; both run in parallel with this and report on the tagged commit,
 # but neither holds it up, and a manual re-run of this workflow starts neither.
 # Gating the release on them would trade a release that is published a minute
@@ -23,9 +23,13 @@ name: Release
 # and it costs seconds with nothing installed. It blocks only on what nobody
 # has looked at; see the step for what that means.
 
+# Version-shaped tags only, `v1.10.0` or `v2.0.0-rc.1`. A course's workflows
+# call this repository's reusable ones at `@v2`, a tag that moves to every 2.x
+# release, and moving it must publish nothing: plain `v*` matches it, and any
+# other tag that starts with the letter v.
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
   workflow_dispatch:
     inputs:
       tag:

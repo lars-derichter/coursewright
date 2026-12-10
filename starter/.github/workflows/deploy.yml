@@ -1,0 +1,31 @@
+# Publish the website to GitHub Pages on every push to main, once Settings >
+# Pages > Source is set to GitHub Actions; until then every run is skipped.
+# The steps live in Coursewright's own repository, in the workflow this one
+# calls, so they move with the engine; `@v2` follows every 2.x release.
+# `npx course upgrade` keeps this file current. See
+# node_modules/coursewright/docs/hosting.md.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, in the order of the pushes, and never cancel one
+# that is already running: a publish killed halfway leaves the site down.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # What the called workflow's jobs ask of the token: a called workflow can
+  # only narrow what its caller grants, never widen it.
+  deploy:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: lars-derichter/coursewright/.github/workflows/deploy.yml@v2

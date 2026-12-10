@@ -4,11 +4,19 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 
-const WORKFLOWS = path.join(__dirname, '..', '..', '.github', 'workflows');
+const ROOT = path.join(__dirname, '..', '..');
+const WORKFLOWS = path.join(ROOT, '.github', 'workflows');
+/** The callers a course gets from the starter, which run this repository's. */
+const STARTER_WORKFLOWS = path.join(ROOT, 'starter', '.github', 'workflows');
 
-/** A workflow file, parsed. */
-function workflow(name) {
-  return yaml.load(fs.readFileSync(path.join(WORKFLOWS, name), 'utf8'));
+/** A workflow file, parsed: one of this repository's, or one in `dir`. */
+function workflow(name, dir = WORKFLOWS) {
+  return yaml.load(fs.readFileSync(path.join(dir, name), 'utf8'));
+}
+
+/** The workflow files in a folder. */
+function workflowNames(dir) {
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.yml'));
 }
 
 /** Every `actions/checkout` step in a job. */
@@ -27,15 +35,23 @@ function checkouts(job) {
  * only on the job that uses it.
  */
 describe('workflow token permissions', () => {
-  const names = fs.readdirSync(WORKFLOWS).filter((f) => f.endsWith('.yml'));
+  const files = [
+    ...workflowNames(WORKFLOWS).map((name) => [name, WORKFLOWS]),
+    ...workflowNames(STARTER_WORKFLOWS).map((name) => [
+      `starter/${name}`,
+      STARTER_WORKFLOWS,
+    ]),
+  ];
 
-  for (const name of names) {
+  for (const [name, dir] of files) {
+    const parsed = () => workflow(path.basename(name), dir);
+
     it(`${name} defaults to a read-only token`, () => {
-      assert.deepEqual(workflow(name).permissions, { contents: 'read' });
+      assert.deepEqual(parsed().permissions, { contents: 'read' });
     });
 
     it(`${name} leaves no token in .git/config`, () => {
-      for (const [jobName, job] of Object.entries(workflow(name).jobs)) {
+      for (const [jobName, job] of Object.entries(parsed().jobs)) {
         for (const step of checkouts(job)) {
           assert.equal(
             step.with && step.with['persist-credentials'],
@@ -51,7 +67,7 @@ describe('workflow token permissions', () => {
       // script: a tag name typed into workflow_dispatch becomes code, and a
       // secret becomes part of a command line. `env:` on the step is the way
       // in, and every script here takes it.
-      for (const [jobName, job] of Object.entries(workflow(name).jobs)) {
+      for (const [jobName, job] of Object.entries(parsed().jobs)) {
         for (const step of job.steps || []) {
           if (typeof step.run !== 'string') continue;
           assert.doesNotMatch(
@@ -84,57 +100,119 @@ describe('workflow token permissions', () => {
 
 /**
  * A tag filter, as GitHub matches it: a glob against the whole tag name, in
- * which `*` stands for any run of characters other than `/`. Enough of the
- * syntax for the patterns these workflows use; one it does not cover fails
+ * which `*` stands for any run of characters other than `/`, `[0-9]` for one
+ * character of a class, and `+` for one or more of what precedes it. Enough of
+ * the syntax for the patterns these workflows use; one it does not cover fails
  * here rather than being guessed at.
  */
 function tagMatches(pattern, tag) {
   assert.match(
     pattern,
-    /^[A-Za-z0-9._-]*\*?$/,
+    /^(?:[A-Za-z0-9._-]|\*|\+|\[[A-Za-z0-9-]+\])*$/,
     `tag filter ${pattern} uses glob syntax this check does not model`,
   );
-  const escaped = pattern
-    .replace(/[.+?^${}()|[\]\\-]/g, '\\$&')
-    .replace(/\*/g, '[^/]*');
-  return new RegExp(`^${escaped}$`).test(tag);
+  const source = pattern.replace(/\[[^\]]+\]|\*|\+|[^[*+]/g, (part) => {
+    if (part === '*') return '[^/]*';
+    if (part === '+' || part.startsWith('[')) return part;
+    return part.replace(/[.^${}()|\\-]/g, '\\$&');
+  });
+  return new RegExp(`^${source}$`).test(tag);
 }
 
 /** Every workflow's `on.push.tags`, by file name. */
 function tagTriggers() {
-  const names = fs.readdirSync(WORKFLOWS).filter((f) => f.endsWith('.yml'));
   return Object.fromEntries(
-    names.map((name) => {
+    workflowNames(WORKFLOWS).map((name) => {
       const on = workflow(name).on || {};
       return [name, (on.push && on.push.tags) || []];
     }),
   );
 }
 
+/** The step of a job whose `uses:` names an action, by its name before `@`. */
+function stepUsing(steps, action) {
+  return steps.findIndex(
+    (step) =>
+      typeof step.uses === 'string' && step.uses.startsWith(`${action}@`),
+  );
+}
+
 describe('the extension download on the site', () => {
-  it('is packaged by deploy.yml in the tooling repository alone', () => {
-    // deploy.yml is deliberately not gated: every course publishes its own
-    // site with it. So the step that puts coursewright.vsix in the site is
-    // gated itself, or every course's site would carry the extension.
-    const { steps } = workflow('deploy.yml').jobs.build;
+  it('is packaged by site.yml in the tooling repository alone', () => {
+    // deploy.yml is the workflow every course calls to publish its site, so
+    // the extension is packaged in site.yml, which no course has, by a job
+    // gated to this repository, and handed over as an artifact.
+    const { jobs } = workflow('site.yml');
+    assert.equal(
+      jobs.extension.if,
+      "endsWith(github.repository, '/coursewright')",
+    );
+    const { steps } = jobs.extension;
     const packaging = steps.filter(
       (step) => typeof step.run === 'string' && step.run.includes('vsix'),
     );
     assert.equal(packaging.length, 1, 'one step packages the extension');
-    assert.equal(
-      packaging[0].if,
-      "endsWith(github.repository, '/coursewright')",
-    );
-    assert.match(packaging[0].run, /build\/download\/coursewright\.vsix/);
-    const upload = steps.findIndex(
-      (step) =>
-        typeof step.uses === 'string' &&
-        step.uses.startsWith('actions/upload-pages-artifact@'),
-    );
+    assert.match(packaging[0].run, /site-extras\/download\/coursewright\.vsix/);
+    const upload = steps[stepUsing(steps, 'actions/upload-artifact')];
+    assert.ok(upload, 'the package is uploaded as an artifact');
+    assert.ok(steps.indexOf(packaging[0]) < steps.indexOf(upload));
+    assert.equal(upload.with.path, 'site-extras');
+    assert.deepEqual(jobs.publish.needs, 'extension');
+    assert.equal(jobs.publish.uses, './.github/workflows/deploy.yml');
+    assert.equal(jobs.publish.with['site-extras'], upload.with.name);
+  });
+
+  it('reaches the site through an input deploy.yml leaves empty for a course', () => {
+    const deploy = workflow('deploy.yml');
+    const input = deploy.on.workflow_call.inputs['site-extras'];
+    assert.equal(input.default, '');
+    assert.equal(input.required, false);
+    const { steps } = deploy.jobs.build;
+    const download = stepUsing(steps, 'actions/download-artifact');
+    assert.ok(download >= 0, 'the build job copies the extras in');
+    assert.equal(steps[download].if, "inputs.site-extras != ''");
+    assert.equal(steps[download].with.path, 'build');
     assert.ok(
-      steps.indexOf(packaging[0]) < upload,
-      'the package has to be in build/ before the site is uploaded',
+      download < stepUsing(steps, 'actions/upload-pages-artifact'),
+      'the extras have to be in build/ before the site is uploaded',
     );
+    // Nothing of the extension in the file every course runs.
+    assert.doesNotMatch(
+      fs.readFileSync(path.join(WORKFLOWS, 'deploy.yml'), 'utf8'),
+      /vsix|vscode/,
+    );
+  });
+});
+
+/**
+ * A publish killed halfway leaves the Pages site down, and two that overlap
+ * can land in the wrong order. The old `deploy.yml` held the group `pages`
+ * for its whole run; now that it is called, the callers hold it, and the
+ * called workflow keeps a backstop of its own for a caller that does not.
+ */
+describe('one deployment at a time', () => {
+  const PAGES = { group: 'pages', 'cancel-in-progress': false };
+
+  it('holds every deploy run in one group, and cancels none that is running', () => {
+    assert.deepEqual(workflow('site.yml').concurrency, PAGES);
+    assert.deepEqual(
+      workflow('deploy.yml', STARTER_WORKFLOWS).concurrency,
+      PAGES,
+    );
+  });
+
+  it('serialises the publish itself, under a name no caller holds', () => {
+    // A job that asks for the group its own run holds waits on itself, which
+    // GitHub cancels as a deadlock: the called workflow shares its caller's
+    // run, so its group must differ from the callers'.
+    const called = workflow('deploy.yml');
+    assert.equal(called.concurrency, undefined);
+    const { concurrency } = called.jobs.deploy;
+    assert.equal(concurrency['cancel-in-progress'], false);
+    assert.notEqual(concurrency.group, PAGES.group);
+    for (const [name, job] of Object.entries(called.jobs)) {
+      if (name !== 'deploy') assert.equal(job.concurrency, undefined, name);
+    }
   });
 });
 
@@ -175,5 +253,210 @@ describe('the two release workflows', () => {
       }
     }
     assert.equal(tagMatches('v*', 'vscode-v1.10.0'), true, 'the trap itself');
+  });
+
+  it('fire on a release tag and never on the moving major tag', () => {
+    // A course's workflows call this repository's at `@v2`, a tag the release
+    // procedure moves to every 2.x release. Moving it must start nothing, and
+    // `v*` matched it: the engine release would have run on every move.
+    const triggers = tagTriggers();
+    for (const name of ['release.yml', 'test.yml']) {
+      const fired = (tag) => triggers[name].some((p) => tagMatches(p, tag));
+      for (const tag of ['v1.10.0', 'v2.0.0', 'v2.0.0-rc.1', 'v10.2.33']) {
+        assert.equal(fired(tag), true, `${name} on ${tag}`);
+      }
+    }
+    for (const [name, patterns] of Object.entries(triggers)) {
+      for (const tag of ['v2', 'v3', 'v2.1']) {
+        assert.equal(
+          patterns.some((p) => tagMatches(p, tag)),
+          false,
+          `${name} fires on ${tag}`,
+        );
+      }
+    }
+    assert.equal(tagMatches('v*', 'v2'), true, 'the trap itself');
+  });
+});
+
+/** How much a permission level allows, so a grant can be compared with a need. */
+const LEVEL = { none: 0, read: 1, write: 2 };
+
+/**
+ * What a called workflow asks of its caller's token: for each scope, the most
+ * any of its jobs asks for, a job without a block of its own taking the
+ * workflow's.
+ */
+function permissionsNeeded(called) {
+  const needed = {};
+  for (const job of Object.values(called.jobs)) {
+    for (const [scope, level] of Object.entries(
+      job.permissions || called.permissions || {},
+    )) {
+      if (LEVEL[level] > (LEVEL[needed[scope]] || 0)) needed[scope] = level;
+    }
+  }
+  return needed;
+}
+
+/** `owner/repo/.github/workflows/file@ref`, taken apart, or null. */
+function remoteWorkflow(uses) {
+  const match =
+    /^lars-derichter\/coursewright\/\.github\/workflows\/([^@/]+)@(.+)$/.exec(
+      uses,
+    );
+  return match ? { file: match[1], ref: match[2] } : null;
+}
+
+/** Every job of a workflow that calls another one, with its target file. */
+function callingJobs(parsed) {
+  return Object.entries(parsed.jobs)
+    .filter(([, job]) => typeof job.uses === 'string')
+    .map(([jobName, job]) => {
+      const remote = remoteWorkflow(job.uses);
+      const local = /^\.\/\.github\/workflows\/([^/]+)$/.exec(job.uses);
+      return {
+        jobName,
+        job,
+        file: remote ? remote.file : local && local[1],
+        ref: remote ? remote.ref : null,
+      };
+    });
+}
+
+/**
+ * The starter's workflows are thin callers of this repository's reusable ones,
+ * which a course runs at the ref they name. Nothing runs them here, and a
+ * caller that names a file, an input or a ref that is not there fails in every
+ * course at once, the first time it pushes.
+ */
+describe('the workflows a course calls', () => {
+  const starterPackage = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'starter', 'package.json'), 'utf8'),
+  );
+  // The ref follows the major line the starter installs: `^2.0.0` calls `@v2`.
+  const major = /^\^(\d+)\./.exec(starterPackage.dependencies.coursewright);
+  const promisedRef = major && `v${major[1]}`;
+  const callers = [
+    ...workflowNames(STARTER_WORKFLOWS).map((name) => [
+      `starter/${name}`,
+      workflow(name, STARTER_WORKFLOWS),
+    ]),
+    ['site.yml', workflow('site.yml')],
+  ];
+
+  it('pins the starter to the major line it installs, as the docs say', () => {
+    assert.ok(promisedRef, 'starter/package.json depends on coursewright ^N');
+    const hosting = fs.readFileSync(
+      path.join(ROOT, 'docs', 'hosting.md'),
+      'utf8',
+    );
+    assert.match(hosting, new RegExp(`@${promisedRef}\\b`));
+    for (const name of workflowNames(STARTER_WORKFLOWS)) {
+      const calls = callingJobs(workflow(name, STARTER_WORKFLOWS));
+      assert.ok(calls.length > 0, `${name} calls no workflow`);
+      for (const { jobName, job, ref } of calls) {
+        assert.ok(remoteWorkflow(job.uses), `${name}: ${jobName}: ${job.uses}`);
+        assert.equal(ref, promisedRef, `${name}: ${jobName}`);
+      }
+    }
+  });
+
+  it('publishes from main alone, and checks every push', () => {
+    // A deploy from any other branch would publish work in progress, and
+    // coursewright.md shows released states only.
+    const publishes = { push: { branches: ['main'] }, workflow_dispatch: null };
+    assert.deepEqual(workflow('deploy.yml', STARTER_WORKFLOWS).on, publishes);
+    assert.deepEqual(workflow('site.yml').on, publishes);
+    assert.deepEqual(workflow('course-checks.yml', STARTER_WORKFLOWS).on, {
+      push: null,
+      workflow_dispatch: null,
+    });
+  });
+
+  it('gives the starter a caller for each workflow a course runs', () => {
+    const called = workflowNames(STARTER_WORKFLOWS).flatMap((name) =>
+      callingJobs(workflow(name, STARTER_WORKFLOWS)).map((call) => call.file),
+    );
+    assert.deepEqual(called.sort(), ['course-checks.yml', 'deploy.yml']);
+  });
+
+  it('keeps every starter caller a caller and nothing more', () => {
+    // A step in a course's own copy would be a step `npx course upgrade`
+    // has to carry from release to release; the steps belong in the called
+    // workflow, which moves with the engine by itself.
+    const allowed = ['uses', 'with', 'permissions', 'needs', 'if'];
+    for (const name of workflowNames(STARTER_WORKFLOWS)) {
+      for (const [jobName, job] of Object.entries(
+        workflow(name, STARTER_WORKFLOWS).jobs,
+      )) {
+        const extra = Object.keys(job).filter((key) => !allowed.includes(key));
+        assert.deepEqual(extra, [], `starter/${name}: ${jobName}`);
+      }
+    }
+  });
+
+  for (const [name, parsed] of callers) {
+    for (const { jobName, job, file } of callingJobs(parsed)) {
+      describe(`${name}: ${jobName}`, () => {
+        const target = () => workflow(file);
+
+        it('calls a reusable workflow that exists', () => {
+          assert.ok(file, job.uses);
+          assert.ok(fs.existsSync(path.join(WORKFLOWS, file)), file);
+          assert.ok(target().on.workflow_call, `${file} has no workflow_call`);
+        });
+
+        it('passes only inputs it declares, every required one included', () => {
+          const inputs = target().on.workflow_call.inputs || {};
+          const given = Object.keys(job.with || {});
+          assert.deepEqual(
+            given.filter((key) => !(key in inputs)),
+            [],
+            `inputs ${file} does not declare`,
+          );
+          for (const [key, input] of Object.entries(inputs)) {
+            if (input.required && input.default === undefined) {
+              assert.ok(given.includes(key), `${file} requires ${key}`);
+            }
+          }
+        });
+
+        it('needs no secret passed in', () => {
+          assert.equal(target().on.workflow_call.secrets, undefined, file);
+          assert.equal(job.secrets, undefined);
+        });
+
+        it('grants the token everything the called jobs ask for', () => {
+          // A called workflow can narrow its caller's token, never widen it,
+          // and a shortfall fails the run before any job starts.
+          const granted = job.permissions || parsed.permissions;
+          for (const [scope, level] of Object.entries(
+            permissionsNeeded(target()),
+          )) {
+            assert.ok(
+              LEVEL[granted[scope]] >= LEVEL[level],
+              `${file} needs ${scope}: ${level}, the caller grants ` +
+                `${granted[scope] || 'none'}`,
+            );
+          }
+        });
+      });
+    }
+  }
+
+  it('lets every input of a reusable workflow be left out', () => {
+    // A caller as short as the starter's passes nothing, so each input needs
+    // a default that serves a course as it comes.
+    for (const name of workflowNames(WORKFLOWS)) {
+      const on = workflow(name).on || {};
+      if (!on.workflow_call) continue;
+      for (const [key, input] of Object.entries(
+        on.workflow_call.inputs || {},
+      )) {
+        assert.equal(input.required, false, `${name}: ${key}`);
+        assert.notEqual(input.default, undefined, `${name}: ${key}`);
+      }
+    }
   });
 });

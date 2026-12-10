@@ -54,8 +54,13 @@ file, a course's own pages included, so it would fail on any course that writes
 so a course repository running it could catch nothing the author caused.
 `workflow-permissions.check.js` pins the token permissions of every workflow in
 `.github/workflows/`, and a course author who adds or edits a workflow is
-entitled to grant it what it needs. `skills-frontmatter.check.js` holds every
-skill to the frontmatter
+entitled to grant it what it needs. It also holds the starter's callers in
+`starter/.github/workflows/` to the reusable workflows they run: the file, the
+inputs, the permissions it asks for, and the ref, `@v2` for a starter that
+installs `^2.0.0`, which `docs/hosting.md` has to name too, and it pins the
+concurrency group that keeps deployments one at a time and in order. Nothing
+runs those callers here, so this is the only check they get before a course
+pushes. `skills-frontmatter.check.js` holds every skill to the frontmatter
 [Writing Your Own Skills](writing-skills.md#the-shared-template) prescribes. It
 reads every folder in `.agents/skills/`, and in a course that folder also holds
 the author's own skills, for which the `compatibility` line is only a
@@ -81,15 +86,18 @@ rather than the whole `owner/name` is what keeps a fork working: a contributor's
 fork keeps the name, a course does not. `course-checks.yml` is the workflow that
 runs in a course, and it asks about the course rather than about the tooling —
 `npx course check` and `npm run build`. That one is ungated, so a break in it
-fails here before every course inherits it.
+fails here before every course runs it. A course does not carry a copy: it calls
+this repository's `course-checks.yml` and `deploy.yml` through `workflow_call`,
+from two callers the starter ships.
 
 The `test` job runs on two Node versions: 26, the one `.node-version` pins, on
 Linux and Windows, and 24, the floor `engines` in `package.json` promises, on
 Linux alone. Nothing else checks that floor, and what changes between Node
 versions is the language and the standard library rather than the platform, so a
 Windows leg on 24 would double the slowest job for nothing. `test.yml` also runs
-on a pushed `v*` tag, which gives the commit `release.yml` publishes a result of
-its own; the release does not wait for it.
+on a pushed release tag (`v1.10.0`, never the moving `v2` that courses call the
+reusable workflows at), which gives the commit `release.yml` publishes a result
+of its own; the release does not wait for it.
 
 The glob in that script is double-quoted (`"test/**/*.test.js"`), and it has to
 stay that way. npm runs scripts through `cmd.exe` on Windows, and cmd does not

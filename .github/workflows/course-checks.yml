@@ -6,10 +6,20 @@ name: Course checks
 # `test.yml` — that one tests the tooling, and is gated to the repository the
 # tooling lives in.
 #
-# Deliberately ungated, so it runs here too. This repository is the only place
-# a break in this file can be caught before every course inherits it, and
-# `starter/course/01-getting-started/` gives it real material to check. The cost is one
-# build duplicated with `test.yml`, on this repository alone.
+# A course does not carry a copy of this file. Its own
+# `.github/workflows/course-checks.yml`, which the starter ships, is a caller a
+# few lines long that runs this one through `workflow_call`, pinned to the
+# major line of the engine (`@v2`). A called workflow runs in the caller's
+# repository: the checkout below is the course, `npm ci` installs the course's
+# own dependencies, Coursewright among them, and `npm run check` and
+# `npm run build` are the course's own scripts.
+#
+# Deliberately ungated, and triggered on push here as well, so it runs on this
+# repository too. This repository is the only place a break in this file can
+# be caught before every course runs it, and `starter/course/01-getting-started/`
+# gives it real material to check. Here the two scripts run the working copy of
+# the CLI in `starter/`. The cost is one build duplicated with `test.yml`, on
+# this repository alone.
 #
 # No matrix: this asks a question about markdown, and the answer does not vary
 # by operating system.
@@ -17,6 +27,13 @@ name: Course checks
 on:
   push:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      node-version:
+        description: The Node.js version to run the checks on (24 or later)
+        type: string
+        required: false
+        default: "26"
 
 # The checks read the repository and nothing else.
 permissions:
@@ -30,9 +47,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # `inputs` is empty on a push, so the default is repeated for that case.
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ inputs.node-version || '26' }}
       - run: npm ci
 
       # Every pre-ship check: frontmatter, links and file references through
@@ -41,8 +59,8 @@ jobs:
       # Local and offline — it never reaches Canvas — and `validate` fails the
       # run on an error while letting a warning through, so a course is not
       # held to more than it should be. Through the npm script, which knows
-      # where the project is: the repository root in a course made from the
-      # template, starter/ in this one.
+      # where the project is: the repository root in a course, starter/ in
+      # this one.
       - run: npm run check
 
       # The same build GitHub Pages runs, so a page that cannot compile is

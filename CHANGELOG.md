@@ -52,6 +52,19 @@
   `scanCourse`, and `require('coursewright/docusaurus')` the site configuration
   alone; nothing else in the package can be required. See
   [Custom Commands](docs/customisation.md#custom-commands).
+- A course that installs Coursewright as a dependency runs the course checks and
+  the GitHub Pages deploy that Coursewright's own repository defines, instead of
+  carrying a copy of each. `course-checks.yml` and `deploy.yml` there can be
+  called from another repository, and the starter's two workflows are callers a
+  few lines long, pinned to `@v2`, a tag that moves to every 2.x release. The
+  deploy's caller grants the token `pages: write` and `id-token: write`; neither
+  needs a secret, and a course without Pages switched on still sees its deploys
+  skipped rather than failed. See [Hosting](docs/hosting.md#setting-it-up).
+- **For work on Coursewright itself:** the release and test workflows start on
+  version-shaped tags only (`v1.10.0`, `v2.0.0-rc.1`), so moving the `v2` tag
+  that courses call the workflows at publishes nothing. coursewright.md is
+  published by `site.yml`, which packages the extension download in a job of its
+  own and builds the site through the same `deploy.yml` every course calls.
 - **Breaking:** React, React DOM and `@mdx-js/react` are peer dependencies: the
   course project installs them, as the starter's `package.json` does, because
   Docusaurus resolves them from the site's own folder. `clsx`, which nothing in
