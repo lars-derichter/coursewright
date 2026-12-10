@@ -14,9 +14,10 @@ const path = require('path');
  * person choosing skills can tell and a script can sort them. docs/
  * writing-skills.md states the rules; this file holds the folders to them.
  *
- * It is a template check because it reads every folder under .agents/skills/,
- * and in a course repository that folder also holds the author's own skills:
- * the line is required of the shipped skills and only recommended for theirs.
+ * It reads every folder under .agents/skills/, which in this repository holds
+ * the shipped skills alone. In a course that folder also holds the author's
+ * own skills, for which the line is only recommended, and no course runs this
+ * test.
  */
 
 const SKILLS = path.join(__dirname, '..', '..', '.agents', 'skills');

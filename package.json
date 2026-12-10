@@ -75,7 +75,6 @@
     "vscode:icon": "rsvg-convert -w 128 -h 128 vscode/media/icon.svg -o vscode/media/icon.png",
     "pretest": "node scripts/check-test-glob.js \"test/**/*.test.js\"",
     "test": "node --test \"test/**/*.test.js\"",
-    "test:template": "node --test \"test/template/**/*.check.js\"",
     "test:export": "node test/export/smoke/run.js",
     "test:vscode": "npm run vscode:package && node test/vscode/host/run.js",
     "test:pack": "node test/pack/run.js",

@@ -18,9 +18,9 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 // identical apart from their tip block and the relative paths inside, so a
 // fresh project must read as pristine — otherwise setup declines to do its job.
 //
-// This holds in the template repository only: every path read here is one a
-// course author is meant to replace, so the checks live outside `npm test` and
-// run as `npm run test:template`. See docs/tests.md.
+// Every path read here is one a course author is meant to replace, which is
+// why it is a check on this repository's own files and runs nowhere else. See
+// docs/tests.md.
 describe('the shipped context files read as pristine', () => {
   it('recognises the installed writing style guide', () => {
     const installed = bodyOf(read('starter/context/writing-style.md'));

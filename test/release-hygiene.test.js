@@ -252,7 +252,7 @@ const KNOWN_LINKS_OUT_OF_THE_PACKAGE = {
  * has. A 1.x course had `docs/` at its root; a course that installs the
  * package reaches it through `node_modules/coursewright/`. Keyed by the path
  * in the project. The context templates are held to this by
- * test/template/template-links.check.js, which has nothing left to allow.
+ * test/repository/template-links.test.js, which has nothing left to allow.
  */
 const KNOWN_TEMPLATE_LINKS_INTO_PACKAGE_FOLDERS = Object.fromEntries(
   [

@@ -124,6 +124,13 @@
   reports a file of it you did edit. `/course-context-init` no longer looks for
   the update configuration. See
   [Updating Your Project](docs/updating-your-project.md).
+- **For work on Coursewright itself:** `npm run test:template` is gone. Its
+  checks on the repository's own files, the docs, skills, workflows, templates
+  and the starter's guides, moved to `test/repository/` and run with `npm test`:
+  they stayed out of it only because a 1.x course ran this repository's
+  `npm test` over files it had replaced, and a course made from the starter has
+  no `test/` at all. See
+  [Tests](docs/tests.md#checks-on-this-repositorys-own-files).
 
 ## 1.10.0 (2026-12-09)
 
@@ -380,7 +387,7 @@
   release tag. It moved to 26 alone with the toolchain, which left the version a
   course author is promised unchecked; and the release workflow's comment said
   the tests ran on the tag when nothing started them there. See
-  [The Two Suites](docs/tests.md#the-two-suites).
+  [The Two Suites](https://github.com/lars-derichter/coursewright/blob/v1.10.0/docs/tests.md#the-two-suites).
 - Course Manager now shows you what a command made or moved. **Course: New
   Item** opens the page, assignment, discussion or external URL it created, and
   selects a new subsection or file item in the tree; **Course: Rename Item**,

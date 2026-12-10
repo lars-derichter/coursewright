@@ -45,11 +45,11 @@ there. [Commands](#commands) says how to run one against `starter/`.
 - `npm run format` (Prettier) and `npm run lint` (ESLint, defects only).
   Prettier owns code formatting and markdown wrapping alike; never hand-format
   code or hand-wrap prose. CI runs `lint` and `format:check`.
-- `npm test`, `npm run test:template` and `npm run build`, which builds
-  `starter/` into `build/` at the root, where the deploy workflow takes it from.
-  CI runs all three, plus the extension-host smoke test (`npm run test:vscode`)
-  and the export smoke test (`npm run test:export`), which needs pandoc, Typst
-  and poppler; run it after touching `lib/export/` or `export-styles/`.
+- `npm test` and `npm run build`, which builds `starter/` into `build/` at the
+  root, where the deploy workflow takes it from. CI runs both, plus the
+  extension-host smoke test (`npm run test:vscode`) and the export smoke test
+  (`npm run test:export`), which needs pandoc, Typst and poppler; run it after
+  touching `lib/export/` or `export-styles/`.
 - `npm run test:pack` after touching `package.json` (its `files`, `exports`,
   `bin` or dependencies), `cli/project-root.js`, anything that resolves a path
   into the package, or `starter/`. It packs the repository, installs the tarball
@@ -57,15 +57,13 @@ there. [Commands](#commands) says how to run one against `starter/`.
   starter's scripts through the installed binaries, so it needs the network and
   about three minutes; CI runs it on Ubuntu and Windows.
   [`docs/tests.md`](docs/tests.md#the-pack-test) says what it covers.
-- **`test/template/*.check.js` holds the checks that only pass here.** They read
-  the files a course author replaces — `README.md`, `starter/course/index.md`,
-  the two guides in `starter/context/` — so they are deliberately outside the
-  `test/**/*.test.js` glob: a course repository must be able to run `npm test`
-  green. Never put a check that reads author-owned content into `test/`, and
-  never assume the template suite ran just because `npm test` passed. See
-  [`docs/tests.md`](docs/tests.md#the-two-suites).
+- **`test/repository/` holds the checks on this repository's own files**: the
+  docs, the skills, the workflows, the templates and the starter's guides, the
+  files a course author replaces. They are part of `npm test` like every other
+  test, because a course has no `test/` folder and runs none of them. See
+  [`docs/tests.md`](docs/tests.md#checks-on-this-repositorys-own-files).
 - Two checks pin prose in `docs/`, and neither is obvious from the files.
-  `test/template/docs-labels.check.js` reads every tracked markdown file and
+  `test/repository/docs-labels.test.js` reads every tracked markdown file and
   requires each run of text starting with "Course:" to match a command title the
   VS Code extension manifest declares, character for character, and every
   declared title to appear in some markdown file.
@@ -83,7 +81,7 @@ there. [Commands](#commands) says how to run one against `starter/`.
   CI, so it is on you. `templates/` is deliberately left out, and `lychee.toml`
   says why; a link into `starter/node_modules/coursewright/` is checked against
   the repository root, which is what that folder holds in a course. The context
-  templates are checked by `test/template/template-links.check.js` instead.
+  templates are checked by `test/repository/template-links.test.js` instead.
 - `npm run course -- validate` after touching `starter/course/`.
 - A change in behaviour gets an entry under `## Unreleased` in `CHANGELOG.md`,
   in the shape of the entries already there, **in the same commit as the change

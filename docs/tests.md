@@ -14,10 +14,6 @@ npm test
 ```
 
 ```bash
-npm run test:template
-```
-
-```bash
 npm run test:vscode
 ```
 
@@ -29,72 +25,67 @@ npm run test:export
 npm run test:pack
 ```
 
-The second is [the template suite](#the-two-suites). The third is the
+The first is every test in `test/`, the
+[checks on this repository's own files](#checks-on-this-repositorys-own-files)
+included. The second is the
 [extension-host smoke test](#the-extension-host-smoke-test) and is deliberately
 not part of `npm test`: its first run downloads about 130MB of VS Code. The
-fourth is the [export smoke test](#the-export-smoke-test), which needs pandoc
-and Typst, so `npm test` cannot depend on it either. The fifth is
+third is the [export smoke test](#the-export-smoke-test), which needs pandoc and
+Typst, so `npm test` cannot depend on it either. The fourth is
 [the pack test](#the-pack-test), which installs from the npm registry and so
 needs the network.
 
-### The Two Suites
+### Checks on This Repository's Own Files
 
-`npm test` has to pass in a course repository as well as in this one. A course
-author replaces `README.md`, `course/index.md` and both guides in `context/` —
-that is what the setup wizard is for — so a test asserting those files still
-hold shipped content passes here and fails everywhere the template is actually
-used.
+`test/repository/` holds the tests that read this repository's files rather than
+run its code: the docs, the skills, the workflows, the templates and the
+starter. They run with `npm test` like every other test.
 
-Those checks are worth keeping: they are what catches `context/writing-style.md`
+Until 2.0 they were a suite of their own, `npm run test:template`, named
+`*.check.js` so the `test/**/*.test.js` glob did not reach them. A course made
+from the 1.x template carried this whole repository, `test/` included, and
+replaced exactly the files those checks read, so they had to stay out of the
+`npm test` a course ran. A course made from the starter has no `test/` folder
+and runs none of the tests here, which left the split nothing to protect.
+
+Six files are in there. `setup-integrity.test.js` holds the wizard's
+pristine-detection checks: it is what catches `starter/context/writing-style.md`
 drifting from `templates/writing-style-en.md`, which would make
-`npx course setup` refuse to install a template into a fresh project. They just
-belong to this repository rather than to the tooling. So they live in
-`test/template/`, named `*.check.js` so the `test/**/*.test.js` glob does not
-reach them, and run as `npm run test:template`. CI runs both suites, so a real
-regression still fails loudly here.
-
-Six files are in there. `setup-integrity.check.js` holds the wizard's
-pristine-detection checks. `docs-labels.check.js` walks every tracked markdown
-file, a course's own pages included, so it would fail on any course that writes
-"Course:" in its material; both sides of what it compares are the tooling's own,
-so a course repository running it could catch nothing the author caused.
-`workflow-permissions.check.js` pins the token permissions of every workflow in
-`.github/workflows/`, and a course author who adds or edits a workflow is
-entitled to grant it what it needs. It also holds the starter's callers in
+`npx course setup` refuse to install a template into a fresh project.
+`docs-labels.test.js` walks every tracked markdown file, the tutorial included,
+and holds each "Course:" label to the extension manifest.
+`workflow-permissions.test.js` pins the token permissions of every workflow in
+`.github/workflows/`. It also holds the starter's callers in
 `starter/.github/workflows/` to the reusable workflows they run: the file, the
 inputs, the permissions it asks for, and the ref, `@v2` for a starter that
 installs `^2.0.0`, which `docs/hosting.md` has to name too, and it pins the
 concurrency group that keeps deployments one at a time and in order. Nothing
 runs those callers here, so this is the only check they get before a course
-pushes. `skills-frontmatter.check.js` holds every skill to the frontmatter
-[Writing Your Own Skills](writing-skills.md#the-shared-template) prescribes. It
-reads every folder in `.agents/skills/`, and in a course that folder also holds
-the author's own skills, for which the `compatibility` line is only a
-recommendation. `skills-paths.check.js` holds the same folders to the path rules
-on that page, for the same reason. `template-links.check.js` resolves every link
-in the context templates as if the template sat in a project's `context/`, with
-this checkout standing in for `node_modules/coursewright/`, which is where those
-links are written for. A link into that folder, from a template or from the
-starter's own markdown, also has to land on a file `npm pack` carries: lychee
-checks the starter's links against the whole repository, which holds files the
-package does not.
+pushes. `skills-frontmatter.test.js` holds every shipped skill to the
+frontmatter [Writing Your Own Skills](writing-skills.md#the-shared-template)
+prescribes, and `skills-paths.test.js` holds the same folders to the path rules
+on that page. `template-links.test.js` resolves every link in the context
+templates as if the template sat in a project's `context/`, with this checkout
+standing in for `node_modules/coursewright/`, which is where those links are
+written for. A link into that folder, from a template or from the starter's own
+markdown, also has to land on a file `npm pack` carries: lychee checks the
+starter's links against the whole repository, which holds files the package does
+not.
 
-The rule for a new check: if it reads a file the author owns, it belongs in
-`test/template/`.
+A new test that reads one of those files, rather than exercising code, goes
+here.
 
-CI carries the same split, and for a while it did not. Every course project
-inherits `.github/workflows/test.yml` along with the rest of the template, and
-that workflow ran the template suite everywhere — so a course author, who is
-told to replace exactly the files it reads, got failure mail from a workflow
-they never wrote. Every job in it is now guarded by
-`if: endsWith(github.repository, '/coursewright')`. Matching the repository name
-rather than the whole `owner/name` is what keeps a fork working: a contributor's
-fork keeps the name, a course does not. `course-checks.yml` is the workflow that
-runs in a course, and it asks about the course rather than about the tooling —
-`npx course check` and `npm run build`. That one is ungated, so a break in it
-fails here before every course runs it. A course does not carry a copy: it calls
-this repository's `course-checks.yml` and `deploy.yml` through `workflow_call`,
-from two callers the starter ships.
+Every job in `test.yml` is guarded by
+`if: endsWith(github.repository, '/coursewright')`. A course made from the 1.x
+template carried a copy of that workflow, which ran the template suite against
+the very files the author is told to replace and mailed them the failure.
+Matching the repository name rather than the whole `owner/name` is what keeps a
+fork working: a contributor's fork keeps the name, a course does not. A course
+made from the starter has no copy at all. It calls this repository's
+`course-checks.yml` and `deploy.yml` through `workflow_call`, from two callers
+the starter ships, and `course-checks.yml` asks about the course rather than
+about the tooling: `npx course check` and `npm run build`. That one is ungated,
+so a break in it fails here before every course runs it.
 
 The `test` job runs on two Node versions: 26, the one `.node-version` pins, on
 Linux and Windows, and 24, the floor `engines` in `package.json` promises, on
@@ -133,14 +124,15 @@ for `lib/config/`, `test/convert/` for `lib/convert/`, `test/export/` for
 extension. Each file is named after what it covers, e.g.
 `test/convert/course-scanner.test.js` or `test/cli/push-helpers.test.js`.
 
-Six places break that pattern. `test/template/` holds
-[the template suite](#the-two-suites), which `npm test` does not run.
-`test/paths/` also holds `project-root.test.js` and `thin-project.test.js`,
-which cover one question across `cli/` and `lib/` instead of one directory:
-which folder is the package and which the course project. `test/helpers/` holds
-no tests: it is the shared `canvas-mock.js`, which stands in for the Canvas API
-over `fetch`; `prettier-config.js`, which gives a temporary course tree the same
-Prettier settings the repo has, so a write in a test formats the way it does in
+Six places break that pattern. `test/repository/` holds
+[the checks on this repository's own files](#checks-on-this-repositorys-own-files),
+which cover no one source directory. `test/paths/` also holds
+`project-root.test.js` and `thin-project.test.js`, which cover one question
+across `cli/` and `lib/` instead of one directory: which folder is the package
+and which the course project. `test/helpers/` holds no tests: it is the shared
+`canvas-mock.js`, which stands in for the Canvas API over `fetch`;
+`prettier-config.js`, which gives a temporary course tree the same Prettier
+settings the repo has, so a write in a test formats the way it does in
 production; and `points-cases.js`, the table of `--points` spellings that the
 CLI's reader and the extension's copy of its rule are each held to in their own
 test. `test/vscode/host/` holds no `*.test.js` either, because nothing in it

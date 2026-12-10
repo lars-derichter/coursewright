@@ -40,11 +40,11 @@ predictable for both the reader and the model:
   what makes the skill fire on how you actually ask for it. Then a
   `compatibility` line, which says what the skill needs from the place it is
   installed in. The line is recommended for a skill of your own and required for
-  the shipped ones: `test/template/skills-frontmatter.check.js` holds every
-  shipped skill to these three fields, in the template suite, so a skill you
-  write never fails your `npm test`. When a skill is borderline, make it
-  layout-only and its CLI part conditional. The line holds one of two values,
-  character for character:
+  the shipped ones: `test/repository/skills-frontmatter.test.js` holds every
+  shipped skill to these three fields. It runs in the Coursewright repository
+  alone, so nothing checks a skill you write in your course. When a skill is
+  borderline, make it layout-only and its CLI part conditional. The line holds
+  one of two values, character for character:
   - `Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.`
     for a **layout-only** skill: its job can be done with the project folders
     and the two guides in `context/`, and a CLI call in it is a check or a
@@ -68,7 +68,7 @@ predictable for both the reader and the model:
   project, and fails when it is not." The `--no-install` is not optional. In a
   project without the engine, a bare `npx course` makes npx offer to download an
   unrelated npm package that happens to be named `course`.
-  `test/template/skills-frontmatter.check.js` fails a layout-only skill that
+  `test/repository/skills-frontmatter.test.js` fails a layout-only skill that
   names an `npx course` command anywhere and lacks the sentence, so describe
   what a command does in words where the skill neither runs nor recommends it.
   - A CLI-bound skill opens its first step with that sentence and follows it
@@ -108,10 +108,10 @@ predictable for both the reader and the model:
 - **Never reach a file through the skill's own location.** A skill can sit in
   the project, in a plugin or in a home folder, so a relative link that climbs
   out of the skill folder (`../../../context/writing-style.md`) resolves in only
-  one of those. `test/template/skills-paths.check.js` holds the shipped skills
-  to the rules below; it is in the template suite, so a skill of your own that
-  breaks one still passes your `npm test`, and works only where its links
-  resolve.
+  one of those. `test/repository/skills-paths.test.js` holds the shipped skills
+  to the rules below. It runs in the Coursewright repository alone, so a skill
+  of your own that breaks one is caught by nothing, and works only where its
+  links resolve.
   - A project file (the two guides in `context/`, anything under `course/`,
     `sources/` or `evaluations/`) is written as a path from the project root, in
     code formatting and without a link: `context/writing-style.md`.

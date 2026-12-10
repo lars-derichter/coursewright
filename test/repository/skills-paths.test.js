@@ -14,8 +14,9 @@ const path = require('path');
  * resolves in this repository, so the link check passes it.
  * docs/writing-skills.md states the rules; this file holds the folders to them.
  *
- * It is a template check because in a course repository .agents/skills/ also
- * holds the author's own skills, which these rules advise but do not bind.
+ * Only the shipped skills are held to it: in a course, .agents/skills/ also
+ * holds the author's own skills, which these rules advise but do not bind, and
+ * no course runs this test.
  */
 
 const SKILLS = path.join(__dirname, '..', '..', '.agents', 'skills');
@@ -60,7 +61,7 @@ describe('skill paths', () => {
     describe(name, () => {
       const dir = path.join(SKILLS, name);
       const file = path.join(dir, 'SKILL.md');
-      // A folder without a SKILL.md is skills-frontmatter.check.js's to report.
+      // A folder without a SKILL.md is skills-frontmatter.test.js's to report.
       if (!fs.existsSync(file)) return;
       // Prettier wraps the prose, so a sentence is compared with its
       // whitespace collapsed.

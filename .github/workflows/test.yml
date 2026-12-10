@@ -32,13 +32,12 @@ jobs:
   # because a course author on 24 runs `npm run build` and the extension's
   # `npx course` on that Node as well.
   test:
-    # Only where this tooling lives. Every course project created from the
-    # template inherits this file, and there the job tests nothing the author
-    # owns: `test:template` below deliberately reads the files the setup wizard
-    # replaces, so it fails by design, and the rest fails for reasons that are
-    # the tool's — arriving as mail about a workflow the author never wrote,
-    # from a project they are not developing. `course-checks.yml` is the one
-    # that has something to say about a course.
+    # Only where this tooling lives. A course made from the 1.x template
+    # carried a copy of this file, and there the job tested nothing the author
+    # owned: several tests read the files the setup wizard replaces, so they
+    # fail by design, arriving as mail about a workflow the author never wrote.
+    # A course made from the starter has no copy, and calls
+    # `course-checks.yml` instead, which asks about the course.
     #
     # Matching the repository name rather than the whole `owner/name` is what
     # keeps a fork working: a contributor's fork keeps the name and so keeps
@@ -68,9 +67,6 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm ci
       - run: npm test
-      # Checks that only hold in this repository: they read the files a course
-      # author replaces, so they are not part of `npm test`. See docs/tests.md.
-      - run: npm run test:template
       - run: npm run build
 
       # The VS Code the extension-host smoke test boots: about 130MB to fetch

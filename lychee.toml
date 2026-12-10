@@ -14,7 +14,7 @@
 # the file sits. They also cross-link each other, which is only correct while
 # they are still in templates/. No single base directory satisfies both. The
 # context templates are checked from where they land instead, by
-# test/template/template-links.check.js; check the README and index templates
+# test/repository/template-links.test.js; check the README and index templates
 # by hand when you touch them.
 
 # Local files only. Checking the external links too is a separate, slower run
@@ -34,7 +34,7 @@ no_progress = true
 # repository that folder is the repository root, so the links are checked
 # against it instead. The root holds more than the package carries (vscode/,
 # test/, starter/ itself), and this remap cannot tell: a link to one of those
-# passes here. test/template/template-links.check.js holds the same links to
+# passes here. test/repository/template-links.test.js holds the same links to
 # the `npm pack` listing.
 remap = [
   "^file://(.*)/starter/node_modules/coursewright/(.*)$ file://$1/$2",
