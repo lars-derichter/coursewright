@@ -92,11 +92,12 @@ sudo dnf install git
 
 ## Template Repositories
 
-Coursewright is a **template repository**: you create your own independent copy
-from it. Your project won't affect the original, and you can create as many
-copies as you need, one per course. Later you can still pull in improvements to
-the tooling without touching your content; see
-[Updating your project](updating-your-project.md).
+A course starts from the Coursewright starter, a **template repository**: you
+create your own independent copy from it. Your project won't affect the
+original, and you can create as many copies as you need, one per course. The
+tooling itself is not copied: your project installs it with `npm install`, and a
+new release reaches your course as a version bump that leaves your content
+alone; see [Updating your project](updating-your-project.md).
 
 [Your first course](first-course.md#5-create-your-course-project) walks through
 making that copy.

@@ -105,8 +105,8 @@ _generated_, never hand-written:
   `sources/reference-materials/glossary.yml`:
 
   ```yaml
-  # Optional; defaults shown. Lives in the glossary file itself so your
-  # settings survive upstream updates.
+  # Optional; defaults shown. Lives in the glossary file itself, beside
+  # the terms it configures.
   config:
     title: "📘 Glossary"            # forced page title
     page_pattern: "glossary\\.md$"  # which page files to (re)generate

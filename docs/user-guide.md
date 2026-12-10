@@ -11,33 +11,34 @@ guide. If anything fails along the way, check
 ## Getting Started
 
 [Your first course, step by step](first-course.md) is the full walkthrough:
-installing VS Code, Node.js and git, creating the project from the template,
-cloning it, and publishing a first module. It assumes no prior experience.
+installing VS Code, Node.js and git, creating the project from the starter
+template, cloning it, and publishing a first module. It assumes no prior
+experience.
 
 The short version, for the impatient:
 
 ```bash
 git clone https://github.com/YOUR-USERNAME/your-project-name.git
 cd your-project-name
-npm install
-npm run vscode:install   # adds the Course Manager panel to VS Code
+npm install              # installs Coursewright into node_modules/
 npm start                # preview at localhost:3000
 npx course setup         # name, language, look, templates
 npx course init          # Canvas credentials (only if you sync with Canvas)
 ```
 
-`npm run vscode:install` installs through VS Code's `code` command, so that has
-to be on your PATH. Reload the window afterwards (**Developer: Reload Window**
-in the command palette) and a book icon appears in the activity bar: the
-**Course Manager** panel, showing your modules and items as a tree.
+For the **Course Manager** panel, download
+[coursewright.vsix](https://coursewright.md/download/coursewright.vsix) and
+choose **Install from VSIX...** from the **...** menu of the Extensions view; it
+is not on the Visual Studio Marketplace yet. A book icon appears in the activity
+bar, showing your modules and items as a tree.
 
 That panel is the shorter route to everything below. Each section names the
 button or menu entry first and the command second, because the panel runs the
 same CLI underneath. Node.js 24+ is the only requirement, and `npx` runs the
-`course` tool that ships with the project, so there is nothing else to install.
-The panel runs that same `node`, so it has to be on the PATH VS Code starts
-with; [VS Code Integration](vscode.md#installation) says what to do when it is
-not.
+`course` command `npm install` put in `node_modules/`, so there is nothing else
+to install. The panel runs that same `node`, so it has to be on the PATH VS Code
+starts with; [VS Code Integration](vscode.md#installation) says what to do when
+it is not.
 
 > [!WARNING]
 >
@@ -104,7 +105,7 @@ course/
   (`canvas_type: external_tool`) uses the same field for the tool's launch URL
 - A quiz file is a reference, not content: it names a quiz that already exists
   in Canvas, and `quiz_ref` points at the QTI zip it was imported from (path
-  from the repository root). The questions never sync
+  from the project root). The questions never sync
 - A file item wraps a binary: `file_ref` points at it in `_files/` (e.g.
   `file_ref: _files/report.pdf`). The website and exports show a styled file
   card with a download link, and an image, video or audio file also shows the
@@ -165,8 +166,7 @@ labels: # optional per-label overrides on top of the set
 
 Without a `title`, the site and a full-course export fall back to the generic
 label for the course language ("Course", "Cursus"). Set it. It is the one place
-that names the course, and unlike `docusaurus.config.js` it survives an upstream
-update.
+that names the course, and it is yours: no update of Coursewright touches it.
 
 Override groups and keys: `alerts` (`note`, `tip`, `important`, `warning`,
 `caution`, `check`), `cards` (`external_url`, `file`, `quiz`, `external_tool`),
@@ -182,8 +182,8 @@ sends them with the new wording. Every other Canvas page picks up a new label
 the next time it is pushed, and a push writes a page only when its file has
 changed: the sync compares markdown, not rendered HTML, so a label change on its
 own re-sends nothing, and running `npx course push` straight after it does
-nothing. Edit and push a page to give it the new labels. The file is listed in
-`protected_files`, so upstream updates never overwrite your choice.
+nothing. Edit and push a page to give it the new labels. `course.config.yml` is
+yours, so no update of Coursewright overwrites your choice.
 
 ## Markdown Files
 
@@ -430,9 +430,9 @@ process so one failure does not stop the others, and exits non-zero naming the
 ones that failed: `validate`; `build-glossary --check` when the course keeps a
 glossary at `sources/reference-materials/glossary.yml`, reported as skipped when
 it does not; `check-links`; then whatever `checks.extra` in `course.config.yml`
-adds. `hooks:install` copies `scripts/pre-push` into `.git/hooks`, so a push
-that would ship a broken link or a stale glossary page stops on your machine
-rather than in CI; `git push --no-verify` gets past it when you have to.
+adds. `hooks:install` copies the package's `pre-push` script into `.git/hooks`,
+so a push that would ship a broken link or a stale glossary page stops on your
+machine rather than in CI; `git push --no-verify` gets past it when you have to.
 `.github/workflows/course-checks.yml` runs the same command on every push. The
 command palette has a matching **Course: Check** entry, palette only like
 **Course: Build Glossary**. See

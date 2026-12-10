@@ -408,8 +408,8 @@ one failure does not stop the rest: `validate`; `build-glossary --check` when
 `sources/reference-materials/glossary.yml` exists, reported as skipped when it
 does not; `check-links`; then every entry of `checks.extra` in
 `course.config.yml`, split on whitespace into a subcommand and its flags. An
-entry the CLI does not know fails the run. `npm run hooks:install` installs
-`scripts/pre-push`, which runs this command before every `git push`;
+entry the CLI does not know fails the run. `npm run hooks:install` installs the
+package's `pre-push` hook, which runs this command before every `git push`;
 `git push --no-verify` bypasses it. The course CI workflow,
 `.github/workflows/course-checks.yml`, runs it too.
 
@@ -637,10 +637,10 @@ npx course paths [options]
 
 The JSON keys are `package`, `exportStyles`, `themes`, `templates`, `docs` and
 `skills`, each an absolute path. A skill or a script that needs a built-in
-export style or template asks here rather than assuming a path: in a course made
-from the template they sit in the repository itself, and once Coursewright is
-installed as a dependency they live inside `node_modules/`. It is the one
-command that also runs outside a course project.
+export style or template asks here rather than assuming a path: in a course that
+installs Coursewright they live inside `node_modules/`, and in a course made
+from the 1.x template they sit in the repository itself. It is the one command
+that also runs outside a course project.
 
 ## Skills
 
@@ -863,20 +863,18 @@ npx course --quiet push     # only show errors
 
 ## npm Scripts
 
-From the root `package.json`.
+From the course project's `package.json`, which the starter ships and
+`npx course upgrade` keeps current.
 
-| Script                   | Runs                                          | Extension equivalent             |
-| ------------------------ | --------------------------------------------- | -------------------------------- |
-| `npm start`              | `npx course preview`, the live preview        | **Course: Preview**              |
-| `npm run build`          | `npx course build`, the production build      | none                             |
-| `npm run serve`          | `npx course serve`, serves that build         | none                             |
-| `npm run clear`          | `npx course clear`, deletes build and cache   | none                             |
-| `npm run format`         | `prettier --write .`                          | none                             |
-| `npm run lint`           | `eslint .`                                    | none                             |
-| `npm run vscode:install` | Packages and installs the extension itself    | none (it installs the extension) |
-| `npm test`               | `node --test "test/**/*.test.js"`             | none                             |
-| `npm run check`          | `npx course check`, every pre-ship check      | **Course: Check**                |
-| `npm run hooks:install`  | Installs `scripts/pre-push` into `.git/hooks` | none                             |
+| Script                  | Runs                                        | Extension equivalent |
+| ----------------------- | ------------------------------------------- | -------------------- |
+| `npm start`             | `npx course preview`, the live preview      | **Course: Preview**  |
+| `npm run build`         | `npx course build`, the production build    | none                 |
+| `npm run serve`         | `npx course serve`, serves that build       | none                 |
+| `npm run clear`         | `npx course clear`, deletes build and cache | none                 |
+| `npm run format`        | `prettier --write .`                        | none                 |
+| `npm run check`         | `npx course check`, every pre-ship check    | **Course: Check**    |
+| `npm run hooks:install` | Installs the package's `pre-push` hook      | none                 |
 
 `npm start` and `npm run check` are the two the extension covers. `npm install`,
 the build, the formatter and every git command are yours to type.

@@ -25,12 +25,12 @@ in the terminal, where the CLI's own y/N questions still gate them.
 ## Installation
 
 The extension drives the Coursewright CLI installed in the course project you
-open, and does nothing without one. There are two ways to install it, and the
-commands and settings are the same whichever you take. A third is prepared and
-not open yet: the extension has the id `lars-derichter.coursewright` for the
-Visual Studio Marketplace and for Open VSX, the registry VSCodium and other VS
-Code builds use, and is listed on neither so far. A search for Coursewright in
-the Extensions view finds nothing until it is.
+open, and does nothing without one. It installs from a `.vsix` file, the
+download below; a contributor can also build that file from the Coursewright
+repository. The commands and settings are the same either way. Its id is
+`lars-derichter.coursewright`, and it is listed on neither the Visual Studio
+Marketplace nor Open VSX, so a search for Coursewright in the Extensions view
+finds nothing.
 
 ### As a Download
 
@@ -51,6 +51,9 @@ because the extension warns when the project's Coursewright is newer than it
 supports (see [How It Works](#how-it-works)).
 
 ### From This Repository, for Development
+
+In a clone of the Coursewright repository (not in a course project, which has no
+such script):
 
 ```bash
 npm run vscode:install
@@ -97,7 +100,7 @@ When there is nothing to show, the panel carries a short welcome instead of a
 blank page. With no folder open it points at **File > Open Folder**; in a
 project with no modules yet (no `course/`, or a `course/` whose tutorial module
 was removed at setup) it offers **Course: Setup (First-Run Wizard)** as a button
-and links the built-in tutorial module, live and in the upstream repository.
+and links the built-in tutorial module, live and in the Coursewright repository.
 
 ### Tree Structure
 
@@ -481,10 +484,12 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   the 1.x template, from the project's own `package.json`, and compares it with
   the range of engine versions it declares. Outside that range it warns once per
   session and says which side to update: an engine older than the extension
-  needs means updating the project (`npm install coursewright@latest`, or
-  `update-from-upstream.sh` in a template project); one newer than the extension
-  knows means updating the extension. When the version cannot be read it says
-  nothing.
+  needs means updating the project (`npm install coursewright@latest`; a project
+  made from the 1.x template is told to move to Coursewright 2 and not to run
+  its update script, for the reason
+  [Updating Your Project](updating-your-project.md#a-course-made-from-the-1x-template)
+  gives); one newer than the extension knows means updating the extension. When
+  the version cannot be read it says nothing.
 - The extension ships no dependencies. Everything it needs lives in its own
   JavaScript files, because the installed extension sits in
   `~/.vscode/extensions` with no `node_modules` beside it, and resolving a

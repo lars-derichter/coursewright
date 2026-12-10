@@ -38,22 +38,21 @@ credentials are not exposed.
 Publishing is a repository setting, not a command. On GitHub, go to **Settings >
 Pages** and set **Source** to **GitHub Actions**. That is the whole setup.
 
-From then on, every push to your default branch rebuilds and republishes the
-site. The workflow that does it, `.github/workflows/deploy.yml`, ships with the
-project and needs no editing. GitHub Pages tells it which address your
-repository publishes to, so it builds the site for
-`https://YOUR-USERNAME.github.io/your-project-name/` without anything being
-written into `docusaurus.config.js`. That is also why an upstream update can
-never send your site to the wrong address.
+From then on, every push to `main` rebuilds and republishes the site. The
+workflow that does it, `.github/workflows/deploy.yml`, comes with the starter
+and needs no editing. GitHub Pages tells it which address your repository
+publishes to, so it builds the site for
+`https://YOUR-USERNAME.github.io/your-project-name/` without that address being
+written into any file of yours.
 
-In a project that installs Coursewright as a dependency, that file is a few
-lines that call the deploy workflow in Coursewright's own repository, at
-`lars-derichter/coursewright/.github/workflows/deploy.yml@v2`. The steps
-themselves live there, so they improve with every 2.x release without a change
-in your repository, and `@v2` keeps a 3.0 release from reaching your site until
-you move to it. The caller grants the token the three permissions publishing
-needs, `contents: read`, `pages: write` and `id-token: write`, and passes no
-secret. A course made from the 1.x template carries the whole workflow instead.
+That file is a few lines that call the deploy workflow in Coursewright's own
+repository, at `lars-derichter/coursewright/.github/workflows/deploy.yml@v2`.
+The steps themselves live there, so they improve with every 2.x release without
+a change in your repository, and `@v2` keeps a 3.0 release from reaching your
+site until you move to it. The caller grants the token the three permissions
+publishing needs, `contents: read`, `pages: write` and `id-token: write`, and
+passes no secret. `npx course upgrade` keeps the caller current, unless you edit
+it.
 
 Know what that call is: steps written in another repository, running in yours.
 `v2` is a tag the Coursewright repository moves at every 2.x release, so each
@@ -74,29 +73,17 @@ Until you switch Pages on, the workflow still starts on every push, sees that
 publishing is off, and skips the build. A course that never publishes collects
 skipped runs rather than failed ones.
 
-## The Other Workflows
+## The Other Workflow
 
-A project that installs Coursewright as a dependency ships with one more
-workflow; a course made from the 1.x template has four, and only one of them is
-yours.
+The starter comes with one more workflow. **Course checks** runs on every push,
+whether or not Pages is on. It validates your course material and builds the
+site, which is how a page that cannot compile reaches you on the push that wrote
+it rather than as a failed deploy months later. When it goes red, something in
+`course/` needs fixing, and the log names the file. Like the deploy workflow, it
+calls the one in Coursewright's repository, at `course-checks.yml@v2`.
 
-**Course checks** runs on every push, whether or not Pages is on. It validates
-your course material and builds the site, which is how a page that cannot
-compile reaches you on the push that wrote it rather than as a failed deploy
-months later. When it goes red, something in `course/` needs fixing, and the log
-names the file. Like the deploy workflow, it calls the one in Coursewright's
-repository, at `course-checks.yml@v2`.
-
-The other three are in a course made from the 1.x template only. **Checks** is
-the test suite of the tooling itself, and it is switched off in your project. It
-only runs in the Coursewright repository, because it reads files you are meant
-to replace. You will see it listed as skipped; that is correct and needs nothing
-from you.
-
-**Release** and **Release Extension** publish the tooling and its VS Code
-extension when the Coursewright repository tags a new version. Both are switched
-off in your project the same way, so a tag you push for your own course
-publishes nothing.
+A workflow of your own beside the two is yours alone: `npx course upgrade` never
+touches it.
 
 ## Using Your Own Domain
 
@@ -114,8 +101,8 @@ The common website failures also sit with everything else that can go wrong, in
 
 If the deploy fails, open the failed run under the **Actions** tab to read the
 log. The most common cause is a **broken link**: the site is configured to fail
-the build on broken internal links (`onBrokenLinks: 'throw'` in
-`lib/site/create-config.js`), so a wrong link path stops the deploy. Run
+the build on broken internal links (`onBrokenLinks: 'throw'` in the site
+configuration Coursewright ships), so a wrong link path stops the deploy. Run
 `npm run build` locally to catch the same error before pushing; it has no
 extension equivalent, so type it in the terminal.
 

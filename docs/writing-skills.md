@@ -13,8 +13,8 @@ Say what you want automated and point the assistant at this page. For example:
 
 > Create a new skill in `.agents/skills/announcement-draft/SKILL.md` that drafts
 > a short "what changed this week" student announcement from the git log. Follow
-> the conventions in `docs/writing-skills.md`, and look at
-> `.agents/skills/lesson-summarize/SKILL.md` for a model.
+> the conventions in `node_modules/coursewright/docs/writing-skills.md`, and
+> look at `.agents/skills/lesson-summarize/SKILL.md` for a model.
 
 The [ideas list](roadmap.md) has more candidates.
 
@@ -100,8 +100,9 @@ predictable for both the reader and the model:
   read on demand. Work the model should not do by hand (checking a generated
   file, diffing two versions of it) goes in a `scripts/` file the skill runs
   with `node`, on Node built-ins only: the skill folder has no `node_modules` to
-  resolve a package from. Its test lives in `test/skills/`, so `npm test` covers
-  it. `study-pack-build` is the model: `scripts/pack-tool.js` and
+  resolve a package from. A script of a skill Coursewright ships has its test in
+  `test/skills/` of the Coursewright repository, where `npm test` covers it.
+  `study-pack-build` is the model: `scripts/pack-tool.js` and
   `test/skills/pack-tool.test.js`.
 - **Never reach a file through the skill's own location.** A skill can sit in
   the project, in a plugin or in a home folder, so a relative link that climbs
@@ -114,13 +115,13 @@ predictable for both the reader and the model:
     `sources/` or `evaluations/`) is written as a path from the project root, in
     code formatting and without a link: `context/writing-style.md`.
   - A file the engine ships is found through the CLI, which answers the same in
-    a course made from the template and in a project that installs the engine.
-    Write a doc as `<docs>/frontmatter.md` and say once where `<docs>` is, in an
-    `**Engine files.**` bullet under `## Rules`, after `**Language.**` and
-    `**CLI.**`, with the canonical sentence: "`<docs>` is the folder the engine
-    ships its docs in: `npx --no-install course paths --json` prints it under
-    `docs`." A layout-only skill adds the fallback for a repository without the
-    CLI: "When that command fails, the CLI is not installed: read
+    a course made from the 1.x template and in a project that installs the
+    engine. Write a doc as `<docs>/frontmatter.md` and say once where `<docs>`
+    is, in an `**Engine files.**` bullet under `## Rules`, after `**Language.**`
+    and `**CLI.**`, with the canonical sentence: "`<docs>` is the folder the
+    engine ships its docs in: `npx --no-install course paths --json` prints it
+    under `docs`." A layout-only skill adds the fallback for a repository
+    without the CLI: "When that command fails, the CLI is not installed: read
     `<docs>/<file>` at
     `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`."
     `<templates>`, `<exportStyles>` and `<themes>` are written the same way,
@@ -176,5 +177,5 @@ it: an `init` skill builds one configuration file, setup configures the project
 as a whole, and the name matches the `npx course setup` command it drives. One
 project, one skill; a single case, not a pattern.
 
-To contribute a skill back to the template itself, see
+To contribute a skill back to Coursewright itself, see
 [Contributing](contributing.md).

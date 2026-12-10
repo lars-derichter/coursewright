@@ -1,6 +1,6 @@
-# Making the Template Yours
+# Making the Starter Yours
 
-The template ships as a working example: a README about the tooling, English
+The starter ships as a working example: a generic course README, English
 student-facing labels, an English writing style guide, and a neutral look for
 the website and the exports. Together they show what a fully configured course
 looks like, but they are starting points, not requirements. This page covers
@@ -84,23 +84,25 @@ metadata, and it subtitles the cover of an export covering the whole course. A
 module export gets the course name under its title instead, since the tagline
 describes the course rather than the module.
 
-Do not put the title in `docusaurus.config.js`. That file belongs to the tooling
-project and is overwritten on upstream updates; a title set in
-`course.config.yml` sticks.
+Do not put the title in a `docusaurus.config.js`. A project has none until you
+write one, and the configuration the package ships reads `title` from
+`course.config.yml`, where the exports read it too; a title set in a Docusaurus
+config of your own reaches the website alone.
 
 ## The README
 
-The `README.md` in your project root describes Coursewright, the tooling (not
-your course). Replace it with the course README template:
+The `README.md` the starter ships is a generic one: how to install the project
+and start the preview, with nothing about your course. Replace it with the
+course README template, which ships inside the package:
 
 ```bash
-cp templates/README-course-en.md README.md
+cp node_modules/coursewright/templates/README-course-en.md README.md
 ```
 
 Courses taught in Dutch want
 [`templates/README-course-nl.md`](../templates/README-course-nl.md) instead; it
 is the same template with its headings, prose and TODO comments in Dutch, and it
-links to the same English guides under `docs/`.
+links to the same English guides.
 
 Then work through the copy: change `Course Name` to the name of your course,
 write the course overview, fill in the module table, check that the licence line
@@ -236,7 +238,7 @@ To make a theme of your own, copy one into `sources/` and point `theme:` at the
 path:
 
 ```bash
-cp src/css/themes/github.css sources/my-theme.css
+cp node_modules/coursewright/src/css/themes/github.css sources/my-theme.css
 ```
 
 ```yml
@@ -281,7 +283,7 @@ The comfortable route to a style of your own is AI-assisted:
 By hand, copy the closest style out and point `export.style` at it:
 
 ```bash
-cp -r export-styles/generic sources/my-style
+cp -r node_modules/coursewright/export-styles/generic sources/my-style
 ```
 
 Inside are `template.typ` for PDF, `reference.docx` for Word, an optional
@@ -318,13 +320,13 @@ The line has up to three parts, in this order:
   `CC0-1.0`. Left out or set to `none`, there is no button; an identifier not on
   that list is ignored with a warning. The button loads from the Creative
   Commons press-kit mirror, `mirrors.creativecommons.org`, so a visitor's
-  browser fetches it from there; this repository ships no copy. Offline, the
+  browser fetches it from there; Coursewright ships no copy. Offline, the
   preview shows the button's alternative text instead.
   [THIRD-PARTY.md](../THIRD-PARTY.md) records the trademark terms.
 - **`credit`** is the "Made with Coursewright" link to the Coursewright project.
   It is on unless you set it to `false`.
 
-The template ships with `license: CC-BY-NC-SA-4.0` to match its own
+The starter ships with `license: CC-BY-NC-SA-4.0` to match its own
 `course/LICENSE.md`; see [Licence](#licence) for keeping the two in step. A
 course that sets no `footer:` at all gets the notice and the credit, without a
 button. The labels around the button and the credit follow the course language
@@ -457,9 +459,9 @@ never stops a custom command, because nothing in `api` reaches the sync state.
 
 The licences follow the tooling/content split:
 
-- The **tooling** is [MIT licensed](../LICENSE). Leave `LICENSE` where it is:
-  MIT asks that the copyright notice stays with the code, so it has to travel
-  along if you publish your course repository.
+- The **tooling** is [MIT licensed](../LICENSE). Its licence file travels inside
+  the package, in `node_modules/coursewright/LICENSE`, so your repository needs
+  no copy: it holds none of Coursewright's code.
 - Your **course content** defaults to CC BY-NC-SA 4.0, declared in
   `course/LICENSE.md`. That file is yours: edit it to change or replace the
   licence for your own material, and update the licence section of your README
@@ -475,8 +477,9 @@ publish routes and working with an AI assistant, with every step taken in the VS
 Code Course Manager panel and the terminal command named alongside. And it is a
 working example of every content type a course can create on its own, which
 makes it the handiest reference while you build your first module. It is also
-the tool's own site: [coursewright.md](https://coursewright.md/) is this
-repository's `course/` folder published as a website.
+the tool's own site: [coursewright.md](https://coursewright.md/) is the
+starter's `course/` folder in the Coursewright repository, published as a
+website.
 
 It is also a real module in `course/`, which means `npx course push` publishes
 it to your students along with everything else.

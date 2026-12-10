@@ -61,8 +61,9 @@ Your AI assistant follows the conventions in `context/writing-style.md` when
 drafting course content: language, register, tone, structure, formatting, and
 patterns to avoid. The shipped `writing-style.md` is the English baseline,
 usable as it stands; run `/writing-style-init` early to adapt it to your own
-voice and audience, or copy one of the ready baselines in `templates/` (US
-English, Flemish Dutch, Netherlands Dutch) over it and skip the interview (see
+voice and audience, or copy one of the ready baselines the package ships in
+`node_modules/coursewright/templates/` (US English, Flemish Dutch, Netherlands
+Dutch) over it and skip the interview (see
 [Customisation](customisation.md#the-writing-style-guide)).
 
 You can also edit `writing-style.md` by hand at any time. Treat it as a living
@@ -85,8 +86,9 @@ anything.
 `/course-context-init` fills it in from your repo and an interview, and
 `/course-context-update` folds in the design decisions you settle while working;
 both are in [the catalogue below](#project). Like `writing-style.md`, you can
-also edit it by hand. The shipped file is the English template; `templates/`
-holds the same scaffold in Dutch, so copy `templates/course-context-nl.md` over
+also edit it by hand. The shipped file is the English template; the package
+holds the same scaffold in Dutch, so copy
+`node_modules/coursewright/templates/course-context-nl.md` over
 `context/course-context.md` first if that is the language you work in.
 
 How the lesson skills chain together, from idea to lesson plan to class version
@@ -255,12 +257,13 @@ whitelist.
 - **`/export-style-update`** makes a plain-language change to an existing export
   style ("headings dark blue", "bigger margins"), keeping the PDF and Word
   styles in sync, then regenerates the sample. It forks the selected style on
-  first use, so your style survives upstream updates.
+  first use, so your changes live in your project rather than in the package,
+  where the next `npm install` would put the shipped style back.
 
   Colour is the one thing these skills do not own outright: it comes from the
-  theme in `src/css/themes/`, shared with the website and Canvas. A colour
-  change edits the theme, and `reference.docx` alongside it: Word styles cannot
-  read the theme. See [Customisation](customisation.md#branding).
+  theme `course.config.yml` selects, shared with the website and Canvas. A
+  colour change edits the theme, and `reference.docx` alongside it: Word styles
+  cannot read the theme. See [Customisation](customisation.md#branding).
 
 ### Students and AI
 
@@ -299,7 +302,7 @@ whitelist.
 
 ### Project
 
-- **`/course-setup`** turns a fresh copy of the template into your course. It
+- **`/course-setup`** turns a fresh copy of the starter into your course. It
   reads what the repo already settles, asks you the rest in one round, and
   proposes every answer for approval before touching anything. Then it runs
   `npx course setup` (which writes `course.config.yml` and installs the
@@ -347,30 +350,31 @@ course repository came about. Whichever you use, the
 Coursewright CLI: without it, the six that do stop and say so, and the other
 twenty do their job with the project folders alone.
 
+**A course made from the starter.** The skills are already in `.agents/skills/`,
+with the `.claude/skills` link beside them and the `.coursewright-skills.json`
+record of what was installed, all committed: an agent that clones the repository
+finds the skills without an `npm install`. They ship inside the package too, and
+`npx course skills install` copies them from there into the project's own
+`.agents/skills/` and links `.claude/skills` to that folder, which is how a
+course that installed Coursewright some other way gets them. After you update
+Coursewright, `npx course upgrade` brings the new skills across with the other
+files Coursewright keeps in the project, and `npx course skills update` does the
+skills alone. It replaces only the files you never changed, keeps and names the
+ones you edited, and leaves a skill you wrote yourself alone. One that carries a
+shipped skill's name is left alone as well, and reported; only `--force`
+replaces it with the shipped one. To opt out of a shipped skill, delete its
+folder: every later update leaves it out and says so, until you pass `--force`.
+`npx course skills status` shows beforehand what an update would change. See
+[CLI Reference](cli-reference.md#skills).
+
 **A course made from the 1.x template.** The skills are already in
 `.agents/skills/`, with the `.claude/skills` link beside them, and arrive with
 the rest of the tooling the template copied. There is nothing to install. Moving
 such a course to 2.0 is a migration, described in the guide `migrating-to-2.md`.
 
-**A project that depends on the engine.** From version 2.0 a course can install
-Coursewright as an npm package instead of carrying a copy of it. The skills then
-ship inside the package, and `npx course skills install` copies them into the
-project's own `.agents/skills/` and links `.claude/skills` to that folder.
-Commit both, with the `.coursewright-skills.json` the command writes beside the
-skills: an agent that clones the repository finds the skills without an
-`npm install`. After you update Coursewright, `npx course upgrade` brings the
-new skills across with the other files Coursewright keeps in the project, and
-`npx course skills update` does the skills alone. It replaces only the files you
-never changed, keeps and names the ones you edited, and leaves a skill you wrote
-yourself alone. One that carries a shipped skill's name is left alone as well,
-and reported; only `--force` replaces it with the shipped one. To opt out of a
-shipped skill, delete its folder: every later update leaves it out and says so,
-until you pass `--force`. `npx course skills status` shows beforehand what an
-update would change. See [CLI Reference](cli-reference.md#skills).
-
 **The Claude Code plugin.** The Coursewright repository on GitHub is also a
 Claude Code marketplace holding one plugin, `coursewright`, which is the skills
-and nothing else. It needs neither the template nor the engine. Add the
+and nothing else. It needs neither the starter nor the engine. Add the
 marketplace once and install the plugin, in a Claude Code session:
 
 ```text
@@ -416,9 +420,8 @@ copy for many agents at once and finds the skills in `.agents/skills/`, as in
 `npx skills add lars-derichter/coursewright --skill proofread`; see
 [its documentation](https://github.com/vercel-labs/skills).
 
-In a repository that has only the folder layout, the CLI the seven CLI-bound
-skills ask for cannot be installed yet: installing the engine on its own becomes
-possible with version 2.0.
+A repository that has only the folder layout gets the CLI the six CLI-bound
+skills ask for with `npm install coursewright`.
 
 ## Writing Your Own Skills
 

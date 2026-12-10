@@ -52,17 +52,17 @@ silence as "no" and cancel.
 ### Build Fails with Broken Links
 
 The site is configured to fail the build on a broken internal link
-(`onBrokenLinks: 'throw'` in `lib/site/create-config.js`), in the local build
-and in the deploy alike. Check that all relative `.md` links point to existing
-files. `npm run build` shows the exact error location and catches before a push
-what would otherwise stop the deploy.
+(`onBrokenLinks: 'throw'` in the configuration Coursewright provides), in the
+local build and in the deploy alike. Check that all relative `.md` links point
+to existing files. `npm run build` shows the exact error location and catches
+before a push what would otherwise stop the deploy.
 
 ### Alerts Not Rendering
 
-The custom remark plugin (`src/plugins/remark-gfm-alerts.js`) requires the exact
-syntax `> [!TYPE]` on a new line inside a blockquote. Make sure there's no space
-before the `[` and the type is one of: NOTE, TIP, IMPORTANT, WARNING, ATTENTION
-(or its synonym CAUTION), CHECK.
+Coursewright's alert plugin requires the exact syntax `> [!TYPE]` on a new line
+inside a blockquote. Make sure there's no space before the `[` and the type is
+one of: NOTE, TIP, IMPORTANT, WARNING, ATTENTION (or its synonym CAUTION),
+CHECK.
 
 ### The Deploy Runs, but Nothing Is Published
 
@@ -180,8 +180,8 @@ pass can't run without creating real pages.
 
 - Verify the file exists at the path shown in the error.
 - Check that the file isn't too large (Canvas has per-file limits).
-- Ensure the MIME type is supported. See `lib/canvas/files.js` for the full
-  list.
+- Ensure the MIME type is supported.
+  `node_modules/coursewright/lib/canvas/files.js` has the full list.
 
 ## Pull Issues
 

@@ -43,8 +43,8 @@ VS Code and do this once:
 2. Type `shell command` and choose **Shell Command: Install 'code' command in
    PATH**.
 
-That step lets the bundled VS Code extension install itself later. Skip it and
-you will hit a confusing error in step 7.
+That step lets you install the Coursewright extension from the terminal in step
+7 as well; the route by clicking works without it.
 
 ## 2. Install Node.js
 
@@ -91,18 +91,18 @@ along.
 If you do not have one, sign up at
 [github.com/signup](https://github.com/signup) and verify your email address.
 
-GitHub is where your course files live online. It is your backup, your history,
-and the way you will pull in improvements to the tooling later.
+GitHub is where your course files live online. It is your backup and your
+history, and it runs the checks and the website of your course.
 
 ## 5. Create Your Course Project
 
-Coursewright is a **template**: you make your own copy, and your copy is yours.
-Changes you make never affect the original, and you can make one copy per
-course. On GitHub, each copy is a **repository**: one project's files together
-with their whole history.
+A new course starts from the **Coursewright starter**, a template: you make your
+own copy, and your copy is yours. Changes you make never affect the original,
+and you can make one copy per course. On GitHub, each copy is a **repository**:
+one project's files together with their whole history.
 
 1. Open the
-   [Coursewright project page](https://github.com/lars-derichter/coursewright).
+   [Coursewright starter](https://github.com/lars-derichter/coursewright-starter).
 2. Click **Use this template** at the top right, then **Create a new
    repository**.
 3. Give it a name that says which course it is: `course-web-development`,
@@ -147,36 +147,50 @@ From here on, every step in this guide happens with this folder open in VS Code.
 
 > [!NOTE]
 >
-> The project has plenty of files you will never open: `lib/`, `cli/`, `docs/`,
-> config files, all tooling. Five things are yours: `course/` (what students
-> see), `sources/` (lesson plans and notes), `context/` (the style guide and
-> course-design facts), `evaluations/` (exams and tests), and `README.md`.
-> Everything else runs itself.
+> Five things in the project are yours: `course/` (what students see),
+> `sources/` (lesson plans and notes), `context/` (the style guide and
+> course-design facts), `evaluations/` (exams and tests), and `README.md`. The
+> rest is settings you rarely open, and the tool itself is not in the project at
+> all: the next step installs it into `node_modules/`.
 
 ## 7. Install the Tooling
 
-Two commands, typed in the terminal. These are the ones everybody types; the
-rest of this guide is clicking.
+One command, typed in the terminal. It is the one everybody types; the rest of
+this guide is clicking.
 
 ```bash
 npm install
 ```
 
-Downloads what the tool needs. It takes a minute or two and prints a lot of
-text.
+Downloads Coursewright and what it needs into `node_modules/`. It takes a minute
+or two and prints a lot of text.
 
-```bash
-npm run vscode:install
-```
+Then install the **Course Manager** extension, so every command from here on is
+a click:
 
-Installs the Course Manager extension into VS Code, so every command from here
-on is a click.
+1. Download
+   [coursewright.vsix](https://coursewright.md/download/coursewright.vsix).
+2. In VS Code, open the Extensions view (the four squares in the activity bar),
+   click the **...** menu at its top and choose **Install from VSIX...**.
+3. Pick the file you downloaded.
 
-Then open the command palette and run **Developer: Reload Window**. A book icon
-appears in the left-hand activity bar: that is the **Course Manager** panel.
+A book icon appears in the left-hand activity bar: that is the Course Manager
+panel. If it does not, run **Developer: Reload Window** from the command
+palette.
 
-If `npm run vscode:install` fails with a message about `code` not being found,
-go back to step 1 and install the shell command.
+> [!NOTE]
+>
+> VS Code may offer to install the extensions this project recommends. That
+> covers Prettier and EditorConfig; Course Manager is not on the Visual Studio
+> Marketplace yet, so it comes from the download above, and a download does not
+> update itself. [VS Code integration](vscode.md#installation) says how to
+> install a newer one.
+
+> [!TIP]
+>
+> **Terminal:** with the shell command from step 1, run
+> `code --install-extension coursewright.vsix` in the folder you downloaded it
+> to.
 
 ## 8. The Course Manager Panel
 
@@ -196,7 +210,7 @@ reference for the panel.
 
 ## 9. Make It Your Course
 
-The template ships as a working example. The setup wizard turns it into yours.
+The starter ships as a working example. The setup wizard turns it into yours.
 
 Open the command palette and run **Course: Setup (First-Run Wizard)**. The
 panel's welcome view carries a Setup button of its own, but it only appears when
@@ -213,9 +227,10 @@ and it writes the configuration for you.
 
 > [!TIP]
 >
-> **Terminal:** `npx course setup` runs the same wizard. `npx` runs a tool that
-> came with the project, nothing extra to install; every command in this project
-> starts with `npx course`, and `npx course --help` lists them all.
+> **Terminal:** `npx course setup` runs the same wizard. `npx` runs the `course`
+> command that `npm install` put in `node_modules/`, nothing extra to install;
+> every command in this project starts with `npx course`, and
+> `npx course --help` lists them all.
 
 [Customisation](customisation.md) explains every choice and how to change it
 later. If you work with an AI assistant, the `/course-setup` skill walks the
