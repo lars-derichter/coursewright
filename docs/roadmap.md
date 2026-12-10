@@ -235,6 +235,15 @@ Copying dotenv's `parse` into `helpers.js` instead, with attribution, is a third
 option and a worse one: exact parity with no packaging step, but a fork with no
 update path, so the maintenance moves rather than goes away.
 
+### An `npm create` Initialiser
+
+A package called `create-coursewright` would let `npm create coursewright` start
+a course in one command: copy the starter into a new folder, install it and run
+`npx course setup`. It is not in 2.0, because "Use this template" on the starter
+repository already makes a course in one step, together with the GitHub
+repository its workflows and Pages need, and a second route to the same files is
+a second thing to keep in step with every release.
+
 ## Course Manager Ideas
 
 ### A Welcome View That Knows Why the Tree Is Empty
