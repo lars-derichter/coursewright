@@ -18,6 +18,11 @@ That puts the `course` command in `node_modules/`. Every command below needs it:
 before `npm install`, `npx course` finds nothing to run and offers to download
 an unrelated package of the same name, so answer no and install first.
 
+`npm install` ends by counting vulnerabilities. That is expected: they are in
+the tools that build the website on your own computer, not in the pages your
+students read. Do not run the `npm audit fix --force` it suggests, which breaks
+the course's tooling.
+
 Then make the course your own. The setup wizard asks for the course name, the
 language and the look, and replaces this README with one for your course:
 

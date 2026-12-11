@@ -47,6 +47,29 @@ than reporting a success it never had. A destructive question behaves the other
 way round on purpose: `reset-canvas`, a prune and `pull --force` all read
 silence as "no" and cancel.
 
+### `npm install` Reports Vulnerabilities
+
+`npm install` ends with a count of vulnerabilities, some of them marked
+critical, and suggests `npm audit fix --force`. The count is expected. Do not
+run that command.
+
+The advisories are in the tools that build the website and run the live preview
+on your own computer: Docusaurus and what it depends on. The site your students
+read is static files and runs none of that code. Every Coursewright release
+checks the list, and
+[Known Dependency Advisories](contributing.md#known-dependency-advisories) says
+what each entry reaches.
+
+`npm audit fix --force` cannot fix them without replacing or downgrading the
+packages the course runs on, and that leaves the course without a working
+`course` command or website build. If it has already run, put `package.json`
+back and install again:
+
+```bash
+git restore package.json
+npm install
+```
+
 ## The Website
 
 ### Build Fails with Broken Links

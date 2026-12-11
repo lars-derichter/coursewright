@@ -17,6 +17,13 @@ command, and a bare `npx course` offers to download an unrelated npm package of
 that name: answer no. To check whether the CLI is there without that risk, run
 `npx --no-install course --version`.
 
+`npm install` ends with a count of vulnerabilities and suggests
+`npm audit fix --force`. Never run it and never suggest it: the advisories are
+in the tooling that builds the website, and forcing a fix replaces or downgrades
+the packages the course runs on.
+[`troubleshooting.md`](node_modules/coursewright/docs/troubleshooting.md#npm-install-reports-vulnerabilities)
+has the details.
+
 ## Where the Tool Is Documented
 
 - `npx course --help` lists every command; `npx course <command> --help` lists

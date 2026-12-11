@@ -163,7 +163,10 @@ npm install
 ```
 
 Downloads Coursewright and what it needs into `node_modules/`. It takes a minute
-or two and prints a lot of text.
+or two and prints a lot of text. The last lines count vulnerabilities and
+suggest `npm audit fix --force`: leave that command alone.
+[Troubleshooting](troubleshooting.md#npm-install-reports-vulnerabilities) says
+why.
 
 Then install the **Course Manager** extension, so every command from here on is
 a click:
