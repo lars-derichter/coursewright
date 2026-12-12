@@ -37,12 +37,16 @@ still verified.
    `_files/` contents (`find course -type f`). Record each page's numeric
    prefix, frontmatter, and `_category_.json` per module.
 
-3. **Dead cross-links.** Extract every relative link target from the pages with
-   `Bash` + `grep -nE '\]\([^)]+\)'` (and `src=`/`href=` in raw HTML), keeping
-   file and line. For each target that is a relative path (`.md` pages,
-   `_files/` downloads and images), resolve it against the linking file's
-   directory and verify it exists on the filesystem. Strip anchors and query
-   strings before checking; skip absolute URLs.
+3. **Dead cross-links.** Run `npx course check-links`: it reports every relative
+   markdown link and image under the configured roots whose target does not
+   exist, with file and line, and each is a finding. When the sweep is limited
+   to modules, pass each one as `--root course/<module>`, so that only their
+   pages are read. It reads no raw HTML, so check `src=` and `href=` targets
+   yourself: resolve each relative one against the linking file's directory and
+   verify it exists on the filesystem, anchors and query strings stripped,
+   absolute URLs skipped. Without the CLI, do the same by hand for the markdown
+   links too: extract every target with `grep -nE '\]\([^)]+\)'`, keeping file
+   and line.
 
 4. **Glossary checks**: only if the course keeps one; otherwise skip this step
    and say so in the report.

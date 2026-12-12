@@ -124,10 +124,10 @@ export lives next to it, and the compact pack ships with the course.
    missing in a course made from an older release.
 
 10. **Checks**: `npm run format` on the markdown you wrote (packs, raws and
-    recipes are Prettier-ignored) and `npm run lint:links` (a pack passes lychee
-    as it is: the export unlinks every local link and the check refuses one in
-    the compact), each when the project's `package.json` defines that script,
-    then `npx course build`.
+    recipes are Prettier-ignored) when the project's `package.json` defines that
+    script, then `npx course check-links` (a pack passes it as it is: the export
+    unlinks every local link and the pack check refuses one in the compact) and
+    `npx course build`.
 
 11. **Report in chat**: per pack the raw and compact sizes and the ratio from
     the check, the sections re-condensed, and the wrapper written or kept; the

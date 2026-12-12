@@ -83,9 +83,9 @@ three starting points.
    carries no reference list; the framework line with its link is all it says
    about the source. The rules are the ones confirmed in step 3, nothing more.
 
-6. **Checks**: `npm run lint:links`, when the project's `package.json` defines
-   that script; otherwise say in the report that the page's links were not
-   checked.
+6. **Checks**: `npx course check-links`, which reports every relative link and
+   image whose target does not exist. Without the CLI, say in the report that
+   the page's links were not checked.
 
 7. **Report in chat**: the path; the decisions recorded; the offer to run
    `/course-context-update` with the exact Assessment text from step 4; a
@@ -100,7 +100,10 @@ three starting points.
   generated labels. Reply in chat in the language the author writes in.
 - **CLI.** Run `npx --no-install course --version`: it prints a version number
   when the Coursewright CLI is installed in this project, and fails when it is
-  not. Only the push reminder in step 7 depends on it.
+  not. Without the CLI, skip each `npx course` command and say in the report
+  what went unchecked or undone because of it ("not validated: the Coursewright
+  CLI is not installed here"): a skipped check is never reported as passed. The
+  link check in step 6 and the push reminder in step 7 depend on it.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
   `npx --no-install course paths --json` prints it under `docs`. When that
   command fails, the CLI is not installed: read `<docs>/<file>` at

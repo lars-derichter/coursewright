@@ -195,6 +195,14 @@ migration, which `npx coursewright migrate` carries out and
   theme, an export style or a template come from `node_modules/coursewright/`,
   the extension installs from the `.vsix` download, and the tutorial starts from
   the starter.
+- `/ai-policy-build`, `/ai-tutor-build` and `/study-pack-build` check links with
+  `npx course check-links`. They asked for `npm run lint:links`, a script of the
+  Coursewright repository that no course has, so in a course the link check
+  never ran. `/consistency-check` runs the same command for its dead-link step
+  and checks by hand only the targets of raw HTML, and every link when the CLI
+  is not installed. `/project-update` names the migration of a 1.x course as
+  `npx coursewright@beta migrate`, as the migration guide does; `@2` resolves to
+  nothing until 2.0.0 is out.
 - `/commit` recognises the Coursewright repository's own checkout by its
   `starter/course/` and `starter/.canvas-sync.json`, where the sync-test
   artifacts it leaves out now sit, and treats a clone of the starter repository

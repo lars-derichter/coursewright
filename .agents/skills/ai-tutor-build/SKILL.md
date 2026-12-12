@@ -138,11 +138,11 @@ free text. Empty means: propose defaults.
    exports, the compact packs and their wrappers, and checks every pack against
    its raw.
 
-9. **Checks**: `npx course build` must pass, and so must `npm run lint:links`
-   when the project's `package.json` defines that script. A pack passes lychee
-   as it is: the export unlinks every local link and the pack check refuses one
-   in the compact, so no exclusion is needed. Say to open one wrapper with
-   `npx course preview` to see the download card.
+9. **Checks**: `npx course build` must pass, and so must
+   `npx course check-links`. A pack passes the link check as it is: the export
+   unlinks every local link and the pack check refuses one in the compact, so no
+   exclusion is needed. Say to open one wrapper with `npx course preview` to see
+   the download card.
 
 10. **Report in chat**: files by group (pages, wrappers, packs,
     `_category_.json`); the prompt types built; every pack with the raw and

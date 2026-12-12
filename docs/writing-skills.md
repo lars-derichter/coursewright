@@ -85,12 +85,16 @@ predictable for both the reader and the model:
     otherwise what stays undone, with the command that finishes it once the CLI
     is installed. When the skill only recommends a command, the bullet names the
     step that depends on the answer instead.
-  - An npm script is no safer an assumption than the CLI. `npm run format` and
-    `npm run lint:links` exist only where the project's `package.json` defines
-    them, so a skill runs one "when the project's `package.json` defines that
-    script". Write the preview and the site build as `npx course preview` and
-    `npx course build`, which every installed engine has, and never as
-    `npm start` and `npm run build`.
+  - An npm script is no safer an assumption than the CLI. `npm run format`
+    exists only where the project's `package.json` defines it, so a skill runs
+    it "when the project's `package.json` defines that script". Write the
+    preview, the site build and the link check as `npx course preview`,
+    `npx course build` and `npx course check-links`, which every installed
+    engine has, and never as `npm start`, `npm run build` or a script of this
+    repository's own such as `npm run lint:links`.
+    `test/repository/skill-commands.test.js` fails a shipped skill that names an
+    `npm run` script the starter does not define or an `npx course` command the
+    CLI does not register.
 - **State each rule once.** A rule already carried by a step does not reappear
   under `## Rules`; drop the Rules section if nothing is left.
 - **Defer, don't copy.** Content owned by `context/writing-style.md`,

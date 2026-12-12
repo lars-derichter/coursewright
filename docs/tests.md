@@ -64,13 +64,16 @@ runs those callers here, so this is the only check they get before a course
 pushes. `skills-frontmatter.test.js` holds every shipped skill to the
 frontmatter [Writing Your Own Skills](writing-skills.md#the-shared-template)
 prescribes, and `skills-paths.test.js` holds the same folders to the path rules
-on that page. `template-links.test.js` resolves every link in the context
-templates as if the template sat in a project's `context/`, with this checkout
-standing in for `node_modules/coursewright/`, which is where those links are
-written for. A link into that folder, from a template or from the starter's own
-markdown, also has to land on a file `npm pack` carries: lychee checks the
-starter's links against the whole repository, which holds files the package does
-not.
+on that page. `skill-commands.test.js` holds every `npm run` script a skill
+names to the starter's `package.json`, and every `npx course` and
+`npx coursewright` command to the commands the CLI registers, with a
+`coursewright@<spec>` that has to resolve to the version about to be published.
+`template-links.test.js` resolves every link in the context templates as if the
+template sat in a project's `context/`, with this checkout standing in for
+`node_modules/coursewright/`, which is where those links are written for. A link
+into that folder, from a template or from the starter's own markdown, also has
+to land on a file `npm pack` carries: lychee checks the starter's links against
+the whole repository, which holds files the package does not.
 
 A new test that reads one of those files, rather than exercising code, goes
 here.
