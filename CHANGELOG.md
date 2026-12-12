@@ -241,6 +241,17 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- A pull into a course that reads `.md` pages as MDX (`markdown.mdx: true`)
+  escapes every brace it writes outside code, so text typed on Canvas, such as
+  `{alert(1)}` or `public class A { int x; }`, neither runs during the website
+  build nor stops it: in a paragraph, an alert, an image's alt text, a table's
+  caption, and a table that comes back as HTML, where the brace is written
+  `&#123;`. The next push reads each escape back as the brace it was, and a
+  course on the default GitHub Flavored Markdown gets none. In every course,
+  text that sits straight in an alert on Canvas, outside a paragraph, is now
+  escaped like any other text, where its `*` and `<` used to come back as
+  markdown and a tag. See
+  [Markdown or MDX](docs/customisation.md#markdown-or-mdx).
 - The package's API is written down in one place,
   [The Package's API](docs/customisation.md#the-packages-api): the members of
   `require('coursewright')`, `coursewright/docusaurus` and

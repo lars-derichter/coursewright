@@ -922,6 +922,211 @@ describe('escaping on the way down from Canvas', () => {
   });
 });
 
+describe('braces, for a course that reads .md as MDX', () => {
+  const HTML =
+    '<p>Run {alert(1)} and public class A { int x; } here.</p>' +
+    '<p>In code: <code>{x}</code></p><pre><code>if (a) { b(); }</code></pre>';
+
+  it('escapes every brace in text with escapeBraces, and none in code', () => {
+    const md = htmlToMarkdown(HTML, { escapeBraces: true });
+    assert.match(
+      md,
+      /Run \\\{alert\(1\)\\\} and public class A \\\{ int x; \\\} here\./,
+    );
+    assert.match(md, /`\{x\}`/);
+    assert.match(md, /^if \(a\) \{ b\(\); \}$/m);
+  });
+
+  it('leaves braces alone in a course on GitHub Flavored Markdown', () => {
+    assert.match(htmlToMarkdown(HTML), /Run \{alert\(1\)\} and/);
+  });
+
+  it('pushes back the HTML Canvas sent', () => {
+    // The escape is for MDX alone: marked reads `\{` as the brace it was, so
+    // the next push sends what a pull without it would have sent.
+    const escaped = markdownToHtml(
+      htmlToMarkdown(HTML, { escapeBraces: true }),
+    );
+    assert.equal(
+      normaliseHtml(escaped),
+      normaliseHtml(markdownToHtml(htmlToMarkdown(HTML))),
+    );
+    assert.match(
+      escaped,
+      /<p>Run \{alert\(1\)\} and public class A \{ int x; \} here\.<\/p>/,
+    );
+  });
+
+  it('survives a second round trip unchanged', () => {
+    const md = htmlToMarkdown(HTML, { escapeBraces: true });
+    assert.equal(
+      htmlToMarkdown(markdownToHtml(md), { escapeBraces: true }),
+      md,
+    );
+  });
+
+  // The places a pull writes text that is not a text node turndown escapes:
+  // each one was a brace MDX still read as code.
+  const ALERT =
+    '<div class="markdown-alert markdown-alert-tip">' +
+    '<p class="markdown-alert-title">Tip</p>' +
+    'Bare {alert(1)} text<p>In a paragraph {x}.</p></div>';
+  const IMAGE =
+    '<p><img src="https://example.org/a.png" alt="class A { int x; }" ' +
+    'title="A {title}"></p>';
+  const EQUATION =
+    '<p><img src="https://example.org/eq.png" ' +
+    'alt="LaTeX: \\{1, 2\\} \\text{if } x^{2}"></p>';
+  const CAPTION =
+    '<table><caption>Results {alert(1)}</caption>' +
+    '<tr><th>Name {a}</th></tr><tr><td><code>{k}</code></td></tr></table>';
+  const KEPT_TABLE =
+    '<table><tr><th>Step</th></tr><tr><td><ul><li>Run {alert(1)}</li></ul>' +
+    '<pre><code>if (a) { b(); }</code></pre></td></tr></table>';
+
+  it('escapes text that sits straight in an alert', () => {
+    const md = htmlToMarkdown(ALERT, { escapeBraces: true });
+    assert.match(md, /^> Bare \\\{alert\(1\)\\\} text$/m);
+    assert.match(md, /^> In a paragraph \\\{x\\\}\.$/m);
+  });
+
+  it('escapes text straight in an alert as any other text, MDX or not', () => {
+    // It skipped turndown's escape altogether, so markdown and a tag typed
+    // there as text were read as markdown and a tag.
+    const md = htmlToMarkdown(
+      '<div class="markdown-alert markdown-alert-note">' +
+        '<p class="markdown-alert-title">Note</p>2 * 3 * 4 &lt;tel nr&gt;</div>',
+    );
+    assert.match(md, /^> 2 \\\* 3 \\\* 4 \\<tel nr>$/m);
+    assert.match(markdownToHtml(md), /2 \* 3 \* 4 &lt;tel nr&gt;/);
+  });
+
+  it('escapes the alt text of an image, and leaves its title and address', () => {
+    assert.equal(
+      htmlToMarkdown(IMAGE, { escapeBraces: true }),
+      '![class A \\{ int x; \\}](https://example.org/a.png "A {title}")',
+    );
+    assert.equal(
+      htmlToMarkdown(IMAGE),
+      '![class A { int x; }](https://example.org/a.png "A {title}")',
+    );
+  });
+
+  it('keeps a backslash that sits against a brace in alt text', () => {
+    const md = htmlToMarkdown(EQUATION, { escapeBraces: true });
+    assert.equal(
+      md,
+      '![LaTeX: \\\\\\{1, 2\\\\\\} \\\\text\\{if \\} x^\\{2\\}](https://example.org/eq.png)',
+    );
+    assert.match(
+      markdownToHtml(md),
+      /alt="LaTeX: \\\{1, 2\\\} \\text\{if \} x\^\{2\}"/,
+    );
+  });
+
+  it('escapes the alt text of a Canvas file image as well', () => {
+    const md = htmlToMarkdown(
+      '<p><img src="https://canvas.test/courses/1/files/7/preview" alt="{a}"></p>',
+      { escapeBraces: true, fileResolver: () => '_files/a.png' },
+    );
+    assert.equal(md, '![\\{a\\}](_files/a.png)');
+  });
+
+  it('escapes the caption of a table, and no brace in a code span of it', () => {
+    const md = htmlToMarkdown(CAPTION, { escapeBraces: true });
+    assert.match(md, /^Results \\\{alert\(1\)\\\}$/m);
+    assert.match(md, /\| Name \\\{a\\\} \|/);
+    assert.match(md, /\| `\{k\}` \|/);
+    assert.match(htmlToMarkdown(CAPTION), /^Results \{alert\(1\)\}$/m);
+  });
+
+  it('writes the braces of a table kept as HTML as character references', () => {
+    // A list in a cell: the tables plugin hands the table back as HTML, where
+    // a backslash would reach Canvas as a backslash.
+    const md = htmlToMarkdown(KEPT_TABLE, { escapeBraces: true });
+    assert.match(md, /^<div class="joplin-table-wrapper"><table>/);
+    assert.equal(/[{}]/.test(md), false, md);
+    assert.match(md, /<li>Run &#123;alert\(1\)&#125;<\/li>/);
+    assert.match(md, /<code>if \(a\) &#123; b\(\); &#125;<\/code>/);
+    // Canvas reads the reference as the brace it stands for.
+    assert.match(markdownToHtml(md), /<li>Run &#123;alert\(1\)&#125;<\/li>/);
+    assert.match(htmlToMarkdown(KEPT_TABLE), /<li>Run \{alert\(1\)\}<\/li>/);
+  });
+
+  it('keeps a web address with a brace in it from being linked, backslashes and all', () => {
+    // Marked and the site both link a bare address and take the backslash of
+    // `\\{` into it. Unlinked, the push sends the text Canvas held.
+    const html =
+      '<p>See https://example.org/{id}/edit and www.example.org/{id}.</p>';
+    const md = htmlToMarkdown(html, { escapeBraces: true });
+    assert.equal(
+      md,
+      'See https\\://example.org/\\{id\\}/edit and www\\.example.org/\\{id\\}.',
+    );
+    assert.equal(markdownToHtml(md).trim(), html);
+    assert.equal(
+      htmlToMarkdown(markdownToHtml(md), { escapeBraces: true }),
+      md,
+    );
+    // An address without a brace is not touched.
+    assert.equal(
+      htmlToMarkdown('<p>See https://example.org/a and {b}.</p>', {
+        escapeBraces: true,
+      }),
+      'See https://example.org/a and \\{b\\}.',
+    );
+  });
+
+  it('leaves nothing for MDX to run or to stop on', async () => {
+    // Compiled and rendered with the MDX the site uses. `PAYLOAD` counts each
+    // time it runs, and every fixture above with `alert(1)` carries it.
+    const { pathToFileURL } = require('url');
+    const fromLoader = { paths: [require.resolve('@docusaurus/mdx-loader')] };
+    const { compile, run } = await import(
+      pathToFileURL(require.resolve('@mdx-js/mdx', fromLoader)).href
+    );
+    const runtime = require('react/jsx-runtime');
+    const { renderToStaticMarkup } = require('react-dom/server');
+    const PAYLOAD = 'globalThis.cwBraceRan = (globalThis.cwBraceRan || 0) + 1';
+    const html = [HTML, ALERT, IMAGE, EQUATION, CAPTION, KEPT_TABLE]
+      .join('')
+      .replaceAll('alert(1)', PAYLOAD);
+
+    const build = async (markdown) => {
+      globalThis.cwBraceRan = 0;
+      const code = await compile(markdown, { outputFormat: 'function-body' });
+      const page = await run(String(code), {
+        ...runtime,
+        baseUrl: pathToFileURL(__filename).href,
+      });
+      return renderToStaticMarkup(runtime.jsx(page.default, {}));
+    };
+
+    try {
+      // The fixture is live: without the escape, each piece on its own runs
+      // its payload or stops the build.
+      for (const piece of [HTML, ALERT, IMAGE, EQUATION, CAPTION, KEPT_TABLE]) {
+        const stopped = await build(
+          htmlToMarkdown(piece.replaceAll('alert(1)', PAYLOAD)),
+        ).then(
+          () => false,
+          () => true,
+        );
+        assert.ok(stopped || globalThis.cwBraceRan > 0, `${piece} is inert`);
+      }
+
+      const rendered = await build(
+        htmlToMarkdown(html, { escapeBraces: true }),
+      );
+      assert.equal(globalThis.cwBraceRan, 0, 'a payload ran');
+      assert.match(rendered, /Run \{globalThis\.cwBraceRan = /);
+      assert.match(rendered, /alt="class A \{ int x; \}"/);
+    } finally {
+      delete globalThis.cwBraceRan;
+    }
+  });
+});
+
 describe('round trip through push and pull: block structure', () => {
   it('survives every heading level', () => {
     const rt = roundTrips(

@@ -422,7 +422,11 @@ describes them for the author; the rules that matter to code are these.
 - Course markdown is GitHub Flavored Markdown in all three outputs. The site
   reads a `.md` page as CommonMark with GFM and only an `.mdx` file as MDX
   (`markdown.format: 'detect'`); `markdown.mdx: true` is the opt-in that reads
-  every `.md` page as MDX again.
+  every `.md` page as MDX again, and the one setting under which a pull escapes
+  the braces it writes (`escapeBraces` in `lib/convert/html-to-markdown.js`). An
+  `.mdx` file is a page to the site alone: the scanner takes every file but
+  `.md` for a file item, so Canvas gets it as an upload and an export as an
+  attachment. Never rename a page to `.mdx` in a course that syncs it.
 - `theme` selects a CSS file of `--cw-*` design tokens from `src/css/themes/`
   (or a path) and is the **single source of truth for colour**.
   `lib/config/theme.js` parses it; the preview site, the Canvas HTML

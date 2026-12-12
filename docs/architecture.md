@@ -613,6 +613,18 @@ neither rename nor relink.
 - Uses `turndown` with atx headings and fenced code blocks
 - Custom rules convert alert divs back to GFM alert syntax
 - Custom rules resolve Canvas internal links and file URLs
+- Text is escaped where the site would read it as something else: an opening `<`
+  always, and every `{` and `}` in a course that reads `.md` as MDX
+  (`markdown.mdx: true`), where a brace starts a JavaScript expression. Code
+  spans and blocks keep theirs. Turndown escapes text nodes only, so what
+  reaches the markdown another way is escaped apart: text straight in an alert,
+  an image's alt text, a table's caption, and a table the plugin keeps as HTML
+  (one with a list, a heading, a code block or a quotation in a cell), where a
+  brace becomes `&#123;` or `&#125;` because no backslash escape exists there. A
+  web address in text with a brace in it also gets a backslash after its scheme
+  (`https\://`), which keeps both parsers from linking it with the backslashes
+  inside. Marked reads each escape back as the character it was, so the next
+  push sends the HTML Canvas sent
 - A table's inline styling does not survive the trip, by design: the GFM
   plugin's `preserveTableStyles` is off, so a styled table comes back as a plain
   pipe table and the author's file keeps no `style` attribute. Turned on, the

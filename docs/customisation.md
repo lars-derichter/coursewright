@@ -414,13 +414,20 @@ markdown:
   mdx: true # read every .md page as MDX, as Coursewright 1.x did
 ```
 
-Prefer renaming the few pages that need MDX to `.mdx` instead. With the key on,
-text in a `.md` page that MDX reads as code (`{1+1}`, `List<String>`, an
-autolink such as `<https://example.org>`) runs or stops the build, and a pull
-from Canvas writes into `.md` files text that anyone with edit rights on the
-Canvas page typed. The key is optional and `false` by default; a value other
-than `true` or `false` is ignored with a warning. Run `npx coursewright clear`
-after you change it, since the site's cache keeps pages compiled the old way.
+Prefer renaming the few pages that need MDX to `.mdx` instead, when those pages
+are for the website alone. An `.mdx` file is a page there and nowhere else: the
+Canvas sync takes it for a file and uploads it as a download, an export lists it
+as an attachment, and `validate` reads nothing in it. With the key on, text in a
+`.md` page that MDX reads as code (`{1+1}`, `List<String>`, an autolink such as
+`<https://example.org>`) runs or stops the build, and a pull from Canvas writes
+into `.md` files text that anyone with edit rights on the Canvas page typed.
+With the key on, a pull escapes every brace it writes outside code (`\{` and
+`\}`, or `&#123;` and `&#125;` in a table that comes back as HTML), so such text
+stays text, and the next push reads each escape back as the brace it was. It
+covers what a pull writes, not what you type. The key is optional and `false` by
+default; a value other than `true` or `false` is ignored with a warning. Run
+`npx coursewright clear` after you change it, since the site's cache keeps pages
+compiled the old way.
 
 ## Pre-Ship Checks
 

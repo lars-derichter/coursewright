@@ -547,6 +547,126 @@ describe('the fingerprint invariant, local direction', () => {
  * the bytes the pull wrote are the bytes `npm run format` would leave, and the
  * row describes those bytes and not the ones on their way to them.
  */
+/**
+ * C-01 and S-27, for a course that opts back into MDX for `.md` files. Canvas
+ * holds a paragraph as text, so a brace typed there reaches a pull as text,
+ * and MDX would run it during the build or stop on it. The pull escapes the
+ * braces in such a course, and only there; the escape must cost nothing on
+ * the way back: the next push sends the same HTML and the next plan is empty.
+ */
+describe('a pull into a course that reads .md as MDX escapes braces', () => {
+  const { markdownToHtml } = require('../../lib/convert/markdown-to-html');
+  const page = {
+    page_id: 502,
+    url: 'braces',
+    title: 'Braces',
+    body: '<p>Typed on Canvas: {alert(1)} and public class A { int x; }.</p><p>Code: <code>{x}</code></p>',
+    updated_at: '2026-08-20T11:00:00.000Z',
+  };
+  const item = {
+    id: 92,
+    type: 'Page',
+    title: 'Braces',
+    page_url: 'braces',
+    content_id: 502,
+    position: 1,
+    indent: 0,
+  };
+  const canvasRoutes = () => [
+    { method: 'GET', path: '/modules/10/items', body: [item] },
+    {
+      method: 'GET',
+      path: '/modules',
+      body: [{ id: 10, name: 'Intro', position: 1 }],
+    },
+    { method: 'GET', path: '/pages/braces', body: page },
+    {
+      method: 'GET',
+      path: '/pages',
+      body: [
+        {
+          page_id: 502,
+          url: 'braces',
+          title: 'Braces',
+          updated_at: page.updated_at,
+        },
+      ],
+    },
+  ];
+
+  /** A project with `course/` inside and the given course.config.yml. */
+  function tempProject(config) {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-mdx-test-'));
+    seedPrettierConfig(project);
+    fs.writeFileSync(path.join(project, 'course.config.yml'), config);
+    const courseDir = path.join(project, 'course');
+    fs.mkdirSync(courseDir);
+    return courseDir;
+  }
+
+  async function pullOnce(courseDir, state) {
+    mockCanvas(canvasRoutes());
+    const canvas = await gatherCanvas({ courseId: COURSE_ID, base: state });
+    const first = plan({
+      base: state,
+      local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+      canvas,
+    });
+    const outcome = await run(first, {
+      courseDir,
+      state,
+      canvasContent: canvas.content,
+    });
+    assert.deepEqual(outcome.errors, []);
+    return path.join(courseDir, '01-intro/01-braces.md');
+  }
+
+  it('escapes braces outside code, and the next push sends the same HTML', async () => {
+    silence();
+    const courseDir = tempProject('title: T\nmarkdown:\n  mdx: true\n');
+    const written = await pullOnce(courseDir, emptyState());
+    const text = fs.readFileSync(written, 'utf8');
+    assert.match(text, /\\\{alert\(1\)\\\}/);
+    assert.match(text, /public class A \\\{ int x; \\\}/);
+    assert.match(text, /`\{x\}`/);
+    assert.equal(prettierCheck(path.dirname(courseDir), written), true);
+    assert.match(
+      markdownToHtml(text),
+      /<p>Typed on Canvas: \{alert\(1\)\} and public class A \{ int x; \}\.<\/p>/,
+    );
+  });
+
+  it('records the fingerprint of what it wrote, so the next plan is empty', async () => {
+    silence();
+    const courseDir = tempProject('markdown:\n  mdx: true\n');
+    const state = emptyState();
+    const written = await pullOnce(courseDir, state);
+    assert.equal(
+      state.modules['01-intro'].items['01-intro/01-braces.md'].local_hash,
+      hashLocalFile(written),
+    );
+    mock.restoreAll();
+    mockCanvas(canvasRoutes());
+    const again = plan({
+      base: state,
+      local: gatherLocal({ courseDir, gitDirty: CLEAN }),
+      canvas: await gatherCanvas({ courseId: COURSE_ID, base: null }),
+    });
+    assert.deepEqual(again.actions, []);
+    assert.deepEqual(again.conflicts, []);
+  });
+
+  it('writes the braces as they are in a course on GitHub Flavored Markdown', async () => {
+    silence();
+    const courseDir = tempProject('title: T\n');
+    const text = fs.readFileSync(
+      await pullOnce(courseDir, emptyState()),
+      'utf8',
+    );
+    assert.match(text, /Typed on Canvas: \{alert\(1\)\} and/);
+  });
+});
+
 describe('a pull writes what `npm run format` would leave', () => {
   /** One long Canvas paragraph, which turndown hands over as one long line. */
   const PROSE =
