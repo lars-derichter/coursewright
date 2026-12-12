@@ -9,9 +9,9 @@ the Coursewright terminal, where you read it and answer what the CLI asks.
 
 ## Connecting to Canvas
 
-**Course: Init (Canvas Setup)** in the command palette asks for your Canvas web
-address, an API access token and the course ID, and stores the three in `.env`.
-The
+**Coursewright: Init (Canvas Setup)** in the command palette asks for your
+Canvas web address, an API access token and the course ID, and stores the three
+in `.env`. The
 [Canvas setup guide](https://github.com/lars-derichter/coursewright/blob/main/docs/canvas-setup.md)
 shows where to find each. Terminal: `npx coursewright init`.
 
@@ -22,21 +22,21 @@ shows where to find each. Terminal: `npx coursewright init`.
 
 ## Seeing What Would Change
 
-**Course: Status** in the `…` dropdown reads your files and your Canvas course,
-compares each against the last sync, and prints what a sync would do, writing
-nothing to either side. **Status of This Module** on a module’s right-click menu
-does one module. Status reads the live course, so it needs your credentials and
-a connection; there is no offline version, because “what would a sync do” has no
-answer from your own files alone. Terminal: `npx coursewright status`, with `-m`
-for one module.
+**Coursewright: Status** in the `…` dropdown reads your files and your Canvas
+course, compares each against the last sync, and prints what a sync would do,
+writing nothing to either side. **Status of This Module** on a module’s
+right-click menu does one module. Status reads the live course, so it needs your
+credentials and a connection; there is no offline version, because “what would a
+sync do” has no answer from your own files alone. Terminal:
+`npx coursewright status`, with `-m` for one module.
 
 ## Pushing
 
 Hover a module row and click **Push This Module to Canvas**, the little cloud.
-**Course: Push to Canvas** in the `…` dropdown does the whole course, and
-**Course: Push to Canvas (Dry Run)** in the palette says what it would do first.
-Each folder becomes a Canvas module and each file becomes the item type its
-frontmatter names: see
+**Coursewright: Push to Canvas** in the `…` dropdown does the whole course, and
+**Coursewright: Push to Canvas (Dry Run)** in the palette says what it would do
+first. Each folder becomes a Canvas module and each file becomes the item type
+its frontmatter names: see
 [Content Types](../05-organising-your-course/02-content-types.md). Terminal:
 `npx coursewright push`, `--dry-run`, `-m 01-getting-started`.
 
@@ -84,9 +84,9 @@ git add .canvas-sync.json
 
 ## Pulling
 
-**Course: Pull from Canvas** in the `…` dropdown turns your Canvas course into
-local markdown files, which is how you take over a course that already lives
-there; **Pull This Module from Canvas** does one module.
+**Coursewright: Pull from Canvas** in the `…` dropdown turns your Canvas course
+into local markdown files, which is how you take over a course that already
+lives there; **Pull This Module from Canvas** does one module.
 
 Pull asks git first and leaves any file `git status` calls modified or untracked
 exactly as it is, listing it at the end. The rule behind that runs the opposite
@@ -98,10 +98,10 @@ the guard off and asks first, and that one is terminal-only.
 
 ## Syncing Both Ways
 
-Push and pull each pin a direction. **Course: Sync with Canvas** in the `…`
-dropdown pins nothing: it reads both sides, works out what changed where since
-the last sync, and writes each item in whichever direction it moved. **Sync This
-Module with Canvas** does one module.
+Push and pull each pin a direction. **Coursewright: Sync with Canvas** in the
+`…` dropdown pins nothing: it reads both sides, works out what changed where
+since the last sync, and writes each item in whichever direction it moved.
+**Sync This Module with Canvas** does one module.
 
 | What changed since the last sync | What sync does                                    |
 | -------------------------------- | ------------------------------------------------- |
@@ -151,13 +151,13 @@ The full reference is in the
 
 ## Try It
 
-1. Run **Course: Init (Canvas Setup)** from the command palette and give it your
-   Canvas address, token and course ID.
-2. Run **Course: Push to Canvas (Dry Run)**, also from the palette, and read the
-   report.
+1. Run **Coursewright: Init (Canvas Setup)** from the command palette and give
+   it your Canvas address, token and course ID.
+2. Run **Coursewright: Push to Canvas (Dry Run)**, also from the palette, and
+   read the report.
 3. Hover the **Getting Started** module and click **Push This Module to
    Canvas**.
-4. Open the `…` dropdown and choose **Course: Status**.
+4. Open the `…` dropdown and choose **Coursewright: Status**.
 
 > [!CHECK]
 >

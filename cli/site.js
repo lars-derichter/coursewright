@@ -24,7 +24,7 @@ const { environmentWithoutProjectEnv } = require('./project-env');
  * which is why the child starts in the project.
  *
  * Every argument after the subcommand goes to Docusaurus untouched (the VS
- * Code extension runs `npm start -- --port <n>`), and so does the shell's
+ * Code extension runs `coursewright preview --port <n>`), and so does the shell's
  * environment (the workflows set `CW_SITE_URL` and `CW_BASE_URL`). What the
  * CLI loaded from the project's `.env` stays behind: Docusaurus never saw the
  * Canvas credentials while `npm start` ran it directly, and

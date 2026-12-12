@@ -83,9 +83,9 @@ until you drop the underscore.
 
 This one carries on over the next two pages, so leave what you make in place.
 
-1. Right-click the **Getting Started** module in the tree and choose **Course:
-   New Item**. Pick **page** and call it `Scratch`. It lands at the end of the
-   module.
+1. Right-click the **Getting Started** module in the tree and choose
+   **Coursewright: New Item**. Pick **page** and call it `Scratch`. It lands at
+   the end of the module.
 2. Watch it appear in the tree and in the sidebar of the preview.
 3. In VS Code’s Explorer, rename the file to `_99-scratch.md`. Then rename it
    back.

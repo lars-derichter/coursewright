@@ -14,7 +14,7 @@ const {
 function registerModuleCommands({ register, workspaceRoot }) {
   // --- Module commands (context-aware) ---
 
-  register('course.newModule', async () => {
+  register('coursewright.newModule', async () => {
     if (!validateWorkspace()) return;
     const name = await vscode.window.showInputBox({
       prompt: 'Name for the new module',
@@ -24,7 +24,7 @@ function registerModuleCommands({ register, workspaceRoot }) {
     await runCli(['new-module', '--name', name.trim()]);
   });
 
-  register('course.renameModule', async (treeItem) => {
+  register('coursewright.renameModule', async (treeItem) => {
     if (!validateWorkspace()) return;
     const folder = await resolveModuleFolder(
       treeItem,
@@ -43,7 +43,7 @@ function registerModuleCommands({ register, workspaceRoot }) {
     await runCli(['rename-module', '--module', folder, '--name', name.trim()]);
   });
 
-  register('course.moveModule', async (treeItem) => {
+  register('coursewright.moveModule', async (treeItem) => {
     if (!validateWorkspace()) return;
     const folder = await resolveModuleFolder(treeItem, 'Select module to move');
     if (!folder) return;
@@ -56,7 +56,7 @@ function registerModuleCommands({ register, workspaceRoot }) {
     await runCli(['move-module', '--module', folder, '--position', position]);
   });
 
-  register('course.deleteModule', async (treeItem) => {
+  register('coursewright.deleteModule', async (treeItem) => {
     if (!validateWorkspace()) return;
     const folder = await resolveModuleFolder(
       treeItem,

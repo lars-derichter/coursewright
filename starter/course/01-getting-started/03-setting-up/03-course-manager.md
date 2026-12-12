@@ -41,29 +41,35 @@ items inside those, each with an icon for its type. Labels come from the `title`
 in each file’s frontmatter, so the tree, the website and Canvas all say the same
 thing. Click a row and the file opens in the editor.
 
-The tree keeps itself up to date as files change. **Course: Refresh Tree** is
-there for the odd miss. Before you have any modules at all, the panel shows a
+The tree keeps itself up to date as files change. **Coursewright: Refresh Tree**
+is there for the odd miss. Before you have any modules at all, the panel shows a
 short welcome instead, with a button that starts the setup wizard.
+
+This tutorial names every command the way the command palette lists it, with
+**Coursewright:** in front. On a button or in a menu you’ll see the same name
+without it.
 
 ### The Title Bar
 
 Four buttons sit at the top of the panel:
 
-- **Course: New Module**: add a module after the last one, asking for a name.
-- **Course: Search...**: find a word or phrase across your course files.
-- **Course: Preview**: open the course website in your browser.
-- **Course: Refresh Tree**: rebuild the tree by hand.
+- **Coursewright: New Module**: add a module after the last one, asking for a
+  name.
+- **Coursewright: Search...**: find a word or phrase across your course files.
+- **Coursewright: Preview**: open the course website in your browser.
+- **Coursewright: Refresh Tree**: rebuild the tree by hand.
 
-The `…` dropdown beside them holds the whole-course commands: **Course: Sync
-with Canvas**, **Course: Push to Canvas**, **Course: Pull from Canvas**,
-**Course: Status**, **Course: Validate** and **Course: Export Course to
-PDF/DOCX...**. **Course: Export via TOC...** joins them once you have a table of
-contents to render. The pages that follow explain what each one does.
+The `…` dropdown beside them holds the whole-course commands: **Coursewright:
+Sync with Canvas**, **Coursewright: Push to Canvas**, **Coursewright: Pull from
+Canvas**, **Coursewright: Status**, **Coursewright: Validate** and
+**Coursewright: Export Course to PDF/DOCX...**. **Coursewright: Export via
+TOC...** joins them once you have a table of contents to render. The pages that
+follow explain what each one does.
 
 Until your course is connected to Canvas, you won’t see the Canvas commands at
 all: not in this dropdown, not on the rows, not in the command palette. The
-dropdown offers **Course: Init (Canvas Setup)** in their place, and the rest
-appear as soon as it has connected your course.
+dropdown offers **Coursewright: Init (Canvas Setup)** in their place, and the
+rest appear as soon as it has connected your course.
 [Canvas Syncing](../08-publishing/05-canvas-syncing.md) walks you through it.
 
 ### Hover Buttons
@@ -77,16 +83,16 @@ says so rather than guessing.
 
 Right-click a row for the commands that act on it.
 
-- **Creating:** **Course: New Item** on a module or a subsection, **Course: New
-  Module** on a module.
-- **Editing:** **Course: Rename Item**, **Course: Move Item** and **Course: Move
-  Item to Module**, plus **Merge: Set as Source** and **Merge with Source** on
-  page and assignment rows. Modules have **Course: Rename Module** and **Course:
-  Move Module**.
-- **Removing:** **Course: Delete Item** and **Course: Delete Module**, each
-  behind a confirmation.
-- **Exporting:** **Course: Export Item to PDF/DOCX...**, and **Course: Export
-  Module to PDF/DOCX...** on a module row.
+- **Creating:** **Coursewright: New Item** on a module or a subsection,
+  **Coursewright: New Module** on a module.
+- **Editing:** **Coursewright: Rename Item**, **Coursewright: Move Item** and
+  **Coursewright: Move Item to Module**, plus **Merge: Set as Source** and
+  **Merge with Source** on page and assignment rows. Modules have
+  **Coursewright: Rename Module** and **Coursewright: Move Module**.
+- **Removing:** **Coursewright: Delete Item** and **Coursewright: Delete
+  Module**, each behind a confirmation.
+- **Exporting:** **Coursewright: Export Item to PDF/DOCX...**, and
+  **Coursewright: Export Module to PDF/DOCX...** on a module row.
 - **Canvas:** **Sync This Module with Canvas**, **Push This Module to Canvas**,
   **Pull This Module from Canvas** and **Status of This Module**, module rows
   only.
@@ -106,19 +112,20 @@ become file items, appended at the end of whatever you dropped them on.
 ### The Command Palette
 
 Press **Cmd+Shift+P** (macOS) or **Ctrl+Shift+P** (Windows, Linux) and type
-**“Course:”** to filter the list down to these commands. A few live here and
-nowhere else: **Course: Setup (First-Run Wizard)**, **Course: Init (Canvas
-Setup)**, the three dry runs, **Course: Push Module to Canvas...**, and
-**Course: Split Item at Cursor**, which is also in the editor’s own right-click
-menu. With a file from a module open, the palette offers that module first.
+**“Coursewright:”** to filter the list down to these commands. A few live here
+and nowhere else: **Coursewright: Setup (First-Run Wizard)**, **Coursewright:
+Init (Canvas Setup)**, the three dry runs, **Coursewright: Push Module to
+Canvas...**, and **Coursewright: Split Item at Cursor**, which is also in the
+editor’s own right-click menu. With a file from a module open, the palette
+offers that module first.
 
 > [!WARNING]
 >
 > Three more are palette-only on purpose, so that no stray click in the tree can
-> start one: **Course: Build Glossary**, **Course: Reset Sync State
-> (Destructive)** and **Course: Reset Canvas (Deletes ALL Canvas Content)**.
-> Both resets ask you to confirm in the terminal, and Reset Canvas empties your
-> Canvas course. Read the
+> start one: **Coursewright: Build Glossary**, **Coursewright: Reset Sync State
+> (Destructive)** and **Coursewright: Reset Canvas (Deletes ALL Canvas
+> Content)**. Both resets ask you to confirm in the terminal, and Reset Canvas
+> empties your Canvas course. Read the
 > [backups guide](https://github.com/lars-derichter/coursewright/blob/main/docs/backups.md)
 > and the
 > [advanced commands guide](https://github.com/lars-derichter/coursewright/blob/main/docs/advanced-commands.md)
@@ -136,7 +143,7 @@ Everything else opens the shared **Coursewright** terminal: setup, init, sync,
 push, pull, status, validate, search, the dry runs and every export. That is
 where you read the report and answer the questions the CLI asks. Preview keeps a
 terminal of its own and runs on port 3000, which you can change with the
-`courseManager.previewPort` setting.
+`coursewright.previewPort` setting.
 
 > [!NOTE]
 >
@@ -148,7 +155,7 @@ terminal of its own and runs on port 3000, which you can change with the
 1. Open the Course Manager panel and click any page to open it in the editor.
 2. Hover the **Getting Started** module row and find the two buttons that
    appear.
-3. Press **Course: Preview** in the panel’s title bar.
+3. Press **Coursewright: Preview** in the panel’s title bar.
 
 > [!CHECK]
 >

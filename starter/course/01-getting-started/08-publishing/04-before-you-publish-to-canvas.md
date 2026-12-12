@@ -28,11 +28,11 @@ already has content, especially content someone else put there.
 > **Create Export** gives you a file you can re-import. It takes about two
 > minutes and it is the only thing standing between a mistake and a bad week.
 
-That covers the sidebar too. **Course: Sync with Canvas**, **Course: Push to
-Canvas** and **Course: Pull from Canvas** in the Course Manager title-bar menu
-run these same whole-course commands, and the extension asks nothing of its own
-before it starts one. A button is quicker to press than a command is to type,
-which is exactly why the backup comes first.
+That covers the sidebar too. **Coursewright: Sync with Canvas**, **Coursewright:
+Push to Canvas** and **Coursewright: Pull from Canvas** in the Course Manager
+title-bar menu run these same whole-course commands, and the extension asks
+nothing of its own before it starts one. A button is quicker to press than a
+command is to type, which is exactly why the backup comes first.
 
 The safest way to learn this tool is in a **sandbox course**: an empty Canvas
 course nobody is enrolled in. Push to it, break it, push again. Most
@@ -97,20 +97,20 @@ students have submitted to.
 
 ## Two Habits Worth Forming
 
-- **Course: Push to Canvas (Dry Run)**, from the command palette, before every
-  real push. It reports what would happen and changes nothing. Read it, then run
-  the real push. (Terminal: `npx coursewright push --dry-run`.)
-- **Course: Validate**, in the panel’s `…` dropdown, whenever something feels
-  off. It catches broken internal links, images and downloads that are not where
-  a page says they are, frontmatter that will not parse, and items missing a
-  field their type needs, while all of that is still cheap to fix. (Terminal:
+- **Coursewright: Push to Canvas (Dry Run)**, from the command palette, before
+  every real push. It reports what would happen and changes nothing. Read it,
+  then run the real push. (Terminal: `npx coursewright push --dry-run`.)
+- **Coursewright: Validate**, in the panel’s `…` dropdown, whenever something
+  feels off. It catches broken internal links, images and downloads that are not
+  where a page says they are, frontmatter that will not parse, and items missing
+  a field their type needs, while all of that is still cheap to fix. (Terminal:
   `npx coursewright validate`.)
 
 ## Try It
 
 1. Take the backup above, or ask your institution for a sandbox course.
-2. Open the `…` dropdown in the Course Manager title bar and choose **Course:
-   Validate**.
+2. Open the `…` dropdown in the Course Manager title bar and choose
+   **Coursewright: Validate**.
 
 > [!CHECK]
 >

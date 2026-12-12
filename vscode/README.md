@@ -16,7 +16,7 @@ from the Coursewright template carries. If the project lists `coursewright` in
 its `package.json` but has not installed it, run `npm install` there first.
 
 The CLI runs on your own Node.js, version 24 or later, found on the PATH VS Code
-starts with; the `courseManager.nodePath` setting points it elsewhere.
+starts with; the `coursewright.nodePath` setting points it elsewhere.
 
 No course yet?
 [Your First Course](https://github.com/lars-derichter/coursewright/blob/main/docs/first-course.md)

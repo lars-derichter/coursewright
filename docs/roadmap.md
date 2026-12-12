@@ -347,12 +347,12 @@ of the manifest.
 
 ### Move Positions Named by Their Neighbours
 
-**Course: Move Module** and **Course: Move Item** offer bare numbers, 1 to the
-number of siblings, and leave the author to count rows to know where 4 lands.
-Labels such as "after Loops" or "end of Foundations", with the current position
-marked, would say where the item ends up. Since a partial batch drop now reports
-what it moved, this is the remaining half of making a move predictable from the
-keyboard.
+**Coursewright: Move Module** and **Coursewright: Move Item** offer bare
+numbers, 1 to the number of siblings, and leave the author to count rows to know
+where 4 lands. Labels such as "after Loops" or "end of Foundations", with the
+current position marked, would say where the item ends up. Since a partial batch
+drop now reports what it moved, this is the remaining half of making a move
+predictable from the keyboard.
 
 Titles repeat, and a renumbering while the pick is open changes what a position
 means, so the choice has to carry the neighbour's identity and be checked again

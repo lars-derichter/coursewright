@@ -1342,7 +1342,7 @@ describe('the contract scan itself', () => {
 
   it('reads a terminal command map through the builder that returns it', () => {
     const { invocations } = scan(`
-      const commands = { 'course.sync': 'npx coursewright sync --dry-run' };
+      const commands = { 'coursewright.sync': 'npx coursewright sync --dry-run' };
       function activate() {
         for (const [id, cmd] of Object.entries(commands)) {
           register(id, () => runInTerminal(() => cmd));

@@ -9,12 +9,12 @@ files for you, so you never rename anything by hand to close a gap.
 
 ## Creating
 
-**Course: New Module** sits in the panel’s title bar. It asks for a name and
-adds the module after the last one, writing the folder with the right numeric
-prefix and a `_category_.json` inside it.
+**Coursewright: New Module** sits in the panel’s title bar. It asks for a name
+and adds the module after the last one, writing the folder with the right
+numeric prefix and a `_category_.json` inside it.
 
 For an item, right-click the module or subsection you want it in and choose
-**Course: New Item**. It asks which of the six types it is and a name; an
+**Coursewright: New Item**. It asks which of the six types it is and a name; an
 assignment also asks for its points, an external URL for its address, and a file
 opens a file picker. The new item lands at the end of that module or subsection.
 
@@ -28,20 +28,20 @@ afterwards, which is the next section.
 ## Reordering
 
 Drag an item up or down inside its module, or drag a module onto another module.
-If you would rather pick from a list, right-click and choose **Course: Move
-Item** or **Course: Move Module**. Everything around it is renumbered to make
-room.
+If you would rather pick from a list, right-click and choose **Coursewright:
+Move Item** or **Coursewright: Move Module**. Everything around it is renumbered
+to make room.
 
 ## Renaming
 
-Right-click and choose **Course: Rename Item**, which changes both the file name
-and the `title` in the frontmatter. **Course: Rename Module** does the same for
-a module: the folder, and the label in its `_category_.json`.
+Right-click and choose **Coursewright: Rename Item**, which changes both the
+file name and the `title` in the frontmatter. **Coursewright: Rename Module**
+does the same for a module: the folder, and the label in its `_category_.json`.
 
 ## Deleting
 
-Right-click and choose **Course: Delete Item** or **Course: Delete Module**,
-then confirm the dialog. The remaining files close the gap.
+Right-click and choose **Coursewright: Delete Item** or **Coursewright: Delete
+Module**, then confirm the dialog. The remaining files close the gap.
 
 > [!WARNING]
 >
@@ -54,8 +54,8 @@ course, listed as orphaned in every report, until you prune it.
 ## Moving to Another Module
 
 Drag the item onto the other module, or onto one of its subsections. From the
-right-click menu it is **Course: Move Item to Module**. Subsections can move
-too, always into the module root, because subsections never nest.
+right-click menu it is **Coursewright: Move Item to Module**. Subsections can
+move too, always into the module root, because subsections never nest.
 
 ## Merging Two Items
 
@@ -75,8 +75,8 @@ it.
 ## Splitting an Item
 
 Open the page and put the cursor on the last line that should stay. Then
-right-click in the editor and choose **Course: Split Item at Cursor**, and give
-the new item a title. Everything below the cursor line moves into it.
+right-click in the editor and choose **Coursewright: Split Item at Cursor**, and
+give the new item a title. Everything below the cursor line moves into it.
 
 ## From the Terminal
 
@@ -117,7 +117,7 @@ Run `npx coursewright <command> --help` for the flags a command takes.
 
 1. Drag your Scratch item to the top of the module, and watch the numbers on the
    files change in VS Code’s Explorer.
-2. Right-click it, choose **Course: Delete Item**, and confirm.
+2. Right-click it, choose **Coursewright: Delete Item**, and confirm.
 
 > [!CHECK]
 >

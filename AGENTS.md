@@ -64,13 +64,13 @@ there. [Commands](#commands) says how to run one against `starter/`.
   [`docs/tests.md`](docs/tests.md#checks-on-this-repositorys-own-files).
 - Two checks pin prose in `docs/`, and neither is obvious from the files.
   `test/repository/docs-labels.test.js` reads every tracked markdown file and
-  requires each run of text starting with "Course:" to match a command title the
-  VS Code extension manifest declares, character for character, and every
-  declared title to appear in some markdown file.
-  `test/cli/canvas/sync-state-guard-docs.test.js` parses backticked
-  `npx coursewright …` names out of named passages in `docs/troubleshooting.md`,
-  `docs/new-academic-year.md` and `docs/advanced-commands.md`; keep those names
-  in backticks.
+  requires each run of text starting with "Coursewright:" to match the palette
+  label (category and title) of a command the VS Code extension manifest
+  declares, character for character, and every declared title to appear in some
+  markdown file. `test/cli/canvas/sync-state-guard-docs.test.js` parses
+  backticked `npx coursewright …` names out of named passages in
+  `docs/troubleshooting.md`, `docs/new-academic-year.md` and
+  `docs/advanced-commands.md`; keep those names in backticks.
 - `npm run lint:links` after any markdown change
   ([lychee](https://lychee.cli.rs/), `brew install lychee`). It resolves every
   relative link and heading anchor in `README.md`, `AGENTS.md`, `CHANGELOG.md`,
@@ -452,20 +452,23 @@ Two placement rules are deliberate, so keep them:
   tree row it was invoked from and does nothing without one.
 
 The Canvas commands are also hidden, never unregistered, in a course that does
-not use Canvas: the `course.canvasInUse` context key gates the sync commands,
-their dry runs and the two resets in the palette, Sync, Push, Pull and Status in
-the view's title menu, and the Canvas entries on rows, and while it is false the
-title menu offers Init. `registerCanvasCommands` in `commands/canvas.js` sets it
-at activation and on every change to `.env` or `.canvas-sync.json`, from
-`canvasInUse` in `helpers.js`, a copy of the CLI's rule in
-`cli/canvas/in-use.js` that `test/vscode/helpers.test.js` holds to it.
+not use Canvas: the `coursewright.canvasInUse` context key gates the sync
+commands, their dry runs and the two resets in the palette, Sync, Push, Pull and
+Status in the view's title menu, and the Canvas entries on rows, and while it is
+false the title menu offers Init. `registerCanvasCommands` in
+`commands/canvas.js` sets it at activation and on every change to `.env` or
+`.canvas-sync.json`, from `canvasInUse` in `helpers.js`, a copy of the CLI's
+rule in `cli/canvas/in-use.js` that `test/vscode/helpers.test.js` holds to it.
 
 `extension.js` is activation wiring only. Every command handler but the tree
 refresh lives in `commands/`; `CourseTreeProvider.js` builds the tree; the three
 things the handlers share each own a file (the terminal pool in `terminal.js`,
 the silent CLI runner in `runner.js`, the palette quick picks in `pickers.js`),
-with the workspace checks in `workspace.js` and the vscode-free parts in
-`helpers.js`.
+with the workspace checks in `workspace.js`, the settings in `settings.js` and
+the vscode-free parts in `helpers.js`. `legacy-settings.js` reads the old
+`courseManager.*` setting names until 2.2: upgrade code, registered by one line
+in `extension.js` and required nowhere else
+(`test/vscode/legacy-settings.test.js`).
 
 The extension's version in `vscode/package.json` is the engine's, bumped in
 every release commit, and `test/release-hygiene.test.js` fails when the two

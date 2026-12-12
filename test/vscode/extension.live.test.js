@@ -435,12 +435,12 @@ describe('VS Code extension: activated, and run', () => {
     try {
       // A row with no label is the palette's case once the item is picked.
       answers.inputBox = (options) => options.value;
-      await registered['course.renameItem']({ filePath: file });
+      await registered['coursewright.renameItem']({ filePath: file });
       assert.equal(of('inputbox')[0].options.value, 'For Loops');
       assert.deepEqual(spawns, [], 'Enter on the default renames nothing');
 
       answers.inputBox = () => 'While Loops';
-      await registered['course.renameItem']({ filePath: file });
+      await registered['coursewright.renameItem']({ filePath: file });
       assert.equal(spawns.length, 1);
       assert.deepEqual(spawns[0].args.slice(1), [
         'rename-item',
@@ -483,7 +483,7 @@ describe('VS Code extension: activated, and run', () => {
 
     it('splits after a successful save', async () => {
       vscodeStub.window.activeTextEditor = editorFor(file);
-      await registered['course.splitItem']();
+      await registered['coursewright.splitItem']();
       assert.equal(of('save').length, 1);
       assert.deepEqual(spawns[0].args.slice(1), [
         'split-item',
@@ -496,7 +496,7 @@ describe('VS Code extension: activated, and run', () => {
 
     it('stops when the save fails', async () => {
       vscodeStub.window.activeTextEditor = editorFor(file, { saves: false });
-      await registered['course.splitItem']();
+      await registered['coursewright.splitItem']();
       assert.deepEqual(spawns, []);
       assert.match(of('error')[0].text, /Could not save 01-page\.md/);
     });
@@ -505,7 +505,7 @@ describe('VS Code extension: activated, and run', () => {
       vscodeStub.window.activeTextEditor = editorFor(file, {
         stillDirty: true,
       });
-      await registered['course.splitItem']();
+      await registered['coursewright.splitItem']();
       assert.deepEqual(spawns, []);
       assert.equal(of('error').length, 1);
     });
@@ -515,7 +515,7 @@ describe('VS Code extension: activated, and run', () => {
       fs.mkdirSync(path.dirname(asset), { recursive: true });
       fs.writeFileSync(asset, '# Pack\n');
       vscodeStub.window.activeTextEditor = editorFor(asset);
-      await registered['course.splitItem']();
+      await registered['coursewright.splitItem']();
       assert.deepEqual(spawns, []);
       assert.deepEqual(of('save'), [], 'nothing is saved for a refused split');
       assert.match(of('error')[0].text, /course item/);
@@ -546,15 +546,15 @@ describe('VS Code extension: activated, and run', () => {
 
     afterEach(async () => {
       // Leave no source armed for the next test.
-      await registered['course.mergeClearSource']();
+      await registered['coursewright.mergeClearSource']();
       fs.rmSync(dir(), { recursive: true, force: true });
       fs.rmSync(syncFile(), { force: true });
     });
 
     it('confirms a merge by title, and says Canvas waits for a push', async () => {
-      await registered['course.mergeSetSource']({ filePath: source() });
+      await registered['coursewright.mergeSetSource']({ filePath: source() });
       answers.warning = 'Merge';
-      await registered['course.mergeWithSource']({ filePath: target() });
+      await registered['coursewright.mergeWithSource']({ filePath: target() });
       const [modal] = of('warning');
       assert.equal(modal.text, 'Merge "Source Page" into "Target Page"?');
       assert.equal(modal.items[0].modal, true);
@@ -562,42 +562,54 @@ describe('VS Code extension: activated, and run', () => {
       assert.match(modal.items[0].detail, /Removes "Source Page"/);
       assert.match(modal.items[0].detail, /next push/);
       assert.equal(spawns.length, 1);
-      assert.deepEqual(contextKeys().at(-1), ['course.mergeSourceSet', false]);
+      assert.deepEqual(contextKeys().at(-1), [
+        'coursewright.mergeSourceSet',
+        false,
+      ]);
     });
 
     it('drops a source that was deleted, on the next tree refresh', async () => {
-      await registered['course.mergeSetSource']({ filePath: source() });
+      await registered['coursewright.mergeSetSource']({ filePath: source() });
       fs.rmSync(source());
-      await registered['course.refreshTree']();
-      assert.deepEqual(contextKeys().at(-1), ['course.mergeSourceSet', false]);
+      await registered['coursewright.refreshTree']();
+      assert.deepEqual(contextKeys().at(-1), [
+        'coursewright.mergeSourceSet',
+        false,
+      ]);
       assert.match(
         of('info').at(-1).text,
         /Merge source cleared: 01-source\.md/,
       );
       // A refresh with nothing armed says nothing.
       events = [];
-      await registered['course.refreshTree']();
+      await registered['coursewright.refreshTree']();
       assert.deepEqual(of('info'), []);
     });
 
     it('drops a source that vanished before any refresh, and merges nothing', async () => {
-      await registered['course.mergeSetSource']({ filePath: source() });
+      await registered['coursewright.mergeSetSource']({ filePath: source() });
       fs.rmSync(source());
-      await registered['course.mergeWithSource']({ filePath: target() });
+      await registered['coursewright.mergeWithSource']({ filePath: target() });
       assert.deepEqual(
         of('warning'),
         [],
         'no modal for a merge that cannot run',
       );
       assert.deepEqual(spawns, []);
-      assert.deepEqual(contextKeys().at(-1), ['course.mergeSourceSet', false]);
+      assert.deepEqual(contextKeys().at(-1), [
+        'coursewright.mergeSourceSet',
+        false,
+      ]);
     });
 
     it('clears an armed source on request', async () => {
-      await registered['course.mergeSetSource']({ filePath: source() });
-      await registered['course.mergeClearSource']();
-      assert.deepEqual(contextKeys().at(-1), ['course.mergeSourceSet', false]);
-      await registered['course.mergeWithSource']({ filePath: target() });
+      await registered['coursewright.mergeSetSource']({ filePath: source() });
+      await registered['coursewright.mergeClearSource']();
+      assert.deepEqual(contextKeys().at(-1), [
+        'coursewright.mergeSourceSet',
+        false,
+      ]);
+      await registered['coursewright.mergeWithSource']({ filePath: target() });
       assert.deepEqual(spawns, [], 'nothing is left to merge from');
     });
 
@@ -606,7 +618,7 @@ describe('VS Code extension: activated, and run', () => {
       answers.quickPick = (items) =>
         items.find((item) => item.folder === '09-merge') ||
         items.find((item) => item.description === '02-target.md');
-      await registered['course.deleteItem']();
+      await registered['coursewright.deleteItem']();
       const [, itemPick] = of('quickpick');
       assert.deepEqual(
         itemPick.items.map((item) => [item.label, item.description]),
@@ -624,7 +636,7 @@ describe('VS Code extension: activated, and run', () => {
         path.join(dir(), '_category_.json'),
         JSON.stringify({ label: 'Merging' }),
       );
-      await registered['course.deleteItem']({ filePath: target() });
+      await registered['coursewright.deleteItem']({ filePath: target() });
       const [modal] = of('warning');
       assert.equal(modal.text, 'Delete "Target Page"?');
       assert.match(
@@ -639,7 +651,7 @@ describe('VS Code extension: activated, and run', () => {
         path.join(dir(), '_category_.json'),
         JSON.stringify({ label: 'Merging' }),
       );
-      await registered['course.deleteModule']({
+      await registered['coursewright.deleteModule']({
         contextValue: 'module',
         moduleFolderName: '09-merge',
       });
@@ -658,13 +670,15 @@ describe('VS Code extension: activated, and run', () => {
       const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
       for (const key of keys) delete process.env[key];
       try {
-        await registered['course.deleteItem']({ filePath: target() });
-        await registered['course.deleteModule']({
+        await registered['coursewright.deleteItem']({ filePath: target() });
+        await registered['coursewright.deleteModule']({
           contextValue: 'module',
           moduleFolderName: '09-merge',
         });
-        await registered['course.mergeSetSource']({ filePath: source() });
-        await registered['course.mergeWithSource']({ filePath: target() });
+        await registered['coursewright.mergeSetSource']({ filePath: source() });
+        await registered['coursewright.mergeWithSource']({
+          filePath: target(),
+        });
       } finally {
         for (const key of keys) {
           if (saved[key] === undefined) delete process.env[key];
@@ -725,7 +739,7 @@ describe('VS Code extension: activated, and run', () => {
     });
 
     it('opens a page in the course .env names', async () => {
-      await registered['course.openInCanvas']({
+      await registered['coursewright.openInCanvas']({
         contextValue: 'page',
         filePath: page(),
       });
@@ -740,7 +754,7 @@ describe('VS Code extension: activated, and run', () => {
         '.env',
         'CANVAS_API_URL=https://school.instructure.com\nCANVAS_COURSE_ID=43\n',
       );
-      await registered['course.openInCanvas']({
+      await registered['coursewright.openInCanvas']({
         contextValue: 'page',
         filePath: page(),
       });
@@ -770,7 +784,7 @@ describe('VS Code extension: activated, and run', () => {
         }),
       );
       fs.writeFileSync(path.join(docs, 'new-academic-year.md'), '# Guide\n');
-      await registered['course.openInCanvas']({
+      await registered['coursewright.openInCanvas']({
         contextValue: 'page',
         filePath: page(),
       });
@@ -779,7 +793,7 @@ describe('VS Code extension: activated, and run', () => {
     });
 
     it('opens a link row as its Canvas module item', async () => {
-      await registered['course.openInCanvas']({
+      await registered['coursewright.openInCanvas']({
         contextValue: 'external_url',
         filePath: link(),
       });
@@ -790,7 +804,7 @@ describe('VS Code extension: activated, and run', () => {
     });
 
     it('says an unpushed module opens the modules page unanchored', async () => {
-      await registered['course.openInCanvas']({
+      await registered['coursewright.openInCanvas']({
         contextValue: 'module',
         moduleFolderName: '09-unpushed',
       });
@@ -804,7 +818,7 @@ describe('VS Code extension: activated, and run', () => {
     it('opens the URL itself, with no Canvas configured at all', async () => {
       fs.rmSync(path.join(workspace, '.env'));
       fs.rmSync(path.join(workspace, '.canvas-sync.json'));
-      await registered['course.openExternalLink']({
+      await registered['coursewright.openExternalLink']({
         contextValue: 'external_url',
         filePath: link(),
       });
@@ -855,7 +869,7 @@ describe('VS Code extension: activated, and run', () => {
     fs.mkdirSync(moduleDir, { recursive: true });
     try {
       answers.quickPick = (items) => items[0];
-      await registered['course.pushModule']();
+      await registered['coursewright.pushModule']();
     } finally {
       fs.rmSync(moduleDir, { recursive: true, force: true });
     }
@@ -1044,13 +1058,13 @@ describe('VS Code extension: activated, and run', () => {
     assert.equal(spawns.length, 1);
   });
 
-  it('names courseManager.nodePath when it points at nothing', async () => {
+  it('names coursewright.nodePath when it points at nothing', async () => {
     runner._forgetCliNode();
-    settings['courseManager.nodePath'] = path.join(workspace, 'no-such-node');
+    settings['coursewright.nodePath'] = path.join(workspace, 'no-such-node');
 
     assert.equal(await runCli(['rename-item', '--path', 'x']), false);
     assert.deepEqual(spawns, []);
-    assert.match(of('error')[0].text, /courseManager\.nodePath is /);
+    assert.match(of('error')[0].text, /coursewright\.nodePath is /);
   });
 
   it('says nothing while a quick run is quick', async () => {
@@ -1145,7 +1159,7 @@ describe('VS Code extension: activated, and run', () => {
       });
       answers.quickPick = (items) => items.find((i) => i.type === 'page');
       answers.inputBox = () => 'New';
-      await registered['course.newItem']({
+      await registered['coursewright.newItem']({
         contextValue: 'module',
         moduleFolderName: '12-results',
       });
@@ -1163,7 +1177,7 @@ describe('VS Code extension: activated, and run', () => {
       });
       answers.quickPick = (items) => items.find((i) => i.type === 'subsection');
       answers.inputBox = () => 'Extra';
-      await registered['course.newItem']({
+      await registered['coursewright.newItem']({
         contextValue: 'module',
         moduleFolderName: '12-results',
       });
@@ -1188,7 +1202,7 @@ describe('VS Code extension: activated, and run', () => {
         };
       };
       answers.inputBox = () => 'C';
-      await registered['course.renameItem']({
+      await registered['coursewright.renameItem']({
         filePath: path.join(sub(), '01-b.md'),
         label: 'B',
       });
@@ -1207,7 +1221,7 @@ describe('VS Code extension: activated, and run', () => {
         }),
       });
       answers.quickPick = (items) => items[0];
-      await registered['course.moveItem']({
+      await registered['coursewright.moveItem']({
         filePath: path.join(mod(), '01-a.md'),
       });
       assert.deepEqual(of('reveal'), []);
@@ -1429,8 +1443,8 @@ describe('VS Code extension: activated, and run', () => {
     // terminal commands say what to do instead and type nothing.
     fs.rmSync(path.join(workspace, 'cli'), { recursive: true, force: true });
     try {
-      await registered['course.validate']();
-      await registered['course.preview']();
+      await registered['coursewright.validate']();
+      await registered['coursewright.preview']();
       assert.deepEqual(of('terminal.send'), [], 'nothing may be typed');
       assert.equal(of('error').length, 2);
       for (const error of of('error')) {
@@ -1550,8 +1564,8 @@ describe('VS Code extension: activated, and run', () => {
     const first = await serverOnAFreePort();
     const second = await serverOnAFreePort();
     try {
-      settings['courseManager.previewPort'] = first.port;
-      await registered['course.preview']();
+      settings['coursewright.previewPort'] = first.port;
+      await registered['coursewright.preview']();
       assert.deepEqual(
         of('open').map((event) => event.uri.fsPath),
         [`http://localhost:${first.port}`],
@@ -1565,8 +1579,8 @@ describe('VS Code extension: activated, and run', () => {
       // Changed while the window stays open, which is the whole point of a
       // setting read at use time.
       events = [];
-      settings['courseManager.previewPort'] = second.port;
-      await registered['course.preview']();
+      settings['coursewright.previewPort'] = second.port;
+      await registered['coursewright.preview']();
       assert.deepEqual(
         of('open').map((event) => event.uri.fsPath),
         [`http://localhost:${second.port}`],
@@ -1582,8 +1596,8 @@ describe('VS Code extension: activated, and run', () => {
     // Free again, so the command finds nothing there and starts one.
     await new Promise((resolve) => server.close(resolve));
 
-    settings['courseManager.previewPort'] = port;
-    await registered['course.preview']();
+    settings['coursewright.previewPort'] = port;
+    await registered['coursewright.preview']();
 
     assert.deepEqual(
       of('terminal.send').map((event) => event.text),
@@ -1612,9 +1626,9 @@ describe('VS Code extension: activated, and run', () => {
   it('refuses a port where something else answers, and starts nothing', async () => {
     const { server, port } = await serverOnAFreePort('<h1>Some other app</h1>');
     try {
-      settings['courseManager.previewPort'] = port;
+      settings['coursewright.previewPort'] = port;
       answers.error = 'Open Settings';
-      await registered['course.preview']();
+      await registered['coursewright.preview']();
       await new Promise((resolve) => setImmediate(resolve));
       assert.deepEqual(
         of('open'),
@@ -1627,7 +1641,7 @@ describe('VS Code extension: activated, and run', () => {
       assert.deepEqual(of('error')[0].items, ['Open Settings']);
       assert.deepEqual(of('command').at(-1).args, [
         'workbench.action.openSettings',
-        'courseManager.previewPort',
+        'coursewright.previewPort',
       ]);
     } finally {
       server.close();
@@ -1641,8 +1655,8 @@ describe('VS Code extension: activated, and run', () => {
       DOCUSAURUS_SHELL.replace('<title>Course</title>', '<title>Other</title>'),
     );
     try {
-      settings['courseManager.previewPort'] = port;
-      await registered['course.preview']();
+      settings['coursewright.previewPort'] = port;
+      await registered['coursewright.preview']();
       assert.deepEqual(of('open'), []);
       assert.equal(of('error').length, 1);
 
@@ -1657,7 +1671,7 @@ describe('VS Code extension: activated, and run', () => {
           ),
         ),
       );
-      await registered['course.preview']();
+      await registered['coursewright.preview']();
       assert.deepEqual(
         of('open').map((event) => event.uri.fsPath),
         [`http://localhost:${port}`],
@@ -1671,10 +1685,10 @@ describe('VS Code extension: activated, and run', () => {
   it('starts one server however often Preview runs during startup', async () => {
     const { server, port } = await serverOnAFreePort();
     await new Promise((resolve) => server.close(resolve));
-    settings['courseManager.previewPort'] = port;
+    settings['coursewright.previewPort'] = port;
 
-    await registered['course.preview']();
-    await registered['course.preview']();
+    await registered['coursewright.preview']();
+    await registered['coursewright.preview']();
 
     assert.equal(of('terminal.send').length, 1, 'one preview start, not two');
     assert.equal(of('info').length, 1);
@@ -1686,12 +1700,12 @@ describe('VS Code extension: activated, and run', () => {
   });
 
   it('says so when the configured port is not one, and uses the default', async () => {
-    settings['courseManager.previewPort'] = 70000;
+    settings['coursewright.previewPort'] = 70000;
     // Answer whatever it polls. The point here is the fallback and the
     // sentence about it, and a real 3000 is neither this test's to bind nor
     // its to leave polling for two minutes.
     answerEveryProbe();
-    await registered['course.preview']();
+    await registered['coursewright.preview']();
 
     assert.equal(of('warning').length, 1);
     assert.match(of('warning')[0].text, /previewPort/);
@@ -1716,9 +1730,9 @@ describe('VS Code extension: activated, and run', () => {
     // A settings file cannot hold NaN, but `"previewPort": 3e999` parses to
     // Infinity, and JSON.stringify turns both into `null` — a sentence saying
     // the setting is `null` reads as though nothing had been set at all.
-    settings['courseManager.previewPort'] = Infinity;
+    settings['coursewright.previewPort'] = Infinity;
     answerEveryProbe();
-    await registered['course.preview']();
+    await registered['coursewright.preview']();
 
     assert.equal(of('warning').length, 1);
     assert.match(of('warning')[0].text, /is Infinity, which is not a port/);
@@ -1729,7 +1743,7 @@ describe('VS Code extension: activated, and run', () => {
   it('does not offer a subsection where one cannot go', async () => {
     // Invoked from a subheader row. The pick used to carry Subsection, and
     // picking it produced an error notification and nothing else.
-    await registered['course.newItem']({
+    await registered['coursewright.newItem']({
       contextValue: 'subheader',
       moduleFolderName: '01-intro',
       folderPath: path.join(workspace, 'course', '01-intro', '02-exercises'),
@@ -1744,7 +1758,7 @@ describe('VS Code extension: activated, and run', () => {
   });
 
   it('offers it at module root, where it can', async () => {
-    await registered['course.newItem']({
+    await registered['coursewright.newItem']({
       contextValue: 'module',
       moduleFolderName: '01-intro',
     });
@@ -1763,7 +1777,7 @@ describe('VS Code extension: activated, and run', () => {
     answers.inputBox = (options) =>
       options.prompt.startsWith('Points') ? ' 40 ' : 'Week one';
 
-    await registered['course.newItem']({
+    await registered['coursewright.newItem']({
       contextValue: 'module',
       moduleFolderName: '01-intro',
     });
@@ -1798,7 +1812,7 @@ describe('VS Code extension: activated, and run', () => {
     answers.inputBox = (options) =>
       options.prompt.startsWith('Points') ? '' : 'Week two';
 
-    await registered['course.newItem']({
+    await registered['coursewright.newItem']({
       contextValue: 'module',
       moduleFolderName: '01-intro',
     });
@@ -1809,7 +1823,7 @@ describe('VS Code extension: activated, and run', () => {
 
   // --- The curated table of contents ---
   //
-  // `course.tocReady` is what puts "Export via TOC" in the view menu and the
+  // `coursewright.tocReady` is what puts "Export via TOC" in the view menu and the
   // palette, and a context key dies with the window while exports/toc.md does
   // not. These drive `activate` itself, because that is where the key is
   // restored, and the command, because the menu can be one event behind.
@@ -1821,7 +1835,7 @@ describe('VS Code extension: activated, and run', () => {
         (event) =>
           event.kind === 'command' &&
           event.args[0] === 'setContext' &&
-          event.args[1] === 'course.tocReady',
+          event.args[1] === 'coursewright.tocReady',
       )
       .map((event) => event.args[2]);
 
@@ -1859,11 +1873,11 @@ describe('VS Code extension: activated, and run', () => {
 
   // --- Whether the course uses Canvas ---
   //
-  // `course.canvasInUse` hides every Canvas command in a course that does not
+  // `coursewright.canvasInUse` hides every Canvas command in a course that does not
   // use Canvas, by the CLI's own rule. Set on activation, because the key dies
   // with the window, and by a watcher on the two files the rule reads.
 
-  it('sets course.canvasInUse on activation and keeps it current', async () => {
+  it('sets coursewright.canvasInUse on activation and keeps it current', async () => {
     const fresh = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-canvas-'));
     fs.mkdirSync(path.join(fresh, 'course'));
     const original = vscodeStub.workspace.workspaceFolders;
@@ -1888,7 +1902,7 @@ describe('VS Code extension: activated, and run', () => {
           (event) =>
             event.kind === 'command' &&
             event.args[0] === 'setContext' &&
-            event.args[1] === 'course.canvasInUse',
+            event.args[1] === 'coursewright.canvasInUse',
         )
         .map((event) => event.args[2]);
     try {
@@ -1938,7 +1952,7 @@ describe('VS Code extension: activated, and run', () => {
     // The shape a watcher misses: `exports/` removed wholesale is one folder
     // event, not a delete of the file inside it. Without this the command
     // asked for a format and then failed in the terminal.
-    await registered['course.exportCourseToc']();
+    await registered['coursewright.exportCourseToc']();
 
     assert.equal(of('error').length, 1);
     assert.match(of('error')[0].text, /exports\/toc\.md/);
@@ -1955,7 +1969,7 @@ describe('VS Code extension: activated, and run', () => {
     fs.mkdirSync(exportsDir, { recursive: true });
     fs.writeFileSync(path.join(exportsDir, 'toc.md'), '- one\n');
     try {
-      await registered['course.exportCourseToc']();
+      await registered['coursewright.exportCourseToc']();
     } finally {
       fs.rmSync(exportsDir, { recursive: true, force: true });
     }
@@ -2003,7 +2017,7 @@ describe('VS Code extension: activated, and run', () => {
 
     it('opens the existing selection by default, regenerating nothing', async () => {
       chooseToc((items) => items.find((item) => item.action === 'open'));
-      await registered['course.exportCourse']();
+      await registered['coursewright.exportCourse']();
       assert.deepEqual(spawns, [], 'export-toc never ran');
       assert.equal(fs.readFileSync(tocPath, 'utf8'), '- my curated line\n');
       const second = of('quickpick')[1];
@@ -2012,12 +2026,12 @@ describe('VS Code extension: activated, and run', () => {
 
     it('regenerates only after a modal yes, with --force', async () => {
       chooseToc((items) => items.find((item) => item.action === 'regenerate'));
-      await registered['course.exportCourse']();
+      await registered['coursewright.exportCourse']();
       assert.deepEqual(spawns, [], 'no answer to the modal, no regeneration');
 
       answers.warning = 'Regenerate';
       events = [];
-      await registered['course.exportCourse']();
+      await registered['coursewright.exportCourse']();
       assert.equal(spawns.length, 1);
       assert.deepEqual(spawns[0].args.slice(1), ['export-toc', '--force']);
     });
@@ -2035,7 +2049,7 @@ describe('VS Code extension: activated, and run', () => {
       vscodeStub.workspace.textDocuments = [doc];
       answers.quickPick = (items) =>
         items.find((item) => item.format === 'pdf');
-      await registered['course.exportCourseToc']();
+      await registered['coursewright.exportCourseToc']();
       assert.equal(of('save').length, 1);
       assert.equal(of('terminal.send').length, 1);
     });
@@ -2050,7 +2064,7 @@ describe('VS Code extension: activated, and run', () => {
       ];
       answers.quickPick = (items) =>
         items.find((item) => item.format === 'pdf');
-      await registered['course.exportCourseToc']();
+      await registered['coursewright.exportCourseToc']();
       assert.deepEqual(of('terminal.send'), []);
       assert.match(of('error')[0].text, /Could not save exports\/toc\.md/);
     });

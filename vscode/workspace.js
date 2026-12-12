@@ -37,7 +37,7 @@ function validateWorkspace() {
   const courseDir = path.join(root, 'course');
   if (!fs.existsSync(courseDir)) {
     vscode.window.showWarningMessage(
-      'Coursewright: No course/ directory found. Run "Course: Setup (First-Run Wizard)" to create one.',
+      'Coursewright: No course/ directory found. Run "Coursewright: Setup (First-Run Wizard)" to create one.',
     );
   }
 

@@ -54,7 +54,7 @@ function registerItemCommands({
 
   // --- Item commands (context-aware) ---
 
-  register('course.newItem', async (treeItem) => {
+  register('coursewright.newItem', async (treeItem) => {
     if (!validateWorkspace()) return;
 
     let moduleFolder = treeItem?.moduleFolderName;
@@ -123,7 +123,7 @@ function registerItemCommands({
     await showOutcome(await runCliResult(args), { open: true });
   });
 
-  register('course.renameItem', async (treeItem) => {
+  register('coursewright.renameItem', async (treeItem) => {
     if (!validateWorkspace()) return;
     const itemPath = await resolveItemPath(treeItem, 'Select item to rename');
     if (!itemPath) return;
@@ -150,7 +150,7 @@ function registerItemCommands({
     );
   });
 
-  register('course.moveItem', async (treeItem) => {
+  register('coursewright.moveItem', async (treeItem) => {
     if (!validateWorkspace()) return;
     const itemPath = await resolveItemPath(treeItem, 'Select item to move');
     if (!itemPath) return;
@@ -171,7 +171,7 @@ function registerItemCommands({
     );
   });
 
-  register('course.moveItemToModule', async (treeItem) => {
+  register('coursewright.moveItemToModule', async (treeItem) => {
     if (!validateWorkspace()) return;
     const itemPath = await resolveItemPath(treeItem, 'Select item to move');
     if (!itemPath) return;
@@ -220,7 +220,7 @@ function registerItemCommands({
     await showOutcome(await runCliResult(args));
   });
 
-  register('course.deleteItem', async (treeItem) => {
+  register('coursewright.deleteItem', async (treeItem) => {
     if (!validateWorkspace()) return;
     const itemPath = await resolveItemPath(treeItem, 'Select item to delete');
     if (!itemPath) return;
@@ -240,13 +240,13 @@ function registerItemCommands({
   let mergeSource = null;
 
   // The stored source and the context key that shows "Merge with Source" and
-  // "Course: Clear Merge Source" move together, so a menu never offers a merge from a
+  // "Coursewright: Clear Merge Source" move together, so a menu never offers a merge from a
   // source that is gone.
   const setMergeSource = (treeItem) => {
     mergeSource = treeItem;
     vscode.commands.executeCommand(
       'setContext',
-      'course.mergeSourceSet',
+      'coursewright.mergeSourceSet',
       treeItem != null,
     );
   };
@@ -265,15 +265,15 @@ function registerItemCommands({
   };
   courseTreeProvider?.onDidChangeTreeData(dropMissingMergeSource);
 
-  register('course.mergeSetSource', (treeItem) => {
+  register('coursewright.mergeSetSource', (treeItem) => {
     if (!treeItem?.filePath) return;
     setMergeSource(treeItem);
     vscode.window.showInformationMessage(
-      `Coursewright: Merge source set to "${itemDisplayName(treeItem.filePath)}". Now right-click the target item, or run "Course: Clear Merge Source" to cancel.`,
+      `Coursewright: Merge source set to "${itemDisplayName(treeItem.filePath)}". Now right-click the target item, or run "Coursewright: Clear Merge Source" to cancel.`,
     );
   });
 
-  register('course.mergeClearSource', () => {
+  register('coursewright.mergeClearSource', () => {
     if (!mergeSource) {
       vscode.window.showInformationMessage(
         'Coursewright: No merge source is set.',
@@ -283,7 +283,7 @@ function registerItemCommands({
     setMergeSource(null);
   });
 
-  register('course.mergeWithSource', async (treeItem) => {
+  register('coursewright.mergeWithSource', async (treeItem) => {
     if (!mergeSource?.filePath || !treeItem?.filePath) return;
     if (!validateWorkspace()) return;
     if (dropMissingMergeSource()) return;
@@ -307,7 +307,7 @@ function registerItemCommands({
     ]);
   });
 
-  register('course.mergeItems', async () => {
+  register('coursewright.mergeItems', async () => {
     if (!validateWorkspace()) return;
     const sourcePath = await pickItemPath(
       'Source item (appended under its title, then deleted)',
@@ -332,7 +332,7 @@ function registerItemCommands({
   });
 
   // --- Split at cursor ---
-  register('course.splitItem', async () => {
+  register('coursewright.splitItem', async () => {
     if (!validateWorkspace()) return;
     const editor = vscode.window.activeTextEditor;
     if (!editor || !editor.document.fileName.endsWith('.md')) {
@@ -359,7 +359,7 @@ function registerItemCommands({
       const saved = await editor.document.save();
       if (!saved || editor.document.isDirty) {
         vscode.window.showErrorMessage(
-          `Coursewright: Could not save ${path.basename(filePath)}, so it was not split. Save it, then run "Course: Split Item at Cursor" again.`,
+          `Coursewright: Could not save ${path.basename(filePath)}, so it was not split. Save it, then run "Coursewright: Split Item at Cursor" again.`,
         );
         return;
       }

@@ -1,10 +1,11 @@
 # Hosting Your Course on the Web
 
 Your course is a website from the first local preview: Docusaurus serves it
-while you write, started with **Course: Preview** in the Course Manager panel's
-title bar (`npm start` is the terminal equivalent). Publishing that same site on
-**GitHub Pages** is one repository setting and gives your students a stable,
-free URL for the materials, whether or not the course uses Canvas at all.
+while you write, started with **Coursewright: Preview** in the Course Manager
+panel's title bar (`npm start` is the terminal equivalent). Publishing that same
+site on **GitHub Pages** is one repository setting and gives your students a
+stable, free URL for the materials, whether or not the course uses Canvas at
+all.
 
 Coursewright's own site, [coursewright.md](https://coursewright.md/), is the
 course in the project repository's `starter/` folder, published exactly this

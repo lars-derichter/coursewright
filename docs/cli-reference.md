@@ -949,15 +949,15 @@ npx coursewright --quiet push     # only show errors
 From the course project's `package.json`, which the starter ships and
 `npx coursewright upgrade` keeps current.
 
-| Script                  | Runs                                              | Extension equivalent |
-| ----------------------- | ------------------------------------------------- | -------------------- |
-| `npm start`             | `npx coursewright preview`, the live preview      | **Course: Preview**  |
-| `npm run build`         | `npx coursewright build`, the production build    | none                 |
-| `npm run serve`         | `npx coursewright serve`, serves that build       | none                 |
-| `npm run clear`         | `npx coursewright clear`, deletes build and cache | none                 |
-| `npm run format`        | `prettier --write .`                              | none                 |
-| `npm run check`         | `npx coursewright check`, every pre-ship check    | **Course: Check**    |
-| `npm run hooks:install` | Installs the package's `pre-push` hook            | none                 |
+| Script                  | Runs                                              | Extension equivalent      |
+| ----------------------- | ------------------------------------------------- | ------------------------- |
+| `npm start`             | `npx coursewright preview`, the live preview      | **Coursewright: Preview** |
+| `npm run build`         | `npx coursewright build`, the production build    | none                      |
+| `npm run serve`         | `npx coursewright serve`, serves that build       | none                      |
+| `npm run clear`         | `npx coursewright clear`, deletes build and cache | none                      |
+| `npm run format`        | `prettier --write .`                              | none                      |
+| `npm run check`         | `npx coursewright check`, every pre-ship check    | **Coursewright: Check**   |
+| `npm run hooks:install` | Installs the package's `pre-push` hook            | none                      |
 
 `npm start` and `npm run check` are the two the extension covers. `npm install`,
 the build, the formatter and every git command are yours to type.
@@ -970,9 +970,9 @@ docs use throughout.
 ## What Only the Terminal Can Do
 
 The extension reaches every `npx coursewright` subcommand but `check-links`,
-which **Course: Check** runs as one of its checks, `build`, `serve`, `clear`,
-`paths`, the `skills` commands, `upgrade` and `migrate`, and not every flag.
-These have no route through the sidebar or the palette:
+which **Coursewright: Check** runs as one of its checks, `build`, `serve`,
+`clear`, `paths`, the `skills` commands, `upgrade` and `migrate`, and not every
+flag. These have no route through the sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |

@@ -42,23 +42,23 @@ Debian/Ubuntu's nor Fedora's repositories.
 
 ## Exporting
 
-Right-click an item and choose **Course: Export Item to PDF/DOCX...**, or a
-module and choose **Course: Export Module to PDF/DOCX...**. Select several items
-first (Ctrl/Cmd-click or Shift-click in the tree) and the item export combines
-them into one document. Either way you then pick PDF or Word.
+Right-click an item and choose **Coursewright: Export Item to PDF/DOCX...**, or
+a module and choose **Coursewright: Export Module to PDF/DOCX...**. Select
+several items first (Ctrl/Cmd-click or Shift-click in the tree) and the item
+export combines them into one document. Either way you then pick PDF or Word.
 
-For the whole course, open the panel's `…` dropdown and choose **Course: Export
-Course to PDF/DOCX...**. It offers three scopes: the full course, only the items
-flagged `export: true`, or a curated table of contents. Choosing the
+For the whole course, open the panel's `…` dropdown and choose **Coursewright:
+Export Course to PDF/DOCX...**. It offers three scopes: the full course, only
+the items flagged `export: true`, or a curated table of contents. Choosing the
 table-of-contents option writes `exports/toc.md` and opens it for editing;
-delete the lines you do not want, and once the file exists, **Course: Export via
-TOC...** appears in the `…` dropdown to render it. Choosing the option again
-while the file exists offers to open your selection, the default, or to
-regenerate it from every item, which asks once more before it replaces your
-edits: `exports/` is not in version control, so a replaced selection is gone. On
-the terminal, `export-toc` refuses to replace an existing file unless you pass
-`--force`. **Course: Export via TOC...** saves the file first when it is open
-with unsaved changes, and exports nothing if that save fails.
+delete the lines you do not want, and once the file exists, **Coursewright:
+Export via TOC...** appears in the `…` dropdown to render it. Choosing the
+option again while the file exists offers to open your selection, the default,
+or to regenerate it from every item, which asks once more before it replaces
+your edits: `exports/` is not in version control, so a replaced selection is
+gone. On the terminal, `export-toc` refuses to replace an existing file unless
+you pass `--force`. **Coursewright: Export via TOC...** saves the file first
+when it is open with unsaved changes, and exports nothing if that save fails.
 
 The export follows the TOC file line by line, so reordering the lines reorders
 the document. A module's heading appears wherever the list enters that module,

@@ -200,11 +200,11 @@ Click the book icon in the activity bar. The panel shows your course as a tree:
 modules, the subsections inside them, and the items inside those. Click a row to
 open that file in the editor.
 
-Four buttons sit in the panel's title bar: **Course: New Module**, **Course:
-Search...**, **Course: Preview** and **Course: Refresh Tree**. The `…` dropdown
-beside them adds the whole-course Canvas commands and the course export.
-Right-click a row for the actions that apply to it, which differ for a module
-and an item.
+Four buttons sit in the panel's title bar: **Coursewright: New Module**,
+**Coursewright: Search...**, **Coursewright: Preview** and **Coursewright:
+Refresh Tree**. The `…` dropdown beside them adds the whole-course Canvas
+commands and the course export. Right-click a row for the actions that apply to
+it, which differ for a module and an item.
 
 The tree already has one module in it, **Getting Started**, so there is
 something to click straight away. [VS Code integration](vscode.md) is the full
@@ -214,7 +214,7 @@ reference for the panel.
 
 The starter ships as a working example. The setup wizard turns it into yours.
 
-Open the command palette and run **Course: Setup (First-Run Wizard)**. The
+Open the command palette and run **Coursewright: Setup (First-Run Wizard)**. The
 panel's welcome view carries a Setup button of its own, but it only appears when
 the tree finds no modules; a fresh clone ships the **Getting Started** module,
 so the tree is never empty and that button never shows. The palette is the route
@@ -241,10 +241,10 @@ same ground and writes the prose the command cannot; see
 
 ## 10. Preview Your Course
 
-Click **Course: Preview** in the panel's title bar. It starts the dev server, if
-it is not already running, and opens your browser at `localhost:3000` showing
-your course. Leave it running: it updates as you write. The
-`courseManager.previewPort` setting changes the port, for when something else on
+Click **Coursewright: Preview** in the panel's title bar. It starts the dev
+server, if it is not already running, and opens your browser at `localhost:3000`
+showing your course. Leave it running: it updates as you write. The
+`coursewright.previewPort` setting changes the port, for when something else on
 your machine already holds 3000.
 
 > [!TIP]
@@ -264,13 +264,13 @@ with the published version.
 
 ## 11. Write Something
 
-Click **Course: New Module** in the panel's title bar. It asks for a name and
-adds the module after the last one; move it afterwards if it belongs somewhere
-else.
+Click **Coursewright: New Module** in the panel's title bar. It asks for a name
+and adds the module after the last one; move it afterwards if it belongs
+somewhere else.
 
-Right-click the new module and choose **Course: New Item**. It asks which of six
-types you want and a name; a page is the one to pick for a first try. The item
-lands at the end of the module too.
+Right-click the new module and choose **Coursewright: New Item**. It asks which
+of six types you want and a name; a page is the one to pick for a first try. The
+item lands at the end of the module too.
 
 Write in the file that appears and watch it change in the preview.
 
@@ -299,8 +299,9 @@ A Word export needs only pandoc, a free tool with a double-click installer on
 every platform; a PDF export also needs Typst, which is more work to install.
 [Exporting](exporting.md#what-you-need) has both, per platform.
 
-Then right-click your module in the tree and choose **Course: Export Module to
-PDF/DOCX...**, and pick PDF or Word. The styled file lands in `exports/`.
+Then right-click your module in the tree and choose **Coursewright: Export
+Module to PDF/DOCX...**, and pick PDF or Word. The styled file lands in
+`exports/`.
 
 > [!TIP]
 >
@@ -315,8 +316,8 @@ takes five minutes and it is the one step in this guide you cannot undo by
 retrying. If your Canvas course already has content in it, export it first; if
 you can get an empty sandbox course, point the tool at that until you trust it.
 
-Open the command palette and run **Course: Init (Canvas Setup)**. It asks for
-three things: your Canvas web address, an access token, and the course ID.
+Open the command palette and run **Coursewright: Init (Canvas Setup)**. It asks
+for three things: your Canvas web address, an access token, and the course ID.
 [Canvas setup](canvas-setup.md) shows where to find each one. They go into a
 `.env` file that stays on your computer and is never uploaded.
 
@@ -325,9 +326,9 @@ three things: your Canvas web address, an access token, and the course ID.
 > **Terminal:** `npx coursewright init` runs the same setup.
 
 Check what would happen on Canvas before anything happens. Open the command
-palette and run **Course: Push to Canvas (Dry Run)**. Read that output. When it
-says what you expect, open the panel's `…` dropdown and choose **Course: Push to
-Canvas**.
+palette and run **Coursewright: Push to Canvas (Dry Run)**. Read that output.
+When it says what you expect, open the panel's `…` dropdown and choose
+**Coursewright: Push to Canvas**.
 
 > [!TIP]
 >

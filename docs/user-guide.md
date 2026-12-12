@@ -245,17 +245,17 @@ sources/
 
 ### Managing Modules
 
-**Course: New Module** sits in the Course Manager panel's title bar. It asks for
-a name and adds the module after the last one, writing the folder with the right
-numeric prefix and a `_category_.json` inside it. To put it somewhere else, move
-it afterwards.
+**Coursewright: New Module** sits in the Course Manager panel's title bar. It
+asks for a name and adds the module after the last one, writing the folder with
+the right numeric prefix and a `_category_.json` inside it. To put it somewhere
+else, move it afterwards.
 
 Reorder a module by dragging it onto another module in the tree, or right-click
-and choose **Course: Move Module** to pick a position instead. Rename one with
-**Course: Rename Module**, which updates the folder and the label in its
-`_category_.json` and pre-fills the current title. Delete one with **Course:
-Delete Module**, then confirm the modal; the remaining modules renumber to close
-the gap.
+and choose **Coursewright: Move Module** to pick a position instead. Rename one
+with **Coursewright: Rename Module**, which updates the folder and the label in
+its `_category_.json` and pre-fills the current title. Delete one with
+**Coursewright: Delete Module**, then confirm the modal; the remaining modules
+renumber to close the gap.
 
 None of this touches Canvas. A module you delete here stays on Canvas until a
 prune removes it, and every sync run names it under `Orphaned on Canvas` until
@@ -277,29 +277,30 @@ run with an error rather than hanging, so a script has to pass the flags. See
 
 ### Managing Items
 
-Right-click a module or a subsection and choose **Course: New Item**. It asks
-which of six types it is and a name; an assignment also asks for its points, an
-external URL for its address, and a file item opens a file picker. The new item
-lands at the end, so reorder it afterwards if it belongs elsewhere.
+Right-click a module or a subsection and choose **Coursewright: New Item**. It
+asks which of six types it is and a name; an assignment also asks for its
+points, an external URL for its address, and a file item opens a file picker.
+The new item lands at the end, so reorder it afterwards if it belongs elsewhere.
 
 Reorder an item by dragging it up or down inside its module, or right-click and
-choose **Course: Move Item**. Move it to a different module, or one of that
-module's subsections, by dragging it there or with **Course: Move Item to
-Module**; a subsection can move the same way, always into a module root, since
-subsections never nest. Rename an item with **Course: Rename Item**, which
-updates both the filename and the `title` in its frontmatter. Delete one with
-**Course: Delete Item**, then confirm the modal; the remaining items renumber.
+choose **Coursewright: Move Item**. Move it to a different module, or one of
+that module's subsections, by dragging it there or with **Coursewright: Move
+Item to Module**; a subsection can move the same way, always into a module root,
+since subsections never nest. Rename an item with **Coursewright: Rename Item**,
+which updates both the filename and the `title` in its frontmatter. Delete one
+with **Coursewright: Delete Item**, then confirm the modal; the remaining items
+renumber.
 
 Merging takes two right-clicks, on page and assignment rows only: **Merge: Set
 as Source** on the item that gets deleted, then **Merge with Source** on the
 item that keeps the content. A dialog names both items by title and place and
-says which file is kept and which removed; **Course: Clear Merge Source**
+says which file is kept and which removed; **Coursewright: Clear Merge Source**
 cancels a source you set by mistake. The source's body lands at the end of the
 target's, under a `##` heading carrying the source's title, so you can see where
 the merged-in material starts and rename or delete that heading afterwards.
 Splitting runs the other way: put the cursor on the last line that should stay
-in the current file, right-click in the editor and choose **Course: Split Item
-at Cursor**, then give the new item a title.
+in the current file, right-click in the editor and choose **Coursewright: Split
+Item at Cursor**, then give the new item a title.
 
 None of this touches Canvas either. An item you delete or merge away stays on
 Canvas until a prune removes it, and every sync run names it under
@@ -307,13 +308,13 @@ Canvas until a prune removes it, and every sync run names it under
 
 A quiz and an LTI link carry only the inline **Open in Canvas** button in the
 tree: they have no rename, move, delete or export entry in their right-click
-menu. **Course: New Item** does not create them either: it creates a page, an
-assignment, a discussion, an external URL, a subsection or a file. A quiz or an
-LTI link is a file you write yourself, following
+menu. **Coursewright: New Item** does not create them either: it creates a page,
+an assignment, a discussion, an external URL, a subsection or a file. A quiz or
+an LTI link is a file you write yourself, following
 [Frontmatter](frontmatter.md#quiz). The command palette reaches both regardless:
 its pickers list a module's items by filename, whatever type each one declares,
-so **Course: Rename Item** run from the palette works on a quiz the same as it
-does on a page.
+so **Coursewright: Rename Item** run from the palette works on a quiz the same
+as it does on a page.
 
 #### From the Terminal
 
@@ -362,8 +363,8 @@ except one the same run has just pulled from Canvas, which is recorded with its
 corrected links. `status` and `--dry-run` rename nothing, so they relink nothing
 either.
 
-Moving an item into another module, with **Course: Move Item to Module** or by
-dragging it there, also takes along the binaries it uses from its module's
+Moving an item into another module, with **Coursewright: Move Item to Module**
+or by dragging it there, also takes along the binaries it uses from its module's
 `_files/` folder: the images it embeds, the files it links to, and the binary
 behind a file item's `file_ref`. A binary goes only when nothing else in
 `course/` links to it and its name is free in the destination module's
@@ -386,11 +387,11 @@ the one students already link to stays behind, no longer tracked. The command
 warns when a move has set that up, so you can undo it before pushing.
 
 A delete or a merge removes a file, and a link to it has nowhere left to go.
-**Course: Delete Item**, **Course: Delete Module** and a merge leave those links
-as they are and name every file that still has one, which Course Manager
-announces with a warning and a **Show Log** button; after a merge, the warning
-names the file the content went into, so you can point the links at the right
-heading there:
+**Coursewright: Delete Item**, **Coursewright: Delete Module** and a merge leave
+those links as they are and name every file that still has one, which Course
+Manager announces with a warning and a **Show Log** button; after a merge, the
+warning names the file the content went into, so you can point the links at the
+right heading there:
 
 ```
 [delete-item] course/index.md: 1 link to 01-intro/02-setup.md, which was deleted
@@ -414,7 +415,7 @@ If your course keeps a canonical glossary in
 glossary page per module. See the [lesson workflow](lesson-workflow.md) for the
 file format and how it fits the authoring flow.
 
-The command palette has a matching **Course: Build Glossary** entry. It is
+The command palette has a matching **Coursewright: Build Glossary** entry. It is
 deliberately not in the Course Manager tree, in its title bar or in a
 right-click menu, so no stray click there can ever start it.
 
@@ -435,17 +436,17 @@ adds. `hooks:install` copies the package's `pre-push` script into `.git/hooks`,
 so a push that would ship a broken link or a stale glossary page stops on your
 machine rather than in CI; `git push --no-verify` gets past it when you have to.
 `.github/workflows/course-checks.yml` runs the same command on every push. The
-command palette has a matching **Course: Check** entry, palette only like
-**Course: Build Glossary**. See
+command palette has a matching **Coursewright: Check** entry, palette only like
+**Coursewright: Build Glossary**. See
 [pre-ship checks](customisation.md#pre-ship-checks) for the two config keys.
 
 ### Searching Course Content
 
-**Course: Search...** sits in the Course Manager panel's title bar. It asks for
-a word or phrase and streams every match to the shared terminal, grouped per
-file with the module and item it belongs to, line numbers, and a few lines of
-context around each match. As in the terminal, only `course/` is searched by
-default.
+**Coursewright: Search...** sits in the Course Manager panel's title bar. It
+asks for a word or phrase and streams every match to the shared terminal,
+grouped per file with the module and item it belongs to, line numbers, and a few
+lines of context around each match. As in the terminal, only `course/` is
+searched by default.
 
 The wider search options are terminal-only: more context, widening the search to
 `evaluations/` and `sources/`, and matching case exactly.
@@ -461,20 +462,20 @@ See [CLI reference](cli-reference.md#search) for the full flag list.
 
 ## The Website
 
-**Course: Preview** sits in the Course Manager panel's title bar. It starts the
-Docusaurus dev server, if it is not already running, and opens the course in
-your browser. The `courseManager.previewPort` setting (default `3000`) changes
-the port it uses, for when something else on your machine already holds that
-one.
+**Coursewright: Preview** sits in the Course Manager panel's title bar. It
+starts the Docusaurus dev server, if it is not already running, and opens the
+course in your browser. The `coursewright.previewPort` setting (default `3000`)
+changes the port it uses, for when something else on your machine already holds
+that one.
 
 ```bash
 npm start          # live preview at localhost:3000 while you write
 npm run build      # production build, the same one publishing runs
 ```
 
-`npm start` runs the same preview **Course: Preview** starts, so the two are
-interchangeable. `npm run build` has no extension equivalent: run it from the
-terminal. The two scripts call `npx coursewright preview` and
+`npm start` runs the same preview **Coursewright: Preview** starts, so the two
+are interchangeable. `npm run build` has no extension equivalent: run it from
+the terminal. The two scripts call `npx coursewright preview` and
 `npx coursewright build`, which you can type instead; see
 [CLI Reference](cli-reference.md#website).
 
@@ -487,13 +488,13 @@ GitHub rebuilds the public site. See the [hosting guide](hosting.md).
 Turn course materials into printable PDFs or editable Word documents: one item,
 a module, the whole course, or a curated selection.
 
-Right-click an item and choose **Course: Export Item to PDF/DOCX...**, or a
-module and choose **Course: Export Module to PDF/DOCX...**. Select several items
-first (Ctrl/Cmd-click or Shift-click in the tree) and the item export combines
-them into one document. For the whole course, open the panel's `…` dropdown and
-choose **Course: Export Course to PDF/DOCX...**, which also offers only the
-items flagged `export: true`, or a curated table-of-contents selection. Either
-way you then pick PDF or Word.
+Right-click an item and choose **Coursewright: Export Item to PDF/DOCX...**, or
+a module and choose **Coursewright: Export Module to PDF/DOCX...**. Select
+several items first (Ctrl/Cmd-click or Shift-click in the tree) and the item
+export combines them into one document. For the whole course, open the panel's
+`…` dropdown and choose **Coursewright: Export Course to PDF/DOCX...**, which
+also offers only the items flagged `export: true`, or a curated
+table-of-contents selection. Either way you then pick PDF or Word.
 
 ```bash
 npx coursewright export -m 01-intro       # one module as PDF
@@ -525,16 +526,17 @@ and the palette, as [VS Code Integration](vscode.md#a-course-without-canvas)
 describes.
 
 The Course Manager panel's `…` dropdown carries the whole-course versions:
-**Course: Sync with Canvas**, **Course: Push to Canvas**, **Course: Pull from
-Canvas**, **Course: Status** and **Course: Validate**. Right-click a single
-module in the tree for the same four, scoped to it: **Sync This Module with
-Canvas**, **Push This Module to Canvas**, **Pull This Module from Canvas** and
-**Status of This Module**. Either way the run streams into the shared terminal,
-which is where you answer any question it stops to ask.
+**Coursewright: Sync with Canvas**, **Coursewright: Push to Canvas**,
+**Coursewright: Pull from Canvas**, **Coursewright: Status** and **Coursewright:
+Validate**. Right-click a single module in the tree for the same four, scoped to
+it: **Sync This Module with Canvas**, **Push This Module to Canvas**, **Pull
+This Module from Canvas** and **Status of This Module**. Either way the run
+streams into the shared terminal, which is where you answer any question it
+stops to ask.
 
-The three dry runs live in the command palette only: **Course: Sync with Canvas
-(Dry Run)**, **Course: Push to Canvas (Dry Run)** and **Course: Pull from Canvas
-(Dry Run)**. Run one before the real thing.
+The three dry runs live in the command palette only: **Coursewright: Sync with
+Canvas (Dry Run)**, **Coursewright: Push to Canvas (Dry Run)** and
+**Coursewright: Pull from Canvas (Dry Run)**. Run one before the real thing.
 
 > [!WARNING]
 >
@@ -740,8 +742,8 @@ npx coursewright reset-canvas          # delete all modules, pages, assignments,
 See [advanced commands](advanced-commands.md) for details on these destructive
 operations.
 
-The command palette has matching entries, **Course: Reset Sync State
-(Destructive)** and **Course: Reset Canvas (Deletes ALL Canvas Content)**.
+The command palette has matching entries, **Coursewright: Reset Sync State
+(Destructive)** and **Coursewright: Reset Canvas (Deletes ALL Canvas Content)**.
 Neither is in the Course Manager tree, in its title bar or in a right-click
 menu: the tree is kept free of destructive commands by design, so no stray click
 there can start one. Both still run in the shared terminal, where the CLI's own

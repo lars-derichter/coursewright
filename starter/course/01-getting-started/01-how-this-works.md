@@ -15,9 +15,9 @@ with the terminal command named alongside it for anyone who would rather type.
 
 - **Your computer** is where you write. Markdown files in a `course/` folder,
   one folder per module, edited in VS Code or any editor you like.
-- **The preview** is this website. **Course: Preview** in the sidebar starts it
-  (terminal: `npm start`), and it updates as you type, so you see what you are
-  making before anyone else does.
+- **The preview** is this website. **Coursewright: Preview** in the sidebar
+  starts it (terminal: `npm start`), and it updates as you type, so you see what
+  you are making before anyone else does.
 - **Where students read it** is your choice: the course website, a printed or
   downloaded handout, or Canvas. All three are built from the same files.
 
@@ -61,7 +61,7 @@ manuscript and never the manuscript itself.
 > [!TIP]
 >
 > Nothing here is permanent. The whole module can be removed from your course
-> with one answer during **Course: Setup (First-Run Wizard)** (terminal:
+> with one answer during **Coursewright: Setup (First-Run Wizard)** (terminal:
 > `npx coursewright setup`), and it stays readable at
 > [coursewright.md](https://coursewright.md/) afterwards.
 
@@ -97,8 +97,8 @@ from the title students see. You will meet the rest of the naming rules in
 1. Click **How This Works** in the Course Manager tree to open this file in the
    editor.
 2. Change one word in the first paragraph and save.
-3. If the preview is not running yet, press **Course: Preview** in the panel’s
-   title bar.
+3. If the preview is not running yet, press **Coursewright: Preview** in the
+   panel’s title bar.
 
 > [!TIP]
 >

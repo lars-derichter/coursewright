@@ -23,7 +23,7 @@
   <!-- Preview -->
   <rect x="250" y="175" width="180" height="110" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
   <text x="340" y="212" text-anchor="middle" font-size="17" font-weight="600" fill="#1f2328">Preview</text>
-  <text x="340" y="236" text-anchor="middle" font-size="12" fill="#59636e">Course: Preview</text>
+  <text x="340" y="236" text-anchor="middle" font-size="12" fill="#59636e">Coursewright: Preview</text>
   <text x="340" y="254" text-anchor="middle" font-size="12" fill="#59636e">live at localhost:3000</text>
 
   <!-- Fan from Preview to the three outputs -->
@@ -42,13 +42,13 @@
   <!-- Output 2: PDF / Word -->
   <rect x="560" y="190" width="210" height="80" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
   <text x="665" y="216" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">PDF / Word</text>
-  <text x="665" y="236" text-anchor="middle" font-size="12" fill="#59636e">Course: Export&#8230;</text>
+  <text x="665" y="236" text-anchor="middle" font-size="12" fill="#59636e">Coursewright: Export&#8230;</text>
   <text x="665" y="254" text-anchor="middle" font-size="12" fill="#59636e">a handout or course text</text>
 
   <!-- Output 3: Canvas -->
   <rect x="560" y="288" width="210" height="80" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/>
   <text x="665" y="314" text-anchor="middle" font-size="16" font-weight="600" fill="#1f2328">Canvas</text>
-  <text x="665" y="334" text-anchor="middle" font-size="12" fill="#59636e">Course: Sync with Canvas</text>
+  <text x="665" y="334" text-anchor="middle" font-size="12" fill="#59636e">Coursewright: Sync with Canvas</text>
   <text x="665" y="352" text-anchor="middle" font-size="12" fill="#59636e">modules, pages, files</text>
 
   <!-- Return path: Canvas edits come back to the source -->

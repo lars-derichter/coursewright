@@ -19,7 +19,7 @@ const { curatedTocPath } = require('../helpers');
 function registerExportCommands({ context, register, workspaceRoot }) {
   // --- The curated table of contents ---
   //
-  // `course.tocReady` gates "Course: Export via TOC..." wherever it is offered.
+  // `coursewright.tocReady` gates "Coursewright: Export via TOC..." wherever it is offered.
   // The key says one thing: exports/toc.md is there to be exported. Nothing
   // else may write it, or the menu starts disagreeing with the disk.
   //
@@ -27,10 +27,14 @@ function registerExportCommands({ context, register, workspaceRoot }) {
   // the file sat there while the only command that consumes it had vanished
   // from the menu. The watcher is the other half — a TOC deleted by hand takes
   // the command away with it, rather than leaving an entry that fails in the
-  // terminal. Neither is load-bearing on its own: `course.exportCourseToc`
+  // terminal. Neither is load-bearing on its own: `coursewright.exportCourseToc`
   // checks the file itself, because a menu can always be one event behind.
   const setTocReady = (ready) =>
-    vscode.commands.executeCommand('setContext', 'course.tocReady', ready);
+    vscode.commands.executeCommand(
+      'setContext',
+      'coursewright.tocReady',
+      ready,
+    );
   if (workspaceRoot) {
     setTocReady(fs.existsSync(curatedTocPath(workspaceRoot)));
     // Relative to the workspace root rather than to exports/, which may not
@@ -52,7 +56,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
   // Paths and folder names are quoted; `--format` is not, because `pickFormat`
   // can only return the literal 'pdf' or 'docx'. Quoting it would suggest the
   // value comes from somewhere it does not.
-  register('course.exportItem', async (item, selected) => {
+  register('coursewright.exportItem', async (item, selected) => {
     if (!validateWorkspace()) return;
     const chosen =
       Array.isArray(selected) && selected.length
@@ -76,7 +80,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     );
   });
 
-  register('course.exportModule', async (treeItem) => {
+  register('coursewright.exportModule', async (treeItem) => {
     if (!validateWorkspace()) return;
     const folder = await resolveModuleFolder(
       treeItem,
@@ -91,7 +95,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     );
   });
 
-  register('course.exportCourse', async () => {
+  register('coursewright.exportCourse', async () => {
     if (!validateWorkspace()) return;
     const scope = await vscode.window.showQuickPick(
       [
@@ -113,7 +117,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
 
     if (scope.scope === 'toc') {
       // Two-step flow: generate the TOC, open it for editing, then arm the key
-      // that offers "Course: Export via TOC..." in the view menu.
+      // that offers "Coursewright: Export via TOC..." in the view menu.
       //
       // An existing TOC is the author's curated selection, and exports/ is not
       // in git: regenerating it used to be the only thing this option did, so
@@ -163,7 +167,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
       // now, so the entry is there by the time the author has finished editing.
       setTocReady(true);
       vscode.window.showInformationMessage(
-        'Coursewright: Delete the item lines you do not want, then run "Course: Export via TOC..." from the view menu.',
+        'Coursewright: Delete the item lines you do not want, then run "Coursewright: Export via TOC..." from the view menu.',
       );
       return;
     }
@@ -187,7 +191,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     }
   });
 
-  register('course.exportCourseToc', async () => {
+  register('coursewright.exportCourseToc', async () => {
     if (!validateWorkspace()) return;
     // The menu entry can be one event behind the disk — a TOC deleted while
     // the window is open, or an `exports/` removed wholesale, which a watcher
@@ -197,7 +201,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     if (!fs.existsSync(curatedTocPath(workspaceRoot))) {
       setTocReady(false);
       vscode.window.showErrorMessage(
-        'Coursewright: There is no exports/toc.md to export. Run "Course: Export Course to PDF/DOCX..." and pick the table-of-contents option to make one.',
+        'Coursewright: There is no exports/toc.md to export. Run "Coursewright: Export Course to PDF/DOCX..." and pick the table-of-contents option to make one.',
       );
       return;
     }
@@ -212,7 +216,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
       const saved = await open.save();
       if (!saved || open.isDirty) {
         vscode.window.showErrorMessage(
-          'Coursewright: Could not save exports/toc.md, so nothing was exported. Save it, then run "Course: Export via TOC..." again.',
+          'Coursewright: Could not save exports/toc.md, so nothing was exported. Save it, then run "Coursewright: Export via TOC..." again.',
         );
         return;
       }

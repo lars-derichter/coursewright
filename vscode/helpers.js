@@ -255,7 +255,7 @@ function describeItem(workspaceRoot, itemPath) {
 }
 
 /**
- * The modal that stands in front of "Course: Delete Item": the title in the
+ * The modal that stands in front of "Coursewright: Delete Item": the title in the
  * question, and in the detail which file or folder goes, from where, and what
  * that does to Canvas.
  *
@@ -290,7 +290,7 @@ function deleteItemPrompt(workspaceRoot, itemPath, { canvas = true } = {}) {
 }
 
 /**
- * The modal in front of "Course: Delete Module": the module's label, its
+ * The modal in front of "Coursewright: Delete Module": the module's label, its
  * folder, and what that does to Canvas.
  *
  * @param {string} workspaceRoot
@@ -958,7 +958,7 @@ const CANVAS_ENV_KEYS = [
  * variables from its environment after dotenv has loaded `.env` into it,
  * which keeps a value the shell already set; so here a key the extension
  * host's environment holds wins over the file, and the file answers for the
- * rest. The `course.canvasInUse` context key is this answer, and the delete
+ * rest. The `coursewright.canvasInUse` context key is this answer, and the delete
  * and merge confirmations ask it before mentioning Canvas.
  *
  * @param {string} root - The workspace root.
@@ -1859,7 +1859,7 @@ const NODE_VERSION_FLAG = '--version';
 /** The advice every refusal below ends with. */
 const NODE_FIX =
   'Install Node.js {min} or later, make sure `node` is on the PATH VS Code ' +
-  'starts with, and restart VS Code, or set courseManager.nodePath to the ' +
+  'starts with, and restart VS Code, or set coursewright.nodePath to the ' +
   'node executable.';
 
 /**
@@ -1871,7 +1871,7 @@ const NODE_FIX =
  * floor), and the CLI's dependencies need a newer one, so every background
  * command failed on `ERR_REQUIRE_ESM` before the CLI printed a line. The
  * author's own `node` is the one `npx coursewright` uses in their terminal, so the
- * two routes now agree on what runs. `courseManager.nodePath` overrides the
+ * two routes now agree on what runs. `coursewright.nodePath` overrides the
  * PATH lookup, for an editor started without the PATH the terminal has.
  *
  * `node --version` runs in the workspace, so a version manager's shim answers
@@ -1881,7 +1881,7 @@ const NODE_FIX =
  * @param {object} options
  * @param {object} options.env - The environment the child will run with.
  * @param {string} options.workspaceRoot
- * @param {string} [options.configuredPath] - `courseManager.nodePath`.
+ * @param {string} [options.configuredPath] - `coursewright.nodePath`.
  * @param {object} options.childProcess - `child_process`, for `execFile`.
  * @param {string} [options.platform]
  * @returns {Promise<{ok: true, nodePath: string, version: string} |
@@ -1905,7 +1905,7 @@ function resolveCliNode({
       return Promise.resolve({
         ok: false,
         message:
-          `courseManager.nodePath is ${configuredPath}, which is not an ` +
+          `coursewright.nodePath is ${configuredPath}, which is not an ` +
           'executable file, so the course CLI cannot run. Point it at the ' +
           'node executable, or clear it to use the `node` on PATH.',
       });
@@ -2401,7 +2401,7 @@ function newItemTypes({ inSubsection = false } = {}) {
  *
  * One fact, three readers that have to agree on it: the command that generates
  * the file and opens it for editing, the activation check that restores the
- * context key gating "Course: Export via TOC...", and the watcher that clears
+ * context key gating "Coursewright: Export via TOC...", and the watcher that clears
  * that key when the file goes away. The CLI's own `--output` can put the file
  * somewhere else; the extension never asks it to, so this is the path it means.
  */

@@ -8,6 +8,16 @@ that range.
 
 ## Unreleased
 
+- **Breaking:** every id the extension declares now starts with `coursewright.`,
+  before the first Marketplace release makes them permanent. The commands are
+  `coursewright.<name>` (`coursewright.sync`) and carry the category
+  Coursewright, so the palette shows "Coursewright: Sync with Canvas" and typing
+  "Coursewright" finds them all, while the view's menus show the title alone.
+  The settings are `coursewright.previewPort` and `coursewright.nodePath`; an
+  old `courseManager.` name is still read when the new one is not set, until
+  2.2. A keybinding made for an older extension names the old command id and
+  needs the new one. The view, its container and the context keys moved with
+  them.
 - The extension's version follows Coursewright's: this one is 2.0.0-beta.1, the
   number `npx coursewright --version` prints for the release it was built with.
   A prerelease of the extension is not published on the Marketplace, which
@@ -18,11 +28,11 @@ that range.
   the project holds a `.canvas-sync.json`, or `.env` sets one of
   `CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID`, the palette hides
   the sync commands, their dry runs, Push Module and the two resets; the Course
-  Manager view's dropdown offers Course: Init (Canvas Setup) instead of Sync,
-  Push, Pull and Status; every row loses its Canvas buttons, and a module's
-  right-click menu its Canvas entries; and the delete and merge confirmations
-  leave out the sentence about Canvas. Init stays in the palette, and the
-  commands appear as soon as it has written `.env`. It is the rule
+  Manager view's dropdown offers Coursewright: Init (Canvas Setup) instead of
+  Sync, Push, Pull and Status; every row loses its Canvas buttons, and a
+  module's right-click menu its Canvas entries; and the delete and merge
+  confirmations leave out the sentence about Canvas. Init stays in the palette,
+  and the commands appear as soon as it has written `.env`. It is the rule
   `npx coursewright --help` follows from Coursewright 2.0.
 - Supports Coursewright 2.x: the engine range is now `>=1.10.0 <3.0.0`, so a
   project on 2.0 no longer gets the warning to update the extension.

@@ -31,7 +31,7 @@ const path = require('path');
  * 3. the tree provider returns the tutorial module, built out of real
  *    `vscode.TreeItem`s rather than the stub's;
  * 4. the provider `activate()` built is bound to a tree view at all, and the
- *    contributed `courseTree` sidebar is the view it is bound to. Those are
+ *    contributed `coursewright.tree` sidebar is the view it is bound to. Those are
  *    two cases rather than one because only the first can be proved without a
  *    drawn sidebar, and a Windows CI runner does not draw one — the second
  *    reports itself skipped there rather than passing quietly;
@@ -45,7 +45,7 @@ const path = require('path');
  *    VS Code this runs by default cannot load the CLI at all;
  * 7. the engine version the activation check reads from disk is there to be
  *    read, and inside the range the packaged manifest declares;
- * 8. the `course.canvasInUse` context key is false in a course that does not
+ * 8. the `coursewright.canvasInUse` context key is false in a course that does not
  *    use Canvas, turns true when `.canvas-sync.json` appears and false again
  *    when it goes, through the watcher in the host rather than a stub's.
  *
@@ -64,7 +64,7 @@ const path = require('path');
  * throwaway workspace and removes it again. The workspace is a throwaway copy, but a case that
  * executed a sync would still sync whatever course the shell's environment
  * names. Keep it that way:
- * `course.refreshTree` is the only command invoked, because re-reading the
+ * `coursewright.refreshTree` is the only command invoked, because re-reading the
  * `course/` folder is the only thing any of the thirty-nine does that is safe
  * to do unasked, and `--version` is the only CLI run.
  */
@@ -87,36 +87,36 @@ const TUTORIAL_MODULE = '01-getting-started';
  *
  * Written out rather than derived. Deriving them from the manifest would
  * compare the manifest against itself, and no rule in the manifest separates
- * these from `course.newItem`, which is in the same context menu and belongs
+ * these from `coursewright.newItem`, which is in the same context menu and belongs
  * in the palette too. The intent is the pin, so the intent is written down.
  */
 const PALETTE_HIDDEN = [
-  'course.mergeSetSource',
-  'course.mergeWithSource',
-  'course.openExternalLink',
-  'course.openInCanvas',
-  'course.pullItem',
-  'course.pushItem',
-  'course.statusItem',
-  'course.syncItem',
+  'coursewright.mergeSetSource',
+  'coursewright.mergeWithSource',
+  'coursewright.openExternalLink',
+  'coursewright.openInCanvas',
+  'coursewright.pullItem',
+  'coursewright.pushItem',
+  'coursewright.statusItem',
+  'coursewright.syncItem',
 ];
 
 /**
  * The commands the palette offers only while the course uses Canvas, gated on
- * `course.canvasInUse`: the sync commands, their dry runs and the two resets.
+ * `coursewright.canvasInUse`: the sync commands, their dry runs and the two resets.
  * Written out for the reason PALETTE_HIDDEN is.
  */
 const PALETTE_CANVAS = [
-  'course.pull',
-  'course.pullDryRun',
-  'course.push',
-  'course.pushDryRun',
-  'course.pushModule',
-  'course.resetCanvas',
-  'course.resetSyncState',
-  'course.status',
-  'course.sync',
-  'course.syncDryRun',
+  'coursewright.pull',
+  'coursewright.pullDryRun',
+  'coursewright.push',
+  'coursewright.pushDryRun',
+  'coursewright.pushModule',
+  'coursewright.resetCanvas',
+  'coursewright.resetSyncState',
+  'coursewright.status',
+  'coursewright.sync',
+  'coursewright.syncDryRun',
 ];
 
 /** How long the file watcher gets to bring the Canvas context key along. */
@@ -282,7 +282,7 @@ check(
       false,
       'something activated the extension before any command was invoked',
     );
-    await vscode.commands.executeCommand('course.refreshTree');
+    await vscode.commands.executeCommand('coursewright.refreshTree');
     assert.equal(
       ext.isActive,
       true,
@@ -346,11 +346,11 @@ check('contributes the tree view and its container', async () => {
   // `contributes.viewsContainers`. Their absence means the sidebar the whole
   // extension is built around never appeared, whatever `activate()` did.
   assert.ok(
-    registered.has('courseTree.focus'),
-    'the courseTree view is not contributed to this host',
+    registered.has('coursewright.tree.focus'),
+    'the coursewright.tree view is not contributed to this host',
   );
   assert.ok(
-    registered.has('workbench.view.extension.course-manager'),
+    registered.has('workbench.view.extension.coursewright'),
     'the Course Manager activity-bar container is not contributed',
   );
 });
@@ -400,7 +400,7 @@ check('the tree returns the tutorial module', async () => {
  * The provider `activate()` built, not one this file built for itself.
  *
  * There is no handle on it: it lives in a closure. But it is an instance of
- * the class in the installed extension's own module, and `course.refreshTree`
+ * the class in the installed extension's own module, and `coursewright.refreshTree`
  * calls `refresh()` on it, so a wrapper on the prototype catches it by its
  * `this` the next time that command runs. Every case that wants the live
  * object goes through here.
@@ -414,13 +414,13 @@ async function liveTreeProvider() {
     return original.call(this);
   };
   try {
-    await vscode.commands.executeCommand('course.refreshTree');
+    await vscode.commands.executeCommand('coursewright.refreshTree');
   } finally {
     CourseTreeProvider.prototype.refresh = original;
   }
   assert.ok(
     instance,
-    'course.refreshTree ran without calling refresh() on a CourseTreeProvider, ' +
+    'coursewright.refreshTree ran without calling refresh() on a CourseTreeProvider, ' +
       'so this file cannot reach the provider the extension built',
   );
   return { instance, CourseTreeProvider };
@@ -428,7 +428,7 @@ async function liveTreeProvider() {
 
 check('binds the tree provider to a view, drawn or not', async () => {
   // Contributing the view and building the provider are two things, and the
-  // line that joins them — `vscode.window.createTreeView('courseTree', …)` —
+  // line that joins them — `vscode.window.createTreeView('coursewright.tree', …)` —
   // is one line in `activate()` with nothing else pinning it: delete it and
   // the sidebar is empty while all 2156 of `npm test` stay green.
   //
@@ -473,7 +473,7 @@ check('draws that tree in the sidebar the manifest contributes', async () => {
     return original.call(this, element);
   };
   try {
-    await vscode.commands.executeCommand('courseTree.focus');
+    await vscode.commands.executeCommand('coursewright.tree.focus');
     // Rendering is asynchronous, so this waits for the read rather than
     // sleeping a guessed number of milliseconds.
     await waitFor(
@@ -491,7 +491,7 @@ check('draws that tree in the sidebar the manifest contributes', async () => {
   // one thing here that separates "the sidebar never drew" from "the sidebar
   // drew and asked nobody", which are a skip and a failure respectively.
   const rendered = (await vscode.commands.getCommands(true)).includes(
-    'workbench.actions.treeView.courseTree.collapseAll',
+    'workbench.actions.treeView.coursewright.tree.collapseAll',
   );
 
   if (read) {
@@ -508,13 +508,13 @@ check('draws that tree in the sidebar the manifest contributes', async () => {
   }
   if (rendered) {
     assert.fail(
-      `the courseTree pane rendered and did not ask the provider for its root ` +
+      `the coursewright.tree pane rendered and did not ask the provider for its root ` +
         `within ${REVEAL_TIMEOUT_MS}ms, so the view the manifest contributes ` +
         'is not attached to the tree the extension builds',
     );
   }
   skip(
-    `the courseTree pane never rendered within ${REVEAL_TIMEOUT_MS}ms on ` +
+    `the coursewright.tree pane never rendered within ${REVEAL_TIMEOUT_MS}ms on ` +
       `${process.platform}, so there was no read to catch. A window with no ` +
       'desktop to draw on does this: the Linux leg passes through xvfb, which ' +
       'gives it one. The binding itself is still covered by the case above, ' +
@@ -540,13 +540,13 @@ check('keeps the context-menu-only commands out of the palette', async () => {
       'has not selected one.',
   );
   const canvasGated = palette
-    .filter((entry) => String(entry.when).trim() === 'course.canvasInUse')
+    .filter((entry) => String(entry.when).trim() === 'coursewright.canvasInUse')
     .map((entry) => entry.command)
     .sort();
   assert.deepEqual(
     canvasGated,
     PALETTE_CANVAS,
-    `gated on course.canvasInUse in the palette: ${canvasGated.join(', ')}`,
+    `gated on coursewright.canvasInUse in the palette: ${canvasGated.join(', ')}`,
   );
   const listed = palette.map((entry) => entry.command).sort();
   assert.deepEqual(
@@ -597,8 +597,7 @@ check(
       env: cliChildEnv(process.env),
       workspaceRoot: root,
       configuredPath:
-        vscode.workspace.getConfiguration('courseManager').get('nodePath') ||
-        '',
+        vscode.workspace.getConfiguration('coursewright').get('nodePath') || '',
       childProcess: require('child_process'),
     });
     assert.ok(node.ok, node.message);
@@ -720,7 +719,7 @@ check(
 // --- Any layout, last, because it writes into the workspace ---
 
 check(
-  'sets course.canvasInUse, and follows the sync file through the watcher',
+  'sets coursewright.canvasInUse, and follows the sync file through the watcher',
   async () => {
     const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
     const syncFile = path.join(root, '.canvas-sync.json');
@@ -741,7 +740,7 @@ check(
     assert.equal(
       currentCanvasInUse(),
       false,
-      'activation did not set course.canvasInUse to false in a course with ' +
+      'activation did not set coursewright.canvasInUse to false in a course with ' +
         'no sync file and no .env',
     );
     try {
@@ -750,7 +749,7 @@ check(
       assert.equal(
         currentCanvasInUse(),
         true,
-        `.canvas-sync.json appeared and course.canvasInUse was still false ` +
+        `.canvas-sync.json appeared and coursewright.canvasInUse was still false ` +
           `after ${WATCH_TIMEOUT_MS}ms: the watcher did not fire`,
       );
     } finally {
@@ -760,7 +759,7 @@ check(
     assert.equal(
       currentCanvasInUse(),
       false,
-      '.canvas-sync.json went and course.canvasInUse stayed true',
+      '.canvas-sync.json went and coursewright.canvasInUse stayed true',
     );
   },
   ANY_LAYOUT,

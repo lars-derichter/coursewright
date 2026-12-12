@@ -1856,7 +1856,7 @@ describe('helpers: classifyPreviewResponse', () => {
 });
 
 describe('helpers: canvasInUse agrees with the CLI', () => {
-  // The course.canvasInUse context key and `npx coursewright --help` hide the same
+  // The coursewright.canvasInUse context key and `npx coursewright --help` hide the same
   // commands by one rule, written twice because the extension loads nothing
   // outside its own folder. The CLI asks its environment after dotenv has
   // loaded .env into it, which keeps a value the shell set; this builds that
@@ -4636,7 +4636,7 @@ describe('helpers: resolveCliNode', () => {
     assert.match(result.message, /v20\.15\.1/);
     assert.match(result.message, /24\.0\.0 or later/);
     assert.match(result.message, /restart VS Code/);
-    assert.match(result.message, /courseManager\.nodePath/);
+    assert.match(result.message, /coursewright\.nodePath/);
   });
 
   it('says plainly when there is no node on PATH, and spawns nothing', async () => {
@@ -4662,7 +4662,7 @@ describe('helpers: resolveCliNode', () => {
     assert.equal(result.ok, true);
   });
 
-  it('takes courseManager.nodePath over PATH', async () => {
+  it('takes coursewright.nodePath over PATH', async () => {
     const other = path.join(root, 'other-node');
     fs.writeFileSync(other, '#!/bin/sh\n', { mode: 0o755 });
     const { calls, childProcess } = answering('v26.0.0\n');
@@ -4677,7 +4677,7 @@ describe('helpers: resolveCliNode', () => {
     assert.equal(calls[0].file, other);
   });
 
-  it('refuses a courseManager.nodePath that is not an executable file', async () => {
+  it('refuses a coursewright.nodePath that is not an executable file', async () => {
     const { calls, childProcess } = answering('v26.0.0\n');
     const result = await resolveCliNode({
       env: { PATH: binDir },
@@ -4687,7 +4687,7 @@ describe('helpers: resolveCliNode', () => {
     });
 
     assert.equal(result.ok, false);
-    assert.match(result.message, /courseManager\.nodePath is .*missing/);
+    assert.match(result.message, /coursewright\.nodePath is .*missing/);
     assert.deepEqual(calls, []);
   });
 

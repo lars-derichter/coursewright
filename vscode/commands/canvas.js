@@ -25,13 +25,13 @@ const NEW_YEAR_GUIDES = [
 ];
 
 /**
- * The value `course.canvasInUse` was last set to, once VS Code has taken it;
+ * The value `coursewright.canvasInUse` was last set to, once VS Code has taken it;
  * null before the first set. Read by the extension-host smoke test, which has
  * no other way to see a context key.
  */
 let shownCanvasInUse = null;
 
-/** What `course.canvasInUse` holds now: see `registerCanvasCommands`. */
+/** What `coursewright.canvasInUse` holds now: see `registerCanvasCommands`. */
 function currentCanvasInUse() {
   return shownCanvasInUse;
 }
@@ -44,10 +44,10 @@ function currentCanvasInUse() {
 function registerCanvasCommands({ context, register, workspaceRoot }) {
   // --- Whether the course uses Canvas ---
   //
-  // `course.canvasInUse` hides Sync, Push, Pull and Status in the view's title
+  // `coursewright.canvasInUse` hides Sync, Push, Pull and Status in the view's title
   // menu and on module rows, the inline Push and Open in Canvas, and the sync
   // commands, their dry runs and the two resets in the palette; while it is
-  // false the title menu offers "Course: Init (Canvas Setup)" instead. The
+  // false the title menu offers "Coursewright: Init (Canvas Setup)" instead. The
   // rule is `canvasInUse` in helpers.js, the CLI's own (cli/canvas/in-use.js),
   // which hides the same commands from `npx coursewright --help`.
   //
@@ -58,7 +58,7 @@ function registerCanvasCommands({ context, register, workspaceRoot }) {
     const inUse = canvasInUse(workspaceRoot);
     await vscode.commands.executeCommand(
       'setContext',
-      'course.canvasInUse',
+      'coursewright.canvasInUse',
       inUse,
     );
     shownCanvasInUse = inUse;
@@ -75,7 +75,7 @@ function registerCanvasCommands({ context, register, workspaceRoot }) {
   }
 
   // --- Open in Canvas ---
-  register('course.openInCanvas', async (treeItem) => {
+  register('coursewright.openInCanvas', async (treeItem) => {
     if (!workspaceRoot) return;
     const env = readEnvConfig(workspaceRoot);
     const apiUrl = env.CANVAS_API_URL;
@@ -83,7 +83,7 @@ function registerCanvasCommands({ context, register, workspaceRoot }) {
 
     if (!apiUrl || !courseId) {
       vscode.window.showWarningMessage(
-        'Coursewright: No Canvas API configuration found. Run "Course: Init (Canvas Setup)" first.',
+        'Coursewright: No Canvas API configuration found. Run "Coursewright: Init (Canvas Setup)" first.',
       );
       return;
     }
@@ -164,7 +164,7 @@ function registerCanvasCommands({ context, register, workspaceRoot }) {
   // first push. Open in Canvas used to do this for a link row, but only past
   // its check for .env, so a course with no Canvas set up could not open its
   // own links.
-  register('course.openExternalLink', (treeItem) => {
+  register('coursewright.openExternalLink', (treeItem) => {
     if (!treeItem?.filePath) return;
     const { externalUrl } = readFrontmatter(treeItem.filePath);
     if (!externalUrl) {

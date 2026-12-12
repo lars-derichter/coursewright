@@ -157,11 +157,11 @@ function parseCommandsObject(source) {
 }
 
 // Extract extra commands registered individually outside the loop, either
-// directly via registerCommand('course.x', ...) or through the local
-// register('course.x', ...) helper.
+// directly via registerCommand('coursewright.x', ...) or through the local
+// register('coursewright.x', ...) helper.
 function parseExtraRegisteredCommands(source) {
   const ids = [];
-  const re = /register(?:Command)?\(\s*'(course\.\w+)'/g;
+  const re = /register(?:Command)?\(\s*'(coursewright\.\w+)'/g;
   let m;
   while ((m = re.exec(source)) !== null) {
     ids.push(m[1]);
@@ -174,7 +174,7 @@ function parseNoValidationCommands(source) {
   const start = source.indexOf('const noValidationCommands = new Set(');
   if (start === -1) return [];
   const literal = source.slice(start, source.indexOf(');', start));
-  return [...literal.matchAll(/'(course\.\w+)'/g)].map((m) => m[1]);
+  return [...literal.matchAll(/'(coursewright\.\w+)'/g)].map((m) => m[1]);
 }
 
 /**
@@ -275,10 +275,10 @@ describe('VS Code extension: package.json', () => {
     );
   });
 
-  it('every declared command ID starts with "course."', () => {
+  it('every declared command ID starts with "coursewright."', () => {
     for (const cmd of packageCommands) {
       assert.ok(
-        cmd.command.startsWith('course.'),
+        cmd.command.startsWith('coursewright.'),
         `unexpected prefix: ${cmd.command}`,
       );
     }
@@ -288,12 +288,15 @@ describe('VS Code extension: package.json', () => {
 describe('VS Code extension: the titles the messages quote', () => {
   // A message that tells the reader to run a command has to name it the way
   // the palette does, or the instruction is a search that finds nothing. The
-  // one that started this: "Run \"Course: Init\" first", for a command titled
-  // "Course: Init (Canvas Setup)".
+  // one that started this: "Run \"Coursewright: Init\" first", for a command titled
+  // "Coursewright: Init (Canvas Setup)".
   const sources = extensionSources;
-  const titles = packageCommands.map((command) => command.title);
-  // Punctuation and case off, so "Course: Export via TOC" and the real
-  // "Course: Export via TOC..." collapse onto each other and can be compared.
+  // What the palette shows: the category, then the title.
+  const titles = packageCommands.map((command) =>
+    command.category ? `${command.category}: ${command.title}` : command.title,
+  );
+  // Punctuation and case off, so "Coursewright: Export via TOC" and the real
+  // "Coursewright: Export via TOC..." collapse onto each other and can be compared.
   const bare = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, '');
   const titleByBare = new Map(titles.map((title) => [bare(title), title]));
 
@@ -304,19 +307,22 @@ describe('VS Code extension: the titles the messages quote', () => {
 
   it('finds the quoted titles it is meant to be checking', () => {
     const found = sources.flatMap(({ text }) =>
-      quotedSpans(text).filter((span) => span.startsWith('Course: ')),
+      quotedSpans(text).filter((span) => span.startsWith('Coursewright: ')),
     );
     assert.ok(
       found.length >= 4,
-      `only ${found.length} quoted "Course: …" titles found; the scan has ` +
+      `only ${found.length} quoted "Coursewright: …" titles found; the scan has ` +
         'most likely stopped seeing them',
     );
   });
 
-  it('quotes a "Course: …" title exactly as the manifest declares it', () => {
+  it('quotes a "Coursewright: …" title exactly as the manifest declares it', () => {
     for (const { name, text } of sources) {
       for (const span of quotedSpans(text)) {
-        if (!span.startsWith('Course: ')) continue;
+        if (!span.startsWith('Coursewright: ')) continue;
+        // A message of the extension's own, which opens with the same prefix
+        // and ends as a sentence does; a title never ends in one full stop.
+        if (/[^.]\.$/.test(span)) continue;
         assert.ok(
           titles.includes(span),
           `${name} quotes "${span}", which no command is called. ` +
@@ -328,7 +334,7 @@ describe('VS Code extension: the titles the messages quote', () => {
 
   it('spells a title it names in full down to the punctuation', () => {
     // The trailing "..." is part of the title, and the two commands with a
-    // "Merge:" prefix have no "Course: " to catch them above.
+    // "Merge:" prefix have no "Coursewright: " to catch them above.
     for (const { name, text } of sources) {
       for (const span of quotedSpans(text)) {
         const title = titleByBare.get(bare(span));
@@ -338,9 +344,9 @@ describe('VS Code extension: the titles the messages quote', () => {
     }
   });
 
-  it('does not drop the "Course: " a title carries', () => {
+  it('does not drop the "Coursewright: " a title carries', () => {
     // The comment shorthand this started as: "Export via TOC" for a command
-    // called "Course: Export via TOC...". A general substring search for
+    // called "Coursewright: Export via TOC...". A general substring search for
     // near-misses is too noisy to keep — it flags every quoted word that
     // happens to sit inside some title — but this one shape is exact: a span
     // that becomes a real title once the prefix is put back is the prefix
@@ -350,8 +356,8 @@ describe('VS Code extension: the titles the messages quote', () => {
       for (const span of quotedSpans(text)) {
         if (titles.includes(span)) continue;
         assert.ok(
-          !titles.includes(`Course: ${span}`),
-          `${name} quotes "${span}" for the command "Course: ${span}"`,
+          !titles.includes(`Coursewright: ${span}`),
+          `${name} quotes "${span}" for the command "Coursewright: ${span}"`,
         );
       }
     }
@@ -360,7 +366,9 @@ describe('VS Code extension: the titles the messages quote', () => {
   it('labels a welcome-view button with the title of its command', () => {
     // The welcome view runs the command from a markdown link, and the link
     // text is what the reader will go looking for in the palette afterwards.
-    const byId = new Map(packageCommands.map((c) => [c.command, c.title]));
+    const byId = new Map(
+      packageCommands.map((c) => [c.command, `${c.category}: ${c.title}`]),
+    );
     const links = packageJson.contributes.viewsWelcome.flatMap((entry) => [
       ...entry.contents.matchAll(/\[([^\]]+)\]\(command:([\w.]+)\)/g),
     ]);
@@ -404,29 +412,29 @@ describe('VS Code extension: command palette visibility', () => {
   // asks for what it needs (quick pick, input box, active editor) and works
   // from the palette.
   const contextOnly = [
-    'course.mergeSetSource',
-    'course.mergeWithSource',
-    'course.openInCanvas',
-    'course.openExternalLink',
-    'course.pushItem',
-    'course.syncItem',
-    'course.pullItem',
-    'course.statusItem',
+    'coursewright.mergeSetSource',
+    'coursewright.mergeWithSource',
+    'coursewright.openInCanvas',
+    'coursewright.openExternalLink',
+    'coursewright.pushItem',
+    'coursewright.syncItem',
+    'coursewright.pullItem',
+    'coursewright.statusItem',
   ];
   // And these ten are there only in a course that uses Canvas: the sync
   // commands, their dry runs and the two resets, gated on the context key the
   // extension sets from the CLI's own rule. Init is the way in, so it is not.
   const canvasOnly = [
-    'course.sync',
-    'course.syncDryRun',
-    'course.push',
-    'course.pushDryRun',
-    'course.pushModule',
-    'course.pull',
-    'course.pullDryRun',
-    'course.status',
-    'course.resetSyncState',
-    'course.resetCanvas',
+    'coursewright.sync',
+    'coursewright.syncDryRun',
+    'coursewright.push',
+    'coursewright.pushDryRun',
+    'coursewright.pushModule',
+    'coursewright.pull',
+    'coursewright.pullDryRun',
+    'coursewright.status',
+    'coursewright.resetSyncState',
+    'coursewright.resetCanvas',
   ];
   const paletteMenus = packageJson.contributes.menus.commandPalette;
   const neverInPalette = paletteMenus
@@ -446,12 +454,12 @@ describe('VS Code extension: command palette visibility', () => {
     assert.deepEqual([...neverInPalette].sort(), [...contextOnly].sort());
   });
 
-  it('gates exactly the Canvas commands on course.canvasInUse, and no more', () => {
+  it('gates exactly the Canvas commands on coursewright.canvasInUse, and no more', () => {
     for (const entry of paletteMenus) {
       if (entry.when === 'false') continue;
       assert.equal(
         entry.when,
-        'course.canvasInUse',
+        'coursewright.canvasInUse',
         `${entry.command} is gated on something other than Canvas being in use`,
       );
     }
@@ -463,20 +471,20 @@ describe('VS Code extension: command palette visibility', () => {
       [...canvasOnly].sort(),
     );
     assert.ok(
-      !paletteMenus.some((m) => m.command === 'course.init'),
+      !paletteMenus.some((m) => m.command === 'coursewright.init'),
       'Init connects a course to Canvas, so it has to be there before',
     );
   });
 
   it('leaves the TOC export ungated here, on purpose', () => {
-    // The view menu gates it on course.tocReady so the button is not offered
+    // The view menu gates it on coursewright.tocReady so the button is not offered
     // over a TOC that does not exist. The palette deliberately does not: the
     // command checks the file itself and refuses with a sentence, so gating
     // buys nothing, while gating BOTH routes would make a key that missed its
     // create event unreachable until a window reload. The palette is the way
     // back in.
     assert.ok(
-      !paletteMenus.some((m) => m.command === 'course.exportCourseToc'),
+      !paletteMenus.some((m) => m.command === 'coursewright.exportCourseToc'),
       'gating the palette too would leave no route back from a stale key',
     );
   });
@@ -510,23 +518,29 @@ describe('VS Code extension: command palette visibility', () => {
     }
   });
 
-  // Typing "Course:" has to bring up everything the palette offers, so a
-  // palette-visible command without the prefix is invisible to that search.
+  // Typing "Coursewright:" has to bring up everything the palette offers, so
+  // a palette-visible command without the prefix is invisible to that search.
   // The hidden ones are exempt: nobody ever reads their title in a
   // palette, only in the tree's hover buttons and right-click menu.
   //
-  // The assertion runs on the label the palette composes, not on the raw
-  // title, because those are two different strings: the palette prepends
-  // `category` where a command declares one, while every menu renders the
-  // title alone. Declaring "category": "Course" with a short title is
-  // therefore a legitimate way to satisfy this rule, and one that would also
-  // shorten the tree menus. Pinning the composed label leaves that refactor
-  // open instead of failing it for the wrong reason.
-  it('prefixes every palette-visible label with "Course: "', () => {
-    const prefix = 'Course: ';
+  // The prefix is the `category`, which the palette prepends and every menu
+  // leaves off, so the tree's menus read "Sync with Canvas" and the palette
+  // "Coursewright: Sync with Canvas". A title that repeats the prefix itself
+  // would read "Coursewright: Coursewright: ..." in the palette.
+  it('prefixes every palette-visible label with "Coursewright: "', () => {
+    const prefix = 'Coursewright: ';
     const hidden = new Set(neverInPalette);
     for (const cmd of packageCommands) {
       if (hidden.has(cmd.command)) continue;
+      assert.equal(
+        cmd.category,
+        'Coursewright',
+        `${cmd.command} reaches the palette without the Coursewright category`,
+      );
+      assert.ok(
+        !/^Course(wright)?: /.test(cmd.title),
+        `${cmd.command} repeats the prefix in its title: "${cmd.title}"`,
+      );
       const label = cmd.category ? `${cmd.category}: ${cmd.title}` : cmd.title;
       assert.ok(
         label.startsWith(prefix),
@@ -542,12 +556,12 @@ describe('VS Code extension: command palette visibility', () => {
   it('leaves the commands that ask for their target visible', () => {
     const hidden = new Set(neverInPalette);
     for (const id of [
-      'course.pushModule',
-      'course.mergeItems',
-      'course.renameItem',
-      'course.deleteItem',
-      'course.exportItem',
-      'course.splitItem',
+      'coursewright.pushModule',
+      'coursewright.mergeItems',
+      'coursewright.renameItem',
+      'coursewright.deleteItem',
+      'coursewright.exportItem',
+      'coursewright.splitItem',
     ]) {
       assert.ok(!hidden.has(id), `${id} works from the palette and must stay`);
     }
@@ -565,42 +579,42 @@ describe('VS Code extension: commands map', () => {
   });
 
   it('contains init command', () => {
-    assert.ok(commandsMap['course.init']);
+    assert.ok(commandsMap['coursewright.init']);
     assert.equal(
-      commandsMap['course.init'],
+      commandsMap['coursewright.init'],
       'npx --no-install coursewright init',
     );
   });
 
   it('contains push and pull commands', () => {
     assert.equal(
-      commandsMap['course.push'],
+      commandsMap['coursewright.push'],
       'npx --no-install coursewright push',
     );
     assert.equal(
-      commandsMap['course.pull'],
+      commandsMap['coursewright.pull'],
       'npx --no-install coursewright pull',
     );
   });
 
   it('gives all three sync directions a --dry-run entry', () => {
     assert.equal(
-      commandsMap['course.syncDryRun'],
+      commandsMap['coursewright.syncDryRun'],
       'npx --no-install coursewright sync --dry-run',
     );
     assert.equal(
-      commandsMap['course.pushDryRun'],
+      commandsMap['coursewright.pushDryRun'],
       'npx --no-install coursewright push --dry-run',
     );
     assert.equal(
-      commandsMap['course.pullDryRun'],
+      commandsMap['coursewright.pullDryRun'],
       'npx --no-install coursewright pull --dry-run',
     );
   });
 
   it('contains status command', () => {
     assert.equal(
-      commandsMap['course.status'],
+      commandsMap['coursewright.status'],
       'npx --no-install coursewright status',
     );
   });
@@ -611,17 +625,17 @@ describe('VS Code extension: advanced commands', () => {
   // keeps them advanced is where they are *not*: no view/title entry and no
   // context menu, so they are only ever reached by typing their name.
   const advanced = {
-    'course.buildGlossary': {
+    'coursewright.buildGlossary': {
       cli: 'npx --no-install coursewright build-glossary',
-      title: 'Course: Build Glossary',
+      title: 'Coursewright: Build Glossary',
     },
-    'course.resetSyncState': {
+    'coursewright.resetSyncState': {
       cli: 'npx --no-install coursewright reset-sync-state',
-      title: 'Course: Reset Sync State (Destructive)',
+      title: 'Coursewright: Reset Sync State (Destructive)',
     },
-    'course.resetCanvas': {
+    'coursewright.resetCanvas': {
       cli: 'npx --no-install coursewright reset-canvas',
-      title: 'Course: Reset Canvas (Deletes ALL Canvas Content)',
+      title: 'Coursewright: Reset Canvas (Deletes ALL Canvas Content)',
     },
   };
   const menus = packageJson.contributes.menus;
@@ -639,7 +653,7 @@ describe('VS Code extension: advanced commands', () => {
     for (const [id, { title }] of Object.entries(advanced)) {
       const cmd = packageCommands.find((c) => c.command === id);
       assert.ok(cmd, `${id} needs a contributes.commands entry`);
-      assert.equal(cmd.title, title);
+      assert.equal(`${cmd.category}: ${cmd.title}`, title);
     }
   });
 
@@ -664,9 +678,15 @@ describe('VS Code extension: advanced commands', () => {
         `${id} is the palette's alone to offer`,
       );
     }
-    assert.equal(when.get('course.buildGlossary'), undefined);
-    assert.equal(when.get('course.resetSyncState'), 'course.canvasInUse');
-    assert.equal(when.get('course.resetCanvas'), 'course.canvasInUse');
+    assert.equal(when.get('coursewright.buildGlossary'), undefined);
+    assert.equal(
+      when.get('coursewright.resetSyncState'),
+      'coursewright.canvasInUse',
+    );
+    assert.equal(
+      when.get('coursewright.resetCanvas'),
+      'coursewright.canvasInUse',
+    );
   });
 
   it('exempts Setup, Init and the two resets from the course/ warning', () => {
@@ -677,19 +697,19 @@ describe('VS Code extension: advanced commands', () => {
     // Sync State is what you run when the project is broken, so a warning that
     // course/ is missing would point away from the fix.
     assert.deepEqual(parseNoValidationCommands(allSource).sort(), [
-      'course.init',
-      'course.resetCanvas',
-      'course.resetSyncState',
-      'course.setup',
+      'coursewright.init',
+      'coursewright.resetCanvas',
+      'coursewright.resetSyncState',
+      'coursewright.setup',
     ]);
   });
 
   it('gives Build Glossary and Pull the normal workspace check', () => {
     const exempt = parseNoValidationCommands(allSource);
     for (const id of [
-      'course.buildGlossary',
-      'course.pull',
-      'course.pullDryRun',
+      'coursewright.buildGlossary',
+      'coursewright.pull',
+      'coursewright.pullDryRun',
     ]) {
       assert.ok(
         !exempt.includes(id),
@@ -702,10 +722,10 @@ describe('VS Code extension: advanced commands', () => {
 describe('VS Code extension: context-aware commands', () => {
   it('registers all module management commands individually', () => {
     for (const id of [
-      'course.newModule',
-      'course.moveModule',
-      'course.renameModule',
-      'course.deleteModule',
+      'coursewright.newModule',
+      'coursewright.moveModule',
+      'coursewright.renameModule',
+      'coursewright.deleteModule',
     ]) {
       assert.ok(
         extraRegistered.includes(id),
@@ -716,11 +736,11 @@ describe('VS Code extension: context-aware commands', () => {
 
   it('registers all item management commands individually', () => {
     for (const id of [
-      'course.newItem',
-      'course.moveItem',
-      'course.moveItemToModule',
-      'course.renameItem',
-      'course.deleteItem',
+      'coursewright.newItem',
+      'coursewright.moveItem',
+      'coursewright.moveItemToModule',
+      'coursewright.renameItem',
+      'coursewright.deleteItem',
     ]) {
       assert.ok(
         extraRegistered.includes(id),
@@ -757,9 +777,9 @@ describe('VS Code extension: merge confirmation', () => {
 
   it('registers both merge entry points', () => {
     for (const id of [
-      'course.mergeSetSource',
-      'course.mergeWithSource',
-      'course.mergeItems',
+      'coursewright.mergeSetSource',
+      'coursewright.mergeWithSource',
+      'coursewright.mergeItems',
     ]) {
       assert.ok(
         extraRegistered.includes(id),
@@ -809,10 +829,10 @@ describe('VS Code extension: export commands', () => {
 
   it('registers all export commands individually', () => {
     for (const id of [
-      'course.exportItem',
-      'course.exportModule',
-      'course.exportCourse',
-      'course.exportCourseToc',
+      'coursewright.exportItem',
+      'coursewright.exportModule',
+      'coursewright.exportCourse',
+      'coursewright.exportCourseToc',
     ]) {
       assert.ok(
         extraRegistered.includes(id),
@@ -835,33 +855,39 @@ describe('VS Code extension: export commands', () => {
   it('exportItem supports multi-select via the second handler argument', () => {
     assert.match(
       allSource,
-      /register\('course\.exportItem',\s*async \(item, selected\)/,
+      /register\('coursewright\.exportItem',\s*async \(item, selected\)/,
     );
     assert.match(allSource, /Array\.isArray\(selected\)/);
   });
 
   it('offers Export on item and module context menus', () => {
     const exportItem = itemContextMenus.find(
-      (m) => m.command === 'course.exportItem',
+      (m) => m.command === 'coursewright.exportItem',
     );
-    assert.ok(exportItem, 'course.exportItem needs a context menu entry');
+    assert.ok(exportItem, 'coursewright.exportItem needs a context menu entry');
     assert.match(
       exportItem.when,
       /page\|assignment\|discussion\|external_url\|file/,
     );
     const exportModule = itemContextMenus.find(
-      (m) => m.command === 'course.exportModule',
+      (m) => m.command === 'coursewright.exportModule',
     );
-    assert.ok(exportModule, 'course.exportModule needs a context menu entry');
+    assert.ok(
+      exportModule,
+      'coursewright.exportModule needs a context menu entry',
+    );
     assert.match(exportModule.when, /module/);
   });
 
   it('gates the TOC export action behind a context key', () => {
     const tocEntry = viewTitleMenus.find(
-      (m) => m.command === 'course.exportCourseToc',
+      (m) => m.command === 'coursewright.exportCourseToc',
     );
-    assert.ok(tocEntry, 'course.exportCourseToc needs a view/title entry');
-    assert.match(tocEntry.when, /course\.tocReady/);
+    assert.ok(
+      tocEntry,
+      'coursewright.exportCourseToc needs a view/title entry',
+    );
+    assert.match(tocEntry.when, /coursewright\.tocReady/);
     assert.match(allSource, /setTocReady\(true\)/);
   });
 
@@ -870,15 +896,15 @@ describe('VS Code extension: export commands', () => {
     // clearing it from a watcher only hold together while every write goes
     // through the same function: a second raw setContext elsewhere is how the
     // menu and the disk start telling different stories.
-    const writes = allSource.match(/'course\.tocReady'/g) || [];
+    const writes = allSource.match(/'coursewright\.tocReady'/g) || [];
     assert.equal(
       writes.length,
       1,
-      'course.tocReady should be named once, inside setTocReady',
+      'coursewright.tocReady should be named once, inside setTocReady',
     );
     assert.match(
       allSource,
-      /const setTocReady = \(ready\) =>\s*vscode\.commands\.executeCommand\(\s*'setContext',\s*'course\.tocReady',\s*ready,?\s*\)/,
+      /const setTocReady = \(ready\) =>\s*vscode\.commands\.executeCommand\(\s*'setContext',\s*'coursewright\.tocReady',\s*ready,?\s*\)/,
     );
   });
 
@@ -905,7 +931,7 @@ describe('VS Code extension: export commands', () => {
     // Exporting the curated list to PDF leaves the list exactly where it was,
     // and exporting it to DOCX as well is the ordinary next step. Clearing the
     // key there made the key mean two things at once.
-    const start = allSource.indexOf("register('course.exportCourseToc'");
+    const start = allSource.indexOf("register('coursewright.exportCourseToc'");
     const handler = allSource.slice(
       start,
       allSource.indexOf("\n  register('", start),
@@ -930,7 +956,7 @@ describe('VS Code extension: export commands', () => {
 
 describe('VS Code extension: split at cursor, from the editor', () => {
   const editorMenus = packageJson.contributes.menus['editor/context'] || [];
-  const entry = editorMenus.find((m) => m.command === 'course.splitItem');
+  const entry = editorMenus.find((m) => m.command === 'coursewright.splitItem');
 
   /**
    * The regex out of a `=~` clause, extracted the way VS Code extracts it:
@@ -947,7 +973,7 @@ describe('VS Code extension: split at cursor, from the editor', () => {
   }
 
   it('offers Split Item at Cursor in the editor context menu', () => {
-    assert.ok(entry, 'course.splitItem needs an editor/context entry');
+    assert.ok(entry, 'coursewright.splitItem needs an editor/context entry');
     assert.equal(entry.group, '1_modification');
   });
 
@@ -1015,14 +1041,14 @@ describe('VS Code extension: split at cursor, from the editor', () => {
     const hidden = new Set(
       packageJson.contributes.menus.commandPalette.map((m) => m.command),
     );
-    assert.ok(!hidden.has('course.splitItem'));
+    assert.ok(!hidden.has('coursewright.splitItem'));
   });
 });
 
 describe('VS Code extension: the preview port setting', () => {
   const setting =
     packageJson.contributes.configuration?.properties?.[
-      'courseManager.previewPort'
+      'coursewright.previewPort'
     ];
 
   it('is contributed, or nobody can set it from the settings UI', () => {
@@ -1046,11 +1072,10 @@ describe('VS Code extension: the preview port setting', () => {
   it('reads the setting when the command runs, not when the window opens', () => {
     // Captured at activation, a change would need a reload to take effect —
     // which is the same wait the setting exists to avoid.
-    const start = allSource.indexOf("register('course.preview'");
+    const start = allSource.indexOf("register('coursewright.preview'");
     assert.ok(start !== -1, 'the preview handler has to be findable');
     const handler = allSource.slice(start, allSource.indexOf('\n  });', start));
-    assert.match(handler, /getConfiguration\('courseManager'\)/);
-    assert.match(handler, /\.get\('previewPort'\)/);
+    assert.match(handler, /setting\('previewPort'\)/);
   });
 
   it('puts the port in the URL it polls and in the command it sends', () => {
@@ -1100,11 +1125,11 @@ describe('VS Code extension: subsection move support', () => {
   }
 
   it('offers Move Item on subsections', () => {
-    assert.match(whenFor('course.moveItem'), /subheader/);
+    assert.match(whenFor('coursewright.moveItem'), /subheader/);
   });
 
   it('offers Move Item to Module on subsections', () => {
-    assert.match(whenFor('course.moveItemToModule'), /subheader/);
+    assert.match(whenFor('coursewright.moveItemToModule'), /subheader/);
   });
 
   it('skips the sub-section prompt when the moved item is itself a subsection', () => {
@@ -1124,18 +1149,18 @@ describe('VS Code extension: the item menu on a discussion row', () => {
   // Rename, move, move-to-module, delete and export. Merge is deliberately
   // absent: its two halves stay pages and assignments only.
   const MANAGEMENT = [
-    'course.renameItem',
-    'course.moveItem',
-    'course.moveItemToModule',
-    'course.deleteItem',
-    'course.exportItem',
+    'coursewright.renameItem',
+    'coursewright.moveItem',
+    'coursewright.moveItemToModule',
+    'coursewright.deleteItem',
+    'coursewright.exportItem',
   ];
 
   it('offers every entry a page row gets', () => {
     // A discussion is authored content here — the markdown file is the topic's
     // opening message — and the CLI behind all five is type-blind, which the
     // palette already proves: its pickers list a module's entries by filename,
-    // so Course: Rename Item run from there has always worked on one. The
+    // so Coursewright: Rename Item run from there has always worked on one. The
     // clauses were written when a discussion was sync-only, and left the row
     // with nothing but Open in Canvas, so the tree could create a discussion it
     // could not then rename or delete.
@@ -1157,7 +1182,10 @@ describe('VS Code extension: the item menu on a discussion row', () => {
     // Merging folds one item's body into another and deletes the source. On a
     // discussion that would take the Canvas topic and its replies with it, and
     // the handler has no branch for that.
-    for (const id of ['course.mergeSetSource', 'course.mergeWithSource']) {
+    for (const id of [
+      'coursewright.mergeSetSource',
+      'coursewright.mergeWithSource',
+    ]) {
       const entry = itemContextMenus.find((m) => m.command === id);
       assert.ok(entry, `${id} should have a view/item/context menu entry`);
       assert.ok(
@@ -1260,10 +1288,10 @@ describe('VS Code extension: drag and drop', () => {
 });
 
 describe('VS Code extension: pushModule command', () => {
-  it('registers course.pushModule as a separate command', () => {
+  it('registers coursewright.pushModule as a separate command', () => {
     assert.ok(
-      extraRegistered.includes('course.pushModule'),
-      'course.pushModule should be registered via registerCommand',
+      extraRegistered.includes('coursewright.pushModule'),
+      'coursewright.pushModule should be registered via registerCommand',
     );
   });
 
@@ -1391,7 +1419,7 @@ describe('VS Code extension: active-editor preselection', () => {
   it('leaves the merge target unseeded, and only the merge target', () => {
     // The active file is the natural merge source; seeding the target too
     // would point Enter at merging the file into itself.
-    const start = allSource.indexOf("register('course.mergeItems'");
+    const start = allSource.indexOf("register('coursewright.mergeItems'");
     assert.ok(start !== -1);
     const next = allSource.indexOf("\n  register('", start);
     const handler = allSource.slice(start, next);
@@ -1409,7 +1437,7 @@ describe('VS Code extension: active-editor preselection', () => {
     // end. The decision is seedsDestination (pure, helpers.test.js); this
     // pins that the handler feeds it both locations and passes its verdict,
     // not a literal, to the pick.
-    const start = allSource.indexOf("register('course.moveItemToModule'");
+    const start = allSource.indexOf("register('coursewright.moveItemToModule'");
     assert.ok(start !== -1);
     const next = allSource.indexOf("\n  register('", start);
     const handler = allSource.slice(start, next);
@@ -1426,13 +1454,13 @@ describe('VS Code extension: active-editor preselection', () => {
 
 describe('VS Code extension: inline push button', () => {
   const pushEntries = packageJson.contributes.menus['view/item/context'].filter(
-    (m) => m.command === 'course.pushItem',
+    (m) => m.command === 'coursewright.pushItem',
   );
 
   it('hangs off the tree as an inline button', () => {
     assert.ok(
       pushEntries.some((m) => m.group === 'inline'),
-      'course.pushItem needs an inline view/item/context entry',
+      'coursewright.pushItem needs an inline view/item/context entry',
     );
   });
 
@@ -1466,8 +1494,10 @@ describe('VS Code extension: inline push button', () => {
   });
 
   it('says which module it pushes, since only the hover shows the title', () => {
-    const cmd = packageCommands.find((c) => c.command === 'course.pushItem');
-    assert.ok(cmd, 'course.pushItem needs a contributes.commands entry');
+    const cmd = packageCommands.find(
+      (c) => c.command === 'coursewright.pushItem',
+    );
+    assert.ok(cmd, 'coursewright.pushItem needs a contributes.commands entry');
     assert.equal(cmd.title, 'Push This Module to Canvas');
     assert.match(cmd.icon, /cloud-upload/);
   });
@@ -1480,19 +1510,19 @@ describe('VS Code extension: module-scoped sync family', () => {
   // module row carries the same four directions the view title carries for the
   // whole course.
   const family = {
-    'course.syncItem': {
+    'coursewright.syncItem': {
       title: 'Sync This Module with Canvas',
       line: 'npx --no-install coursewright sync --module',
     },
-    'course.pushItem': {
+    'coursewright.pushItem': {
       title: 'Push This Module to Canvas',
       line: 'npx --no-install coursewright push --module',
     },
-    'course.pullItem': {
+    'coursewright.pullItem': {
       title: 'Pull This Module from Canvas',
       line: 'npx --no-install coursewright pull --module',
     },
-    'course.statusItem': {
+    'coursewright.statusItem': {
       title: 'Status of This Module',
       line: 'npx --no-install coursewright status --module',
     },
@@ -1565,10 +1595,10 @@ describe('VS Code extension: module-scoped sync family', () => {
         .sort((a, b) => a.group.localeCompare(b.group))
         .map((m) => m.command),
       [
-        'course.syncItem',
-        'course.pushItem',
-        'course.pullItem',
-        'course.statusItem',
+        'coursewright.syncItem',
+        'coursewright.pushItem',
+        'coursewright.pullItem',
+        'coursewright.statusItem',
       ],
     );
   });
@@ -1581,11 +1611,11 @@ describe('VS Code extension: module-scoped sync family', () => {
     //
     // The cost of the pair, recorded here because a manifest cannot carry a
     // comment: "Hide" in a menu is keyed on (menu id, command id), and both
-    // entries are view/item/context + course.pushItem. So an author who hides
+    // entries are view/item/context + coursewright.pushItem. So an author who hides
     // the dropdown row hides the inline button with it. The alternative was a
     // menu whose Canvas group skips the one direction authors use most.
     const pushEntries = itemContextMenus.filter(
-      (m) => m.command === 'course.pushItem',
+      (m) => m.command === 'coursewright.pushItem',
     );
     assert.equal(pushEntries.length, 2);
     assert.ok(pushEntries.some((m) => m.group === 'inline'));
@@ -1627,30 +1657,33 @@ describe('VS Code extension: module-scoped sync family', () => {
 });
 
 describe('VS Code extension: search command', () => {
-  it('registers course.search as a separate command', () => {
+  it('registers coursewright.search as a separate command', () => {
     assert.ok(
-      extraRegistered.includes('course.search'),
-      'course.search should be registered via registerCommand',
+      extraRegistered.includes('coursewright.search'),
+      'coursewright.search should be registered via registerCommand',
     );
   });
 
   it('declares the command with a title and search icon', () => {
-    const cmd = packageCommands.find((c) => c.command === 'course.search');
-    assert.ok(cmd, 'course.search needs a contributes.commands entry');
-    assert.equal(cmd.title, 'Course: Search...');
+    const cmd = packageCommands.find(
+      (c) => c.command === 'coursewright.search',
+    );
+    assert.ok(cmd, 'coursewright.search needs a contributes.commands entry');
+    assert.equal(cmd.title, 'Search...');
+    assert.equal(cmd.category, 'Coursewright');
     assert.match(cmd.icon, /search/);
   });
 
-  it('appears as a navigation icon on the courseTree title bar', () => {
+  it('appears as a navigation icon on the coursewright.tree title bar', () => {
     const entry = packageJson.contributes.menus['view/title'].find(
-      (m) => m.command === 'course.search',
+      (m) => m.command === 'coursewright.search',
     );
-    assert.ok(entry, 'course.search needs a view/title entry');
+    assert.ok(entry, 'coursewright.search needs a view/title entry');
     assert.equal(entry.group, 'navigation');
   });
 
   it('prompts for a keyword and streams the search through the terminal', () => {
-    const handler = handlerSource('course.search');
+    const handler = handlerSource('coursewright.search');
     assert.match(handler, /showInputBox/);
     assert.match(
       handler,
@@ -1660,11 +1693,11 @@ describe('VS Code extension: search command', () => {
 });
 
 describe('VS Code extension: open in Canvas', () => {
-  const start = allSource.indexOf("register('course.openInCanvas'");
+  const start = allSource.indexOf("register('coursewright.openInCanvas'");
   const next = allSource.indexOf("\n  register('", start);
   const handler = allSource.slice(start, next === -1 ? undefined : next);
   const openEntries = packageJson.contributes.menus['view/item/context'].filter(
-    (m) => m.command === 'course.openInCanvas',
+    (m) => m.command === 'coursewright.openInCanvas',
   );
 
   it('registers the command', () => {
@@ -1758,7 +1791,9 @@ describe('VS Code extension: activate and deactivate', () => {
   });
 
   it('init command skips workspace validation', () => {
-    assert.ok(parseNoValidationCommands(allSource).includes('course.init'));
+    assert.ok(
+      parseNoValidationCommands(allSource).includes('coursewright.init'),
+    );
   });
 });
 
@@ -1769,7 +1804,7 @@ describe('VS Code extension: empty-view welcome', () => {
   // module folders — which is exactly what Setup leaves behind when the author
   // removes the built-in tutorial module.
   const welcome = packageJson.contributes.viewsWelcome;
-  const treeViewId = packageJson.contributes.views['course-manager'][0].id;
+  const treeViewId = packageJson.contributes.views['coursewright'][0].id;
   const withFolder = () =>
     welcome.find((e) => e.when === 'workbenchState != empty');
   const withoutFolder = () =>
@@ -1804,7 +1839,8 @@ describe('VS Code extension: empty-view welcome', () => {
   it('offers Setup as a button once a folder is open', () => {
     // A link alone on its line is what VS Code renders as a button; one inside
     // a sentence stays an inline link.
-    const button = '[Course: Setup (First-Run Wizard)](command:course.setup)';
+    const button =
+      '[Coursewright: Setup (First-Run Wizard)](command:coursewright.setup)';
     assert.ok(
       withFolder().contents.split('\n').includes(button),
       'the Setup command link has to sit on a line of its own to be a button',
@@ -1818,7 +1854,7 @@ describe('VS Code extension: empty-view welcome', () => {
         .join('\n')
         .matchAll(/\(command:([\w.]+)\)/g),
     ].map((m) => m[1]);
-    assert.ok(linked.includes('course.setup'));
+    assert.ok(linked.includes('coursewright.setup'));
     for (const id of linked) {
       assert.ok(
         packageCommands.some((c) => c.command === id),
@@ -1881,21 +1917,21 @@ describe('VS Code extension: workspace validation', () => {
 
   it('sends that warning to Setup, the command that creates a course', () => {
     // Init writes .env and .canvas-sync.json and never touches course/, so
-    // "Run Course: Init first" pointed at the one command that could not help.
+    // "Run Coursewright: Init first" pointed at the one command that could not help.
     const warning = allSource.match(
       /'(Coursewright: No course\/ directory found[^']*)'/,
     );
     assert.ok(warning, 'the missing-course/ warning should exist');
-    assert.match(warning[1], /Course: Setup \(First-Run Wizard\)/);
+    assert.match(warning[1], /Coursewright: Setup \(First-Run Wizard\)/);
     assert.ok(
-      !warning[1].includes('Course: Init'),
+      !warning[1].includes('Coursewright: Init'),
       'Init configures Canvas credentials, not course/',
     );
   });
 
   it('does not warn Setup about the course/ it is about to create', () => {
     assert.ok(
-      parseNoValidationCommands(allSource).includes('course.setup'),
+      parseNoValidationCommands(allSource).includes('coursewright.setup'),
       'the warning names Setup, so firing it during a Setup run is circular',
     );
   });
@@ -3018,19 +3054,20 @@ describe('VS Code extension: the flavour the quoting is done for', () => {
 });
 
 describe('VS Code extension: Canvas commands in a course without Canvas', () => {
-  // `course.canvasInUse` is the CLI's rule (cli/canvas/in-use.js), applied by
+  // `coursewright.canvasInUse` is the CLI's rule (cli/canvas/in-use.js), applied by
   // the extension: a course with no .canvas-sync.json and no Canvas settings
   // shows no Canvas command anywhere but Init.
   const menus = packageJson.contributes.menus;
-  const KEY = 'course.canvasInUse';
-  const gated = (entry) => /(^|&&\s*)course\.canvasInUse\s*$/.test(entry.when);
+  const KEY = 'coursewright.canvasInUse';
+  const gated = (entry) =>
+    /(^|&&\s*)coursewright\.canvasInUse\s*$/.test(entry.when);
 
   it('hides Sync, Push, Pull and Status in the view title menu', () => {
     for (const id of [
-      'course.sync',
-      'course.push',
-      'course.pull',
-      'course.status',
+      'coursewright.sync',
+      'coursewright.push',
+      'coursewright.pull',
+      'coursewright.status',
     ]) {
       const entries = menus['view/title'].filter((e) => e.command === id);
       assert.ok(entries.length > 0, `${id} is in the view title menu`);
@@ -3042,10 +3079,13 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
 
   it('offers Init in the view title menu until Canvas is in use', () => {
     const entries = menus['view/title'].filter(
-      (e) => e.command === 'course.init',
+      (e) => e.command === 'coursewright.init',
     );
     assert.deepEqual(entries, [
-      { command: 'course.init', when: `view == courseTree && !${KEY}` },
+      {
+        command: 'coursewright.init',
+        when: `view == coursewright.tree && !${KEY}`,
+      },
     ]);
   });
 
@@ -3053,7 +3093,9 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
     const rows = menus['view/item/context'].filter(
       (e) =>
         (e.group === 'inline' &&
-          ['course.pushItem', 'course.openInCanvas'].includes(e.command)) ||
+          ['coursewright.pushItem', 'coursewright.openInCanvas'].includes(
+            e.command,
+          )) ||
         /^4_canvas/.test(e.group || ''),
     );
     assert.equal(rows.length, 6);
@@ -3069,16 +3111,16 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
       .filter((e) => String(e.when).includes(KEY))
       .map((e) => e.command);
     assert.deepEqual([...new Set(elsewhere)].sort(), [
-      'course.init',
-      'course.openInCanvas',
-      'course.pull',
-      'course.pullItem',
-      'course.push',
-      'course.pushItem',
-      'course.status',
-      'course.statusItem',
-      'course.sync',
-      'course.syncItem',
+      'coursewright.init',
+      'coursewright.openInCanvas',
+      'coursewright.pull',
+      'coursewright.pullItem',
+      'coursewright.push',
+      'coursewright.pushItem',
+      'coursewright.status',
+      'coursewright.statusItem',
+      'coursewright.sync',
+      'coursewright.syncItem',
     ]);
   });
 
@@ -3087,7 +3129,7 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
       path.join(__dirname, '..', '..', 'vscode', 'commands', 'canvas.js'),
       'utf8',
     );
-    assert.match(source, /'setContext',\s*'course\.canvasInUse'/);
+    assert.match(source, /'setContext',\s*'coursewright\.canvasInUse'/);
     assert.match(source, /'\{\.env,\.canvas-sync\.json\}'/);
     for (const event of ['onDidCreate', 'onDidChange', 'onDidDelete']) {
       assert.match(source, new RegExp(`canvasWatcher\\.${event}\\(`));

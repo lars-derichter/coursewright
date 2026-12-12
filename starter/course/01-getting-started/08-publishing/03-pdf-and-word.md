@@ -54,17 +54,18 @@ programs for you.
 
 ## Exporting
 
-- **One item:** right-click it and choose **Course: Export Item to
+- **One item:** right-click it and choose **Coursewright: Export Item to
   PDF/DOCX...**. Ctrl-click or Cmd-click several rows first and they combine
   into one document, with a title page, a table of contents and a page break
   between chapters.
-- **A module:** right-click the module row and choose **Course: Export Module to
-  PDF/DOCX...**.
+- **A module:** right-click the module row and choose **Coursewright: Export
+  Module to PDF/DOCX...**.
 - **The whole course:** open the `…` dropdown in the panel’s title bar and
-  choose **Course: Export Course to PDF/DOCX...**. It offers everything, only
-  the items flagged `export: true`, or a curated table of contents, which it
-  writes to `exports/toc.md` and opens for you to edit. Delete the lines you do
-  not want, save, then run **Course: Export via TOC...** from the same dropdown.
+  choose **Coursewright: Export Course to PDF/DOCX...**. It offers everything,
+  only the items flagged `export: true`, or a curated table of contents, which
+  it writes to `exports/toc.md` and opens for you to edit. Delete the lines you
+  do not want, save, then run **Coursewright: Export via TOC...** from the same
+  dropdown.
 
 You choose PDF or Word each time, and the run happens in the Coursewright
 terminal.
@@ -109,7 +110,7 @@ a file item, which is how a student downloads a handout.
 ## Try It
 
 1. Install pandoc and Typst as above, if you have not already.
-2. Open the `…` dropdown in the panel’s title bar, choose **Course: Export
+2. Open the `…` dropdown in the panel’s title bar, choose **Coursewright: Export
    Course to PDF/DOCX...**, then pick the flagged items and PDF.
 
 > [!CHECK]

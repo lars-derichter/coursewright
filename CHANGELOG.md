@@ -16,6 +16,15 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Breaking Changes
 
+- **For the VS Code extension:** its command ids, settings, view and context
+  keys start with `coursewright.` instead of `course.` and `courseManager.`. A
+  keybinding you made names the old command id, `course.sync` for instance, and
+  needs the new one, `coursewright.sync`. Rename the settings
+  `courseManager.previewPort` and `courseManager.nodePath` to
+  `coursewright.previewPort` and `coursewright.nodePath` in your settings; the
+  extension reads the old names when the new ones are not set until 2.2. In the
+  palette every command now carries the category Coursewright. See
+  [Settings](docs/vscode.md#settings).
 - `npx coursewright` finds its project by `course.config.yml` alone, in the
   folder you run it from or a folder above it. It no longer falls back to the
   folder Coursewright itself sits in, which in a course made from the 1.x

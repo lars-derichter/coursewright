@@ -19,10 +19,16 @@ const cp = require('node:child_process');
  *
  * Two rules, in both directions:
  *
- * 1. Every `Course:`-prefixed run of text in the documentation is a title some
- *    command declares, character for character.
- * 2. Every title the manifest declares is printed somewhere in the
- *    documentation, character for character.
+ * 1. Every `Coursewright:`-prefixed run of text in the documentation is the
+ *    label of a command the palette shows, character for character.
+ * 2. Every command the manifest declares is printed somewhere in the
+ *    documentation by its label, character for character.
+ *
+ * A command's label is what an author reads in the palette: its category and
+ * its title, `Coursewright: Sync with Canvas`. A command hidden from the
+ * palette carries no category, and its label is its title alone, as the tree
+ * row's menu shows it. A `Coursewright:` followed by a lowercase word is
+ * prose ("installs Coursewright: copies of ..."), not a label.
  *
  * The second is the one that catches a command shipped without a word written
  * about it, which is how a feature ends up reachable and undiscovered.
@@ -38,11 +44,13 @@ const MANIFEST = path.join(ROOT, 'vscode', 'package.json');
 
 const titles = JSON.parse(
   fs.readFileSync(MANIFEST, 'utf-8'),
-).contributes.commands.map((command) => command.title);
+).contributes.commands.map((command) =>
+  command.category ? `${command.category}: ${command.title}` : command.title,
+);
 
 /**
  * Longest first, so a title that is a prefix of another cannot answer for it.
- * `Course: Push to Canvas` is a prefix of `Course: Push to Canvas (Dry Run)`,
+ * `Coursewright: Push to Canvas` is a prefix of `Coursewright: Push to Canvas (Dry Run)`,
  * and matching the short one first would let the docs drop the `(Dry Run)` from
  * a label and still pass.
  */
@@ -96,7 +104,7 @@ const MINIMUM_LABELS = 30;
  * Prettier owns the wrapping in this project and wraps prose at 80 characters,
  * so a label longer than a few words is routinely split across a newline and
  * sometimes across a blockquote marker as well. Reading line by line finds
- * `Course: Export Course to` and reports a label no command declares, which is
+ * `Coursewright: Export Course to` and reports a label no command declares, which is
  * a bug in the reader rather than in the prose. So: strip the callout markers,
  * join, drop the emphasis and code spans that bracket a label mid-sentence, and
  * collapse every run of whitespace to one space.
@@ -112,12 +120,12 @@ function flatten(raw) {
 
 /**
  * The one thing in the docs that reads like a label and is not: the instruction
- * to type `Course:` into the palette to filter it. Both pages that give it
+ * to type `Coursewright:` into the palette to filter it. Both pages that give it
  * quote the string, so the exemption is a quote character rather than a list of
- * files, and it cannot widen to cover a real label: `Course: New Item` does not
+ * files, and it cannot widen to cover a real label: `Coursewright: New Item` does not
  * have a quote after the colon.
  */
-const FILTER_STRING = /^Course: ?["”'’]/;
+const FILTER_STRING = /^Coursewright: ?["”'’]/;
 
 const docs = markdownFiles().map((name) => ({
   name,
@@ -141,7 +149,7 @@ describe('VS Code extension: the labels the documentation prints', () => {
     const wrong = [];
     const matched = new Set();
     for (const doc of docs) {
-      for (const found of doc.text.matchAll(/Course:/g)) {
+      for (const found of doc.text.matchAll(/Coursewright:(?! [a-z])/g)) {
         const at = found.index;
         const title = byLength.find((candidate) =>
           doc.text.startsWith(candidate, at),
@@ -150,7 +158,7 @@ describe('VS Code extension: the labels the documentation prints', () => {
           matched.add(title);
           continue;
         }
-        if (FILTER_STRING.test(doc.text.slice(at, at + 12))) continue;
+        if (FILTER_STRING.test(doc.text.slice(at, at + 18))) continue;
         wrong.push(`${doc.name}: ...${doc.text.slice(at, at + 60)}...`);
       }
     }

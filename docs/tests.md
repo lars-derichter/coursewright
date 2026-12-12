@@ -53,7 +53,7 @@ pristine-detection checks: it is what catches `starter/context/writing-style.md`
 drifting from `templates/writing-style-en.md`, which would make
 `npx coursewright setup` refuse to install a template into a fresh project.
 `docs-labels.test.js` walks every tracked markdown file, the tutorial included,
-and holds each "Course:" label to the extension manifest.
+and holds each "Coursewright:" label to the extension manifest.
 `workflow-permissions.test.js` pins the token permissions of every workflow in
 `.github/workflows/`. It also holds the starter's callers in
 `starter/.github/workflows/` to the reusable workflows they run: the file, the
@@ -397,7 +397,7 @@ VS Code, installs the extension, and asserts six things inside it: the extension
 activates, every command the manifest declares is registered in the host and no
 `course.` command is registered that it does not declare, the tree returns the
 tutorial module, the provider `activate()` built is bound to a tree view and the
-contributed `courseTree` sidebar is the view it is bound to, the eight
+contributed `coursewright.tree` sidebar is the view it is bound to, the eight
 context-menu-only commands are gated out of the palette, and the background
 runner starts the real CLI. That last one runs `coursewright --version` through
 the installed extension's own `runCli` and requires a clean exit, so it needs a
@@ -516,13 +516,13 @@ Code offers no way to ask "is this command in the palette right now", so the
 palette assertions are made against the manifest **as the installed extension
 carries it**, plus the fact that the commands are registered. Where the sidebar
 does not draw, "bound to a tree view" is covered but "bound to _this_ view id"
-is not: pointing `createTreeView` at `courseTreeX` is caught only by the case
-that needs a rendered pane. Nothing here runs a CLI command that reaches Canvas:
-the workspace is a throwaway copy, but a case that executed a sync would still
-sync whatever course the shell's environment names. And a `when` clause that is
-malformed rather than merely wrong is invisible: VS Code 1.93 accepts
-`view == courseTree && && (viewItem == module` without a word in any log, and no
-test in this project notices.
+is not: pointing `createTreeView` at `coursewright.treeX` is caught only by the
+case that needs a rendered pane. Nothing here runs a CLI command that reaches
+Canvas: the workspace is a throwaway copy, but a case that executed a sync would
+still sync whatever course the shell's environment names. And a `when` clause
+that is malformed rather than merely wrong is invisible: VS Code 1.93 accepts
+`view == coursewright.tree && && (viewItem == module` without a word in any log,
+and no test in this project notices.
 
 ## The Export Smoke Test
 

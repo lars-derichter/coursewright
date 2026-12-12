@@ -8,6 +8,7 @@ const {
   previewTerminalEntry,
   readSiteTitle,
 } = require('../helpers');
+const { setting } = require('../settings');
 
 /**
  * The Docusaurus dev server: start it in a terminal of its own, poll until it
@@ -42,15 +43,13 @@ const startups = new Map();
 
 function registerPreviewCommands({ register, workspaceRoot }) {
   // --- Preview (Docusaurus dev server) ---
-  register('course.preview', async () => {
+  register('coursewright.preview', async () => {
     if (!validateWorkspace()) return;
     if (!cliAvailable()) return;
 
     // Read here rather than at activation: a setting changed to get out of a
     // port clash has to work on the next preview, not after a reload.
-    const { port, rejected } = previewPort(
-      vscode.workspace.getConfiguration('courseManager').get('previewPort'),
-    );
+    const { port, rejected } = previewPort(setting('previewPort'));
     if (rejected !== null) {
       // A number is shown as itself: JSON renders NaN and Infinity as `null`,
       // which reads as though nothing had been set at all.
@@ -59,7 +58,7 @@ function registerPreviewCommands({ register, workspaceRoot }) {
           ? String(rejected)
           : JSON.stringify(rejected);
       vscode.window.showWarningMessage(
-        `Coursewright: courseManager.previewPort is ${shown}, which is not a port number. Using ${port}.`,
+        `Coursewright: coursewright.previewPort is ${shown}, which is not a port number. Using ${port}.`,
       );
     }
 
@@ -170,13 +169,13 @@ function registerPreviewCommands({ register, workspaceRoot }) {
  */
 async function portConflict(port) {
   const choice = await vscode.window.showErrorMessage(
-    `Coursewright: Port ${port} answers, but not with this course's preview. Another application or another course is using it. Set courseManager.previewPort to a free port and run Course: Preview again.`,
+    `Coursewright: Port ${port} answers, but not with this course's preview. Another application or another course is using it. Set coursewright.previewPort to a free port and run Coursewright: Preview again.`,
     'Open Settings',
   );
   if (choice === 'Open Settings') {
     vscode.commands.executeCommand(
       'workbench.action.openSettings',
-      'courseManager.previewPort',
+      'coursewright.previewPort',
     );
   }
 }

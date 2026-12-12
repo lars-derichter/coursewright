@@ -5,22 +5,26 @@ This page is the full reference behind the beginner guides:
 individual panel actions as they go and point back here for the rest.
 
 Course commands are available in the VS Code command palette (Cmd+Shift+P /
-Ctrl+Shift+P). Type "Course:" to filter the list. Eight actions are kept out of
-it, because they act on the tree item you clicked and can do nothing without
-one: the inline **Push This Module to Canvas** and **Open in Canvas** buttons,
-the **Sync This Module with Canvas**, **Pull This Module from Canvas** and
-**Status of This Module** entries that sit beside push in a module's right-click
-menu, **Open External Link** in an external URL item's right-click menu, and the
-two-step **Merge: Set as Source** / **Merge with Source**. The palette has its
-own whole-course sync commands, plus **Course: Push Module to Canvas...** and
-**Course: Merge Items**, which ask which module or item you mean.
+Ctrl+Shift+P). Type "Coursewright:" to filter the list. This page names every
+command by that palette label; a button's tooltip and a menu entry in the Course
+Manager show the same name without `Coursewright:` in front. Eight actions are
+kept out of it, because they act on the tree item you clicked and can do nothing
+without one: the inline **Push This Module to Canvas** and **Open in Canvas**
+buttons, the **Sync This Module with Canvas**, **Pull This Module from Canvas**
+and **Status of This Module** entries that sit beside push in a module's
+right-click menu, **Open External Link** in an external URL item's right-click
+menu, and the two-step **Merge: Set as Source** / **Merge with Source**. The
+palette has its own whole-course sync commands, plus **Coursewright: Push Module
+to Canvas...** and **Coursewright: Merge Items**, which ask which module or item
+you mean.
 
 Other commands are in the palette and nowhere else, and three of those are kept
-out of the view on purpose: **Course: Build Glossary**, **Course: Reset Sync
-State (Destructive)** and **Course: Reset Canvas (Deletes ALL Canvas Content)**.
-The Course Manager view has no entry for any of them, in its title bar or in a
-right-click menu, so no stray click in the tree can start one. Both resets run
-in the terminal, where the CLI's own y/N questions still gate them.
+out of the view on purpose: **Coursewright: Build Glossary**, **Coursewright:
+Reset Sync State (Destructive)** and **Coursewright: Reset Canvas (Deletes ALL
+Canvas Content)**. The Course Manager view has no entry for any of them, in its
+title bar or in a right-click menu, so no stray click in the tree can start one.
+Both resets run in the terminal, where the CLI's own y/N questions still gate
+them.
 
 ### A Course Without Canvas
 
@@ -30,13 +34,13 @@ uses it once its project holds `.canvas-sync.json`, or once one of
 the rule by which `npx coursewright --help` lists them (see
 [Canvas Sync](user-guide.md#canvas-sync)); a value set in the environment VS
 Code was started from counts too. Before that, the palette offers none of the
-sync commands, their dry runs, **Course: Push Module to Canvas...** or the two
-resets; the view's dropdown offers **Course: Init (Canvas Setup)** in place of
-Sync, Push, Pull and Status; no row shows a Canvas button, and a module's
-right-click menu has no Canvas entries; and the delete and merge confirmations
-leave out their sentence about Canvas. **Course: Init (Canvas Setup)** is in the
-palette throughout. The extension watches both files, so the commands appear as
-soon as Init has written them, without a reload.
+sync commands, their dry runs, **Coursewright: Push Module to Canvas...** or the
+two resets; the view's dropdown offers **Coursewright: Init (Canvas Setup)** in
+place of Sync, Push, Pull and Status; no row shows a Canvas button, and a
+module's right-click menu has no Canvas entries; and the delete and merge
+confirmations leave out their sentence about Canvas. **Coursewright: Init
+(Canvas Setup)** is in the palette throughout. The extension watches both files,
+so the commands appear as soon as Init has written them, without a reload.
 
 ## Installation
 
@@ -104,7 +108,7 @@ The extension runs the course CLI with your own Node.js, the `node` that
 and visible on the PATH VS Code starts with. On macOS, VS Code started from the
 Dock or Finder reads your login shell's environment, so a `node` that mise, nvm
 or Homebrew puts on your shell's PATH is found there too. If VS Code does not
-see it, set `courseManager.nodePath` (see [Settings](#settings)).
+see it, set `coursewright.nodePath` (see [Settings](#settings)).
 
 ## Sidebar
 
@@ -115,8 +119,9 @@ icon on the left). It shows a tree view of all modules and items in the
 When there is nothing to show, the panel carries a short welcome instead of a
 blank page. With no folder open it points at **File > Open Folder**; in a
 project with no modules yet (no `course/`, or a `course/` whose tutorial module
-was removed at setup) it offers **Course: Setup (First-Run Wizard)** as a button
-and links the built-in tutorial module, live and in the Coursewright repository.
+was removed at setup) it offers **Coursewright: Setup (First-Run Wizard)** as a
+button and links the built-in tutorial module, live and in the Coursewright
+repository.
 
 ### Tree Structure
 
@@ -131,9 +136,9 @@ and links the built-in tutorial module, live and in the Coursewright repository.
   item opens the file in the editor.
 
 The view title bar carries VS Code's **Collapse All** button, and the tree takes
-a multiple selection: Ctrl/Cmd-click or Shift-click several rows and **Course:
-Export Item to PDF/DOCX...** combines them into one document, while a drag moves
-them as one batch.
+a multiple selection: Ctrl/Cmd-click or Shift-click several rows and
+**Coursewright: Export Item to PDF/DOCX...** combines them into one document,
+while a drag moves them as one batch.
 
 ### Inline Actions
 
@@ -164,9 +169,9 @@ course they came from, so every CLI command makes the same check before it uses
 them. To open the URL an external URL item points at, use **Open External Link**
 in its right-click menu.
 
-The sidebar's **Course: New Item** creates pages, assignments, discussions,
-external URLs, subsections and file items. A quiz or an LTI link is a file you
-write yourself: see [Frontmatter](frontmatter.md).
+The sidebar's **Coursewright: New Item** creates pages, assignments,
+discussions, external URLs, subsections and file items. A quiz or an LTI link is
+a file you write yourself: see [Frontmatter](frontmatter.md).
 
 ### Context Menu
 
@@ -176,31 +181,32 @@ confirmation are collected through native VS Code dialogs and the CLI runs in
 the background (no terminal pops up); the export and Canvas entries stream their
 output in the shared terminal instead:
 
-- **Course: New Item** and **Course: New Module**: create items or modules
-- **Course: Rename Item**, **Course: Move Item**, **Course: Rename Module**,
-  **Course: Move Module**: rename or reorder items and modules (rename pre-fills
-  the current title, from the palette as from the tree, and confirming it
-  unchanged renames nothing)
-- **Course: Move Item to Module**: move an item to a different module (or one of
-  its subsections). Subsections themselves can also be moved, but always to a
-  module root: they cannot be nested inside another subsection.
-- **Course: Delete Item** and **Course: Delete Module**: delete an item or
-  module, after a modal confirmation that names it by title, with its module or
-  subsection and the path that goes
+- **Coursewright: New Item** and **Coursewright: New Module**: create items or
+  modules
+- **Coursewright: Rename Item**, **Coursewright: Move Item**, **Coursewright:
+  Rename Module**, **Coursewright: Move Module**: rename or reorder items and
+  modules (rename pre-fills the current title, from the palette as from the
+  tree, and confirming it unchanged renames nothing)
+- **Coursewright: Move Item to Module**: move an item to a different module (or
+  one of its subsections). Subsections themselves can also be moved, but always
+  to a module root: they cannot be nested inside another subsection.
+- **Coursewright: Delete Item** and **Coursewright: Delete Module**: delete an
+  item or module, after a modal confirmation that names it by title, with its
+  module or subsection and the path that goes
 - **Open External Link** (external URL items only): open the URL in the item's
   `external_url` frontmatter. It needs no Canvas configuration, so it works
-  before **Course: Init (Canvas Setup)** and before the first push.
+  before **Coursewright: Init (Canvas Setup)** and before the first push.
 - **Merge: Set as Source** / **Merge with Source**, two-step merge: right-click
   the source item first, then right-click the target item to merge them. A modal
   names both items by title and place, and says which file is kept and which is
-  removed. **Course: Clear Merge Source**, in the same menu and the title bar's
-  dropdown while a source is set, cancels the first step. A source that is
+  removed. **Coursewright: Clear Merge Source**, in the same menu and the title
+  bar's dropdown while a source is set, cancels the first step. A source that is
   moved, renamed or deleted before the second step is cleared, with a message
   saying so.
-- **Course: Export Item to PDF/DOCX...**: export the item, or **Course: Export
-  Module to PDF/DOCX...** for the whole module. Select several items first
-  (Ctrl/Cmd-click or Shift-click in the tree) to export them together as one
-  combined document. You then pick PDF or Word.
+- **Coursewright: Export Item to PDF/DOCX...**: export the item, or
+  **Coursewright: Export Module to PDF/DOCX...** for the whole module. Select
+  several items first (Ctrl/Cmd-click or Shift-click in the tree) to export them
+  together as one combined document. You then pick PDF or Word.
 - **Sync This Module with Canvas**, **Push This Module to Canvas**, **Pull This
   Module from Canvas** and **Status of This Module** (module rows only): run
   `sync`, `push`, `pull` or `status` with `--module` set to the module you
@@ -233,13 +239,13 @@ with the file name beside it, whatever type each one declares, and typing either
 filters the list.
 
 One command sits in the editor's right-click menu instead of the tree's:
-**Course: Split Item at Cursor**, offered on any markdown file inside `course/`.
-It splits the file at the line the cursor is on, saving it first if it has
-unsaved changes, so it needs an open editor rather than a tree row. When that
-save fails, the split does not run. The menu offers it on every markdown file,
-but it runs only on a course item, a page at module root or one subsection down:
-a file under `_files/` or another `_` folder is refused. It is in the palette
-too.
+**Coursewright: Split Item at Cursor**, offered on any markdown file inside
+`course/`. It splits the file at the line the cursor is on, saving it first if
+it has unsaved changes, so it needs an open editor rather than a tree row. When
+that save fails, the split does not run. The menu offers it on every markdown
+file, but it runs only on a course item, a page at module root or one subsection
+down: a file under `_files/` or another `_` folder is refused. It is in the
+palette too.
 
 ### Drag and Drop
 
@@ -276,91 +282,93 @@ or modified. Use the refresh button in the view title bar to manually refresh.
 
 ### Title Bar Menu
 
-The title bar carries four buttons, in this order: **Course: New Module**, which
-asks for a name and adds the module after the last one; **Course: Search...**,
-which asks for a word or phrase and shows all matches (with context) in the
-terminal; **Course: Preview**, which starts the Docusaurus dev server (if not
-already running) and opens the course in the browser; and **Course: Refresh
-Tree**, above. The dropdown repeats **Course: Preview** and adds **Course: Sync
-with Canvas**, **Course: Push to Canvas**, **Course: Pull from Canvas**,
-**Course: Status** and **Course: Validate** for quick access to sync commands,
-plus **Course: Export Course to PDF/DOCX...**, a quick pick to export the full
+The title bar carries four buttons, in this order: **Coursewright: New Module**,
+which asks for a name and adds the module after the last one; **Coursewright:
+Search...**, which asks for a word or phrase and shows all matches (with
+context) in the terminal; **Coursewright: Preview**, which starts the Docusaurus
+dev server (if not already running) and opens the course in the browser; and
+**Coursewright: Refresh Tree**, above. The dropdown repeats **Coursewright:
+Preview** and adds **Coursewright: Sync with Canvas**, **Coursewright: Push to
+Canvas**, **Coursewright: Pull from Canvas**, **Coursewright: Status** and
+**Coursewright: Validate** for quick access to sync commands, plus
+**Coursewright: Export Course to PDF/DOCX...**, a quick pick to export the full
 course, only flagged items, or a curated selection via a table of contents.
-While a merge source is set, it also offers **Course: Clear Merge Source**.
-Choosing the TOC option opens the generated list for editing and reveals
-**Course: Export via TOC...** once it is ready; when the list already exists, it
-opens that instead, unless you choose to regenerate it and confirm.
+While a merge source is set, it also offers **Coursewright: Clear Merge
+Source**. Choosing the TOC option opens the generated list for editing and
+reveals **Coursewright: Export via TOC...** once it is ready; when the list
+already exists, it opens that instead, unless you choose to regenerate it and
+confirm.
 
 ## Commands
 
 ### Setup
 
-| Command                          | Description                                    |
-| -------------------------------- | ---------------------------------------------- |
-| Course: Setup (First-Run Wizard) | Course name, language, templates, look, Canvas |
-| Course: Init (Canvas Setup)      | Interactive Canvas API setup                   |
+| Command                                | Description                                    |
+| -------------------------------------- | ---------------------------------------------- |
+| Coursewright: Setup (First-Run Wizard) | Course name, language, templates, look, Canvas |
+| Coursewright: Init (Canvas Setup)      | Interactive Canvas API setup                   |
 
 ### Sync
 
-| Command                            | Description                                |
-| ---------------------------------- | ------------------------------------------ |
-| Course: Sync with Canvas           | Two-way sync: newest wins, nothing deleted |
-| Course: Sync with Canvas (Dry Run) | Preview a sync without writing anything    |
-| Course: Push to Canvas             | Push all modules to Canvas                 |
-| Course: Push to Canvas (Dry Run)   | Preview push without making changes        |
-| Course: Push Module to Canvas...   | Pick a module from a list and push it      |
-| Course: Pull from Canvas           | Pull Canvas course into local markdown     |
-| Course: Pull from Canvas (Dry Run) | Preview a pull without writing anything    |
-| Course: Status                     | Compare local vs Canvas state              |
-| Course: Validate                   | Check course content for errors            |
-| Course: Check                      | Run every pre-ship check in the terminal   |
+| Command                                  | Description                                |
+| ---------------------------------------- | ------------------------------------------ |
+| Coursewright: Sync with Canvas           | Two-way sync: newest wins, nothing deleted |
+| Coursewright: Sync with Canvas (Dry Run) | Preview a sync without writing anything    |
+| Coursewright: Push to Canvas             | Push all modules to Canvas                 |
+| Coursewright: Push to Canvas (Dry Run)   | Preview push without making changes        |
+| Coursewright: Push Module to Canvas...   | Pick a module from a list and push it      |
+| Coursewright: Pull from Canvas           | Pull Canvas course into local markdown     |
+| Coursewright: Pull from Canvas (Dry Run) | Preview a pull without writing anything    |
+| Coursewright: Status                     | Compare local vs Canvas state              |
+| Coursewright: Validate                   | Check course content for errors            |
+| Coursewright: Check                      | Run every pre-ship check in the terminal   |
 
 ### Module Management
 
-| Command               | Description                                        |
-| --------------------- | -------------------------------------------------- |
-| Course: New Module    | Create a module after the last one (asks the name) |
-| Course: Move Module   | Move a module to a different position              |
-| Course: Rename Module | Rename a module                                    |
-| Course: Delete Module | Delete a module and renumber remaining             |
+| Command                     | Description                                        |
+| --------------------------- | -------------------------------------------------- |
+| Coursewright: New Module    | Create a module after the last one (asks the name) |
+| Coursewright: Move Module   | Move a module to a different position              |
+| Coursewright: Rename Module | Rename a module                                    |
+| Coursewright: Delete Module | Delete a module and renumber remaining             |
 
 ### Item Management
 
-| Command                      | Description                                                           |
-| ---------------------------- | --------------------------------------------------------------------- |
-| Course: New Item             | Create a page, assignment, discussion, url, subsection, or add a file |
-| Course: Move Item            | Reorder an item within its module                                     |
-| Course: Move Item to Module  | Move an item to a different module                                    |
-| Course: Rename Item          | Rename an item                                                        |
-| Course: Delete Item          | Delete an item and renumber remaining                                 |
-| Course: Merge Items          | Merge two items into one                                              |
-| Course: Clear Merge Source   | Forget the item Merge: Set as Source chose                            |
-| Course: Split Item at Cursor | Split the active file at the cursor into two files                    |
+| Command                            | Description                                                           |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| Coursewright: New Item             | Create a page, assignment, discussion, url, subsection, or add a file |
+| Coursewright: Move Item            | Reorder an item within its module                                     |
+| Coursewright: Move Item to Module  | Move an item to a different module                                    |
+| Coursewright: Rename Item          | Rename an item                                                        |
+| Coursewright: Delete Item          | Delete an item and renumber remaining                                 |
+| Coursewright: Merge Items          | Merge two items into one                                              |
+| Coursewright: Clear Merge Source   | Forget the item Merge: Set as Source chose                            |
+| Coursewright: Split Item at Cursor | Split the active file at the cursor into two files                    |
 
 ### Search
 
-| Command           | Description                               |
-| ----------------- | ----------------------------------------- |
-| Course: Search... | Find a word or phrase across course files |
+| Command                 | Description                               |
+| ----------------------- | ----------------------------------------- |
+| Coursewright: Search... | Find a word or phrase across course files |
 
 ### Export
 
-| Command                              | Description                                              |
-| ------------------------------------ | -------------------------------------------------------- |
-| Course: Export Item to PDF/DOCX...   | Export the selected item(s): multi-select combines them  |
-| Course: Export Module to PDF/DOCX... | Export a whole module                                    |
-| Course: Export Course to PDF/DOCX... | Export the full course, only flagged items, or via a TOC |
-| Course: Export via TOC...            | Render the curated `exports/toc.md` after editing it     |
+| Command                                    | Description                                              |
+| ------------------------------------------ | -------------------------------------------------------- |
+| Coursewright: Export Item to PDF/DOCX...   | Export the selected item(s): multi-select combines them  |
+| Coursewright: Export Module to PDF/DOCX... | Export a whole module                                    |
+| Coursewright: Export Course to PDF/DOCX... | Export the full course, only flagged items, or via a TOC |
+| Coursewright: Export via TOC...            | Render the curated `exports/toc.md` after editing it     |
 
 See [export styling](export-styling.md) for customising fonts, colours, and
 margins.
 
 ### Preview and the Tree
 
-| Command              | Description                                             |
-| -------------------- | ------------------------------------------------------- |
-| Course: Preview      | Start the Docusaurus dev server and open the course     |
-| Course: Refresh Tree | Rebuild the sidebar tree by hand, when a watcher missed |
+| Command                    | Description                                             |
+| -------------------------- | ------------------------------------------------------- |
+| Coursewright: Preview      | Start the Docusaurus dev server and open the course     |
+| Coursewright: Refresh Tree | Rebuild the sidebar tree by hand, when a watcher missed |
 
 ### Advanced
 
@@ -368,22 +376,29 @@ Palette only, by design: see the top of this page. Read
 [Advanced commands](advanced-commands.md) and
 [Backing up a Canvas course](backups.md) first.
 
-| Command                                           | Description                                              |
-| ------------------------------------------------- | -------------------------------------------------------- |
-| Course: Build Glossary                            | Regenerate module glossary pages from the glossary YAML  |
-| Course: Reset Sync State (Destructive)            | Delete `.canvas-sync.json` and the ids left in files     |
-| Course: Reset Canvas (Deletes ALL Canvas Content) | Delete every module, page, assignment and file on Canvas |
+| Command                                                 | Description                                              |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| Coursewright: Build Glossary                            | Regenerate module glossary pages from the glossary YAML  |
+| Coursewright: Reset Sync State (Destructive)            | Delete `.canvas-sync.json` and the ids left in files     |
+| Coursewright: Reset Canvas (Deletes ALL Canvas Content) | Delete every module, page, assignment and file on Canvas |
 
 ## Settings
 
 Two settings, under **Course Manager** in the settings UI:
 
-| Setting                     | Default | What it does                                         |
-| --------------------------- | ------- | ---------------------------------------------------- |
-| `courseManager.previewPort` | `3000`  | The port the preview runs on                         |
-| `courseManager.nodePath`    | empty   | The `node` the background runner starts the CLI with |
+| Setting                    | Default | What it does                                         |
+| -------------------------- | ------- | ---------------------------------------------------- |
+| `coursewright.previewPort` | `3000`  | The port the preview runs on                         |
+| `coursewright.nodePath`    | empty   | The `node` the background runner starts the CLI with |
 
-**Course: Preview** starts the dev server with
+Up to 2.0.0-beta.1 the two were called `courseManager.previewPort` and
+`courseManager.nodePath`. The 2.0 and 2.1 extensions still read an old name when
+the new one is not set, and 2.2 stops, so rename them in your settings. Every
+command id changed the same way, from `course.<name>` to `coursewright.<name>`
+(`coursewright.sync`): a keybinding made for an older extension names the old id
+and needs the new one.
+
+**Coursewright: Preview** starts the dev server with
 `npx --no-install coursewright preview --port <port>` and opens that port in the
 browser, so set it when something else on the machine already holds 3000, or
 when two courses are open in two windows: each preview needs a port of its own,
@@ -394,7 +409,7 @@ boolean, `0`, a string like `"007"`) draws a warning naming the value, and the
 preview falls back to 3000; a plain digit string such as `"3001"` is accepted,
 because that is the mistake a settings file invites.
 
-Left empty, `courseManager.nodePath` means the first `node` on the PATH VS Code
+Left empty, `coursewright.nodePath` means the first `node` on the PATH VS Code
 started with. Set it to the full path of a node executable when VS Code is
 started without the PATH your terminal has, which can happen on Linux and
 Windows when it is launched from a desktop menu. Whichever `node` it is, the
@@ -412,10 +427,10 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   module-scoped Canvas actions on a module row, and all four export commands.
   One step inside Export Course is the exception: choosing the table-of-contents
   option writes `exports/toc.md` through the silent runner and opens it for
-  editing; only the render that follows, from **Course: Export via TOC...**,
-  reaches the terminal. The terminal is also where the two resets ask their y/N
-  question, Reset Canvas after printing an inventory of what it is about to
-  delete.
+  editing; only the render that follows, from **Coursewright: Export via
+  TOC...**, reaches the terminal. The terminal is also where the two resets ask
+  their y/N question, Reset Canvas after printing an inventory of what it is
+  about to delete.
 - A terminal that is still running something is never reused: while Sync waits
   for an answer about a reordering both sides made, a second command would be
   typed straight into that prompt as its answer. The next command opens
@@ -433,13 +448,13 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   warning that only reached the log would go unread: the case this exists for is
   a delete whose renumbering strands a Canvas object. The full output is in that
   channel either way.
-- After a successful run, **Course: New Item** opens the page, assignment,
+- After a successful run, **Coursewright: New Item** opens the page, assignment,
   discussion or external URL it created, and selects a new subsection or file
-  item in the tree; **Course: Rename Item**, **Course: Move Item** and **Course:
-  Move Item to Module** select the item where it now is. The runner learns the
-  path from the `CW_RESULT` line the CLI prints when the runner sets
-  `CW_RESULT=1` (see [Items](cli-reference.md#items)); that line stays out of
-  the status bar and the output channel.
+  item in the tree; **Coursewright: Rename Item**, **Coursewright: Move Item**
+  and **Coursewright: Move Item to Module** select the item where it now is. The
+  runner learns the path from the `CW_RESULT` line the CLI prints when the
+  runner sets `CW_RESULT=1` (see [Items](cli-reference.md#items)); that line
+  stays out of the status bar and the output channel.
 - Background runs are serialised: one at a time, in the order they were started,
   because two of them would renumber the same directory and rewrite
   `.canvas-sync.json` on top of each other. A ten-row drop is ten queued runs.
@@ -479,18 +494,18 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   altogether, because none of them reads `course/`: Setup is the command the
   warning names, so firing it during a Setup run would interrupt the run that
   answers it.
-- **Course: Push Module to Canvas...** presents a quick-pick list of all module
-  folders so you can select which one to push, with the active file's module
-  listed first.
-- **Course: Preview** checks whether this course's Docusaurus site is already
-  running on the configured port. If not, it starts
+- **Coursewright: Push Module to Canvas...** presents a quick-pick list of all
+  module folders so you can select which one to push, with the active file's
+  module listed first.
+- **Coursewright: Preview** checks whether this course's Docusaurus site is
+  already running on the configured port. If not, it starts
   `npx --no-install coursewright preview --port <port>` in a Preview terminal
   and opens the browser as soon as the server responds, or gives up after two
   minutes and points at that terminal. A response counts only when it is a
   success page that Docusaurus generated and whose title is the `title` in
   `course.config.yml`; anything else on the port (another application, another
   course's preview, an error page) draws an error naming the port, with a button
-  that opens the `courseManager.previewPort` setting, and nothing is opened or
+  that opens the `coursewright.previewPort` setting, and nothing is opened or
   started. Running Preview again while the server is still starting says so
   instead of starting a second one, and closing the Preview terminal during
   startup stops the wait.

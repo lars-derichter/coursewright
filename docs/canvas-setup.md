@@ -89,9 +89,9 @@ For more information, see the Canvas documentation:
 
 ## Next Steps
 
-Once you have all three values, open the command palette and run **Course: Init
-(Canvas Setup)**. It runs in the shared `Coursewright` terminal and asks the
-same three questions there.
+Once you have all three values, open the command palette and run **Coursewright:
+Init (Canvas Setup)**. It runs in the shared `Coursewright` terminal and asks
+the same three questions there.
 
 > [!TIP]
 >
@@ -124,7 +124,7 @@ content, take a [backup](backups.md).
 
 The two routes notice a missing or wrong `.env` at different moments. The
 extension only checks when you use **Open in Canvas**: finding no Canvas
-configuration, it tells you to run **Course: Init (Canvas Setup)** first. The
-CLI checks on every command instead, and fails with
+configuration, it tells you to run **Coursewright: Init (Canvas Setup)** first.
+The CLI checks on every command instead, and fails with
 `CANVAS_COURSE_ID is not set`. Either way, see
 [Canvas connection errors](troubleshooting.md#canvas-connection-errors).

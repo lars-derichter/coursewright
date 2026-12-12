@@ -23,7 +23,7 @@ yourself.
 ## Instructions
 
 1. Right-click the **Getting Started** module in the Course Manager panel and
-   choose **Course: New Item**.
+   choose **Coursewright: New Item**.
 
    > [!TIP]
    >
@@ -38,15 +38,15 @@ yourself.
    - A list (numbered or bulleted)
    - One alert (e.g. `> [!TIP]`)
 
-4. Press **Course: Preview** in the panel’s title bar and check the page in your
-   browser (terminal: `npm start`).
+4. Press **Coursewright: Preview** in the panel’s title bar and check the page
+   in your browser (terminal: `npm start`).
 
 5. Publish the page by the route you chose:
 
    - **The website:** commit and push from the Source Control panel with **Sync
      Changes**.
-   - **A handout:** right-click the module and choose **Course: Export Module to
-     PDF/DOCX...**.
+   - **A handout:** right-click the module and choose **Coursewright: Export
+     Module to PDF/DOCX...**.
    - **Canvas:** hover the module row and click **Push This Module to Canvas**.
 
 > [!TIP]

@@ -9,6 +9,7 @@ const {
   resolveCliNode,
   splitCliResult,
 } = require('./helpers');
+const { setting } = require('./settings');
 
 /**
  * The silent CLI runner, for the structural commands (new/rename/move/delete).
@@ -156,7 +157,7 @@ function queueRun(args, { reportFailure = true }) {
 /**
  * The `node` this session runs the CLI with, resolved once and kept.
  *
- * Only a success is kept, keyed by the `courseManager.nodePath` it was found
+ * Only a success is kept, keyed by the `coursewright.nodePath` it was found
  * under: a refusal is asked again on the next run, so an author who fixes the
  * setting does not have to restart, and one who changes it gets the new one.
  * A PATH fix still needs a restart, because the extension host's PATH is the
@@ -165,8 +166,7 @@ function queueRun(args, { reportFailure = true }) {
 let cliNode = null;
 
 async function ensureCliNode(env) {
-  const configuredPath =
-    vscode.workspace.getConfiguration('courseManager').get('nodePath') || '';
+  const configuredPath = setting('nodePath') || '';
   if (cliNode && cliNode.configuredPath === configuredPath) {
     return cliNode.result;
   }

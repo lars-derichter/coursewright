@@ -15,20 +15,21 @@ const { pickModuleFolder } = require('../pickers');
 // about to delete and waits for y/N, reset-sync-state waits for y/N. An answer
 // typed there is the answer a hand-run terminal would have given.
 const commands = {
-  'course.setup': 'npx --no-install coursewright setup',
-  'course.init': 'npx --no-install coursewright init',
-  'course.sync': 'npx --no-install coursewright sync',
-  'course.syncDryRun': 'npx --no-install coursewright sync --dry-run',
-  'course.push': 'npx --no-install coursewright push',
-  'course.pushDryRun': 'npx --no-install coursewright push --dry-run',
-  'course.pull': 'npx --no-install coursewright pull',
-  'course.pullDryRun': 'npx --no-install coursewright pull --dry-run',
-  'course.status': 'npx --no-install coursewright status',
-  'course.validate': 'npx --no-install coursewright validate',
-  'course.check': 'npx --no-install coursewright check',
-  'course.buildGlossary': 'npx --no-install coursewright build-glossary',
-  'course.resetSyncState': 'npx --no-install coursewright reset-sync-state',
-  'course.resetCanvas': 'npx --no-install coursewright reset-canvas',
+  'coursewright.setup': 'npx --no-install coursewright setup',
+  'coursewright.init': 'npx --no-install coursewright init',
+  'coursewright.sync': 'npx --no-install coursewright sync',
+  'coursewright.syncDryRun': 'npx --no-install coursewright sync --dry-run',
+  'coursewright.push': 'npx --no-install coursewright push',
+  'coursewright.pushDryRun': 'npx --no-install coursewright push --dry-run',
+  'coursewright.pull': 'npx --no-install coursewright pull',
+  'coursewright.pullDryRun': 'npx --no-install coursewright pull --dry-run',
+  'coursewright.status': 'npx --no-install coursewright status',
+  'coursewright.validate': 'npx --no-install coursewright validate',
+  'coursewright.check': 'npx --no-install coursewright check',
+  'coursewright.buildGlossary': 'npx --no-install coursewright build-glossary',
+  'coursewright.resetSyncState':
+    'npx --no-install coursewright reset-sync-state',
+  'coursewright.resetCanvas': 'npx --no-install coursewright reset-canvas',
 };
 
 /**
@@ -45,10 +46,10 @@ function registerStreamingCommands({ register }) {
   // for when the project is in a state you cannot sync out of, so warning that
   // it looks unfinished would be advice pointing the wrong way.
   const noValidationCommands = new Set([
-    'course.setup',
-    'course.init',
-    'course.resetSyncState',
-    'course.resetCanvas',
+    'coursewright.setup',
+    'coursewright.init',
+    'coursewright.resetSyncState',
+    'coursewright.resetCanvas',
   ]);
   for (const [id, cmd] of Object.entries(commands)) {
     register(id, () => {
@@ -73,7 +74,7 @@ function registerStreamingCommands({ register }) {
   // push to a Canvas course that already holds content and that this project
   // has never pushed to, which `--module` does not suppress. Pull and status
   // ask nothing here, and follow the other two so the group behaves one way.
-  register('course.pushItem', (treeItem) => {
+  register('coursewright.pushItem', (treeItem) => {
     const moduleName = treeItem?.moduleFolderName;
     if (!moduleName) return;
     if (!validateWorkspace()) return;
@@ -82,7 +83,7 @@ function registerStreamingCommands({ register }) {
     );
   });
 
-  register('course.syncItem', (treeItem) => {
+  register('coursewright.syncItem', (treeItem) => {
     const moduleName = treeItem?.moduleFolderName;
     if (!moduleName) return;
     if (!validateWorkspace()) return;
@@ -91,7 +92,7 @@ function registerStreamingCommands({ register }) {
     );
   });
 
-  register('course.pullItem', (treeItem) => {
+  register('coursewright.pullItem', (treeItem) => {
     const moduleName = treeItem?.moduleFolderName;
     if (!moduleName) return;
     if (!validateWorkspace()) return;
@@ -100,7 +101,7 @@ function registerStreamingCommands({ register }) {
     );
   });
 
-  register('course.statusItem', (treeItem) => {
+  register('coursewright.statusItem', (treeItem) => {
     const moduleName = treeItem?.moduleFolderName;
     if (!moduleName) return;
     if (!validateWorkspace()) return;
@@ -109,7 +110,7 @@ function registerStreamingCommands({ register }) {
     );
   });
 
-  register('course.pushModule', async () => {
+  register('coursewright.pushModule', async () => {
     if (!validateWorkspace()) return;
     const picked = await pickModuleFolder('Select module to push');
     if (picked) {
@@ -119,7 +120,7 @@ function registerStreamingCommands({ register }) {
     }
   });
 
-  register('course.search', async () => {
+  register('coursewright.search', async () => {
     if (!validateWorkspace()) return;
     const keyword = await vscode.window.showInputBox({
       prompt: 'Search course content for a word or phrase',

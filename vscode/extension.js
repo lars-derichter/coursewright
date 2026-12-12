@@ -20,6 +20,8 @@ const { registerPreviewCommands } = require('./commands/preview');
 // order those are put together in, and the two views the extension contributes.
 
 function activate(context) {
+  // Upgrade code, removable from 2.2.0 on: the old setting names.
+  require('./settings').registerSettingFallback(require('./legacy-settings'));
   const workspaceRoot = getWorkspaceRoot();
   const outputChannel = vscode.window.createOutputChannel('Coursewright');
   context.subscriptions.push(outputChannel);
@@ -31,7 +33,7 @@ function activate(context) {
     runCliResult,
     showLog,
   });
-  const treeView = vscode.window.createTreeView('courseTree', {
+  const treeView = vscode.window.createTreeView('coursewright.tree', {
     treeDataProvider: courseTreeProvider,
     dragAndDropController: courseTreeProvider,
     showCollapseAll: true,
@@ -47,7 +49,7 @@ function activate(context) {
     context.subscriptions.push(vscode.commands.registerCommand(id, handler));
   };
 
-  register('course.refreshTree', () => courseTreeProvider.refresh());
+  register('coursewright.refreshTree', () => courseTreeProvider.refresh());
 
   // File watcher for auto-refresh
   if (workspaceRoot) {

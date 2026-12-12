@@ -46,14 +46,14 @@
     "configuration": {
       "title": "Course Manager",
       "properties": {
-        "courseManager.previewPort": {
+        "coursewright.previewPort": {
           "type": "integer",
           "default": 3000,
           "minimum": 1,
           "maximum": 65535,
-          "markdownDescription": "Port the preview runs on. `Course: Preview` starts the Docusaurus dev server with `npm start -- --port <port>` and opens this port in the browser, so set it to match when something else on this machine already uses 3000."
+          "markdownDescription": "Port the preview runs on. `Coursewright: Preview` starts the Docusaurus dev server with `npx coursewright preview --port <port>` and opens this port in the browser, so set it to match when something else on this machine already uses 3000."
         },
-        "courseManager.nodePath": {
+        "coursewright.nodePath": {
           "type": "string",
           "default": "",
           "markdownDescription": "The `node` executable Course Manager runs the course CLI with in the background. Leave it empty to use the first `node` on the PATH VS Code started with, the same one `npx coursewright` uses in a terminal. Set it when VS Code does not see that PATH; it must be Node.js 24 or later."
@@ -63,458 +63,492 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "course-manager",
+          "id": "coursewright",
           "title": "Course Manager",
           "icon": "$(book)"
         }
       ]
     },
     "views": {
-      "course-manager": [
+      "coursewright": [
         {
-          "id": "courseTree",
+          "id": "coursewright.tree",
           "name": "Course Modules"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "courseTree",
+        "view": "coursewright.tree",
         "contents": "No folder is open, so there is no course to show.\nUse File > Open Folder to open your course project; the modules in its course/ folder appear here.",
         "when": "workbenchState == empty"
       },
       {
-        "view": "courseTree",
-        "contents": "No course modules found.\nRun the first-run wizard to set up the course name, language and look, then add your first module.\n[Course: Setup (First-Run Wizard)](command:course.setup)\nThe [tutorial module](https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started) walks through the whole workflow. Read it live at [coursewright.md](https://coursewright.md/).",
+        "view": "coursewright.tree",
+        "contents": "No course modules found.\nRun the first-run wizard to set up the course name, language and look, then add your first module.\n[Coursewright: Setup (First-Run Wizard)](command:coursewright.setup)\nThe [tutorial module](https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started) walks through the whole workflow. Read it live at [coursewright.md](https://coursewright.md/).",
         "when": "workbenchState != empty"
       }
     ],
     "commands": [
       {
-        "command": "course.setup",
-        "title": "Course: Setup (First-Run Wizard)"
+        "command": "coursewright.setup",
+        "title": "Setup (First-Run Wizard)",
+        "category": "Coursewright"
       },
       {
-        "command": "course.init",
-        "title": "Course: Init (Canvas Setup)"
+        "command": "coursewright.init",
+        "title": "Init (Canvas Setup)",
+        "category": "Coursewright"
       },
       {
-        "command": "course.sync",
-        "title": "Course: Sync with Canvas"
+        "command": "coursewright.sync",
+        "title": "Sync with Canvas",
+        "category": "Coursewright"
       },
       {
-        "command": "course.syncDryRun",
-        "title": "Course: Sync with Canvas (Dry Run)"
+        "command": "coursewright.syncDryRun",
+        "title": "Sync with Canvas (Dry Run)",
+        "category": "Coursewright"
       },
       {
-        "command": "course.push",
-        "title": "Course: Push to Canvas"
+        "command": "coursewright.push",
+        "title": "Push to Canvas",
+        "category": "Coursewright"
       },
       {
-        "command": "course.pushDryRun",
-        "title": "Course: Push to Canvas (Dry Run)"
+        "command": "coursewright.pushDryRun",
+        "title": "Push to Canvas (Dry Run)",
+        "category": "Coursewright"
       },
       {
-        "command": "course.pushModule",
-        "title": "Course: Push Module to Canvas..."
+        "command": "coursewright.pushModule",
+        "title": "Push Module to Canvas...",
+        "category": "Coursewright"
       },
       {
-        "command": "course.pull",
-        "title": "Course: Pull from Canvas"
+        "command": "coursewright.pull",
+        "title": "Pull from Canvas",
+        "category": "Coursewright"
       },
       {
-        "command": "course.pullDryRun",
-        "title": "Course: Pull from Canvas (Dry Run)"
+        "command": "coursewright.pullDryRun",
+        "title": "Pull from Canvas (Dry Run)",
+        "category": "Coursewright"
       },
       {
-        "command": "course.status",
-        "title": "Course: Status"
+        "command": "coursewright.status",
+        "title": "Status",
+        "category": "Coursewright"
       },
       {
-        "command": "course.newModule",
-        "title": "Course: New Module",
+        "command": "coursewright.newModule",
+        "title": "New Module",
+        "category": "Coursewright",
         "icon": "$(new-folder)"
       },
       {
-        "command": "course.moveModule",
-        "title": "Course: Move Module"
+        "command": "coursewright.moveModule",
+        "title": "Move Module",
+        "category": "Coursewright"
       },
       {
-        "command": "course.renameModule",
-        "title": "Course: Rename Module"
+        "command": "coursewright.renameModule",
+        "title": "Rename Module",
+        "category": "Coursewright"
       },
       {
-        "command": "course.deleteModule",
-        "title": "Course: Delete Module"
+        "command": "coursewright.deleteModule",
+        "title": "Delete Module",
+        "category": "Coursewright"
       },
       {
-        "command": "course.newItem",
-        "title": "Course: New Item"
+        "command": "coursewright.newItem",
+        "title": "New Item",
+        "category": "Coursewright"
       },
       {
-        "command": "course.moveItem",
-        "title": "Course: Move Item"
+        "command": "coursewright.moveItem",
+        "title": "Move Item",
+        "category": "Coursewright"
       },
       {
-        "command": "course.moveItemToModule",
-        "title": "Course: Move Item to Module"
+        "command": "coursewright.moveItemToModule",
+        "title": "Move Item to Module",
+        "category": "Coursewright"
       },
       {
-        "command": "course.renameItem",
-        "title": "Course: Rename Item"
+        "command": "coursewright.renameItem",
+        "title": "Rename Item",
+        "category": "Coursewright"
       },
       {
-        "command": "course.deleteItem",
-        "title": "Course: Delete Item"
+        "command": "coursewright.deleteItem",
+        "title": "Delete Item",
+        "category": "Coursewright"
       },
       {
-        "command": "course.mergeSetSource",
+        "command": "coursewright.mergeSetSource",
         "title": "Merge: Set as Source"
       },
       {
-        "command": "course.mergeWithSource",
+        "command": "coursewright.mergeWithSource",
         "title": "Merge with Source"
       },
       {
-        "command": "course.mergeClearSource",
-        "title": "Course: Clear Merge Source",
+        "command": "coursewright.mergeClearSource",
+        "title": "Clear Merge Source",
+        "category": "Coursewright",
         "icon": "$(close)"
       },
       {
-        "command": "course.mergeItems",
-        "title": "Course: Merge Items"
+        "command": "coursewright.mergeItems",
+        "title": "Merge Items",
+        "category": "Coursewright"
       },
       {
-        "command": "course.splitItem",
-        "title": "Course: Split Item at Cursor"
+        "command": "coursewright.splitItem",
+        "title": "Split Item at Cursor",
+        "category": "Coursewright"
       },
       {
-        "command": "course.validate",
-        "title": "Course: Validate"
+        "command": "coursewright.validate",
+        "title": "Validate",
+        "category": "Coursewright"
       },
       {
-        "command": "course.check",
-        "title": "Course: Check"
+        "command": "coursewright.check",
+        "title": "Check",
+        "category": "Coursewright"
       },
       {
-        "command": "course.search",
-        "title": "Course: Search...",
+        "command": "coursewright.search",
+        "title": "Search...",
+        "category": "Coursewright",
         "icon": "$(search)"
       },
       {
-        "command": "course.preview",
-        "title": "Course: Preview",
+        "command": "coursewright.preview",
+        "title": "Preview",
+        "category": "Coursewright",
         "icon": "$(open-preview)"
       },
       {
-        "command": "course.refreshTree",
-        "title": "Course: Refresh Tree",
+        "command": "coursewright.refreshTree",
+        "title": "Refresh Tree",
+        "category": "Coursewright",
         "icon": "$(refresh)"
       },
       {
-        "command": "course.openInCanvas",
+        "command": "coursewright.openInCanvas",
         "title": "Open in Canvas",
         "icon": "$(link-external)"
       },
       {
-        "command": "course.openExternalLink",
+        "command": "coursewright.openExternalLink",
         "title": "Open External Link",
         "icon": "$(globe)"
       },
       {
-        "command": "course.pushItem",
+        "command": "coursewright.pushItem",
         "title": "Push This Module to Canvas",
         "icon": "$(cloud-upload)"
       },
       {
-        "command": "course.syncItem",
+        "command": "coursewright.syncItem",
         "title": "Sync This Module with Canvas"
       },
       {
-        "command": "course.pullItem",
+        "command": "coursewright.pullItem",
         "title": "Pull This Module from Canvas"
       },
       {
-        "command": "course.statusItem",
+        "command": "coursewright.statusItem",
         "title": "Status of This Module"
       },
       {
-        "command": "course.exportItem",
-        "title": "Course: Export Item to PDF/DOCX..."
+        "command": "coursewright.exportItem",
+        "title": "Export Item to PDF/DOCX...",
+        "category": "Coursewright"
       },
       {
-        "command": "course.exportModule",
-        "title": "Course: Export Module to PDF/DOCX..."
+        "command": "coursewright.exportModule",
+        "title": "Export Module to PDF/DOCX...",
+        "category": "Coursewright"
       },
       {
-        "command": "course.exportCourse",
-        "title": "Course: Export Course to PDF/DOCX..."
+        "command": "coursewright.exportCourse",
+        "title": "Export Course to PDF/DOCX...",
+        "category": "Coursewright"
       },
       {
-        "command": "course.exportCourseToc",
-        "title": "Course: Export via TOC..."
+        "command": "coursewright.exportCourseToc",
+        "title": "Export via TOC...",
+        "category": "Coursewright"
       },
       {
-        "command": "course.buildGlossary",
-        "title": "Course: Build Glossary"
+        "command": "coursewright.buildGlossary",
+        "title": "Build Glossary",
+        "category": "Coursewright"
       },
       {
-        "command": "course.resetSyncState",
-        "title": "Course: Reset Sync State (Destructive)"
+        "command": "coursewright.resetSyncState",
+        "title": "Reset Sync State (Destructive)",
+        "category": "Coursewright"
       },
       {
-        "command": "course.resetCanvas",
-        "title": "Course: Reset Canvas (Deletes ALL Canvas Content)"
+        "command": "coursewright.resetCanvas",
+        "title": "Reset Canvas (Deletes ALL Canvas Content)",
+        "category": "Coursewright"
       }
     ],
     "menus": {
       "commandPalette": [
         {
-          "command": "course.mergeSetSource",
+          "command": "coursewright.mergeSetSource",
           "when": "false"
         },
         {
-          "command": "course.mergeWithSource",
+          "command": "coursewright.mergeWithSource",
           "when": "false"
         },
         {
-          "command": "course.openInCanvas",
+          "command": "coursewright.openInCanvas",
           "when": "false"
         },
         {
-          "command": "course.openExternalLink",
+          "command": "coursewright.openExternalLink",
           "when": "false"
         },
         {
-          "command": "course.pushItem",
+          "command": "coursewright.pushItem",
           "when": "false"
         },
         {
-          "command": "course.syncItem",
+          "command": "coursewright.syncItem",
           "when": "false"
         },
         {
-          "command": "course.pullItem",
+          "command": "coursewright.pullItem",
           "when": "false"
         },
         {
-          "command": "course.statusItem",
+          "command": "coursewright.statusItem",
           "when": "false"
         },
         {
-          "command": "course.sync",
-          "when": "course.canvasInUse"
+          "command": "coursewright.sync",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.syncDryRun",
-          "when": "course.canvasInUse"
+          "command": "coursewright.syncDryRun",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.push",
-          "when": "course.canvasInUse"
+          "command": "coursewright.push",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.pushDryRun",
-          "when": "course.canvasInUse"
+          "command": "coursewright.pushDryRun",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.pushModule",
-          "when": "course.canvasInUse"
+          "command": "coursewright.pushModule",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.pull",
-          "when": "course.canvasInUse"
+          "command": "coursewright.pull",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.pullDryRun",
-          "when": "course.canvasInUse"
+          "command": "coursewright.pullDryRun",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.status",
-          "when": "course.canvasInUse"
+          "command": "coursewright.status",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.resetSyncState",
-          "when": "course.canvasInUse"
+          "command": "coursewright.resetSyncState",
+          "when": "coursewright.canvasInUse"
         },
         {
-          "command": "course.resetCanvas",
-          "when": "course.canvasInUse"
+          "command": "coursewright.resetCanvas",
+          "when": "coursewright.canvasInUse"
         }
       ],
       "editor/context": [
         {
-          "command": "course.splitItem",
+          "command": "coursewright.splitItem",
           "when": "resourceExtname == .md && resourcePath =~ /[\\\\/]course[\\\\/]/",
           "group": "1_modification"
         }
       ],
       "view/title": [
         {
-          "command": "course.newModule",
-          "when": "view == courseTree",
+          "command": "coursewright.newModule",
+          "when": "view == coursewright.tree",
           "group": "navigation"
         },
         {
-          "command": "course.search",
-          "when": "view == courseTree",
+          "command": "coursewright.search",
+          "when": "view == coursewright.tree",
           "group": "navigation"
         },
         {
-          "command": "course.preview",
-          "when": "view == courseTree",
+          "command": "coursewright.preview",
+          "when": "view == coursewright.tree",
           "group": "navigation"
         },
         {
-          "command": "course.refreshTree",
-          "when": "view == courseTree",
+          "command": "coursewright.refreshTree",
+          "when": "view == coursewright.tree",
           "group": "navigation"
         },
         {
-          "command": "course.preview",
-          "when": "view == courseTree"
+          "command": "coursewright.preview",
+          "when": "view == coursewright.tree"
         },
         {
-          "command": "course.init",
-          "when": "view == courseTree && !course.canvasInUse"
+          "command": "coursewright.init",
+          "when": "view == coursewright.tree && !coursewright.canvasInUse"
         },
         {
-          "command": "course.sync",
-          "when": "view == courseTree && course.canvasInUse"
+          "command": "coursewright.sync",
+          "when": "view == coursewright.tree && coursewright.canvasInUse"
         },
         {
-          "command": "course.push",
-          "when": "view == courseTree && course.canvasInUse"
+          "command": "coursewright.push",
+          "when": "view == coursewright.tree && coursewright.canvasInUse"
         },
         {
-          "command": "course.pull",
-          "when": "view == courseTree && course.canvasInUse"
+          "command": "coursewright.pull",
+          "when": "view == coursewright.tree && coursewright.canvasInUse"
         },
         {
-          "command": "course.status",
-          "when": "view == courseTree && course.canvasInUse"
+          "command": "coursewright.status",
+          "when": "view == coursewright.tree && coursewright.canvasInUse"
         },
         {
-          "command": "course.validate",
-          "when": "view == courseTree"
+          "command": "coursewright.validate",
+          "when": "view == coursewright.tree"
         },
         {
-          "command": "course.exportCourse",
-          "when": "view == courseTree"
+          "command": "coursewright.exportCourse",
+          "when": "view == coursewright.tree"
         },
         {
-          "command": "course.exportCourseToc",
-          "when": "view == courseTree && course.tocReady"
+          "command": "coursewright.exportCourseToc",
+          "when": "view == coursewright.tree && coursewright.tocReady"
         },
         {
-          "command": "course.mergeClearSource",
-          "when": "view == courseTree && course.mergeSourceSet"
+          "command": "coursewright.mergeClearSource",
+          "when": "view == coursewright.tree && coursewright.mergeSourceSet"
         }
       ],
       "view/item/context": [
         {
-          "command": "course.pushItem",
-          "when": "view == courseTree && viewItem == module && course.canvasInUse",
+          "command": "coursewright.pushItem",
+          "when": "view == coursewright.tree && viewItem == module && coursewright.canvasInUse",
           "group": "inline"
         },
         {
-          "command": "course.openInCanvas",
-          "when": "view == courseTree && viewItem =~ /^(module|page|assignment|discussion|quiz|external_url|external_tool|file)$/ && course.canvasInUse",
+          "command": "coursewright.openInCanvas",
+          "when": "view == coursewright.tree && viewItem =~ /^(module|page|assignment|discussion|quiz|external_url|external_tool|file)$/ && coursewright.canvasInUse",
           "group": "inline"
         },
         {
-          "command": "course.openExternalLink",
-          "when": "view == courseTree && viewItem == external_url",
+          "command": "coursewright.openExternalLink",
+          "when": "view == coursewright.tree && viewItem == external_url",
           "group": "0_open"
         },
         {
-          "command": "course.newItem",
-          "when": "view == courseTree && viewItem =~ /^(module|subheader)$/",
+          "command": "coursewright.newItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(module|subheader)$/",
           "group": "0_new"
         },
         {
-          "command": "course.newModule",
-          "when": "view == courseTree && viewItem == module",
+          "command": "coursewright.newModule",
+          "when": "view == coursewright.tree && viewItem == module",
           "group": "0_new"
         },
         {
-          "command": "course.renameItem",
-          "when": "view == courseTree && viewItem =~ /^(page|assignment|discussion|external_url|file|subheader)$/",
+          "command": "coursewright.renameItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|external_url|file|subheader)$/",
           "group": "1_edit"
         },
         {
-          "command": "course.moveItem",
-          "when": "view == courseTree && viewItem =~ /^(page|assignment|discussion|external_url|file|subheader)$/",
+          "command": "coursewright.moveItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|external_url|file|subheader)$/",
           "group": "1_edit"
         },
         {
-          "command": "course.moveItemToModule",
-          "when": "view == courseTree && viewItem =~ /^(page|assignment|discussion|external_url|file|subheader)$/",
+          "command": "coursewright.moveItemToModule",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|external_url|file|subheader)$/",
           "group": "1_edit"
         },
         {
-          "command": "course.renameModule",
-          "when": "view == courseTree && viewItem == module",
+          "command": "coursewright.renameModule",
+          "when": "view == coursewright.tree && viewItem == module",
           "group": "1_edit"
         },
         {
-          "command": "course.moveModule",
-          "when": "view == courseTree && viewItem == module",
+          "command": "coursewright.moveModule",
+          "when": "view == coursewright.tree && viewItem == module",
           "group": "1_edit"
         },
         {
-          "command": "course.mergeSetSource",
-          "when": "view == courseTree && viewItem =~ /^(page|assignment)$/",
+          "command": "coursewright.mergeSetSource",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment)$/",
           "group": "1_edit"
         },
         {
-          "command": "course.mergeWithSource",
-          "when": "view == courseTree && viewItem =~ /^(page|assignment)$/ && course.mergeSourceSet",
+          "command": "coursewright.mergeWithSource",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment)$/ && coursewright.mergeSourceSet",
           "group": "1_edit"
         },
         {
-          "command": "course.mergeClearSource",
-          "when": "view == courseTree && viewItem =~ /^(page|assignment)$/ && course.mergeSourceSet",
+          "command": "coursewright.mergeClearSource",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment)$/ && coursewright.mergeSourceSet",
           "group": "1_edit"
         },
         {
-          "command": "course.deleteItem",
-          "when": "view == courseTree && viewItem =~ /^(page|assignment|discussion|external_url|file|subheader)$/",
+          "command": "coursewright.deleteItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|external_url|file|subheader)$/",
           "group": "2_danger"
         },
         {
-          "command": "course.deleteModule",
-          "when": "view == courseTree && viewItem == module",
+          "command": "coursewright.deleteModule",
+          "when": "view == coursewright.tree && viewItem == module",
           "group": "2_danger"
         },
         {
-          "command": "course.exportItem",
-          "when": "view == courseTree && viewItem =~ /^(page|assignment|discussion|external_url|file)$/",
+          "command": "coursewright.exportItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|external_url|file)$/",
           "group": "3_export"
         },
         {
-          "command": "course.exportModule",
-          "when": "view == courseTree && viewItem == module",
+          "command": "coursewright.exportModule",
+          "when": "view == coursewright.tree && viewItem == module",
           "group": "3_export"
         },
         {
-          "command": "course.syncItem",
-          "when": "view == courseTree && viewItem == module && course.canvasInUse",
+          "command": "coursewright.syncItem",
+          "when": "view == coursewright.tree && viewItem == module && coursewright.canvasInUse",
           "group": "4_canvas@1"
         },
         {
-          "command": "course.pushItem",
-          "when": "view == courseTree && viewItem == module && course.canvasInUse",
+          "command": "coursewright.pushItem",
+          "when": "view == coursewright.tree && viewItem == module && coursewright.canvasInUse",
           "group": "4_canvas@2"
         },
         {
-          "command": "course.pullItem",
-          "when": "view == courseTree && viewItem == module && course.canvasInUse",
+          "command": "coursewright.pullItem",
+          "when": "view == coursewright.tree && viewItem == module && coursewright.canvasInUse",
           "group": "4_canvas@3"
         },
         {
-          "command": "course.statusItem",
-          "when": "view == courseTree && viewItem == module && course.canvasInUse",
+          "command": "coursewright.statusItem",
+          "when": "view == coursewright.tree && viewItem == module && coursewright.canvasInUse",
           "group": "4_canvas@4"
         }
       ]
