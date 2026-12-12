@@ -10,9 +10,10 @@ project is set up to make it easy.
 
 The project works with AI coding assistants that run in your terminal or inside
 VS Code: Claude Code, OpenAI Codex, and other agentic tools. You talk to them in
-plain language, and they can read and write your files, run the `npx course`
-commands, and follow packaged workflows called **skills**. Project instructions
-in `AGENTS.md` give any of them full context out of the box.
+plain language, and they can read and write your files, run the
+`npx coursewright` commands, and follow packaged workflows called **skills**.
+Project instructions in `AGENTS.md` give any of them full context out of the
+box.
 
 ## What Are Skills?
 
@@ -95,8 +96,8 @@ suggest the right one.
 > [!TIP]
 >
 > You stay in control. The assistant works on your local files and runs the same
-> `npx course` commands you would, and it asks before doing anything you have
-> not already allowed, like pushing to Canvas or committing to git.
+> `npx coursewright` commands you would, and it asks before doing anything you
+> have not already allowed, like pushing to Canvas or committing to git.
 
 ## Choosing a Tool
 

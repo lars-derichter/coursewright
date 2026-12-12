@@ -1641,7 +1641,7 @@ describe('helpers: readEnvConfig agrees with dotenv', () => {
   // fails this test on purpose.
   //
   // Almost all of them are here because nothing writes them: this project's
-  // keys are the three CANVAS_* names that `npx course init` writes. One is
+  // keys are the three CANVAS_* names that `npx coursewright init` writes. One is
   // not. Since init began quoting what it writes, a value holding a line break
   // goes out as `K="a\nb"`, which is the `escape inside double quotes` row
   // below, and this reader gives back the backslash and the n rather than the
@@ -1856,7 +1856,7 @@ describe('helpers: classifyPreviewResponse', () => {
 });
 
 describe('helpers: canvasInUse agrees with the CLI', () => {
-  // The course.canvasInUse context key and `npx course --help` hide the same
+  // The course.canvasInUse context key and `npx coursewright --help` hide the same
   // commands by one rule, written twice because the extension loads nothing
   // outside its own folder. The CLI asks its environment after dotenv has
   // loaded .env into it, which keeps a value the shell set; this builds that
@@ -3824,11 +3824,11 @@ describe('helpers: shellQuote (cmd)', () => {
   // cmd's percent pass, cmd's caret and quote pass, the npx.cmd shim
   // forwarding %* into a line cmd parses again, and finally the CRT.
   function throughWindows(quoted, env) {
-    const typed = `npx course search ${quoted}`;
+    const typed = `npx coursewright search ${quoted}`;
     const prompt = cmdSpecial(cmdPercent(typed, env));
     // The shim forwards its arguments verbatim through %*; substituted text is
     // not percent-expanded a second time, so only the caret pass runs again.
-    const forwarded = prompt.text.slice('npx course search '.length);
+    const forwarded = prompt.text.slice('npx coursewright search '.length);
     const shim = cmdSpecial(`node "npx-cli.js" ${forwarded}`);
     return {
       live: [...prompt.live, ...shim.live],
@@ -4094,7 +4094,7 @@ describe('helpers: cliEntryPoint, with the engine installed', () => {
   });
 
   it('prefers the installed engine over a cli/index.js beside it', () => {
-    // What `npx course` in the terminal runs, and in a project that depends
+    // What `npx coursewright` in the terminal runs, and in a project that depends
     // on the engine a root cli/index.js is the author's own file.
     legacyCli();
     installEngine({ name: 'coursewright', bin: { course: 'cli/index.js' } });

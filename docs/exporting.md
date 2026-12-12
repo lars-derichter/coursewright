@@ -85,14 +85,14 @@ reference, and an image file item is embedded above its attachment line.
 ### From the Terminal
 
 ```bash
-npx course export course/01-intro/03-alerts.md   # one item
-npx course export -m 01-intro                    # a whole module
-npx course export -m 03-05,07                    # modules 03 to 05, and 07
-npx course export                                # the full course
-npx course export -m 01-intro -f docx            # Word instead of PDF
-npx course export --flagged                      # only items with export: true
-npx course export-toc                            # writes exports/toc.md
-npx course export --toc exports/toc.md           # render a curated selection
+npx coursewright export course/01-intro/03-alerts.md   # one item
+npx coursewright export -m 01-intro                    # a whole module
+npx coursewright export -m 03-05,07                    # modules 03 to 05, and 07
+npx coursewright export                                # the full course
+npx coursewright export -m 01-intro -f docx            # Word instead of PDF
+npx coursewright export --flagged                      # only items with export: true
+npx coursewright export-toc                            # writes exports/toc.md
+npx coursewright export --toc exports/toc.md           # render a curated selection
 ```
 
 `-m` takes a full folder name, a number (`03`), a range (`03-05`), a comma list
@@ -128,9 +128,9 @@ several, the whole course, `--flagged` or a curated TOC file, and it needs
 neither pandoc nor Typst.
 
 ```bash
-npx course export -f md                   # the whole course as one file
-npx course export -m 01-intro -f md       # one module
-npx course export --flagged -f md         # only items with export: true
+npx coursewright export -f md                   # the whole course as one file
+npx coursewright export -m 01-intro -f md       # one module
+npx coursewright export --flagged -f md         # only items with export: true
 ```
 
 The result is meant to be read as text. A student attaches it to ChatGPT, Claude

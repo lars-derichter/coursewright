@@ -109,7 +109,7 @@ describe('a refusal reaching the user', () => {
 
     assert.equal(result.status, 1, 'a refused run must not report success');
     assert.match(result.stderr, /describes course 45083/);
-    assert.match(result.stderr, /npx course reset-sync-state/);
+    assert.match(result.stderr, /npx coursewright reset-sync-state/);
     assert.doesNotMatch(
       result.stderr,
       /\n\s+at /,
@@ -237,7 +237,7 @@ describe('a writing command while another holds the project lock', () => {
     for (const args of [['push'], ['new-module', '-n', 'Extra']]) {
       const result = runMatching(dir, args);
       assert.equal(result.status, 1, `${args[0]}: ${result.stderr}`);
-      assert.match(result.stderr, /`npx course pull`/);
+      assert.match(result.stderr, /`npx coursewright pull`/);
       assert.doesNotMatch(result.stderr, /\n\s+at /, 'no stack trace');
     }
     assert.equal(fs.readFileSync(lock.file, 'utf8'), lock.text);

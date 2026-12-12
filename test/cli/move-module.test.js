@@ -53,7 +53,7 @@ function modulesIn(dir) {
 // "already at that position" check has to compare ordinals too. It used to
 // compare the source's filename prefix, which is only the same number when
 // the numbering is 1-based and gapless.
-describe('npx course move-module no-op guard', () => {
+describe('npx coursewright move-module no-op guard', () => {
   it('moves a 00-based module whose prefix collides with the target ordinal', () => {
     // 02-gamma dropped onto 01-beta: ordinal 2. The old prefix comparison
     // (2 === 2) called this "already at that position" and did nothing.

@@ -1,5 +1,5 @@
 /**
- * `npx course setup` — the first-run wizard for a new course.
+ * `npx coursewright setup` — the first-run wizard for a new course.
  *
  * Asks its questions in dependency order: the course language comes first,
  * because it picks which README, course-context and writing-style template the
@@ -7,7 +7,7 @@
  * templates, and offers the two clean-ups a fresh course needs — removing the
  * built-in tutorial module, and connecting Canvas.
  *
- * `npx course init` keeps its own job, the Canvas credentials, and this command
+ * `npx coursewright init` keeps its own job, the Canvas credentials, and this command
  * offers to run it at the end. That offer is Canvas's step, added by
  * `cli/canvas/index.js` through `addSetupStep`; the wizard knows no more of
  * Canvas than the step's question and whether it ran.
@@ -375,15 +375,15 @@ function addSetupStep(step) {
 function nextSteps({ canvasConnected = false, removedTutorial = false } = {}) {
   const steps = ['npm start: preview the site and check the look'];
   if (removedTutorial) {
-    steps.push('npx course new-module: create your first module');
+    steps.push('npx coursewright new-module: create your first module');
   }
   steps.push(
     '/course-context-init: fill in the course design context (AI assistants)',
   );
   steps.push(
     canvasConnected
-      ? 'npx course push: publish to Canvas'
-      : 'npx course init: connect Canvas when you are ready',
+      ? 'npx coursewright push: publish to Canvas'
+      : 'npx coursewright init: connect Canvas when you are ready',
   );
   return steps;
 }
@@ -788,7 +788,7 @@ async function setup(options = {}) {
           '\n[setup] course/01-getting-started/ is the built-in tutorial module: a' +
             '\n[setup] friendly walkthrough of the project, and a worked example of every' +
             '\n[setup] content type a course can create on its own. It is part of your' +
-            '\n[setup] course folder, so `npx course push` would publish it to your' +
+            '\n[setup] course folder, so `npx coursewright push` would publish it to your' +
             '\n[setup] students. Deleting it locally costs nothing: it stays readable at' +
             `\n[setup]   ${TUTORIAL_SITE_URL}` +
             '\n[setup] and in the Coursewright repository at' +

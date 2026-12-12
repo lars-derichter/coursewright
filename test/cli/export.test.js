@@ -715,7 +715,7 @@ describe('resolveMode with several modules', () => {
   });
 });
 
-describe('npx course export -f md with a subfolder page', () => {
+describe('npx coursewright export -f md with a subfolder page', () => {
   // The path list resolves each argument against COURSE_DIR, a module-level
   // constant built from `CW_PROJECT_ROOT` at require time, so it can only be
   // driven from a project of its own, in a child process, the way

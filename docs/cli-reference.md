@@ -1,6 +1,6 @@
 # CLI Reference
 
-Every `npx course` subcommand but seven is also a command in the
+Every `npx coursewright` subcommand but seven is also a command in the
 [VS Code extension](vscode.md): the palette, the sidebar tree, or both. What the
 extension does not reach is the flags. This page lists every flag each
 subcommand declares, the npm scripts, and the handful of capabilities (listed at
@@ -13,6 +13,38 @@ see the [user guide](user-guide.md); for the sidebar and palette, see
 Every command also takes `-h, --help` to print this same information at the
 terminal; [`preview`](#preview) and [`serve`](#serve) take `--help` only.
 
+## The Command and Its Shorter Forms
+
+Every command on this page is written as `npx coursewright <command>`, and that
+is the form to type. `npx` finds the `coursewright` command that `npm install`
+put in the course's `node_modules/`. Run it from inside the course project:
+before `npm install`, or in a folder that is not a course, npx finds nothing
+installed and offers to download a release from the registry, so answer no and
+install first.
+
+The package also installs the same command under the shorter name `course`,
+which the scripts in an existing course's `package.json` may call. Use it in
+scripts if you like, never with `npx`: the npm name `course` belongs to an
+unrelated package, so `npx course` in the wrong folder, or before `npm install`,
+offers to download that package instead.
+
+To type less in your own terminal, add a shell alias. For zsh or bash, put this
+line in `~/.zshrc` or `~/.bashrc`:
+
+```bash
+alias cw='npx coursewright'
+```
+
+For PowerShell, put this function in the file `$PROFILE` names:
+
+```powershell
+function cw { npx coursewright @args }
+```
+
+Then `cw sync` runs `npx coursewright sync`. Coursewright does not ship `cw` as
+a command of its own, because the npm name `cw` is another package too, and a
+`cw` command would bring back the problem `course` has.
+
 ## Setup
 
 ### `setup`
@@ -20,7 +52,7 @@ terminal; [`preview`](#preview) and [`serve`](#serve) take `--help` only.
 First-run wizard: course name, language, templates, look, and Canvas.
 
 ```bash
-npx course setup [options]
+npx coursewright setup [options]
 ```
 
 | Flag                            | Description                                               |
@@ -61,20 +93,20 @@ it is.
 Interactive setup for Canvas API credentials and sync file.
 
 ```bash
-npx course init
+npx coursewright init
 ```
 
 No flags beyond `-h`. See [Canvas setup](canvas-setup.md).
 
 `init`, the four sync commands below and the two resets under
 [Advanced](#advanced) are listed under their own `Canvas:` heading in
-`npx course --help`. In a course that is not connected to Canvas yet, with no
-`.canvas-sync.json` in the project and none of `CANVAS_API_URL`,
+`npx coursewright --help`. In a course that is not connected to Canvas yet, with
+no `.canvas-sync.json` in the project and none of `CANVAS_API_URL`,
 `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` set in `.env` or the shell, the help
 shows `init` alone there and ends with a line saying how to connect, and `sync`,
 `push`, `pull`, `status`, `reset-sync-state` and `reset-canvas` refuse when
-typed, naming `npx course init`. Outside a project the help lists them all. See
-[Canvas Sync](user-guide.md#canvas-sync).
+typed, naming `npx coursewright init`. Outside a project the help lists them
+all. See [Canvas Sync](user-guide.md#canvas-sync).
 
 ## Syncing with Canvas
 
@@ -89,7 +121,7 @@ course that already holds content.
 Two-way sync with Canvas: newest wins, nothing is deleted.
 
 ```bash
-npx course sync [options]
+npx coursewright sync [options]
 ```
 
 | Flag                       | Description                                                                             |
@@ -113,10 +145,10 @@ script skips the deletion and reports it, it does not fail.
 `push`, `pull` and `status`:
 
 ```bash
-npx course sync -m 03-css-basics   # a folder name
-npx course sync -m 03              # a number, the module whose folder starts 03
-npx course sync -m 03-05           # a range, every module from 03 to 05
-npx course sync -m 03,05           # a list, also written -m 03 05
+npx coursewright sync -m 03-css-basics   # a folder name
+npx coursewright sync -m 03              # a number, the module whose folder starts 03
+npx coursewright sync -m 03-05           # a range, every module from 03 to 05
+npx coursewright sync -m 03,05           # a list, also written -m 03 05
 ```
 
 A number finds whatever its full folder name would: besides the folders under
@@ -131,7 +163,7 @@ folder name nothing answers to is refused as it always was; see
 Push local course content to Canvas.
 
 ```bash
-npx course push [options]
+npx coursewright push [options]
 ```
 
 | Flag                       | Description                                                                         |
@@ -161,7 +193,7 @@ first: the **Ordering** section lists each module it would reorder. See
 Pull course content from Canvas into local markdown files.
 
 ```bash
-npx course pull [options]
+npx coursewright pull [options]
 ```
 
 | Flag                       | Description                                                         |
@@ -180,7 +212,7 @@ uncommitted or untracked changes. Commit before you use it; see
 Show what a sync would do, without writing anything.
 
 ```bash
-npx course status [options]
+npx coursewright status [options]
 ```
 
 | Flag                       | Description                                                              |
@@ -194,7 +226,7 @@ npx course status [options]
 Check course content for errors before pushing.
 
 ```bash
-npx course validate
+npx coursewright validate
 ```
 
 No flags beyond `-h`.
@@ -206,7 +238,7 @@ No flags beyond `-h`.
 Create a new course module folder with `_category_.json`.
 
 ```bash
-npx course new-module [options]
+npx coursewright new-module [options]
 ```
 
 | Flag                      | Description                                      |
@@ -219,7 +251,7 @@ npx course new-module [options]
 Move a course module to a different position.
 
 ```bash
-npx course move-module [options]
+npx coursewright move-module [options]
 ```
 
 | Flag                      | Description                                                                     |
@@ -232,7 +264,7 @@ npx course move-module [options]
 Rename a course module.
 
 ```bash
-npx course rename-module [options]
+npx coursewright rename-module [options]
 ```
 
 | Flag                    | Description                                                                 |
@@ -245,7 +277,7 @@ npx course rename-module [options]
 Delete a course module and renumber remaining modules.
 
 ```bash
-npx course delete-module [options]
+npx coursewright delete-module [options]
 ```
 
 | Flag                    | Description                                                   |
@@ -256,9 +288,9 @@ npx course delete-module [options]
 `-m` names one module, by its folder name or by its number (`-m 03` or `-m 3`).
 A range or list that selects more than one module is refused, and so is a number
 two folders share. A number makes a typo easier to commit:
-`npx course delete-module -m 3 -y` deletes whichever module is number 03, where
-a mistyped name only failed. The output names the folder it deleted. Nothing
-leaves your machine, so a commit is what brings it back; see
+`npx coursewright delete-module -m 3 -y` deletes whichever module is number 03,
+where a mistyped name only failed. The output names the folder it deleted.
+Nothing leaves your machine, so a commit is what brings it back; see
 [What Git Backs Up](backups.md#what-git-backs-up-and-what-it-does-not).
 
 None of the module commands touch Canvas; the object stays there, reported as
@@ -283,7 +315,7 @@ Create a new item (page, assignment, discussion, url, subsection, file) in a
 module.
 
 ```bash
-npx course new-item [options]
+npx coursewright new-item [options]
 ```
 
 | Flag                        | Description                                                                 |
@@ -302,7 +334,7 @@ npx course new-item [options]
 Move an item to a new position within its module.
 
 ```bash
-npx course move-item [options]
+npx coursewright move-item [options]
 ```
 
 | Flag                      | Description                                                         |
@@ -315,7 +347,7 @@ npx course move-item [options]
 Move an item to a different module.
 
 ```bash
-npx course movetomodule-item [options]
+npx coursewright movetomodule-item [options]
 ```
 
 | Flag                       | Description                                                          |
@@ -330,7 +362,7 @@ npx course movetomodule-item [options]
 Rename an item in a module.
 
 ```bash
-npx course rename-item [options]
+npx coursewright rename-item [options]
 ```
 
 | Flag                | Description                                                     |
@@ -343,7 +375,7 @@ npx course rename-item [options]
 Delete an item from a module and renumber remaining items.
 
 ```bash
-npx course delete-item [options]
+npx coursewright delete-item [options]
 ```
 
 | Flag            | Description                                                 |
@@ -358,7 +390,7 @@ target's under a `##` heading carrying the source's title, so the merged-in
 material keeps its name and its start is visible on the page.
 
 ```bash
-npx course merge-items [options]
+npx coursewright merge-items [options]
 ```
 
 | Flag                  | Description                                                                                         |
@@ -372,7 +404,7 @@ npx course merge-items [options]
 Split an item at a given line into two files.
 
 ```bash
-npx course split-item [options]
+npx coursewright split-item [options]
 ```
 
 | Flag                  | Description                                                              |
@@ -391,7 +423,7 @@ None of the item commands touch Canvas either; see the note under
 Regenerate module glossary pages from the canonical glossary YAML.
 
 ```bash
-npx course build-glossary [options]
+npx coursewright build-glossary [options]
 ```
 
 | Flag                    | Description                                                                          |
@@ -410,7 +442,7 @@ npx course build-glossary [options]
 Run every pre-ship check and exit non-zero if any failed.
 
 ```bash
-npx course check
+npx coursewright check
 ```
 
 No flags beyond `-h`. The checks run in this order, each as its own process so
@@ -425,9 +457,9 @@ package's `pre-push` hook, which runs this command before every `git push`;
 
 Last, it warns when the files [`upgrade`](#upgrade) keeps current, or the
 skills, lag the installed version of Coursewright, or have no record yet, and
-names `npx course upgrade`. That is a warning and never a failure: a course that
-has just moved to a new version would otherwise fail every push until somebody
-ran the upgrade.
+names `npx coursewright upgrade`. That is a warning and never a failure: a
+course that has just moved to a new version would otherwise fail every push
+until somebody ran the upgrade.
 
 ### `check-links`
 
@@ -435,7 +467,7 @@ Report every relative markdown or image link whose target does not exist on
 disk.
 
 ```bash
-npx course check-links [options]
+npx coursewright check-links [options]
 ```
 
 | Flag              | Description                                                   |
@@ -459,7 +491,7 @@ config key.
 Find a word or phrase in your course markdown files.
 
 ```bash
-npx course search [options] <keyword>
+npx coursewright search [options] <keyword>
 ```
 
 | Flag                    | Description                                             |
@@ -479,7 +511,7 @@ Export course materials to PDF, DOCX or plain markdown (PDF and DOCX need pandoc
 and typst).
 
 ```bash
-npx course export [options] [paths...]
+npx coursewright export [options] [paths...]
 ```
 
 | Flag                       | Description                                                      |
@@ -501,10 +533,10 @@ npx course export [options] [paths...]
 `-m` names its modules in four forms, which mix freely:
 
 ```bash
-npx course export -m 03-css-basics   # a folder name
-npx course export -m 03              # a number, the module whose folder starts 03
-npx course export -m 03-05           # a range, every module from 03 to 05
-npx course export -m 03,05           # a list, also written -m 03 05
+npx coursewright export -m 03-css-basics   # a folder name
+npx coursewright export -m 03              # a number, the module whose folder starts 03
+npx coursewright export -m 03-05           # a range, every module from 03 to 05
+npx coursewright export -m 03,05           # a list, also written -m 03 05
 ```
 
 One module is titled after the module; several take the course title and come
@@ -529,7 +561,7 @@ scope, and [Export styling](export-styling.md) for `--var` and the style files.
 Write a TOC file listing course items, for a curated export.
 
 ```bash
-npx course export-toc [options]
+npx coursewright export-toc [options]
 ```
 
 | Flag                       | Description                                                                    |
@@ -544,7 +576,7 @@ npx course export-toc [options]
 `-m` takes the same forms as it does for `export`:
 
 ```bash
-npx course export-toc -m 03-05       # list the items of modules 03 to 05
+npx coursewright export-toc -m 03-05       # list the items of modules 03 to 05
 ```
 
 An existing TOC file is refused rather than replaced: it holds the selection you
@@ -578,16 +610,16 @@ Start the live preview of the course website, at `localhost:3000` unless you
 pick another port.
 
 ```bash
-npx course preview [docusaurus options]
+npx coursewright preview [docusaurus options]
 ```
 
 No flags of its own. Every argument after `preview` goes to `docusaurus start`
 unchanged, and so does the environment:
 
 ```bash
-npx course preview --port 3001     # the same as npm start -- --port 3001
-npx course preview -h 0.0.0.0      # -h is the host here, as in docusaurus start
-npx course preview -- --help       # the docusaurus start options
+npx coursewright preview --port 3001     # the same as npm start -- --port 3001
+npx coursewright preview -h 0.0.0.0      # -h is the host here, as in docusaurus start
+npx coursewright preview -- --help       # the docusaurus start options
 ```
 
 `preview` prints its own help for `--help` alone, because `-h` belongs to
@@ -598,7 +630,7 @@ Docusaurus.
 Build the course website into `build/`, the same build publishing runs.
 
 ```bash
-npx course build [docusaurus options]
+npx coursewright build [docusaurus options]
 ```
 
 No flags of its own. Every argument after `build` goes to `docusaurus build`
@@ -612,7 +644,7 @@ Serve the site `build` made, at `localhost:3000` unless you pick another port,
 to see what publishing will put online.
 
 ```bash
-npx course serve [docusaurus options]
+npx coursewright serve [docusaurus options]
 ```
 
 No flags of its own. Every argument after `serve` goes to `docusaurus serve`
@@ -625,7 +657,7 @@ Delete the website build and the cache Docusaurus keeps (`build/` and
 `.docusaurus/`), for a preview that shows stale pages after an upgrade.
 
 ```bash
-npx course clear
+npx coursewright clear
 ```
 
 No flags of its own.
@@ -638,7 +670,7 @@ Print where the package keeps the files it ships: export styles, themes,
 templates, docs and skills.
 
 ```bash
-npx course paths [options]
+npx coursewright paths [options]
 ```
 
 | Flag     | Description                        |
@@ -657,10 +689,10 @@ that also runs outside a course project.
 The skills Coursewright ships, copied into the project's own `.agents/skills/`
 and kept current there. They are committed with the course, because that is
 where coding agents look and because an agent that clones the repository has to
-find them without `npm install`. `npx course upgrade` runs the same install
-along with the rest of what it keeps current. In the Coursewright repository
-itself the skills ship from `.agents/skills/` and `starter/` holds no copy of
-them, so the three commands say so there and change nothing.
+find them without `npm install`. `npx coursewright upgrade` runs the same
+install along with the rest of what it keeps current. In the Coursewright
+repository itself the skills ship from `.agents/skills/` and `starter/` holds no
+copy of them, so the three commands say so there and change nothing.
 [Installing the Skills](ai-assistants.md#installing-the-skills) lists every
 route, the Claude Code plugin and a copy by hand included.
 
@@ -677,7 +709,7 @@ skill's name.
 Show, per skill, what an install would change. Writes nothing.
 
 ```bash
-npx course skills status [options]
+npx coursewright skills status [options]
 ```
 
 | Flag     | Description                       |
@@ -700,8 +732,8 @@ Copy the shipped skills into the project, or bring them up to date. `update` is
 an alias: the two do the same thing, so use whichever reads better.
 
 ```bash
-npx course skills install [options]
-npx course skills update [options]
+npx coursewright skills install [options]
+npx coursewright skills update [options]
 ```
 
 | Flag        | Description                                                                                                                                        |
@@ -719,7 +751,7 @@ Per file:
 - A file you removed stays out. It is reported like an edited one, and its
   record is kept, so every later update leaves it out as well, whatever the
   engine changes in it. `--force` writes it again, and so does copying it back
-  from the folder `npx course paths` lists as Skills.
+  from the folder `npx coursewright paths` lists as Skills.
 - A file the engine no longer ships is deleted when you did not edit it, and
   kept and reported when you did.
 
@@ -747,8 +779,8 @@ written again: the record is all that tells it from a file the project never
 had. That is where a 1.x course repository stands when it moves to an installed
 engine: it holds older copies of the shipped skills and no record, and an older
 copy reads no differently from a skill of your own. The first run reports every
-outdated skill as name taken, and `npx course skills install --force` is the way
-through.
+outdated skill as name taken, and `npx coursewright skills install --force` is
+the way through.
 
 After an install, when the project has nothing at `.claude/skills`, the command
 creates it as a relative symlink to `../.agents/skills`, which is where Claude
@@ -768,7 +800,7 @@ version, and the skills with them. Run it after the course moved to a new
 version of the `coursewright` package.
 
 ```bash
-npx course upgrade [options]
+npx coursewright upgrade [options]
 ```
 
 | Flag        | Description                                                                                          |
@@ -795,7 +827,7 @@ from, which the package ships:
   its place, written back with the file's own indentation and line endings. The
   file is written the way npm writes it, so formatting by hand inside it, a
   short array kept on one line or a blank line between members, is not kept.
-- **The skills**, as `npx course skills install` does.
+- **The skills**, as `npx coursewright skills install` does.
 
 Each file, block and script follows the rules `skills install` gives per file:
 one you never touched is replaced, one you edited is kept and reported, one you
@@ -843,11 +875,11 @@ With it, it refuses a tree with uncommitted changes, then removes the tooling
 and settings files, rewrites `package.json` to depend on Coursewright, installs
 the shipped skills over their 1.x copies, and writes the two records
 [`upgrade`](#upgrade) and [`skills install`](#skills-install) keep, so that
-`npx course upgrade --dry-run` finds everything current afterwards. A tooling
-file the author edited is removed or replaced all the same, and listed with
-where that kind of change goes in 2.0; an edited file that may be the author's
-own, such as a replaced favicon, is kept and listed. The course itself and
-everything the tooling never shipped stay as they are.
+`npx coursewright upgrade --dry-run` finds everything current afterwards. A
+tooling file the author edited is removed or replaced all the same, and listed
+with where that kind of change goes in 2.0; an edited file that may be the
+author's own, such as a replaced favicon, is kept and listed. The course itself
+and everything the tooling never shipped stay as they are.
 
 It refuses a folder that is not a 1.x course, a Coursewright 2 project and
 Coursewright's own repository, and a course on a release other than 1.10.0,
@@ -870,7 +902,7 @@ same course holds too; it never checks the sync state.
 Delete `.canvas-sync.json`, so the course forgets every Canvas id it holds.
 
 ```bash
-npx course reset-sync-state
+npx coursewright reset-sync-state
 ```
 
 No flags beyond `-h`.
@@ -880,7 +912,7 @@ No flags beyond `-h`.
 Delete all modules, pages, assignments, and files from the Canvas course.
 
 ```bash
-npx course reset-canvas [options]
+npx coursewright reset-canvas [options]
 ```
 
 | Flag        | Description                                          |
@@ -890,16 +922,16 @@ npx course reset-canvas [options]
 ## Custom Commands
 
 A course can register commands of its own through `commands:` in
-`course.config.yml`. They run as `npx course <name>`, appear in
-`npx course --help`, and take whatever flags their file declares; none of them
-reaches the VS Code extension.
+`course.config.yml`. They run as `npx coursewright <name>`, appear in
+`npx coursewright --help`, and take whatever flags their file declares; none of
+them reaches the VS Code extension.
 [Custom Commands](customisation.md#custom-commands) describes the file format
 and the `api` each one receives.
 
 ## Global Flags
 
-These sit before the subcommand: `npx course --verbose sync`, not
-`npx course sync --verbose`.
+These sit before the subcommand: `npx coursewright --verbose sync`, not
+`npx coursewright sync --verbose`.
 
 | Flag            | Description                                                                                                                                           |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -908,39 +940,39 @@ These sit before the subcommand: `npx course --verbose sync`, not
 | `-q, --quiet`   | Only show errors                                                                                                                                      |
 
 ```bash
-npx course --verbose sync   # show API request details
-npx course --quiet push     # only show errors
+npx coursewright --verbose sync   # show API request details
+npx coursewright --quiet push     # only show errors
 ```
 
 ## npm Scripts
 
 From the course project's `package.json`, which the starter ships and
-`npx course upgrade` keeps current.
+`npx coursewright upgrade` keeps current.
 
-| Script                  | Runs                                        | Extension equivalent |
-| ----------------------- | ------------------------------------------- | -------------------- |
-| `npm start`             | `npx course preview`, the live preview      | **Course: Preview**  |
-| `npm run build`         | `npx course build`, the production build    | none                 |
-| `npm run serve`         | `npx course serve`, serves that build       | none                 |
-| `npm run clear`         | `npx course clear`, deletes build and cache | none                 |
-| `npm run format`        | `prettier --write .`                        | none                 |
-| `npm run check`         | `npx course check`, every pre-ship check    | **Course: Check**    |
-| `npm run hooks:install` | Installs the package's `pre-push` hook      | none                 |
+| Script                  | Runs                                              | Extension equivalent |
+| ----------------------- | ------------------------------------------------- | -------------------- |
+| `npm start`             | `npx coursewright preview`, the live preview      | **Course: Preview**  |
+| `npm run build`         | `npx coursewright build`, the production build    | none                 |
+| `npm run serve`         | `npx coursewright serve`, serves that build       | none                 |
+| `npm run clear`         | `npx coursewright clear`, deletes build and cache | none                 |
+| `npm run format`        | `prettier --write .`                              | none                 |
+| `npm run check`         | `npx coursewright check`, every pre-ship check    | **Course: Check**    |
+| `npm run hooks:install` | Installs the package's `pre-push` hook            | none                 |
 
 `npm start` and `npm run check` are the two the extension covers. `npm install`,
 the build, the formatter and every git command are yours to type.
 
 `package.json` also carries thin aliases for the commands above (`canvas:sync`,
 `canvas:push`, `module:new`, `item:rename` and the rest). They run the same CLI
-and take no flags of their own, so `npx course <command>` is the form the docs
-use throughout.
+and take no flags of their own, so `npx coursewright <command>` is the form the
+docs use throughout.
 
 ## What Only the Terminal Can Do
 
-The extension reaches every `npx course` subcommand but `check-links`, which
-**Course: Check** runs as one of its checks, `build`, `serve`, `clear`, `paths`,
-the `skills` commands, `upgrade` and `migrate`, and not every flag. These have
-no route through the sidebar or the palette:
+The extension reaches every `npx coursewright` subcommand but `check-links`,
+which **Course: Check** runs as one of its checks, `build`, `serve`, `clear`,
+`paths`, the `skills` commands, `upgrade` and `migrate`, and not every flag.
+These have no route through the sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |

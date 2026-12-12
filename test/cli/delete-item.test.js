@@ -306,7 +306,7 @@ function project({ subsection = false, twin = false } = {}) {
 }
 
 /**
- * Run `npx course delete-item` in `dir`, with no terminal to ask questions of.
+ * Run `npx coursewright delete-item` in `dir`, with no terminal to ask questions of.
  *
  * `global` carries the flags declared on the program rather than on the
  * command — `--quiet` is the one used here — placed in front of the
@@ -353,7 +353,7 @@ async function statusOver(dir, options = {}) {
 
 // ---------------------------------------------------------------------------
 
-describe('npx course delete-item and the row it leaves behind', () => {
+describe('npx coursewright delete-item and the row it leaves behind', () => {
   it('keeps the row for the item it deleted', () => {
     // A base row is the only thing that separates "the author deleted this"
     // from "this tool has never seen it". Dropped, the live Canvas page pairs
@@ -460,7 +460,7 @@ describe('npx course delete-item and the row it leaves behind', () => {
   });
 });
 
-describe('npx course delete-item when the renumber lands on the deleted path', () => {
+describe('npx coursewright delete-item when the renumber lands on the deleted path', () => {
   it('gives the row up rather than let the two pages swap Canvas ids', () => {
     // Two siblings sharing a slug — `02-alerts.md` and `03-alerts.md` — is the
     // one shape where keeping the row backfires. Closing the gap moves

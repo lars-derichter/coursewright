@@ -697,7 +697,7 @@ describe('plan: the git guard', () => {
 
   it('names the refusal on the conflict it would not settle', () => {
     // `applied: false` alone conflates two opposite situations. Under a pinned
-    // direction the write was never going to be made and `npx course sync` is
+    // direction the write was never going to be made and `npx coursewright sync` is
     // exactly what settles it; under a guard the write was refused, sync meets
     // the same guard, and that advice is the one thing that cannot help. The
     // report has to tell them apart, so the planner has to say which it was.
@@ -1628,7 +1628,7 @@ describe('plan: ordering', () => {
     assert.match(result.ordering[0].reason, /never asks which wins/);
     assert.match(
       result.ordering[0].reason,
-      /`npx course sync` is the one that does/,
+      /`npx coursewright sync` is the one that does/,
       'the line names the one command that settles it',
     );
     // Both orders travel with the entry, so the report can print them.
@@ -2084,7 +2084,7 @@ describe('plan: push --reorder puts the local order on Canvas', () => {
       ['reorder-local-module'],
     );
     assert.equal(plain.ordering[0].winner, 'canvas');
-    assert.match(plain.ordering[0].remedy, /`npx course push --reorder`/);
+    assert.match(plain.ordering[0].remedy, /`npx coursewright push --reorder`/);
 
     const reordered = plan({ ...course, policy: REORDER });
     assert.deepEqual(types(reordered), ['reorder-canvas-module']);
@@ -2117,7 +2117,7 @@ describe('plan: push --reorder puts the local order on Canvas', () => {
     assert.match(plain.ordering[0].reason, /never asks which wins/);
     assert.equal(
       plain.ordering[0].remedy,
-      '`npx course push --reorder` puts the local order on Canvas.',
+      '`npx coursewright push --reorder` puts the local order on Canvas.',
     );
 
     const reordered = plan({ ...course, policy: REORDER });
@@ -2231,8 +2231,8 @@ describe('plan: the collision guard', () => {
       canvasItems: 1,
     });
     assert.match(result.collision.message, /1 local, 1 on Canvas/);
-    assert.match(result.collision.message, /npx course push/);
-    assert.match(result.collision.message, /npx course pull/);
+    assert.match(result.collision.message, /npx coursewright push/);
+    assert.match(result.collision.message, /npx coursewright pull/);
   });
 
   it('refuses it on a module row that names a module but no items', () => {

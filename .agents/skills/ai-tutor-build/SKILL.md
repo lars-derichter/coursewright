@@ -1,7 +1,7 @@
 ---
 name: ai-tutor-build
 description: Build one central AI module under course/ for students: a copy-paste prompt page per selected prompt type (guardrailed tutor, concept explainer, exam coach and more), a policy stub when the course has no AI-use page yet, and study packs, condensed markdown exports of the course material that students attach to the chatbot together with the prompt. Phase A proposes the module, the prompts and the packs and stops for approval; Phase B writes the pages and builds the packs with /study-pack-build. Use for "build AI tutor", "AI tutor module", "chatbot prompts for my students", "AI-tutor bouwen", "AI-module maken", "chatbotprompts voor mijn studenten".
-compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
+compatibility: Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.
 ---
 
 # AI Tutor Build
@@ -24,10 +24,10 @@ free text. Empty means: propose defaults.
 
 ### Phase A: Design (Writes Nothing)
 
-1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
-   version number when the Coursewright CLI is installed in this project, and
-   fails when it is not. Without the CLI, stop and tell the author in one
-   sentence that this skill needs it: `npm install` in a course project,
+1. **Check for the CLI.** Run `npx --no-install coursewright --version`: it
+   prints a version number when the Coursewright CLI is installed in this
+   project, and fails when it is not. Without the CLI, stop and tell the author
+   in one sentence that this skill needs it: `npm install` in a course project,
    `npm install coursewright` in a repository that has only the folder layout.
 
    **Read**, in order: `context/course-context.md`: Course Overview (language,
@@ -87,7 +87,7 @@ free text. Empty means: propose defaults.
 4. **Module folder** and `_category_.json`: a `label` and a `position` matching
    the prefix, pretty-printed the way Prettier leaves it, like the existing
    modules'. A `00-` module takes `"position": 0`, which Docusaurus honours, and
-   its folder is made by hand because `npx course new-module` refuses
+   its folder is made by hand because `npx coursewright new-module` refuses
    position 0.
 
 5. **Policy stub page** (only when none exists), under the filename proposed in
@@ -138,11 +138,11 @@ free text. Empty means: propose defaults.
    exports, the compact packs and their wrappers, and checks every pack against
    its raw.
 
-9. **Checks**: `npx course build` must pass, and so must
-   `npx course check-links`. A pack passes the link check as it is: the export
-   unlinks every local link and the pack check refuses one in the compact, so no
-   exclusion is needed. Say to open one wrapper with `npx course preview` to see
-   the download card.
+9. **Checks**: `npx coursewright build` must pass, and so must
+   `npx coursewright check-links`. A pack passes the link check as it is: the
+   export unlinks every local link and the pack check refuses one in the
+   compact, so no exclusion is needed. Say to open one wrapper with
+   `npx coursewright preview` to see the download card.
 
 10. **Report in chat**: files by group (pages, wrappers, packs,
     `_category_.json`); the prompt types built; every pack with the raw and
@@ -151,7 +151,7 @@ free text. Empty means: propose defaults.
     arguments); the privacy note. Suggest as separate steps, do not run:
     `/ai-policy-build` when the stub was written, `/proofread` on the module,
     `/course-context-update` for anything `course-context.md` was missing.
-    `npx course push` is the author's to run.
+    `npx coursewright push` is the author's to run.
 
 ## Rules
 
@@ -159,7 +159,7 @@ free text. Empty means: propose defaults.
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`.
+  `npx --no-install coursewright paths --json` prints it under `docs`.
 - Packs are `/study-pack-build`'s: this skill proposes them and never writes
   one, and a regeneration is that skill's job.
 - A re-run on a course that already has the AI module proposes only additions

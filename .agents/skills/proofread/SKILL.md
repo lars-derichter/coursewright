@@ -106,7 +106,7 @@ ask. Only proceed for `.md` files. For other extensions, stop and explain.
 - **Language.** Report in the language the author writes in; findings and
   proposed replacements stay in the document's own language.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`. When that
+  `npx --no-install coursewright paths --json` prints it under `docs`. When that
   command fails, the CLI is not installed: read `<docs>/<file>` at
   `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - Treat the colleague-facing register as a peer dialect with its own rules in

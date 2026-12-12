@@ -942,7 +942,7 @@ function readEnvConfig(root) {
   }
 }
 
-/** The variables `npx course init` writes into `.env`, as cli/canvas/in-use.js lists them. */
+/** The variables `npx coursewright init` writes into `.env`, as cli/canvas/in-use.js lists them. */
 const CANVAS_ENV_KEYS = [
   'CANVAS_API_URL',
   'CANVAS_API_TOKEN',
@@ -1295,7 +1295,7 @@ function shellQuote(value, flavour) {
 /** The engine's npm package name, and the folder it installs under. */
 const ENGINE_PACKAGE = 'coursewright';
 
-/** The command the engine declares under `bin`, the one `npx course` runs. */
+/** The command the engine declares under `bin`, the one `npx coursewright` runs. */
 const ENGINE_BIN = 'course';
 
 /** What marks a folder as a Coursewright project (docs/architecture.md). */
@@ -1338,7 +1338,7 @@ function isFile(file) {
  * null when it names none, names one outside the package, or names one that
  * is not there.
  *
- * The bin is what `npx course` runs in a terminal, so the background runner
+ * The bin is what `npx coursewright` runs in a terminal, so the background runner
  * and the terminal commands start the same file. A path that climbs out of
  * the package is refused: the manifest is the workspace's to write, and a bin
  * of `../../tools/x.js` is not the engine's.
@@ -1370,7 +1370,7 @@ function engineBinPath(engine) {
  *    is what it always finds.
  *
  * The installed engine wins when both exist, for two reasons. It is what
- * `npx course` in the integrated terminal runs, since npm puts the project's
+ * `npx coursewright` in the integrated terminal runs, since npm puts the project's
  * `node_modules/.bin` first, and the background runner and the terminal
  * commands have to agree on which engine edits the tree. And in a project that
  * depends on the engine, a `cli/index.js` at its root is the author's own
@@ -1870,7 +1870,7 @@ const NODE_FIX =
  * Node is whatever the editor bundles (20.15 in VS Code 1.93, the declared
  * floor), and the CLI's dependencies need a newer one, so every background
  * command failed on `ERR_REQUIRE_ESM` before the CLI printed a line. The
- * author's own `node` is the one `npx course` uses in their terminal, so the
+ * author's own `node` is the one `npx coursewright` uses in their terminal, so the
  * two routes now agree on what runs. `courseManager.nodePath` overrides the
  * PATH lookup, for an editor started without the PATH the terminal has.
  *
@@ -1919,7 +1919,7 @@ function resolveCliNode({
         message:
           'No `node` found on the PATH VS Code was started with. Course ' +
           'Manager runs the course CLI with your own Node.js, the one ' +
-          `\`npx course\` uses in a terminal. ${fix}`,
+          `\`npx coursewright\` uses in a terminal. ${fix}`,
       });
     }
   }

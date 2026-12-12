@@ -96,7 +96,7 @@ describe('the sync state file’s lock', () => {
       () => acquireLock({ command: 'push', file, isAlive: () => true }),
       (err) =>
         err instanceof RefusalError &&
-        /`npx course pull`/.test(err.message) &&
+        /`npx coursewright pull`/.test(err.message) &&
         /pid 999999/.test(err.message) &&
         err.message.includes(file),
     );

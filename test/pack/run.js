@@ -457,7 +457,7 @@ async function main() {
     const npx = WINDOWS ? 'npx.cmd' : 'npx';
     const result = succeeds(
       run(npx, ['--no-install', 'course', '--version']),
-      'npx --no-install course --version',
+      'npx --no-install coursewright --version',
     );
     expect(result.stdout.trim() === PACKAGE.version, 'wrong version', result);
   });
@@ -534,8 +534,8 @@ async function main() {
       const manifest = path.join(PROJECT, '.coursewright-managed.json');
       const before = succeeds(course(['check']), 'course check');
       expect(
-        /npx course upgrade/.test(before.stderr),
-        'check does not name npx course upgrade for a project with no record',
+        /npx coursewright upgrade/.test(before.stderr),
+        'check does not name npx coursewright upgrade for a project with no record',
         before,
       );
       const dry = succeeds(

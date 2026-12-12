@@ -13,7 +13,7 @@ const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
 /**
  * Write a TOC file listing course items, for the two-step TOC export flow:
  * generate the file, delete the lines you do not want, then run
- * `npx course export --toc <file>`.
+ * `npx coursewright export --toc <file>`.
  */
 async function exportTocCmd(options = {}) {
   let modules = scanCourse(COURSE_DIR);
@@ -58,7 +58,7 @@ async function exportTocCmd(options = {}) {
 
   log.info(`[export-toc] Wrote ${rel}`);
   log.info('[export-toc] Delete the lines you do not want, then run:');
-  log.info(`[export-toc]   npx course export --toc ${rel}`);
+  log.info(`[export-toc]   npx coursewright export --toc ${rel}`);
 }
 
 module.exports = exportTocCmd;

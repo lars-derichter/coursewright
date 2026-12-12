@@ -76,7 +76,7 @@ async function status(options = {}) {
     log.error(
       '[status] Error: CANVAS_COURSE_ID is not set. Status reports what a ' +
         'sync would do, so it has to read the Canvas course. Run ' +
-        '"npx course init" first.',
+        '"npx coursewright init" first.',
     );
     process.exitCode = 1;
     return;
@@ -170,7 +170,9 @@ async function status(options = {}) {
 
   // Whose plan this is, and who did not carry it out. Without it, "Left alone"
   // over a list of writes reads as sync's verdict rather than as status's.
-  log.info('[status] What `npx course sync` would do. Status wrote nothing.');
+  log.info(
+    '[status] What `npx coursewright sync` would do. Status wrote nothing.',
+  );
   for (const line of lines) log.info(line);
 
   // Two kinds of skip reach this, and both on purpose: a Canvas module whose

@@ -96,13 +96,15 @@ If you'd like to contribute a fix or improvement yourself, follow these steps:
    command that needs a project runs there. `npm start`, `npm run build`,
    `npm run check` and the other project scripts in the root `package.json`
    start this checkout's CLI in `starter/`, and `npm run course -- <command>`
-   does the same for any `npx course` command, `npm run course -- export -m 01`
-   for instance. `npm run build` writes the site to `build/` at the root, where
-   the deploy workflow takes it from. A bare `npx course` at the root refuses
-   any command but `--help`, `--version` and `paths`. Inside `starter/`, never
-   run `npx course` at all: that folder's own `package.json` makes it a project
-   whose `coursewright` dependency is not installed here, so npx would offer to
-   download the unrelated `course` package from the registry.
+   does the same for any `npx coursewright` command,
+   `npm run course -- export -m 01` for instance. `npm run build` writes the
+   site to `build/` at the root, where the deploy workflow takes it from. A bare
+   `npx coursewright` at the root refuses any command but `--help`, `--version`
+   and `paths`. Inside `starter/`, never run `npx coursewright` at all: that
+   folder's own `package.json` makes it a project whose `coursewright`
+   dependency is not installed there, so npx would offer to download the
+   published package from the registry and run that release instead of this
+   checkout.
 
    CI runs the first three, `npm run format:check`, the extension-host smoke
    test (`npm run test:vscode`) and the export smoke test
@@ -152,11 +154,12 @@ language-agnostic rules apply doubly to one meant for courses other than your
 own.
 
 A change that renames or removes a skill needs nothing more than the change. The
-next `npx course skills install` or `npx course upgrade` in a course deletes the
-old folder when the author never edited it, and keeps and reports it when they
-did. Say so in the changelog entry, so an author with an edited copy knows to
-carry the edits across to the new name. A renamed docs file needs nothing at
-all: the docs ship inside the package, and an install replaces them whole.
+next `npx coursewright skills install` or `npx coursewright upgrade` in a course
+deletes the old folder when the author never edited it, and keeps and reports it
+when they did. Say so in the changelog entry, so an author with an edited copy
+knows to carry the edits across to the new name. A renamed docs file needs
+nothing at all: the docs ship inside the package, and an install replaces them
+whole.
 
 ## Code Style
 
@@ -615,12 +618,12 @@ tagged commit and holds nothing up.
    ```bash
    npm init -y > /dev/null
    npm install coursewright@2.1.0
-   npx course --version
+   npx coursewright --version
    npm audit signatures
    ```
 
-   `npx course --version` prints the version; `npm audit signatures` checks the
-   registry signature and the provenance of what was installed. For a
+   `npx coursewright --version` prints the version; `npm audit signatures`
+   checks the registry signature and the provenance of what was installed. For a
    prerelease, install `coursewright@beta` and expect its version.
 
 ### When a Release Goes Wrong
@@ -716,11 +719,11 @@ The script writes the tree to a folder and pushes nothing. Beside `starter/` as
 git tracks it, the tree holds the `coursewright` dependency at `^<version>`, so
 a new course installs that release or a later one on the same major line and
 never one older than its files; the skills, with `.claude/skills` linked to
-them, and the two records `npx course upgrade` reads, both written by that
+them, and the two records `npx coursewright upgrade` reads, both written by that
 release's own `skills install` and `upgrade`, so a new course starts current and
 a later upgrade can tell an untouched file from an edited one; and a
 `package-lock.json`. The landing page of coursewright.md, which sells the
-tooling, is swapped for the course-home template, which `npx course setup`
+tooling, is swapped for the course-home template, which `npx coursewright setup`
 offers to replace. The script refuses a tree that holds `node_modules`, `.env`,
 the sync state, a build or exports.
 
@@ -775,9 +778,9 @@ the release workflow on its tag, from the Actions tab.
 
 The VS Code extension in `vscode/` carries the engine's version number, in
 `vscode/package.json`: the number VS Code shows next to Course Manager in the
-Extensions view is the one `npx course --version` prints for the release it was
-built with. Every release commit bumps both, the extension with npm, which keeps
-the manifest's formatting:
+Extensions view is the one `npx coursewright --version` prints for the release
+it was built with. Every release commit bumps both, the extension with npm,
+which keeps the manifest's formatting:
 
 ```bash
 npm --prefix vscode version 2.1.0 --no-git-tag-version

@@ -1,13 +1,13 @@
 ---
 name: course-setup
-description: Turn a fresh copy of the Coursewright starter into a real course (course.config.yml, the README, the course context and the writing style guide) by gathering the answers, running npx course setup, and writing the prose the command cannot. Phase A proposes every answer and stops for approval; Phase B applies them. Use for "set up the course", "set up this template", "make this template my course", "cursus opzetten", "dit template mijn cursus maken".
-compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
+description: Turn a fresh copy of the Coursewright starter into a real course (course.config.yml, the README, the course context and the writing style guide) by gathering the answers, running npx coursewright setup, and writing the prose the command cannot. Phase A proposes every answer and stops for approval; Phase B applies them. Use for "set up the course", "set up this template", "make this template my course", "cursus opzetten", "dit template mijn cursus maken".
+compatibility: Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.
 ---
 
 # Course Setup
 
-Configure a new course end to end. `npx course setup` owns the mechanical part
-(writing `course.config.yml` without disturbing its comments, copying the
+Configure a new course end to end. `npx coursewright setup` owns the mechanical
+part (writing `course.config.yml` without disturbing its comments, copying the
 language-matched templates into place, removing the built-in tutorial module);
 this skill owns the judgement around it: working out the answers from the repo
 and the author, then writing the README prose no command can generate.
@@ -18,10 +18,10 @@ only what the author asks for.
 
 ### Phase A: Gather and Propose (Writes Nothing)
 
-1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
-   version number when the Coursewright CLI is installed in this project, and
-   fails when it is not. Without the CLI, stop and tell the author in one
-   sentence that this skill needs it: `npm install` in a course project,
+1. **Check for the CLI.** Run `npx --no-install coursewright --version`: it
+   prints a version number when the Coursewright CLI is installed in this
+   project, and fails when it is not. Without the CLI, stop and tell the author
+   in one sentence that this skill needs it: `npm install` in a course project,
    `npm install coursewright` in a repository that has only the folder layout.
 
    **Read what is already set.** In order:
@@ -68,14 +68,14 @@ only what the author asks for.
    - Whether to remove `course/01-getting-started/`. Say what it is (a
      walkthrough of the project and a worked example of every content type a
      course can create on its own) and that it publishes to students on the
-     first `npx course push` if it stays. Mention it remains readable at
+     first `npx coursewright push` if it stays. Mention it remains readable at
      https://coursewright.md/ and in the Coursewright repository afterwards.
 
 3. **Propose every answer and the exact command.** List the answers as a table,
    marking each as taken from the repo or from the interview, then show the
-   `npx course setup --yes …` invocation you will run. Name any destination the
-   command will refuse to overwrite because it already holds the author's work,
-   so nothing is a surprise.
+   `npx coursewright setup --yes …` invocation you will run. Name any
+   destination the command will refuse to overwrite because it already holds the
+   author's work, so nothing is a surprise.
 
    Adjust on request and stay in Phase A. Stop. Wait for explicit approval
    before starting Phase B.
@@ -86,7 +86,7 @@ only what the author asks for.
    tries to prompt:
 
    ```bash
-   npx course setup --yes --language <lang> --title <title> --tagline <text> \
+   npx coursewright setup --yes --language <lang> --title <title> --tagline <text> \
      --theme <name> --export-style <name> \
      --footer <text|none> --license <id|none> \
      --readme <copy|keep> --course-home <copy|keep> \
@@ -114,10 +114,10 @@ only what the author asks for.
    do not inline their work here.
 
 7. **Report, and name what is left.** State what changed, then the steps the
-   author still owns: `npx course preview` to check the look,
-   `npx course new-module` to begin, and `npx course init` for Canvas if it is
-   not connected yet. Name `npx course init` rather than running it. It prompts
-   for credentials, and the author types those, not you.
+   author still owns: `npx coursewright preview` to check the look,
+   `npx coursewright new-module` to begin, and `npx coursewright init` for
+   Canvas if it is not connected yet. Name `npx coursewright init` rather than
+   running it. It prompts for credentials, and the author types those, not you.
 
 ## Rules
 
@@ -126,15 +126,16 @@ only what the author asks for.
   `context/writing-style.md` and the course language, not the interview
   language.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`. `<templates>`,
-  `<exportStyles>` and `<themes>` are its templates, export styles and themes,
-  under `templates`, `exportStyles` and `themes` in the same output.
+  `npx --no-install coursewright paths --json` prints it under `docs`.
+  `<templates>`, `<exportStyles>` and `<themes>` are its templates, export
+  styles and themes, under `templates`, `exportStyles` and `themes` in the same
+  output.
 - Never edit anything in `<templates>`, `<exportStyles>` or `<themes>`: they are
   shipped defaults, overwritten on every update. Copy out of them, which is what
-  `npx course setup` does.
+  `npx coursewright setup` does.
 - Never invent a course fact. When the repo is silent and the author has not
   said, ask, or leave a `TODO` in the README.
-- Never run `npx course push`: publishing is the author's call.
+- Never run `npx coursewright push`: publishing is the author's call.
 - No commits, no pushes, no staging.
 - Run `npm run format` on the prose you wrote when the project's `package.json`
   defines that script; Prettier owns markdown wrapping.

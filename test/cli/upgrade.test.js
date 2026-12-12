@@ -77,7 +77,7 @@ function release(dir, { workflow, ignoreLines, agentsLine, scripts }) {
   write(
     path.join(dir, '.gitignore'),
     [
-      '# coursewright:begin: npx course upgrade keeps this block current',
+      '# coursewright:begin: npx coursewright upgrade keeps this block current',
       ...ignoreLines,
       '# coursewright:end',
       '',
@@ -476,7 +476,7 @@ describe('upgrade, from one release to the next', () => {
   });
 });
 
-describe('npx course upgrade, against the starter in this checkout', () => {
+describe('npx coursewright upgrade, against the starter in this checkout', () => {
   /** A project made from the starter: its tooling files, as a course has them. */
   function fromStarter() {
     const dir = thinProject();
@@ -576,12 +576,12 @@ describe('npx course upgrade, against the starter in this checkout', () => {
   });
 });
 
-describe('npx course check, on files that lag', () => {
-  it('warns, names npx course upgrade, and passes', () => {
+describe('npx coursewright check, on files that lag', () => {
+  it('warns, names npx coursewright upgrade, and passes', () => {
     const dir = thinProject();
     const before = ok(course(dir, ['check']));
     assert.match(before.stderr, /not current with Coursewright/);
-    assert.match(before.stderr, /npx course upgrade/);
+    assert.match(before.stderr, /npx coursewright upgrade/);
     assert.match(before.stderr, /no record yet: \.coursewright-managed\.json/);
     ok(course(dir, ['upgrade']));
     const after = ok(course(dir, ['check']));

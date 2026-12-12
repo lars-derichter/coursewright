@@ -178,7 +178,7 @@ describe('resolveLesson', () => {
 // `process.cwd()`, so it was the one command in this CLI that only worked from
 // the project root. Run through a child process with its cwd inside the
 // fixture, because PROJECT_ROOT is resolved once at require time.
-describe('npx course build-glossary from a subdirectory', () => {
+describe('npx coursewright build-glossary from a subdirectory', () => {
   const CLI = path.resolve(__dirname, '../../cli/index.js');
   const made = [];
 

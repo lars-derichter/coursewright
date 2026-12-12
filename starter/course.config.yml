@@ -17,7 +17,7 @@ title: Coursewright
 
 # Colour and site typography, for the preview site, Canvas HTML and PDF
 # exports alike. Built-in themes: github, thomas-more. The value is the name of
-# a built-in, or a path to a CSS file of your own. Copy a built-in (`npx course
+# a built-in, or a path to a CSS file of your own. Copy a built-in (`npx coursewright
 # paths` says where they are) into sources/ and point at it there. See
 # node_modules/coursewright/docs/customisation.md.
 theme: github
@@ -45,10 +45,10 @@ footer:
   # The "Made with Coursewright" link. false hides it.
   # credit: false
 
-# Pre-ship checks: what `npx course check` runs and the pre-push hook gates.
+# Pre-ship checks: what `npx coursewright check` runs and the pre-push hook gates.
 # `links.roots` lists the folders check-links scans for broken relative links
 # (default: course). `extra` lists subcommands check runs after its built-in
-# list, each written as you would type it after `npx course`, so a command your
+# list, each written as you would type it after `npx coursewright`, so a command your
 # course registered itself is gated too. See
 # node_modules/coursewright/docs/customisation.md.
 # checks:
@@ -57,11 +57,11 @@ footer:
 #   extra:
 #     - build-games
 
-# Commands of your own for `npx course`. Each entry is a JavaScript file,
+# Commands of your own for `npx coursewright`. Each entry is a JavaScript file,
 # relative to this folder, that exports `register(program, api)` and adds its
 # commands there. A file that is missing, or that claims a name a built-in
 # command already has, is skipped with a warning naming it. List a command
-# under `checks.extra` to have `npx course check` fail when it did not load.
+# under `checks.extra` to have `npx coursewright check` fail when it did not load.
 # See node_modules/coursewright/docs/customisation.md.
 # commands:
 #   - scripts/build-games.js

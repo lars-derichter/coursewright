@@ -325,7 +325,7 @@ async function buildGlossary(options = {}) {
       log.error(
         `[build-glossary] ${stale.length} glossary page(s) out of date:\n  ` +
           stale.join('\n  ') +
-          '\nRun: npx course build-glossary',
+          '\nRun: npx coursewright build-glossary',
       );
       process.exit(1);
     }

@@ -79,7 +79,7 @@ describe('canvasInUse', () => {
   });
 });
 
-describe('npx course in a course that does not use Canvas', () => {
+describe('npx coursewright in a course that does not use Canvas', () => {
   let dir;
 
   beforeEach(() => {
@@ -108,7 +108,7 @@ describe('npx course in a course that does not use Canvas', () => {
     for (const name of QUIET) assert.ok(!names.includes(name), name);
     assert.match(
       run.stdout.trimEnd().split('\n').at(-1),
-      /not connected to Canvas.*npx course init/,
+      /not connected to Canvas.*npx coursewright init/,
     );
     assert.doesNotMatch(run.stdout, /Sync course content with Canvas LMS/);
   });
@@ -153,7 +153,7 @@ describe('npx course in a course that does not use Canvas', () => {
   it('still prints the help of a command it would refuse', () => {
     const run = course(['sync', '--help']);
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /Usage: course sync/);
+    assert.match(run.stdout, /Usage: coursewright sync/);
     assert.doesNotMatch(run.stderr, /not connected to Canvas/);
   });
 
@@ -171,11 +171,11 @@ describe('npx course in a course that does not use Canvas', () => {
   });
 
   for (const name of QUIET) {
-    it(`refuses ${name}, naming npx course init, and writes nothing`, () => {
+    it(`refuses ${name}, naming npx coursewright init, and writes nothing`, () => {
       const run = course([name, ...(name === 'sync' ? ['--dry-run'] : [])]);
       assert.notEqual(run.status, 0, 'a refusal must not read as success');
       assert.match(run.stderr, /not connected to Canvas/);
-      assert.match(run.stderr, /npx course init/);
+      assert.match(run.stderr, /npx coursewright init/);
       // Refused before the lock: no lock file, and no sync file invented.
       assert.equal(fs.existsSync(path.join(dir, '.canvas-sync.lock')), false);
       assert.equal(fs.existsSync(path.join(dir, '.canvas-sync.json')), false);

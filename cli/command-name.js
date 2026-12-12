@@ -3,7 +3,7 @@
  * and `cli/canvas/sync-state-guard.js`, and in `RUNS_WITHOUT_PROJECT`.
  *
  * Commander hands a hook the command whose action runs, and its `name()` is the
- * leaf: `npx course skills status` reports `status`, the sync command's name.
+ * leaf: `npx coursewright skills status` reports `status`, the sync command's name.
  * Looked up by the leaf, a nested command would borrow the classification of
  * whichever top-level command shares its last word. Custom commands met this
  * first, where a `games build` that asked for the lock got `build`'s answer,

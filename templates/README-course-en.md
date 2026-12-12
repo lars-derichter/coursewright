@@ -3,8 +3,8 @@
 > [!TIP]
 >
 > This is the README template for your course repository, in English.
-> `npx course setup` copies it over the starter's `README.md`; or copy it there
-> yourself. Change `Course Name` to the name of your course, fill in the
+> `npx coursewright setup` copies it over the starter's `README.md`; or copy it
+> there yourself. Change `Course Name` to the name of your course, fill in the
 > sections below, and delete this tip. Dutch-language courses want
 > [`README-course-nl.md`](README-course-nl.md) instead.
 

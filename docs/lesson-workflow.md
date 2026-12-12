@@ -92,7 +92,7 @@ skills need to ask.
    write-after-approval.
 4. **Check and publish**: `/proofread` the new pages, preview with `npm start`,
    then publish: push the commit for the website, export a handout, or
-   `npx course push` for Canvas.
+   `npx coursewright push` for Canvas.
 
 See [ai-assistants.md](ai-assistants.md) for what each skill does in detail.
 
@@ -131,13 +131,13 @@ _generated_, never hand-written:
       definition: Logical and.
   ```
 
-- `npx course build-glossary` rewrites every matching module page as the
+- `npx coursewright build-glossary` rewrites every matching module page as the
   cumulative list of all terms up to that module's lesson number. The lesson
   number comes from a `lesson:` frontmatter key on the page, or else from
   `module_pattern` applied to the folder name (by default the module's numeric
   prefix).
-- `npx course build-glossary --check` verifies the pages are up to date without
-  writing, useful before a push.
+- `npx coursewright build-glossary --check` verifies the pages are up to date
+  without writing, useful before a push.
 - Regeneration is safe on an already-synced page. Which Canvas page it is lives
   in `.canvas-sync.json`, keyed by the file's path, so rewriting the body cannot
   break the link; and the page's existing frontmatter is carried over rather

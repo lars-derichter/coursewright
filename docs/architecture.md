@@ -816,7 +816,7 @@ all built from this one repository and released from it:
 
 | Product   | Ships as                                                                                 | Version                        |
 | --------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
-| Engine    | The npm package `coursewright`, with the `course` binary                                 | Semver, and the reference line |
+| Engine    | The npm package `coursewright`, with the `coursewright` binary                           | Semver, and the reference line |
 | Starter   | The GitHub template repository `coursewright-starter`, generated from `starter/`         | The engine's                   |
 | Extension | A `.vsix` download from the site, and a GitHub release per version                       | Its own, with a CLI range      |
 | Skills    | Inside the package, copied into each course; also as a Claude Code plugin and a git copy | The engine's                   |
@@ -829,9 +829,9 @@ workflow callers and a `package.json` that depends on the engine.
 dependency pinned to that release's major line and the skills and upgrade
 records already written, and the `starter` job in `release.yml` pushes it to the
 template repository. Updating a course is a new version of the dependency
-followed by `npx course upgrade`, which brings the files Coursewright keeps in
-the project (the workflow callers, the marked blocks of `.gitignore` and
-`AGENTS.md`, the npm scripts and the skills) up to that version, and leaves
+followed by `npx coursewright upgrade`, which brings the files Coursewright
+keeps in the project (the workflow callers, the marked blocks of `.gitignore`
+and `AGENTS.md`, the npm scripts and the skills) up to that version, and leaves
 alone any of them the author edited.
 
 Two contracts hold the four together, and each is guarded by a test instead of

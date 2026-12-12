@@ -6,9 +6,9 @@ and metadata.
 Four types hold their content here: a page, an assignment and a discussion are
 written in the markdown body, and a file item wraps a binary. Three do not: a
 quiz and an external tool are references to something that lives in Canvas, and
-an external URL is a link. `npx course new-item` creates pages, assignments,
-discussions, external URLs, subsections and file items; for a quiz or an
-external tool, write the file yourself with the frontmatter below.
+an external URL is a link. `npx coursewright new-item` creates pages,
+assignments, discussions, external URLs, subsections and file items; for a quiz
+or an external tool, write the file yourself with the frontmatter below.
 
 ## Common Fields
 
@@ -16,7 +16,7 @@ external tool, write the file yourself with the frontmatter below.
 | ------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `title`       | string  | The page heading on the site, on Canvas and in every export, and the item's display title on Canvas. The body never repeats it. Derived from the filename if omitted, and written into your file the first time a run creates or adopts the Canvas object. |
 | `canvas_type` | string  | One of `page`, `assignment`, `discussion`, `quiz`, `external_url`, `external_tool`, `file`. Defaults to `page`.                                                                                                                                            |
-| `export`      | boolean | Set `true` to include this item in `npx course export --flagged`. See [Exporting](exporting.md).                                                                                                                                                           |
+| `export`      | boolean | Set `true` to include this item in `npx coursewright export --flagged`. See [Exporting](exporting.md).                                                                                                                                                     |
 
 That `title:` line is spliced in as text; nothing else in the file is touched,
 and a file that already declares a title is left alone. `push` writes it too,
@@ -59,7 +59,7 @@ Pages are the default type. The `canvas_type` field can be omitted.
 | Field      | Type    | Default       | Description                                                                                                                                                                                                       |
 | ---------- | ------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `download` | boolean | `false`       | Force inline `.html` links on this page to download in the local preview instead of opening in a new tab. Only affects Docusaurus; Canvas links are unchanged. See [Markdown](markdown.md#linking-to-html-files). |
-| `lesson`   | number  | module prefix | Glossary pages only: the lesson number the generated glossary renders up to (`npx course build-glossary`). Without it, the module's numeric prefix is used.                                                       |
+| `lesson`   | number  | module prefix | Glossary pages only: the lesson number the generated glossary renders up to (`npx coursewright build-glossary`). Without it, the module's numeric prefix is used.                                                 |
 
 ## Assignment
 
@@ -185,9 +185,9 @@ Two things about this file are load-bearing:
   sync state already ties to a quiz is placed whatever `quiz_ref` says. The path
   matters when the quiz is not in the course yet: it names the package to import
   by hand, and the refusal quotes the import procedure with that filename in it.
-  `npx course validate` warns about a quiz with no `quiz_ref` (a quiz pulled
-  from Canvas has none, which is valid but not rebuildable) and errors on a
-  `quiz_ref` pointing at a file that is not there.
+  `npx coursewright validate` warns about a quiz with no `quiz_ref` (a quiz
+  pulled from Canvas has none, which is valid but not rebuildable) and errors on
+  a `quiz_ref` pointing at a file that is not there.
 
 The [`/quiz-build`](ai-assistants.md) skill produces the `.zip` under
 `evaluations/`. Canvas has no API for a QTI import, so that step stays manual:
@@ -270,8 +270,8 @@ card when the file is an image, video or audio file. A PDF or DOCX export embeds
 an image file item the same way, above its attachment line. Because the wrapper
 is a normal markdown file, it supports `title`, ordering via the filename
 prefix, and the `export` flag like any other item. A markdown file works as the
-binary too, a study pack written by `npx course export -f md` for instance: it
-is served as a download rather than as a page of the site. See
+binary too, a study pack written by `npx coursewright export -f md` for
+instance: it is served as a download rather than as a page of the site. See
 [Exporting](exporting.md#markdown).
 
 Non-markdown files dropped directly into a module folder also work: the scanner
@@ -346,6 +346,6 @@ row in that file is the whole of what adoption does. Give the local file the
 Adopting a page, an assignment or a discussion means the local file becomes the
 source of truth for its body: the next push overwrites what Canvas holds with
 what the file says. Either copy the Canvas text into the file first, or run
-`npx course pull` and let it write the file for you. For a quiz, an external URL
-or an external tool nothing is overwritten, because the file is only a
-reference.
+`npx coursewright pull` and let it write the file for you. For a quiz, an
+external URL or an external tool nothing is overwritten, because the file is
+only a reference.

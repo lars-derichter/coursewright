@@ -76,13 +76,15 @@ function requiredModules() {
 
 /**
  * Every CLI command the VS Code extension invokes, from both shapes it uses:
- * the `npx course <cmd>` strings it runs in a terminal, and the argv arrays it
+ * the `npx coursewright <cmd>` strings it runs in a terminal, and the argv arrays it
  * hands to `runCli`. It does not claim to catch an argv array built somewhere
  * other than its own literal.
  */
 function commandsTheExtensionCalls() {
   const names = new Set();
-  for (const match of extensionSource.matchAll(/npx course ([a-z][\w-]*)/g)) {
+  for (const match of extensionSource.matchAll(
+    /npx coursewright ([a-z][\w-]*)/g,
+  )) {
     names.add(match[1]);
   }
   for (const match of extensionSource.matchAll(/runCli\(\[\s*'([^']+)'/g)) {
@@ -99,7 +101,7 @@ function commandsTheExtensionCalls() {
 describe('the CLI command table', () => {
   it('registers every command against a module that exists', () => {
     // A command whose module was deleted is not a lint error, it is a crash on
-    // the next `npx course anything`: the requires run when the table is built,
+    // the next `npx coursewright anything`: the requires run when the table is built,
     // before commander has looked at argv.
     const missing = requiredModules().filter(
       (name) =>

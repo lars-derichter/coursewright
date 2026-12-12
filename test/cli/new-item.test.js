@@ -35,7 +35,7 @@ function project() {
   return dir;
 }
 
-/** Run `npx course new-item` in `dir`, with no terminal to ask questions of. */
+/** Run `npx coursewright new-item` in `dir`, with no terminal to ask questions of. */
 function newItem(dir, args) {
   return spawnSync(process.execPath, [CLI, 'new-item', ...args], {
     cwd: dir,
@@ -70,7 +70,7 @@ function assignment(dir, points) {
 }
 
 /**
- * Run `npx course new-item` with no flags at all and answer its questions as
+ * Run `npx coursewright new-item` with no flags at all and answer its questions as
  * they arrive, one `[question, answer]` pair per question in the order they are
  * asked. Resolves with everything the run printed.
  *
@@ -189,7 +189,7 @@ describe('readPoints', () => {
   });
 });
 
-describe('npx course new-item --points', () => {
+describe('npx coursewright new-item --points', () => {
   it('never writes a NaN into an assignment', () => {
     // `parseInt('abc', 10)` is NaN, NaN is not null, and the YAML dump spells
     // NaN `.nan` — an assignment worth `.nan` points, on its way to Canvas.
@@ -264,7 +264,7 @@ describe('npx course new-item --points', () => {
   });
 });
 
-describe('npx course new-item, answering the points question', () => {
+describe('npx coursewright new-item, answering the points question', () => {
   // The flag and the prompt read their answer with the same function, and only
   // the flag was covered. The prompt is where the change nobody asked about
   // lives: it used to read its answer with `parseInt(str, 10) || 100`, so a
@@ -312,7 +312,7 @@ describe('npx course new-item, answering the points question', () => {
   });
 });
 
-describe('npx course new-item --points, with the questions still to answer', () => {
+describe('npx coursewright new-item --points, with the questions still to answer', () => {
   // `--points` without `--module` and `--type` leaves the run interactive, and
   // the answer to the points question was already given on the command line.
   // The flag path read it and this one did not even look at it, so the value
@@ -399,7 +399,7 @@ describe('npx course new-item --points, with the questions still to answer', () 
   });
 });
 
-describe('npx course new-item --points on a type that has none', () => {
+describe('npx coursewright new-item --points on a type that has none', () => {
   /** Create one page called "Notes" with `--points`, and read it back. */
   function page(dir, points) {
     const run = newItem(dir, [
@@ -456,7 +456,7 @@ describe('npx course new-item --points on a type that has none', () => {
   });
 });
 
-describe('npx course new-item, the bytes it leaves on disk', () => {
+describe('npx coursewright new-item, the bytes it leaves on disk', () => {
   it('writes the frontmatter block and stops there', () => {
     // Pinned byte for byte, because a file this tool writes has to be the file
     // `npm run format` would leave: anything else turns the author's very next
@@ -490,7 +490,7 @@ describe('npx course new-item, the bytes it leaves on disk', () => {
   });
 });
 
-describe('npx course new-item --type discussion', () => {
+describe('npx coursewright new-item --type discussion', () => {
   /** Create one discussion called "Week 3 Reading", and read it back. */
   function discussion(dir) {
     const run = newItem(dir, [

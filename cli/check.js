@@ -17,7 +17,7 @@ const { DEFAULT_GLOSSARY_PATH } = require('./build-glossary');
  * without one and would fail every course that has none; then `check-links`.
  * Whatever `checks.extra` in course.config.yml names follows, each entry split
  * on whitespace into a subcommand and its flags. No shell is involved, so an
- * entry is a course-local `npx course` command and nothing more, and one the
+ * entry is a course-local `npx coursewright` command and nothing more, and one the
  * CLI does not know fails the run the way a typo should.
  *
  * Reads the filesystem for the glossary and nothing else, so a test can hand
@@ -95,7 +95,7 @@ async function checkCommand() {
 }
 
 /**
- * Warn when the files `npx course upgrade` keeps current, or the skills, lag
+ * Warn when the files `npx coursewright upgrade` keeps current, or the skills, lag
  * the installed engine. A warning and never a failure: the day a course moves
  * to a new version, its CI and its pre-push hook would otherwise stop every
  * push until somebody ran the upgrade, which is a nudge too hard for a file
@@ -132,7 +132,7 @@ function checkManagedFiles(where) {
   }
   log.warn(
     `[check] managed files: not current with Coursewright ${pkg.version}. ` +
-      'Run npx course upgrade (--dry-run shows what it would change).',
+      'Run npx coursewright upgrade (--dry-run shows what it would change).',
   );
   for (const line of lines) log.warn(line);
   return lag;

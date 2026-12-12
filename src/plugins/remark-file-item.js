@@ -137,7 +137,7 @@ function assetRequireValue(fileRef, absPath, vfile) {
  * `<a>`) so Docusaurus's transformLinks plugin rewrites it into a webpack asset
  * require() and adds target="_blank" itself.
  *
- * A markdown binary, say a study pack from `npx course export -f md`, cannot
+ * A markdown binary, say a study pack from `npx coursewright export -f md`, cannot
  * take that route, because the docs plugin's link resolver treats the URL as a
  * page reference (see MARKDOWN_EXTENSIONS). For those we emit the anchor
  * ourselves, the way remark-html-links does for `.html` targets: an

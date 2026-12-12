@@ -234,7 +234,7 @@ async function withStdin(input, fn) {
 // The run
 // ---------------------------------------------------------------------------
 
-describe('npx course push', () => {
+describe('npx coursewright push', () => {
   it('writes nothing at all when Canvas already matches the tree', async () => {
     const out = silence();
     const { courseDir, file } = syncedFixture();
@@ -492,7 +492,7 @@ describe('npx course push', () => {
 // Adoption: the end-to-end of commit 8
 // ---------------------------------------------------------------------------
 
-describe('npx course push, into a course that already holds content', () => {
+describe('npx coursewright push, into a course that already holds content', () => {
   /** The same page on both sides, with nothing in the state linking them. */
   function populated() {
     const courseDir = tempDir({
@@ -618,7 +618,7 @@ describe('npx course push, into a course that already holds content', () => {
 // Ordering
 // ---------------------------------------------------------------------------
 
-describe('npx course push, when Canvas was reordered', () => {
+describe('npx coursewright push, when Canvas was reordered', () => {
   const SECOND_PAGE = {
     page_id: 502,
     url: 'second',
@@ -714,7 +714,7 @@ describe('npx course push, when Canvas was reordered', () => {
     // was a drag they meant or a module an earlier run misplaced.
     assert.match(
       printed(out),
-      /so nothing moved\. `npx course sync` renumbers the files to match; `npx course push --reorder` puts the local order back on Canvas\./,
+      /so nothing moved\. `npx coursewright sync` renumbers the files to match; `npx coursewright push --reorder` puts the local order back on Canvas\./,
     );
   });
 
@@ -886,7 +886,7 @@ describe('npx course push, when Canvas was reordered', () => {
     assert.doesNotMatch(text, /awaiting an answer/);
     assert.match(
       text,
-      /01-intro: left as it is: both sides reordered, and this command never asks which wins; `npx course sync` is the one that does\. `npx course push --reorder` puts the local order on Canvas\./,
+      /01-intro: left as it is: both sides reordered, and this command never asks which wins; `npx coursewright sync` is the one that does\. `npx coursewright push --reorder` puts the local order on Canvas\./,
     );
   });
 });
@@ -895,7 +895,7 @@ describe('npx course push, when Canvas was reordered', () => {
 // --prune-canvas
 // ---------------------------------------------------------------------------
 
-describe('npx course push --prune-canvas', () => {
+describe('npx coursewright push --prune-canvas', () => {
   /** A course whose second page was deleted locally but is still on Canvas. */
   function orphaned() {
     const fixture = syncedFixture();
@@ -1263,7 +1263,7 @@ describe('npx course push --prune-canvas', () => {
   });
 });
 
-describe('npx course push --prune-canvas: what the question names', () => {
+describe('npx coursewright push --prune-canvas: what the question names', () => {
   /**
    * Two pages deleted locally and still in module Intro on Canvas. A page
    * named in `placedElsewhere` also sits in a second module, Week 9, which
@@ -1438,7 +1438,7 @@ describe('npx course push --prune-canvas: what the question names', () => {
 // The flag surface
 // ---------------------------------------------------------------------------
 
-describe('npx course push: the flags', () => {
+describe('npx coursewright push: the flags', () => {
   for (const [how, selector] of [
     ['by folder name', '01-intro'],
     ['by number', '01'],

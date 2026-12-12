@@ -8,7 +8,7 @@ An `AGENTS.md` file at the root of your course gives any assistant full context
 about the project structure, available commands, and conventions, so it can help
 effectively out of the box. `CLAUDE.md` beside it is a one-line import of the
 same file, because Claude Code reads that name. Both come with the starter, and
-`npx course upgrade` keeps the section of `AGENTS.md` between its
+`npx coursewright upgrade` keeps the section of `AGENTS.md` between its
 `coursewright:begin` and `coursewright:end` markers current; the rest of it is
 yours to add to.
 
@@ -42,7 +42,7 @@ On Windows, skills need one git setting before they are found; see
 - **Creating modules and items**: ask the assistant to run the CLI commands for
   you, passing names and positions as flags. An assistant runs them on a pipe,
   where an unanswered prompt stops the command with an error instead of waiting;
-  `npx course <command> --help` names the flags each one needs.
+  `npx coursewright <command> --help` names the flags each one needs.
 - **Restructuring courses**: move, rename, merge, or split items across modules
   in bulk.
 - **Generating markdown from notes**: paste rough notes and have them turned
@@ -245,7 +245,8 @@ whitelist.
   (the same defect elsewhere, style-rule drift, glossary, lesson plans), bundles
   all questions into one round, and presents one fix plan. After approval it
   applies the fixes and moves handled entries to the queue's Resolved section.
-  Canvas keeps serving the old text until you run `npx course push` yourself.
+  Canvas keeps serving the old text until you run `npx coursewright push`
+  yourself.
 
 ### Export Styling
 
@@ -281,14 +282,14 @@ whitelist.
   recipe per pack in `sources/study-packs/`: a TOC file whose frontmatter also
   names the compact pack and the page-title prefixes whose sections stay
   verbatim (reference cards, the glossary, the assessment pages). It exports the
-  raw pack with [`npx course export -f md`](exporting.md#markdown), keeps that
-  export in `sources/study-packs/raw/`, condenses it into the pack the course
-  ships as a file item (the facts, the code, the cards and the rules, without
-  the classroom logistics and the encouragement), and checks the compact against
-  the raw with its helper script: every heading, every code block and every
-  verbatim section has to survive. Run with no arguments it regenerates every
-  pack, re-condensing only the sections whose raw changed, so the diff shows
-  real change only.
+  raw pack with [`npx coursewright export -f md`](exporting.md#markdown), keeps
+  that export in `sources/study-packs/raw/`, condenses it into the pack the
+  course ships as a file item (the facts, the code, the cards and the rules,
+  without the classroom logistics and the encouragement), and checks the compact
+  against the raw with its helper script: every heading, every code block and
+  every verbatim section has to survive. Run with no arguments it regenerates
+  every pack, re-condensing only the sections whose raw changed, so the diff
+  shows real change only.
 - **`/ai-policy-build`** interviews you and writes the student-facing page that
   says where AI may help in this course and where it may not, replacing the stub
   `/ai-tutor-build` leaves. It offers three starting points: the AI Assessment
@@ -305,11 +306,11 @@ whitelist.
 - **`/course-setup`** turns a fresh copy of the starter into your course. It
   reads what the repo already settles, asks you the rest in one round, and
   proposes every answer for approval before touching anything. Then it runs
-  `npx course setup` (which writes `course.config.yml` and installs the
+  `npx coursewright setup` (which writes `course.config.yml` and installs the
   language-matched templates) and writes the README prose the command cannot
   generate, before handing off to `/course-context-init` and
-  `/writing-style-init`. It never connects Canvas for you: `npx course init`
-  asks for credentials you type yourself.
+  `/writing-style-init`. It never connects Canvas for you:
+  `npx coursewright init` asks for credentials you type yourself.
 - **`/course-context-init`** fills in or refreshes `context/course-context.md`:
   it reads the repo, infers everything it can, interviews you only about what
   the repo did not answer, and writes the doc after per-section confirmation.
@@ -324,19 +325,20 @@ whitelist.
 - **`/project-update`** moves a course that installs Coursewright as an npm
   package to a newer version. It reads the changelog between your version and
   the new one and proposes the whole update for approval: what the release
-  changes for your course, breaking changes first; what `npx course upgrade`
-  will replace and what it will keep because you edited it, with the merge for
-  each kept workflow, marked block, script or skill; what the release changed in
-  files the upgrade never touches, such as the dependencies in `package.json`
-  and the templates your guides in `context/` came from; and what its new rules
-  flag in `course/`. On a new major version it stops at the breaking changes and
-  asks before anything else. Then it installs the version, runs the upgrade,
-  applies the merges, runs the checks and commits at the points you approved. It
-  never pushes, never passes `--force` without showing what that would discard,
-  and never syncs with Canvas: when a release changes what a sync does, it tells
-  you and leaves the sync to you. A course made from the 1.x template is not its
-  job: moving one to 2.0 is a migration, for which the 2.0 docs carry a guide of
-  their own, [Migrating a 1.x Course to Coursewright 2](migrating-to-2.md).
+  changes for your course, breaking changes first; what
+  `npx coursewright upgrade` will replace and what it will keep because you
+  edited it, with the merge for each kept workflow, marked block, script or
+  skill; what the release changed in files the upgrade never touches, such as
+  the dependencies in `package.json` and the templates your guides in `context/`
+  came from; and what its new rules flag in `course/`. On a new major version it
+  stops at the breaking changes and asks before anything else. Then it installs
+  the version, runs the upgrade, applies the merges, runs the checks and commits
+  at the points you approved. It never pushes, never passes `--force` without
+  showing what that would discard, and never syncs with Canvas: when a release
+  changes what a sync does, it tells you and leaves the sync to you. A course
+  made from the 1.x template is not its job: moving one to 2.0 is a migration,
+  for which the 2.0 docs carry a guide of their own,
+  [Migrating a 1.x Course to Coursewright 2](migrating-to-2.md).
 - **`/commit`** makes committing safer and more consistent: it reviews the
   changes, stages the appropriate files, and creates a commit following the
   project conventions: imperative, present tense, verb-first summaries (`Add`,
@@ -354,17 +356,18 @@ twenty do their job with the project folders alone.
 with the `.claude/skills` link beside them and the `.coursewright-skills.json`
 record of what was installed, all committed: an agent that clones the repository
 finds the skills without an `npm install`. They ship inside the package too, and
-`npx course skills install` copies them from there into the project's own
+`npx coursewright skills install` copies them from there into the project's own
 `.agents/skills/` and links `.claude/skills` to that folder, which is how a
 course that installed Coursewright some other way gets them. After you update
-Coursewright, `npx course upgrade` brings the new skills across with the other
-files Coursewright keeps in the project, and `npx course skills update` does the
-skills alone. It replaces only the files you never changed, keeps and names the
-ones you edited, and leaves a skill you wrote yourself alone. One that carries a
-shipped skill's name is left alone as well, and reported; only `--force`
-replaces it with the shipped one. To opt out of a shipped skill, delete its
-folder: every later update leaves it out and says so, until you pass `--force`.
-`npx course skills status` shows beforehand what an update would change. See
+Coursewright, `npx coursewright upgrade` brings the new skills across with the
+other files Coursewright keeps in the project, and
+`npx coursewright skills update` does the skills alone. It replaces only the
+files you never changed, keeps and names the ones you edited, and leaves a skill
+you wrote yourself alone. One that carries a shipped skill's name is left alone
+as well, and reported; only `--force` replaces it with the shipped one. To opt
+out of a shipped skill, delete its folder: every later update leaves it out and
+says so, until you pass `--force`. `npx coursewright skills status` shows
+beforehand what an update would change. See
 [CLI Reference](cli-reference.md#skills).
 
 **A course made from the 1.x template.** The skills are already in
@@ -401,7 +404,7 @@ your project. That works because no skill finds a file through its own location:
 your files (`context/writing-style.md`, a page under `course/`) are paths from
 the project root, so start Claude Code in the folder that holds
 `course.config.yml`, and the files Coursewright ships are found through
-`npx course paths`, or read on GitHub when the CLI is not installed.
+`npx coursewright paths`, or read on GitHub when the CLI is not installed.
 
 **A copy by hand.** Copy the `.agents/skills/` folder of the Coursewright
 repository, or only the skill folders you want, into `.agents/skills/` in your

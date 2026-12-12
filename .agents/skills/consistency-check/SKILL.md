@@ -37,16 +37,16 @@ still verified.
    `_files/` contents (`find course -type f`). Record each page's numeric
    prefix, frontmatter, and `_category_.json` per module.
 
-3. **Dead cross-links.** Run `npx course check-links`: it reports every relative
-   markdown link and image under the configured roots whose target does not
-   exist, with file and line, and each is a finding. When the sweep is limited
-   to modules, pass each one as `--root course/<module>`, so that only their
-   pages are read. It reads no raw HTML, so check `src=` and `href=` targets
-   yourself: resolve each relative one against the linking file's directory and
-   verify it exists on the filesystem, anchors and query strings stripped,
-   absolute URLs skipped. Without the CLI, do the same by hand for the markdown
-   links too: extract every target with `grep -nE '\]\([^)]+\)'`, keeping file
-   and line.
+3. **Dead cross-links.** Run `npx coursewright check-links`: it reports every
+   relative markdown link and image under the configured roots whose target does
+   not exist, with file and line, and each is a finding. When the sweep is
+   limited to modules, pass each one as `--root course/<module>`, so that only
+   their pages are read. It reads no raw HTML, so check `src=` and `href=`
+   targets yourself: resolve each relative one against the linking file's
+   directory and verify it exists on the filesystem, anchors and query strings
+   stripped, absolute URLs skipped. Without the CLI, do the same by hand for the
+   markdown links too: extract every target with `grep -nE '\]\([^)]+\)'`,
+   keeping file and line.
 
 4. **Glossary checks**: only if the course keeps one; otherwise skip this step
    and say so in the report.
@@ -61,14 +61,14 @@ still verified.
      term. First use with the synonyms named once is fine (see the terminology
      rule in `/lesson-module-build`); consistent use of the synonym instead of
      the base term is a finding.
-   - **Generated pages up to date**: run `npx course build-glossary --check`. A
-     failure is a must-fix finding. Without the CLI, report the generated
-     glossary pages as not checked.
+   - **Generated pages up to date**: run
+     `npx coursewright build-glossary --check`. A failure is a must-fix finding.
+     Without the CLI, report the generated glossary pages as not checked.
 
 5. **Structure.**
    - Duplicate numeric prefixes within one module or within `course/` itself;
      gaps in the sequence (report gaps as "consider": they may be deliberate).
-   - Frontmatter problems: run `npx course validate`, which checks these
+   - Frontmatter problems: run `npx coursewright validate`, which checks these
      mechanically: unknown `canvas_type` values, an `external_url` or
      `external_tool` item with no URL, a `file` or `quiz` item whose `file_ref`
      or `quiz_ref` names nothing on disk. Every error it reports is a finding.
@@ -79,15 +79,15 @@ still verified.
      `<docs>/frontmatter.md`: assignment pages missing the fields the worked
      examples carry. Without the CLI, check the points `validate` covers by
      hand, from step 2's inventory, and say in the report that they were checked
-     by hand because `npx course validate` did not run.
-   - A body that opens with a level-1 heading. The same `npx course validate`
-     run warns about each one by path and quotes the line. Every such warning is
-     a finding, and the fix is the one the warning gives: delete the line,
-     because the frontmatter `title` is already the page heading in every
-     output. When the line's wording differs from the `title`, quote both in the
-     finding, so the author can decide whether the `title` should take it.
-     Without the CLI, find them yourself: a page whose first non-blank line
-     after the frontmatter starts with `# `.
+     by hand because `npx coursewright validate` did not run.
+   - A body that opens with a level-1 heading. The same
+     `npx coursewright validate` run warns about each one by path and quotes the
+     line. Every such warning is a finding, and the fix is the one the warning
+     gives: delete the line, because the frontmatter `title` is already the page
+     heading in every output. When the line's wording differs from the `title`,
+     quote both in the finding, so the author can decide whether the `title`
+     should take it. Without the CLI, find them yourself: a page whose first
+     non-blank line after the frontmatter starts with `# `.
    - `_category_.json` whose `position` does not match the folder's numeric
      prefix, or module folders missing `_category_.json` where the other modules
      have one.
@@ -140,13 +140,14 @@ still verified.
 
 - **Language.** Report in the language the author writes in; findings and
   proposed fixes stay in the course's own language.
-- **CLI.** Run `npx --no-install course --version`: it prints a version number
-  when the Coursewright CLI is installed in this project, and fails when it is
-  not. Without the CLI, skip each `npx course` command and say in the report
-  what went unchecked or undone because of it ("not validated: the Coursewright
-  CLI is not installed here"): a skipped check is never reported as passed.
+- **CLI.** Run `npx --no-install coursewright --version`: it prints a version
+  number when the Coursewright CLI is installed in this project, and fails when
+  it is not. Without the CLI, skip each `npx coursewright` command and say in
+  the report what went unchecked or undone because of it ("not validated: the
+  Coursewright CLI is not installed here"): a skipped check is never reported as
+  passed.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`. When that
+  `npx --no-install coursewright paths --json` prints it under `docs`. When that
   command fails, the CLI is not installed: read `<docs>/<file>` at
   `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - Every mechanical finding is verified against the filesystem or a command

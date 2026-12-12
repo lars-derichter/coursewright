@@ -16,7 +16,7 @@ const ROOT = path.join(__dirname, '..');
 /**
  * Every file that records the engine's version, and the value each holds.
  *
- * The root manifest is what `npx course --version` prints and what npm installs
+ * The root manifest is what `npx coursewright --version` prints and what npm installs
  * into a course project. The lockfile repeats it twice, and
  * `npm version` keeps those in step while a hand edit does not. Nothing ties
  * the three together at build time, so a release can bump one and leave a
@@ -44,7 +44,7 @@ function recordedVersions() {
     '.claude-plugin/marketplace.json (plugin coursewright)':
       plugin && plugin.version,
     // The extension carries the engine's number, so the Extensions view and
-    // `npx course --version` name the same release.
+    // `npx coursewright --version` name the same release.
     'vscode/package.json': readJson('vscode/package.json').version,
   };
 }
@@ -200,7 +200,7 @@ describe('the extension against the engine', () => {
  * What `npm pack` would put in the published package, as npm itself lists it.
  * The `files` whitelist in package.json decides it, and a whitelist fails
  * quietly in both directions: a folder left off it ships a package whose
- * `npx course paths` points at nothing, and a pattern that is too wide ships
+ * `npx coursewright paths` points at nothing, and a pattern that is too wide ships
  * the starter, the tests or somebody's `.env`. `--ignore-scripts` keeps a
  * future `prepack` from running here; `--dry-run` writes no tarball.
  */
@@ -263,7 +263,7 @@ const PACKAGE_ONLY_FOLDERS = [
  * The starter's files the package ships: every file git tracks in `starter/`
  * but the course itself (`course/`, `context/`, `evaluations/`, `sources/`)
  * and what makes it a particular course (`README.md`, which setup replaces,
- * and `course.config.yml`). `npx course upgrade` copies from these, and so
+ * and `course.config.yml`). `npx coursewright upgrade` copies from these, and so
  * will the migration of a 1.x course; the tutorial and the guides' text have
  * no business in every course's `node_modules/`.
  */
@@ -355,7 +355,7 @@ describe('the npm package', () => {
       ...Object.values(manifest.bin),
       ...Object.values(manifest.exports),
     ].map((entry) => entry.replace(/^\.\//, ''));
-    // What `npx course paths` prints and setup copies from: each folder has
+    // What `npx coursewright paths` prints and setup copies from: each folder has
     // to arrive with something in it.
     const pathsFolders = [
       'export-styles/',

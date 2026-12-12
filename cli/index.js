@@ -64,7 +64,7 @@ let customCommandProblems = [];
 
 /**
  * Set by `check` for the commands it runs as child processes, so a broken
- * custom command file is warned about once per `npx course check`, not once
+ * custom command file is warned about once per `npx coursewright check`, not once
  * per check.
  */
 const COMMAND_WARNINGS_GIVEN = 'CW_COMMAND_WARNINGS_GIVEN';
@@ -72,7 +72,7 @@ const COMMAND_WARNINGS_GIVEN = 'CW_COMMAND_WARNINGS_GIVEN';
 const program = new Command();
 
 program
-  .name('course')
+  .name('coursewright')
   .description(pkg.description)
   .version(pkg.version)
   .option('-v, --verbose', 'Show detailed output including API request info')
@@ -550,7 +550,7 @@ if (PROJECT_FOUND && !MIGRATING) {
  * The two global flags take no value, so the first argument that is not a flag
  * is the command.
  *
- * @param {string[]} argv - The arguments after `course`.
+ * @param {string[]} argv - The arguments after `coursewright`.
  * @returns {string|null}
  */
 function unknownCommandRefusal(argv) {

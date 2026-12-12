@@ -555,44 +555,53 @@ describe('VS Code extension: command palette visibility', () => {
 });
 
 describe('VS Code extension: commands map', () => {
-  it('maps each command to a valid npx --no-install course CLI invocation', () => {
+  it('maps each command to a valid npx --no-install coursewright CLI invocation', () => {
     for (const [id, cmd] of Object.entries(commandsMap)) {
       assert.ok(
-        cmd.startsWith('npx --no-install course '),
-        `command "${id}" does not start with "npx --no-install course ": ${cmd}`,
+        cmd.startsWith('npx --no-install coursewright '),
+        `command "${id}" does not start with "npx --no-install coursewright ": ${cmd}`,
       );
     }
   });
 
   it('contains init command', () => {
     assert.ok(commandsMap['course.init']);
-    assert.equal(commandsMap['course.init'], 'npx --no-install course init');
+    assert.equal(
+      commandsMap['course.init'],
+      'npx --no-install coursewright init',
+    );
   });
 
   it('contains push and pull commands', () => {
-    assert.equal(commandsMap['course.push'], 'npx --no-install course push');
-    assert.equal(commandsMap['course.pull'], 'npx --no-install course pull');
+    assert.equal(
+      commandsMap['course.push'],
+      'npx --no-install coursewright push',
+    );
+    assert.equal(
+      commandsMap['course.pull'],
+      'npx --no-install coursewright pull',
+    );
   });
 
   it('gives all three sync directions a --dry-run entry', () => {
     assert.equal(
       commandsMap['course.syncDryRun'],
-      'npx --no-install course sync --dry-run',
+      'npx --no-install coursewright sync --dry-run',
     );
     assert.equal(
       commandsMap['course.pushDryRun'],
-      'npx --no-install course push --dry-run',
+      'npx --no-install coursewright push --dry-run',
     );
     assert.equal(
       commandsMap['course.pullDryRun'],
-      'npx --no-install course pull --dry-run',
+      'npx --no-install coursewright pull --dry-run',
     );
   });
 
   it('contains status command', () => {
     assert.equal(
       commandsMap['course.status'],
-      'npx --no-install course status',
+      'npx --no-install coursewright status',
     );
   });
 });
@@ -603,15 +612,15 @@ describe('VS Code extension: advanced commands', () => {
   // context menu, so they are only ever reached by typing their name.
   const advanced = {
     'course.buildGlossary': {
-      cli: 'npx --no-install course build-glossary',
+      cli: 'npx --no-install coursewright build-glossary',
       title: 'Course: Build Glossary',
     },
     'course.resetSyncState': {
-      cli: 'npx --no-install course reset-sync-state',
+      cli: 'npx --no-install coursewright reset-sync-state',
       title: 'Course: Reset Sync State (Destructive)',
     },
     'course.resetCanvas': {
-      cli: 'npx --no-install course reset-canvas',
+      cli: 'npx --no-install coursewright reset-canvas',
       title: 'Course: Reset Canvas (Deletes ALL Canvas Content)',
     },
   };
@@ -815,11 +824,11 @@ describe('VS Code extension: export commands', () => {
   it('streams export output through the shared terminal', () => {
     assert.match(
       allSource,
-      /runInTerminal\(\s*\(q\) => `npx --no-install course export /,
+      /runInTerminal\(\s*\(q\) => `npx --no-install coursewright export /,
     );
     assert.match(
       allSource,
-      /npx --no-install course export --module \$\{q\(folder\)\} --format/,
+      /npx --no-install coursewright export --module \$\{q\(folder\)\} --format/,
     );
   });
 
@@ -1058,7 +1067,7 @@ describe('VS Code extension: the preview port setting', () => {
     // here would fail an extraction that kept both.
     assert.match(
       allSource,
-      /`npx --no-install course preview --port \$\{q\(\w+\)\}`/,
+      /`npx --no-install coursewright preview --port \$\{q\(\w+\)\}`/,
     );
     assert.ok(
       !/localhost:3000/.test(allSource),
@@ -1261,7 +1270,7 @@ describe('VS Code extension: pushModule command', () => {
   it('pushModule builds the correct CLI command with --module flag', () => {
     assert.match(
       allSource,
-      /npx --no-install course push --module \$\{q\(picked\)\}/,
+      /npx --no-install coursewright push --module \$\{q\(picked\)\}/,
     );
   });
 });
@@ -1473,19 +1482,19 @@ describe('VS Code extension: module-scoped sync family', () => {
   const family = {
     'course.syncItem': {
       title: 'Sync This Module with Canvas',
-      line: 'npx --no-install course sync --module',
+      line: 'npx --no-install coursewright sync --module',
     },
     'course.pushItem': {
       title: 'Push This Module to Canvas',
-      line: 'npx --no-install course push --module',
+      line: 'npx --no-install coursewright push --module',
     },
     'course.pullItem': {
       title: 'Pull This Module from Canvas',
-      line: 'npx --no-install course pull --module',
+      line: 'npx --no-install coursewright pull --module',
     },
     'course.statusItem': {
       title: 'Status of This Module',
-      line: 'npx --no-install course status --module',
+      line: 'npx --no-install coursewright status --module',
     },
   };
   const itemContextMenus = packageJson.contributes.menus['view/item/context'];
@@ -1645,7 +1654,7 @@ describe('VS Code extension: search command', () => {
     assert.match(handler, /showInputBox/);
     assert.match(
       handler,
-      /npx --no-install course search \$\{q\(keyword\.trim\(\)\)\}/,
+      /npx --no-install coursewright search \$\{q\(keyword\.trim\(\)\)\}/,
     );
   });
 });
@@ -1823,7 +1832,7 @@ describe('VS Code extension: empty-view welcome', () => {
   });
 
   it('offers no button at all when no folder is open', () => {
-    // Every command here runs `npx course` in a terminal opened at the
+    // Every command here runs `npx coursewright` in a terminal opened at the
     // workspace root, and in this state there is none: the run would land in
     // whatever directory VS Code happened to hand the terminal.
     assert.ok(
@@ -1908,7 +1917,7 @@ describe('VS Code extension: workspace validation', () => {
 describe('VS Code extension: CLI runner', () => {
   // The runner file. It used to be a section between two headings inside
   // extension.js, delimited the same way and read for the same reason: the
-  // extension quotes `npx --no-install course …` command lines all over the place, so the
+  // extension quotes `npx --no-install coursewright …` command lines all over the place, so the
   // assertions below about what the runner does *not* spawn only mean anything
   // against the runner itself.
   const runner = sourceHolding('function execCli(');
@@ -2461,7 +2470,7 @@ function parseExtension(source, filename) {
 }
 
 /** What a command line says, whoever ends up running it. */
-const COMMAND_LINE = /npx --no-install course |npm start/;
+const COMMAND_LINE = /npx --no-install coursewright |npm start/;
 
 /**
  * Does this template say a command line out loud?
@@ -2609,7 +2618,7 @@ describe('VS Code extension: terminal argument quoting', () => {
       'the doc comment that names a hostile folder should be gone',
     );
     assert.ok(
-      code.includes("'npx --no-install course setup'"),
+      code.includes("'npx --no-install coursewright setup'"),
       'strings must survive',
     );
   });
@@ -2631,7 +2640,7 @@ describe('VS Code extension: terminal argument quoting', () => {
 
   it('lets only a builder reach runInTerminal, never a built string', () => {
     // The shape is `(q) => \`…\`` or `() => name`. A concatenation —
-    // `'npx --no-install course push --module ' + moduleName` — cannot match, which is the
+    // `'npx --no-install coursewright push --module ' + moduleName` — cannot match, which is the
     // point: it would carry an unquoted value past every other check here.
     for (const argument of builders) {
       assert.match(
@@ -2824,16 +2833,20 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
     // assert on `3000` and `exports/toc.md`, which it would have let through —
     // a fixture choice, not a decision.
     const { run, typed } = loadRunInTerminal();
-    run((q) => `npx --no-install course export --format ${q('pdf')}`);
-    assert.deepEqual(typed, ["npx --no-install course export --format 'pdf'"]);
+    run((q) => `npx --no-install coursewright export --format ${q('pdf')}`);
+    assert.deepEqual(typed, [
+      "npx --no-install coursewright export --format 'pdf'",
+    ]);
   });
 
   it('stamps a new terminal with the flavour it was created under', () => {
     const h = loadRunInTerminal({ currentFlavour: () => 'powershell' });
-    h.run((q) => `npx --no-install course search ${q("it's")}`);
+    h.run((q) => `npx --no-install coursewright search ${q("it's")}`);
     assert.deepStrictEqual(h.created, ['CW']);
     assert.equal(h.pool[0].flavour, 'powershell');
-    assert.deepStrictEqual(h.typed, ["npx --no-install course search 'it''s'"]);
+    assert.deepStrictEqual(h.typed, [
+      "npx --no-install coursewright search 'it''s'",
+    ]);
   });
 
   it('quotes for the reused terminal, not for the current profile', () => {
@@ -2846,10 +2859,10 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
       currentFlavour: () => 'powershell',
       ...{},
     });
-    h.run((q) => `npx --no-install course search ${q('a & calc')}`);
+    h.run((q) => `npx --no-install coursewright search ${q('a & calc')}`);
     assert.deepStrictEqual(h.created, [], 'the idle terminal is reused');
     assert.deepStrictEqual(typed, [
-      'npx --no-install course search ^"a ^& calc^"',
+      'npx --no-install coursewright search ^"a ^& calc^"',
     ]);
   });
 
@@ -2866,10 +2879,10 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
       terminalPool: pool,
       currentFlavour: () => 'powershell',
     });
-    h.run((q) => `npx --no-install course search ${q('a & calc')}`);
+    h.run((q) => `npx --no-install coursewright search ${q('a & calc')}`);
     assert.deepStrictEqual(h.created, []);
     assert.deepStrictEqual(typed, [
-      'npx --no-install course search ^"a ^& calc^"',
+      'npx --no-install coursewright search ^"a ^& calc^"',
     ]);
   });
 
@@ -2885,10 +2898,10 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
       terminalPool: pool,
       currentFlavour: () => 'csh',
     });
-    h.run((q) => `npx --no-install course search ${q('wow!!')}`);
+    h.run((q) => `npx --no-install coursewright search ${q('wow!!')}`);
     assert.deepStrictEqual(h.created, []);
     assert.deepStrictEqual(typed, [
-      "npx --no-install course search 'wow\\!\\!'",
+      "npx --no-install coursewright search 'wow\\!\\!'",
     ]);
   });
 
@@ -2903,7 +2916,7 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
     });
     h.run(
       (q) =>
-        `npx --no-install course push --module ${q('01-intro\ntouch /tmp/pwned')}`,
+        `npx --no-install coursewright push --module ${q('01-intro\ntouch /tmp/pwned')}`,
     );
     assert.deepStrictEqual(typed, [], 'nothing may be typed');
     assert.deepStrictEqual(h.created, [], 'and no terminal may be created');
@@ -2932,7 +2945,7 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
       terminalPool: pool,
       currentFlavour: () => 'powershell',
     });
-    h.run((q) => `npx --no-install course search ${q('a\nb')}`);
+    h.run((q) => `npx --no-install coursewright search ${q('a\nb')}`);
     assert.deepStrictEqual(typed, []);
     assert.equal(h.errors.length, 1);
     assert.match(h.errors[0], /line break/);
@@ -2941,7 +2954,7 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
 
   it('does not create a terminal for a refused value', () => {
     const h = loadRunInTerminal({ currentFlavour: () => 'cmd' });
-    h.run((q) => `npx --no-install course search ${q('a\nb')}`);
+    h.run((q) => `npx --no-install coursewright search ${q('a\nb')}`);
     assert.deepStrictEqual(h.created, []);
     assert.deepStrictEqual(h.pool, []);
     assert.deepStrictEqual(h.typed, []);

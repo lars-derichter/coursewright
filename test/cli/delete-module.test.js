@@ -100,7 +100,7 @@ function project() {
   return dir;
 }
 
-/** Run `npx course delete-module` in `dir`, against an environment that names another course. */
+/** Run `npx coursewright delete-module` in `dir`, against an environment that names another course. */
 function deleteModule(dir, args, input = '', { courseId = ENV_COURSE } = {}) {
   return spawnSync(process.execPath, [CLI, 'delete-module', ...args], {
     cwd: dir,
@@ -118,7 +118,7 @@ function deleteModule(dir, args, input = '', { courseId = ENV_COURSE } = {}) {
   });
 }
 
-describe('npx course delete-module against another course’s sync state', () => {
+describe('npx coursewright delete-module against another course’s sync state', () => {
   it('refuses before it deletes the folder', () => {
     // The refusal in `loadState` protects the sync state from a command editing
     // rows that belong to a different Canvas course. Reached after `fs.rmSync`,
@@ -388,7 +388,7 @@ function printed(out) {
   return out.log.mock.calls.map((call) => call.arguments.join(' ')).join('\n');
 }
 
-describe('npx course delete-module and the rows it leaves behind', () => {
+describe('npx coursewright delete-module and the rows it leaves behind', () => {
   it('keeps the module row and its embedded-file rows', () => {
     // A base row is the only thing that separates "the author deleted this"
     // from "this tool has never seen it". Dropped, the live Canvas module pairs
@@ -472,7 +472,7 @@ describe('npx course delete-module and the rows it leaves behind', () => {
   });
 });
 
-describe('npx course delete-module when the renumber lands on the deleted folder', () => {
+describe('npx coursewright delete-module when the renumber lands on the deleted folder', () => {
   it('gives the row up rather than let the two modules swap Canvas ids', () => {
     // Two modules sharing a slug — `01-intro` and `02-intro` — is the one shape
     // where keeping the row backfires. Closing the gap renumbers `02-intro`

@@ -45,8 +45,8 @@ entries. Empty means every entry under `## Open`.
      for other pages that would violate the would-be rule.
    - **Glossary.** Does the fix change or rename a term? Check the canonical
      glossary (default `sources/reference-materials/glossary.yml`; path per
-     `course-context.md`) and note whether `npx course build-glossary` must be
-     re-run afterwards.
+     `course-context.md`) and note whether `npx coursewright build-glossary`
+     must be re-run afterwards.
    - **Course context.** Does the fix contradict a fact recorded in
      `context/course-context.md`? Mark the group for a `/course-context-update`
      offer. Never edit `course-context.md` here.
@@ -87,10 +87,10 @@ entries. Empty means every entry under `## Open`.
    edited file gets a `/proofread` recommendation in the report instead.
 
 10. **Carry out the approved side effects**: glossary edits (then
-    `npx course build-glossary` if the course keeps generated glossary pages),
-    link fixes from the inbound-link check. Without the CLI, leave the generated
-    glossary pages as they are and name them in the report as stale until
-    `npx course build-glossary` runs.
+    `npx coursewright build-glossary` if the course keeps generated glossary
+    pages), link fixes from the inbound-link check. Without the CLI, leave the
+    generated glossary pages as they are and name them in the report as stale
+    until `npx coursewright build-glossary` runs.
 
 11. **Move every handled entry to `## Resolved`**, keeping its text and
     appending `→ resolved YYYY-MM-DD: what fixed it (files touched)`, or the
@@ -103,24 +103,25 @@ entries. Empty means every entry under `## Open`.
     for the style preferences that surfaced; `/course-context-update` for the
     course facts a fix contradicted; `/proofread` for heavily edited files;
     `/commit` for the changes; and, when the CLI is installed, the reminder that
-    Canvas keeps serving the old text until `npx course push`: never run the
-    push.
+    Canvas keeps serving the old text until `npx coursewright push`: never run
+    the push.
 
 ## Rules
 
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
-- **CLI.** Run `npx --no-install course --version`: it prints a version number
-  when the Coursewright CLI is installed in this project, and fails when it is
-  not. Without the CLI, skip each `npx course` command and say in the report
-  what went unchecked or undone because of it ("not validated: the Coursewright
-  CLI is not installed here"): a skipped check is never reported as passed.
+- **CLI.** Run `npx --no-install coursewright --version`: it prints a version
+  number when the Coursewright CLI is installed in this project, and fails when
+  it is not. Without the CLI, skip each `npx coursewright` command and say in
+  the report what went unchecked or undone because of it ("not validated: the
+  Coursewright CLI is not installed here"): a skipped check is never reported as
+  passed.
 - Fix only what the queue and the approved plan cover: no drive-by rewrites of
   surrounding prose.
 - Course specifics (glossary path, conventions) come from `course-context.md` at
   runtime; hardcode nothing.
-- No commits, no pushes, no staging; never run `npx course push`.
+- No commits, no pushes, no staging; never run `npx coursewright push`.
 - Run `npm run format` on what you edited when the project's `package.json`
   defines that script; Prettier owns markdown wrapping.
 

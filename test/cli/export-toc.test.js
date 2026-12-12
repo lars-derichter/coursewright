@@ -7,7 +7,7 @@ const path = require('path');
 
 const CLI = path.join(__dirname, '..', '..', 'cli', 'index.js');
 
-describe('npx course export-toc over an existing file', () => {
+describe('npx coursewright export-toc over an existing file', () => {
   // exports/ is gitignored, so a curated TOC written over is gone for good.
   let dir;
 

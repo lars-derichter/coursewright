@@ -83,7 +83,7 @@ async function push(options = {}) {
   const courseId = process.env.CANVAS_COURSE_ID;
   if (!courseId) {
     log.error(
-      '[push] Error: CANVAS_COURSE_ID is not set. Run "npx course init" first.',
+      '[push] Error: CANVAS_COURSE_ID is not set. Run "npx coursewright init" first.',
     );
     process.exitCode = 1;
     return;
@@ -94,7 +94,7 @@ async function push(options = {}) {
   if (options.prune === true) {
     log.error(
       '[push] Error: --prune is now --prune-canvas. Push writes to one side, ' +
-        'so it prunes one side; `npx course sync --prune-local` is what ' +
+        'so it prunes one side; `npx coursewright sync --prune-local` is what ' +
         'deletes local files.',
     );
     process.exitCode = 1;

@@ -94,7 +94,7 @@ class CourseTreeProvider {
    * @param {string} workspaceRoot
    * @param {object} [actions] - Callbacks for drag-and-drop operations.
    *   Each receives CLI-style arguments and is expected to run the
-   *   corresponding `npx course` command (single source of truth for
+   *   corresponding `npx coursewright` command (single source of truth for
    *   renumbering and sync-state handling).
    * @param {Function} [actions.runCli] - (argsArray) => Promise
    */
@@ -380,7 +380,7 @@ class CourseTreeProvider {
 
   // --- Drag and drop ---
   //
-  // Drops are translated into `npx course` commands (via this._actions.runCli)
+  // Drops are translated into `npx coursewright` commands (via this._actions.runCli)
   // so renumbering and Canvas sync state stay consistent with the CLI.
   //
   // A drop the CLI cannot express is refused out loud via `refuseDrop` rather

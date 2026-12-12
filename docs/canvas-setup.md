@@ -56,9 +56,9 @@ create one:
 For more information, see the Canvas documentation:
 [How do I manage API access tokens in my user account?](https://community.instructure.com/t5/Canvas-Basics-Guide/How-do-I-manage-API-access-tokens-in-my-user-account/ta-p/615312)
 
-`npx course init` hides the token while you type or paste it, and when `.env`
-already holds one it says only that Enter keeps it. It writes `.env` readable by
-your own account alone.
+`npx coursewright init` hides the token while you type or paste it, and when
+`.env` already holds one it says only that Enter keeps it. It writes `.env`
+readable by your own account alone.
 
 ### If an Earlier `init` Showed Your Token
 
@@ -68,7 +68,7 @@ token in place, that token may still be in a terminal's scrollback (VS Code
 keeps the integrated terminal's history across restarts), in a recorded session
 or in a screen share. Treat it as exposed: delete it under **Approved
 Integrations** in your Canvas **Settings**, generate a new one as above and run
-`npx course init` again to store it.
+`npx coursewright init` again to store it.
 
 ## Canvas Course ID
 
@@ -95,9 +95,9 @@ same three questions there.
 
 > [!TIP]
 >
-> **Terminal:** `npx course init` runs the same interactive setup
-> (`npx course setup` offers this as its last question, so you may have done it
-> already).
+> **Terminal:** `npx coursewright init` runs the same interactive setup
+> (`npx coursewright setup` offers this as its last question, so you may have
+> done it already).
 
 You can also skip both and fill in the values by hand:
 

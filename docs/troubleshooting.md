@@ -39,7 +39,7 @@ with no terminal, or an AI assistant driving the CLI. The message names the
 question, the command and the flags that answer for you.
 
 ```text
-[new-item] Error: "Item type (page/assignment/discussion/url/subsection/file)" got no answer: the input stream ended before one arrived. Run `npx course new-item` in a terminal, or pass --module and --type to answer from flags.
+[new-item] Error: "Item type (page/assignment/discussion/url/subsection/file)" got no answer: the input stream ended before one arrived. Run `npx coursewright new-item` in a terminal, or pass --module and --type to answer from flags.
 ```
 
 Run it in a terminal, or pass the flags it names. The run exits non-zero rather
@@ -62,8 +62,8 @@ what each entry reaches.
 
 `npm audit fix --force` cannot fix them without replacing or downgrading the
 packages the course runs on, and that leaves the course without a working
-`course` command or website build. If it has already run, put `package.json`
-back and install again:
+`coursewright` command or website build. If it has already run, put
+`package.json` back and install again:
 
 ```bash
 git restore package.json
@@ -122,9 +122,9 @@ export.
 On macOS, Microsoft Office keeps its typefaces (Century Gothic among them)
 inside the application bundles, so `typst fonts` does not list them. The
 exporter adds Office's font directories itself, so a Mac with Word exports in
-the same typeface a Windows machine does; `npx course export --verbose` prints
-the directories it searched. Without Office, headings fall through to the next
-font in the style's list.
+the same typeface a Windows machine does; `npx coursewright export --verbose`
+prints the directories it searched. Without Office, headings fall through to the
+next font in the style's list.
 
 [Export styling](export-styling.md) explains the pipeline behind all four, and
 its [DOCX degradations](export-styling.md#docx-degradations) section lists what
@@ -134,8 +134,8 @@ Word output gives up by design.
 
 ### "CANVAS_COURSE_ID is not set"
 
-Run `npx course init` to configure your Canvas API credentials. This creates a
-`.env` file with your API URL, token, and course ID.
+Run `npx coursewright init` to configure your Canvas API credentials. This
+creates a `.env` file with your API URL, token, and course ID.
 
 ### "fetch failed" or Network Timeout
 
@@ -229,11 +229,11 @@ alone" instead, and `status` writes to neither side. Where git cannot answer at
 all, outside a checkout or wherever `git` will not run, every file counts as
 dirty and a pull writes nothing. A run with a skip in it exits non-zero.
 
-`npx course pull --force` is the one lever that switches the guard off, for
-overwrites and deletes alike. It asks before it does, naming how many files it
-is about to write over, and a run with nobody to answer cancels. Back the course
-up before you answer: see [Backing up a Canvas course](backups.md). For what a
-pull does to a file it does write, see
+`npx coursewright pull --force` is the one lever that switches the guard off,
+for overwrites and deletes alike. It asks before it does, naming how many files
+it is about to write over, and a run with nobody to answer cancels. Back the
+course up before you answer: see [Backing up a Canvas course](backups.md). For
+what a pull does to a file it does write, see
 [Push and pull are not a merge](limitations.md#push-and-pull-are-not-a-merge).
 
 ### Missing Content After Pull
@@ -293,7 +293,7 @@ since that commit is missing from it, and the next push claims those objects
 back by title.
 
 If git has no good copy either, because the file was never committed or the
-corruption was committed with it, delete it and run `npx course push` to
+corruption was committed with it, delete it and run `npx coursewright push` to
 regenerate it. No markdown file names the Canvas object it became, so there is
 nothing to match on file by file: push claims a Canvas object of the same type
 and title in the module the file sits in, and writes the pair back into the
@@ -324,17 +324,17 @@ Two ways out, and which one is right depends on what you meant:
   This is the usual case: a `CANVAS_COURSE_ID=` you edited to try something, a
   one-off override that wrote the sync state, or, now that the sync state is
   committed, a clone or a branch that arrived already describing another course.
-- **You did mean to switch.** Run `npx course reset-sync-state`, then push.
-  Check first whether the new course already holds a copy. Push adopts by type
-  and exact title, so anything that matches is claimed rather than copied, but
-  anything that does not (a title that differs between the two sides, an item
-  whose type changed) is created alongside what is already there. If the new
-  course was seeded with Canvas's own Course Copy, its ids are new too, so the
-  reset is required either way.
+- **You did mean to switch.** Run `npx coursewright reset-sync-state`, then
+  push. Check first whether the new course already holds a copy. Push adopts by
+  type and exact title, so anything that matches is claimed rather than copied,
+  but anything that does not (a title that differs between the two sides, an
+  item whose type changed) is created alongside what is already there. If the
+  new course was seeded with Canvas's own Course Copy, its ids are new too, so
+  the reset is required either way.
 
-`npx course init` also settles it, and settling it is what it is for: point it
-at the new course and it drops the old course's mappings rather than filing them
-under the new course id.
+`npx coursewright init` also settles it, and settling it is what it is for:
+point it at the new course and it drops the old course's mappings rather than
+filing them under the new course id.
 
 The same error names a base URL instead of a course when `CANVAS_API_URL` moved
 to a different Canvas instance, where even a matching course id means a

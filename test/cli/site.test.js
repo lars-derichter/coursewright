@@ -115,7 +115,7 @@ describe('docusaurusArgs', () => {
   });
 });
 
-describe('npx course build, preview and serve', () => {
+describe('npx coursewright build, preview and serve', () => {
   // In starter/, the course project this repository builds its demo site
   // from: the repository root is the package and no project.
   function course(...args) {
@@ -154,7 +154,7 @@ describe('npx course build, preview and serve', () => {
 
     const help = course('preview', '--help');
     assert.equal(help.status, 0, help.stderr);
-    assert.match(help.stdout, /Usage: course preview/);
+    assert.match(help.stdout, /Usage: coursewright preview/);
   });
 
   it('leaves -h to docusaurus serve as well', () => {
@@ -165,7 +165,7 @@ describe('npx course build, preview and serve', () => {
 
     const help = course('serve', '--help');
     assert.equal(help.status, 0, help.stderr);
-    assert.match(help.stdout, /Usage: course serve/);
+    assert.match(help.stdout, /Usage: coursewright serve/);
   });
 });
 
@@ -253,7 +253,7 @@ describe('the Docusaurus process', () => {
     assert.equal(seen.both, 'from-shell');
   });
 
-  it('gets no .env through npx course check either', (t) => {
+  it('gets no .env through npx coursewright check either', (t) => {
     // `check` runs each check as a child CLI. A child that inherited what
     // `check` loaded from .env would take it for the shell's own and pass it
     // on, so a `build` listed under checks.extra would leak the token after

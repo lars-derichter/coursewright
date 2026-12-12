@@ -6,7 +6,7 @@ const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { environmentWithoutProjectEnv } = require('./project-env');
 
 /**
- * `npx course preview`, `build`, `serve` and `clear`: the Docusaurus binary,
+ * `npx coursewright preview`, `build`, `serve` and `clear`: the Docusaurus binary,
  * run on the course project.
  *
  * Why a wrapper at all: `npm start` used to call `docusaurus start`, which

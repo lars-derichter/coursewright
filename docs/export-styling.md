@@ -1,8 +1,8 @@
 # Export Styling
 
-`npx course export` turns course markdown into a printable PDF or an editable
-Word document. This guide explains how the export pipeline is put together and
-how to customise the look, either by hand or with the
+`npx coursewright export` turns course markdown into a printable PDF or an
+editable Word document. This guide explains how the export pipeline is put
+together and how to customise the look, either by hand or with the
 [`/export-style-init`](#deriving-a-style-from-a-reference) and
 `/export-style-update` skills.
 
@@ -55,7 +55,8 @@ export:
 
 The two combine freely: `theme: thomas-more` with `export.style: generic` gives
 the institution's colours in the neutral layout.
-`npx course export --style <name|path>` overrides the style for a single run.
+`npx coursewright export --style <name|path>` overrides the style for a single
+run.
 
 Both axes are about the look. The cover's _words_ come from elsewhere: an export
 covering the whole course is headed by `title` from `course.config.yml` and
@@ -125,8 +126,8 @@ on its own:
 tweak the PDF without editing any file:
 
 ```bash
-npx course export -m 01-intro --var mainfont="Georgia" --var fontsize=12pt
-npx course export -m 01-intro --var margin=2cm
+npx coursewright export -m 01-intro --var mainfont="Georgia" --var fontsize=12pt
+npx coursewright export -m 01-intro --var margin=2cm
 ```
 
 Recognised variables mirror the `conf()` signature in `template.typ`:
@@ -157,8 +158,8 @@ Century Gothic even on a Mac with Word installed.
 The exporter closes that gap: on macOS it adds Office's own font directories to
 `TYPST_FONT_PATHS`, so a Mac with Word exports in the same typeface a Windows
 machine does. Nothing is copied or installed; it reads the fonts already
-licensed on that machine. `npx course export --verbose` prints the directories
-it ended up searching.
+licensed on that machine. `npx coursewright export --verbose` prints the
+directories it ended up searching.
 
 Without Office, headings fall through to the next font in the style's list:
 Nunito for `thomas-more`, which ships in its `fonts/` folder.
@@ -189,9 +190,9 @@ Word, which would drop the custom alert and link-card styles.
 alert kinds, code, tables, lists, a link card, an attachment, a page break):
 
 ```bash
-npx course export --sample -f pdf
-npx course export --sample -f docx
-npx course export --sample -f pdf --style thomas-more   # compare styles
+npx coursewright export --sample -f pdf
+npx coursewright export --sample -f docx
+npx coursewright export --sample -f pdf --style thomas-more   # compare styles
 ```
 
 The sample is shared by every style, so pandoc gets both its directory and the

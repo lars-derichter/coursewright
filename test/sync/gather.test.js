@@ -365,7 +365,7 @@ describe('gatherLocal: a file item and the binary behind it', () => {
   });
 
   it('warns instead of throwing when the file_ref names nothing', () => {
-    // Whether the reference is honourable at all is `npx course validate`'s
+    // Whether the reference is honourable at all is `npx coursewright validate`'s
     // question, and it already errors on both halves of it (`cli/validate.js`).
     // All that is owed here is a run that survives: no hash, so the item reads
     // as unchanged locally and nothing is written over on either side.

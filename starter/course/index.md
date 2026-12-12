@@ -45,7 +45,7 @@ review.
   GitHub Pages setting turns the same build into a public course website.
 - **PDF and Word export.** Hand out a styled course text or a single chapter,
   with your institution’s branding.
-- **Two-way Canvas sync.** `npx course sync` reconciles modules, pages,
+- **Two-way Canvas sync.** `npx coursewright sync` reconciles modules, pages,
   assignments, discussions and files both ways, newest change wins, and deletes
   nothing unless you ask. `push` and `pull` pin a direction; `status` previews.
 - **AI-assisted authoring on a didactic backbone.** Bundled skills design

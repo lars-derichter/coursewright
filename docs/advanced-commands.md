@@ -11,7 +11,7 @@ your files are, the other empties the Canvas course.
 ## reset-sync-state
 
 ```bash
-npx course reset-sync-state
+npx coursewright reset-sync-state
 ```
 
 Deletes `.canvas-sync.json`, the one record of which Canvas module, item,
@@ -32,7 +32,8 @@ next `push` will create everything fresh on Canvas.
   that stopped changed nothing.
   [Troubleshooting](troubleshooting.md#canvas-syncjson-describes-course-n) lists
   which commands stop, which read the mismatched file and carry on, and which
-  never open it. Either this command or `npx course init` clears the mismatch.
+  never open it. Either this command or `npx coursewright init` clears the
+  mismatch.
 - Preparing the repo for sharing (strip instance-specific IDs).
 - Testing the full sync flow from scratch.
 
@@ -47,8 +48,8 @@ copy of what it cannot. Read the report rather than assuming either outcome. See
 ## reset-canvas
 
 ```bash
-npx course reset-canvas
-npx course reset-canvas --dry-run   # show what would go, delete nothing
+npx coursewright reset-canvas
+npx coursewright reset-canvas --dry-run   # show what would go, delete nothing
 ```
 
 Deletes **all** content from the Canvas course configured in `.env`, not only
@@ -109,8 +110,8 @@ status could not be determined. It is never reported as safe.
 Anything other than `y` cancels, and so does an input stream that ends without
 answering: `< /dev/null`, a CI step or an editor task with nothing to say
 cancels rather than deleting. A piped answer is not silence, though.
-`printf 'y\n' | npx course reset-canvas` answers the question like a typed `y`,
-and the deletion runs.
+`printf 'y\n' | npx coursewright reset-canvas` answers the question like a typed
+`y`, and the deletion runs.
 
 If individual deletions fail the command continues with the remaining items,
 reports a summary of errors at the end, and exits non-zero. So does a run that
@@ -121,7 +122,7 @@ success, however the "no" arrived.
 Use `--verbose` to see each deletion as it happens:
 
 ```bash
-npx course --verbose reset-canvas
+npx coursewright --verbose reset-canvas
 ```
 
 **Typical workflow:** Run `reset-canvas` followed by `reset-sync-state` to get

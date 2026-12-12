@@ -9,14 +9,14 @@ const {
 const { scanCourse } = require('../lib/convert/course-scanner');
 
 /**
- * Commands a course adds to `npx course` itself.
+ * Commands a course adds to `npx coursewright` itself.
  *
  * `commands:` in course.config.yml lists project-relative JavaScript files.
  * Each is loaded with `require` after the built-in commands are registered and
  * exports `register(program, api)`, which adds its commands to the commander
  * program the way `cli/index.js` adds its own. They then run like any built-in:
- * `npx course <name>`, `--help`, and an entry in `checks.extra` gates one in
- * `npx course check` and the pre-push hook.
+ * `npx coursewright <name>`, `--help`, and an entry in `checks.extra` gates one in
+ * `npx coursewright check` and the pre-push hook.
  *
  * A file that cannot be used is skipped, and the run goes on with the built-in
  * commands and the files that did load: a file that is not there or sits
@@ -24,7 +24,7 @@ const { scanCourse } = require('../lib/convert/course-scanner');
  * throws while it loads or registers, and one that registers a command whose
  * name (or alias) another command already has, built-in or custom. Each is a
  * problem `loadCustomCommands` returns rather than throws, because a slip in a
- * helper script must not stop `npx course sync` or `--help`. `cli/index.js`
+ * helper script must not stop `npx coursewright sync` or `--help`. `cli/index.js`
  * warns about each one before a command runs, and refuses with the same causes
  * when the command typed is one no file registered.
  *

@@ -12,7 +12,7 @@ with Instructure or with your institution's IT department.
 
 Only the latest release is supported. A fix ships as a new version of the npm
 package `coursewright`, which a course installs with
-`npm install coursewright@latest` followed by `npx course upgrade` (see
+`npm install coursewright@latest` followed by `npx coursewright upgrade` (see
 [Updating your project](docs/updating-your-project.md)). There are no long-lived
 release branches and no backports.
 
@@ -75,7 +75,8 @@ be pushed or to reach Canvas.
   the person who typed the command has. Most commands read course files through
   `parseFrontmatter` in `lib/convert/frontmatter.js`; `merge-items`,
   `rename-item` and `split-item` call gray-matter directly, with the same
-  engine. `npx course search` is enough to run such a block. So is `validate`.
+  engine. `npx coursewright search` is enough to run such a block. So is
+  `validate`.
 - **The website build's frontmatter parser.** Docusaurus reads frontmatter with
   its own copy, `@11ty/gray-matter`, a fork that keeps the same JavaScript
   engine. `npm start` and `npm run build` therefore run a `---js` block too,
@@ -87,8 +88,8 @@ be pushed or to reach Canvas.
   everyone who opens the page, in the preview and on the published site alike.
 
 `course.config.yml` runs code as well. Every file it lists under `commands:` is
-loaded with `require` on each `npx course` run inside the project, `--help`
-included, before any command is chosen; see
+loaded with `require` on each `npx coursewright` run inside the project,
+`--help` included, before any command is chosen; see
 [Custom Commands](docs/customisation.md#custom-commands).
 
 Two details about the frontmatter route, both verified rather than reasoned
@@ -110,10 +111,10 @@ turning that engine off would break nobody's course either way.
 What follows from it is a habit rather than a setting. Treat a course tree the
 way you treat a repository you are about to install dependencies in:
 
-- Read course material you did not write before running any `npx course` command
-  over it, or starting the preview: a pull request against a public course
-  repository, a folder a colleague sent you, a course that came from somewhere
-  else. Look at the frontmatter, and at any `import`, `export` or `{…}` in the
-  body.
+- Read course material you did not write before running any `npx coursewright`
+  command over it, or starting the preview: a pull request against a public
+  course repository, a folder a colleague sent you, a course that came from
+  somewhere else. Look at the frontmatter, and at any `import`, `export` or
+  `{…}` in the body.
 - Nothing here needs a `---js` block, so finding one is reason enough to delete
   it.

@@ -27,7 +27,7 @@ yourself.
 
    > [!TIP]
    >
-   > **Terminal:** `npx course new-item`.
+   > **Terminal:** `npx coursewright new-item`.
 
 2. Choose **page** as the item type and give it a name.
 

@@ -10,7 +10,7 @@ const { distTagFor, parseVersion } = require('../../scripts/release-plan');
  * Every command a shipped skill names exists where the skill will run it.
  *
  * A skill runs in a course, never in this repository, so an `npm run` script
- * has to be one the starter's `package.json` defines, and an `npx course` or
+ * has to be one the starter's `package.json` defines, and an `npx coursewright` or
  * `npx coursewright` command one the CLI registers. Nothing else would notice
  * a slip: four skills once checked links with `npm run lint:links`, a script
  * of this repository that no course has, so their link check never ran. A
@@ -123,15 +123,15 @@ function specProblemOf(spec) {
 
 /** Why a command line names nothing the CLI has, or null when it is sound. */
 function problemOf(entry, commands) {
+  if (entry.bin !== 'coursewright') {
+    return `npx ${entry.bin} can fetch an unrelated package; write npx coursewright`;
+  }
   if (entry.spec != null) {
-    if (entry.bin !== 'coursewright') {
-      return `npx ${entry.bin}@… fetches an unrelated package; write coursewright@`;
-    }
     const problem = specProblemOf(entry.spec);
     if (problem) return problem;
   }
   const [name, sub] = entry.words;
-  // A bare `npx course`, or one followed by a global flag (`--version`).
+  // A bare `npx coursewright`, or one followed by a global flag (`--version`).
   if (name === undefined || name.startsWith('-')) return null;
   if (!commands.has(name)) return `the CLI registers no command "${name}"`;
   const subcommands = commands.get(name);
@@ -158,9 +158,9 @@ const commands = registeredCommands();
 describe('the commands the skills name', () => {
   it('reads the forms a skill writes them in', () => {
     const found = commandsIn(
-      'Run `npm run format`, then `npx --no-install course --version` and\n' +
-        '`npx course skills\ninstall`, `npx coursewright@beta migrate`, and ' +
-        'each `npx course` command; `npx course build-glossary -m <NN-slug>`. ' +
+      'Run `npm run format`, then `npx --no-install coursewright --version` and\n' +
+        '`npx coursewright skills\ninstall`, `npx coursewright@beta migrate`, and ' +
+        'each `npx coursewright` command; `npx coursewright build-glossary -m <NN-slug>`. ' +
         'Then `npm install coursewright@<to>`, never `npm install\n' +
         'coursewright@2`.',
     );
@@ -169,18 +169,18 @@ describe('the commands the skills name', () => {
     assert.deepEqual(
       found.npx.map((e) => [e.bin, e.spec, ...e.words]),
       [
-        ['course', null, '--version'],
-        ['course', null, 'skills', 'install'],
+        ['coursewright', null, '--version'],
+        ['coursewright', null, 'skills', 'install'],
         ['coursewright', 'beta', 'migrate'],
-        ['course', null],
-        ['course', null, 'build-glossary', '-m'],
+        ['coursewright', null],
+        ['coursewright', null, 'build-glossary', '-m'],
       ],
     );
   });
 
   it('holds nothing the reader rejects', () => {
     assert.equal(
-      problemOf({ bin: 'course', spec: null, words: ['nope'] }, commands),
+      problemOf({ bin: 'coursewright', spec: null, words: ['nope'] }, commands),
       'the CLI registers no command "nope"',
     );
     assert.match(
@@ -195,8 +195,12 @@ describe('the commands the skills name', () => {
       /unrelated package/,
     );
     assert.match(
+      problemOf({ bin: 'course', spec: null, words: ['sync'] }, commands),
+      /write npx coursewright/,
+    );
+    assert.match(
       problemOf(
-        { bin: 'course', spec: null, words: ['skills', 'nope'] },
+        { bin: 'coursewright', spec: null, words: ['skills', 'nope'] },
         commands,
       ),
       /no subcommand/,

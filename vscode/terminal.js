@@ -21,7 +21,7 @@ const TERMINAL_BASE_NAME = 'Coursewright';
 
 // The terminals this extension streams commands into, most recently used
 // last. `busy` means a sendText now would land inside whatever runs there:
-// while `npx course sync` waits at a conflict prompt, a second command line
+// while `npx coursewright sync` waits at a conflict prompt, a second command line
 // would be read as that prompt's answer. Shell integration events flip the
 // flag precisely; a terminal without them counts as busy from the moment we
 // send into it (`awaitingStart`), and rejoins the pool only when shell
@@ -63,8 +63,8 @@ function quoterFor(flavour) {
  *
  * Checked before anything is typed, for the case the guard exists for: a
  * project that depends on the engine and has not run `npm install`. There
- * `npx course` finds no local binary and offers to download an unrelated npm
- * package named `course`. The lines themselves say `npx --no-install course`,
+ * `npx coursewright` finds no local binary and offers to download a release
+ * from the npm registry. The lines themselves say `npx --no-install coursewright`,
  * which refuses instead, but an author should hear what to do rather than
  * read npx's refusal, and nothing should be typed that cannot run.
  */
@@ -82,7 +82,7 @@ function cliAvailable() {
  * `build` is handed the quoting function for the shell running in the terminal
  * that will actually receive the line, and returns the line:
  *
- *     runInTerminal((q) => `npx course push --module ${q(moduleName)}`);
+ *     runInTerminal((q) => `npx coursewright push --module ${q(moduleName)}`);
  *
  * Building after the pick rather than before is the whole point. Every value
  * interpolated into a command line has to be quoted — a search term is whatever

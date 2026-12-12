@@ -51,8 +51,8 @@ The steps themselves live there, so they improve with every 2.x release without
 a change in your repository, and `@v2` keeps a 3.0 release from reaching your
 site until you move to it. The caller grants the token the three permissions
 publishing needs, `contents: read`, `pages: write` and `id-token: write`, and
-passes no secret. `npx course upgrade` keeps the caller current, unless you edit
-it.
+passes no secret. `npx coursewright upgrade` keeps the caller current, unless
+you edit it.
 
 Know what that call is: steps written in another repository, running in yours.
 `v2` is a tag the Coursewright repository moves to its newest 2.x release, or to
@@ -63,8 +63,8 @@ publish your Pages site; they cannot write to the repository, and they get no
 secret, because the caller passes none. The same goes for the course checks,
 with read access alone. If you would rather review each version before it runs,
 replace `@v2` in both files in `.github/workflows/` with the full commit SHA of
-a release. `npx course upgrade` then reports the two files as edited and leaves
-them alone, and moving to a later release is an edit you make yourself.
+a release. `npx coursewright upgrade` then reports the two files as edited and
+leaves them alone, and moving to a later release is an edit you make yourself.
 
 Watch the first run under the **Actions** tab. When it finishes, your site is
 live.
@@ -82,8 +82,8 @@ it rather than as a failed deploy months later. When it goes red, something in
 `course/` needs fixing, and the log names the file. Like the deploy workflow, it
 calls the one in Coursewright's repository, at `course-checks.yml@v2`.
 
-A workflow of your own beside the two is yours alone: `npx course upgrade` never
-touches it.
+A workflow of your own beside the two is yours alone: `npx coursewright upgrade`
+never touches it.
 
 ## Using Your Own Domain
 

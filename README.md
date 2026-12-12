@@ -38,8 +38,8 @@ default your own conventions override. The reasoning is in
   command palette, so daily work needs no terminal. The two destructive ones and
   the glossary builder are palette-only, kept out of the tree so no stray click
   can start them. What the panel does not reach is flags, not commands.
-- **One-command Canvas sync.** `npx course sync` reconciles modules, pages,
-  assignments, discussions and files with
+- **One-command Canvas sync.** `npx coursewright sync` reconciles modules,
+  pages, assignments, discussions and files with
   [Canvas LMS](https://www.instructure.com/canvas) in both directions, and
   deletes nothing unless you ask. `push` and `pull` are the same run with the
   direction pinned, and `status` shows what a sync would do without doing it.
@@ -50,16 +50,17 @@ default your own conventions override. The reasoning is in
   chain from idea to published module.
 - **A dependency that updates like any other.** Your course repository holds
   your course and a `package.json` that names Coursewright; a new release is an
-  `npm install` and an `npx course upgrade`, and never touches your content.
+  `npm install` and an `npx coursewright upgrade`, and never touches your
+  content.
 
 ## Four Parts
 
 Coursewright is four products, all built and released from this repository:
 
-- **The engine**, the npm package `coursewright`: the `course` command, the
-  website, the exports and the Canvas sync, with the themes, export styles,
+- **The engine**, the npm package `coursewright`: the `coursewright` command,
+  the website, the exports and the Canvas sync, with the themes, export styles,
   templates and these docs. A course installs it as a dependency, and runs it as
-  `npx course`.
+  `npx coursewright`.
 - **The starter**, the template repository
   [`lars-derichter/coursewright-starter`](https://github.com/lars-derichter/coursewright-starter):
   what a new course starts from. **Use this template** gives you a repository
@@ -72,8 +73,8 @@ Coursewright is four products, all built and released from this repository:
   is on neither the Visual Studio Marketplace nor Open VSX.
 - **The skills**, packaged workflows for AI coding agents: lesson design, module
   building, proofreading, quizzes. They ship inside the engine and
-  `npx course skills install` copies them into your course; Claude Code users
-  can also install them as a plugin, with
+  `npx coursewright skills install` copies them into your course; Claude Code
+  users can also install them as a plugin, with
   `/plugin marketplace add lars-derichter/coursewright` and
   `/plugin install coursewright@coursewright`. See
   [AI assistants](docs/ai-assistants.md#installing-the-skills).
@@ -142,8 +143,8 @@ The short version, if you have done this sort of thing before:
    ([how](docs/vscode.md#installation)). A book icon appears in the activity
    bar: the Course Manager panel, which is where the rest of this happens by
    clicking.
-4. Make it your course with `npx course setup`: it asks for the language, the
-   name and the look, and puts the matching templates in place (see
+4. Make it your course with `npx coursewright setup`: it asks for the language,
+   the name and the look, and puts the matching templates in place (see
    [customisation](docs/customisation.md)). Preview the built-in tutorial module
    with `npm start`.
 5. Publish, to whichever of the three targets you need:
@@ -152,8 +153,8 @@ The short version, if you have done this sort of thing before:
    - **PDF or Word**: [export](docs/exporting.md) an item, a module, or the
      whole course.
    - **Canvas**: back up the Canvas course ([how](docs/backups.md)), connect it
-     with `npx course init` ([Canvas setup](docs/canvas-setup.md)), and push
-     your first module.
+     with `npx coursewright init` ([Canvas setup](docs/canvas-setup.md)), and
+     push your first module.
 
 ## Documentation
 

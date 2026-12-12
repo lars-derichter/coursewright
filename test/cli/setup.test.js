@@ -541,13 +541,13 @@ describe('isToolingReadme', () => {
 describe('nextSteps', () => {
   it('points at init when Canvas is not connected', () => {
     const steps = nextSteps({ canvasConnected: false });
-    assert.ok(steps.some((s) => s.includes('npx course init')));
-    assert.ok(!steps.some((s) => s.includes('npx course push')));
+    assert.ok(steps.some((s) => s.includes('npx coursewright init')));
+    assert.ok(!steps.some((s) => s.includes('npx coursewright push')));
   });
 
   it('points at push once Canvas is connected', () => {
     const steps = nextSteps({ canvasConnected: true });
-    assert.ok(steps.some((s) => s.includes('npx course push')));
+    assert.ok(steps.some((s) => s.includes('npx coursewright push')));
   });
 
   it('offers a first module only when the tutorial module is gone', () => {

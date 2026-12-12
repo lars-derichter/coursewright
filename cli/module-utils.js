@@ -59,7 +59,7 @@ class UnanswerableError extends RefusalError {
  * resolves the same way rather than escaping as a stack trace.
  *
  * It is deliberately not an `isTTY` check, and must not be tidied into one:
- * `printf '1\n' | npx course new-item` has no terminal either, and piping the
+ * `printf '1\n' | npx coursewright new-item` has no terminal either, and piping the
  * answers in is a legitimate way to script this. What separates EOF from a real
  * answer is what arrived, not what is attached.
  *
@@ -156,7 +156,7 @@ function unanswerableMessage(question, hint) {
   const { command, flags } = hint || {};
   const tag = command ? `[${command}] ` : '';
   const terminal = command
-    ? `Run \`npx course ${command}\` in a terminal`
+    ? `Run \`npx coursewright ${command}\` in a terminal`
     : 'Run this in a terminal';
   const scripted = flags ? `, or pass ${flags} to answer from flags.` : '.';
   return (

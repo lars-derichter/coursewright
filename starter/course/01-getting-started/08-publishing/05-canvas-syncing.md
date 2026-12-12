@@ -13,7 +13,7 @@ the Coursewright terminal, where you read it and answer what the CLI asks.
 address, an API access token and the course ID, and stores the three in `.env`.
 The
 [Canvas setup guide](https://github.com/lars-derichter/coursewright/blob/main/docs/canvas-setup.md)
-shows where to find each. Terminal: `npx course init`.
+shows where to find each. Terminal: `npx coursewright init`.
 
 > [!IMPORTANT]
 >
@@ -27,8 +27,8 @@ compares each against the last sync, and prints what a sync would do, writing
 nothing to either side. **Status of This Module** on a module’s right-click menu
 does one module. Status reads the live course, so it needs your credentials and
 a connection; there is no offline version, because “what would a sync do” has no
-answer from your own files alone. Terminal: `npx course status`, with `-m` for
-one module.
+answer from your own files alone. Terminal: `npx coursewright status`, with `-m`
+for one module.
 
 ## Pushing
 
@@ -38,7 +38,7 @@ Hover a module row and click **Push This Module to Canvas**, the little cloud.
 Each folder becomes a Canvas module and each file becomes the item type its
 frontmatter names: see
 [Content Types](../05-organising-your-course/02-content-types.md). Terminal:
-`npx course push`, `--dry-run`, `-m 01-getting-started`.
+`npx coursewright push`, `--dry-run`, `-m 01-getting-started`.
 
 > [!NOTE]
 >
@@ -133,17 +133,17 @@ The prune, conflict, order and force switches exist only here; the panel has no
 control for any of them. Every prune lists what it will delete and asks first.
 
 ```bash
-npx course sync                        # two-way; the newest change wins
-npx course sync --dry-run              # report it instead of making it
-npx course sync -m 01-intro -m 02-html # only these modules; repeatable
-npx course sync --conflict local       # your file wins every clash
-npx course sync --order canvas         # Canvas wins a reordered module
-npx course sync --prune                # delete on both sides; asks first
-npx course push --prune-canvas         # delete Canvas items you deleted
-npx course pull --prune-local          # delete local files Canvas dropped
-npx course pull --force                # write over uncommitted local work
-npx course status                      # what a sync would do; writes nothing
-npx course validate                    # check your content before pushing
+npx coursewright sync                        # two-way; the newest change wins
+npx coursewright sync --dry-run              # report it instead of making it
+npx coursewright sync -m 01-intro -m 02-html # only these modules; repeatable
+npx coursewright sync --conflict local       # your file wins every clash
+npx coursewright sync --order canvas         # Canvas wins a reordered module
+npx coursewright sync --prune                # delete on both sides; asks first
+npx coursewright push --prune-canvas         # delete Canvas items you deleted
+npx coursewright pull --prune-local          # delete local files Canvas dropped
+npx coursewright pull --force                # write over uncommitted local work
+npx coursewright status                      # what a sync would do; writes nothing
+npx coursewright validate                    # check your content before pushing
 ```
 
 The full reference is in the

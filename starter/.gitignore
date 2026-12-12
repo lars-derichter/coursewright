@@ -1,10 +1,10 @@
-# coursewright:begin: npx course upgrade keeps this block current
+# coursewright:begin: npx coursewright upgrade keeps this block current
 
 ### Node.js ###
 node_modules/
 
 ### The website ###
-# What `npx course build` writes, and the cache Docusaurus keeps beside it.
+# What `npx coursewright build` writes, and the cache Docusaurus keeps beside it.
 build/
 .docusaurus/
 .cache-loader/
@@ -12,7 +12,7 @@ build/
 ### Canvas ###
 # Your Canvas credentials. Never commit them.
 .env
-# The half-written file an interrupted `npx course init` leaves behind.
+# The half-written file an interrupted `npx coursewright init` leaves behind.
 .env.tmp
 # The sync state itself, .canvas-sync.json, is committed. Not the half-written
 # temp files an interrupted save leaves behind, and not the lock a running
@@ -24,8 +24,8 @@ build/
 # PDF, Word and markdown exports, which you can always make again.
 exports/
 tmp/
-# The half-written records an interrupted `npx course skills install` or
-# `npx course upgrade` leaves behind. The records themselves are committed.
+# The half-written records an interrupted `npx coursewright skills install` or
+# `npx coursewright upgrade` leaves behind. The records themselves are committed.
 .agents/skills/.coursewright-skills.json.tmp*
 .coursewright-managed.json.tmp*
 

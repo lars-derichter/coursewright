@@ -62,7 +62,7 @@ manuscript and never the manuscript itself.
 >
 > Nothing here is permanent. The whole module can be removed from your course
 > with one answer during **Course: Setup (First-Run Wizard)** (terminal:
-> `npx course setup`), and it stays readable at
+> `npx coursewright setup`), and it stays readable at
 > [coursewright.md](https://coursewright.md/) afterwards.
 
 ## A Word on the Signs

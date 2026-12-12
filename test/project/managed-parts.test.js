@@ -29,7 +29,7 @@ describe('findBlock', () => {
   it('reads markdown comment markers too, and ignores the note after them', () => {
     const text = [
       '# Title',
-      '<!-- coursewright:begin: npx course upgrade keeps this current -->',
+      '<!-- coursewright:begin: npx coursewright upgrade keeps this current -->',
       'x',
       '<!-- coursewright:end -->',
     ].join('\n');

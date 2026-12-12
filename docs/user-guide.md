@@ -22,8 +22,8 @@ git clone https://github.com/YOUR-USERNAME/your-project-name.git
 cd your-project-name
 npm install              # installs Coursewright into node_modules/
 npm start                # preview at localhost:3000
-npx course setup         # name, language, look, templates
-npx course init          # Canvas credentials (only if you sync with Canvas)
+npx coursewright setup         # name, language, look, templates
+npx coursewright init          # Canvas credentials (only if you sync with Canvas)
 ```
 
 For the **Course Manager** panel, download
@@ -35,10 +35,10 @@ modules and items as a tree.
 That panel is the shorter route to everything below. Each section names the
 button or menu entry first and the command second, because the panel runs the
 same CLI underneath. Node.js 24+ is the only requirement, and `npx` runs the
-`course` command `npm install` put in `node_modules/`, so there is nothing else
-to install. The panel runs that same `node`, so it has to be on the PATH VS Code
-starts with; [VS Code Integration](vscode.md#installation) says what to do when
-it is not.
+`coursewright` command `npm install` put in `node_modules/`, so there is nothing
+else to install. The panel runs that same `node`, so it has to be on the PATH VS
+Code starts with; [VS Code Integration](vscode.md#installation) says what to do
+when it is not.
 
 > [!WARNING]
 >
@@ -177,13 +177,14 @@ Override groups and keys: `alerts` (`note`, `tip`, `important`, `warning`,
 English is used.
 
 After changing the language or a label, regenerate the glossary pages
-(`npx course build-glossary`): that rewrites their markdown, so the next push
-sends them with the new wording. Every other Canvas page picks up a new label
-the next time it is pushed, and a push writes a page only when its file has
-changed: the sync compares markdown, not rendered HTML, so a label change on its
-own re-sends nothing, and running `npx course push` straight after it does
-nothing. Edit and push a page to give it the new labels. `course.config.yml` is
-yours, so no update of Coursewright overwrites your choice.
+(`npx coursewright build-glossary`): that rewrites their markdown, so the next
+push sends them with the new wording. Every other Canvas page picks up a new
+label the next time it is pushed, and a push writes a page only when its file
+has changed: the sync compares markdown, not rendered HTML, so a label change on
+its own re-sends nothing, and running `npx coursewright push` straight after it
+does nothing. Edit and push a page to give it the new labels.
+`course.config.yml` is yours, so no update of Coursewright overwrites your
+choice.
 
 ## Markdown Files
 
@@ -217,7 +218,7 @@ It is worth running, for three reasons:
 - **It catches markdown that renders wrong silently.** A missing blank line
   before a list, a misaligned table, stray trailing whitespace: Prettier
   normalises all of it, so a page behaves the same in the preview and after
-  `npx course push`.
+  `npx coursewright push`.
 
 Run it whenever suits you: before a commit, or after a long writing session. It
 covers what you write by hand; what the tool writes is formatted already,
@@ -263,10 +264,10 @@ one does.
 #### From the Terminal
 
 ```bash
-npx course new-module     # create a new module (asks for name and position)
-npx course move-module    # move a module to a different position
-npx course rename-module  # rename a module
-npx course delete-module  # delete a module and renumber remaining
+npx coursewright new-module     # create a new module (asks for name and position)
+npx coursewright move-module    # move a module to a different position
+npx coursewright rename-module  # rename a module
+npx coursewright delete-module  # delete a module and renumber remaining
 ```
 
 Each command asks for what it needs, or takes flags that answer the questions
@@ -317,13 +318,13 @@ does on a page.
 #### From the Terminal
 
 ```bash
-npx course new-item           # create a page, assignment, discussion, url, subsection, or add a file
-npx course move-item          # reorder an item within its module
-npx course movetomodule-item  # move an item to a different module
-npx course rename-item        # rename an item
-npx course delete-item        # delete an item and renumber remaining
-npx course merge-items        # merge two items into one
-npx course split-item         # split an item into two files at a given line
+npx coursewright new-item           # create a page, assignment, discussion, url, subsection, or add a file
+npx coursewright move-item          # reorder an item within its module
+npx coursewright movetomodule-item  # move an item to a different module
+npx coursewright rename-item        # rename an item
+npx coursewright delete-item        # delete an item and renumber remaining
+npx coursewright merge-items        # merge two items into one
+npx coursewright split-item         # split an item into two files at a given line
 ```
 
 Item commands auto-detect the current module when run from inside a module
@@ -397,15 +398,15 @@ heading there:
 
 Only renames these commands make are followed. A file renamed in the VS Code
 Explorer, in Finder or with `git mv` breaks its links the old way, and
-`npx course check` (see [Pre-Ship Checks](#pre-ship-checks)) finds them.
+`npx coursewright check` (see [Pre-Ship Checks](#pre-ship-checks)) finds them.
 [What Coursewright does not do](limitations.md#links-follow-only-the-tools-own-renames)
 lists the link forms the repair skips.
 
 ### Generated Glossary Pages
 
 ```bash
-npx course build-glossary          # regenerate module glossary pages from the canonical glossary
-npx course build-glossary --check  # verify pages are up to date (CI / pre-push)
+npx coursewright build-glossary          # regenerate module glossary pages from the canonical glossary
+npx coursewright build-glossary --check  # verify pages are up to date (CI / pre-push)
 ```
 
 If your course keeps a canonical glossary in
@@ -420,8 +421,8 @@ right-click menu, so no stray click there can ever start it.
 ### Pre-Ship Checks
 
 ```bash
-npx course check          # validate, glossary freshness, links, and your own extras
-npx course check-links    # the link check alone, over the configured roots
+npx coursewright check          # validate, glossary freshness, links, and your own extras
+npx coursewright check-links    # the link check alone, over the configured roots
 npm run hooks:install     # run `check` before every git push
 ```
 
@@ -450,10 +451,10 @@ The wider search options are terminal-only: more context, widening the search to
 `evaluations/` and `sources/`, and matching case exactly.
 
 ```bash
-npx course search "flexbox"                          # find a word or phrase in course/
-npx course search "flexbox" -C 4                     # show more context around matches
-npx course search "flexbox" --evaluations --sources  # also search those folders
-npx course search "Flexbox" --case-sensitive         # match upper/lower case exactly
+npx coursewright search "flexbox"                          # find a word or phrase in course/
+npx coursewright search "flexbox" -C 4                     # show more context around matches
+npx coursewright search "flexbox" --evaluations --sources  # also search those folders
+npx coursewright search "Flexbox" --case-sensitive         # match upper/lower case exactly
 ```
 
 See [CLI reference](cli-reference.md#search) for the full flag list.
@@ -473,8 +474,9 @@ npm run build      # production build, the same one publishing runs
 
 `npm start` runs the same preview **Course: Preview** starts, so the two are
 interchangeable. `npm run build` has no extension equivalent: run it from the
-terminal. The two scripts call `npx course preview` and `npx course build`,
-which you can type instead; see [CLI Reference](cli-reference.md#website).
+terminal. The two scripts call `npx coursewright preview` and
+`npx coursewright build`, which you can type instead; see
+[CLI Reference](cli-reference.md#website).
 
 The preview served by [Docusaurus](https://docusaurus.io/) is the course
 website; publishing it is one GitHub Pages setting, after which every push to
@@ -494,8 +496,8 @@ items flagged `export: true`, or a curated table-of-contents selection. Either
 way you then pick PDF or Word.
 
 ```bash
-npx course export -m 01-intro       # one module as PDF
-npx course export -f docx           # the whole course as Word
+npx coursewright export -m 01-intro       # one module as PDF
+npx coursewright export -f docx           # the whole course as Word
 ```
 
 This needs pandoc (and Typst for PDF). The [exporting guide](exporting.md)
@@ -511,12 +513,12 @@ tool depends on it.
 Until a course is connected, the Canvas commands stay out of the way. A course
 counts as connected once its project holds `.canvas-sync.json`, or once one of
 `CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` is set in `.env` or
-in the shell, which is what `npx course init` sets up (see
-[Canvas setup](canvas-setup.md)). Before that, `npx course --help` lists `init`
-alone under its `Canvas:` heading and ends with a line saying how to connect.
-The other six (`sync`, `push`, `pull`, `status`, `reset-sync-state` and
+in the shell, which is what `npx coursewright init` sets up (see
+[Canvas setup](canvas-setup.md)). Before that, `npx coursewright --help` lists
+`init` alone under its `Canvas:` heading and ends with a line saying how to
+connect. The other six (`sync`, `push`, `pull`, `status`, `reset-sync-state` and
 `reset-canvas`) are hidden from the help, and typed anyway they refuse and name
-`npx course init`. A clone of a course that is already connected holds the
+`npx coursewright init`. A clone of a course that is already connected holds the
 committed sync file, so its commands show, and a sync there asks for `.env`
 first. The VS Code extension applies the same rule to the Course Manager panel
 and the palette, as [VS Code Integration](vscode.md#a-course-without-canvas)
@@ -544,25 +546,25 @@ The three dry runs live in the command palette only: **Course: Sync with Canvas
 > over local markdown that git holds no copy of, so commit before you use it.
 > [Limitations](limitations.md) sets out exactly what each command touches.
 
-`npx course sync` is the command. `push`, `pull` and `status` are the same
+`npx coursewright sync` is the command. `push`, `pull` and `status` are the same
 engine with one decision taken out of your hands.
 
 ```bash
-npx course sync                   # two-way; the newest change wins; deletes nothing
-npx course sync --dry-run         # the same run, reported instead of carried out
-npx course sync -m 01-intro       # only these modules: a folder, 01, 01-03 or 01,03
-npx course sync --conflict local  # who wins when both sides changed one item
-npx course sync --order canvas    # who wins when both sides reordered a module
-npx course sync --prune           # also delete on both sides; counts them and asks
-npx course sync -y                # never ask: confirm the prune, skip the questions
-npx course push                   # your files win; Canvas is written, course/ is not
-npx course push --prune-canvas    # also delete the Canvas items you deleted locally
-npx course push --reorder         # also put the local order on modules reordered in Canvas
-npx course pull                   # Canvas wins; course/ is written, Canvas is not
-npx course pull --prune-local     # also delete the local files Canvas no longer has
-npx course pull --force           # write over local files that hold uncommitted work
-npx course status                 # what a sync would do; neither side is written
-npx course validate               # check course content for errors before pushing
+npx coursewright sync                   # two-way; the newest change wins; deletes nothing
+npx coursewright sync --dry-run         # the same run, reported instead of carried out
+npx coursewright sync -m 01-intro       # only these modules: a folder, 01, 01-03 or 01,03
+npx coursewright sync --conflict local  # who wins when both sides changed one item
+npx coursewright sync --order canvas    # who wins when both sides reordered a module
+npx coursewright sync --prune           # also delete on both sides; counts them and asks
+npx coursewright sync -y                # never ask: confirm the prune, skip the questions
+npx coursewright push                   # your files win; Canvas is written, course/ is not
+npx coursewright push --prune-canvas    # also delete the Canvas items you deleted locally
+npx coursewright push --reorder         # also put the local order on modules reordered in Canvas
+npx coursewright pull                   # Canvas wins; course/ is written, Canvas is not
+npx coursewright pull --prune-local     # also delete the local files Canvas no longer has
+npx coursewright pull --force           # write over local files that hold uncommitted work
+npx coursewright status                 # what a sync would do; neither side is written
+npx coursewright validate               # check course content for errors before pushing
 ```
 
 All three writing commands take `--dry-run`. `-m` scopes any of the four to the
@@ -644,11 +646,11 @@ only one side reordered keeps that side's order.
   `sync` to renumber your files to match or `push --reorder` to put your order
   back. The flag is for the other case: a module a run put out of order in
   Canvas, such as one 1.9.0 misplaced, which looks to every later run like a
-  reorder made in Canvas. Run `npx course push --reorder --dry-run` first, so
-  you see which modules it would reorder before any drag is undone.
+  reorder made in Canvas. Run `npx coursewright push --reorder --dry-run` first,
+  so you see which modules it would reorder before any drag is undone.
 
 A value neither flag recognises is an error rather than a fallback.
-`npx course sync --conflict newst` prints
+`npx coursewright sync --conflict newst` prints
 `[sync] Error: --conflict newst is not one of newest, local, canvas, ask.` and
 exits without reading Canvas, because a typo silently degrading to "skip
 everything" would look like a clean run.
@@ -719,8 +721,8 @@ second copy of the project is lost without it.
 ### Global Flags
 
 ```bash
-npx course --verbose <command>   # show API request details
-npx course --quiet <command>     # only show errors
+npx coursewright --verbose <command>   # show API request details
+npx coursewright --quiet <command>     # only show errors
 ```
 
 ### New Academic Year
@@ -731,8 +733,8 @@ materials to a new Canvas course at the start of a new academic year.
 ## Advanced Commands
 
 ```bash
-npx course reset-sync-state      # delete .canvas-sync.json and clear any leftover canvas_id fields
-npx course reset-canvas          # delete all modules, pages, assignments, and files from Canvas
+npx coursewright reset-sync-state      # delete .canvas-sync.json and clear any leftover canvas_id fields
+npx coursewright reset-canvas          # delete all modules, pages, assignments, and files from Canvas
 ```
 
 See [advanced commands](advanced-commands.md) for details on these destructive

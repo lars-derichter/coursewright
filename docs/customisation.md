@@ -16,13 +16,13 @@ decides which of the later templates you want.
 > `sources/`. The folders you copy _out of_ (`templates/`, `export-styles/`,
 > `src/css/themes/`) ship inside the package, in `node_modules/coursewright/`,
 > where the next `npm install` puts them back as they were: take a copy into
-> your project rather than editing one in place. `npx course paths` prints where
-> each of them is, which is also the way a script or a skill finds them.
+> your project rather than editing one in place. `npx coursewright paths` prints
+> where each of them is, which is also the way a script or a skill finds them.
 
 ## Run the Wizard First
 
 ```bash
-npx course setup
+npx coursewright setup
 ```
 
 The wizard asks the questions on this page in this order, writes
@@ -60,11 +60,11 @@ Answer this one first. It also decides which README, course context and writing
 style guide you want below: each of those ships in more than one language.
 
 After changing the language or a label, regenerate the glossary pages
-(`npx course build-glossary`): that rewrites their markdown, so the next push
-sends them with the new wording. Every other Canvas page picks up a new label
-the next time it is pushed, and a push writes a page only when its file has
-changed: the sync compares markdown, not rendered HTML, so a label change on its
-own re-sends nothing. Edit and push a page to give it the new wording.
+(`npx coursewright build-glossary`): that rewrites their markdown, so the next
+push sends them with the new wording. Every other Canvas page picks up a new
+label the next time it is pushed, and a push writes a page only when its file
+has changed: the sync compares markdown, not rendered HTML, so a label change on
+its own re-sends nothing. Edit and push a page to give it the new wording.
 
 ## The Course Name
 
@@ -193,7 +193,7 @@ Headings come out unnumbered unless `export.number_headings` is `true`. Module
 and page titles often carry a number of their own ("1. Je eerste website"),
 which a generated one in front would double. The switch numbers PDF and DOCX the
 same way, "1", "1.1", "1.1.1", down to the fourth level;
-`npx course export --var section-numbering=1.1.` numbers a single PDF run
+`npx coursewright export --var section-numbering=1.1.` numbers a single PDF run
 instead, with a Typst numbering pattern of your choice.
 
 ### Colour: The Theme
@@ -273,7 +273,7 @@ margins, the cover, and any fonts it ships. Built-in styles live in
 | `generic`     | The default: a neutral A4 layout with a "Built with Coursewright" cover watermark.                                  |
 | `thomas-more` | A worked example of institutional branding. The logo belongs to its owner: see [THIRD-PARTY.md](../THIRD-PARTY.md). |
 
-`npx course export --style thomas-more` overrides the config for one run.
+`npx coursewright export --style thomas-more` overrides the config for one run.
 
 The comfortable route to a style of your own is AI-assisted:
 `/export-style-init` derives a complete style from a reference you give it, and
@@ -358,11 +358,11 @@ the two a build keeps is not up to you.
 
 ## Pre-Ship Checks
 
-`npx course check` runs every check a course should pass before a push, and
-`npm run hooks:install` installs it as a git pre-push hook. Its built-in list is
-`validate`, `build-glossary --check` when the course keeps a glossary, and
-`check-links`. The `checks:` section of `course.config.yml` shapes it for your
-course:
+`npx coursewright check` runs every check a course should pass before a push,
+and `npm run hooks:install` installs it as a git pre-push hook. Its built-in
+list is `validate`, `build-glossary --check` when the course keeps a glossary,
+and `check-links`. The `checks:` section of `course.config.yml` shapes it for
+your course:
 
 ```yaml
 checks:
@@ -376,7 +376,7 @@ checks:
 each relative to the project root. The default is `course` alone; add a folder
 here when you keep markdown students read elsewhere. `extra` lists subcommands
 `check` runs after its built-in list, each written as you would type it after
-`npx course`, so a command your course registered itself (see
+`npx coursewright`, so a command your course registered itself (see
 [Custom Commands](#custom-commands)) is gated by the same command and the same
 hook. An entry the CLI does not know fails the run, which is the point: a typo
 here should not pass as green. Both keys are optional, and a value of the wrong
@@ -385,8 +385,8 @@ shape is ignored with a warning naming it. The
 
 ## Custom Commands
 
-A course can add commands of its own to `npx course`: a script that builds an
-exercise set, a check that only this course needs. List the files under
+A course can add commands of its own to `npx coursewright`: a script that builds
+an exercise set, a check that only this course needs. List the files under
 `commands:` in `course.config.yml`, each relative to the project root:
 
 ```yaml
@@ -397,7 +397,7 @@ commands:
 Each file is a CommonJS module that exports `register(program, api)`. `program`
 is the [commander](https://github.com/tj/commander.js) program the built-in
 commands are registered on, so a custom command is declared the same way theirs
-are, and shows up in `npx course --help` beside them:
+are, and shows up in `npx coursewright --help` beside them:
 
 ```js
 // scripts/build-games.js
@@ -430,9 +430,9 @@ warning naming it, as for `checks:`, and explained the same way when you type a
 command that is not there.
 
 A skipped file is a warning, so make the commands that matter fail loudly: put a
-custom command under `checks.extra` and `npx course check` and the pre-push hook
-run it with the [pre-ship checks](#pre-ship-checks), and fail when it did not
-load.
+custom command under `checks.extra` and `npx coursewright check` and the
+pre-push hook run it with the [pre-ship checks](#pre-ship-checks), and fail when
+it did not load.
 
 `api` is the whole of what Coursewright promises a custom command. Outside a
 custom command, `require('coursewright')` gives `createConfig`,
@@ -481,8 +481,8 @@ the tool's own site: [coursewright.md](https://coursewright.md/) is the
 starter's `course/` folder in the Coursewright repository, published as a
 website.
 
-It is also a real module in `course/`, which means `npx course push` publishes
-it to your students along with everything else.
+It is also a real module in `course/`, which means `npx coursewright push`
+publishes it to your students along with everything else.
 
 > [!WARNING]
 >
@@ -490,7 +490,7 @@ it to your students along with everything else.
 > students can see. Otherwise a full module about Coursewright appears in their
 > module list.
 
-`npx course setup` offers to delete it. Deleting is safe: the module stays
+`npx coursewright setup` offers to delete it. Deleting is safe: the module stays
 readable at [coursewright.md](https://coursewright.md/), and in the
 [Coursewright repository](https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started),
 so you can consult it, or copy it back, long after your own course has replaced

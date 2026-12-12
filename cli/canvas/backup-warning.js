@@ -27,7 +27,7 @@ const BACKUP_HINT = `Canvas has no undo. Back the course up first: see ${BACKUP_
  * whichever of the two actually happened is the one that settles it.
  *
  * It is deliberately not an `isTTY` check, and must not be tidied into one:
- * `printf 'y\n' | npx course push` has no terminal either, and piping the
+ * `printf 'y\n' | npx coursewright push` has no terminal either, and piping the
  * answer in is a legitimate way to script this. What separates EOF from a real
  * answer is what arrived, not what is attached.
  *

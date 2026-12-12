@@ -91,7 +91,7 @@ function record(dir, key, text) {
   fs.writeFileSync(manifestOf(dir), serializeManifest(manifest));
 }
 
-describe('npx course skills, in a thin project', () => {
+describe('npx coursewright skills, in a thin project', () => {
   it('installs every shipped file, a manifest and the Claude Code link', () => {
     const dir = thinProject();
     const run = ok(course(dir, ['skills', 'install']));
@@ -255,7 +255,7 @@ describe('npx course skills, in a thin project', () => {
         .readdirSync(SHIPPED, { withFileTypes: true })
         .filter((entry) => entry.isDirectory()).length - 2;
     assert.match(text, new RegExp(`up to date\\s+${untouched}\\n`));
-    assert.match(text, /Run npx course skills update/);
+    assert.match(text, /Run npx coursewright skills update/);
 
     // And the install does what the status said.
     const run = ok(course(dir, ['skills', 'update']));
@@ -279,7 +279,7 @@ describe('npx course skills, in a thin project', () => {
     assert.equal(after.updateAvailable, false);
     assert.doesNotMatch(
       ok(course(dir, ['skills', 'status'])).stdout,
-      /update available|Run npx course skills/,
+      /update available|Run npx coursewright skills/,
     );
   });
 
@@ -583,7 +583,7 @@ describe('npx course skills, in a thin project', () => {
   });
 });
 
-describe('npx course skills, in a project of Coursewright itself', () => {
+describe('npx coursewright skills, in a project of Coursewright itself', () => {
   // The skills ship from this repository, so there is nothing to copy into
   // either project it can be: `starter/`, which receives them only when the
   // starter is published, and the package root, which only CW_PROJECT_ROOT

@@ -8,7 +8,7 @@ const path = require('path');
  *
  * A skill sits in the project, in a plugin or in a home folder, so nothing in
  * it may depend on where its own folder is. Project files are paths from the
- * project root, engine files are found through `npx course paths`, and only a
+ * project root, engine files are found through `npx coursewright paths`, and only a
  * skill's own references/ and scripts/ are reached by a relative path. Nothing
  * else would notice a slip: a link that climbs out of the skill folder
  * resolves in this repository, so the link check passes it.
@@ -22,18 +22,18 @@ const path = require('path');
 const SKILLS = path.join(__dirname, '..', '..', '.agents', 'skills');
 
 const CLI_BOUND =
-  'Requires the Coursewright CLI (npx course), installed in a Coursewright project.';
+  'Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.';
 
 const DOCS_SENTENCE =
-  '`<docs>` is the folder the engine ships its docs in: `npx --no-install course paths --json` prints it under `docs`.';
+  '`<docs>` is the folder the engine ships its docs in: `npx --no-install coursewright paths --json` prints it under `docs`.';
 const DOCS_FALLBACK =
   'When that command fails, the CLI is not installed: read `<docs>/<file>` at `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.';
 const TEMPLATES_SENTENCE =
-  '`<templates>` is the folder the engine ships its templates in: `npx --no-install course paths --json` prints it under `templates`.';
+  '`<templates>` is the folder the engine ships its templates in: `npx --no-install coursewright paths --json` prints it under `templates`.';
 const TEMPLATES_FALLBACK =
   'When that command fails, the CLI is not installed: fetch `<templates>/<file>` from `https://raw.githubusercontent.com/lars-derichter/coursewright/main/templates/<file>`.';
 /** How every engine folder is found, whichever key a skill reads. */
-const PATHS_COMMAND = '`npx --no-install course paths --json`';
+const PATHS_COMMAND = '`npx --no-install coursewright paths --json`';
 const ENGINE_FOLDERS = ['docs', 'templates', 'exportStyles', 'themes'];
 const SKILL_FOLDER_SENTENCE =
   '`<skill folder>` is the folder this `SKILL.md` is in';
@@ -111,7 +111,7 @@ describe('skill paths', () => {
 
       const read = ENGINE_FOLDERS.filter((key) => text.includes(`<${key}>`));
       if (read.length > 0) {
-        it('finds every engine folder it reads through npx course paths', () => {
+        it('finds every engine folder it reads through npx coursewright paths', () => {
           assert.ok(
             text.includes(PATHS_COMMAND),
             `a skill that reads ${read.map((key) => `<${key}>`).join(', ')} names ${PATHS_COMMAND}`,

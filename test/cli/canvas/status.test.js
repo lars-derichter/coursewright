@@ -239,7 +239,7 @@ function touchAll(dir, when = new Date()) {
 // The run
 // ---------------------------------------------------------------------------
 
-describe('npx course status', () => {
+describe('npx coursewright status', () => {
   it('reports no work on a course both sides already agree on', async () => {
     const out = silence();
     const { courseDir, file } = syncedFixture();
@@ -351,7 +351,7 @@ describe('npx course status', () => {
     const text = printed(out);
     assert.match(text, /^Refused$/m);
     assert.match(text, /The sync state links nothing in 01-intro/);
-    assert.match(text, /npx course push. pins the local copy/);
+    assert.match(text, /npx coursewright push. pins the local copy/);
     assert.equal(
       process.exitCode,
       1,
@@ -476,7 +476,7 @@ describe('npx course status', () => {
       text,
       /01-intro\/01-welcome\.md \(conflict-unwritten\): local would have won/,
     );
-    assert.match(text, /Run `npx course sync` to settle it/);
+    assert.match(text, /Run `npx coursewright sync` to settle it/);
     assert.equal(process.exitCode, 0, 'a course mid-edit is not a failure');
   });
 
@@ -495,7 +495,7 @@ describe('npx course status', () => {
     const text = printed(out);
     assert.match(
       text,
-      /What `npx course sync` would do\. Status wrote nothing/,
+      /What `npx coursewright sync` would do\. Status wrote nothing/,
     );
     assert.doesNotMatch(text, /^Applied$/m);
   });
@@ -505,7 +505,7 @@ describe('npx course status', () => {
 // The mtime bug
 // ---------------------------------------------------------------------------
 
-describe('npx course status, on a freshly cloned tree', () => {
+describe('npx coursewright status, on a freshly cloned tree', () => {
   it('reports nothing when every file was checked out just now', async () => {
     // The regression guard this rewrite exists for. `git clone` stamps every
     // file with the checkout time, so every mtime is newer than `last_sync`,
@@ -552,7 +552,7 @@ describe('npx course status, on a freshly cloned tree', () => {
 // Scoping, and the two ways of not reaching Canvas
 // ---------------------------------------------------------------------------
 
-describe('npx course status, when it cannot answer', () => {
+describe('npx coursewright status, when it cannot answer', () => {
   it('says why it needs a course id rather than reporting offline', async () => {
     const out = silence();
     const { courseDir, file } = syncedFixture();
@@ -653,7 +653,7 @@ describe('npx course status, when it cannot answer', () => {
   }
 });
 
-describe('npx course status over a renumbering a killed run left parked', () => {
+describe('npx coursewright status over a renumbering a killed run left parked', () => {
   it('reports the parked file and leaves the tree exactly as it was', async () => {
     const out = silence();
     const { courseDir, file } = syncedFixture();

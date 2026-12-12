@@ -30,7 +30,7 @@ jobs:
   # Windows would double the slowest job for a question the third already
   # answers. It runs every step, the build and the smoke test included,
   # because a course author on 24 runs `npm run build` and the extension's
-  # `npx course` on that Node as well.
+  # `npx coursewright` on that Node as well.
   test:
     # Only where this tooling lives. A course made from the 1.x template
     # carried a copy of this file, and there the job tested nothing the author

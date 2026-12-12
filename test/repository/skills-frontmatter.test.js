@@ -25,22 +25,23 @@ const SKILLS = path.join(__dirname, '..', '..', '.agents', 'skills');
 const LAYOUT_ONLY =
   'Needs only the Coursewright project layout (course/, context/, sources/, evaluations/); uses the Coursewright CLI when it is installed.';
 const CLI_BOUND =
-  'Requires the Coursewright CLI (npx course), installed in a Coursewright project.';
+  'Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.';
 
 /** The one way a skill finds out whether the CLI is there. */
-const DETECT_COMMAND = 'npx --no-install course --version';
+const DETECT_COMMAND = 'npx --no-install coursewright --version';
 const DETECT_SENTENCE =
-  'Run `npx --no-install course --version`: it prints a version number when the Coursewright CLI is installed in this project, and fails when it is not.';
+  'Run `npx --no-install coursewright --version`: it prints a version number when the Coursewright CLI is installed in this project, and fails when it is not.';
 
 /**
  * A probe for the CLI that lets npx reach for the registry: in a project
- * without the engine, `npx course` offers to download an unrelated package
- * that happens to be named `course`.
+ * without the engine, `npx coursewright` offers to download whatever release the
+ * registry has, and `npx course` an unrelated package of that name.
  */
-const BARE_PROBE = /npx\s+course\s+(--version|-V|--help|-h)(?![\w-])/;
+const BARE_PROBE =
+  /npx\s+(?:coursewright|course)\s+(--version|-V|--help|-h)(?![\w-])/;
 
-/** An `npx course` command named in the body: `npx course validate`. */
-const NAMES_COMMAND = /npx course [a-z]/;
+/** An `npx coursewright` command named in the body: `npx coursewright validate`. */
+const NAMES_COMMAND = /npx coursewright [a-z]/;
 
 /** An npm script named in the body: `npm run format`, `npm start`. */
 const NAMES_NPM_SCRIPT = /npm (run [a-z]|start\b|test\b)/;
@@ -146,7 +147,7 @@ describe('skill frontmatter', () => {
         // condition at all: a command added to a skill that never had one is
         // the slip this catches.
         if (NAMES_COMMAND.test(body)) {
-          it('checks for the CLI when it names an npx course command', () => {
+          it('checks for the CLI when it names an npx coursewright command', () => {
             assert.ok(
               body.includes(DETECT_SENTENCE),
               `a layout-only skill that names \`${NAMES_COMMAND.exec(body)[0]}…\` carries: ${DETECT_SENTENCE}`,

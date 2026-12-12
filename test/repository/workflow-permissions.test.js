@@ -747,7 +747,7 @@ describe('the workflows a course calls', () => {
   });
 
   it('keeps every starter caller a caller and nothing more', () => {
-    // A step in a course's own copy would be a step `npx course upgrade`
+    // A step in a course's own copy would be a step `npx coursewright upgrade`
     // has to carry from release to release; the steps belong in the called
     // workflow, which moves with the engine by itself.
     const allowed = ['uses', 'with', 'permissions', 'needs', 'if'];

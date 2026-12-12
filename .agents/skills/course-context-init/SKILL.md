@@ -89,8 +89,9 @@ where the repo now contradicts it, and says so in the report.
   the top asks. That need not be the course language, which
   `context/writing-style.md` states. Interview and reply in the same language.
 - **Engine files.** `<templates>` is the folder the engine ships its templates
-  in: `npx --no-install course paths --json` prints it under `templates`. When
-  that command fails, the CLI is not installed: fetch `<templates>/<file>` from
+  in: `npx --no-install coursewright paths --json` prints it under `templates`.
+  When that command fails, the CLI is not installed: fetch `<templates>/<file>`
+  from
   `https://raw.githubusercontent.com/lars-derichter/coursewright/main/templates/<file>`.
 - Never invent course facts. Everything in the doc comes from the repo or from
   the author; when in doubt, ask or leave `TODO`.

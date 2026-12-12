@@ -65,7 +65,7 @@ function guardSyncState(command) {
 /**
  * The commands a course that does not use Canvas does not see: all but
  * `init`, which is how it starts to. They stay registered, hidden from
- * `--help`, so a typed `npx course sync` gets a refusal that says how to
+ * `--help`, so a typed `npx coursewright sync` gets a refusal that says how to
  * connect rather than "unknown command".
  */
 const QUIET_WHEN_UNUSED = new Set([
@@ -79,7 +79,7 @@ const QUIET_WHEN_UNUSED = new Set([
 
 /** The one line `--help` ends with in a course that does not use Canvas. */
 const NOT_CONNECTED =
-  'This course is not connected to Canvas; run `npx course init` to connect it.';
+  'This course is not connected to Canvas; run `npx coursewright init` to connect it.';
 
 /**
  * A before-command hook for a course that does not use Canvas: refuse the
@@ -93,9 +93,9 @@ function refuseUnconnected(command) {
   const key = commandKey(command);
   if (!QUIET_WHEN_UNUSED.has(key)) return;
   throw new RefusalError(
-    `This course is not connected to Canvas, so \`npx course ${key}\` has ` +
+    `This course is not connected to Canvas, so \`npx coursewright ${key}\` has ` +
       'nothing to work with: there is no .canvas-sync.json and no Canvas ' +
-      'settings in .env. Run `npx course init` to connect it.',
+      'settings in .env. Run `npx coursewright init` to connect it.',
   );
 }
 

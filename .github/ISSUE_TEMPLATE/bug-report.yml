@@ -37,7 +37,7 @@ body:
         Which commands did you run, in what order? Mention anything unusual
         about the files involved.
       placeholder: |
-        1. Ran `npx course push`
+        1. Ran `npx coursewright push`
         2. ...
     validations:
       required: true

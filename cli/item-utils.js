@@ -52,7 +52,7 @@ function printItems(items) {
 
 /**
  * Try to auto-detect the current module from the invocation directory.
- * Uses process.cwd() (where `npx course` runs) and falls back to INIT_CWD
+ * Uses process.cwd() (where `npx coursewright` runs) and falls back to INIT_CWD
  * (which npm sets when invoked via `npm run` scripts, where cwd is the
  * package root). Returns { modulePath, folderName } or null.
  */

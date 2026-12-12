@@ -157,7 +157,7 @@ describe('assertStateMatchesEnv', () => {
         }),
       (err) => {
         assert.match(err.message, /point `\.env` back at the course/);
-        assert.match(err.message, /npx course reset-sync-state/);
+        assert.match(err.message, /npx coursewright reset-sync-state/);
         assert.match(
           err.message,
           /creates everything fresh/,
@@ -359,7 +359,7 @@ describe('loadState and saveState', () => {
       (err) => {
         assert.match(err.message, /schema_version 3/);
         assert.match(err.message, /only reads 4/);
-        assert.match(err.message, /npx course reset-sync-state/);
+        assert.match(err.message, /npx coursewright reset-sync-state/);
         return true;
       },
     );
@@ -371,7 +371,7 @@ describe('loadState and saveState', () => {
     writeRaw({ schema_version: 5, modules: {} });
     assert.throws(
       () => loadState({ file, env: ENV }),
-      /schema_version 5[\s\S]*npx course reset-sync-state/,
+      /schema_version 5[\s\S]*npx coursewright reset-sync-state/,
     );
   });
 

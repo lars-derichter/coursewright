@@ -34,7 +34,7 @@ Alternatively, re-run the interactive setup: **Course: Init (Canvas Setup)**
 from the command palette, or from the terminal:
 
 ```bash
-npx course init
+npx coursewright init
 ```
 
 > [!TIP]
@@ -50,8 +50,8 @@ this year's course, not a problem with your setup; step 5 clears it, and
 exactly which commands stop. Two things matter for this window: step 3 below
 works throughout, because `reset-canvas` never opens the sync state, and the new
 year's modules should be laid out after step 5, because `new-module` is among
-the commands that refuse. Running `npx course init` at this step instead of
-editing `.env` by hand lifts the refusal straight away, because init rewrites
+the commands that refuse. Running `npx coursewright init` at this step instead
+of editing `.env` by hand lifts the refusal straight away, because init rewrites
 the sync state too and leaves last year's module ids behind rather than filing
 them under the new course; if you go that way, step 5 has nothing left to do.
 
@@ -61,7 +61,7 @@ If the new Canvas course already contains content (imported materials, starter
 templates, or leftover items from a previous setup), clear it first:
 
 ```bash
-npx course reset-canvas
+npx coursewright reset-canvas
 ```
 
 This deletes all modules, pages, assignments, and files from the configured
@@ -107,7 +107,7 @@ materials).
 Make the project forget which Canvas objects it built last year:
 
 ```bash
-npx course reset-sync-state
+npx coursewright reset-sync-state
 ```
 
 This deletes `.canvas-sync.json`, the one record of which Canvas object each
@@ -123,7 +123,7 @@ Push all course materials to the new Canvas course: **Course: Push to Canvas**
 in the panel's `…` dropdown, or from the terminal:
 
 ```bash
-npx course push
+npx coursewright push
 ```
 
 Since there are no existing Canvas IDs, every module and item will be created
@@ -131,7 +131,7 @@ from scratch. Preview what will happen first with **Course: Push to Canvas (Dry
 Run)** from the command palette, or `--dry-run` in the terminal:
 
 ```bash
-npx course push --dry-run
+npx coursewright push --dry-run
 ```
 
 ## 7. Verify
@@ -140,7 +140,7 @@ Confirm everything synced correctly: **Course: Status** in the panel's `…`
 dropdown, or from the terminal:
 
 ```bash
-npx course status
+npx coursewright status
 ```
 
 Then open the new Canvas course in your browser and spot-check a few pages and
@@ -148,9 +148,9 @@ assignments.
 
 > [!WARNING]
 >
-> Never run `npx course pull` on the new course to "check" the result. Pull
-> overwrites local files with what Canvas holds, and what Canvas holds is your
-> own markup after a round trip through the HTML converter. On a tree that
+> Never run `npx coursewright pull` on the new course to "check" the result.
+> Pull overwrites local files with what Canvas holds, and what Canvas holds is
+> your own markup after a round trip through the HTML converter. On a tree that
 > already holds your course, that is a rewrite, not a check. `status` answers
 > the same question and writes nothing. See
 > [Push and pull are not a merge](limitations.md#push-and-pull-are-not-a-merge).
@@ -189,10 +189,11 @@ the import procedure and the filename in it, and the run ends non-zero. Nothing
 else in the module is affected: a failed action costs that action alone.
 
 A quiz file with no `quiz_ref` cannot be rebuilt at all: there is no package to
-import, and no questions in the repository. That is why `npx course validate`
-warns about it. Run validate before a rollover and settle every one of those
-warnings while last year's course is still there to export the package from
-(**Settings > Export Course Content**, quiz-only export).
+import, and no questions in the repository. That is why
+`npx coursewright validate` warns about it. Run validate before a rollover and
+settle every one of those warnings while last year's course is still there to
+export the package from (**Settings > Export Course Content**, quiz-only
+export).
 
 **An external tool relinks itself only if the tool is installed at account
 level.** A course resolves an LTI launch URL by searching itself and then its
@@ -229,19 +230,19 @@ The full workflow in one block, numbered as the steps above:
 ```bash
 # Steps 1-2: update .env with the new course ID
 # Step 3: clean the new course if it holds content
-npx course reset-canvas
+npx coursewright reset-canvas
 
 # Step 4: update dates and external_url fields in frontmatter
 # Import every quiz's QTI zip by hand, under the same title as its file
 
 # Step 5: reset the sync state
-npx course reset-sync-state
+npx coursewright reset-sync-state
 
 # Step 6: push to the new course
-npx course push
+npx coursewright push
 
 # Step 7: verify
-npx course status
+npx coursewright status
 ```
 
 Check the quiz and LTI items in Canvas afterwards: those are the two the push

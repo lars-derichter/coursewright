@@ -514,7 +514,7 @@ function buildReport(report, options = {}) {
               `changed. The ${conflict.refusal} line above says what to fix; ` +
               'running again settles this only once it is fixed.'
             : 'this command does not write to the side that lost, so nothing ' +
-              'changed. Run `npx course sync` to settle it.';
+              'changed. Run `npx coursewright sync` to settle it.';
       return `  - ${where} (conflict-unwritten): ${won} would have won, but ${remedy}`;
     }),
   ]);

@@ -68,7 +68,7 @@ there. [Commands](#commands) says how to run one against `starter/`.
   VS Code extension manifest declares, character for character, and every
   declared title to appear in some markdown file.
   `test/cli/canvas/sync-state-guard-docs.test.js` parses backticked
-  `npx course …` names out of named passages in `docs/troubleshooting.md`,
+  `npx coursewright …` names out of named passages in `docs/troubleshooting.md`,
   `docs/new-academic-year.md` and `docs/advanced-commands.md`; keep those names
   in backticks.
 - `npm run lint:links` after any markdown change
@@ -109,23 +109,27 @@ procedure.
 
 ## Commands
 
-`npx course --help` lists every command; `npx course <cmd> --help` its flags.
-[`docs/cli-reference.md`](docs/cli-reference.md) has the same in prose.
+`npx coursewright --help` lists every command; `npx coursewright <cmd> --help`
+its flags. [`docs/cli-reference.md`](docs/cli-reference.md) has the same in
+prose.
 
 In this repository, run a command that needs a project as
 `npm run course -- <cmd>` from the root (`npm run course -- validate`), which
 starts this checkout's CLI in `starter/`. `npm start`, `npm run build`,
 `npm run serve`, `npm run clear`, `npm run check` and the other project scripts
-in the root `package.json` do the same. A bare `npx course <cmd>` at the root
-refuses, because the root is no project; `npx course --help`, `--version` and
-`paths` work there. Never run `npx course` inside `starter/`: its own
-`package.json` makes it a project whose `coursewright` dependency is not
-installed here, so npx would offer to download the unrelated `course` package
-from the registry.
+in the root `package.json` do the same. A bare `npx coursewright <cmd>` at the
+root refuses, because the root is no project; `npx coursewright --help`,
+`--version` and `paths` work there. Never run `npx coursewright` inside
+`starter/`: its own `package.json` makes it a project whose `coursewright`
+dependency is not installed there, so npx would offer to download the published
+package from the registry and run that release against the starter instead of
+this checkout. Never write `npx course` anywhere: before `npm install`, or
+outside a project, it offers to download an unrelated npm package named
+`course`.
 
-`npx course sync` is the primary command: two-way, newest wins. `push`, `pull`
-and `status` are the same engine with one policy pinned: push writes only to
-Canvas and makes the local copy win, pull writes only to `course/` and makes
+`npx coursewright sync` is the primary command: two-way, newest wins. `push`,
+`pull` and `status` are the same engine with one policy pinned: push writes only
+to Canvas and makes the local copy win, pull writes only to `course/` and makes
 Canvas win, status writes to neither and previews what a sync would do. A run
 without a prune flag deletes no item on either side; the one exception is the
 Canvas file a renamed binary orphaned, deleted because nothing else would ever
@@ -136,30 +140,31 @@ destructive ones, `reset-sync-state` and `reset-canvas`.
 Item commands auto-detect the current module when run from inside a module
 folder.
 
-`npx course preview` and `npx course build` wrap the Docusaurus binary the
-package resolves, with the project as site dir and every extra argument passed
-through; `npm start` and `npm run build` call them (`cli/site.js`). Docusaurus
-gets the shell's environment without what the CLI loaded from `.env`
-(`cli/project-env.js`): never hand it the Canvas credentials. A project without
-its own `docusaurus.config.js` gets `lib/site/docusaurus.config.js`.
-`npx course paths` prints the package's own asset folders.
+`npx coursewright preview` and `npx coursewright build` wrap the Docusaurus
+binary the package resolves, with the project as site dir and every extra
+argument passed through; `npm start` and `npm run build` call them
+(`cli/site.js`). Docusaurus gets the shell's environment without what the CLI
+loaded from `.env` (`cli/project-env.js`): never hand it the Canvas credentials.
+A project without its own `docusaurus.config.js` gets
+`lib/site/docusaurus.config.js`. `npx coursewright paths` prints the package's
+own asset folders.
 
-`npx course skills install` (alias `update`) copies the skills the package ships
-into the project's `.agents/skills/` and keeps them current; `skills status`
-previews it. A file the author edited is kept and one the author deleted stays
-out, which is how a shipped skill is opted out of. A skill the project already
-holds under a shipped skill's name, never recorded as installed and with a file
-that differs from the shipped one, is a taken name and is left alone whole.
-`--force` overrides all three, which makes it the one case in which a skill of
-the author's own is overwritten, and only one that carries a shipped skill's
-name. In a project of Coursewright's own, `starter/` here or the package root
-through `CW_PROJECT_ROOT` (`isPackageOwnProject` in `cli/project-root.js`), all
-three say so and change nothing: `starter/` holds no copy of the skills in this
-repository.
+`npx coursewright skills install` (alias `update`) copies the skills the package
+ships into the project's `.agents/skills/` and keeps them current;
+`skills status` previews it. A file the author edited is kept and one the author
+deleted stays out, which is how a shipped skill is opted out of. A skill the
+project already holds under a shipped skill's name, never recorded as installed
+and with a file that differs from the shipped one, is a taken name and is left
+alone whole. `--force` overrides all three, which makes it the one case in which
+a skill of the author's own is overwritten, and only one that carries a shipped
+skill's name. In a project of Coursewright's own, `starter/` here or the package
+root through `CW_PROJECT_ROOT` (`isPackageOwnProject` in `cli/project-root.js`),
+all three say so and change nothing: `starter/` holds no copy of the skills in
+this repository.
 
-`npx course upgrade` brings the rest of what the engine keeps in a project up to
-date after a version bump, then runs the skills install: the workflow callers in
-`.github/workflows/` (whole files), the block between the markers in
+`npx coursewright upgrade` brings the rest of what the engine keeps in a project
+up to date after a version bump, then runs the skills install: the workflow
+callers in `.github/workflows/` (whole files), the block between the markers in
 `.gitignore` and `AGENTS.md`, and the starter's `scripts` in `package.json`
 (member by member, order and indentation kept), recorded in a committed
 `.coursewright-managed.json`. The source is the starter's own files, which the
@@ -170,8 +175,8 @@ carries it. Keep the markers in those two files intact; a release whose starter
 lacks one, either file or every workflow caller refuses to upgrade, because read
 as no longer shipped they would be removed from every course. npm renames a
 packed `.gitignore` to `.npmignore` on install, which `cli/upgrade.js` allows
-for. In `starter/` here it is a no-op that says so. `npx course check` warns,
-and never fails, when any of it lags the installed engine. The hooks in
+for. In `starter/` here it is a no-op that says so. `npx coursewright check`
+warns, and never fails, when any of it lags the installed engine. The hooks in
 `cli/index.js`, and the before-command hooks a built-in module adds through
 `cli/command-hooks.js`, classify a command by `commandKey`
 (`cli/command-name.js`), the whole path below the program, so a nested command
@@ -259,7 +264,7 @@ is the reference.
   Subfolders become Canvas text headers; a `_files/` subfolder holds a module's
   embedded assets. A page's frontmatter `title` is its heading in every output,
   so no body opens with a level-1 heading and every section starts at `##`;
-  `npx course validate` warns about one. The built-in tutorial module
+  `npx coursewright validate` warns about one. The built-in tutorial module
   `01-getting-started/` is published live at https://coursewright.md/ from this
   repository and doubles as the demo and the Canvas-sync acceptance test
   ([`docs/contributing.md`](docs/contributing.md#documentation-style)): keep one
@@ -341,7 +346,7 @@ is the reference.
   In a course that does not use Canvas (`in-use.js`: no `.canvas-sync.json` and
   no Canvas variable after `.env` is loaded), the six commands other than `init`
   are registered hidden and refuse when typed, and `--help` ends with a line
-  naming `npx course init`.
+  naming `npx coursewright init`.
 - `vscode/`: the VS Code extension, a product of its own that drives the CLI and
   nothing else; see [VS Code Extension](#vs-code-extension).
 
@@ -356,8 +361,8 @@ styles, templates, icons, the CLI entry itself) resolves from `PACKAGE_ROOT` or
 `__dirname`; anything the author owns resolves from `PROJECT_ROOT`. A bare theme
 or export-style name is a built-in in the package, a path is in the project.
 Loading the module never throws: outside a project a `preAction` hook in
-`cli/index.js` refuses every command but `paths`. `npx course paths` prints the
-package folders, so skills never guess one.
+`cli/index.js` refuses every command but `paths`. `npx coursewright paths`
+prints the package folders, so skills never guess one.
 
 What the published package carries is the `files` whitelist in `package.json`,
 so a new folder the CLI reads from `PACKAGE_ROOT` has to go on it.
@@ -489,12 +494,12 @@ dotenv was declined.
   directory, so Claude Code discovers them natively. Docs and skill instructions
   write a skill name as `/name` (`/proofread`).
 - A project that depends on the engine gets them with
-  `npx course skills install`, which records what it wrote in
+  `npx coursewright skills install`, which records what it wrote in
   `.agents/skills/.coursewright-skills.json`, so an update replaces only files
   the author never edited and leaves a skill of the author's own alone. The
   published starter already holds them and that record, written by
-  `scripts/publish-starter.js` at the release, and `npx course upgrade` keeps
-  them current from there.
+  `scripts/publish-starter.js` at the release, and `npx coursewright upgrade`
+  keeps them current from there.
 - `.claude-plugin/marketplace.json` makes this repository a Claude Code
   marketplace with one plugin, `coursewright`, whose source is `./.agents`, so
   the plugin's default `skills/` folder is `.agents/skills/` and nothing is

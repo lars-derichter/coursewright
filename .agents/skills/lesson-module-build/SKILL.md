@@ -120,14 +120,14 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
    - **Homework**: what to make, how to start, rules, how to hand in.
 
 7. **Generate the glossary page** (only if the course has one):
-   `npx course build-glossary -m <NN-slug>`, then
-   `npx course build-glossary --check` must report the page up to date. If the
-   folder name lacks the lesson number in the form the glossary config expects,
-   set `lesson: N` in the stub's frontmatter first. A missing-term flag means
-   step 6's glossary addition was skipped. Add the term and re-run. Without the
-   CLI, leave the stub's body empty and name the page in the report as still to
-   be generated, with `npx course build-glossary -m <NN-slug>` as the command to
-   run once the CLI is installed.
+   `npx coursewright build-glossary -m <NN-slug>`, then
+   `npx coursewright build-glossary --check` must report the page up to date. If
+   the folder name lacks the lesson number in the form the glossary config
+   expects, set `lesson: N` in the stub's frontmatter first. A missing-term flag
+   means step 6's glossary addition was skipped. Add the term and re-run.
+   Without the CLI, leave the stub's body empty and name the page in the report
+   as still to be generated, with `npx coursewright build-glossary -m <NN-slug>`
+   as the command to run once the CLI is installed.
 
 8. **`_category_.json`**: a `label` and a `position` matching the `NN` prefix,
    pretty-printed the way Prettier leaves it (one key per line, one trailing
@@ -139,7 +139,7 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
 
 10. **Report in chat**: module path; generated files grouped (pages, archives,
     PNGs, `_category_.json`); table of image TODOs. Suggest as separate steps,
-    do not run: `/proofread` on the module, `npx course preview` to check
+    do not run: `/proofread` on the module, `npx coursewright preview` to check
     sidebar and links when the CLI is installed, unzipping one archive in the
     target IDE. Offer `/course-context-update` for any conventions
     `course-context.md` was missing.
@@ -149,13 +149,14 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
-- **CLI.** Run `npx --no-install course --version`: it prints a version number
-  when the Coursewright CLI is installed in this project, and fails when it is
-  not. Without the CLI, skip each `npx course` command and say in the report
-  what went unchecked or undone because of it ("not validated: the Coursewright
-  CLI is not installed here"): a skipped check is never reported as passed.
+- **CLI.** Run `npx --no-install coursewright --version`: it prints a version
+  number when the Coursewright CLI is installed in this project, and fails when
+  it is not. Without the CLI, skip each `npx coursewright` command and say in
+  the report what went unchecked or undone because of it ("not validated: the
+  Coursewright CLI is not installed here"): a skipped check is never reported as
+  passed.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`. When that
+  `npx --no-install coursewright paths --json` prints it under `docs`. When that
   command fails, the CLI is not installed: read `<docs>/<file>` at
   `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - Never change the source lesson or other existing modules under `course/`.

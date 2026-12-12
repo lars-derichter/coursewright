@@ -42,7 +42,7 @@ screen.
 
 ## What Push Actually Does
 
-`npx course push` does not merge. It makes Canvas match your files:
+`npx coursewright push` does not merge. It makes Canvas match your files:
 
 - A module folder becomes a Canvas module. A markdown file becomes a page, an
   assignment, a link, or a file, depending on its frontmatter.
@@ -69,11 +69,11 @@ files are the course. Canvas is where you publish it.
 
 Two commands delete things on Canvas. A plain push almost never does.
 
-| Command                          | What it removes                                       |
-| -------------------------------- | ----------------------------------------------------- |
-| `npx course push`                | Nothing, with one small exception (below)             |
-| `npx course push --prune-canvas` | Canvas items and modules whose local file you deleted |
-| `npx course reset-canvas`        | Every module, page, assignment and file, yours or not |
+| Command                                | What it removes                                       |
+| -------------------------------------- | ----------------------------------------------------- |
+| `npx coursewright push`                | Nothing, with one small exception (below)             |
+| `npx coursewright push --prune-canvas` | Canvas items and modules whose local file you deleted |
+| `npx coursewright reset-canvas`        | Every module, page, assignment and file, yours or not |
 
 The exception is renaming the file behind a `canvas_type: file` item. Canvas
 keys an upload on its filename, so a new name is a new upload, and push removes
@@ -99,12 +99,12 @@ students have submitted to.
 
 - **Course: Push to Canvas (Dry Run)**, from the command palette, before every
   real push. It reports what would happen and changes nothing. Read it, then run
-  the real push. (Terminal: `npx course push --dry-run`.)
+  the real push. (Terminal: `npx coursewright push --dry-run`.)
 - **Course: Validate**, in the panel’s `…` dropdown, whenever something feels
   off. It catches broken internal links, images and downloads that are not where
   a page says they are, frontmatter that will not parse, and items missing a
   field their type needs, while all of that is still cheap to fix. (Terminal:
-  `npx course validate`.)
+  `npx coursewright validate`.)
 
 ## Try It
 

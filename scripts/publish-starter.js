@@ -63,7 +63,7 @@ const DENIED = [
  * What only coursewright.md needs. `starter/course/index.md` is that site's
  * landing page: it sells the tooling and carries its author's Buy Me a Coffee
  * link, with the cup logo beside it. A course starts from the course-home
- * template in the course's language instead, which `npx course setup` reads as
+ * template in the course's language instead, which `npx coursewright setup` reads as
  * untouched and offers to replace, like the landing page.
  */
 const DEMO_ONLY = ['course/_files/buymeacoffee.svg'];

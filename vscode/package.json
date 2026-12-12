@@ -56,7 +56,7 @@
         "courseManager.nodePath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "The `node` executable Course Manager runs the course CLI with in the background. Leave it empty to use the first `node` on the PATH VS Code started with, the same one `npx course` uses in a terminal. Set it when VS Code does not see that PATH; it must be Node.js 24 or later."
+          "markdownDescription": "The `node` executable Course Manager runs the course CLI with in the background. Leave it empty to use the first `node` on the PATH VS Code started with, the same one `npx coursewright` uses in a terminal. Set it when VS Code does not see that PATH; it must be Node.js 24 or later."
         }
       }
     },

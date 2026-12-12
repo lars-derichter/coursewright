@@ -49,7 +49,7 @@ function registerCanvasCommands({ context, register, workspaceRoot }) {
   // commands, their dry runs and the two resets in the palette; while it is
   // false the title menu offers "Course: Init (Canvas Setup)" instead. The
   // rule is `canvasInUse` in helpers.js, the CLI's own (cli/canvas/in-use.js),
-  // which hides the same commands from `npx course --help`.
+  // which hides the same commands from `npx coursewright --help`.
   //
   // Set at activation, because context keys do not survive a reload, and again
   // whenever `.env` or `.canvas-sync.json` appears, changes or goes: `init`

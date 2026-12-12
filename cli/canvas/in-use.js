@@ -15,7 +15,7 @@ const { syncFilePath } = require('../../lib/project/sync-file');
  * test holds to this one).
  */
 
-/** The variables `npx course init` writes into `.env`. */
+/** The variables `npx coursewright init` writes into `.env`. */
 const CANVAS_ENV_KEYS = [
   'CANVAS_API_URL',
   'CANVAS_API_TOKEN',

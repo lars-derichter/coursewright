@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const EXT_DIR = path.join(ROOT, 'vscode');
 
 /**
- * The contract this file guards: every `npx course` command line and every
+ * The contract this file guards: every `npx coursewright` command line and every
  * `runCli` argv the VS Code extension builds names a subcommand the CLI
  * registers, and passes only flags that subcommand (or the program itself)
  * accepts. A flag renamed on one side used to be found by whoever clicked the
@@ -43,10 +43,10 @@ const EXT_DIR = path.join(ROOT, 'vscode');
  *     the reverse would let one through.
  *   - The flags given to a command that passes options it does not declare
  *     on to Docusaurus (`preview --port`): commander accepts any of them.
- *   - Whether a literal that begins with `npx course` is a command line or
+ *   - Whether a literal that begins with `npx coursewright` is a command line or
  *     prose about one. The stray-line check below reports both. Distinguishing
  *     them would mean rejecting bare literal words after the subcommand, and a
- *     genuine stray with a hardcoded path (`npx course export course/01/a.md`)
+ *     genuine stray with a hardcoded path (`npx coursewright export course/01/a.md`)
  *     is exactly that shape, so the check keeps the false positive rather than
  *     lose the true one.
  */
@@ -69,8 +69,8 @@ function contractFrom(program) {
   };
 
   // Commander resolves an option the subcommand does not know against the
-  // parent program, so `course sync --verbose` is accepted as readily as
-  // `course --verbose sync` (checked against commander itself, not assumed).
+  // parent program, so `coursewright sync --verbose` is accepted as readily as
+  // `coursewright --verbose sync` (checked against commander itself, not assumed).
   // Hence one global set, valid in both positions. `-h/--help` is added lazily
   // and never shows up in `program.options`, so it is named here.
   const globalFlags = new Set([...flagsOf(program), '-h', '--help']);
@@ -181,14 +181,14 @@ const MAX_VARIANTS = 16;
  */
 const RUNNERS = new Set(['runCli', 'runCliResult', 'runInTerminal']);
 
-/** npx's flag that makes `npx course` refuse rather than download a package. */
+/** npx's flag that makes `npx coursewright` refuse rather than download. */
 const NO_INSTALL = '--no-install';
 
 /**
  * Whether a line reads as a command line for the CLI. Anything that starts
  * with `npx` counts, not only the two forms `parseCommandLine` accepts: a line
- * spelt `npx --yes course sync` or `npx -y course sync` is the one that
- * downloads the unrelated package without even asking, and read as prose it
+ * spelt `npx --yes coursewright sync` or `npx -y coursewright sync` is the one that
+ * downloads a package without even asking, and read as prose it
  * would pass every check below unseen.
  */
 function isCommandLine(line) {
@@ -276,7 +276,7 @@ const FUNCTION_TYPES = new Set([
  *
  * Two things follow from using a real parser instead of a regex over the text.
  * Comments are not in the AST, so the worked `runInTerminal` example in the doc
- * comment at extension.js:116 — a complete `npx course push --module` line — is
+ * comment at extension.js:116 — a complete `npx coursewright push --module` line — is
  * not counted as a twenty-fifth command line. And `const args = [...]` declared
  * twice in two branches of one function resolves per block, the way the
  * language does, instead of being read as an ambiguity.
@@ -598,11 +598,14 @@ function scanSource(
 
   const parseCommandLine = (line, node) => {
     const words = line.trim().split(/\s+/).filter(Boolean);
-    // `npx --no-install course`, the form the extension types, takes npx's
+    // `npx --no-install coursewright`, the form the extension types, takes npx's
     // own flag before the command; the CLI never sees it.
     const start = words[1] === NO_INSTALL ? 2 : 1;
-    if (words[0] !== 'npx' || words[start] !== 'course') {
-      fail(node, `command line does not start with "npx course": ${line}`);
+    if (words[0] !== 'npx' || words[start] !== 'coursewright') {
+      fail(
+        node,
+        `command line does not start with "npx coursewright": ${line}`,
+      );
     }
     // One line, one node: every token in it is written at the same place.
     const tokens = words.slice(start + 1).map((value) => ({ value, node }));
@@ -913,7 +916,7 @@ function scanSource(
   }
 
   // A command line built anywhere but a `runInTerminal` builder — a bare
-  // `terminal.sendText('npx course …')`, a helper written next year — would
+  // `terminal.sendText('npx coursewright …')`, a helper written next year — would
   // otherwise sail past this whole test unseen. Every literal in the file that
   // reads as one has to turn up in what was collected above. Prose that opens
   // with the same three words is reported too; the header says why that is the
@@ -953,7 +956,7 @@ function scanSource(
     return null;
   };
 
-  // The same hole on the argv side, where there is no `npx course` text to look
+  // The same hole on the argv side, where there is no `npx coursewright` text to look
   // for. A wrapper under a new name would carry its argv straight past
   // everything above while the floors stayed green on the invocations that
   // remained — the queue `runCli` now sits behind was written to keep every
@@ -1190,10 +1193,10 @@ describe('the VS Code extension and the CLI agree', () => {
     );
   });
 
-  it('types every command line as npx --no-install course', () => {
+  it('types every command line as npx --no-install coursewright', () => {
     // Before `npm install`, a project that depends on the engine has no
-    // `course` binary, and a bare `npx course` offers to download an
-    // unrelated npm package of that name. The extension refuses to type
+    // `coursewright` binary, and a bare `npx coursewright` offers to download
+    // a release from the registry instead of the one the project installs. The extension refuses to type
     // anything when it finds no CLI, and the form it types refuses too.
     const ext = extensionScan();
     const lines = ext.invocations
@@ -1202,20 +1205,20 @@ describe('the VS Code extension and the CLI agree', () => {
     assert.ok(lines.length > 0);
     for (const line of lines) {
       assert.ok(
-        line.startsWith(`npx ${NO_INSTALL} course `),
-        `${line} can download a package named course`,
+        line.startsWith(`npx ${NO_INSTALL} coursewright `),
+        `${line} can download a package from the registry`,
       );
     }
   });
 
-  it('builds no npx course command line outside a runInTerminal builder', () => {
+  it('builds no npx coursewright command line outside a runInTerminal builder', () => {
     const ext = extensionScan();
     assert.deepEqual(
       ext.strayLines,
       [],
       'a literal reads as a command line but is not built by a runInTerminal ' +
         'builder, so nothing checked it. If it is prose that happens to open ' +
-        'with "npx course", reword it; the scan cannot tell the two apart.',
+        'with "npx coursewright", reword it; the scan cannot tell the two apart.',
     );
   });
 
@@ -1339,7 +1342,7 @@ describe('the contract scan itself', () => {
 
   it('reads a terminal command map through the builder that returns it', () => {
     const { invocations } = scan(`
-      const commands = { 'course.sync': 'npx course sync --dry-run' };
+      const commands = { 'course.sync': 'npx coursewright sync --dry-run' };
       function activate() {
         for (const [id, cmd] of Object.entries(commands)) {
           register(id, () => runInTerminal(() => cmd));
@@ -1353,7 +1356,7 @@ describe('the contract scan itself', () => {
 
   it('reads a quoting builder and treats the interpolation as a value', () => {
     const { invocations } = scan(
-      'function f(name) { runInTerminal((q) => `npx course push --module ${q(name)}`); }',
+      'function f(name) { runInTerminal((q) => `npx coursewright push --module ${q(name)}`); }',
     );
     assert.equal(invocations.length, 1);
     assert.equal(invocations[0].subcommand, 'push');
@@ -1364,7 +1367,7 @@ describe('the contract scan itself', () => {
   it('folds an interpolated flag into both command lines it produces', () => {
     const { invocations } = scan(
       'function f(x) { const flag = x ? " --flagged" : ""; ' +
-        'runInTerminal(() => `npx course export${flag} --format pdf`); }',
+        'runInTerminal(() => `npx coursewright export${flag} --format pdf`); }',
     );
     assert.deepEqual(invocations.map(summary).sort(), [
       'export --flagged --format',
@@ -1460,7 +1463,7 @@ describe('the contract scan itself', () => {
 
   it('ignores a command line that only appears in a comment', () => {
     const { invocations, strayLines } = scan(
-      '// runInTerminal(() => `npx course push --module x`);\n' +
+      '// runInTerminal(() => `npx coursewright push --module x`);\n' +
         'function f() { runCli(["validate"]); }',
     );
     assert.deepEqual(
@@ -1472,17 +1475,17 @@ describe('the contract scan itself', () => {
 
   it('reports a command line built outside a builder', () => {
     const { strayLines } = scan(
-      'const line = "npx course sync --dry-run"; function f() { send(line); }',
+      'const line = "npx coursewright sync --dry-run"; function f() { send(line); }',
     );
     assert.equal(strayLines.length, 1);
-    assert.match(strayLines[0], /npx course sync --dry-run/);
+    assert.match(strayLines[0], /npx coursewright sync --dry-run/);
   });
 
   it('checks a command line spelt out at a sendText call', () => {
     // The Preview terminal is typed into directly, outside the pool, and its
     // line is checked like a builder's rather than reported as a stray.
     const { invocations, strayLines } = scan(
-      'function f(t) { t.sendText(`npx --no-install course synk --port 1`); }',
+      'function f(t) { t.sendText(`npx --no-install coursewright synk --port 1`); }',
     );
     assert.deepEqual(strayLines, []);
     assert.equal(invocations[0].subcommand, 'synk');
@@ -1490,17 +1493,18 @@ describe('the contract scan itself', () => {
 
   it('refuses an npx line in any other spelling, wherever it is written', () => {
     // `--yes` is the flag that makes npx download without asking. Neither
-    // line starts with `npx course` or `npx --no-install course`, and a scan
+    // line starts with `npx coursewright` or `npx --no-install coursewright`, and a scan
     // that took them for prose for that reason would let them through.
     assert.throws(
-      () => scan('function f(t) { t.sendText("npx --yes course sync"); }'),
-      /does not start with "npx course"/,
+      () =>
+        scan('function f(t) { t.sendText("npx --yes coursewright sync"); }'),
+      /does not start with "npx coursewright"/,
     );
     const { strayLines } = scan(
-      'const line = "npx -y course sync"; function f() { send(line); }',
+      'const line = "npx -y coursewright sync"; function f() { send(line); }',
     );
     assert.equal(strayLines.length, 1);
-    assert.match(strayLines[0], /npx -y course sync/);
+    assert.match(strayLines[0], /npx -y coursewright sync/);
   });
 
   it('surfaces a bogus flag and a bogus subcommand as themselves', () => {
@@ -1515,7 +1519,7 @@ describe('the contract scan itself', () => {
     const reads = {
       'a length check': "if (args.length > 1) { log('long'); }",
       'a join, the way runCli logs its own argv':
-        "log(`$ course ${args.join(' ')}`);",
+        "log(`$ coursewright ${args.join(' ')}`);",
       'an includes check': "if (args.includes('--yes')) { log('forced'); }",
       'a slice': 'log(args.slice(1));',
       'an index read': 'log(args[0]);',
@@ -1576,7 +1580,7 @@ describe('the contract scan itself', () => {
   describe('refuses what it cannot read rather than dropping it', () => {
     const refusals = {
       'a computed subcommand': [
-        'function f(x) { runInTerminal(() => `npx course ${x} --dry-run`); }',
+        'function f(x) { runInTerminal(() => `npx coursewright ${x} --dry-run`); }',
         /computed at runtime/,
       ],
       'an argv that is not a literal array': [
@@ -1625,7 +1629,7 @@ describe('the contract scan itself', () => {
       ],
       'an empty argv': ['function f() { runCli([]); }', /empty argv/],
       'a builder that is not a function': [
-        'function f() { runInTerminal("npx course sync"); }',
+        'function f() { runInTerminal("npx coursewright sync"); }',
         /takes a builder function/,
       ],
     };

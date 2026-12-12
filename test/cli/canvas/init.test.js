@@ -533,7 +533,7 @@ describe('buildEnvFile', () => {
 });
 
 /**
- * Run `npx course init` in `dir`, answering its questions with `answers`, and
+ * Run `npx coursewright init` in `dir`, answering its questions with `answers`, and
  * hand back the exit code, the output and whatever the two files say
  * afterwards.
  *
@@ -557,7 +557,7 @@ describe('buildEnvFile', () => {
  * a fourth answer is what the course id is asked again with.
  *
  * With `endless`, the last answer is repeated for ever and the stream is never
- * closed. That is `yes | npx course init` — a source that neither parses nor
+ * closed. That is `yes | npx coursewright init` — a source that neither parses nor
  * runs out — and a command with no cap on its re-asking never returns from it.
  * Without it the stream is closed once the last answer is written, so a
  * question asked after that ends the run: `prompt` throws on an ended stream.
@@ -627,7 +627,7 @@ function runInit(dir, answers = ['', '', ''], { endless = false } = {}) {
   });
 }
 
-describe('npx course init round-tripping .env', () => {
+describe('npx coursewright init round-tripping .env', () => {
   let dir;
 
   beforeEach(() => {
@@ -747,7 +747,7 @@ describe('npx course init round-tripping .env', () => {
   });
 });
 
-describe('npx course init on a course id that is not one', () => {
+describe('npx coursewright init on a course id that is not one', () => {
   let dir;
 
   beforeEach(() => {
@@ -814,7 +814,7 @@ describe('npx course init on a course id that is not one', () => {
   });
 
   it('gives up rather than re-asking for ever an endless bad source', async () => {
-    // `yes | npx course init` is not EOF: the answers never run out and never
+    // `yes | npx coursewright init` is not EOF: the answers never run out and never
     // parse. An uncapped loop takes that to be a person who keeps mistyping,
     // and prints its complaint thousands of times a minute for as long as the
     // pipe lives — a hang that burns a core, in a command a script may well
@@ -849,7 +849,7 @@ describe('npx course init on a course id that is not one', () => {
   });
 });
 
-describe('npx course init on a Canvas URL the token must not go to', () => {
+describe('npx coursewright init on a Canvas URL the token must not go to', () => {
   let dir;
 
   beforeEach(() => {
@@ -875,7 +875,7 @@ describe('npx course init on a Canvas URL the token must not go to', () => {
   });
 });
 
-describe('npx course init and the token', () => {
+describe('npx coursewright init and the token', () => {
   const OLD = 'OLD-PLACEHOLDER-TOKEN';
   const NEW = 'NEW-PLACEHOLDER-TOKEN';
   let dir;

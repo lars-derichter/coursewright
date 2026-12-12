@@ -229,10 +229,10 @@ and it writes the configuration for you.
 
 > [!TIP]
 >
-> **Terminal:** `npx course setup` runs the same wizard. `npx` runs the `course`
-> command that `npm install` put in `node_modules/`, nothing extra to install;
-> every command in this project starts with `npx course`, and
-> `npx course --help` lists them all.
+> **Terminal:** `npx coursewright setup` runs the same wizard. `npx` runs the
+> `coursewright` command that `npm install` put in `node_modules/`, nothing
+> extra to install; every command in this project starts with
+> `npx coursewright`, and `npx coursewright --help` lists them all.
 
 [Customisation](customisation.md) explains every choice and how to change it
 later. If you work with an AI assistant, the `/course-setup` skill walks the
@@ -276,9 +276,9 @@ Write in the file that appears and watch it change in the preview.
 
 > [!TIP]
 >
-> **Terminal:** `npx course new-module` and `npx course new-item` create the
-> same things. Unlike the panel, `new-module` also asks where to put the new
-> module.
+> **Terminal:** `npx coursewright new-module` and `npx coursewright new-item`
+> create the same things. Unlike the panel, `new-module` also asks where to put
+> the new module.
 
 ## 12. Publish It
 
@@ -304,9 +304,9 @@ PDF/DOCX...**, and pick PDF or Word. The styled file lands in `exports/`.
 
 > [!TIP]
 >
-> **Terminal:** `npx course export -m 01-your-module` does the same, using your
-> module's folder name. Add `-f docx` for Word, or drop `-m` to export the whole
-> course as one document.
+> **Terminal:** `npx coursewright export -m 01-your-module` does the same, using
+> your module's folder name. Add `-f docx` for Word, or drop `-m` to export the
+> whole course as one document.
 
 ### Canvas
 
@@ -322,7 +322,7 @@ three things: your Canvas web address, an access token, and the course ID.
 
 > [!TIP]
 >
-> **Terminal:** `npx course init` runs the same setup.
+> **Terminal:** `npx coursewright init` runs the same setup.
 
 Check what would happen on Canvas before anything happens. Open the command
 palette and run **Course: Push to Canvas (Dry Run)**. Read that output. When it
@@ -331,7 +331,7 @@ Canvas**.
 
 > [!TIP]
 >
-> **Terminal:** `npx course push --dry-run`, then `npx course push`.
+> **Terminal:** `npx coursewright push --dry-run`, then `npx coursewright push`.
 
 Open the course in Canvas. Your module is there.
 

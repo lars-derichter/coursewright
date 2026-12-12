@@ -33,11 +33,12 @@ keeps in your `AGENTS.md`, belong to the tooling rather than to your course.
 They follow the colleague-facing register plus the rules in
 [Contributing](../node_modules/coursewright/docs/contributing.md#documentation-style),
 and they are not yours to restyle: every `npm install` puts the guides back as
-they were, and `npx course upgrade` keeps that block current. Change your
+they were, and `npx coursewright upgrade` keeps that block current. Change your
 course's voice here; leave those alone.
 
 `README.md` changes hands. It is the starter's generic one until
-`npx course setup` replaces it with your course's own, and yours after that.
+`npx coursewright setup` replaces it with your course's own, and yours after
+that.
 
 The rest of this guide splits into **shared rules** (apply to both),
 **student-facing**, and **colleague-facing**.
@@ -94,7 +95,7 @@ section, we will…" meta-introductions.
 - **No level-1 heading in the body.** The `title` in the frontmatter is the page
   heading in every output: the website, Canvas, and the PDF, Word and markdown
   exports. A `#` in the body prints that title a second time, and
-  `npx course validate` reports the page. Sections start at `##`.
+  `npx coursewright validate` reports the page. Sections start at `##`.
 - **Title case, Chicago style.** Capitalise the first and last word plus every
   major word. Lowercase articles (a, an, the), coordinating conjunctions (and,
   but, or, nor, for, so, yet), and prepositions of three letters or fewer (in,

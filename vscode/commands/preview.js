@@ -114,7 +114,7 @@ function registerPreviewCommands({ register, workspaceRoot }) {
     // package.json scripts are called.
     const q = quoterFor(previewEntry.flavour);
     previewTerminal.sendText(
-      `npx --no-install course preview --port ${q(port)}`,
+      `npx --no-install coursewright preview --port ${q(port)}`,
     );
 
     // Polling stops when the terminal running the server is closed: nothing

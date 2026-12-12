@@ -1,13 +1,13 @@
 ---
 name: export-style-update
 description: Make a plain-language change to how course exports look (heading colour, fonts, margins, alert colours, paper size) by editing the theme (colour) and/or sources/export-style/template.typ and reference.docx (layout), then regenerating the sample to show the result. Forks the shipped defaults on first use. Use for "update export style", "headings dark blue", "different font for the export", "exportstijl aanpassen", "koppen donkerblauw", "ander lettertype voor de export".
-compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
+compatibility: Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.
 ---
 
 # Export Style Update
 
-Apply a small, plain-language change to how `npx course export` looks, and show
-the result. The iterate-in-place companion to `/export-style-init`, which
+Apply a small, plain-language change to how `npx coursewright export` looks, and
+show the result. The iterate-in-place companion to `/export-style-init`, which
 derives a whole new look from a reference. This skill takes the change asked of
 it and applies it straight away; it does not sweep the conversation for
 decisions to record.
@@ -27,10 +27,10 @@ document/site", hand off to `/export-style-init`.
 
 ## Steps
 
-1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
-   version number when the Coursewright CLI is installed in this project, and
-   fails when it is not. Without the CLI, stop and tell the author in one
-   sentence that this skill needs it: `npm install` in a course project,
+1. **Check for the CLI.** Run `npx --no-install coursewright --version`: it
+   prints a version number when the Coursewright CLI is installed in this
+   project, and fails when it is not. Without the CLI, stop and tell the author
+   in one sentence that this skill needs it: `npm install` in a course project,
    `npm install coursewright` in a repository that has only the folder layout.
 
    **Fork the defaults if needed.** Read `course.config.yml` for the active
@@ -92,16 +92,16 @@ document/site", hand off to `/export-style-init`.
    `Attachment`, and `SourceCode` untouched unless the request is specifically
    about them: the Lua filter references them by name.
 
-5. **Regenerate and show**: `npx course export --sample -f pdf`, and a second
-   run with `-f docx` when the change touched the DOCX (`--format` takes one
-   value per run). Confirm the change landed, then iterate on request.
+5. **Regenerate and show**: `npx coursewright export --sample -f pdf`, and a
+   second run with `-f docx` when the change touched the DOCX (`--format` takes
+   one value per run). Confirm the change landed, then iterate on request.
 
 ## Rules
 
 - **Language.** Reply in chat in the language the author writes in; these style
   files carry no course prose.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`.
+  `npx --no-install coursewright paths --json` prints it under `docs`.
   `<exportStyles>` and `<themes>` are its export styles and themes, under
   `exportStyles` and `themes` in the same output.
 - Write only under `sources/` (and `course.config.yml` when pointing `theme:` at

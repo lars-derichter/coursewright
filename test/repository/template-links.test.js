@@ -10,7 +10,7 @@ const TEMPLATES = path.join(ROOT, 'templates');
 /**
  * The links in the context templates, checked where they will be read.
  *
- * `npx course setup` copies `writing-style-*.md` and `course-context-*.md`
+ * `npx coursewright setup` copies `writing-style-*.md` and `course-context-*.md`
  * into a project's `context/`, so their relative links are written for that
  * folder, not for `templates/`: the engine's docs and templates are reached
  * through `../node_modules/coursewright/`, and the other guide sits beside

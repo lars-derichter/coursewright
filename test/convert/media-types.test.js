@@ -53,7 +53,7 @@ describe('detectContentType (media extensions)', () => {
 });
 
 describe('markdown files', () => {
-  // A study pack exported with `npx course export -f md` is uploaded to Canvas
+  // A study pack exported with `npx coursewright export -f md` is uploaded to Canvas
   // as a file item, so it needs a content type of its own.
   it('uploads as text/markdown', () => {
     assert.equal(detectContentType('pack.md'), 'text/markdown');

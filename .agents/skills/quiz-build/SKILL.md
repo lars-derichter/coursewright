@@ -94,8 +94,8 @@ scope as part of Phase A, after reading `context/course-context.md`.
 7. **Offer to place the quiz in a module.** Without the CLI, skip this step and
    say in the report that the quiz was not placed in a module: the reference
    file only serves a push. Push only puts a quiz in a Canvas module when
-   `course/` holds a reference file for it, and `npx course new-item` has no
-   quiz type, so ask whether the author wants one and in which module, then
+   `course/` holds a reference file for it, and `npx coursewright new-item` has
+   no quiz type, so ask whether the author wants one and in which module, then
    write it by hand: `course/<NN-module>/<NN-slug>.md`, frontmatter only, with
    `title` exactly the quiz title, `canvas_type: quiz`, and `quiz_ref` the zip's
    path **from the repository root**. The body stays empty; the questions live
@@ -116,11 +116,11 @@ scope as part of Phase A, after reading `context/course-context.md`.
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
-- **CLI.** Run `npx --no-install course --version`: it prints a version number
-  when the Coursewright CLI is installed in this project, and fails when it is
-  not. Only step 7 depends on it.
+- **CLI.** Run `npx --no-install coursewright --version`: it prints a version
+  number when the Coursewright CLI is installed in this project, and fails when
+  it is not. Only step 7 depends on it.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`. When that
+  `npx --no-install coursewright paths --json` prints it under `docs`. When that
   command fails, the CLI is not installed: read `<docs>/<file>` at
   `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - No Canvas API calls from here: Canvas has no API for a QTI import, so the

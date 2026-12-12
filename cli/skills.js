@@ -18,7 +18,7 @@ const {
 } = require('../lib/project/managed-files');
 
 /**
- * `npx course skills status | install | update`: copy the skills the engine
+ * `npx coursewright skills status | install | update`: copy the skills the engine
  * ships into the project's own `.agents/skills/`, and keep them current there
  * without destroying the author's edits, bringing back what the author
  * removed, or writing into a skill of the author's own that carries a shipped
@@ -44,7 +44,7 @@ const {
 const MANIFEST_NAME = '.coursewright-skills.json';
 
 const MANIFEST_NOTE =
-  'Written by npx course skills install: the Coursewright version these ' +
+  'Written by npx coursewright skills install: the Coursewright version these ' +
   'skills came from, and a hash of each file as it was installed, so an ' +
   'update can tell your edits from its own files. Commit it with the skills.';
 
@@ -240,7 +240,7 @@ function linkForClaude(projectRoot, { dryRun = false } = {}) {
  * @param {string} [options.version] - Recorded in the manifest. For tests.
  * @param {ReturnType<typeof planSkills>} [options.plan] - A plan already
  *   made with the same `force`, for a caller that plans everything before it
- *   writes anything (`npx course upgrade`).
+ *   writes anything (`npx coursewright upgrade`).
  * @param {string} [options.sourceDir]
  * @param {string} [options.projectRoot]
  */
@@ -349,7 +349,7 @@ function isRemovedWhole(skill) {
 }
 
 /**
- * `npx course skills status`: what an install would do, per skill. Writes
+ * `npx coursewright skills status`: what an install would do, per skill. Writes
  * nothing.
  *
  * @param {{ json?: boolean }} [options]
@@ -380,7 +380,7 @@ function statusCommand(options = {}) {
   if (pending) {
     const verb = result.hasManifest ? 'update' : 'install';
     log.info(
-      `[skills] Run npx course skills ${verb} to bring them up to date.`,
+      `[skills] Run npx coursewright skills ${verb} to bring them up to date.`,
     );
   }
   if (result.skills.some((skill) => skill.files.some(isKeptEdit))) {
@@ -418,7 +418,7 @@ function statusJson(result) {
 }
 
 /**
- * `npx course skills install`, and `update`, its alias.
+ * `npx coursewright skills install`, and `update`, its alias.
  *
  * @param {{ dryRun?: boolean, force?: boolean }} [options]
  */
@@ -528,7 +528,7 @@ function reportInstall(result, { dryRun, force = false }) {
   if (kept.length) {
     log.refusal(
       '[skills] Compare each with the shipped copy in the folder ' +
-        '`npx course paths` lists as Skills, or run again with --force to ' +
+        '`npx coursewright paths` lists as Skills, or run again with --force to ' +
         'replace them; git keeps your version either way.',
     );
   }
@@ -547,7 +547,7 @@ function reportInstall(result, { dryRun, force = false }) {
   if (leftOut.length) {
     log.refusal(
       '[skills] What you removed stays out. To get one back, copy it from ' +
-        'the folder `npx course paths` lists as Skills, or run again with ' +
+        'the folder `npx coursewright paths` lists as Skills, or run again with ' +
         '--force, which also replaces the files you edited.',
     );
   }

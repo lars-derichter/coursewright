@@ -141,7 +141,7 @@ function realOrResolved(dir) {
 /**
  * The starter in the package: in this repository the course project the demo
  * site is built from, and in an installed package the files of it that `npm
- * pack` ships, the source of what `npx course upgrade` keeps current in a
+ * pack` ships, the source of what `npx coursewright upgrade` keeps current in a
  * project.
  */
 const STARTER_DIR = path.join(PACKAGE_ROOT, 'starter');

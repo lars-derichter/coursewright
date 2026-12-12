@@ -53,7 +53,7 @@ function itemsIn(dir) {
 // The non-interactive path has no "already at that position" pre-guard, and
 // must not grow one that compares the prefix to the ordinal: these are the
 // prefix/ordinal collisions such a guard would wrongly no-op.
-describe('npx course move-item with colliding prefix and ordinal', () => {
+describe('npx coursewright move-item with colliding prefix and ordinal', () => {
   it('moves a 00-based item onto its immediate predecessor', () => {
     // 02-c dropped onto 01-b: ordinal 2, the same number as c's prefix.
     const dir = project(['00-a.md', '01-b.md', '02-c.md']);

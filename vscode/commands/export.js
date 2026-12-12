@@ -72,7 +72,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     if (!format) return;
     runInTerminal(
       (q) =>
-        `npx --no-install course export ${paths.map(q).join(' ')} --format ${q(format)}`,
+        `npx --no-install coursewright export ${paths.map(q).join(' ')} --format ${q(format)}`,
     );
   });
 
@@ -87,7 +87,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     if (!format) return;
     runInTerminal(
       (q) =>
-        `npx --no-install course export --module ${q(folder)} --format ${q(format)}`,
+        `npx --no-install coursewright export --module ${q(folder)} --format ${q(format)}`,
     );
   });
 
@@ -177,11 +177,12 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     // prove rather than read.
     if (scope.scope === 'flagged') {
       runInTerminal(
-        (q) => `npx --no-install course export --flagged --format ${q(format)}`,
+        (q) =>
+          `npx --no-install coursewright export --flagged --format ${q(format)}`,
       );
     } else {
       runInTerminal(
-        (q) => `npx --no-install course export --format ${q(format)}`,
+        (q) => `npx --no-install coursewright export --format ${q(format)}`,
       );
     }
   });
@@ -220,7 +221,7 @@ function registerExportCommands({ context, register, workspaceRoot }) {
     if (!format) return;
     runInTerminal(
       (q) =>
-        `npx --no-install course export --toc ${q('exports/toc.md')} --format ${q(format)}`,
+        `npx --no-install coursewright export --toc ${q('exports/toc.md')} --format ${q(format)}`,
     );
     // The key is not cleared here: the file is still on disk, and exporting the
     // same curated list to the other format as well is the ordinary next step.

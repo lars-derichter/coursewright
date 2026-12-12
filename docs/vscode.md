@@ -27,7 +27,7 @@ in the terminal, where the CLI's own y/N questions still gate them.
 The Canvas commands stay out of sight until the course uses Canvas. A course
 uses it once its project holds `.canvas-sync.json`, or once one of
 `CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` is set in `.env`,
-the rule by which `npx course --help` lists them (see
+the rule by which `npx coursewright --help` lists them (see
 [Canvas Sync](user-guide.md#canvas-sync)); a value set in the environment VS
 Code was started from counts too. Before that, the palette offers none of the
 sync commands, their dry runs, **Course: Push Module to Canvas...** or the two
@@ -100,11 +100,11 @@ it installs, and says so when there is nothing to remove.
 ### Node.js Requirement
 
 The extension runs the course CLI with your own Node.js, the `node` that
-`npx course` finds in a terminal, so that has to be Node.js 24 or later and
-visible on the PATH VS Code starts with. On macOS, VS Code started from the Dock
-or Finder reads your login shell's environment, so a `node` that mise, nvm or
-Homebrew puts on your shell's PATH is found there too. If VS Code does not see
-it, set `courseManager.nodePath` (see [Settings](#settings)).
+`npx coursewright` finds in a terminal, so that has to be Node.js 24 or later
+and visible on the PATH VS Code starts with. On macOS, VS Code started from the
+Dock or Finder reads your login shell's environment, so a `node` that mise, nvm
+or Homebrew puts on your shell's PATH is found there too. If VS Code does not
+see it, set `courseManager.nodePath` (see [Settings](#settings)).
 
 ## Sidebar
 
@@ -217,9 +217,9 @@ Most of these commands also work from the command palette; you then pick the
 module or item from a quick-pick list, with the active editor's module (or the
 file itself) offered first and marked as current, so Enter confirms it. The
 tree-bound commands named at the top of this page are the exceptions. Either way
-the `npx course` CLI does the work, so renumbering and the sync state behave
-exactly as they do in the terminal, and the full output of a background command
-is in the **Coursewright** output channel (View > Output).
+the `npx coursewright` CLI does the work, so renumbering and the sync state
+behave exactly as they do in the terminal, and the full output of a background
+command is in the **Coursewright** output channel (View > Output).
 
 Two row types carry less than the rest. Rename, move and delete are contributed
 for pages, assignments, discussions, external URLs, files and subheaders, and
@@ -384,7 +384,7 @@ Two settings, under **Course Manager** in the settings UI:
 | `courseManager.nodePath`    | empty   | The `node` the background runner starts the CLI with |
 
 **Course: Preview** starts the dev server with
-`npx --no-install course preview --port <port>` and opens that port in the
+`npx --no-install coursewright preview --port <port>` and opens that port in the
 browser, so set it when something else on the machine already holds 3000, or
 when two courses are open in two windows: each preview needs a port of its own,
 and Preview refuses a port where another course's site answers. It is read on
@@ -450,8 +450,8 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
 - The background runner starts the course CLI with your own `node`, checked once
   per session against the CLI's `engines.node`. The CLI is the one the project
   installed, the file `node_modules/coursewright/package.json` names as
-  `bin.course`, which is what `npx course` runs in a terminal too; in a project
-  made from the 1.x template, which carries the CLI itself, it is
+  `bin.course`, the same file `npx coursewright` runs in a terminal; in a
+  project made from the 1.x template, which carries the CLI itself, it is
   `cli/index.js`. When both exist, the installed one wins, unless its
   `bin.course` names no file that is there: then the `cli/index.js` runs, and
   the version check and the Node check read that one's `package.json` too. It
@@ -459,9 +459,8 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   (20.15 in VS Code 1.93, the oldest version the extension supports) cannot load
   the CLI's dependencies, so every background command failed there before the
   CLI printed a line. Terminal commands were never affected: they run in your
-  shell, typed as `npx --no-install course`, the form that refuses instead of
-  offering to download an unrelated npm package named `course` when the project
-  has none.
+  shell, typed as `npx --no-install coursewright`, the form that refuses instead
+  of offering to download a package from the registry when the project has none.
 - The background runner needs one of those two in the open folder, and says what
   to do when there is neither. A project whose `package.json` lists
   `coursewright` but has not installed it is told to run `npm install` in the
@@ -485,8 +484,8 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   listed first.
 - **Course: Preview** checks whether this course's Docusaurus site is already
   running on the configured port. If not, it starts
-  `npx --no-install course preview --port <port>` in a Preview terminal and
-  opens the browser as soon as the server responds, or gives up after two
+  `npx --no-install coursewright preview --port <port>` in a Preview terminal
+  and opens the browser as soon as the server responds, or gives up after two
   minutes and points at that terminal. A response counts only when it is a
   success page that Docusaurus generated and whose title is the `title` in
   `course.config.yml`; anything else on the port (another application, another

@@ -83,17 +83,17 @@ the new item a title. Everything below the cursor line moves into it.
 The panel runs the CLI, so every one of these is also a command:
 
 ```bash
-npx course new-module         # create a module
-npx course move-module        # reorder a module
-npx course rename-module      # rename a module
-npx course delete-module      # delete a module
-npx course new-item           # create an item
-npx course move-item          # reorder an item within its module
-npx course movetomodule-item  # move an item to another module
-npx course rename-item        # rename an item
-npx course delete-item        # delete an item
-npx course merge-items        # merge two items into one
-npx course split-item         # split an item into two
+npx coursewright new-module         # create a module
+npx coursewright move-module        # reorder a module
+npx coursewright rename-module      # rename a module
+npx coursewright delete-module      # delete a module
+npx coursewright new-item           # create an item
+npx coursewright move-item          # reorder an item within its module
+npx coursewright movetomodule-item  # move an item to another module
+npx coursewright rename-item        # rename an item
+npx coursewright delete-item        # delete an item
+npx coursewright merge-items        # merge two items into one
+npx coursewright split-item         # split an item into two
 ```
 
 They ask for what they need, and the item commands work out which module you
@@ -107,11 +107,11 @@ reading your cursor.
 Flags answer the questions instead, which is what you want in a script:
 
 ```bash
-npx course new-item -m 01-getting-started -t page -n "My New Page"
-npx course delete-module --module 02-old-module --yes
+npx coursewright new-item -m 01-getting-started -t page -n "My New Page"
+npx coursewright delete-module --module 02-old-module --yes
 ```
 
-Run `npx course <command> --help` for the flags a command takes.
+Run `npx coursewright <command> --help` for the flags a command takes.
 
 ## Try It
 

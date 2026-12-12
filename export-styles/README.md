@@ -1,6 +1,6 @@
 # Export Styles
 
-An export style decides how `npx course export` lays out a PDF or a Word
+An export style decides how `npx coursewright export` lays out a PDF or a Word
 document: typography, margins, the cover, and the fonts it ships. Colour is not
 part of a style: that comes from the theme in
 [`src/css/themes/`](../src/css/themes/), which the site, Canvas and the PDF all
@@ -16,8 +16,8 @@ export:
 ```
 
 The value is a folder name below, or a path to a folder of your own (for example
-`sources/my-style`). For a single run, `npx course export --style thomas-more`
-overrides it.
+`sources/my-style`). For a single run,
+`npx coursewright export --style thomas-more` overrides it.
 
 ## What Ships
 

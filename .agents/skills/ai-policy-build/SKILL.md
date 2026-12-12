@@ -83,29 +83,29 @@ three starting points.
    carries no reference list; the framework line with its link is all it says
    about the source. The rules are the ones confirmed in step 3, nothing more.
 
-6. **Checks**: `npx course check-links`, which reports every relative link and
-   image whose target does not exist. Without the CLI, say in the report that
-   the page's links were not checked.
+6. **Checks**: `npx coursewright check-links`, which reports every relative link
+   and image whose target does not exist. Without the CLI, say in the report
+   that the page's links were not checked.
 
 7. **Report in chat**: the path; the decisions recorded; the offer to run
    `/course-context-update` with the exact Assessment text from step 4; a
    reminder that the rules are reviewed every year, so the page needs a date in
-   the calendar. When the CLI is installed, add that `npx course push` is the
-   author's to run.
+   the calendar. When the CLI is installed, add that `npx coursewright push` is
+   the author's to run.
 
 ## Rules
 
 - **Language.** Write everything in the language `context/writing-style.md`
   states the course uses; `course.config.yml`'s `language` key only picks the
   generated labels. Reply in chat in the language the author writes in.
-- **CLI.** Run `npx --no-install course --version`: it prints a version number
-  when the Coursewright CLI is installed in this project, and fails when it is
-  not. Without the CLI, skip each `npx course` command and say in the report
-  what went unchecked or undone because of it ("not validated: the Coursewright
-  CLI is not installed here"): a skipped check is never reported as passed. The
-  link check in step 6 and the push reminder in step 7 depend on it.
+- **CLI.** Run `npx --no-install coursewright --version`: it prints a version
+  number when the Coursewright CLI is installed in this project, and fails when
+  it is not. Without the CLI, skip each `npx coursewright` command and say in
+  the report what went unchecked or undone because of it ("not validated: the
+  Coursewright CLI is not installed here"): a skipped check is never reported as
+  passed. The link check in step 6 and the push reminder in step 7 depend on it.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`. When that
+  `npx --no-install coursewright paths --json` prints it under `docs`. When that
   command fails, the CLI is not installed: read `<docs>/<file>` at
   `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`.
 - Never invent institution policy. When the teacher has none and wants to add it

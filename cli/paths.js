@@ -3,7 +3,7 @@ const path = require('path');
 const { PACKAGE_ROOT } = require('./project-root');
 
 /**
- * `npx course paths`: where the package keeps the files it ships.
+ * `npx coursewright paths`: where the package keeps the files it ships.
  *
  * A skill that copies a built-in export style, or the VS Code extension
  * opening a template, asks here instead of guessing a path. In the 1.x layout

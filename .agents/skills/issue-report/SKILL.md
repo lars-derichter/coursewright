@@ -52,9 +52,9 @@ stripped (`03-methods` renders as "Methods"). Empty means ask what to report.
      that entry with a dated note instead of adding a second bullet.
    - A resolved entry that matches: check the current file text. If it is
      already correct, the author is probably looking at a stale rendering: say
-     so, mention when the CLI is installed that `npx course push` republishes to
-     Canvas (do not run it), and log nothing. If the defect is genuinely back,
-     log a new entry with a "regression of <date>" note.
+     so, mention when the CLI is installed that `npx coursewright push`
+     republishes to Canvas (do not run it), and log nothing. If the defect is
+     genuinely back, log a new entry with a "regression of <date>" note.
 
 6. **Append the entry** at the end of `## Open`:
 
@@ -82,9 +82,9 @@ stripped (`03-methods` renders as "Methods"). Empty means ask what to report.
 
 - **Language.** Log the entry in the language the author reports in; the quoted
   passage stays verbatim as it stands in the file, whatever language that is.
-- **CLI.** Run `npx --no-install course --version`: it prints a version number
-  when the Coursewright CLI is installed in this project, and fails when it is
-  not. Run it only when step 5 reaches the push reminder.
+- **CLI.** Run `npx --no-install coursewright --version`: it prints a version
+  number when the Coursewright CLI is installed in this project, and fails when
+  it is not. Run it only when step 5 reaches the push reminder.
 - Append-only: never restructure, reword, or reorder existing entries.
   Hand-added bullets are first-class, however minimal.
 - Course specifics come from `context/course-context.md` at runtime; hardcode

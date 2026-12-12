@@ -59,7 +59,7 @@ require_initial_post: true
 ```
 
 **Course: New Item** creates one, and so does
-`npx course new-item --type discussion`. Both write the title and the
+`npx coursewright new-item --type discussion`. Both write the title and the
 `canvas_type` line; add the settings above yourself when you want them.
 
 Replies stay in Canvas and never come back into your files. That does not put
@@ -101,7 +101,7 @@ file_ref: _files/workflow-diagram.svg
 The bare file skips the wrapper. Drop the binary straight into the module or
 subsection folder with a numeric prefix in front of its name, and it is a file
 item as it stands. Dragging a file from Finder or Explorer onto a module in the
-tree makes one, and so does `npx course new-item --type file`.
+tree makes one, and so does `npx coursewright new-item --type file`.
 
 Canvas and the exports take both shapes. The website shows only the wrapper,
 because it builds its pages from markdown files, so use the wrapper when the
@@ -154,9 +154,10 @@ external_url: https://tool.example.com/lti/launch
 
 > [!NOTE]
 >
-> **Course: New Item** and `npx course new-item` offer six types. A quiz and an
-> external tool are the two they do not create: write the file yourself with the
-> frontmatter above, or copy an existing item and change its `canvas_type`.
+> **Course: New Item** and `npx coursewright new-item` offer six types. A quiz
+> and an external tool are the two they do not create: write the file yourself
+> with the frontmatter above, or copy an existing item and change its
+> `canvas_type`.
 
 ## Try It
 

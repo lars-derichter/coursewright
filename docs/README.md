@@ -63,8 +63,8 @@ before drafting anything.
 
 ## Tools
 
-- [CLI reference](cli-reference.md): every `npx course` command and flag, and
-  the npm scripts
+- [CLI reference](cli-reference.md): every `npx coursewright` command and flag,
+  and the npm scripts
 - [AI assistants](ai-assistants.md): assistant setup and the bundled skills
 - [Writing your own skills](writing-skills.md): the file layout, template, and
   naming conventions

@@ -14,9 +14,10 @@ repository is cloned into, install Coursewright first:
 npm install
 ```
 
-That puts the `course` command in `node_modules/`. Every command below needs it:
-before `npm install`, `npx course` finds nothing to run and offers to download
-an unrelated package of the same name, so answer no and install first.
+That puts the `coursewright` command in `node_modules/`. Every command below
+needs it: before `npm install`, `npx coursewright` finds nothing to run and
+offers to download a release from the npm registry instead of the one this
+course installs, so answer no and install first.
 
 `npm install` ends by counting vulnerabilities. That is expected: they are in
 the tools that build the website on your own computer, not in the pages your
@@ -27,7 +28,7 @@ Then make the course your own. The setup wizard asks for the course name, the
 language and the look, and replaces this README with one for your course:
 
 ```bash
-npx course setup
+npx coursewright setup
 ```
 
 Start the live preview of the website, at `localhost:3000`:
@@ -64,11 +65,11 @@ repository up to date: the two workflows in `.github/workflows/`, a block in
 skills in `.agents/skills/`. What you changed in them is kept.
 
 ```bash
-npx course upgrade
+npx coursewright upgrade
 ```
 
-`npx course upgrade --dry-run` shows what it would change first, and
-`npx course check` warns when those files lag the installed version. With an AI
-assistant, `/project-update` does the whole update: it reads what the new
+`npx coursewright upgrade --dry-run` shows what it would change first, and
+`npx coursewright check` warns when those files lag the installed version. With
+an AI assistant, `/project-update` does the whole update: it reads what the new
 release changes for your course, merges it into the files you edited, runs the
 checks and commits.

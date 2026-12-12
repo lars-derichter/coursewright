@@ -468,7 +468,7 @@ describe('prompt', () => {
     assert.match(error.message, /"Item type"/);
     assert.match(
       error.message,
-      /npx course new-item` in a terminal/,
+      /npx coursewright new-item` in a terminal/,
       'a scripted run needs to be told the one thing that always works',
     );
     assert.match(
@@ -483,7 +483,7 @@ describe('prompt', () => {
       within(caught(prompt(createRL({ command: 'init' }), 'Canvas URL'))),
     );
     assert.match(error.message, /^\[init\] Error:/);
-    assert.match(error.message, /npx course init` in a terminal\./);
+    assert.match(error.message, /npx coursewright init` in a terminal\./);
     assert.doesNotMatch(
       error.message,
       /flags/,

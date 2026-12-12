@@ -227,7 +227,7 @@ function project({ synced = true } = {}) {
   return dir;
 }
 
-/** Run `npx course new-module` in `dir`, with no terminal to ask questions of. */
+/** Run `npx coursewright new-module` in `dir`, with no terminal to ask questions of. */
 function newModule(dir, args, { courseId = COURSE_ID } = {}) {
   return spawnSync(process.execPath, [CLI, 'new-module', ...args], {
     cwd: dir,
@@ -257,7 +257,7 @@ function printed(out) {
 
 // ---------------------------------------------------------------------------
 
-describe('npx course new-module inserting at an occupied position', () => {
+describe('npx coursewright new-module inserting at an occupied position', () => {
   it('carries the modules it renumbers into the sync state', () => {
     // The sync state keys every module and every item by its path under
     // `course/`, so a folder this command renumbers without re-keying leaves

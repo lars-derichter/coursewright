@@ -239,7 +239,7 @@ async function sync(options = {}) {
   const courseId = process.env.CANVAS_COURSE_ID;
   if (!courseId) {
     log.error(
-      '[sync] Error: CANVAS_COURSE_ID is not set. Run "npx course init" first.',
+      '[sync] Error: CANVAS_COURSE_ID is not set. Run "npx coursewright init" first.',
     );
     process.exitCode = 1;
     return;

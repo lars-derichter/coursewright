@@ -69,12 +69,12 @@ Coursewright.
 
 1. Clone your project and open the folder in VS Code.
 2. Open the terminal with **Ctrl+`** and run `npm install`.
-3. Run `npx course --help`.
+3. Run `npx coursewright --help`.
 
 > [!CHECK]
 >
 > The Explorer shows folders called `context`, `course` and `evaluations`, and
-> `npx course --help` prints the list of commands.
+> `npx coursewright --help` prints the list of commands.
 
 > [!NOTE]
 >

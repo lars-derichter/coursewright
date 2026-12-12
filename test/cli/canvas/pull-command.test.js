@@ -266,7 +266,7 @@ async function withStdin(input, fn) {
 // The run
 // ---------------------------------------------------------------------------
 
-describe('npx course pull', () => {
+describe('npx coursewright pull', () => {
   it('writes nothing at all when the tree already matches Canvas', async () => {
     silence();
     const { courseDir, file } = syncedFixture();
@@ -490,7 +490,7 @@ describe('npx course pull', () => {
 // Ordering
 // ---------------------------------------------------------------------------
 
-describe('npx course pull, when a module was reordered', () => {
+describe('npx coursewright pull, when a module was reordered', () => {
   const SECOND_PAGE = {
     page_id: 502,
     url: 'second',
@@ -725,7 +725,7 @@ describe('npx course pull, when a module was reordered', () => {
 // Adoption
 // ---------------------------------------------------------------------------
 
-describe('npx course pull, onto a tree that already holds the file', () => {
+describe('npx coursewright pull, onto a tree that already holds the file', () => {
   /** The same page on both sides, with nothing in the state linking them. */
   function populated() {
     const courseDir = tempDir({
@@ -785,7 +785,7 @@ describe('npx course pull, onto a tree that already holds the file', () => {
 // The git guard, and --force
 // ---------------------------------------------------------------------------
 
-describe('npx course pull, over uncommitted work', () => {
+describe('npx coursewright pull, over uncommitted work', () => {
   /** A synced course whose page Canvas has since edited. */
   function canvasMovedOn() {
     const fixture = syncedFixture();
@@ -1266,7 +1266,7 @@ describe('npx course pull, over uncommitted work', () => {
 // --prune-local
 // ---------------------------------------------------------------------------
 
-describe('npx course pull --prune-local', () => {
+describe('npx coursewright pull --prune-local', () => {
   /** A synced course whose second page is gone from Canvas but still here. */
   function orphaned() {
     const courseDir = tempDir({
@@ -1649,7 +1649,7 @@ describe('npx course pull --prune-local', () => {
 // The flag surface
 // ---------------------------------------------------------------------------
 
-describe('npx course pull: the flags', () => {
+describe('npx coursewright pull: the flags', () => {
   const SECOND_ITEM = {
     id: 93,
     type: 'Page',

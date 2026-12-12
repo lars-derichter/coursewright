@@ -54,7 +54,7 @@ dist/
 
 ### Environment ###
 .env
-# The half-written file an interrupted `npx course init` leaves behind.
+# The half-written file an interrupted `npx coursewright init` leaves behind.
 .env.tmp
 
 ### Course CLI ###

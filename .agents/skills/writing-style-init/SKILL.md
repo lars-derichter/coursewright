@@ -91,8 +91,9 @@ treat paths as the step 1 samples. Empty means ask for samples.
   in another language gets a guide in that language. Interview and reply in the
   language the author writes in.
 - **Engine files.** `<templates>` is the folder the engine ships its templates
-  in: `npx --no-install course paths --json` prints it under `templates`. When
-  that command fails, the CLI is not installed: fetch `<templates>/<file>` from
+  in: `npx --no-install coursewright paths --json` prints it under `templates`.
+  When that command fails, the CLI is not installed: fetch `<templates>/<file>`
+  from
   `https://raw.githubusercontent.com/lars-derichter/coursewright/main/templates/<file>`.
 - Never guess beyond what samples plus interview support; when in doubt, ask.
 - No commits, no pushes, no staging.

@@ -37,7 +37,7 @@ async function reset(input) {
   }
 }
 
-describe('npx course reset-sync-state', () => {
+describe('npx coursewright reset-sync-state', () => {
   /**
    * Nothing may reach the working tree. The command has no injection points and
    * deletes the real `.canvas-sync.json`, so the writes are stubbed to throw:

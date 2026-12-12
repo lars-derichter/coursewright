@@ -42,7 +42,7 @@ Four of the suggested folders carry the [lesson workflow](lesson-workflow.md):
   `evaluations/`). `/lesson-retro` appends a dated section per run, labelled by
   class group when the course is taught to parallel groups.
 - **`reference-materials/`**: canonical course data. `glossary.yml` here feeds
-  `npx course build-glossary`, which generates per-module glossary pages.
+  `npx coursewright build-glossary`, which generates per-module glossary pages.
 
 These conventions are defaults, not requirements: the skills follow whatever
 `context/course-context.md` says.

@@ -884,7 +884,7 @@ describe('VS Code extension: activated, and run', () => {
     }
     assert.deepEqual(
       of('terminal.send').map((event) => event.text),
-      ["npx --no-install course push --module '01-seeded'"],
+      ["npx --no-install coursewright push --module '01-seeded'"],
     );
   });
 
@@ -1424,8 +1424,8 @@ describe('VS Code extension: activated, and run', () => {
   });
 
   it('types nothing into a terminal when the workspace has no CLI', async () => {
-    // A project that has not run `npm install` yet: a typed `npx course`
-    // would offer to download an unrelated package named course, so the
+    // A project that has not run `npm install` yet: a typed `npx coursewright`
+    // would offer to download a release from the registry, so the
     // terminal commands say what to do instead and type nothing.
     fs.rmSync(path.join(workspace, 'cli'), { recursive: true, force: true });
     try {
@@ -1587,7 +1587,7 @@ describe('VS Code extension: activated, and run', () => {
 
     assert.deepEqual(
       of('terminal.send').map((event) => event.text),
-      [`npx --no-install course preview --port '${port}'`],
+      [`npx --no-install coursewright preview --port '${port}'`],
     );
     assert.deepEqual(of('open'), [], 'nothing to open until it answers');
 
@@ -1969,7 +1969,7 @@ describe('VS Code extension: activated, and run', () => {
     // shell here is bash.
     assert.equal(
       sent[0].text,
-      "npx --no-install course export --toc 'exports/toc.md' --format 'pdf'",
+      "npx --no-install coursewright export --toc 'exports/toc.md' --format 'pdf'",
     );
     assert.deepEqual(
       tocKeyWrites(),

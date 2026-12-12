@@ -14,7 +14,7 @@ a bad semester.
 
 > [!WARNING]
 >
-> `npx course reset-canvas` and the prune flags delete Canvas content, and
+> `npx coursewright reset-canvas` and the prune flags delete Canvas content, and
 > deleting an assignment takes its gradebook column and every submission with
 > it. A run without a prune flag deletes nothing, but it does overwrite. The
 > [table below](#what-each-command-puts-at-risk) says what each command can
@@ -61,7 +61,7 @@ The safest way to start, and the one to use while you are still learning what
 push does.
 
 1. Get an empty sandbox course, and put its course ID in `.env` with
-   `npx course init` (see [Canvas setup](canvas-setup.md)).
+   `npx coursewright init` (see [Canvas setup](canvas-setup.md)).
 2. Push, look at the result, fix, push again. Break whatever you like. Nobody is
    enrolled.
 3. When the course looks right, copy it into the real course: open the real
@@ -73,8 +73,8 @@ push does.
 
 The cost of this route is that the Canvas ids differ between the two courses, so
 your `.canvas-sync.json` describes the sandbox, not the real course. Run
-`npx course reset-sync-state` when you switch. Forgetting is not silent: the
-sync commands
+`npx coursewright reset-sync-state` when you switch. Forgetting is not silent:
+the sync commands
 [refuse to run](troubleshooting.md#canvas-syncjson-describes-course-n) while
 `.env` and the sync state name different courses. Do not read that as a guard on
 everything, though: `reset-canvas` never opens the sync state, so it deletes

@@ -15,20 +15,20 @@ const { pickModuleFolder } = require('../pickers');
 // about to delete and waits for y/N, reset-sync-state waits for y/N. An answer
 // typed there is the answer a hand-run terminal would have given.
 const commands = {
-  'course.setup': 'npx --no-install course setup',
-  'course.init': 'npx --no-install course init',
-  'course.sync': 'npx --no-install course sync',
-  'course.syncDryRun': 'npx --no-install course sync --dry-run',
-  'course.push': 'npx --no-install course push',
-  'course.pushDryRun': 'npx --no-install course push --dry-run',
-  'course.pull': 'npx --no-install course pull',
-  'course.pullDryRun': 'npx --no-install course pull --dry-run',
-  'course.status': 'npx --no-install course status',
-  'course.validate': 'npx --no-install course validate',
-  'course.check': 'npx --no-install course check',
-  'course.buildGlossary': 'npx --no-install course build-glossary',
-  'course.resetSyncState': 'npx --no-install course reset-sync-state',
-  'course.resetCanvas': 'npx --no-install course reset-canvas',
+  'course.setup': 'npx --no-install coursewright setup',
+  'course.init': 'npx --no-install coursewright init',
+  'course.sync': 'npx --no-install coursewright sync',
+  'course.syncDryRun': 'npx --no-install coursewright sync --dry-run',
+  'course.push': 'npx --no-install coursewright push',
+  'course.pushDryRun': 'npx --no-install coursewright push --dry-run',
+  'course.pull': 'npx --no-install coursewright pull',
+  'course.pullDryRun': 'npx --no-install coursewright pull --dry-run',
+  'course.status': 'npx --no-install coursewright status',
+  'course.validate': 'npx --no-install coursewright validate',
+  'course.check': 'npx --no-install coursewright check',
+  'course.buildGlossary': 'npx --no-install coursewright build-glossary',
+  'course.resetSyncState': 'npx --no-install coursewright reset-sync-state',
+  'course.resetCanvas': 'npx --no-install coursewright reset-canvas',
 };
 
 /**
@@ -78,7 +78,7 @@ function registerStreamingCommands({ register }) {
     if (!moduleName) return;
     if (!validateWorkspace()) return;
     runInTerminal(
-      (q) => `npx --no-install course push --module ${q(moduleName)}`,
+      (q) => `npx --no-install coursewright push --module ${q(moduleName)}`,
     );
   });
 
@@ -87,7 +87,7 @@ function registerStreamingCommands({ register }) {
     if (!moduleName) return;
     if (!validateWorkspace()) return;
     runInTerminal(
-      (q) => `npx --no-install course sync --module ${q(moduleName)}`,
+      (q) => `npx --no-install coursewright sync --module ${q(moduleName)}`,
     );
   });
 
@@ -96,7 +96,7 @@ function registerStreamingCommands({ register }) {
     if (!moduleName) return;
     if (!validateWorkspace()) return;
     runInTerminal(
-      (q) => `npx --no-install course pull --module ${q(moduleName)}`,
+      (q) => `npx --no-install coursewright pull --module ${q(moduleName)}`,
     );
   });
 
@@ -105,7 +105,7 @@ function registerStreamingCommands({ register }) {
     if (!moduleName) return;
     if (!validateWorkspace()) return;
     runInTerminal(
-      (q) => `npx --no-install course status --module ${q(moduleName)}`,
+      (q) => `npx --no-install coursewright status --module ${q(moduleName)}`,
     );
   });
 
@@ -114,7 +114,7 @@ function registerStreamingCommands({ register }) {
     const picked = await pickModuleFolder('Select module to push');
     if (picked) {
       runInTerminal(
-        (q) => `npx --no-install course push --module ${q(picked)}`,
+        (q) => `npx --no-install coursewright push --module ${q(picked)}`,
       );
     }
   });
@@ -127,7 +127,9 @@ function registerStreamingCommands({ register }) {
       validateInput: (v) => (v.trim() ? null : 'Enter a search term'),
     });
     if (!keyword) return;
-    runInTerminal((q) => `npx --no-install course search ${q(keyword.trim())}`);
+    runInTerminal(
+      (q) => `npx --no-install coursewright search ${q(keyword.trim())}`,
+    );
   });
 }
 

@@ -51,7 +51,7 @@ and runs none of the tests here, which left the split nothing to protect.
 Six files are in there. `setup-integrity.test.js` holds the wizard's
 pristine-detection checks: it is what catches `starter/context/writing-style.md`
 drifting from `templates/writing-style-en.md`, which would make
-`npx course setup` refuse to install a template into a fresh project.
+`npx coursewright setup` refuse to install a template into a fresh project.
 `docs-labels.test.js` walks every tracked markdown file, the tutorial included,
 and holds each "Course:" label to the extension manifest.
 `workflow-permissions.test.js` pins the token permissions of every workflow in
@@ -65,7 +65,7 @@ pushes. `skills-frontmatter.test.js` holds every shipped skill to the
 frontmatter [Writing Your Own Skills](writing-skills.md#the-shared-template)
 prescribes, and `skills-paths.test.js` holds the same folders to the path rules
 on that page. `skill-commands.test.js` holds every `npm run` script a skill
-names to the starter's `package.json`, and every `npx course` and
+names to the starter's `package.json`, and every `npx coursewright` and
 `npx coursewright` command to the commands the CLI registers, with a
 `coursewright@<spec>` that has to resolve to the version about to be published.
 `template-links.test.js` resolves every link in the context templates as if the
@@ -87,8 +87,8 @@ fork working: a contributor's fork keeps the name, a course does not. A course
 made from the starter has no copy at all. It calls this repository's
 `course-checks.yml` and `deploy.yml` through `workflow_call`, from two callers
 the starter ships, and `course-checks.yml` asks about the course rather than
-about the tooling: `npx course check` and `npm run build`. That one is ungated,
-so a break in it fails here before every course runs it.
+about the tooling: `npx coursewright check` and `npm run build`. That one is
+ungated, so a break in it fails here before every course runs it.
 
 The `test` job runs on two Node versions: 26, the one `.node-version` pins, on
 Linux and Windows, and 24, the floor `engines` in `package.json` promises, on
@@ -207,22 +207,24 @@ so they are verified by hand rather than in the automated suite. The
 [export smoke test](#the-export-smoke-test) covers a whole-course PDF and DOCX
 export; everything below is the rest:
 
-- `npx course export --sample -f pdf` and `-f docx`: the style sample renders.
-- `npx course export --sample -f pdf --style thomas-more`, then the same with
-  `theme: thomas-more` in `course.config.yml`: style and theme change the output
-  independently.
-- `npx course export -m 01-getting-started`: a module with alerts, a discussion,
-  an SVG file item, an external URL, a subfolder and a file item inside a
-  subsection renders as one document.
-- `npx course export -m 01-getting-started -f md`: the same module as one plain
-  markdown file. Alerts are still `> [!NOTE]` blocks, images are down to their
-  alt text, and file items read as `Attachment:` lines.
+- `npx coursewright export --sample -f pdf` and `-f docx`: the style sample
+  renders.
+- `npx coursewright export --sample -f pdf --style thomas-more`, then the same
+  with `theme: thomas-more` in `course.config.yml`: style and theme change the
+  output independently.
+- `npx coursewright export -m 01-getting-started`: a module with alerts, a
+  discussion, an SVG file item, an external URL, a subfolder and a file item
+  inside a subsection renders as one document.
+- `npx coursewright export -m 01-getting-started -f md`: the same module as one
+  plain markdown file. Alerts are still `> [!NOTE]` blocks, images are down to
+  their alt text, and file items read as `Attachment:` lines.
   `grep -nE ':::|\{#|/Users/|<!--' exports/01-getting-started.md` returns
   nothing. A bare `---` does turn up, because the tutorial teaches horizontal
   rules and shows frontmatter inside code blocks, so do not grep for it.
-- The two-step TOC flow: `npx course export-toc`, delete some lines, then
-  `npx course export --toc exports/toc.md`.
-- `npx course export --flagged` after setting `export: true` on a few items.
+- The two-step TOC flow: `npx coursewright export-toc`, delete some lines, then
+  `npx coursewright export --toc exports/toc.md`.
+- `npx coursewright export --flagged` after setting `export: true` on a few
+  items.
 - VS Code: multi-select several items in the sidebar and export them together.
 - The `/export-style-init` and `/export-style-update` skills: derive or tweak a
   style and confirm the regenerated sample reflects it.
@@ -246,32 +248,32 @@ in the real tree.
 `last_sync` even on a run with nothing to do, and only `status` writes nothing
 at all.
 
-1. **Empty both sides.** `npx course reset-canvas --dry-run`, then
-   `npx course reset-canvas`, then `npx course reset-sync-state`. The dry run
-   counts what it would delete (so many modules, pages, assignments and files)
-   and deletes nothing; the only content it names one by one is the quiz-backed
-   assignments it is skipping, the New Quizzes it is not, and any assignment
-   carrying submissions or whose submission state Canvas would not say. The real
-   run empties the course and exits 0; a declined confirmation, or an input
-   stream that ends without answering, deletes nothing and exits 1, while a
-   piped `y` confirms like a typed one. `reset-canvas` leaves
+1. **Empty both sides.** `npx coursewright reset-canvas --dry-run`, then
+   `npx coursewright reset-canvas`, then `npx coursewright reset-sync-state`.
+   The dry run counts what it would delete (so many modules, pages, assignments
+   and files) and deletes nothing; the only content it names one by one is the
+   quiz-backed assignments it is skipping, the New Quizzes it is not, and any
+   assignment carrying submissions or whose submission state Canvas would not
+   say. The real run empties the course and exits 0; a declined confirmation, or
+   an input stream that ends without answering, deletes nothing and exits 1,
+   while a piped `y` confirms like a typed one. `reset-canvas` leaves
    `.canvas-sync.json` alone, which is why the third command is not optional.
-2. **First push.** `npx course push`. Every module and item is created, and
-   `.canvas-sync.json` comes back with a row per item. No first-push
+2. **First push.** `npx coursewright push`. Every module and item is created,
+   and `.canvas-sync.json` comes back with a row per item. No first-push
    confirmation appears: that question only fires on a course that already holds
    content.
-3. **The no-op quartet.** `npx course push`, then `status`, `sync` and `pull`.
-   All four clean, nothing written on either side, `git status` quiet under
-   `course/`. This is the round-trip drift check: what Canvas's own editor
+3. **The no-op quartet.** `npx coursewright push`, then `status`, `sync` and
+   `pull`. All four clean, nothing written on either side, `git status` quiet
+   under `course/`. This is the round-trip drift check: what Canvas's own editor
    rewrites on the way in has to be absorbed by the fingerprint rather than
    reported as a change.
 4. **Exact rename.** Rename one item's file by hand, leaving its bytes
-   untouched, then `npx course sync`. One `rekey-base`, no Canvas write, the
-   module item id unchanged.
+   untouched, then `npx coursewright sync`. One `rekey-base`, no Canvas write,
+   the module item id unchanged.
 5. **Probable rename.** Rename a second item's file _and_ edit its body, keeping
-   its `title:`, then `npx course sync`. Non-interactively the pair is reported
-   and parked: nothing deleted, nothing created, exit 0. Answering `y` in a
-   terminal re-keys the row and pushes the edit in the same run.
+   its `title:`, then `npx coursewright sync`. Non-interactively the pair is
+   reported and parked: nothing deleted, nothing created, exit 0. Answering `y`
+   in a terminal re-keys the row and pushes the edit in the same run.
 6. **Conflict, once per policy.** Edit one page here and the same page in
    Canvas, sync, then make the pair of edits again before each following run.
    - `--conflict newest`: both timestamps are printed and the newer side wins.
@@ -279,8 +281,8 @@ at all.
    - `--conflict ask -y`: the item is skipped, the report names the remedy, and
      the run exits 1.
 7. **Embedded files.** Starting from a page that embeds `_files/x.png`:
-   - **Add**: `npx course push` uploads the binary and repoints the reference at
-     the Canvas file.
+   - **Add**: `npx coursewright push` uploads the binary and repoints the
+     reference at the Canvas file.
    - **Edit**: change the binary's bytes in place. The push runs off the binary
      alone, with no edit to the page, and the run after it is clean. Whether
      Canvas keeps the file id or hands back a new one is Canvas's business:
@@ -288,30 +290,30 @@ at all.
    - **Share**: add a file item whose binary is byte-identical to the embedded
      one and goes up under the same name, which is what Canvas deduplicates on,
      so both state rows end up carrying one file id. Delete the file item and
-     run `npx course --verbose push --prune-canvas`: the module item goes, the
-     Canvas file stays, and the verbose log names the row still holding it (the
-     ordinary report does not). Drop the page's reference too, and the next
+     run `npx coursewright --verbose push --prune-canvas`: the module item goes,
+     the Canvas file stays, and the verbose log names the row still holding it
+     (the ordinary report does not). Drop the page's reference too, and the next
      whole-course prune sweeps the file and removes its row.
    - **Rename a file item's binary**: rename the binary under `_files/` and
-     point the file item at the new name, then `npx course push`. The upload
-     comes back under a new file id, so the push recreates the module item in
-     place and removes the old one, which leaves a gap in the module's positions
-     that Canvas never closes. Add a new item after the file item, and one at
-     the end of the module, and push again: the Canvas module lists the items in
-     the local order, and the next `npx course status` is clean.
+     point the file item at the new name, then `npx coursewright push`. The
+     upload comes back under a new file id, so the push recreates the module
+     item in place and removes the old one, which leaves a gap in the module's
+     positions that Canvas never closes. Add a new item after the file item, and
+     one at the end of the module, and push again: the Canvas module lists the
+     items in the local order, and the next `npx coursewright status` is clean.
 8. **Kill recovery.** Add six new pages, then
    `node cli/index.js sync & sleep 8; kill -9 $!` (kill node itself, not an
-   `npx` wrapper). Rerun `npx course sync`: it duplicates at most the one action
-   that was in flight when the kill landed. Every action that completed was
-   saved as it landed, so its Canvas object is recognised instead of created a
-   second time, while `last_sync` still reads as the previous completed run left
-   it, because no run since has finished.
-9. **Reset the state, then adopt.** `npx course reset-sync-state`, then
-   `npx course status`, then `npx course push`. `status` (like `sync`) refuses
-   each module holding items on both sides and exits 1. `push` pins a direction
-   instead: it adopts every item by type and title, compared trimmed and
-   case-folded rather than byte for byte, and the Canvas page and assignment
-   counts come out unchanged. A duplicate here is an adoption bug.
+   `npx` wrapper). Rerun `npx coursewright sync`: it duplicates at most the one
+   action that was in flight when the kill landed. Every action that completed
+   was saved as it landed, so its Canvas object is recognised instead of created
+   a second time, while `last_sync` still reads as the previous completed run
+   left it, because no run since has finished.
+9. **Reset the state, then adopt.** `npx coursewright reset-sync-state`, then
+   `npx coursewright status`, then `npx coursewright push`. `status` (like
+   `sync`) refuses each module holding items on both sides and exits 1. `push`
+   pins a direction instead: it adopts every item by type and title, compared
+   trimmed and case-folded rather than byte for byte, and the Canvas page and
+   assignment counts come out unchanged. A duplicate here is an adoption bug.
 10. **Restore.** Put the disposable course back to whatever it is meant to hold,
     and confirm the real repository is untouched.
 
@@ -341,8 +343,8 @@ on how it is laid out.
 ## The Extension and CLI Contract Test
 
 `test/vscode/cli-contract.test.js` is the guard between the two halves of this
-project. It reads every `npx course` command line and every `runCli` argv the
-extension builds, reads the commands commander actually registers in
+project. It reads every `npx coursewright` command line and every `runCli` argv
+the extension builds, reads the commands commander actually registers in
 `cli/index.js`, and fails when the two disagree. Without it, a flag renamed on
 one side would be found by whoever clicked the button in VS Code; this finds it
 on the next `npm test`.
@@ -397,8 +399,8 @@ activates, every command the manifest declares is registered in the host and no
 tutorial module, the provider `activate()` built is bound to a tree view and the
 contributed `courseTree` sidebar is the view it is bound to, the eight
 context-menu-only commands are gated out of the palette, and the background
-runner starts the real CLI. That last one runs `course --version` through the
-installed extension's own `runCli` and requires a clean exit, so it needs a
+runner starts the real CLI. That last one runs `coursewright --version` through
+the installed extension's own `runCli` and requires a clean exit, so it needs a
 Node.js 24 or later on the PATH the test window inherits. It reads and writes
 nothing, which is why it is the one CLI command the smoke test runs.
 
@@ -413,12 +415,13 @@ own, the layout of a project that depends on the engine. There it repeats the
 four checks that hold for any project (activation, the registered commands,
 `--version` and the engine version) and adds three: the extension picks that
 folder, its tree shows the two modules, and the background runner starts the
-installed engine's `bin.course`. `course validate` through that runner checks
-two modules, which a CLI serving the tutorial's one module would not report. The
-engine there is a copy of `cli/`, `lib/`, `src/` and `package.json` with this
-checkout's `node_modules` linked in: a copy and not a link, because Node follows
-a link to its real path, and a CLI whose real path is this checkout would find a
-course here. `smoke.js` learns which run it is in from `CW_SMOKE_LAYOUT`.
+installed engine's `bin.course`. `coursewright validate` through that runner
+checks two modules, which a CLI serving the tutorial's one module would not
+report. The engine there is a copy of `cli/`, `lib/`, `src/` and `package.json`
+with this checkout's `node_modules` linked in: a copy and not a link, because
+Node follows a link to its real path, and a CLI whose real path is this checkout
+would find a course here. `smoke.js` learns which run it is in from
+`CW_SMOKE_LAYOUT`.
 
 It is not part of `npm test`. The first run downloads about 130MB of VS Code
 into `.vscode-test/` (gitignored, and cached in CI); after that a run is about
@@ -590,7 +593,7 @@ the rest from the registry, which is why the test needs the network and is not
 part of `npm test`. Then, through the binaries npm linked:
 
 - `course --version` and `coursewright --version` print the package version, and
-  `npx --no-install course` finds the linked binary.
+  `npx --no-install coursewright` finds the linked binary.
 - `validate`, `check` and `build` pass, and the build writes `index.html`.
 - `paths --json` names folders that exist, hold something and sit inside
   `node_modules/coursewright`.
@@ -598,7 +601,7 @@ part of `npm test`. Then, through the binaries npm linked:
   them, their manifest and the `.claude/skills` link (or warns that it cannot,
   as on Windows without Developer Mode); `skills status` then finds them up to
   date.
-- `check` warns about the managed files and names `npx course upgrade`;
+- `check` warns about the managed files and names `npx coursewright upgrade`;
   `upgrade --dry-run` writes nothing; `upgrade` finds the starter's files
   current (its `.gitignore` included, which npm renamed to `.npmignore` in the
   installed package) and writes its record; `check` then warns no more.

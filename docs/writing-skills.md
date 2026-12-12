@@ -49,9 +49,9 @@ predictable for both the reader and the model:
     for a **layout-only** skill: its job can be done with the project folders
     and the two guides in `context/`, and a CLI call in it is a check or a
     convenience.
-  - `Requires the Coursewright CLI (npx course), installed in a Coursewright project.`
+  - `Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.`
     for a **CLI-bound** skill: what it produces comes out of the engine (an
-    export, `npx course setup`, a shipped style or template).
+    export, `npx coursewright setup`, a shipped style or template).
 - **Section order**: H1 (the name with the hyphens as spaces, in title case), a
   2–4-line intro, `## Input` (only when the skill takes arguments), `## Steps`,
   `## Rules`, and a bare `$ARGUMENTS` line at the end.
@@ -62,39 +62,41 @@ predictable for both the reader and the model:
   explicit approval before starting Phase B."
 - **Check for the CLI before using it.** A skill can end up in a repository that
   follows the folder layout and never installed the engine, so a skill that runs
-  or recommends an `npx course` command first finds out whether the CLI is
-  there, with the canonical sentence: "Run `npx --no-install course --version`:
-  it prints a version number when the Coursewright CLI is installed in this
-  project, and fails when it is not." The `--no-install` is not optional. In a
-  project without the engine, a bare `npx course` makes npx offer to download an
-  unrelated npm package that happens to be named `course`.
+  or recommends an `npx coursewright` command first finds out whether the CLI is
+  there, with the canonical sentence: "Run
+  `npx --no-install coursewright --version`: it prints a version number when the
+  Coursewright CLI is installed in this project, and fails when it is not." The
+  `--no-install` is not optional. In a project without the engine, a bare
+  `npx coursewright` makes npx offer to download whatever release the registry
+  has, which answers for that release and not for the project.
   `test/repository/skills-frontmatter.test.js` fails a layout-only skill that
-  names an `npx course` command anywhere and lacks the sentence, so describe
-  what a command does in words where the skill neither runs nor recommends it.
+  names an `npx coursewright` command anywhere and lacks the sentence, so
+  describe what a command does in words where the skill neither runs nor
+  recommends it.
   - A CLI-bound skill opens its first step with that sentence and follows it
     with: "Without the CLI, stop and tell the author in one sentence that this
     skill needs it: `npm install` in a course project,
     `npm install coursewright` in a repository that has only the folder layout."
   - A layout-only skill carries the sentence in a `**CLI.**` bullet under
     `## Rules`, directly after `**Language.**`. When the skill runs a command
-    itself, the bullet goes on: "Without the CLI, skip each `npx course` command
-    and say in the report what went unchecked or undone because of it ("not
-    validated: the Coursewright CLI is not installed here"): a skipped check is
-    never reported as passed." Each step that runs a command then says what the
-    skill does in its place: the same check by hand where that is reliable, and
-    otherwise what stays undone, with the command that finishes it once the CLI
-    is installed. When the skill only recommends a command, the bullet names the
-    step that depends on the answer instead.
+    itself, the bullet goes on: "Without the CLI, skip each `npx coursewright`
+    command and say in the report what went unchecked or undone because of it
+    ("not validated: the Coursewright CLI is not installed here"): a skipped
+    check is never reported as passed." Each step that runs a command then says
+    what the skill does in its place: the same check by hand where that is
+    reliable, and otherwise what stays undone, with the command that finishes it
+    once the CLI is installed. When the skill only recommends a command, the
+    bullet names the step that depends on the answer instead.
   - An npm script is no safer an assumption than the CLI. `npm run format`
     exists only where the project's `package.json` defines it, so a skill runs
     it "when the project's `package.json` defines that script". Write the
-    preview, the site build and the link check as `npx course preview`,
-    `npx course build` and `npx course check-links`, which every installed
-    engine has, and never as `npm start`, `npm run build` or a script of this
-    repository's own such as `npm run lint:links`.
+    preview, the site build and the link check as `npx coursewright preview`,
+    `npx coursewright build` and `npx coursewright check-links`, which every
+    installed engine has, and never as `npm start`, `npm run build` or a script
+    of this repository's own such as `npm run lint:links`.
     `test/repository/skill-commands.test.js` fails a shipped skill that names an
-    `npm run` script the starter does not define or an `npx course` command the
-    CLI does not register.
+    `npm run` script the starter does not define or an `npx coursewright`
+    command the CLI does not register.
 - **State each rule once.** A rule already carried by a step does not reappear
   under `## Rules`; drop the Rules section if nothing is left.
 - **Defer, don't copy.** Content owned by `context/writing-style.md`,
@@ -123,10 +125,10 @@ predictable for both the reader and the model:
     engine. Write a doc as `<docs>/frontmatter.md` and say once where `<docs>`
     is, in an `**Engine files.**` bullet under `## Rules`, after `**Language.**`
     and `**CLI.**`, with the canonical sentence: "`<docs>` is the folder the
-    engine ships its docs in: `npx --no-install course paths --json` prints it
-    under `docs`." A layout-only skill adds the fallback for a repository
-    without the CLI: "When that command fails, the CLI is not installed: read
-    `<docs>/<file>` at
+    engine ships its docs in: `npx --no-install coursewright paths --json`
+    prints it under `docs`." A layout-only skill adds the fallback for a
+    repository without the CLI: "When that command fails, the CLI is not
+    installed: read `<docs>/<file>` at
     `https://raw.githubusercontent.com/lars-derichter/coursewright/main/docs/<file>`."
     `<templates>`, `<exportStyles>` and `<themes>` are written the same way,
     under the keys `templates`, `exportStyles` and `themes`. A layout-only skill
@@ -178,8 +180,8 @@ worth putting first: `/commit`, `/proofread` and `/translate`.
 
 `setup` sits outside the verb vocabulary too, and only `/course-setup` carries
 it: an `init` skill builds one configuration file, setup configures the project
-as a whole, and the name matches the `npx course setup` command it drives. One
-project, one skill; a single case, not a pattern.
+as a whole, and the name matches the `npx coursewright setup` command it drives.
+One project, one skill; a single case, not a pattern.
 
 To contribute a skill back to Coursewright itself, see
 [Contributing](contributing.md).

@@ -3,9 +3,9 @@
 > [!TIP]
 >
 > This is the README template for your course repository, in Dutch.
-> `npx course setup` copies it over the starter's `README.md`; or copy it there
-> yourself. Change `Naam van de cursus` to the name of your course, fill in the
-> sections below, and delete this tip. English-language courses want
+> `npx coursewright setup` copies it over the starter's `README.md`; or copy it
+> there yourself. Change `Naam van de cursus` to the name of your course, fill
+> in the sections below, and delete this tip. English-language courses want
 > [`README-course-en.md`](README-course-en.md) instead. The Coursewright guides
 > this template links to are in English.
 

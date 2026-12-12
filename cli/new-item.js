@@ -231,7 +231,7 @@ async function createEntry(
   // synthesises an H1 from the title, and both exporters write it as the
   // per-page heading. A `# ${name}` line here would therefore show the title
   // twice, so deleting it was the first edit an author made in every new file,
-  // and `npx course validate` now warns about a body that opens with one.
+  // and `npx coursewright validate` now warns about a body that opens with one.
   //
   // serializeFrontmatter produces valid YAML for a title holding a colon, a
   // quote, an emoji, or anything else a name can be given, and the empty body

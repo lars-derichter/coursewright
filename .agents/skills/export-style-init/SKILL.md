@@ -1,15 +1,15 @@
 ---
 name: export-style-init
 description: Derive a reusable PDF/DOCX export style from a reference (a Word document, a PDF, a website URL, or a CSS file) and write it to sources/export-style/ so course exports match that look. Phase A proposes a style spec and stops for approval; Phase B writes template.typ + reference.docx and regenerates the sample. Use for "initialize export style", "match this Word template", "build a house style for the export", "exportstijl opzetten", "maak een huisstijl voor de export".
-compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
+compatibility: Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.
 ---
 
 # Export Style Init
 
 Turn a reference document, website, or stylesheet into a custom export style for
-`npx course export`. The style lives in `sources/export-style/` (yours, where no
-update of Coursewright reaches it) and overrides, per file, whichever style
-`export.style` in `course.config.yml` selects from `<exportStyles>`.
+`npx coursewright export`. The style lives in `sources/export-style/` (yours,
+where no update of Coursewright reaches it) and overrides, per file, whichever
+style `export.style` in `course.config.yml` selects from `<exportStyles>`.
 
 Layout and colour are separate axes. This skill owns **layout**: `template.typ`
 and `reference.docx`. **Colour** lives in the theme (`<themes>/<name>.css`),
@@ -29,10 +29,10 @@ source is not a document, URL, or stylesheet.
 
 ### Phase A: Inspect and Propose (Writes Nothing)
 
-1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
-   version number when the Coursewright CLI is installed in this project, and
-   fails when it is not. Without the CLI, stop and tell the author in one
-   sentence that this skill needs it: `npm install` in a course project,
+1. **Check for the CLI.** Run `npx --no-install coursewright --version`: it
+   prints a version number when the Coursewright CLI is installed in this
+   project, and fails when it is not. Without the CLI, stop and tell the author
+   in one sentence that this skill needs it: `npm install` in a course project,
    `npm install coursewright` in a repository that has only the folder layout.
 
    **Read first**:
@@ -134,18 +134,19 @@ source is not a document, URL, or stylesheet.
    the new style redefines the alert palette, then keep the style _names_ and
    change only their colours).
 
-7. **Regenerate and show the sample**: `npx course export --sample -f pdf`, then
-   again with `-f docx` (`--format` takes one value per run). Surface
-   `exports/style-sample.pdf` (and the DOCX), point out any DOCX degradation
-   that applies (see `<docs>/export-styling.md`), and iterate on request. Small
-   later tweaks are the job of `/export-style-update`.
+7. **Regenerate and show the sample**:
+   `npx coursewright export --sample -f pdf`, then again with `-f docx`
+   (`--format` takes one value per run). Surface `exports/style-sample.pdf` (and
+   the DOCX), point out any DOCX degradation that applies (see
+   `<docs>/export-styling.md`), and iterate on request. Small later tweaks are
+   the job of `/export-style-update`.
 
 ## Rules
 
 - **Language.** Reply in chat in the language the author writes in; these style
   files carry no course prose.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`.
+  `npx --no-install coursewright paths --json` prints it under `docs`.
   `<exportStyles>` and `<themes>` are its export styles and themes, under
   `exportStyles` and `themes` in the same output.
 - Write only under `sources/` (and `course.config.yml` when pointing `theme:` at

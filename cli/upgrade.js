@@ -33,7 +33,7 @@ const {
 const { installSkills, planSkills, reportInstall } = require('./skills');
 
 /**
- * `npx course upgrade`: after a course moves to a new version of the engine,
+ * `npx coursewright upgrade`: after a course moves to a new version of the engine,
  * bring the files the engine keeps in the project up to date with that
  * version, and the skills with them, without destroying what the author
  * changed.
@@ -52,7 +52,7 @@ const { installSkills, planSkills, reportInstall } = require('./skills');
  * - **Scripts**: the members of `scripts` in `package.json` the starter has.
  *   A script of the author's own is never touched, and every other member of
  *   the file keeps its value and its place.
- * - **Skills**: the same run as `npx course skills install`.
+ * - **Skills**: the same run as `npx coursewright skills install`.
  *
  * Each is decided by `lib/project/managed-files.js` and
  * `lib/project/managed-parts.js` from three hashes: what ships, what the
@@ -65,7 +65,7 @@ const { installSkills, planSkills, reportInstall } = require('./skills');
 const MANIFEST_NAME = '.coursewright-managed.json';
 
 const MANIFEST_NOTE =
-  'Written by npx course upgrade: the Coursewright version these files came ' +
+  'Written by npx coursewright upgrade: the Coursewright version these files came ' +
   'from, and a hash of each file, block and script as it was written, so an ' +
   'upgrade can tell your edits from its own. Commit it.';
 
@@ -393,7 +393,7 @@ function applyUpgrade(plan, { version = pkg.version } = {}) {
   }
 }
 
-// --- What `npx course check` asks ---------------------------------------------
+// --- What `npx coursewright check` asks ---------------------------------------------
 
 /**
  * Whether the managed files and the skills lag the installed engine: what an
@@ -437,7 +437,7 @@ function upgradeLag(where = {}) {
 // --- The command ---------------------------------------------------------------
 
 /**
- * `npx course upgrade`.
+ * `npx coursewright upgrade`.
  *
  * @param {{ dryRun?: boolean, force?: boolean }} [options]
  */

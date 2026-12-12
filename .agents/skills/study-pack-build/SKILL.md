@@ -1,7 +1,7 @@
 ---
 name: study-pack-build
-description: Build the study packs students attach to a chatbot, from the recipes in sources/study-packs/. Exports the raw pack with npx course export -f md, condenses it per the skill's rulebook into the compact pack the course ships as a file item, and checks the compact against the raw with the helper script. Creates a pack from a scope, or regenerates existing packs incrementally, re-condensing only the sections whose raw changed. Phase A proposes the recipes and stops for approval; Phase B exports, condenses and checks. Use for "build study packs", "regenerate the study packs", "new study pack for test 3", "studiepakketten bouwen", "studiepakketten hergenereren", "studiepakket voor toets 3".
-compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
+description: Build the study packs students attach to a chatbot, from the recipes in sources/study-packs/. Exports the raw pack with npx coursewright export -f md, condenses it per the skill's rulebook into the compact pack the course ships as a file item, and checks the compact against the raw with the helper script. Creates a pack from a scope, or regenerates existing packs incrementally, re-condensing only the sections whose raw changed. Phase A proposes the recipes and stops for approval; Phase B exports, condenses and checks. Use for "build study packs", "regenerate the study packs", "new study pack for test 3", "studiepakketten bouwen", "studiepakketten hergenereren", "studiepakket voor toets 3".
+compatibility: Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.
 ---
 
 # Study Pack Build
@@ -28,10 +28,10 @@ export lives next to it, and the compact pack ships with the course.
 
 ### Phase A: Design (Writes Nothing)
 
-1. **Check for the CLI.** Run `npx --no-install course --version`: it prints a
-   version number when the Coursewright CLI is installed in this project, and
-   fails when it is not. Without the CLI, stop and tell the author in one
-   sentence that this skill needs it: `npm install` in a course project,
+1. **Check for the CLI.** Run `npx --no-install coursewright --version`: it
+   prints a version number when the Coursewright CLI is installed in this
+   project, and fails when it is not. Without the CLI, stop and tell the author
+   in one sentence that this skill needs it: `npm install` in a course project,
    `npm install coursewright` in a repository that has only the folder layout.
 
    **Read**, in order: `context/course-context.md`: Course Overview (language),
@@ -45,15 +45,15 @@ export lives next to it, and the compact pack ships with the course.
 
 2. **Propose in chat**, per pack:
    - **The recipe**: the existing `sources/study-packs/<pack>.toc.md`, or a new
-     one from `npx course export-toc` (`-m <module>` for one module, `--flagged`
-     for the flagged items, nothing for the whole course) with the AI module's
-     own lines and the teacher's exclusions struck. Its frontmatter carries the
-     pack's settings next to the exporter's `title` and `subtitle`: `compact:`,
-     the path of the compact pack from the repository root, and `verbatim:`, a
-     flow list of page-title prefixes (an emoji, a word) whose sections the
-     compact keeps unchanged. Propose the reference cards, the glossary page,
-     the assessment pages and the summary pages from the legend, for the teacher
-     to confirm or extend.
+     one from `npx coursewright export-toc` (`-m <module>` for one module,
+     `--flagged` for the flagged items, nothing for the whole course) with the
+     AI module's own lines and the teacher's exclusions struck. Its frontmatter
+     carries the pack's settings next to the exporter's `title` and `subtitle`:
+     `compact:`, the path of the compact pack from the repository root, and
+     `verbatim:`, a flow list of page-title prefixes (an emoji, a word) whose
+     sections the compact keeps unchanged. Propose the reference cards, the
+     glossary page, the assessment pages and the summary pages from the legend,
+     for the teacher to confirm or extend.
    - **The selection**, in the recipe's words: which modules and pages.
    - **The compact path**: `course/<ai-module>/_files/<pack>.md`, next to the
      other packs.
@@ -69,18 +69,18 @@ export lives next to it, and the compact pack ships with the course.
 ### Phase B: Build (Only After Approval)
 
 3. **Recipe**: write it or keep it.
-   `npx course export-toc -o sources/study-packs/<pack>.toc.md` (with `-m` or
-   `--flagged` as agreed), strike the lines that do not belong, add `compact:`
-   and `verbatim:` to the frontmatter. The recipe is the one file of a pack that
-   is edited by hand, and only its list and its frontmatter. `export-toc`
-   refuses to write over an existing recipe; pass `--force` only when the
-   teacher has asked to start that recipe over.
+   `npx coursewright export-toc -o sources/study-packs/<pack>.toc.md` (with `-m`
+   or `--flagged` as agreed), strike the lines that do not belong, add
+   `compact:` and `verbatim:` to the frontmatter. The recipe is the one file of
+   a pack that is edited by hand, and only its list and its frontmatter.
+   `export-toc` refuses to write over an existing recipe; pass `--force` only
+   when the teacher has asked to start that recipe over.
 
 4. **Raw export**. For a re-run, first copy the committed raw to the session
    scratchpad. Then:
 
    ```bash
-   npx course export -f md --toc sources/study-packs/<pack>.toc.md -o sources/study-packs/raw/<pack>.md
+   npx coursewright export -f md --toc sources/study-packs/<pack>.toc.md -o sources/study-packs/raw/<pack>.md
    ```
 
    The raw goes into version control as it comes out: never edited, never
@@ -125,9 +125,9 @@ export lives next to it, and the compact pack ships with the course.
 
 10. **Checks**: `npm run format` on the markdown you wrote (packs, raws and
     recipes are Prettier-ignored) when the project's `package.json` defines that
-    script, then `npx course check-links` (a pack passes it as it is: the export
-    unlinks every local link and the pack check refuses one in the compact) and
-    `npx course build`.
+    script, then `npx coursewright check-links` (a pack passes it as it is: the
+    export unlinks every local link and the pack check refuses one in the
+    compact) and `npx coursewright build`.
 
 11. **Report in chat**: per pack the raw and compact sizes and the ratio from
     the check, the sections re-condensed, and the wrapper written or kept; the
@@ -142,7 +142,7 @@ export lives next to it, and the compact pack ships with the course.
   is in the language `context/writing-style.md` states the course uses; reply in
   chat in the language the author writes in.
 - **Engine files.** `<docs>` is the folder the engine ships its docs in:
-  `npx --no-install course paths --json` prints it under `docs`.
+  `npx --no-install coursewright paths --json` prints it under `docs`.
 - A raw pack comes from the CLI and goes into version control unedited; a
   compact pack is condensed from it per the rulebook and passes the check;
   neither is patched by hand. To change a pack, change the course page and

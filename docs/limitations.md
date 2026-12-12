@@ -15,16 +15,16 @@ Their short list, in full:
 
 - **Only `course/` is published, and the boundary is checked rather than
   assumed.** An asset reference that resolves outside `course/`, by a `../` path
-  or through a symlinked folder, is an error in `npx course validate`; a push
-  uploads nothing for the item that names it and reports it; an export leaves
-  the image out; the website build fails on a file item or an `.html` link that
-  points there; and a pull never writes a download through a symlink that leads
-  out of `course/`. Keep shared assets in `course/_files/`. One route stays
-  open, because it is how Docusaurus itself works: a markdown image or link in a
-  page that points outside `course/`, or an MDX `import`, is still bundled into
-  the website when you build it. `validate` flags the markdown references, not
-  the imports, so `evaluations/` and `sources/` stay private only as long as
-  nothing in `course/` points at them.
+  or through a symlinked folder, is an error in `npx coursewright validate`; a
+  push uploads nothing for the item that names it and reports it; an export
+  leaves the image out; the website build fails on a file item or an `.html`
+  link that points there; and a pull never writes a download through a symlink
+  that leads out of `course/`. Keep shared assets in `course/_files/`. One route
+  stays open, because it is how Docusaurus itself works: a markdown image or
+  link in a page that points outside `course/`, or an MDX `import`, is still
+  bundled into the website when you build it. `validate` flags the markdown
+  references, not the imports, so `evaluations/` and `sources/` stay private
+  only as long as nothing in `course/` points at them.
 - **One level of nesting.** A subfolder inside a module becomes a section
   heading; a folder one level deeper is dropped, with a warning naming it. Every
   output drops it: the scanner does so for Canvas and the exports, and the
@@ -65,7 +65,7 @@ a quiz or an LTI tool, and pull writes a frontmatter-only file for either. A
 page, an assignment and a discussion are the opposite: the markdown file _is_
 the content, and pushing it rewrites what Canvas holds.
 
-Push skips an unknown `canvas_type` with a warning; `npx course validate`
+Push skips an unknown `canvas_type` with a warning; `npx coursewright validate`
 rejects one before you get that far.
 
 Announcements, rubrics, outcomes, groups, the syllabus page and course settings
@@ -231,11 +231,12 @@ Reconciling needs a sync state to tell a changed item from a new one. When
 local item reads as new here and every Canvas item as new there, so writing both
 would duplicate the module. That is the state a
 [`reset-sync-state`](advanced-commands.md) leaves behind, and the one a first
-run against a course that already has content starts from. `npx course sync` and
-`npx course status` refuse that module rather than duplicate it, per module and
-not for the whole course, so a module that is genuinely new on one side does not
-trip it. Push and pull never hit the refusal: each pins a direction, which is
-what the refusal asks for, and adoption pairs the two sides up from there.
+run against a course that already has content starts from.
+`npx coursewright sync` and `npx coursewright status` refuse that module rather
+than duplicate it, per module and not for the whole course, so a module that is
+genuinely new on one side does not trip it. Push and pull never hit the refusal:
+each pins a direction, which is what the refusal asks for, and adoption pairs
+the two sides up from there.
 
 ## Destructive Operations and Student Work
 
@@ -466,8 +467,8 @@ elsewhere and three kinds of link fall outside that:
 
 - **Renames made elsewhere.** A file renamed in the VS Code Explorer, in Finder,
   with `git mv` or by a merge from a colleague is not seen until the next sync,
-  and the sync re-keys its row without touching a link. `npx course check` lists
-  the links it broke.
+  and the sync re-keys its row without touching a link. `npx coursewright check`
+  lists the links it broke.
 - **Raw HTML.** An `<a href>` or `<img src>` written as HTML in a page is not
   followed; only markdown links, images and reference definitions are.
 - **An href with a parenthesis in it.** `[notes](week(1).md)` is not matched, so
@@ -523,7 +524,7 @@ Canvas object, which moves to the new item's module, and the deleted item is
 never offered for pruning.
 
 Real content never collides this way, because two pages a person wrote are not
-identical to the byte. `npx course new-item` is the exception: it writes a
+identical to the byte. `npx coursewright new-item` is the exception: it writes a
 deterministic stub, so two untouched stubs of the same type and title are the
 same file. Delete one you never filled in, create one like it elsewhere, and
 this is what you get.
@@ -603,17 +604,18 @@ to merge against even in principle.
   not exist there. Only inline markdown references
   (`![alt](_files/diagram.png)`, `[text](_files/handout.pdf)`) are uploaded and
   repointed at the Canvas file. Write the reference in markdown syntax;
-  `npx course validate` warns about the attribute each embedding tag names its
-  file with: `src` on `img`, `video`, `audio`, `source`, `iframe` and `embed`,
-  `href` on `a`, and `data` on `object`. A path written in another attribute
-  (`srcset`, `poster`) or on a `<track>` tag is just as dead on Canvas and is
-  not warned about.
+  `npx coursewright validate` warns about the attribute each embedding tag names
+  its file with: `src` on `img`, `video`, `audio`, `source`, `iframe` and
+  `embed`, `href` on `a`, and `data` on `object`. A path written in another
+  attribute (`srcset`, `poster`) or on a `<track>` tag is just as dead on Canvas
+  and is not warned about.
 - **A file referenced through a link definition is not uploaded either.**
   `![diagram][d]` with `[d]: _files/diagram.png` further down the page renders
   locally, but push reads inline destinations only, so the file is never
   uploaded and the image reaches Canvas pointing at the relative path. Write the
-  destination inline (`![diagram](_files/diagram.png)`); `npx course validate`
-  warns about a definition whose destination points into `_files/`.
+  destination inline (`![diagram](_files/diagram.png)`);
+  `npx coursewright validate` warns about a definition whose destination points
+  into `_files/`.
 - **A file embedded from another course becomes this course's.** Content copied
   over from another Canvas course can keep file URLs that point at the source
   course, links students of this course cannot always open. Pull downloads such
@@ -669,7 +671,7 @@ to merge against even in principle.
   folder is left alone while it still holds local changes that need a decision
   first.
 
-`npx course status` is the command for "what would this do": it reads both
+`npx coursewright status` is the command for "what would this do": it reads both
 sides, writes to neither, and names who would win each item. Every writing
 command takes `--dry-run` for the same question under one pinned policy.
 

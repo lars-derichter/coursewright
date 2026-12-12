@@ -53,23 +53,23 @@ they firm up when someone builds one.
 
 ### Content Templates
 
-Extend `npx course new-item` with template options: lab assignment, reading
-assignment, lecture notes, quiz instructions, and so on. Templates would provide
-pre-filled frontmatter and boilerplate markdown tailored to common course item
-patterns.
+Extend `npx coursewright new-item` with template options: lab assignment,
+reading assignment, lecture notes, quiz instructions, and so on. Templates would
+provide pre-filled frontmatter and boilerplate markdown tailored to common
+course item patterns.
 
 ### Handouts Published on the Website
 
 The website and the export are built from the same tree and never meet: a
 student gets the handout only when you send it. The deploy workflow could run
-`npx course export` per module and place the PDFs in the built site, so every
-module page links its own printable version and both stay current on every push.
-The costs are real: pandoc and Typst installed in the workflow (the `export` job
-in `test.yml` already does that, as pinned release binaries), a slower deploy,
-and fonts. A CI runner has none of the machine-licensed typefaces the exporter
-finds locally, so a style leaning on Office fonts falls back to what it bundles
-(`thomas-more` to Nunito), and the published handout may not match the one
-exported at home.
+`npx coursewright export` per module and place the PDFs in the built site, so
+every module page links its own printable version and both stay current on every
+push. The costs are real: pandoc and Typst installed in the workflow (the
+`export` job in `test.yml` already does that, as pinned release binaries), a
+slower deploy, and fonts. A CI runner has none of the machine-licensed typefaces
+the exporter finds locally, so a style leaning on Office fonts falls back to
+what it bundles (`thomas-more` to Nunito), and the published handout may not
+match the one exported at home.
 
 ### EPUB Export
 
@@ -83,12 +83,12 @@ e-readers, which neither PDF nor DOCX serves.
 
 ### One Export per Module in One Run
 
-`npx course export` produces one document per run: an item, a module, the whole
-course, or a curated selection, always combined. A `--split` flag would loop the
-modules and write one file each, named the way a module export already is.
-Mostly plumbing: the per-module path exists, and what is new is the loop, the
-output naming, and one report over all of it. Pairs naturally with publishing
-handouts on the website.
+`npx coursewright export` produces one document per run: an item, a module, the
+whole course, or a curated selection, always combined. A `--split` flag would
+loop the modules and write one file each, named the way a module export already
+is. Mostly plumbing: the per-module path exists, and what is new is the loop,
+the output naming, and one report over all of it. Pairs naturally with
+publishing handouts on the website.
 
 ### A Frozen Site per Academic Year
 
@@ -104,20 +104,20 @@ the fresh one on every publish, plus the `baseUrl` juggling per subpath.
 ### Built-In Site Search
 
 Docusaurus ships search only as Algolia, an external service with an application
-process. `npx course search` covers the author; students on the website have
-nothing. A local-search plugin (the `docusaurus-search-local` family) indexes at
-build time and runs entirely in the browser, which is exactly what a GitHub
-Pages site can host. The open questions are index size on a large course and
-result quality per course language, which depends on the plugin's stemmer
+process. `npx coursewright search` covers the author; students on the website
+have nothing. A local-search plugin (the `docusaurus-search-local` family)
+indexes at build time and runs entirely in the browser, which is exactly what a
+GitHub Pages site can host. The open questions are index size on a large course
+and result quality per course language, which depends on the plugin's stemmer
 support; the lunr family does carry a Dutch one.
 
 ### Relinking Existing Canvas Objects
 
-An `npx course relink` command would pair local files with the Canvas objects
-that already exist and record the links, rewriting no file bodies at all. `push`
-and `pull` already do most of that on their own: an item with no row in
-`.canvas-sync.json` is paired with the Canvas object of the same type and title
-in the same module, for every type, and the pair goes into the sync state
+An `npx coursewright relink` command would pair local files with the Canvas
+objects that already exist and record the links, rewriting no file bodies at
+all. `push` and `pull` already do most of that on their own: an item with no row
+in `.canvas-sync.json` is paired with the Canvas object of the same type and
+title in the same module, for every type, and the pair goes into the sync state
 (`planAdoptions` in `lib/sync/plan.js`). A command would close three gaps.
 Adoption matches within one module, so an object sitting in no module at all is
 invisible to it. It matches on an exact title, so a page renamed on one side
@@ -237,8 +237,8 @@ update path, so the maintenance moves rather than goes away.
 
 A package called `create-coursewright` would let `npm create coursewright` start
 a course in one command: copy the starter into a new folder, install it and run
-`npx course setup`. It is not in 2.0, because "Use this template" on the starter
-repository already makes a course in one step, together with the GitHub
+`npx coursewright setup`. It is not in 2.0, because "Use this template" on the
+starter repository already makes a course in one step, together with the GitHub
 repository its workflows and Pages need, and a second route to the same files is
 a second thing to keep in step with every release.
 
@@ -329,8 +329,8 @@ list.
 VS Code's own search covers much of this already, and does it well: it opens at
 the match and edits in place. What it lacks is the course's scope and the page
 titles, which is a smaller gap than it looks. The cost is a structured output
-mode for `npx course search`, a cap on the entries shown with a note when it
-bites, and resisting the pull to rebuild search options VS Code already has.
+mode for `npx coursewright search`, a cap on the entries shown with a note when
+it bites, and resisting the pull to rebuild search options VS Code already has.
 
 ### Pickers That Offer Only What the Command Accepts
 

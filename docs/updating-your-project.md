@@ -2,7 +2,7 @@
 
 A course installs Coursewright as an npm package, named in its `package.json`
 like any other dependency. A new release reaches the course in two steps: move
-the dependency, then let `npx course upgrade` bring the handful of files
+the dependency, then let `npx coursewright upgrade` bring the handful of files
 Coursewright keeps in your repository up to date with it. Your course itself is
 never part of either step.
 
@@ -24,15 +24,15 @@ npm install coursewright@2.1.0
 Then see what the upgrade would change, and run it:
 
 ```bash
-npx course upgrade --dry-run
-npx course upgrade
+npx coursewright upgrade --dry-run
+npx coursewright upgrade
 ```
 
 Commit what it changed, together with `package.json`, `package-lock.json` and
 the two records it keeps: `.coursewright-managed.json` at the root and
-`.agents/skills/.coursewright-skills.json`. Until you run it, `npx course check`
-warns, without failing, that those files lag the installed version.
-[CLI Reference](cli-reference.md#upgrade) has every flag.
+`.agents/skills/.coursewright-skills.json`. Until you run it,
+`npx coursewright check` warns, without failing, that those files lag the
+installed version. [CLI Reference](cli-reference.md#upgrade) has every flag.
 
 ## What Upgrade Keeps Current
 
@@ -44,7 +44,8 @@ Coursewright as much as to you, and a new release may need to change them:
 - the block between the `coursewright:begin` and `coursewright:end` markers in
   `.gitignore` and in `AGENTS.md`;
 - the scripts the starter has in `package.json`;
-- the skills in `.agents/skills/`, as `npx course skills install` keeps them.
+- the skills in `.agents/skills/`, as `npx coursewright skills install` keeps
+  them.
 
 Those are what `upgrade` keeps current. It compares three versions of each part:
 what the new release ships, what your project holds, and what the last upgrade
@@ -86,9 +87,9 @@ The starter ships `.github/dependabot.yml`, so once your course is on GitHub,
 Dependabot checks once a week and opens a pull request for each new release of
 Coursewright and of the packages the website needs, with React and its MDX
 bindings in one pull request because they move together. Merging one moves the
-dependency and nothing else: pull the merge, run `npx course upgrade`, and
-commit the result. Until you do, `npx course check` warns that the managed files
-lag the installed version.
+dependency and nothing else: pull the merge, run `npx coursewright upgrade`, and
+commit the result. Until you do, `npx coursewright check` warns that the managed
+files lag the installed version.
 
 ## A New Major Version
 
@@ -102,11 +103,12 @@ See [Hosting](hosting.md#setting-it-up) for what that tag means.
 
 ## Which Version You Are On
 
-`npx course --version` prints the version installed in `node_modules/`, and
-`package.json` names the range your course accepts. The `version` in
+`npx coursewright --version` prints the version installed in `node_modules/`,
+and `package.json` names the range your course accepts. The `version` in
 `.coursewright-managed.json` is the release your managed files came from, so a
-difference between the two means `npx course upgrade` has not run since the last
-install. The [changelog](../CHANGELOG.md) lists what each release changed.
+difference between the two means `npx coursewright upgrade` has not run since
+the last install. The [changelog](../CHANGELOG.md) lists what each release
+changed.
 
 ## A Course Made from the 1.x Template
 

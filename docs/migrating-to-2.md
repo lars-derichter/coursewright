@@ -88,11 +88,11 @@ The plan reads from top to bottom:
   tooling installed and nothing in it used, stays only when your own code
   imports it.
 - **The skills**: the set Coursewright 2 ships, installed over the 1.x copies,
-  as `npx course skills install --force` does, and a record of them. A skill 2.0
-  no longer ships, such as `/upstream-update`, is removed. A skill of your own
-  is not touched, unless it carries the name of a skill Coursewright 2 ships and
-  1.10.0 did not, `/project-update`: the shipped skill then replaces its files,
-  and the plan lists it under the files to port.
+  as `npx coursewright skills install --force` does, and a record of them. A
+  skill 2.0 no longer ships, such as `/upstream-update`, is removed. A skill of
+  your own is not touched, unless it carries the name of a skill Coursewright 2
+  ships and 1.10.0 did not, `/project-update`: the shipped skill then replaces
+  its files, and the plan lists it under the files to port.
 - **Kept, as yours**, with notes on anything that needs a look: a theme or an
   export style of your own that `course.config.yml` names by its bare name, a
   workflow of your own that still runs `cli/index.js`, a README that is still
@@ -121,8 +121,8 @@ The end of its output is what to do next:
 
 1. `npm install`, which installs Coursewright 2 and the website's dependencies
    into `node_modules/` and writes a new `package-lock.json`.
-2. `npx course check`, the pre-ship checks.
-3. `npx course build`, the website.
+2. `npx coursewright check`, the pre-ship checks.
+3. `npx coursewright build`, the website.
 4. `npm run hooks:install`, when the course had the 1.x pre-push hook: that hook
    runs `node cli/index.js check`, which no longer exists, so until it is
    replaced every `git push` fails.
@@ -152,7 +152,7 @@ what you changed against the release you last merged, before you delete the tag.
 - **Commands you added to `cli/index.js`.** A course registers commands of its
   own through `commands:` in `course.config.yml`: a file of yours, inside the
   project, that exports `register(program, api)`. They run as
-  `npx course <name>` like the built-in ones. See
+  `npx coursewright <name>` like the built-in ones. See
   [Custom Commands](customisation.md#custom-commands). A change to the CLI's own
   behaviour belongs in Coursewright itself: open an issue.
 - **An edited `docusaurus.config.js`.** A project with a `docusaurus.config.js`
@@ -201,7 +201,7 @@ what you changed against the release you last merged, before you delete the tag.
   update script never touched it again. The starter's course edition replaces
   it. A version no 1.x release shipped is listed: carry your own guidance across
   outside the block between the `coursewright:begin` and `coursewright:end`
-  markers, which `npx course upgrade` keeps current.
+  markers, which `npx coursewright upgrade` keeps current.
 - **The pre-push hook.** `npm run hooks:install`, after `npm install`, replaces
   it with the one the package ships.
 - **The update script's leftovers.** Delete the remote and the tag once you no
@@ -228,13 +228,13 @@ installed from a checkout of the repository, uninstall it, as
 [Moving from the Local Install](vscode.md#moving-from-the-local-install) says.
 
 The Extensions view then shows it as version 2.0.0-beta.1, the same number
-`npx course --version` prints in the migrated course: from 2.0 the extension
-carries the version of the Coursewright release it was built with.
+`npx coursewright --version` prints in the migrated course: from 2.0 the
+extension carries the version of the Coursewright release it was built with.
 
 ## Committing
 
-Commit the migration as one commit of its own, once `npx course check` and
-`npx course build` pass and you have ported what was listed:
+Commit the migration as one commit of its own, once `npx coursewright check` and
+`npx coursewright build` pass and you have ported what was listed:
 
 ```bash
 git add -A
@@ -246,7 +246,7 @@ anything that should not be in the commit; `.env`, `node_modules/` and `build/`
 are ignored by the new `.gitignore`, and so is every file the 1.x one kept out
 of git. The two records the migration wrote, `.coursewright-managed.json` and
 `.agents/skills/.coursewright-skills.json`, belong in the commit: they are how a
-later `npx course upgrade` tells your edits from its own.
+later `npx coursewright upgrade` tells your edits from its own.
 
 The workflows call Coursewright's at `@v2`, a tag in Coursewright's repository;
 during the beta it points at the newest beta. The GitHub Pages setting needs no

@@ -6,8 +6,8 @@ const path = require('path');
  *
  * `.env` holds the Canvas credentials, and every command that talks to Canvas
  * reads them from `process.env`. Docusaurus is not one of those. `npm start`
- * and `npm run build` ran it directly before they became `npx course preview`
- * and `npx course build`, so it never saw `.env`, and `cli/site.js` keeps it
+ * and `npm run build` ran it directly before they became `npx coursewright preview`
+ * and `npx coursewright build`, so it never saw `.env`, and `cli/site.js` keeps it
  * that way by handing it `environmentWithoutProjectEnv()`. Two things would
  * change otherwise. A page is MDX, and `{process.env.CANVAS_API_TOKEN}` in one
  * would print the token into the built site. And `CANVAS_API_URL` and
@@ -38,7 +38,7 @@ function loadProjectEnv(projectRoot) {
 
 /**
  * This process's environment as the shell gave it, without what `.env` added.
- * It is also what a child `course` process has to start from (`cli/check.js`):
+ * It is also what a child `coursewright` process has to start from (`cli/check.js`):
  * one that inherits the loaded values finds them already set, records nothing,
  * and can no longer keep them from Docusaurus.
  *

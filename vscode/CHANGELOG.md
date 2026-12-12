@@ -9,10 +9,10 @@ that range.
 ## Unreleased
 
 - The extension's version follows Coursewright's: this one is 2.0.0-beta.1, the
-  number `npx course --version` prints for the release it was built with. A
-  prerelease of the extension is not published on the Marketplace, which refuses
-  prerelease versions; it is attached to the prerelease's GitHub release as
-  `coursewright.vsix`.
+  number `npx coursewright --version` prints for the release it was built with.
+  A prerelease of the extension is not published on the Marketplace, which
+  refuses prerelease versions; it is attached to the prerelease's GitHub release
+  as `coursewright.vsix`.
 
 - A course that does not use Canvas no longer sees the Canvas commands. Until
   the project holds a `.canvas-sync.json`, or `.env` sets one of
@@ -23,7 +23,7 @@ that range.
   right-click menu its Canvas entries; and the delete and merge confirmations
   leave out the sentence about Canvas. Init stays in the palette, and the
   commands appear as soon as it has written `.env`. It is the rule
-  `npx course --help` follows from Coursewright 2.0.
+  `npx coursewright --help` follows from Coursewright 2.0.
 - Supports Coursewright 2.x: the engine range is now `>=1.10.0 <3.0.0`, so a
   project on 2.0 no longer gets the warning to update the extension.
 - The message that refuses a drop mixing subsections and files is punctuated
@@ -31,14 +31,14 @@ that range.
 - The tutorial link in the empty Course Manager view points at the tutorial's
   new place in the Coursewright repository, `starter/course/01-getting-started`.
 - **Needs Coursewright 1.10.0 or later.** Preview starts the site with the CLI's
-  own `npx course preview --port <port>` instead of `npm start`, so it works
-  whatever the project's `package.json` scripts are called. A project on an
-  older Coursewright gets the warning to update it.
+  own `npx coursewright preview --port <port>` instead of `npm start`, so it
+  works whatever the project's `package.json` scripts are called. A project on
+  an older Coursewright gets the warning to update it.
 - The commands that run in a terminal check first that the project has a
   Coursewright CLI, and when it has none they say what to do (run `npm install`,
   or open the course project folder) and type nothing. They now type
-  `npx --no-install course …`, which refuses instead of offering to download an
-  unrelated npm package named `course` into a project that has not run
+  `npx --no-install coursewright …`, which refuses instead of offering to
+  download a package from the registry into a project that has not run
   `npm install` yet.
 - The version check and the Node.js check read the Coursewright that actually
   runs. A project whose `node_modules/coursewright` names no usable `course`

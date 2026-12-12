@@ -3,7 +3,7 @@
  * Install the checked-in git hooks into .git/hooks.
  *
  * Copies scripts/pre-push to .git/hooks/pre-push and makes it executable, so
- * every `git push` runs `npx course check` first. Idempotent: re-run after
+ * every `git push` runs `npx coursewright check` first. Idempotent: re-run after
  * editing scripts/pre-push. Exits quietly when there is no git repository to
  * install into, such as a tarball checkout.
  *

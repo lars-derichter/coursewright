@@ -119,7 +119,7 @@ TODO
 <!-- Whether the course maintains a canonical glossary that generates
 per-module glossary pages. Default when used:
 `sources/reference-materials/glossary.yml`, rendered with
-`npx course build-glossary` (see the command's --help for flags). State the
+`npx coursewright build-glossary` (see the command's --help for flags). State the
 path, or state that the course has no glossary. -->
 
 TODO

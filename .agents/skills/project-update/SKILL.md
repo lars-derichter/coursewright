@@ -1,15 +1,15 @@
 ---
 name: project-update
-description: Move a course that installs Coursewright as an npm package to a newer version, and do what npm install and npx course upgrade cannot. Reads the changelog between the two versions and says what changes for this course, merges the release's changes into the workflows, marked blocks, scripts and skills the upgrade kept because the author edited them, carries over what the starter changed outside the upgrade's reach, fixes what new rules flag in course/, runs the checks, and commits at the points Phase A named. Phase A reads the release and proposes; Phase B installs, upgrades and lands the commits. Use for "update coursewright", "update the project to coursewright 2.1", "upgrade the course project", "coursewright bijwerken", "het project bijwerken naar coursewright 2.1", "de nieuwe versie van coursewright installeren".
-compatibility: Requires the Coursewright CLI (npx course), installed in a Coursewright project.
+description: Move a course that installs Coursewright as an npm package to a newer version, and do what npm install and npx coursewright upgrade cannot. Reads the changelog between the two versions and says what changes for this course, merges the release's changes into the workflows, marked blocks, scripts and skills the upgrade kept because the author edited them, carries over what the starter changed outside the upgrade's reach, fixes what new rules flag in course/, runs the checks, and commits at the points Phase A named. Phase A reads the release and proposes; Phase B installs, upgrades and lands the commits. Use for "update coursewright", "update the project to coursewright 2.1", "upgrade the course project", "coursewright bijwerken", "het project bijwerken naar coursewright 2.1", "de nieuwe versie van coursewright installeren".
+compatibility: Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.
 ---
 
 # Project Update
 
-`npm install` moves the engine, and `npx course upgrade` updates the files the
-engine keeps in the project. This skill owns the judgement around the two: what
-the release changes for this course, what becomes of the parts the upgrade keeps
-because the author edited them, and what reaches the course only by hand.
+`npm install` moves the engine, and `npx coursewright upgrade` updates the files
+the engine keeps in the project. This skill owns the judgement around the two:
+what the release changes for this course, what becomes of the parts the upgrade
+keeps because the author edited them, and what reaches the course only by hand.
 
 ## Input
 
@@ -22,10 +22,10 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
 
 ### Phase A: Review and Propose (Writes Nothing)
 
-1. **Preflight.** Run `npx --no-install course --version`: it prints a version
-   number when the Coursewright CLI is installed in this project, and fails when
-   it is not. Without the CLI, stop and tell the author in one sentence that
-   this skill needs it: `npm install` in a course project,
+1. **Preflight.** Run `npx --no-install coursewright --version`: it prints a
+   version number when the Coursewright CLI is installed in this project, and
+   fails when it is not. Without the CLI, stop and tell the author in one
+   sentence that this skill needs it: `npm install` in a course project,
    `npm install coursewright` in a repository that has only the folder layout.
 
    The skill updates a course that installs Coursewright as a package, one whose
@@ -46,9 +46,9 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
    which step 1 printed, when that record does not exist yet. `<to>` is the
    version the author asked for, or the newest release, which
    `npm view coursewright version` prints. Stop when `<from>`, the installed
-   version and `<to>` are the same and `npx course upgrade --dry-run` would add,
-   update and remove nothing: the course is current. A `<to>` below the
-   installed version is a downgrade; say so and ask before going on.
+   version and `<to>` are the same and `npx coursewright upgrade --dry-run`
+   would add, update and remove nothing: the course is current. A `<to>` below
+   the installed version is a downgrade; say so and ask before going on.
 
 3. **Fetch both versions** into a fresh folder of the session scratchpad,
    `<scratch>`, running npm from the project root so the project's npm
@@ -83,7 +83,7 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
      `**For a course made from the 1.x template`, breaking or not. Leave it out.
      Any other bold lead-in, such as `**For the VS Code extension:**`, names
      whom the entry concerns: keep it when that is this author.
-   - **A rule for course content**: a new `npx course validate` warning, a
+   - **A rule for course content**: a new `npx coursewright validate` warning, a
      frontmatter convention, an export behaviour. These come back in step 6.
    - **A setting**: a key in `course.config.yml` renamed or read differently, a
      new minimum Node.js version. Propose the edit.
@@ -103,15 +103,15 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
    again. Stop. Go on with the version the author picks, and from step 2 again
    when it is another one.
 
-5. **Predict the upgrade.** `npx course upgrade` keeps these current: the
+5. **Predict the upgrade.** `npx coursewright upgrade` keeps these current: the
    workflows under `.github/workflows/` that the starter has, whole; the block
    between the `coursewright:begin` and `coursewright:end` lines of `.gitignore`
    and of `AGENTS.md`; each member of `scripts` in `package.json` that the
    starter has; and the skills. A part the author never touched is replaced, an
    edited one is kept, a removed one stays out.
 
-   Run `npx course upgrade --dry-run`. With the installed engine it already
-   names what the author changed: `Kept <part>: edited locally`,
+   Run `npx coursewright upgrade --dry-run`. With the installed engine it
+   already names what the author changed: `Kept <part>: edited locally`,
    `Left out <part>: removed locally`, and `Left alone <file>` for a file
    without markers or with damaged ones. Then list what the release changed in
    those same parts, with `git diff --no-index <old>/starter <new>/starter` and
@@ -150,10 +150,10 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
 
    `--force` is never the default. Offer it only when the author wants the
    shipped version of everything they edited or removed, and only beside the
-   output of `npx course upgrade --dry-run --force`, which names every edit it
-   would discard and everything it would restore, skills included. It is all or
-   nothing. For one part, the plan copies the shipped part from `<new>` over the
-   author's instead: the upgrade then reads it as up to date.
+   output of `npx coursewright upgrade --dry-run --force`, which names every
+   edit it would discard and everything it would restore, skills included. It is
+   all or nothing. For one part, the plan copies the shipped part from `<new>`
+   over the author's instead: the upgrade then reads it as up to date.
 
 6. **Check the course against the new rules.** For each entry step 4 marked as a
    rule for course content, scan `course/` for what it now flags, the two root
@@ -183,17 +183,17 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
    the starter's `dependencies` (`npm install coursewright@<to> react@<range>`),
    so the peer dependencies resolve in one go. An `ERESOLVE` or `EBADENGINE` in
    npm's output names what else has to move: stop and tell the author when it is
-   not in the plan. Confirm `npx --no-install course --version` prints `<to>`,
-   then commit `package.json` and `package-lock.json` now, before step 9 writes
-   to `package.json` as well.
+   not in the plan. Confirm `npx --no-install coursewright --version` prints
+   `<to>`, then commit `package.json` and `package-lock.json` now, before step 9
+   writes to `package.json` as well.
 
-9. **Upgrade.** Run `npx course upgrade`, with `--force` only when the plan says
-   so in as many words. Read the report against step 5: what it added, updated
-   and removed, and every `Kept`, `Left out` and `Left alone` line. A line the
-   plan did not predict is a finding: report it before going on. Commit what the
-   command wrote, which on a tree that was clean before it is everything
-   `git status --porcelain` lists: the workflows, blocks and scripts it named,
-   the skills, and the two records, `.coursewright-managed.json` and
+9. **Upgrade.** Run `npx coursewright upgrade`, with `--force` only when the
+   plan says so in as many words. Read the report against step 5: what it added,
+   updated and removed, and every `Kept`, `Left out` and `Left alone` line. A
+   line the plan did not predict is a finding: report it before going on. Commit
+   what the command wrote, which on a tree that was clean before it is
+   everything `git status --porcelain` lists: the workflows, blocks and scripts
+   it named, the skills, and the two records, `.coursewright-managed.json` and
    `.agents/skills/.coursewright-skills.json`.
 
 10. **Merge and carry over.** Apply the merges approved for the kept parts.
@@ -203,27 +203,27 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
     `grep -nE '^(<{7}|\|{7}|={7}|>{7})' <file>` finds none. Edit a block between
     its markers and a script in place. Then apply the by-hand edits, and run
     `npm install` when one changed a dependency step 8 did not carry. Run
-    `npx course upgrade` once more, without `--force`: a merged part still reads
-    `Kept`, because it still differs from the shipped one, and will on every
-    later upgrade; a part that took the shipped version reads as up to date, and
-    this run writes that into `.coursewright-managed.json`. Commit, one concern
-    each, the record with the part it belongs to.
+    `npx coursewright upgrade` once more, without `--force`: a merged part still
+    reads `Kept`, because it still differs from the shipped one, and will on
+    every later upgrade; a part that took the shipped version reads as up to
+    date, and this run writes that into `.coursewright-managed.json`. Commit,
+    one concern each, the record with the part it belongs to.
 
 11. **Fix the course.** Apply the content fixes approved in Phase A, then run
-    `npx course validate`. What the new version flags beyond the plan is
+    `npx coursewright validate`. What the new version flags beyond the plan is
     reported and left for the author to decide; nothing in `course/` changes
     without their word. Commit per concern.
 
-12. **Verify.** `npx course check`, then `npx course build`. The check ends its
-    list with the managed files: it says they are current, kept parts included,
-    or names what still lags. Anything that passed before the update and fails
-    now is a regression: find the changelog entry behind it before touching the
-    course.
+12. **Verify.** `npx coursewright check`, then `npx coursewright build`. The
+    check ends its list with the managed files: it says they are current, kept
+    parts included, or names what still lags. Anything that passed before the
+    update and fails now is a regression: find the changelog entry behind it
+    before touching the course.
 
 13. **Report.** The commits that landed; what was merged, and what stays the
     author's version by their choice; the verification results; and what stays
     open: each sync notice from step 4, with the advice to run
-    `npx course status` before the next sync, a change that belongs in the
+    `npx coursewright status` before the next sync, a change that belongs in the
     Coursewright repository instead of here, and `git push`, which is the
     author's.
 
@@ -233,12 +233,12 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
   to you in. Edits to `course/` and to the two guides in `context/` follow
   `context/writing-style.md`.
 - **Engine files.** `<package>` is the folder the installed engine is in:
-  `npx --no-install course paths --json` prints it under `package`. After step 8
-  it holds the same files as `<new>`, with one difference: npm renames the
-  shipped `starter/.gitignore` to `starter/.npmignore` when it installs a
+  `npx --no-install coursewright paths --json` prints it under `package`. After
+  step 8 it holds the same files as `<new>`, with one difference: npm renames
+  the shipped `starter/.gitignore` to `starter/.npmignore` when it installs a
   package, so that is the name to compare with there.
-- Never run `npx course sync`, `push`, `pull` or `status`, or any other command
-  that talks to Canvas, and never read `.env`.
+- Never run `npx coursewright sync`, `push`, `pull` or `status`, or any other
+  command that talks to Canvas, and never read `.env`.
 - Never edit a file under `node_modules/` or in `<package>`: the next install
   replaces it, so a fix it needs goes to the Coursewright repository.
 - Commits only at the points Phase A named, files staged by name. Never

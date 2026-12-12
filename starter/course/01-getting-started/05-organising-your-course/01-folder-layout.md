@@ -92,8 +92,8 @@ This one carries on over the next two pages, so leave what you make in place.
 
 > [!TIP]
 >
-> **Terminal:** `npx course new-item` asks the same questions, plus one the
-> panel does not: which position to give the new page.
+> **Terminal:** `npx coursewright new-item` asks the same questions, plus one
+> the panel does not: which position to give the new page.
 
 > [!CHECK]
 >

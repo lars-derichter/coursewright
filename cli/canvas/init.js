@@ -94,7 +94,7 @@ function readExistingEnv(file = ENV_FILE) {
  * How many times `init` asks for the course id before it gives up.
  *
  * Finite because an input stream ending is not the only way a run can be unable
- * to answer: `yes | npx course init` answers every question for ever and parses
+ * to answer: `yes | npx coursewright init` answers every question for ever and parses
  * as nothing, and an uncapped loop takes that for a person who keeps mistyping.
  * Three is enough for a typo and a second look at the Canvas address bar, and
  * small enough that an unattended run stops in a moment rather than spinning.
@@ -309,7 +309,7 @@ function buildEnvFile(values) {
         'value (bare, single-quoted, or double-quoted with the line breaks ' +
         'escaped) is read back as the same value by `dotenv`, which is what ' +
         `every command in this tool reads that file with.${trapped} Nothing ` +
-        'was written. Run `npx course init` again with a value that drops one ' +
+        'was written. Run `npx coursewright init` again with a value that drops one ' +
         'of those, or write the line into .env by hand.',
     );
   }
@@ -349,7 +349,7 @@ function buildEnvFile(values) {
       'and takes the next line with it, so `dotenv` reads the file as ' +
       'something other than what was entered. Every form this command writes ' +
       'was tried, on each value and then across all of them. ' +
-      `${listOf(culprits)}. Nothing was written. Run \`npx course init\` ` +
+      `${listOf(culprits)}. Nothing was written. Run \`npx coursewright init\` ` +
       'again with one of those characters dropped.',
   );
 }
@@ -438,7 +438,7 @@ async function init() {
   // **Capped, which `new-module.js` is not.** An ended input stream is not the
   // only way a run can have no answer to give: `prompt` throws
   // `UnanswerableError` the moment the stream ends (`cli/module-utils.js`), so
-  // a piped file and a Ctrl-D both stop the loop, but `yes | npx course init`
+  // a piped file and a Ctrl-D both stop the loop, but `yes | npx coursewright init`
   // is a source that neither parses nor ever runs out. Uncapped, that is a hang
   // that burns a core and prints its own complaint thousands of times a minute,
   // in a command a script may well run unattended. So the asking is finite, and
@@ -480,7 +480,7 @@ async function init() {
         `${COURSE_ID_ATTEMPTS} tries is as many as this command asks. It is ` +
         'the whole number in the address of the course in Canvas, the 45083 ' +
         'in .../courses/45083. Nothing was written. Find the number and run ' +
-        '`npx course init` again.',
+        '`npx coursewright init` again.',
     );
     process.exit(1);
   }
@@ -549,9 +549,9 @@ async function init() {
   );
 
   console.log('\n[init] Setup complete. You can now run:');
-  console.log('  npx course push   - push local content to Canvas');
-  console.log('  npx course pull   - pull Canvas content locally');
-  console.log('  npx course status - compare local vs Canvas state');
+  console.log('  npx coursewright push   - push local content to Canvas');
+  console.log('  npx coursewright pull   - pull Canvas content locally');
+  console.log('  npx coursewright status - compare local vs Canvas state');
 }
 
 module.exports = init;

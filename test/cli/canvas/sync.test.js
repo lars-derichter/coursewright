@@ -231,7 +231,7 @@ function asked(wrote) {
 // The run
 // ---------------------------------------------------------------------------
 
-describe('npx course sync', () => {
+describe('npx coursewright sync', () => {
   it('writes nothing when both sides already agree', async () => {
     const out = silence();
     const { courseDir, file } = syncedFixture();
@@ -433,12 +433,12 @@ describe('npx course sync', () => {
 
       // Both halves of the refusal reach the same section, and they have to
       // agree: the guard's own line says commit the file, and the conflict line
-      // under it used to say run `npx course sync` — which is this command,
+      // under it used to say run `npx coursewright sync` — which is this command,
       // over a file this guard will refuse again.
       const text = printed(out);
       assert.match(text, /\(git-dirty\): .*Commit or stash the file/);
       assert.match(text, /\(conflict-unwritten\): .*refused \(git-dirty\)/);
-      assert.doesNotMatch(text, /Run `npx course sync` to settle it/);
+      assert.doesNotMatch(text, /Run `npx coursewright sync` to settle it/);
     });
 
     it('says why the local half did nothing, even under --quiet', async () => {
@@ -1992,7 +1992,7 @@ describe('the sync report', () => {
   it('does not send the author back to sync over a write sync refused', () => {
     // The two lines are printed in the same section, one after the other, and
     // they used to contradict each other: the git-dirty entry says commit the
-    // file, and the conflict entry beneath it said run `npx course sync` — from
+    // file, and the conflict entry beneath it said run `npx coursewright sync` — from
     // inside a `sync` run, over a file the same guard will refuse again.
     const itemPath = '01-intro/04-both.md';
     const plan = planOf([], {
@@ -2025,7 +2025,7 @@ describe('the sync report', () => {
     assert.match(text, /04-both\.md \(conflict-unwritten\)/);
     assert.match(text, /the write was refused \(git-dirty\)/);
     assert.match(text, /The git-dirty line above says what to fix/);
-    assert.doesNotMatch(text, /Run `npx course sync` to settle it/);
+    assert.doesNotMatch(text, /Run `npx coursewright sync` to settle it/);
   });
 
   it('still sends them there when the direction is what withheld it', () => {
@@ -2053,7 +2053,7 @@ describe('the sync report', () => {
 
     const text = buildReport(plan, { applied: [] }).join('\n');
     assert.match(text, /this command does not write to the side that lost/);
-    assert.match(text, /Run `npx course sync` to settle it/);
+    assert.match(text, /Run `npx coursewright sync` to settle it/);
   });
 
   it('does not call a pair adopted when the write failed', () => {

@@ -148,7 +148,7 @@ const COMMANDS = [
 ];
 
 for (const command of COMMANDS) {
-  describe(`npx course ${command.name} with a module number`, () => {
+  describe(`npx coursewright ${command.name} with a module number`, () => {
     it(`acts on the module a number names (${command.number})`, () => {
       const dir = project();
       const out = run(dir, command.args(command.number));

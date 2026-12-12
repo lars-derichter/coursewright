@@ -74,11 +74,11 @@ terminal.
 > **Terminal:**
 >
 > ```bash
-> npx course export course/01-getting-started/07-git-workflow.md  # one page
-> npx course export -m 01-getting-started    # a whole module
-> npx course export                          # the full course
-> npx course export --flagged                # only the flagged items
-> npx course export -m 01-getting-started -f docx  # Word, not PDF
+> npx coursewright export course/01-getting-started/07-git-workflow.md  # one page
+> npx coursewright export -m 01-getting-started    # a whole module
+> npx coursewright export                          # the full course
+> npx coursewright export --flagged                # only the flagged items
+> npx coursewright export -m 01-getting-started -f docx  # Word, not PDF
 > ```
 
 ## Where Your Files Go

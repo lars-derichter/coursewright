@@ -122,7 +122,7 @@ TODO
 <!-- Of de cursus een canonieke woordenlijst bijhoudt waaruit de
 woordenlijstpagina's per module gegenereerd worden. Standaard als je die
 gebruikt: `sources/reference-materials/glossary.yml`, gerenderd met
-`npx course build-glossary` (zie --help van het commando voor de flags). Vermeld
+`npx coursewright build-glossary` (zie --help van het commando voor de flags). Vermeld
 het pad, of vermeld dat de cursus geen woordenlijst heeft. -->
 
 TODO

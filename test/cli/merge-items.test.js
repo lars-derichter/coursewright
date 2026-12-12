@@ -493,7 +493,7 @@ function syncedProject({ twin = false } = {}) {
 }
 
 /**
- * Run `npx course merge-items` in `dir`, with no terminal to ask questions of.
+ * Run `npx coursewright merge-items` in `dir`, with no terminal to ask questions of.
  */
 function mergeItems(dir, args) {
   return spawnSync(process.execPath, [CLI, 'merge-items', ...args], {
@@ -515,7 +515,7 @@ function mergeItems(dir, args) {
 /** The flag-mode arguments for merging 02-alerts.md into 01-welcome.md. */
 const FLAGS = ['--source', `course/${ALERTS}`, '--target', `course/${WELCOME}`];
 
-describe('npx course merge-items and the source row it leaves behind', () => {
+describe('npx coursewright merge-items and the source row it leaves behind', () => {
   const dirs = [];
   afterEach(() => {
     mock.restoreAll();
@@ -610,7 +610,7 @@ describe('npx course merge-items and the source row it leaves behind', () => {
   });
 });
 
-describe('npx course merge-items when the renumber lands on the source path', () => {
+describe('npx coursewright merge-items when the renumber lands on the source path', () => {
   const dirs = [];
   afterEach(() => {
     mock.restoreAll();
@@ -673,7 +673,7 @@ describe('npx course merge-items when the renumber lands on the source path', ()
   });
 });
 
-describe('npx course merge-items in flag mode, and the confirmation it needs', () => {
+describe('npx coursewright merge-items in flag mode, and the confirmation it needs', () => {
   const dirs = [];
   afterEach(() => {
     while (dirs.length) fs.rmSync(dirs.pop(), { recursive: true, force: true });

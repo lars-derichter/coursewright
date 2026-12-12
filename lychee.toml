@@ -8,7 +8,7 @@
 # kind of thing that rots silently.
 #
 # `templates/` is deliberately not checked: those files are copied elsewhere by
-# `npx course setup` (the README templates to the repository root, the
+# `npx coursewright setup` (the README templates to the repository root, the
 # writing-style and course-context ones to context/, the index ones to course/),
 # so their relative links are written for the destination rather than for where
 # the file sits. They also cross-link each other, which is only correct while

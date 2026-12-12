@@ -61,7 +61,7 @@ const {
  * goes too and is listed for porting by hand (git keeps it), the author's
  * course and everything the tooling never shipped stays, the starter's files
  * come in, and the skills are installed over their 1.x copies. Last, the
- * records `npx course upgrade` and `npx course skills install` keep are
+ * records `npx coursewright upgrade` and `npx coursewright skills install` keep are
  * written by those commands' own code, so the migrated course is current by
  * their measure.
  *
@@ -286,7 +286,7 @@ function detectLegacy(
     throw new RefusalError(
       `${root} already installs Coursewright as a package: it is a ` +
         'Coursewright 2 project, and there is nothing to migrate. ' +
-        'npx course upgrade keeps its files current.',
+        'npx coursewright upgrade keeps its files current.',
     );
   }
   if (!hasCli || !hasScript || data === undefined) {
@@ -570,7 +570,7 @@ function planMigration(options = {}) {
           hint:
             'it is not one any 1.x release shipped: carry your own guidance ' +
             "across into the starter's, outside the marked block, which " +
-            'npx course upgrade keeps current',
+            'npx coursewright upgrade keeps current',
         });
       }
       plan.write.push({
@@ -660,7 +660,7 @@ function planMigration(options = {}) {
     if (/cli\/index\.js|update-from-upstream/.test(text)) {
       plan.notes.push(
         `${key} is a workflow of your own, kept, and it runs cli/index.js or ` +
-          'the update script, which are gone: use npx course <command>.',
+          'the update script, which are gone: use npx coursewright <command>.',
       );
     }
   }
@@ -723,7 +723,7 @@ function planMigration(options = {}) {
   if (entryAt(root, 'README.md') === 'file' && shippedVersion('README.md')) {
     plan.notes.push(
       "README.md is still Coursewright's own README, as the 1.x template " +
-        'copied it. It is kept; npx course setup --readme copy replaces it ' +
+        'copied it. It is kept; npx coursewright setup --readme copy replaces it ' +
         'with one for your course.',
     );
   }
@@ -1096,7 +1096,7 @@ function applyMigration(
     // Every other managed part was written from the starter above, so this
     // is a defect here, not a choice of the author's.
     throw new Error(
-      `migrate left parts that npx course upgrade does not read as current: ` +
+      `migrate left parts that npx coursewright upgrade does not read as current: ` +
         behind.map((entry) => `${entry.label} (${entry.status})`).join(', '),
     );
   }
@@ -1163,7 +1163,7 @@ function report(plan, { apply }) {
   }
   log.info(
     `${did('Installed', 'Install')} the skills Coursewright ${plan.to} ships ` +
-      'over their 1.x copies, and their record, as npx course skills install ' +
+      'over their 1.x copies, and their record, as npx coursewright skills install ' +
       '--force does.',
   );
   if (plan.skills.retiredRemoved.length) {
@@ -1174,7 +1174,7 @@ function report(plan, { apply }) {
   }
   log.info(
     `${did('Wrote', 'Write')} .coursewright-managed.json, the record ` +
-      'npx course upgrade keeps.',
+      'npx coursewright upgrade keeps.',
   );
   log.info(
     'Kept, as yours: course/, context/, sources/, evaluations/, ' +
@@ -1267,8 +1267,8 @@ function closing(plan, { apply }) {
   }
   const steps = [
     'npm install, which installs Coursewright and writes a new package-lock.json',
-    'npx course check',
-    'npx course build',
+    'npx coursewright check',
+    'npx coursewright build',
   ];
   if (plan.git.legacyHook) steps.push('npm run hooks:install');
   steps.push(

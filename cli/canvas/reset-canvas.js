@@ -105,7 +105,7 @@ async function resetCanvas(options = {}) {
   if (!courseId) {
     log.error(
       '[reset-canvas] Error: CANVAS_COURSE_ID is not set. Run ' +
-        '"npx course init" first.',
+        '"npx coursewright init" first.',
     );
     // A run that never found a course to reset did not do what it was asked.
     // Push, pull, status and sync all exit non-zero on an unconfigured course,

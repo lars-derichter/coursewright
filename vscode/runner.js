@@ -111,7 +111,7 @@ const trackProgress = createProgressGate(
 );
 
 /**
- * Run `npx course <args>` without a terminal. Output goes to the
+ * Run `npx coursewright <args>` without a terminal. Output goes to the
  * "Coursewright" output channel; failures surface as error notifications.
  * Returns a promise resolving to true on success.
  *
@@ -198,7 +198,7 @@ async function execCli(args, outcome) {
     return false;
   }
 
-  outputChannel.appendLine(`$ course ${args.join(' ')}`);
+  outputChannel.appendLine(`$ coursewright ${args.join(' ')}`);
   const options = {
     cwd: workspaceRoot,
     env: cliChildEnv(process.env),

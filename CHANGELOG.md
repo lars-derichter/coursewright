@@ -9,29 +9,29 @@ copies. A new course starts from the starter, the template repository
 the npm package `coursewright`. The CLI, the site configuration, the themes,
 export styles, templates, documentation and skills all live in that package, in
 `node_modules/coursewright/`, and an update is `npm install` followed by
-`npx course upgrade`. The VS Code extension stays a download of its own. A
+`npx coursewright upgrade`. The VS Code extension stays a download of its own. A
 course made from the 1.x template keeps working as it is; moving it to 2.0 is a
 migration, which `npx coursewright migrate` carries out and
 [Migrating a 1.x Course to Coursewright 2](docs/migrating-to-2.md) describes.
 
 ### Breaking Changes
 
-- `npx course` finds its project by `course.config.yml` alone, in the folder you
-  run it from or a folder above it. It no longer falls back to the folder
-  Coursewright itself sits in, which in a course made from the 1.x template was
-  the course, from wherever the command ran. Run commands from inside the course
-  project. A course without a `course.config.yml` needs one, even an empty file,
-  to be found.
+- `npx coursewright` finds its project by `course.config.yml` alone, in the
+  folder you run it from or a folder above it. It no longer falls back to the
+  folder Coursewright itself sits in, which in a course made from the 1.x
+  template was the course, from wherever the command ran. Run commands from
+  inside the course project. A course without a `course.config.yml` needs one,
+  even an empty file, to be found.
 - `update-from-upstream.sh`, its `update-from-upstream.conf` and the
   `/upstream-update` skill are gone, and with them the 1.x route of merging each
   release into a copy of the tooling. A course that installs Coursewright
-  updates with `npm install` and `npx course upgrade`, or with `/project-update`
-  for the whole job. A course made from the 1.x template keeps its own copy of
-  the script and the skill until it migrates. In a course that installs the
-  skills, the next `npx course skills install` or `npx course upgrade` deletes
-  `.agents/skills/upstream-update/` when you never edited it, and keeps and
-  reports a file of it you did edit. `/course-context-init` no longer looks for
-  the update configuration. See
+  updates with `npm install` and `npx coursewright upgrade`, or with
+  `/project-update` for the whole job. A course made from the 1.x template keeps
+  its own copy of the script and the skill until it migrates. In a course that
+  installs the skills, the next `npx coursewright skills install` or
+  `npx coursewright upgrade` deletes `.agents/skills/upstream-update/` when you
+  never edited it, and keeps and reports a file of it you did edit.
+  `/course-context-init` no longer looks for the update configuration. See
   [Updating Your Project](docs/updating-your-project.md).
 - **For a course made from the 1.x template:** do not run
   `./update-from-upstream.sh` again until the course has migrated. The script
@@ -53,13 +53,13 @@ migration, which `npx coursewright migrate` carries out and
   prerelease until 2.0.0 is out. The deploy's caller grants the token
   `pages: write` and `id-token: write`; neither needs a secret, and a course
   without Pages switched on still sees its deploys skipped rather than failed.
-  The course has no `npm test` of its own: `npx course check` and
+  The course has no `npm test` of its own: `npx coursewright check` and
   `npm run build` are what the checks ask of it. See
   [Hosting](docs/hosting.md#setting-it-up).
 - **For a course made from the 1.x template:** the writing-style and
-  course-context guides `npx course setup` writes into `context/` link to the
-  docs and templates through `node_modules/coursewright/`, where a course that
-  installs Coursewright has them. In a course where Coursewright is the
+  course-context guides `npx coursewright setup` writes into `context/` link to
+  the docs and templates through `node_modules/coursewright/`, where a course
+  that installs Coursewright has them. In a course where Coursewright is the
   repository itself, those links point at a folder that does not exist; the
   guides read the same, but a click on such a link goes nowhere.
 - React, React DOM and `@mdx-js/react` are peer dependencies: the course project
@@ -74,7 +74,7 @@ migration, which `npx coursewright migrate` carries out and
   tutorial module, the two guides in `context/`, `course.config.yml`,
   `evaluations/`, `sources/` and `.env.example`, moved into `starter/`, the
   folder a new course is built from. The repository root is the tooling alone
-  and holds no course, so `npx course` refuses there; `npm start`,
+  and holds no course, so `npx coursewright` refuses there; `npm start`,
   `npm run build`, `npm run check` and the other project scripts run in
   `starter/`, and `npm run course -- <command>` runs any other command there.
   The built site still lands in `build/` at the root. The root
@@ -97,7 +97,7 @@ migration, which `npx coursewright migrate` carries out and
 - Coursewright is an npm package. The package carries the CLI, the site
   configuration and plugins, the themes, export styles, templates, documentation
   and skills, and none of this repository's tests, tutorial or extension. It
-  installs a second command, `coursewright`, beside `course`.
+  installs the command `coursewright`, and `course` as a shorter name for it.
   `require('coursewright')` gives `createConfig`, `loadCourseConfig` and
   `scanCourse`, and `require('coursewright/docusaurus')` the site configuration
   alone; nothing else in the package can be required. See
@@ -107,15 +107,15 @@ migration, which `npx coursewright migrate` carries out and
   It holds the tutorial module, the two guides in `context/`,
   `course.config.yml`, a `package.json` that depends on Coursewright, its own
   `README.md`, `AGENTS.md`, the two workflow callers, ignore files and editor
-  settings, and the skills, already installed. `npx course setup` offers to
-  replace its README, as it does the 1.x template's. The npm package carries the
-  starter files `npx course upgrade` copies from (the workflows, ignore files,
-  editor settings, `AGENTS.md`, `CLAUDE.md` and `package.json`); the tutorial,
-  the context guides and the starter's `README.md` and `course.config.yml` stay
-  out. See
+  settings, and the skills, already installed. `npx coursewright setup` offers
+  to replace its README, as it does the 1.x template's. The npm package carries
+  the starter files `npx coursewright upgrade` copies from (the workflows,
+  ignore files, editor settings, `AGENTS.md`, `CLAUDE.md` and `package.json`);
+  the tutorial, the context guides and the starter's `README.md` and
+  `course.config.yml` stay out. See
   [Your First Course](docs/first-course.md#5-create-your-course-project).
-- `npx course upgrade` brings the files Coursewright keeps in a course up to
-  date after the course moves to a new version: the workflows in
+- `npx coursewright upgrade` brings the files Coursewright keeps in a course up
+  to date after the course moves to a new version: the workflows in
   `.github/workflows/` that call Coursewright's, the block between the
   `coursewright:begin` and `coursewright:end` markers in `.gitignore` and
   `AGENTS.md`, the scripts the starter has in `package.json`, and the skills.
@@ -126,8 +126,9 @@ migration, which `npx coursewright migrate` carries out and
   `.coursewright-managed.json`, to commit with the files. The starter's other
   files, such as `.editorconfig` and `.env.example`, are given once and never
   upgraded. See [CLI Reference](docs/cli-reference.md#upgrade).
-- `npx course check` warns, without failing, when those files or the skills lag
-  the installed version of Coursewright, and names `npx course upgrade`.
+- `npx coursewright check` warns, without failing, when those files or the
+  skills lag the installed version of Coursewright, and names
+  `npx coursewright upgrade`.
 - **For a course made from the 1.x template:** `npx coursewright migrate` moves
   the course to 2.0. Run in the course's root, it prints the whole plan and
   writes nothing; `--apply` carries it out, in a clean git tree only. It removes
@@ -136,33 +137,34 @@ migration, which `npx coursewright migrate` carries out and
   1.x rule that still ignores a file in your folder) and settings files,
   rewrites `package.json` to depend on Coursewright with your own scripts and
   dependencies kept, installs the shipped skills over their 1.x copies, and
-  writes the records `npx course upgrade` and `npx course skills install` keep.
-  A tooling file you edited, a command added to `cli/index.js` for one, is
-  listed with where that kind of change goes now; your course and every file the
-  tooling never shipped stay as they are. It never commits, pushes or talks to
-  Canvas, reads no `.env`, and needs the course on 1.10.0 first. See
+  writes the records `npx coursewright upgrade` and
+  `npx coursewright skills install` keep. A tooling file you edited, a command
+  added to `cli/index.js` for one, is listed with where that kind of change goes
+  now; your course and every file the tooling never shipped stay as they are. It
+  never commits, pushes or talks to Canvas, reads no `.env`, and needs the
+  course on 1.10.0 first. See
   [Migrating a 1.x Course to Coursewright 2](docs/migrating-to-2.md).
 - A new skill, `/project-update`, moves a course that installs Coursewright as a
-  dependency to a newer version. `npm install` and `npx course upgrade` do the
-  mechanical part and keep whatever you edited, which also means a release's
+  dependency to a newer version. `npm install` and `npx coursewright upgrade` do
+  the mechanical part and keep whatever you edited, which also means a release's
   change to a workflow, a marked block, a script or a skill you edited never
   arrives. The skill reads the changelog between the two versions first and says
   what changes for your course, predicts what the upgrade will replace and what
   it will keep, and proposes the merge for each kept part, along with what the
   starter and the templates changed in files the upgrade never touches. After
   approval it installs, upgrades, merges, fixes what the release's new rules
-  flag in `course/`, runs `npx course check` and `npx course build`, and commits
-  at the points approved in its proposal. On a new major version it stops at the
-  breaking changes and asks before anything else. It never passes `--force`
-  without showing what that would discard, never syncs with Canvas and never
-  pushes. In a course made from the 1.x template it stops and names the
+  flag in `course/`, runs `npx coursewright check` and `npx coursewright build`,
+  and commits at the points approved in its proposal. On a new major version it
+  stops at the breaking changes and asks before anything else. It never passes
+  `--force` without showing what that would discard, never syncs with Canvas and
+  never pushes. In a course made from the 1.x template it stops and names the
   migration guide. Six skills now need the Coursewright CLI. See
   [AI Assistants](docs/ai-assistants.md#project).
-- `npx course serve` serves the website `npx course build` made, and
-  `npx course clear` deletes that build and Docusaurus's cache. `npm run serve`
-  and `npm run clear` now call them instead of the `docusaurus` command, which a
-  project that installs Coursewright as a dependency does not have on its path.
-  Extra arguments go to Docusaurus, as with `preview`. See
+- `npx coursewright serve` serves the website `npx coursewright build` made, and
+  `npx coursewright clear` deletes that build and Docusaurus's cache.
+  `npm run serve` and `npm run clear` now call them instead of the `docusaurus`
+  command, which a project that installs Coursewright as a dependency does not
+  have on its path. Extra arguments go to Docusaurus, as with `preview`. See
   [CLI Reference](docs/cli-reference.md#serve).
 - `favicon:` in `course.config.yml` gives the website an icon of your own: a
   path to the file inside a `static/` folder in the project, such as
@@ -173,10 +175,20 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- The documented command is now `npx coursewright <command>`, in the docs, the
+  skills, the starter, the CLI's own messages and help, and the lines the VS
+  Code extension types into a terminal. The npm name `course` belongs to an
+  unrelated package, so `npx course` in the wrong folder, or before
+  `npm install`, offers to download that package, and npx downloads it without
+  asking where there is no terminal. The `course` command still works inside a
+  project, and the scripts in `package.json` may keep calling it; only never put
+  `npx` in front of it. For a shorter form in your own terminal, the docs give a
+  `cw` shell alias. See
+  [The Command and Its Shorter Forms](docs/cli-reference.md#the-command-and-its-shorter-forms).
 - **For the VS Code extension:** its version is now Coursewright's, so the
-  number in the Extensions view is the one `npx course --version` prints for the
-  release it was built with: 2.0.0-beta.1 for the extension in this beta, up
-  from its own 1.10.0. A prerelease of the extension is attached to the
+  number in the Extensions view is the one `npx coursewright --version` prints
+  for the release it was built with: 2.0.0-beta.1 for the extension in this
+  beta, up from its own 1.10.0. A prerelease of the extension is attached to the
   prerelease's GitHub release as `coursewright.vsix` and is not on the
   Marketplace, which refuses prerelease versions.
 - A message that points at a page of the documentation names it where you can
@@ -184,23 +196,23 @@ migration, which `npx coursewright migrate` carries out and
   Coursewright, instead of a `docs/` folder only the 1.x template had. That
   covers the backup warnings of `sync`, `push`, `pull` and `reset-canvas`, the
   report's advice on an item gone from Canvas, and the warning when
-  `skills install` cannot create the `.claude/skills` link. `npx course setup`
-  names the tutorial module's place in the Coursewright repository as that, not
-  as upstream.
-- `npx course setup` no longer deletes a `.github/FUNDING.yml` that holds the
-  Coursewright author's Sponsor button. It did so because "Use this template"
-  copied that file into every course; a course made from the starter never
-  receives it.
+  `skills install` cannot create the `.claude/skills` link.
+  `npx coursewright setup` names the tutorial module's place in the Coursewright
+  repository as that, not as upstream.
+- `npx coursewright setup` no longer deletes a `.github/FUNDING.yml` that holds
+  the Coursewright author's Sponsor button. It did so because "Use this
+  template" copied that file into every course; a course made from the starter
+  never receives it.
 - The documentation describes a course that installs Coursewright: copies of a
   theme, an export style or a template come from `node_modules/coursewright/`,
   the extension installs from the `.vsix` download, and the tutorial starts from
   the starter.
 - `/ai-policy-build`, `/ai-tutor-build` and `/study-pack-build` check links with
-  `npx course check-links`. They asked for `npm run lint:links`, a script of the
-  Coursewright repository that no course has, so in a course the link check
-  never ran. `/consistency-check` runs the same command for its dead-link step
-  and checks by hand only the targets of raw HTML, and every link when the CLI
-  is not installed. `/project-update` names the migration of a 1.x course as
+  `npx coursewright check-links`. They asked for `npm run lint:links`, a script
+  of the Coursewright repository that no course has, so in a course the link
+  check never ran. `/consistency-check` runs the same command for its dead-link
+  step and checks by hand only the targets of raw HTML, and every link when the
+  CLI is not installed. `/project-update` names the migration of a 1.x course as
   `npx coursewright@beta migrate`, as the migration guide does; `@2` resolves to
   nothing until 2.0.0 is out.
 - `/commit` recognises the Coursewright repository's own checkout by its
@@ -208,17 +220,17 @@ migration, which `npx coursewright migrate` carries out and
   artifacts it leaves out now sit, and treats a clone of the starter repository
   as a course.
 - A course that does not use Canvas no longer sees the Canvas commands in
-  `npx course --help`. Until the project holds a `.canvas-sync.json`, or one of
-  `CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` is set in `.env`
-  or the shell, the help lists `init` alone under a `Canvas:` heading and ends
-  with a line saying how to connect. `sync`, `push`, `pull`, `status`,
+  `npx coursewright --help`. Until the project holds a `.canvas-sync.json`, or
+  one of `CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID` is set in
+  `.env` or the shell, the help lists `init` alone under a `Canvas:` heading and
+  ends with a line saying how to connect. `sync`, `push`, `pull`, `status`,
   `reset-sync-state` and `reset-canvas` still run when typed, and refuse with a
-  message naming `npx course init`. Outside a project the help lists every
+  message naming `npx coursewright init`. Outside a project the help lists every
   command, and it no longer opens with "Sync course content with Canvas LMS".
   The VS Code extension's next release hides them from its palette and the
   Course Manager view by the same rule. See
   [Canvas Sync](docs/user-guide.md#canvas-sync).
-- `npx course reset-sync-state --help` describes what the command does: it
+- `npx coursewright reset-sync-state --help` describes what the command does: it
   deletes `.canvas-sync.json` and touches nothing under `course/`. The
   description still promised to clear Canvas ids from course files. No course
   file carries one, so the command never had anything there to clear.
