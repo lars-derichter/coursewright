@@ -42,9 +42,14 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
    update and nothing else. Otherwise ask the author to commit or stash first.
 
 2. **Find the two versions.** `<from>` is the version the project's files came
-   from: `version` in `.coursewright-managed.json`, or the installed version,
-   which step 1 printed, when that record does not exist yet. `<to>` is the
-   version the author asked for, or the newest release, which
+   from: `version` at the top of `.coursewright-managed.json`, the release that
+   last ran the upgrade, or the installed version, which step 1 printed, when
+   that record does not exist yet. Each part in that record also carries a
+   `version` of its own, the release it was last written from: a part the author
+   edited keeps the version it had before the edit, which can be older than
+   `<from>`. That per-part version is the base of its three-way merge in step 5;
+   fetch it too when it differs from `<from>`, as step 3 fetches any version.
+   `<to>` is the version the author asked for, or the newest release, which
    `npm view coursewright version` prints. Stop when `<from>`, the installed
    version and `<to>` are the same and `npx coursewright upgrade --dry-run`
    would add, update and remove nothing: the course is current. A `<to>` below
@@ -113,9 +118,13 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
    Run `npx coursewright upgrade --dry-run`. With the installed engine it
    already names what the author changed: `Kept <part>: edited locally`,
    `Left out <part>: removed locally`, and `Left alone <file>` for a file
-   without markers or with damaged ones. Then list what the release changed in
-   those same parts, with `git diff --no-index <old>/starter <new>/starter` and
-   the same for `.agents/skills`, and give every part one line:
+   without markers or with damaged ones. A kept part the release did not change
+   since the last upgrade is a line of the report instead, under
+   `kept as you edited it, not changed by a release since the last upgrade`.
+   `npx coursewright upgrade --diff <part>` shows how the project's part differs
+   from the one the installed release ships. Then list what the release changed
+   in those same parts, with `git diff --no-index <old>/starter <new>/starter`
+   and the same for `.agents/skills`, and give every part one line:
    - **Changed by the release, untouched here**: the upgrade replaces it.
    - **Changed by the release and kept**: the author's version stays and the
      release's change does not arrive. Propose the merge. For a whole file, a
@@ -151,9 +160,9 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
    `--force` is never the default. Offer it only when the author wants the
    shipped version of everything they edited or removed, and only beside the
    output of `npx coursewright upgrade --dry-run --force`, which names every
-   edit it would discard and everything it would restore, skills included. It is
-   all or nothing. For one part, the plan copies the shipped part from `<new>`
-   over the author's instead: the upgrade then reads it as up to date.
+   edit it would discard and everything it would restore, skills included. For
+   one part, `npx coursewright upgrade --take <part>` does the same to that part
+   alone (a workflow's path, `.gitignore` or `AGENTS.md`; skills are not parts).
 
 6. **Check the course against the new rules.** For each entry step 4 marked as a
    rule for course content, scan `course/` for what it now flags, the two root

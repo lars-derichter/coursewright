@@ -518,6 +518,14 @@ program
     '--force',
     'Also replace what you edited, restore what you removed, and append a block to a file without markers',
   )
+  .option(
+    '--take <part...>',
+    "What --force does, for the named parts alone: a workflow's path, .gitignore or AGENTS.md",
+  )
+  .option(
+    '--diff <part>',
+    'Show how one part differs from the one this release ships; writes nothing',
+  )
   .action(require('./upgrade').upgradeCommand);
 
 // The one command for a course that is not a project yet: a course made from

@@ -204,6 +204,16 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- `npx coursewright upgrade` records each file and block on its own in
+  `.coursewright-managed.json`: the version it came from, a hash of what was
+  written and a hash of what the last release shipped. A part you edited keeps
+  the version it came from, so `/project-update` merges it from the right base,
+  and the upgrade reports it loudly only in the run whose release changed it;
+  after that it is one line of the report. `--diff <part>` shows how your part
+  differs from the release's, and `--take <part>` takes the release's version of
+  that part alone, where `--force` takes every part. A record written by
+  2.0.0-beta.1 is read and rewritten in the new shape by the next upgrade; there
+  is nothing to do. See [CLI Reference](docs/cli-reference.md#upgrade).
 - The documented command is now `npx coursewright <command>`, in the docs, the
   skills, the starter, the CLI's own messages and help, and the lines the VS
   Code extension types into a terminal. The npm name `course` belongs to an

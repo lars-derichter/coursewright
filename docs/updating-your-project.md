@@ -57,9 +57,14 @@ wrote, as recorded in `.coursewright-managed.json`.
 - **A file without its markers**, or with damaged ones, is left alone and
   reported.
 
-`--force` replaces what you edited and restores what you deleted; run it with
-`--dry-run` first to see what it would discard. Everything outside the markers
-and a workflow of your own are never touched, and neither is `package.json`.
+A kept part is reported loudly in the run whose release changed it, and as a
+line of the report in every run after: until a release changes it again, there
+is nothing new to merge. `--diff <part>` shows how yours differs from the
+release's. `--take <part>` replaces that one part with the release's version,
+and `--force` does it for every part and restores what you deleted; run either
+with `--dry-run` first to see what it would discard. Everything outside the
+markers and a workflow of your own are never touched, and neither is
+`package.json`.
 
 The other starter files are given once and never upgraded: the scripts in
 `package.json`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`,
@@ -108,11 +113,13 @@ See [Hosting](hosting.md#setting-it-up) for what that tag means.
 ## Which Version You Are On
 
 `npx coursewright --version` prints the version installed in `node_modules/`,
-and `package.json` names the range your course accepts. The `version` in
-`.coursewright-managed.json` is the release your managed files came from, so a
-difference between the two means `npx coursewright upgrade` has not run since
-the last install. The [changelog](../CHANGELOG.md) lists what each release
-changed.
+and `package.json` names the range your course accepts. The `version` at the top
+of `.coursewright-managed.json` is the release that last ran
+`npx coursewright upgrade`, so a difference between the two means it has not run
+since the last install. Each part in the file has a `version` of its own, the
+release it was last written from; a part you edited keeps the version it came
+from until an upgrade writes it again. The [changelog](../CHANGELOG.md) lists
+what each release changed.
 
 ## A Course Made from the 1.x Template
 

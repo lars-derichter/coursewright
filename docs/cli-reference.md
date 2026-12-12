@@ -817,10 +817,12 @@ version of the `coursewright` package.
 npx coursewright upgrade [options]
 ```
 
-| Flag        | Description                                                                                          |
-| ----------- | ---------------------------------------------------------------------------------------------------- |
-| `--dry-run` | Show what would change without writing anything                                                      |
-| `--force`   | Also replace what you edited, restore what you removed, and append a block to a file without markers |
+| Flag               | Description                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------- |
+| `--dry-run`        | Show what would change without writing anything                                                      |
+| `--force`          | Also replace what you edited, restore what you removed, and append a block to a file without markers |
+| `--take <part...>` | What `--force` does, for the named parts alone: a workflow's path, `.gitignore` or `AGENTS.md`       |
+| `--diff <part>`    | Show how one part differs from the one this release ships; writes nothing                            |
 
 What it keeps current comes from the starter, the folder a new course starts
 from, which the package ships:
@@ -843,18 +845,34 @@ an upgrade never reads or writes the file. See [npm Scripts](#npm-scripts).
 Each file and block follows the rules `skills install` gives per file: one you
 never touched is replaced, one you edited is kept and reported, one you deleted
 stays deleted, and one the engine stopped shipping is removed unless you edited
-it. `--force` overrides the first two. A kept or left-out part is reported even
-under `--quiet`, and the exit code stays 0. A file missing from the project and
-never recorded is written whole from the starter. Nothing is written through a
-link or outside the project.
+it. `--force` overrides the first two, and `--take` does so for the parts it
+names: `--take AGENTS.md` takes the release's block in `AGENTS.md` and leaves an
+edited `.gitignore` as it is. A name that is not one of the parts is refused,
+with the list of parts. A kept or left-out part is reported even under `--quiet`
+in the run whose release changed it, with the `--diff` and `--take` that apply;
+in a later run, until a release changes it again, it is one line of the report,
+`kept as you edited it, not changed by a release since the last upgrade`. The
+exit code stays 0. A file missing from the project and never recorded is written
+whole from the starter. Nothing is written through a link or outside the
+project.
+
+`--diff <part>` prints a unified diff of your part (`-`) against the one the
+installed release ships (`+`), a whole workflow or a block with its two marker
+lines, through `git diff --no-index`. It plans nothing and writes nothing, and
+prints even under `--quiet`.
 
 What was written is recorded in `.coursewright-managed.json` at the project
-root: the engine version and a hash of each file and block, with no paths
-outside the project and no dates. Commit it with the files. Without it, a file
-that equals the shipped one is adopted and one that differs counts as yours, so
-a release could not tell your edit from its own older version. The command says
-so when it keeps a part in a project that had no record: compare it with the
-shipped copy, and pass `--force` if the difference is not yours.
+root, with no paths outside the project and no dates. Its `version` is the
+release that last ran the command; each file and block has its own entry: the
+`version` it was last written from, the `hash` of what was written, and the hash
+of what the last release `shipped`. A kept part keeps its `version` and `hash`,
+so they stay the base of a merge, and its `shipped` hash moves on every run,
+which is how a later run knows the release has not changed it since. Commit it
+with the files. Without it, a file that equals the shipped one is adopted and
+one that differs counts as yours, so a release could not tell your edit from its
+own older version. The command says so when it keeps a part in a project that
+had no record: compare it with the shipped copy, and pass `--force` if the
+difference is not yours.
 
 [`check`](#check) warns when any of this lags the installed engine, or when
 either record is missing. In the Coursewright repository, whose `starter/` is
