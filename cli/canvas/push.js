@@ -256,9 +256,6 @@ async function push(options = {}) {
       save: (next) => saveState(next, syncFile),
       log,
     });
-  } else {
-    state.last_sync = new Date().toISOString();
-    saveState(state, syncFile);
   }
 
   const lines = buildReport(report, {

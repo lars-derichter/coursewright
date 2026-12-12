@@ -57,7 +57,6 @@ function stateFile(state) {
         schema_version: 4,
         canvas_base_url: 'https://canvas.example.com',
         course_id: Number(COURSE_ID),
-        last_sync: '2026-08-20T09:00:00.000Z',
         modules: {},
         icons: {},
         files: {},
@@ -508,15 +507,19 @@ describe('npx coursewright status', () => {
 describe('npx coursewright status, on a freshly cloned tree', () => {
   it('reports nothing when every file was checked out just now', async () => {
     // The regression guard this rewrite exists for. `git clone` stamps every
-    // file with the checkout time, so every mtime is newer than `last_sync`,
-    // and the old command called all of them modified. Content is what decides
+    // file with the checkout time, so every mtime is newer than the last
+    // sync, and the old command called all of them modified. Content is what decides
     // now, and none of it changed.
     const out = silence();
     const { courseDir, file } = syncedFixture();
     touchAll(courseDir);
     assert.ok(
       fs.statSync(path.join(courseDir, WELCOME)).mtime >
-        new Date(JSON.parse(fs.readFileSync(file, 'utf8')).last_sync),
+        new Date(
+          JSON.parse(fs.readFileSync(file, 'utf8')).modules['01-intro'].items[
+            WELCOME
+          ].synced_at,
+        ),
       'the fixture has to reproduce the condition it guards against',
     );
     mockCanvas(readRoutes());

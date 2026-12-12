@@ -52,7 +52,6 @@ function project(stateText) {
           schema_version: SCHEMA_VERSION,
           canvas_base_url: CANVAS_URL,
           course_id: STATE_COURSE,
-          last_sync: null,
           modules: {},
           icons: {},
           files: {},

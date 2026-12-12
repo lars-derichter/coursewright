@@ -222,11 +222,12 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
-- The website's navbar title and the current page in the breadcrumb take the
-  theme's `--cw-link` colour, which every theme holds to 4.5:1, instead of
-  `--cw-accent`, which may be a brand colour too light to read as text. The
-  `github` theme looks the same, because its two colours are one. See
-  [Colour: The Theme](docs/customisation.md#colour-the-theme).
+- `sync`, `push` and `pull` no longer write `last_sync` into
+  `.canvas-sync.json`, and a run with nothing to do no longer saves the file at
+  all. The stamp was rewritten by every run, nothing read it, and two clones
+  conflicted on it at every merge. A file that has it still loads, and loses it
+  at the next save, which leaves one line to commit. See
+  [Sync State](docs/architecture.md#sync-state).
 - `npx coursewright upgrade` records each file and block on its own in
   `.coursewright-managed.json`: the version it came from, a hash of what was
   written and a hash of what the last release shipped. A part you edited keeps

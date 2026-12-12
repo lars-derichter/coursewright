@@ -173,7 +173,6 @@ describe('movetomodule-item in a temp project', () => {
       schema_version: 4,
       canvas_base_url: '',
       course_id: 0,
-      last_sync: null,
       modules: {},
       icons: {},
       files,

@@ -84,7 +84,6 @@ function emptyState() {
     schema_version: 4,
     canvas_base_url: 'https://canvas.example.com',
     course_id: COURSE_ID,
-    last_sync: null,
     modules: {},
     icons: {},
     files: {},

@@ -60,7 +60,6 @@ so a file it cannot use costs a link and nothing more.
   "schema_version": 4,
   "canvas_base_url": "https://school.instructure.com",
   "course_id": 12345,
-  "last_sync": "2026-08-19T10:00:00.000Z",
   "modules": {
     "01-introduction": {
       "canvas_module_id": 67890,
@@ -163,15 +162,16 @@ Key properties:
   with the Canvas link standing in, reports it as skipped, and records the
   page's `canvas_hash` under an `incomplete:` prefix no gather ever produces, so
   the next pull reads Canvas as changed and tries again.
-- **last_sync**: stamped at the end of any `sync`, `push` or `pull` that ran to
-  completion, including one that found nothing to do. A `--dry-run` and a
-  `status` never write it, and a run that stopped before the end leaves the
-  value the last completed one left. Nothing reads it, and no decision depends
-  on it. The only timestamps a decision reads are the file's mtime and Canvas's
-  `updated_at`, and only to break a tie when both sides of an item changed. For
-  a file item, Canvas's side is the Canvas file's `modified_at` instead, because
-  Canvas moves a file's `updated_at` whenever publishing or unpublishing its
-  module locks or unlocks it.
+- **No run timestamp.** Up to 2.0.0-beta.1 every `sync`, `push` and `pull`
+  stamped a top-level `last_sync`, even one with nothing to do, which nothing
+  read: it made every run a change to commit, and two clones conflict on that
+  line at every merge. The loader still accepts a file that has it and drops it,
+  so it is gone after the next save, and a run with nothing to do leaves the
+  file as it was. The only timestamps a decision reads are the file's mtime and
+  Canvas's `updated_at`, and only to break a tie when both sides of an item
+  changed. For a file item, Canvas's side is the Canvas file's `modified_at`
+  instead, because Canvas moves a file's `updated_at` whenever publishing or
+  unpublishing its module locks or unlocks it.
 - **schema_version**: the loader reads version 4 only. A file carrying any other
   version is refused with an error rather than guessed at, because misreading
   the mapping would create duplicates on Canvas; rebuild with
@@ -706,7 +706,7 @@ relative link.
   the module item that places it, and the object's id is recorded and saved as
   soon as Canvas hands it out. A row with a content id and no `module_item_id`
   is one the next push places, writing the file over the object it names, rather
-  than one it creates again. Only the end-of-run save stamps `last_sync`.
+  than one it creates again. A run with nothing to apply saves nothing.
 - **Interrupted reorders**: a reorder parks each file it moves under a temporary
   `__cw_order_<name>` before any lands. A process killed in between leaves files
   parked, and the next `sync`, `push` or `pull` that writes renames them back

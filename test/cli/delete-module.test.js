@@ -77,7 +77,6 @@ function project() {
         schema_version: SCHEMA_VERSION,
         canvas_base_url: CANVAS_URL,
         course_id: STATE_COURSE,
-        last_sync: null,
         modules: {
           '01-intro': {
             canvas_module_id: 67890,
@@ -335,7 +334,6 @@ function syncedProject({ twinSlug = false } = {}) {
         schema_version: SCHEMA_VERSION,
         canvas_base_url: CANVAS_URL,
         course_id: Number(SYNCED_COURSE),
-        last_sync: '2026-08-20T09:00:00.000Z',
         modules: {
           '01-intro': {
             canvas_module_id: 10,

@@ -546,7 +546,6 @@ describe('npx coursewright skills, in a thin project', () => {
         schema_version: SCHEMA_VERSION,
         canvas_base_url: 'https://canvas.example.com',
         course_id: 45083,
-        last_sync: null,
         modules: {},
         icons: {},
         files: {},

@@ -52,7 +52,6 @@ describe('recordRenames', () => {
       schema_version: 4,
       canvas_base_url: '',
       course_id: 0,
-      last_sync: null,
       modules: {},
       icons: {},
       files: {},
@@ -366,7 +365,6 @@ describe('applyRenames', () => {
         schema_version: 4,
         canvas_base_url: '',
         course_id: 0,
-        last_sync: null,
         modules: {
           '01-mod': {
             canvas_module_id: 100,
@@ -521,7 +519,6 @@ describe('the sync state listener', () => {
         schema_version: 4,
         canvas_base_url: '',
         course_id: 0,
-        last_sync: null,
         modules,
         icons: {},
         files: {},
@@ -647,7 +644,6 @@ describe('dropRowsRenumberedOver', () => {
       schema_version: 4,
       canvas_base_url: '',
       course_id: 0,
-      last_sync: null,
       modules: {},
       icons: {},
       files,

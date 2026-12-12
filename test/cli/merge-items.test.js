@@ -280,7 +280,6 @@ describe('_mergeFiles', () => {
         schema_version: SCHEMA_VERSION,
         canvas_base_url: CANVAS_URL,
         course_id: Number(COURSE_ID),
-        last_sync: null,
         modules: {
           [folder]: {
             canvas_module_id: 100,
@@ -472,7 +471,6 @@ function syncedProject({ twin = false } = {}) {
         schema_version: SCHEMA_VERSION,
         canvas_base_url: CANVAS_URL,
         course_id: Number(COURSE_ID),
-        last_sync: '2026-08-20T09:00:00.000Z',
         modules: {
           '01-intro': {
             canvas_module_id: 10,

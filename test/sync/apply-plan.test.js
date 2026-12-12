@@ -58,7 +58,6 @@ function emptyState() {
     schema_version: 4,
     canvas_base_url: 'https://canvas.example.com',
     course_id: COURSE_ID,
-    last_sync: null,
     modules: {},
     // Icons already uploaded, which is what every course looks like after its
     // first sync. A test about the icons themselves clears this.
@@ -3753,8 +3752,8 @@ describe('applyPlan, per action type', () => {
     assert.equal(Object.keys(state.icons).length, 1);
     assert.equal(saves.length, 1, 'what did upload was not saved');
 
-    // And no sync is claimed, because none happened.
-    assert.equal(state.last_sync, null);
+    // And no time is stamped on the state.
+    assert.equal('last_sync' in state, false);
   });
 
   it('uploads no icon at all on a run that only writes locally', async () => {
@@ -5267,7 +5266,7 @@ describe('applyPlan, per action type', () => {
     assert.equal(saves.length, 2);
   });
 
-  it('saves after every applied action, and claims a sync only in the last save', async () => {
+  it('saves after every applied action, and stamps no time on any save', async () => {
     silence();
     const state = emptyState();
     // Deep copies, because the executor mutates one state object in place:
@@ -5317,11 +5316,9 @@ describe('applyPlan, per action type', () => {
     assert.equal(saves[0].modules['02-second'], undefined);
     assert.equal(saves[1].modules['02-second'].canvas_module_id, 20);
 
-    // Only the run that reached its end claims a sync: a snapshot a partial
-    // run leaves behind keeps the previous run's stamp.
-    assert.equal(saves[0].last_sync, null);
-    assert.equal(saves[1].last_sync, null);
-    assert.equal(saves[2].last_sync, '2026-08-20T12:00:00.000Z');
+    // No save stamps a time on the state: a field every run rewrote was a
+    // change to commit, and a merge conflict, after every sync.
+    for (const save of saves) assert.equal('last_sync' in save, false);
   });
 });
 

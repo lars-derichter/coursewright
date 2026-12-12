@@ -76,7 +76,6 @@ function stateFile(state) {
         schema_version: 4,
         canvas_base_url: 'https://canvas.example.com',
         course_id: Number(COURSE_ID),
-        last_sync: null,
         modules: {},
         icons: {},
         files: {},
@@ -429,6 +428,7 @@ describe('npx coursewright pull', () => {
     mockCanvas(readRoutes({ fetch: [PAGE] }));
     await pull({ courseDir, syncFile: file, gitDirty: CLEAN });
     const afterFirst = read(courseDir, '01-intro/01-welcome.md');
+    const stateAfterFirst = fs.readFileSync(file, 'utf8');
 
     mock.restoreAll();
     const out = silence();
@@ -439,6 +439,11 @@ describe('npx coursewright pull', () => {
     await pull({ courseDir, syncFile: file, gitDirty: CLEAN });
 
     assert.deepEqual(writes(calls), [], 'the second pull writes nothing');
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      stateAfterFirst,
+      'and leaves .canvas-sync.json as it was, with nothing to commit',
+    );
     assert.equal(
       read(courseDir, '01-intro/01-welcome.md'),
       afterFirst,
@@ -454,12 +459,17 @@ describe('npx coursewright pull', () => {
     const courseDir = tempDir({});
     const file = stateFile({});
     const calls = mockCanvas(readRoutes({ fetch: [PAGE] }));
+    const before = fs.readFileSync(file, 'utf8');
 
     await pull({ courseDir, syncFile: file, gitDirty: CLEAN, dryRun: true });
 
     assert.deepEqual(writes(calls), []);
     assert.deepEqual(tree(courseDir), [], 'not one file is created');
-    assert.equal(readState(file).last_sync, null, 'a dry run saves nothing');
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      before,
+      'a dry run saves nothing',
+    );
     assert.match(printed(out), /^Would apply$/m);
     assert.doesNotMatch(printed(out), /^Applied$/m);
   });

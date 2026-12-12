@@ -38,7 +38,6 @@ describe('readSyncFile', () => {
     schema_version: SCHEMA_VERSION,
     canvas_base_url: 'https://school.instructure.com/api/v1/',
     course_id: 4242,
-    last_sync: null,
     modules: {
       '01-intro': {
         canvas_module_id: 9,

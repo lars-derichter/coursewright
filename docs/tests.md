@@ -244,10 +244,8 @@ the course in the state the next one assumes. Point `.env` at the disposable
 course, and run it from a scratch clone so its `.canvas-sync.json` never lands
 in the real tree.
 
-"Clean" below means the run planned no actions and exited 0. It does not mean
-`.canvas-sync.json` came out byte-identical: `sync`, `push` and `pull` stamp
-`last_sync` even on a run with nothing to do, and only `status` writes nothing
-at all.
+"Clean" below means the run planned no actions, exited 0 and left
+`.canvas-sync.json` as it was: `git diff` on it shows nothing.
 
 1. **Empty both sides.** `npx coursewright reset-canvas --dry-run`, then
    `npx coursewright reset-canvas`, then `npx coursewright reset-sync-state`.
@@ -307,8 +305,7 @@ at all.
    `npx` wrapper). Rerun `npx coursewright sync`: it duplicates at most the one
    action that was in flight when the kill landed. Every action that completed
    was saved as it landed, so its Canvas object is recognised instead of created
-   a second time, while `last_sync` still reads as the previous completed run
-   left it, because no run since has finished.
+   a second time.
 9. **Reset the state, then adopt.** `npx coursewright reset-sync-state`, then
    `npx coursewright status`, then `npx coursewright push`. `status` (like
    `sync`) refuses each module holding items on both sides and exits 1. `push`

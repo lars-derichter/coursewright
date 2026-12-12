@@ -55,7 +55,6 @@ function stateFile(state) {
         schema_version: 4,
         canvas_base_url: 'https://canvas.example.com',
         course_id: Number(COURSE_ID),
-        last_sync: null,
         modules: {},
         // Already uploaded, which is what a course looks like after its first
         // sync. `test/sync/apply-plan.test.js` is where the upload itself is
@@ -236,6 +235,7 @@ describe('npx coursewright sync', () => {
     const out = silence();
     const { courseDir, file } = syncedFixture();
     const calls = mockCanvas(readRoutes());
+    const before = fs.readFileSync(file, 'utf8');
 
     await sync({
       courseDir,
@@ -245,6 +245,11 @@ describe('npx coursewright sync', () => {
     });
 
     assert.deepEqual(writes(calls), [], 'a no-op sync must issue no write');
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      before,
+      'and leaves .canvas-sync.json as it was, with nothing to commit',
+    );
     // The one run the in-sync sentence is true of, and it still says it.
     assert.match(
       out.log.mock.calls.map((call) => call.arguments.join(' ')).join('\n'),
@@ -639,6 +644,7 @@ describe('npx coursewright sync', () => {
       'utf8',
     );
     const calls = mockCanvas(readRoutes());
+    const before = fs.readFileSync(file, 'utf8');
 
     await sync({
       courseDir,
@@ -649,7 +655,11 @@ describe('npx coursewright sync', () => {
     });
 
     assert.deepEqual(writes(calls), []);
-    assert.equal(readState(file).last_sync, null, 'a dry run saves nothing');
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      before,
+      'a dry run saves nothing',
+    );
   });
 
   it('--dry-run leaves a file a killed renumbering parked where it is', async () => {

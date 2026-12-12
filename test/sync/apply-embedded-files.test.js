@@ -51,7 +51,6 @@ function stateWithModule() {
     schema_version: 4,
     canvas_base_url: 'https://canvas.example.com',
     course_id: COURSE_ID,
-    last_sync: null,
     modules: {
       '01-intro': { canvas_module_id: 10, item_order: [], items: {} },
     },

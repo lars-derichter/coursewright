@@ -285,9 +285,6 @@ async function pull(options = {}) {
     // and is read by the same two things below: the "Skipped" listing and the
     // exit code. Merged before the report is built, never after.
     report.skipped.push(...outcome.skipped);
-  } else {
-    state.last_sync = new Date().toISOString();
-    saveState(state, syncFile);
   }
 
   const lines = buildReport(report, {

@@ -406,7 +406,6 @@ describe('custom commands from course.config.yml', () => {
         schema_version: SCHEMA_VERSION,
         canvas_base_url: 'https://canvas.example.com',
         course_id: 111,
-        last_sync: null,
         modules: {},
         icons: {},
         files: {},

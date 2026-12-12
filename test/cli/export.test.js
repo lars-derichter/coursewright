@@ -177,7 +177,6 @@ describe('buildLinkContext', () => {
     schema_version: SCHEMA_VERSION,
     canvas_base_url: BASE_URL,
     course_id: courseId,
-    last_sync: null,
     modules: {
       '01-intro': {
         canvas_module_id: 9,

@@ -74,7 +74,7 @@ describe('emptyState', () => {
     assert.deepEqual(state.modules, {});
     assert.deepEqual(state.icons, {});
     assert.deepEqual(state.files, {});
-    assert.equal(state.last_sync, null);
+    assert.equal('last_sync' in state, false);
   });
 
   it('takes its identity from the environment, normalised', () => {
@@ -421,7 +421,6 @@ describe('loadState and saveState', () => {
 
   it('round-trips a state and leaves no .tmp behind', () => {
     const state = twoModules();
-    state.last_sync = '2026-08-19T10:00:00.000Z';
     state.icons.note = {
       canvas_file_id: 1,
       preview_url: `${URL}/courses/45083/files/1/preview`,
@@ -437,6 +436,24 @@ describe('loadState and saveState', () => {
 
     assert.deepEqual(fs.readdirSync(dir), ['.canvas-sync.json']);
     assert.deepEqual(loadState({ file, env: ENV }), state);
+  });
+
+  it('loads a file with a top-level field it does not know, and keeps it', () => {
+    // A field added to the schema needs no new version, so an older loader
+    // has to pass one and write it back.
+    const written = { ...twoModules(), added_later: 'kept' };
+    fs.writeFileSync(file, JSON.stringify(written));
+    const state = loadState({ file, env: ENV });
+    assert.deepEqual(state, written);
+    saveState(state, file);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).added_later, 'kept');
+  });
+
+  it('loads a file without last_sync, and writes none', () => {
+    const written = twoModules();
+    saveState(written, file);
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /last_sync/);
+    assert.deepEqual(loadState({ file, env: ENV }), written);
   });
 
   it('replaces the previous state rather than merging with it', () => {
@@ -1372,7 +1389,6 @@ describe('loadState and the shape of the sync state', () => {
         schema_version: SCHEMA_VERSION,
         canvas_base_url: URL,
         course_id: 45083,
-        last_sync: null,
         modules: {},
         icons: {},
         files: {},

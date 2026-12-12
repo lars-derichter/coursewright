@@ -89,7 +89,6 @@ function stateFile(state) {
         schema_version: 4,
         canvas_base_url: 'https://canvas.example.com',
         course_id: Number(COURSE_ID),
-        last_sync: null,
         modules: {},
         icons: recordedIcons(),
         files: {},
@@ -450,6 +449,7 @@ describe('npx coursewright push', () => {
       'utf8',
     );
     const calls = mockCanvas(readRoutes());
+    const before = fs.readFileSync(file, 'utf8');
 
     await push({
       courseDir,
@@ -460,7 +460,11 @@ describe('npx coursewright push', () => {
     });
 
     assert.deepEqual(writes(calls), []);
-    assert.equal(readState(file).last_sync, null, 'a dry run saves nothing');
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      before,
+      'a dry run saves nothing',
+    );
     assert.match(printed(out), /^Would apply$/m);
     assert.doesNotMatch(printed(out), /^Applied$/m);
   });
@@ -567,6 +571,7 @@ describe('npx coursewright push, into a course that already holds content', () =
       10,
       'the first push has to leave the folder linked to its Canvas module',
     );
+    const stateAfterFirst = fs.readFileSync(file, 'utf8');
 
     mock.restoreAll();
     const out = silence();
@@ -579,6 +584,11 @@ describe('npx coursewright push, into a course that already holds content', () =
     });
 
     assert.deepEqual(writes(calls), [], 'the second push writes nothing');
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      stateAfterFirst,
+      'and leaves .canvas-sync.json as it was, with nothing to commit',
+    );
     assert.doesNotMatch(printed(out), /Orphaned locally/);
     assert.equal(process.exitCode, 0);
   });
@@ -591,6 +601,7 @@ describe('npx coursewright push, into a course that already holds content', () =
       { method: 'GET', path: '/pages', body: [pageRow(PAGE)] },
       { method: 'GET', path: '/assignments', body: [] },
     ]);
+    const before = fs.readFileSync(file, 'utf8');
 
     await withStdin('n\n', () =>
       push({ courseDir, syncFile: file, gitDirty: CLEAN, interactive: false }),
@@ -598,9 +609,9 @@ describe('npx coursewright push, into a course that already holds content', () =
 
     assert.deepEqual(writes(calls), []);
     assert.equal(
-      readState(file).last_sync,
-      null,
-      'a cancelled run records no sync',
+      fs.readFileSync(file, 'utf8'),
+      before,
+      'a cancelled run saves nothing',
     );
     assert.ok(
       !calls.some((call) => call.url.includes('/modules/10/items')),

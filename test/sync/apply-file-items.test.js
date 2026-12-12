@@ -88,7 +88,6 @@ function stateWithFileItem() {
     schema_version: 4,
     canvas_base_url: 'https://canvas.example.com',
     course_id: COURSE_ID,
-    last_sync: '2026-08-19T10:00:00.000Z',
     modules: {
       '01-intro': {
         canvas_module_id: MODULE_ID,
