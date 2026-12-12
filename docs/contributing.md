@@ -400,8 +400,11 @@ starter moves. A prerelease name starts with a word of lowercase letters,
 `beta`, `rc` or `alpha`, because that word becomes the dist-tag.
 
 A bug fix bumps the patch number, a new feature the minor, and a change that
-breaks an existing project (a `schema_version` bump in `.canvas-sync.json`, a
-renamed command) the major.
+breaks an existing project (a renamed command, a `schema_version` bump in
+`.canvas-sync.json` without a migration) the major. A field added to the sync
+state needs no bump at all, and a bump that comes with a migration, which
+upgrades the file when a newer release loads it, breaks nothing for a course
+moving forward: see [Sync State](architecture.md#sync-state).
 
 ### Where the Version Lives
 

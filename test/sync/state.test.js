@@ -365,13 +365,29 @@ describe('loadState and saveState', () => {
     );
   });
 
-  it('refuses a schema from the future just as firmly', () => {
+  it('refuses a schema from the future, naming the install and never a reset', () => {
     // Reading a newer file with older rules is the same guess as reading an
-    // older one, and it ends the same way: duplicates on Canvas.
+    // older one, and it ends the same way: duplicates on Canvas. A reset would
+    // throw away the ids the newer file holds.
     writeRaw({ schema_version: 5, modules: {} });
     assert.throws(
       () => loadState({ file, env: ENV }),
-      /schema_version 5[\s\S]*npx coursewright reset-sync-state/,
+      (err) => {
+        assert.ok(err instanceof RefusalError);
+        assert.match(
+          err.message,
+          /schema_version 5, which a newer Coursewright wrote/,
+        );
+        assert.match(err.message, /reads up to 4/);
+        assert.match(err.message, /Run `npm install` if package\.json/);
+        assert.match(err.message, /npm install coursewright@<version>/);
+        // A dist-tag is no answer: the release that first writes a new schema
+        // may be a prerelease, which `latest` does not name.
+        assert.doesNotMatch(err.message, /@latest/);
+        assert.match(err.message, /Do not reset the sync state/);
+        assert.doesNotMatch(err.message, /npx coursewright reset-sync-state/);
+        return true;
+      },
     );
   });
 

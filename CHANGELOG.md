@@ -222,6 +222,14 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- `.canvas-sync.json` written by a newer Coursewright than the one installed is
+  refused with a message naming the way to that version, `npm install` where
+  `package.json` already names it and `npm install coursewright@<version>` where
+  it does not, where it used to suggest `reset-sync-state`, which would have
+  thrown away the ids the file holds. The schema stays at version 4; a later
+  version will come with a migration that upgrades the file when it is loaded,
+  and a field added to the file needs no new version at all. See
+  [Sync State](docs/architecture.md#sync-state).
 - `sync`, `push` and `pull` no longer write `last_sync` into
   `.canvas-sync.json`, and a run with nothing to do no longer saves the file at
   all. The stamp was rewritten by every run, nothing read it, and two clones

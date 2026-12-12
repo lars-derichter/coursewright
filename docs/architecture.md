@@ -165,18 +165,34 @@ Key properties:
 - **No run timestamp.** Up to 2.0.0-beta.1 every `sync`, `push` and `pull`
   stamped a top-level `last_sync`, even one with nothing to do, which nothing
   read: it made every run a change to commit, and two clones conflict on that
-  line at every merge. The loader still accepts a file that has it and drops it,
-  so it is gone after the next save, and a run with nothing to do leaves the
-  file as it was. The only timestamps a decision reads are the file's mtime and
-  Canvas's `updated_at`, and only to break a tie when both sides of an item
-  changed. For a file item, Canvas's side is the Canvas file's `modified_at`
-  instead, because Canvas moves a file's `updated_at` whenever publishing or
-  unpublishing its module locks or unlocks it.
-- **schema_version**: the loader reads version 4 only. A file carrying any other
-  version is refused with an error rather than guessed at, because misreading
-  the mapping would create duplicates on Canvas; rebuild with
-  [`reset-sync-state`](advanced-commands.md) and push again. A version-4 file is
-  also checked for shape on load (`stateFaults` in `lib/sync/state.js`): the
+  line at every merge. Until 2.2 the loader drops it from a file that still has
+  it, so it is gone after the next save (`lib/sync/legacy-last-sync.js`, upgrade
+  code that one line in `lib/sync/state.js` registers); after that such a file
+  loads and keeps the field, as it keeps any field the loader does not know. A
+  run with nothing to do leaves the file as it was. The only timestamps a
+  decision reads are the file's mtime and Canvas's `updated_at`, and only to
+  break a tie when both sides of an item changed. For a file item, Canvas's side
+  is the Canvas file's `modified_at` instead, because Canvas moves a file's
+  `updated_at` whenever publishing or unpublishing its module locks or unlocks
+  it.
+- **schema_version**: 4, the version every release from 1.0.0 on has written. A
+  field added to the schema needs no new version, because the loader passes a
+  field it does not know and a reader that does not know one ignores it; a new
+  version is for a change an older release would misread, such as a renamed or
+  removed field or rows keyed another way. Such a change comes with a migration:
+  `lib/project/sync-file.js` keeps a table of them, keyed by the version each
+  reads, and a file of an older version is brought up to the current one when it
+  is loaded, in memory, and written in the current one at the next save. The
+  table is empty while 4 is current. A file of an older version no migration
+  leads up from is refused rather than guessed at, because misreading the
+  mapping would create duplicates on Canvas; rebuild it with
+  [`reset-sync-state`](advanced-commands.md) and push again. A file of a newer
+  version than the release knows, which a newer Coursewright wrote, is refused
+  with a message that names the way to that version (`npm install` where
+  `package.json` already names it, `npm install coursewright@<version>` where it
+  does not), and never a reset, which would throw away the ids it holds; the
+  export and the preview read it as no file at all. A version-4 file is also
+  checked for shape on load (`stateFaults` in `lib/sync/state.js`): the
   container types, each row's field types, keys that are POSIX paths inside
   `course/` and start with their module's folder, and no `module_item_id` on two
   rows. A fault is refused naming the row and the field. Missing fields and

@@ -390,9 +390,10 @@ require into the package fails.
   alongside the content that caused it. What reads it without syncing (the
   export's footnotes, the preview's quiz cards) goes through the lenient reader
   in `lib/project/sync-file.js`, which answers null for a file it cannot use and
-  owns the file name, the schema version and `normaliseBaseUrl`. Only
-  `.canvas-sync.json.tmp-*`, the half-written temp file an interrupted save
-  leaves behind, is ignored.
+  owns the file name, the schema version, the migrations from an older schema
+  (`registerMigration`, one line per migration, none yet: an added field needs
+  no new version) and `normaliseBaseUrl`. Only `.canvas-sync.json.tmp-*`, the
+  half-written temp file an interrupted save leaves behind, is ignored.
 - `.canvas-sync.lock`: gitignored. The project lock a writing command holds
   while it runs (`lib/project/lock.js`, with the list of commands that take it
   in `cli/project-lock.js`), so two runs cannot each save a sync state that
