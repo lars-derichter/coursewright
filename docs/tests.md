@@ -139,12 +139,15 @@ and which the course project. `test/helpers/` holds no tests: it is the shared
 settings the repo has, so a write in a test formats the way it does in
 production; `points-cases.js`, the table of `--points` spellings that the CLI's
 reader and the extension's copy of its rule are each held to in their own test;
-`canvas-modules-fake.js`, a Canvas that keeps its modules and items; and
-`sync-fuzz.js`, the random courses of the planner's invariant test.
-`test/vscode/host/` holds no `*.test.js` either, because nothing in it runs
-under `node --test`: it is the extension-host smoke test, whose files are a
-launcher, the cases that run inside VS Code, and an empty extension manifest.
-`test/export/smoke/` is the same kind of thing for the
+`canvas-modules-fake.js`, a Canvas that keeps its modules and items;
+`sync-fuzz.js`, the random courses of the planner's invariant test; and
+`line-ending-twins.js`, three copies of the starter that differ in their line
+endings alone (LF, CRLF, and CRLF with a byte order mark), which
+`test/line-endings.test.js` holds to the same answers, with a `todo` test per
+known defect that breaks one. `test/vscode/host/` holds no `*.test.js` either,
+because nothing in it runs under `node --test`: it is the extension-host smoke
+test, whose files are a launcher, the cases that run inside VS Code, and an
+empty extension manifest. `test/export/smoke/` is the same kind of thing for the
 [export smoke test](#the-export-smoke-test): one script, run by
 `npm run test:export`, and `test/pack/` for [the pack test](#the-pack-test), run
 by `npm run test:pack`. And `test/source-hygiene.test.js` and
@@ -156,6 +159,8 @@ whitelist, the dependencies against the `require`s in the packed code, and the
 links in the packed docs and templates that lead out of the package. None is
 allowed: a packed page that links to a file the package leaves behind fails, and
 so does an installed template that links into a folder a course does not have.
+`test/line-endings.test.js` sits there for the same reason: it holds the sync,
+`setup`, the export, `split-item` and the scanner alike to the twins above.
 
 Coverage spans the config layer (`lib/config/`), the conversion layer
 (`lib/convert/`), the export layer (`lib/export/`), the reconcile engine
