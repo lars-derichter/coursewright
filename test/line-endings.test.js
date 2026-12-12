@@ -115,7 +115,7 @@ describe('the starter with CRLF endings and a byte order mark', () => {
         '--yes',
         '--no-canvas',
         '--export-style',
-        'thomas-more',
+        'sources/my-style',
         '--footer',
         'Footer text',
         '--readme',

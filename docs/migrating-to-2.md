@@ -189,6 +189,12 @@ what you changed against the release you last merged, before you delete the tag.
   says so when it applies. An edit to a built-in export style goes in an export
   style of your own, or in the overrides in `sources/export-style/`; see
   [Layout: The Export Style](customisation.md#layout-the-export-style).
+- **The Thomas More theme and export style.** 1.x shipped them as built-ins,
+  `theme: thomas-more` and `export.style: thomas-more`; Coursewright 2 does not.
+  A course that names either keeps the copy it has, edits and all, in
+  `sources/thomas-more/` (`theme.css` and the folder `export-style/`), and the
+  migration points the two keys at it. See
+  [A Theme and Style from a Folder](customisation.md#a-theme-and-style-from-a-folder).
 - **Edited skills.** A shipped skill you had changed is replaced by the version
   Coursewright 2 ships. Carry your change across, or keep your version under a
   name of your own, which no update ever touches. A skill 2.0 no longer ships is

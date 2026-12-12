@@ -340,3 +340,48 @@ describe('the Docusaurus process', () => {
     }
   });
 });
+
+describe('a theme that resolves to nothing', () => {
+  let thin;
+  before(() => {
+    thin = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-site-theme-'));
+    fs.writeFileSync(
+      path.join(thin, 'course.config.yml'),
+      'theme: no-such-theme\n',
+    );
+    fs.mkdirSync(path.join(thin, 'course'));
+  });
+  after(() => fs.rmSync(thin, { recursive: true, force: true }));
+
+  const run = (args) =>
+    spawnSync(process.execPath, [CLI, ...args], {
+      cwd: thin,
+      env: { ...process.env, CW_PROJECT_ROOT: thin },
+      encoding: 'utf8',
+      timeout: 60000,
+    });
+
+  for (const command of ['build', 'preview']) {
+    it(`is refused by ${command} in one line, before Docusaurus starts`, () => {
+      const result = run([command]);
+      assert.equal(result.status, 1, result.stdout);
+      assert.match(
+        result.stderr,
+        /^"no-such-theme" in course\.config\.yml is not a built-in theme\./,
+      );
+      // Docusaurus prints the same refusal below "could not load module" and
+      // a stack trace; neither is here, so it never ran.
+      assert.doesNotMatch(result.stdout + result.stderr, /could not load/);
+      assert.doesNotMatch(result.stdout + result.stderr, /\n\s+at /);
+    });
+  }
+
+  it('is left to a config the author gave', () => {
+    const config = path.join(thin, 'own.config.js');
+    fs.writeFileSync(config, "throw new Error('OWN CONFIG LOADED');\n");
+    const result = run(['build', '--config', config]);
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /OWN CONFIG LOADED/);
+    assert.doesNotMatch(result.stderr, /is not a built-in theme/);
+  });
+});

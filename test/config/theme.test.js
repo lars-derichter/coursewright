@@ -173,11 +173,30 @@ describe('loadTheme', () => {
     assert.strictEqual(theme.tokens.fg, '#222222');
   });
 
-  it('warns and falls back when the theme does not exist', () => {
-    writeConfig('theme: nope\n');
-    const theme = loadTheme(tmpDir);
-    assert.strictEqual(theme.name, DEFAULT_THEME);
-    assert.strictEqual(warnMock.mock.callCount(), 1);
+  it('refuses a name that is no built-in, naming the built-ins and the path form', () => {
+    // `thomas-more` was a built-in until 2.0.0-beta.1, and a course naming it
+    // is the case this message is for.
+    writeConfig('theme: thomas-more\n');
+    assert.throws(
+      () => loadTheme(tmpDir),
+      (err) => {
+        assert.equal(err.name, 'RefusalError');
+        assert.match(
+          err.message,
+          /^"thomas-more" in course\.config\.yml is not a built-in theme\. The built-in theme is github; `theme:` also takes the path of a CSS file in the project, such as sources\/my-theme\.css\./,
+        );
+        return true;
+      },
+    );
+    assert.strictEqual(warnMock.mock.callCount(), 0);
+  });
+
+  it('refuses a path that names no file', () => {
+    writeConfig('theme: sources/gone.css\n');
+    assert.throws(
+      () => loadTheme(tmpDir),
+      /The theme "sources\/gone\.css" in course\.config\.yml names no file: .*gone\.css does not exist\. The built-in theme is github;/,
+    );
   });
 
   it('throws when a theme is missing an alert colour', () => {

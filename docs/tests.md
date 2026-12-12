@@ -209,9 +209,10 @@ export; everything below is the rest:
 
 - `npx coursewright export --sample -f pdf` and `-f docx`: the style sample
   renders.
-- `npx coursewright export --sample -f pdf --style thomas-more`, then the same
-  with `theme: thomas-more` in `course.config.yml`: style and theme change the
-  output independently.
+- `npx coursewright export --sample -f pdf --style <folder>`, with a copy of
+  `export-styles/generic/` in the course whose heading colour you changed, then
+  the same with `theme:` pointing at a copy of `src/css/themes/github.css` with
+  another `--cw-heading`: style and theme change the output independently.
 - `npx coursewright export -m 01-getting-started`: a module with alerts, a
   discussion, an SVG file item, an external URL, a subfolder and a file item
   inside a subsection renders as one document.

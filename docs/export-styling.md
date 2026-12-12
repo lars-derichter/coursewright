@@ -43,17 +43,18 @@ export:
   near-black headings, A4 with 2.5 cm margins, unnumbered headings (see
   [Customisation](customisation.md#branding) for `export.number_headings`),
   every H1 on a new page, a muted centred page number, and a cover carrying a
-  "Built with Coursewright" watermark. `thomas-more` ships alongside it as a
-  worked example of institutional branding: Century Gothic headings where the
-  machine has that font, Nunito bundled as the fallback, and the institution's
-  logo. The logo belongs to its owner and Nunito ships under the SIL Open Font
-  License (see [THIRD-PARTY.md](../THIRD-PARTY.md)).
+  "Built with Coursewright" watermark. It is the only built-in style;
+  `export.style` also takes the path of a style folder in the course, which is
+  how an institution's house style is used (see
+  [A Theme and Style from a Folder](customisation.md#a-theme-and-style-from-a-folder)).
+  A name that is neither a built-in nor a folder that exists is refused, and the
+  message names the built-ins.
 - The **theme** is a CSS file in [`src/css/themes/`](../src/css/themes/) and
   owns colour. The exporter parses it and passes every colour to Typst as a
   pandoc variable, so the PDF, the website, Canvas pages and the alert icons all
   read one file. [Customisation](customisation.md#branding) lists every token.
 
-The two combine freely: `theme: thomas-more` with `export.style: generic` gives
+The two combine freely: a house style's theme with `export.style: generic` gives
 the institution's colours in the neutral layout.
 `npx coursewright export --style <name|path>` overrides the style for a single
 run.
@@ -161,8 +162,8 @@ machine does. Nothing is copied or installed; it reads the fonts already
 licensed on that machine. `npx coursewright export --verbose` prints the
 directories it ended up searching.
 
-Without Office, headings fall through to the next font in the style's list:
-Nunito for `thomas-more`, which ships in its `fonts/` folder.
+Without Office, headings fall through to the next font in the style's list,
+which a style can ship in its `fonts/` folder.
 
 The `generic` style bundles no fonts and asks for Helvetica, then Arial. On a
 machine without one of them, Typst prints a `unknown font family` warning and
@@ -192,7 +193,7 @@ alert kinds, code, tables, lists, a link card, an attachment, a page break):
 ```bash
 npx coursewright export --sample -f pdf
 npx coursewright export --sample -f docx
-npx coursewright export --sample -f pdf --style thomas-more   # compare styles
+npx coursewright export --sample -f pdf --style sources/my-style   # compare styles
 ```
 
 The sample is shared by every style, so pandoc gets both its directory and the
@@ -224,10 +225,6 @@ transparent and cropped to the wordmark.
   every table in a centred block, and a column without a colon in its separator
   inherited that centring in the PDF. An explicit `:---:` (centre) or `---:`
   (right) is kept.
-
-The Thomas More style also turns off justification inside table cells: its body
-text is justified, and a narrow cell stretched its spaces and hyphenated its
-words.
 
 Both Typst templates give a fill-in table room to write in. A body row whose
 cells are all empty is a row for the student to fill in, in a trace table for

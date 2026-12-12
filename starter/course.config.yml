@@ -16,15 +16,15 @@ title: Coursewright
 # favicon: img/my-course.png
 
 # Colour and site typography, for the preview site, Canvas HTML and PDF
-# exports alike. Built-in themes: github, thomas-more. The value is the name of
-# a built-in, or a path to a CSS file of your own. Copy a built-in (`npx coursewright
+# exports alike. Built-in theme: github. The value is the name of a built-in,
+# or a path to a CSS file of your own. Copy a built-in (`npx coursewright
 # paths` says where they are) into sources/ and point at it there. See
 # node_modules/coursewright/docs/customisation.md.
 theme: github
 
 # PDF and DOCX layout: typography, margins, cover, bundled fonts. Built-in
-# styles: generic, thomas-more. The value is the name of a built-in, or a path
-# to a folder of your own. See node_modules/coursewright/docs/export-styling.md.
+# style: generic. The value is the name of a built-in, or a path to a folder
+# of your own. See node_modules/coursewright/docs/export-styling.md.
 # `number_headings: true` puts 1, 1.1, 1.1.1 in front of every heading in both
 # formats; off by default, because module and page titles often carry a number
 # of their own.

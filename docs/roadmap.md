@@ -68,8 +68,8 @@ push. The costs are real: pandoc and Typst installed in the workflow (the
 `export` job in `test.yml` already does that, as pinned release binaries), a
 slower deploy, and fonts. A CI runner has none of the machine-licensed typefaces
 the exporter finds locally, so a style leaning on Office fonts falls back to
-what it bundles (`thomas-more` to Nunito), and the published handout may not
-match the one exported at home.
+what it bundles, and the published handout may not match the one exported at
+home.
 
 ### EPUB Export
 

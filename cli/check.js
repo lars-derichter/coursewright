@@ -7,6 +7,8 @@ const pkg = require('../package.json');
 const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { environmentWithoutProjectEnv } = require('./project-env');
 const { loadCourseConfig } = require('../lib/config/course-config');
+const { loadTheme } = require('../lib/config/theme');
+const { resolveStyle } = require('../lib/export/style-resolver');
 const { DEFAULT_GLOSSARY_PATH } = require('./build-glossary');
 
 /**
@@ -84,6 +86,7 @@ async function checkCommand() {
     if (result.status !== 0) failed.push(check.label);
   }
 
+  failed.push(...checkThemeAndStyle());
   checkManagedFiles();
 
   if (failed.length) {
@@ -92,6 +95,30 @@ async function checkCommand() {
   }
 
   log.info('\n[check] All checks passed.');
+}
+
+/**
+ * Fail when `theme:` or `export.style:` in course.config.yml names nothing
+ * that resolves, which would otherwise surface only in a build, an export or
+ * a push. Runs in this process: both are reads of the project's files.
+ *
+ * @returns {string[]} The labels of the checks that failed.
+ */
+function checkThemeAndStyle() {
+  const failed = [];
+  for (const [label, resolve] of [
+    ['theme', () => loadTheme()],
+    ['export style', () => resolveStyle()],
+  ]) {
+    log.info(`\n[check] ${label}`);
+    try {
+      resolve();
+    } catch (err) {
+      log.error(`[check] ${label}: ${err.message}`);
+      failed.push(label);
+    }
+  }
+  return failed;
 }
 
 /**

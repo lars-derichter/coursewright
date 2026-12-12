@@ -93,7 +93,7 @@ describe('a thin project, driven through CW_PROJECT_ROOT', () => {
     const probe = `
       const { loadTheme } = require('./lib/config/theme');
       const { resolveStyle } = require('./lib/export/style-resolver');
-      const style = resolveStyle({ style: 'thomas-more' });
+      const style = resolveStyle({ style: 'generic' });
       process.stdout.write(JSON.stringify({
         theme: loadTheme().file,
         style: [style.dir, style.template, style.filter, style.sample],
@@ -135,9 +135,9 @@ describe('a thin project, driven through CW_PROJECT_ROOT', () => {
       '--tutorial',
       'keep',
       '--theme',
-      'thomas-more',
+      'sources/my-theme.css',
       '--export-style',
-      'thomas-more',
+      'sources/my-style',
     );
     assert.equal(run.status, 0, run.stderr + run.stdout);
     for (const file of [
@@ -149,8 +149,8 @@ describe('a thin project, driven through CW_PROJECT_ROOT', () => {
       assert.ok(fs.existsSync(path.join(dir, file)), `${file} not installed`);
     }
     const config = fs.readFileSync(path.join(dir, 'course.config.yml'), 'utf8');
-    assert.match(config, /^theme: thomas-more$/m);
-    assert.match(config, /^ {2}style: thomas-more$/m);
+    assert.match(config, /^theme: sources\/my-theme\.css$/m);
+    assert.match(config, /^ {2}style: sources\/my-style$/m);
     // Nothing of the package was copied in on the way.
     for (const owned of ['templates', 'export-styles', 'src', 'cli']) {
       assert.ok(!fs.existsSync(path.join(dir, owned)), `${owned}/ appeared`);

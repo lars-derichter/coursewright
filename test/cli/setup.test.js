@@ -84,8 +84,8 @@ describe('yamlScalar', () => {
 
 describe('setScalar', () => {
   it('replaces a key that is already set', () => {
-    const out = setScalar(SHIPPED, 'theme', 'thomas-more');
-    assert.match(out, /^theme: thomas-more$/m);
+    const out = setScalar(SHIPPED, 'theme', 'sources/my-theme.css');
+    assert.match(out, /^theme: sources\/my-theme\.css$/m);
     assert.doesNotMatch(out, /^theme: github$/m);
   });
 
@@ -137,8 +137,8 @@ describe('setScalar', () => {
 
 describe('setExportStyle', () => {
   it('replaces style inside the export block', () => {
-    const out = setExportStyle(SHIPPED, 'thomas-more');
-    assert.match(out, /^export:\n {2}style: thomas-more$/m);
+    const out = setExportStyle(SHIPPED, 'sources/my-style');
+    assert.match(out, /^export:\n {2}style: sources\/my-style$/m);
   });
 
   it('adds the block when export is absent', () => {
@@ -153,8 +153,8 @@ describe('setExportStyle', () => {
   });
 
   it('is idempotent', () => {
-    const once = setExportStyle(SHIPPED, 'thomas-more');
-    assert.equal(setExportStyle(once, 'thomas-more'), once);
+    const once = setExportStyle(SHIPPED, 'sources/my-style');
+    assert.equal(setExportStyle(once, 'sources/my-style'), once);
   });
 });
 
@@ -278,14 +278,14 @@ describe('rewriteCourseConfig', () => {
       language: 'nl',
       title: 'Programmeren 1',
       tagline: 'Bachelor 1, semester 2',
-      theme: 'thomas-more',
-      exportStyle: 'thomas-more',
+      theme: 'sources/my-theme.css',
+      exportStyle: 'sources/my-style',
     });
     assert.match(out, /^language: nl$/m);
     assert.match(out, /^title: Programmeren 1$/m);
     assert.match(out, /^tagline: "Bachelor 1, semester 2"$/m);
-    assert.match(out, /^theme: thomas-more$/m);
-    assert.match(out, /^export:\n {2}style: thomas-more$/m);
+    assert.match(out, /^theme: sources\/my-theme\.css$/m);
+    assert.match(out, /^export:\n {2}style: sources\/my-style$/m);
   });
 
   it('leaves the commented labels block intact', () => {

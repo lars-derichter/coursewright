@@ -24,14 +24,32 @@ migration, which `npx coursewright migrate` carries out and
   is `hooks:install`, which ran a file the package no longer ships: replace it
   with `"hooks:install": "coursewright hooks install"`, or delete it and run
   `npx coursewright hooks install` when you want the pre-push hook. The other
-  twenty beyond the five (`preview`, `clear`, `check:links`, `format:check`,
-  `course:setup` and the `canvas:*`, `module:*` and `item:*` aliases) run the
-  same commands as `npx coursewright <command>`; delete them if you like. Keep
-  `build` and `check`: the shared workflows run `npm run build` and
-  `npm run check`, and now fail naming the script when one is missing. The
-  `scripts` a `.coursewright-managed.json` still lists are ignored and left out
-  the next time `upgrade` writes the file. See
-  [npm Scripts](docs/cli-reference.md#npm-scripts).
+  nineteen beyond the five go on working, and you may delete them: `preview`,
+  `clear`, `check:links`, `course:setup` and the `canvas:*`, `module:*` and
+  `item:*` aliases run the same commands as `npx coursewright <command>`, and
+  `format:check` runs `npx prettier --check .`. Keep `build` and `check`: the
+  shared workflows run `npm run build` and `npm run check`, and now fail naming
+  the script when one is missing. The `scripts` a `.coursewright-managed.json`
+  still lists are ignored and left out the next time `upgrade` writes the file.
+  See [npm Scripts](docs/cli-reference.md#npm-scripts).
+- **For a course that names `thomas-more`:** the Thomas More theme and export
+  style are no longer built in. `theme: thomas-more` in `course.config.yml` now
+  stops the website build and preview, a PDF or Word export, and a sync or push
+  that would write a page, an assignment or a discussion to Canvas, before it
+  writes anything; `export.style: thomas-more` stops a PDF or Word export. Each
+  says so in a message naming the built-ins, and `npx coursewright check` fails
+  on either. They live in the package `coursewright-thomas-more`, which is not
+  on the npm registry yet. Copy its `theme.css` to
+  `sources/thomas-more/theme.css` and its `export-style/` folder to
+  `sources/thomas-more/export-style/`, set
+  `theme: sources/thomas-more/theme.css` and
+  `export.style: sources/thomas-more/export-style`, and commit the folder with
+  the config. Its README has the same steps. A course made from the 1.x template
+  needs none of this: `npx coursewright migrate` keeps the copy it has in
+  `sources/thomas-more/` and rewrites the two keys. A theme or style that
+  `course.config.yml` names by a path that does not exist also stops them now,
+  where it used to warn and fall back to the default. See
+  [A Theme and Style from a Folder](docs/customisation.md#a-theme-and-style-from-a-folder).
 - **For the VS Code extension:** its command ids, settings, view and context
   keys start with `coursewright.` instead of `course.` and `courseManager.`. A
   keybinding you made names the old command id, `course.sync` for instance, and
@@ -204,6 +222,11 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- The website's navbar title and the current page in the breadcrumb take the
+  theme's `--cw-link` colour, which every theme holds to 4.5:1, instead of
+  `--cw-accent`, which may be a brand colour too light to read as text. The
+  `github` theme looks the same, because its two colours are one. See
+  [Colour: The Theme](docs/customisation.md#colour-the-theme).
 - `npx coursewright upgrade` records each file and block on its own in
   `.coursewright-managed.json`: the version it came from, a hash of what was
   written and a hash of what the last release shipped. A part you edited keeps

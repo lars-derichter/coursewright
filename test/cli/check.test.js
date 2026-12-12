@@ -84,3 +84,55 @@ describe('resolveChecks', () => {
     });
   });
 });
+
+describe('check: the theme and the export style', () => {
+  const { spawnSync } = require('node:child_process');
+  const CLI = path.resolve(__dirname, '..', '..', 'cli', 'index.js');
+
+  function check(config) {
+    const root = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'check-look-')),
+    );
+    try {
+      fs.writeFileSync(path.join(root, 'course.config.yml'), config);
+      fs.mkdirSync(path.join(root, 'course', '01-intro'), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, 'course', '01-intro', '01-welcome.md'),
+        '---\ntitle: Welcome\n---\n\nHello.\n',
+      );
+      const env = { ...process.env, CW_PROJECT_ROOT: root };
+      return spawnSync(process.execPath, [CLI, 'check'], {
+        cwd: root,
+        env,
+        encoding: 'utf8',
+        timeout: 120000,
+      });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it('fails naming a theme and a style that resolve to nothing', () => {
+    const result = check(
+      'title: A Course\ntheme: thomas-more\nexport:\n  style: sources/gone\n',
+    );
+    const output = result.stdout + result.stderr;
+    assert.equal(result.status, 1, output);
+    assert.match(
+      output,
+      /\[check\] theme: "thomas-more" in course\.config\.yml is not a built-in theme\. The built-in theme is github;/,
+    );
+    assert.match(
+      output,
+      /\[check\] export style: The export style "sources\/gone" names no folder:/,
+    );
+    assert.match(output, /\[check\] FAILED: .*theme, export style/);
+  });
+
+  it('passes the built-in theme and style', () => {
+    const result = check('title: A Course\n');
+    const output = result.stdout + result.stderr;
+    assert.doesNotMatch(output, /\[check\] (theme|export style):/);
+    assert.doesNotMatch(output, /FAILED: .*(theme|export style)/);
+  });
+});

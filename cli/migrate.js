@@ -97,6 +97,16 @@ const SKIPPED_AT_ROOT = new Set([
   'exports',
 ]);
 
+/**
+ * Steps of upgrade code, each a module of its own that extends the plan, run
+ * before the notes on course.config.yml are made. A step adds to
+ * `plan.write`, `plan.port` and `plan.notes`, and lists in `plan.carried`
+ * every file it writes, so that the run going on from an interrupted one
+ * reads them as the migration's own.
+ */
+const PLAN_STEPS = [];
+PLAN_STEPS.push(require('../lib/migrate/thomas-more'));
+
 const CODE_FILE = /\.(c|m)?(j|t)sx?$|\.mdx?$/;
 const CLSX_IMPORT =
   /(?:\bfrom\s*|\brequire\s*\(\s*|\bimport\s*\(\s*|\bimport\s+)['"]clsx['"]/;
@@ -441,6 +451,7 @@ function planMigration(options = {}) {
     port: [], // { key, hint }
     notes: [],
     leftAlone: [], // { key, why }
+    carried: [], // keys a step of PLAN_STEPS writes
     skills: { edited: [], own: [], retiredKept: [], retiredRemoved: [] },
     packageJson: null,
   };
@@ -664,7 +675,8 @@ function planMigration(options = {}) {
       );
     }
   }
-  plan.notes.push(...configNotes(root));
+  for (const step of PLAN_STEPS) step({ root, plan });
+  plan.notes.push(...configNotes(root, plan, removing));
   {
     const linking = linksIntoRemoved(
       root,
@@ -827,6 +839,7 @@ function foreignChanges(plan, { manifest, skillNames }) {
     UPGRADE_RECORD,
     `${SKILLS_DIR}/${SKILLS_RECORD}`,
     '.claude/skills',
+    ...plan.carried,
   ]);
   for (const entry of skillEntries(plan)) {
     const key = `${SKILLS_DIR}/${entry.key}`;
@@ -901,14 +914,19 @@ function ownHint(key) {
 /**
  * A theme or export style 1.x found by its bare name in the course's own
  * folders: 2.0 looks a bare name up in the package, and a course's own one by
- * its path.
+ * its path. Read from the course.config.yml the plan writes, when it writes
+ * one; a file the plan removes is no theme of the course's own.
  */
-function configNotes(root) {
-  if (entryAt(root, 'course.config.yml') !== 'file') return [];
+function configNotes(root, plan, removing) {
+  const key = 'course.config.yml';
+  const planned = plan.write.find((entry) => entry.key === key);
+  if (!planned && entryAt(root, key) !== 'file') return [];
   let config;
   try {
     config = yaml.load(
-      fs.readFileSync(path.join(root, 'course.config.yml'), 'utf8'),
+      planned
+        ? String(planned.content)
+        : fs.readFileSync(path.join(root, key), 'utf8'),
     );
   } catch {
     return [];
@@ -926,7 +944,11 @@ function configNotes(root) {
       'themes',
       `${config.theme}.css`,
     );
-    if (!fs.existsSync(builtIn) && entryAt(root, own) === 'file') {
+    if (
+      !fs.existsSync(builtIn) &&
+      entryAt(root, own) === 'file' &&
+      !removing.has(own)
+    ) {
       notes.push(
         `course.config.yml: theme: ${config.theme} is your own theme. 2.0 ` +
           'looks a bare name up among its built-in themes; name yours by its ' +
@@ -938,7 +960,10 @@ function configNotes(root) {
   if (bare(style)) {
     const own = `export-styles/${style}`;
     const builtIn = path.join(PACKAGE_ROOT, 'export-styles', style);
-    if (!fs.existsSync(builtIn) && fs.existsSync(path.join(root, own))) {
+    const staying = listCourse(root).some(
+      (file) => file.startsWith(`${own}/`) && !removing.has(file),
+    );
+    if (!fs.existsSync(builtIn) && staying) {
       notes.push(
         `course.config.yml: export.style: ${style} is your own export style. ` +
           '2.0 looks a bare name up among its built-in styles; name yours by ' +

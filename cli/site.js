@@ -4,6 +4,7 @@ const { spawn } = require('child_process');
 
 const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { environmentWithoutProjectEnv } = require('./project-env');
+const { loadTheme } = require('../lib/config/theme');
 
 /**
  * `npx coursewright preview`, `build`, `serve` and `clear`: the Docusaurus binary,
@@ -73,16 +74,35 @@ const TAKES_NO_CONFIG = new Set(['clear']);
  */
 function docusaurusArgs(subcommand, extra = [], projectDir = PROJECT_ROOT) {
   const args = [docusaurusBin(), subcommand, projectDir];
+  if (usesPackagedConfig(subcommand, extra, projectDir)) {
+    args.push('--config', PACKAGED_CONFIG);
+  }
+  return [...args, ...extra];
+}
+
+/**
+ * Whether Docusaurus gets the packaged config: the project has none of its
+ * own, the author gave none, and the subcommand takes one.
+ */
+function usesPackagedConfig(subcommand, extra = [], projectDir = PROJECT_ROOT) {
   const ownConfig = PROJECT_CONFIG_NAMES.some((name) =>
     fs.existsSync(path.join(projectDir, name)),
   );
   const configGiven = extra.some(
     (arg) => arg === '--config' || arg.startsWith('--config='),
   );
-  if (!ownConfig && !configGiven && !TAKES_NO_CONFIG.has(subcommand)) {
-    args.push('--config', PACKAGED_CONFIG);
-  }
-  return [...args, ...extra];
+  return !ownConfig && !configGiven && !TAKES_NO_CONFIG.has(subcommand);
+}
+
+/**
+ * Refuse a `theme:` that resolves to nothing before Docusaurus starts. The
+ * packaged config refuses it as well, but from inside Docusaurus, which
+ * prints the reason below "could not load module" and a stack trace; thrown
+ * here, it is the one line the CLI prints for any refusal. A config of the
+ * project's own is left to say what it needs.
+ */
+function refuseMissingTheme(subcommand, extra) {
+  if (usesPackagedConfig(subcommand, extra)) loadTheme();
 }
 
 /** The signals passed on to Docusaurus rather than ending this process. */
@@ -128,11 +148,15 @@ function passThrough(command) {
 }
 
 async function previewCommand(...actionArgs) {
-  await runDocusaurus('start', passThrough(actionArgs[actionArgs.length - 1]));
+  const extra = passThrough(actionArgs[actionArgs.length - 1]);
+  refuseMissingTheme('start', extra);
+  await runDocusaurus('start', extra);
 }
 
 async function buildCommand(...actionArgs) {
-  await runDocusaurus('build', passThrough(actionArgs[actionArgs.length - 1]));
+  const extra = passThrough(actionArgs[actionArgs.length - 1]);
+  refuseMissingTheme('build', extra);
+  await runDocusaurus('build', extra);
 }
 
 /**

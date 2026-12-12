@@ -6,9 +6,6 @@ listed below come from elsewhere and keep the licence of their own authors.
 
 ## Bundled Under a Free Licence
 
-- `export-styles/thomas-more/fonts/Nunito-*.ttf`: the Nunito typeface, copyright
-  2014 The Nunito Project Authors, under the SIL Open Font License 1.1. The full
-  licence ships next to the fonts in `export-styles/thomas-more/fonts/OFL.txt`.
 - `src/svg-icons/caution.svg`, `important.svg`, `info.svg`, `tip.svg` and
   `warning.svg`: the `stop`, `report`, `info`, `light-bulb` and `alert` icons
   from [GitHub Octicons](https://primer.style/octicons/), © GitHub, Inc., under
@@ -31,11 +28,6 @@ exports, so those notices travel with the icons.
 These belong to their owners. They are covered by **neither** of this
 repository's licences.
 
-- `export-styles/thomas-more/logo.png`: the logo of Thomas More University of
-  Applied Sciences, a trademark of Thomas More. Used as the example cover mark
-  in the `thomas-more` export style, a worked example of institutional branding.
-- The colours in `src/css/themes/thomas-more.css` are Thomas More's, in the
-  theme of the same name.
 - `starter/course/_files/buymeacoffee.svg`: the cup logo of Buy Me a Coffee, a
   trademark of its owner, recoloured grey. The path comes from
   [Simple Icons](https://simpleicons.org/) (CC0 1.0). It marks the support link
@@ -57,23 +49,15 @@ repository's licences.
   particular work" and links to the relevant deed; the footer always links it to
   the deed.
 
-## Fonts Referenced but Not Bundled
+## Your Own Branding
 
-- **Century Gothic** (© Monotype Imaging Inc.) is the first choice for headings
-  in the `thomas-more` style and is named in its `reference.docx`. The font
-  files are not distributed here: Microsoft Office installs the typeface, and
-  the exporter looks for it there. See
-  [docs/export-styling.md](docs/export-styling.md). On a machine without it,
-  headings fall back to the bundled Nunito.
-- `src/css/themes/thomas-more.css` imports the Nunito and Inconsolata webfonts
-  from Google Fonts for the preview site. Both are licensed under the SIL Open
-  Font License 1.1 and are fetched at runtime rather than bundled here.
-
-Neither the `thomas-more` style nor the `thomas-more` theme is the default: the
-shipped defaults (`generic` and `github`) are brand-neutral. When you build your
-own course, point `theme:` and `export.style:` in `course.config.yml` at your
-institution's colours, fonts and logo;
-[docs/customisation.md](docs/customisation.md) explains how.
+The built-in theme and style (`github` and `generic`) are brand-neutral, and
+Coursewright ships no institution's logo, colours or fonts. When you build your
+own course, point `theme:` and `export.style:` in `course.config.yml` at a theme
+file and a style folder in the course that hold your institution's colours,
+fonts and logo;
+[docs/customisation.md](docs/customisation.md#a-theme-and-style-from-a-folder)
+explains how.
 
 If you add a font or logo of your own to a style, check that its licence permits
 redistribution before committing it, and record it here.

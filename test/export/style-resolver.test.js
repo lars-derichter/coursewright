@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const {
+  builtInStyles,
   displayPath,
   resolveStyle,
   resolveAsset,
@@ -37,7 +38,7 @@ describe('resolveStyleDir', () => {
 });
 
 describe('resolveAsset', () => {
-  const styleDir = resolveStyleDir('thomas-more');
+  const styleDir = resolveStyleDir('generic');
 
   it('resolves pipeline files at the root of export-styles/', () => {
     for (const filename of SHARED_ASSETS) {
@@ -70,7 +71,7 @@ describe('resolveAsset', () => {
 
 describe('resolveStyle', () => {
   it('resolves every shipped style to files that exist', () => {
-    for (const name of ['generic', 'thomas-more']) {
+    for (const name of builtInStyles()) {
       const style = resolveStyle({ style: name });
       assert.strictEqual(style.name, name);
       for (const key of [
@@ -89,31 +90,39 @@ describe('resolveStyle', () => {
   });
 
   it('ships a cover logo with every style', () => {
-    for (const name of ['generic', 'thomas-more']) {
+    for (const name of builtInStyles()) {
       const { logo } = resolveStyle({ style: name });
       assert.ok(logo && fs.existsSync(logo), `${name}: missing logo.png`);
     }
   });
 
-  it('only bundles fonts where the style needs them', () => {
+  it('ships generic as the one built-in style, with no fonts', () => {
+    assert.deepStrictEqual(builtInStyles(), ['generic']);
     assert.strictEqual(resolveStyle({ style: 'generic' }).fontsDir, null);
-    assert.ok(resolveStyle({ style: 'thomas-more' }).fontsDir);
   });
 
-  it('throws on an unknown style, naming the folders as 1.x always did', () => {
-    // In this checkout the package is the project, so both paths are relative
-    // to it: the message an existing course has always read.
+  it('refuses a name that is no built-in, naming them and the path form', () => {
     assert.throws(
-      () => resolveStyle({ style: 'no-such-style' }),
+      () => resolveStyle({ style: 'thomas-more' }),
       (err) => {
+        assert.strictEqual(err.name, 'RefusalError');
         assert.strictEqual(
           err.message,
-          'Unknown export style "no-such-style": ' +
-            `${path.join('export-styles', 'no-such-style')} does not exist. ` +
-            'Built-in styles live in export-styles/.',
+          '"thomas-more" is not a built-in export style. The built-in ' +
+            'style is generic; `export.style` in course.config.yml, and ' +
+            '--style, also take the path of a style folder in the project, ' +
+            'such as sources/my-style. See ' +
+            'node_modules/coursewright/docs/export-styling.md.',
         );
         return true;
       },
+    );
+  });
+
+  it('refuses a path that names no folder', () => {
+    assert.throws(
+      () => resolveStyle({ style: 'sources/no-such-style' }),
+      /The export style "sources\/no-such-style" names no folder: .*no-such-style does not exist\. The built-in style is generic;/,
     );
   });
 });

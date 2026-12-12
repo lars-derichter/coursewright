@@ -17,17 +17,17 @@ export:
 
 The value is a folder name below, or a path to a folder of your own (for example
 `sources/my-style`). For a single run,
-`npx coursewright export --style thomas-more` overrides it.
+`npx coursewright export --style sources/my-style` overrides it.
 
 ## What Ships
 
-| Style         | Look                                                                                                                                                                                                                    |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `generic`     | The default. Helvetica/Arial, near-black headings, A4 with 2.5 cm margins, and a "Built with Coursewright" watermark on the cover. No bundled fonts.                                                                    |
-| `thomas-more` | A worked example of full institutional branding: Century Gothic headings where the machine has that font, Nunito bundled as the fallback, orange and navy, and the Thomas More logo. Pair it with `theme: thomas-more`. |
+| Style     | Look                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generic` | The default. Helvetica/Arial, near-black headings, A4 with 2.5 cm margins, and a "Built with Coursewright" watermark on the cover. No bundled fonts. |
 
-The Thomas More logo belongs to its owner, and the bundled Nunito ships under
-the SIL Open Font License. See [THIRD-PARTY.md](../THIRD-PARTY.md).
+`generic` is the only built-in. An institution's house style is a folder in the
+course instead: see
+[A Theme and Style from a Folder](../docs/customisation.md#a-theme-and-style-from-a-folder).
 
 ## What a Style Folder Holds
 

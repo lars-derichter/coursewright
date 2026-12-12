@@ -455,6 +455,10 @@ installs the package's `pre-push` hook, which runs this command before every
 `git push`; `git push --no-verify` bypasses it. The course CI workflow,
 `.github/workflows/course-checks.yml`, runs it too.
 
+Then it fails when `theme:` or `export.style:` in `course.config.yml` names
+neither a built-in nor a file or folder in the project that exists, which a
+build, an export and a push would otherwise each stop on.
+
 Last, it warns when the files [`upgrade`](#upgrade) keeps current, or the
 skills, lag the installed version of Coursewright, or have no record yet, and
 names `npx coursewright upgrade`. That is a warning and never a failure: a

@@ -50,8 +50,7 @@ describe('shipped theme contrast', () => {
   const themes = fs.readdirSync(THEMES_DIR).filter((f) => f.endsWith('.css'));
 
   it('finds the shipped themes', () => {
-    assert.ok(themes.includes('github.css'));
-    assert.ok(themes.includes('thomas-more.css'));
+    assert.deepEqual(themes, ['github.css']);
   });
 
   for (const file of themes) {

@@ -185,9 +185,12 @@ export:
   number_headings: false # 1, 1.1, 1.1.1 in front of every heading
 ```
 
-The shipped defaults are deliberately neutral. `thomas-more` is available for
-both keys as a worked example of full institutional branding; set both to it for
-the complete house style.
+The shipped defaults are deliberately neutral, and they are the only built-ins:
+`github` for the theme and `generic` for the export style. Both keys also take a
+path in the project, which is how a course carries its institution's house
+style; [A Theme and Style from a Folder](#a-theme-and-style-from-a-folder) shows
+how. A name that is neither a built-in nor a path that exists is refused, with
+the built-ins named.
 
 Headings come out unnumbered unless `export.number_headings` is `true`. Module
 and page titles often carry a number of their own ("1. Je eerste website"),
@@ -205,10 +208,9 @@ you change in one place changes everywhere.
 
 Built-in themes live in [`src/css/themes/`](../src/css/themes/):
 
-| Theme                                                  | Look                                                                                                                            |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| [`github.css`](../src/css/themes/github.css)           | The default. GitHub's light-mode palette, near-black headings, a blue accent, and a system font stack with no web-font request. |
-| [`thomas-more.css`](../src/css/themes/thomas-more.css) | Orange accent, navy secondary, Nunito and Inconsolata from Google Fonts, and the pastel alert set.                              |
+| Theme                                        | Look                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [`github.css`](../src/css/themes/github.css) | The default. GitHub's light-mode palette, near-black headings, a blue accent, and a system font stack with no web-font request. |
 
 Every token is prefixed `--cw-` and sits under a comment saying what it colours,
 so [`github.css`](../src/css/themes/github.css) reads as the token reference.
@@ -225,8 +227,7 @@ contrast of at least 4.5:1 against both `--cw-surface` and
 a lighter brand hue. An alert title needs 4.5:1 against its `bg`, because Canvas
 renders it at body weight. When a pastel `fg` is too light for that, add an
 optional `--cw-alert-<kind>-title` for the title alone and keep `fg` for the
-rule and the icon; `thomas-more.css` does this for five kinds. A test checks
-every shipped theme against these thresholds.
+rule and the icon. A test checks every shipped theme against these thresholds.
 
 Some tokens are required. Alongside the twelve alert values, a theme has to
 define `--cw-border` and `--cw-surface-subtle`: they draw the tables in Canvas
@@ -268,12 +269,12 @@ An export style decides how a PDF or Word document is laid out: typography,
 margins, the cover, and any fonts it ships. Built-in styles live in
 [`export-styles/`](../export-styles/):
 
-| Style         | Look                                                                                                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `generic`     | The default: a neutral A4 layout with a "Built with Coursewright" cover watermark.                                  |
-| `thomas-more` | A worked example of institutional branding. The logo belongs to its owner: see [THIRD-PARTY.md](../THIRD-PARTY.md). |
+| Style     | Look                                                                               |
+| --------- | ---------------------------------------------------------------------------------- |
+| `generic` | The default: a neutral A4 layout with a "Built with Coursewright" cover watermark. |
 
-`npx coursewright export --style thomas-more` overrides the config for one run.
+`npx coursewright export --style sources/my-style` overrides the config for one
+run.
 
 The comfortable route to a style of your own is AI-assisted:
 `/export-style-init` derives a complete style from a reference you give it, and
@@ -295,6 +296,46 @@ selected.
 
 See [export-styling.md](export-styling.md) for what each file controls and for
 the full export pipeline.
+
+### A Theme and Style from a Folder
+
+An institution's house style, a theme and an export style made to go together,
+lives outside Coursewright and reaches a course as a folder of files. Copy the
+folder into `sources/`, which is the course's own and which no update touches,
+and point both keys at it:
+
+```text
+sources/
+  my-house-style/
+    theme.css
+    export-style/
+      template.typ
+      reference.docx
+      logo.png
+      fonts/
+```
+
+```yml
+theme: sources/my-house-style/theme.css
+export:
+  style: sources/my-house-style/export-style
+```
+
+Commit the folder with the config. `npx coursewright check` and a build then
+read the theme from there, and every export the style; nothing else in the
+course changes. To take a newer version of the house style, copy it over the
+folder again.
+
+A house style published as an npm package needs no copy: install it, and point
+the two keys into `node_modules/`, for example
+`theme: node_modules/<package>/theme.css`. The course's workflows run `npm ci`,
+so the package is installed in CI as well, as long as it is on the public
+registry; a private package would need a token in every workflow.
+
+The Thomas More theme and export style, built-ins until 2.0.0-beta.1, are such a
+house style now, in a package of their own that is not published yet. Its README
+says which files to copy where; a course migrated from 1.x with
+`npx coursewright migrate` already holds them in `sources/thomas-more/`.
 
 ### The Site Footer
 

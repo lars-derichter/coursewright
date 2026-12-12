@@ -203,9 +203,8 @@ never drink coffee, so it'll go to tea, mostly ginger.
   [CC BY-NC-SA 4.0](https://github.com/lars-derichter/coursewright/blob/main/starter/course/LICENSE.md)
   by default. Content you write in your own course is yours to license as you
   wish.
-- **Borrowed assets** (the alert icons, the bundled Nunito typeface, and the
-  example logo in `export-styles/thomas-more/`): each under its own licence, see
-  [THIRD-PARTY.md](THIRD-PARTY.md).
+- **Borrowed assets** (the alert icons, the extension's icon and a logo on the
+  home page): each under its own licence, see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Contributing
 
