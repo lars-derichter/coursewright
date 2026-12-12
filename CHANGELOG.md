@@ -292,6 +292,11 @@ migration, which `npx coursewright migrate` carries out and
   `OVSX_PAT` secret. The job installs without running install scripts, since any
   step in it could ask for the publishing credential. See
   [Releasing the Extension](docs/contributing.md#releasing-the-extension).
+- The two checks that need the tag `v1.10.0`, the regeneration of the record of
+  what 1.10.0 shipped in `npm test` and the migration of a real 1.10.0 course in
+  `npm run test:pack`, now run in CI: the test workflow fetches the 1.x release
+  tags. Where the environment sets `CI`, both fail without the tag instead of
+  skipping; a local clone without tags still skips them.
 
 ## 1.10.0 (2026-12-09)
 

@@ -10,9 +10,11 @@ const path = require('path');
  * checked, built and upgraded the way the guide's next steps say.
  *
  * `npm run test:pack` runs it once, after its own steps, with the tarball it
- * packed. It needs the tag, which CI does not fetch, so without it this says
- * `skip` and passes; `npm test` covers the command with a synthetic 1.x
- * course (`test/cli/migrate.test.js`). It needs the network for the installs.
+ * packed. It needs the tag, which a clone made with `--no-tags` lacks: without
+ * it this says `skip` and passes, except where the environment sets `CI`,
+ * whose workflow fetches the tag, and where a missing tag fails. `npm test`
+ * covers the command with a synthetic 1.x course
+ * (`test/cli/migrate.test.js`). It needs the network for the installs.
  *
  * Usage: `node test/pack/migrate.js [--tarball <file>] [--keep <dir>]`.
  * Without `--tarball` it packs this checkout itself. `--keep <dir>` works in
@@ -208,6 +210,13 @@ function workInTheCourse() {
 
 function main() {
   if (!hasTag()) {
+    if (process.env.CI) {
+      console.error(
+        `FAIL migrate a 1.10.0 course: the tag ${TAG} is not in this clone, and CI is set: fetch the tag first`,
+      );
+      failures += 1;
+      return;
+    }
     console.log(
       `skip migrate a 1.10.0 course: the tag ${TAG} is not in this clone`,
     );

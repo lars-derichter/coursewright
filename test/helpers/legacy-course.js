@@ -10,7 +10,8 @@ const { hashContent } = require('../../lib/project/managed-files');
  * `npx coursewright migrate`, built in a folder of the caller's: a few files
  * of every class `lib/migrate/legacy.js` knows, with a record of "what 1.x
  * shipped" made from the same files, so a test controls which of them count
- * as untouched. No test may need the tag `v1.10.0`, which CI does not fetch.
+ * as untouched. No test may need the tag `v1.10.0`, which a clone made with
+ * `--no-tags` lacks.
  *
  * `legacyCourse(dir)` writes the release as shipped and returns its record;
  * `authorChanges(dir)` then makes it a course somebody worked in.

@@ -62,6 +62,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # The 1.x release tags, which the checkout leaves out:
+      # `test/migrate/legacy-manifest.test.js` regenerates the record of what
+      # 1.10.0 shipped from the tag v1.10.0, and the protected files' history
+      # from every 1.x tag, so all of them, each at depth one. Under CI a
+      # missing v1.10.0 fails the test rather than skipping it, so a fetch that
+      # stops working is a red run, not a check that quietly stopped running.
+      #
+      # From the Coursewright repository by its URL, not from `origin`: a fork
+      # made with only its default branch holds no tags, and this job runs in
+      # a fork too (see `if` above), where it would fail for want of them.
+      - name: Fetch the 1.x release tags
+        run:
+          git fetch --no-tags --depth=1
+          https://github.com/lars-derichter/coursewright.git
+          "+refs/tags/v1.*:refs/tags/v1.*"
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
@@ -130,6 +145,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # The migration of a real 1.10.0 course runs from the tree of the tag
+      # v1.10.0, which is all it needs, on the legs that run it (not
+      # --nested). Under CI a missing tag fails that step; see `test`, also
+      # for why the tag comes from the repository's URL.
+      - name: Fetch the tag v1.10.0
+        if: matrix.install == 'default'
+        run:
+          git fetch --no-tags --depth=1
+          https://github.com/lars-derichter/coursewright.git
+          "+refs/tags/v1.10.0:refs/tags/v1.10.0"
       - uses: actions/setup-node@v4
         with:
           node-version: 26

@@ -627,8 +627,9 @@ part of `npm test`. Then, through the binaries npm linked:
   `cli/index.js` and leaves the tree as it was; `--apply` removes the tooling
   and keeps the author's files; installed from the tarball, the course passes
   `check`, builds its pages, and `upgrade --dry-run` finds everything current.
-  It needs the tag, which a clone made with `--no-tags` and CI's checkout lack,
-  and is skipped without it. Not run again with `--nested`.
+  It needs the tag, which a clone made with `--no-tags` lacks, and is skipped
+  without it; the workflow fetches the tag, and where the environment sets `CI`
+  a missing tag fails the step. Not run again with `--nested`.
   `test/cli/migrate.test.js` covers the command in `npm test` with a synthetic
   1.x course instead (`test/helpers/legacy-course.js`).
 

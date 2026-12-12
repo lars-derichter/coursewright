@@ -20,8 +20,9 @@ const { hashContent } = require('../lib/project/managed-files');
  * untouched copy, not an edit.
  *
  * `test/migrate/legacy-manifest.test.js` regenerates the record and compares
- * it with the committed one whenever the tag is there to do it with. CI
- * checks out without tags, so there the test only checks its shape.
+ * it with the committed one whenever the tag is there to do it with. Without
+ * the tag it checks only the record's shape, and under CI, whose workflow
+ * fetches the tag, it fails instead.
  *
  * Usage: `node scripts/legacy-manifest.js [--check]`. `--check` writes
  * nothing and exits 1 when the committed record differs from what the tag

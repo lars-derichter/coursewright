@@ -941,7 +941,8 @@ async function main() {
 
   // The migration of a real 1.10.0 course by the package just packed, once
   // per run rather than again for --nested. It needs the tag v1.10.0, and
-  // says skip without it, as on CI. See test/pack/migrate.js.
+  // says skip without it, except under CI, where it fails. See
+  // test/pack/migrate.js.
   if (!NESTED) {
     await step('npx coursewright migrate on a 1.10.0 course', () => {
       const result = run(

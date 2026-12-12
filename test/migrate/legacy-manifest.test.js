@@ -24,7 +24,13 @@ const keys = [...Object.keys(manifest.files), ...Object.keys(manifest.links)];
 describe('the record of what 1.10.0 shipped', () => {
   it('is the tag, regenerated, whenever the tag is in this clone', (t) => {
     if (!hasTag(TAG)) {
-      t.skip(`${TAG} is not in this clone (CI checks out without tags)`);
+      // CI fetches the tag (.github/workflows/test.yml), so there a missing
+      // tag is a broken workflow, never a reason to skip.
+      assert.ok(
+        !process.env.CI,
+        `${TAG} is not in this clone, and CI is set: fetch the tag first`,
+      );
+      t.skip(`${TAG} is not in this clone`);
       return;
     }
     assert.deepEqual(

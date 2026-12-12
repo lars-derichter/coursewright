@@ -203,10 +203,12 @@ managed, a skill) is `lib/migrate/legacy.js`; `managed-files.js` and
 `managed-parts.js` know nothing of migration, and the records are written by
 `skills install --force` and `upgrade`'s own code at the end. Tests build a
 synthetic 1.x course (`test/helpers/legacy-course.js`) and never need the tag,
-which CI does not fetch; `npm run test:pack` migrates the real `v1.10.0` tree
-when the tag is there. [`docs/migrating-to-2.md`](docs/migrating-to-2.md) is the
-guide. It and the `migrate` entry in `docs/cli-reference.md` write the command
-for the 2.0 beta, `npx coursewright@beta migrate`, and both change at 2.0.0.
+which a clone made with `--no-tags` lacks; `npm run test:pack` migrates the real
+`v1.10.0` tree when the tag is there. CI fetches the 1.x tags, and there a
+missing `v1.10.0` fails both the regeneration test and the pack test's
+migration. [`docs/migrating-to-2.md`](docs/migrating-to-2.md) is the guide. It
+and the `migrate` entry in `docs/cli-reference.md` write the command for the 2.0
+beta, `npx coursewright@beta migrate`, and both change at 2.0.0.
 
 A course adds commands of its own through `commands:` in `course.config.yml`:
 project-relative CommonJS files exporting `register(program, api)`, loaded by
