@@ -66,21 +66,9 @@ you can edit, and for an admin it means considerably more.
 
 ## Markdown in `course/` Is Executable
 
-A course file can run code in three places, and none of them needs anything to
-be pushed or to reach Canvas.
+A course file can run code in one place, MDX, and it needs nothing to be pushed
+or to reach Canvas.
 
-- **The CLI's frontmatter parser.** gray-matter ships with its JavaScript engine
-  enabled. A file whose frontmatter block opens with `---js` rather than `---`
-  has that block **executed** when the file is parsed, with whatever permissions
-  the person who typed the command has. Most commands read course files through
-  `parseFrontmatter` in `lib/convert/frontmatter.js`; `merge-items`,
-  `rename-item` and `split-item` call gray-matter directly, with the same
-  engine. `npx coursewright search` is enough to run such a block. So is
-  `validate`.
-- **The website build's frontmatter parser.** Docusaurus reads frontmatter with
-  its own copy, `@11ty/gray-matter`, a fork that keeps the same JavaScript
-  engine. `npm start` and `npm run build` therefore run a `---js` block too,
-  independently of the CLI.
 - **MDX.** The website reads a `.md` page as GitHub Flavored Markdown, where
   braces and `import` are text, and compiles only an `.mdx` file as MDX
   (`markdown.format: 'detect'` in `lib/site/create-config.js`). In an MDX page
@@ -88,36 +76,32 @@ be pushed or to reach Canvas.
   in Node when `npm run build` renders the page, and in the browser of everyone
   who opens it, in the preview and on the published site alike. A course that
   sets `markdown.mdx: true` in `course.config.yml` has every `.md` page compiled
-  that way, the ones a pull from Canvas writes included.
+  that way, the ones a pull from Canvas writes included; a pull escapes the
+  braces it writes there, but not what anyone else adds.
+
+Frontmatter is not such a place. gray-matter, which the CLI reads it with, and
+the copy of it Docusaurus uses can run a block whose first line names a language
+(`---js`) through a JavaScript engine. Coursewright refuses such a block before
+either parser sees it, in the CLI (`parseFrontmatter` in
+`lib/convert/frontmatter.js`, the one module that requires gray-matter) and in
+the website build (`markdown.parseFrontMatter`): the command or the build stops
+and names the file. Frontmatter is YAML only.
 
 `course.config.yml` runs code as well. Every file it lists under `commands:` is
 loaded with `require` on each `npx coursewright` run inside the project,
 `--help` included, before any command is chosen; see
 [Custom Commands](docs/customisation.md#custom-commands).
 
-Two details about the frontmatter route, both verified rather than reasoned
-about:
-
-- The executed block does not have to yield usable frontmatter. A block whose
-  side effect is the whole point parses to an empty object and runs anyway, so
-  such a file does not need to look plausible to work.
-- It is the parse that runs it, not any later step. Reading the file is the
-  whole of the exposure.
-
 This is accepted rather than fixed. Everything under `course/` is written by
 whoever owns the repository, and anyone who can write a file there can already
-edit an npm script, add a git hook, or simply run the CLI. Turning the engines
-off would raise no wall that is not already down, and MDX is what lets an `.mdx`
-page use a component at all. Nothing in this project needs a `---js` block, so
-turning that engine off would break nobody's course either way.
+edit an npm script, add a git hook, or simply run the CLI. MDX is what lets an
+`.mdx` page use a component at all.
 
 What follows from it is a habit rather than a setting. Treat a course tree the
 way you treat a repository you are about to install dependencies in:
 
-- Read course material you did not write before running any `npx coursewright`
-  command over it, or starting the preview: a pull request against a public
-  course repository, a folder a colleague sent you, a course that came from
-  somewhere else. Look at the frontmatter, and at any `import`, `export` or
-  `{…}` in the body.
-- Nothing here needs a `---js` block, so finding one is reason enough to delete
-  it.
+- Read course material you did not write before building it or starting the
+  preview: a pull request against a public course repository, a folder a
+  colleague sent you, a course that came from somewhere else. Look at every
+  `.mdx` file, at `markdown:` and `commands:` in `course.config.yml`, and, when
+  `markdown.mdx` is on, at any `import`, `export` or `{…}` in a `.md` page.

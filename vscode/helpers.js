@@ -72,6 +72,12 @@ function readFrontmatter(filePath) {
   try {
     const content = fs.readFileSync(filePath, 'utf8');
     if (!content.startsWith('---')) return result;
+    // A block with a language tag (`---js`) is not YAML, and the CLI refuses
+    // it rather than parse it (`frontmatterLanguage` in
+    // lib/convert/frontmatter.js). Its lines are code, not keys, so none of
+    // them is read here either.
+    const firstLine = content.slice(3, content.search(/\r?\n|$/));
+    if (firstLine.trim() !== '') return result;
     const endIndex = content.indexOf('\n---', 3);
     if (endIndex === -1) return result;
     const frontmatter = content.substring(3, endIndex);

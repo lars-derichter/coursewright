@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const matter = require('gray-matter');
 const { prompt, pad, toSlug, createRL } = require('./module-utils');
 const {
   getItems,
@@ -10,7 +9,10 @@ const {
 } = require('./item-utils');
 const { renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
-const { serializeFrontmatter } = require('../lib/convert/frontmatter');
+const {
+  parseFrontmatter,
+  serializeFrontmatter,
+} = require('../lib/convert/frontmatter');
 const { applyRenames } = require('./course-changes');
 
 /**
@@ -42,7 +44,7 @@ function _frontmatterLineCount(rawContent) {
  */
 async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   const raw = fs.readFileSync(filePath, 'utf8');
-  const parsed = matter(raw);
+  const parsed = parseFrontmatter(raw, filePath);
 
   const bodyLines = parsed.content.split('\n');
   // Remove leading empty line that gray-matter sometimes adds
@@ -157,7 +159,7 @@ async function splitItem(options) {
     const targetDir = path.dirname(filePath);
 
     // Determine title
-    const parsed = matter(raw);
+    const parsed = parseFrontmatter(raw, filePath);
     const originalTitle = parsed.data.title || path.basename(filePath, '.md');
     const newTitle = opts.title || `${originalTitle} (Part 2)`;
 
@@ -199,7 +201,7 @@ async function splitItem(options) {
 
   const filePath = path.join(targetDir, item.name);
   const raw = fs.readFileSync(filePath, 'utf8');
-  const parsed = matter(raw);
+  const parsed = parseFrontmatter(raw, filePath);
   const bodyLines = parsed.content.split('\n');
   // Remove leading empty line that gray-matter sometimes adds
   const displayLines = bodyLines[0] === '' ? bodyLines.slice(1) : bodyLines;

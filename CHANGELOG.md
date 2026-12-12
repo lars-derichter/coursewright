@@ -51,6 +51,12 @@ migration, which `npx coursewright migrate` carries out and
   website and in exports but reaches Canvas as plain text. See
   [Markdown](docs/markdown.md) and
   [Markdown or MDX](docs/customisation.md#markdown-or-mdx).
+- **For a course with a frontmatter block that names a language:** a block whose
+  first line is `---js`, `---yaml` or `---` followed by any other word is
+  refused rather than read, by every command (with the file named) and by the
+  website build, because the parser runs a `---js` block as JavaScript. Change
+  the first line to `---` and write the block as YAML. A plain `---` block, the
+  only kind Coursewright writes, is read as before.
 - **For a course that names `thomas-more`:** the Thomas More theme and export
   style are no longer built in. `theme: thomas-more` in `course.config.yml` now
   stops the website build and preview, a PDF or Word export, and a sync or push
@@ -260,6 +266,13 @@ migration, which `npx coursewright migrate` carries out and
   tree `scanCourse` and a custom command's `api.scanCourse()` return. Only those
   are promised across a minor release. A module required by its path on disk,
   past the `exports` field, is unsupported and may change in any release.
+- A command that rewrites a page (`rename-item`, `split-item`, `merge-items`,
+  the relinking after a rename) keeps a `---` block that opens the page's body,
+  straight after the frontmatter, as body text. Such a block was read as
+  frontmatter a second time: its keys were merged into the page's own, the block
+  left the body, and one that named a language (`---js`) was run as JavaScript.
+  The CLI's frontmatter parser now holds no engine but YAML, so no block can run
+  on any path.
 - `.canvas-sync.json` written by a newer Coursewright than the one installed is
   refused with a message naming the way to that version, `npm install` where
   `package.json` already names it and `npm install coursewright@<version>` where

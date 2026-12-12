@@ -250,7 +250,6 @@ describe('insertFrontmatterKey', () => {
     // all of their keys into the body.
     for (const text of [
       '---\ncanvas_type: assignment\npoints_possible: 20\n',
-      '---js\nmodule.exports = { a: 1 };\n---\nBody.\n',
       // gray-matter strips the BOM before it looks for the delimiter, so a
       // detection that does not strip it too calls this file frontmatter-free
       // and writes a block above keys that are already there.
@@ -266,6 +265,11 @@ describe('insertFrontmatterKey', () => {
       // lose.
       assert.ok(Object.keys(before).length > 0);
     }
+    // A `---js` block is never handed to gray-matter at all (C-03): the
+    // reading throws, and the insert refuses after it as before.
+    const js = '---js\nmodule.exports = { a: 1 };\n---\nBody.\n';
+    assert.throws(() => parseFrontmatter(js), /opens with "---js"/);
+    assert.equal(insertFrontmatterKey(js, 'title', 'Welcome'), null);
   });
 
   it('adds a block above a thematic break, which is not frontmatter', () => {

@@ -305,7 +305,11 @@ is the reference.
   frontmatter write goes through `serializeFrontmatter` in `frontmatter.js`,
   never `matter.stringify` directly: gray-matter bundles a js-yaml 3 whose
   dumper escapes an emoji into `\U0001F4D8`, so that function swaps the
-  top-level js-yaml in for the dump and keeps gray-matter's parser.
+  top-level js-yaml in for the dump and keeps gray-matter's parser. Every read
+  goes through `parseFrontmatter` there, which refuses a block that names a
+  language (`---js`), since gray-matter would run one; the module also removes
+  every engine but YAML from gray-matter and is the only one that may require it
+  (`test/source-hygiene.test.js`).
 - `lib/sync/`: the reconcile engine. Every sync decision lives here; the four
   commands only choose a policy for it. `gather.js` reads the three inputs (the
   `course/` tree, the Canvas course, and one `git status` per run);

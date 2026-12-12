@@ -3,6 +3,12 @@
 Every markdown file in `course/` uses YAML frontmatter to define its Canvas type
 and metadata.
 
+The block opens with a line that holds `---` and nothing else. A first line that
+names a language, such as `---js` or `---yaml`, is refused by every command and
+by the website build, naming the file: the parser Coursewright and Docusaurus
+share would run a `---js` block as JavaScript, so no block with a language tag
+is read at all.
+
 Four types hold their content here: a page, an assignment and a discussion are
 written in the markdown body, and a file item wraps a binary. Three do not: a
 quiz and an external tool are references to something that lives in Canvas, and

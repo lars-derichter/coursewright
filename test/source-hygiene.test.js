@@ -101,6 +101,23 @@ describe('the project source', () => {
     );
   });
 
+  it('reads frontmatter through one module only', () => {
+    // C-03: gray-matter runs a `---js` block as code. lib/convert/frontmatter.js
+    // refuses such a block before it parses one, so a second direct caller
+    // would be a reader without the guard. Tests are free to use it.
+    const files = ['lib', 'cli', 'src', 'vscode', 'scripts']
+      .flatMap((dir) => jsFilesIn(path.join(ROOT, dir)))
+      .concat(rootConfigs());
+    const callers = files
+      .filter((file) =>
+        /require\(\s*['"](@11ty\/)?gray-matter['"]\s*\)/.test(
+          fs.readFileSync(file, 'utf8'),
+        ),
+      )
+      .map((file) => path.relative(ROOT, file).split(path.sep).join('/'));
+    assert.deepEqual(callers, ['lib/convert/frontmatter.js']);
+  });
+
   it('would catch a NUL byte if one were reintroduced', () => {
     // The guard above passes on a clean tree whether it works or not, so it
     // gets its own fixture: a file with the defect in it, scanned the same way.

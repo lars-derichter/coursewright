@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const matter = require('gray-matter');
 const { prompt, createRL } = require('./module-utils');
 const {
   getItems,
@@ -10,7 +9,10 @@ const {
 } = require('./item-utils');
 const { renumberSequential } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
-const { serializeFrontmatter } = require('../lib/convert/frontmatter');
+const {
+  parseFrontmatter,
+  serializeFrontmatter,
+} = require('../lib/convert/frontmatter');
 const { displayTitle } = require('../lib/convert/course-scanner');
 const { applyRenames } = require('./course-changes');
 
@@ -61,8 +63,8 @@ async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
   const targetRaw = fs.readFileSync(targetPath, 'utf8');
   const sourceRaw = fs.readFileSync(sourcePath, 'utf8');
 
-  const targetParsed = matter(targetRaw);
-  const sourceParsed = matter(sourceRaw);
+  const targetParsed = parseFrontmatter(targetRaw, targetPath);
+  const sourceParsed = parseFrontmatter(sourceRaw, sourcePath);
 
   const sourceTitle =
     sourceParsed.data.title || displayTitle(path.basename(sourcePath, '.md'));

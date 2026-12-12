@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const matter = require('gray-matter');
 const {
   prompt,
   pad,
@@ -17,7 +16,10 @@ const {
 const { applyRenames } = require('./course-changes');
 const { reportResult } = require('./result');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
-const { serializeFrontmatter } = require('../lib/convert/frontmatter');
+const {
+  parseFrontmatter,
+  serializeFrontmatter,
+} = require('../lib/convert/frontmatter');
 
 /**
  * Core rename: renames a file or subsection folder inside targetDir,
@@ -63,9 +65,11 @@ async function renameEntry(targetDir, entryName, newName) {
   if (ext === '.md') {
     // Update frontmatter title
     const raw = fs.readFileSync(oldPath, 'utf8');
-    const parsed = matter(raw);
-    parsed.data.title = newName;
-    const updated = serializeFrontmatter(parsed.data, parsed.content);
+    const parsed = parseFrontmatter(raw, oldPath);
+    const updated = serializeFrontmatter(
+      { ...parsed.data, title: newName },
+      parsed.content,
+    );
     await writeMarkdown(oldPath, updated);
   }
 

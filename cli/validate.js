@@ -168,7 +168,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         ({ data, content: body } = parseFrontmatter(raw));
       } catch (err) {
         errors.push(
-          `${item.relativePath}: invalid frontmatter YAML: ${err.message}`,
+          err.name === 'FrontmatterLanguageError'
+            ? `${item.relativePath}: ${err.message}`
+            : `${item.relativePath}: invalid frontmatter YAML: ${err.message}`,
         );
         continue;
       }
