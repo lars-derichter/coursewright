@@ -88,6 +88,33 @@ links to under `course/_files/` or a module's `_files/`; `evaluations/` and
 `import` in an MDX page is not checked; see
 [Markdown or MDX](customisation.md#markdown-or-mdx).
 
+An item marked `published: false` in its frontmatter stays off the site: the
+build leaves the page out, together with its entry in the sidebar and the
+sitemap. A file in `_files/` that only that page links to stays out with it. The
+preview (`npm start`) still shows the page, under a banner saying it is a draft,
+so you can read it while you write it. A published page that links to it keeps
+the link's words and loses the link, so the build does not stop on a page that
+is not there. Exports leave the item out by the same rule.
+
+For an assignment and a discussion the key is also the publish state on Canvas,
+in both directions: a push sends it, and a pull writes into the file what Canvas
+holds. So one that a pull brings in while it is unpublished on Canvas says
+`published: false` and leaves the site with the next build, and comes back when
+you publish it there and pull again. For every other type Canvas neither reads
+nor writes the key, and it decides about the site and the exports alone.
+
+A module has no such key. Whether a module is published on Canvas is set on
+Canvas and is not in your repository, so a module you keep hidden there is on
+the site in full unless each of its items says `published: false`. A module
+whose items all say so leaves the sidebar with them.
+
+That is all it hides. A file in `_files/` that a published page also links to is
+published through that page. Everything under `static/` is published whatever
+links to it. And the markdown itself is in your repository: if the repository is
+public on GitHub, an unpublished assignment or a solutions page can be read
+there by anyone. Keep material that must stay private in `evaluations/` or
+`sources/` of a private repository, not behind `published: false`.
+
 Until you switch Pages on, the workflow still starts on every push, sees that
 publishing is off, and skips the build. A course that never publishes collects
 skipped runs rather than failed ones.

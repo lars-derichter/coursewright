@@ -714,6 +714,84 @@ describe('resolveMode with several modules', () => {
   });
 });
 
+describe('resolveMode with an item marked published: false', () => {
+  // C-27: `published: false` keeps an item off the site, and an export is
+  // handed out as well, so it leaves the item out by the same rule.
+  const log = require('../../cli/logger');
+  let warnings;
+  let saved;
+  beforeEach(() => {
+    warnings = [];
+    saved = log.warn;
+    log.warn = (message) => warnings.push(message);
+  });
+  afterEach(() => {
+    log.warn = saved;
+  });
+
+  /** The subfolder fixture with the deep page and the other page hidden. */
+  function hiddenIndex() {
+    const { index, deep } = subfolderIndex();
+    deep.frontmatter = { export: true, published: false };
+    index.byPath.get('02-b/01-other.md').item.frontmatter = {
+      published: false,
+    };
+    return index;
+  }
+
+  const paths = (mode) =>
+    nodesOf(mode)
+      .filter((n) => n.type === 'item')
+      .map((n) => n.relativePath);
+
+  it('leaves them out of the whole course, and the empty subfolder too', () => {
+    const mode = resolveMode([], {}, hiddenIndex());
+    assert.deepEqual(paths(mode), ['01-a/01-loose.md']);
+    assert.ok(!nodesOf(mode).some((n) => n.type === 'subheader'));
+    assert.equal(mode.groups.length, 1);
+    assert.match(
+      warnings.join('\n'),
+      /Left out 2 items marked published: false: 01-a\/02-sub\/01-deep\.md, 02-b\/01-other\.md/,
+    );
+  });
+
+  it('leaves them out of a module, --flagged and a TOC alike', () => {
+    const index = hiddenIndex();
+    assert.deepEqual(paths(resolveMode([], { module: '01-a' }, index)), [
+      '01-a/01-loose.md',
+    ]);
+    assert.deepEqual(paths(resolveMode([], { flagged: true }, index)), [
+      '01-a/01-loose.md',
+    ]);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-export-hidden-'));
+    try {
+      const toc = path.join(dir, 'toc.md');
+      fs.writeFileSync(toc, '- 01-a/02-sub/01-deep.md\n- 01-a/01-loose.md\n');
+      assert.deepEqual(paths(resolveMode([], { toc }, index)), [
+        '01-a/01-loose.md',
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses an export of nothing but unpublished items, saying why', () => {
+    assert.throws(
+      () => resolveMode([], { module: '02-b' }, hiddenIndex()),
+      /Nothing to export: 02-b\/01-other\.md is marked published: false/,
+    );
+  });
+
+  it('keeps an item with published: true or no published at all', () => {
+    const { index } = subfolderIndex();
+    index.byPath.get('02-b/01-other.md').item.frontmatter = {
+      published: true,
+    };
+    assert.equal(paths(resolveMode([], {}, index)).length, 3);
+    assert.deepEqual(warnings, []);
+  });
+});
+
 describe('npx coursewright export -f md with a subfolder page', () => {
   // The path list resolves each argument against COURSE_DIR, a module-level
   // constant built from `CW_PROJECT_ROOT` at require time, so it can only be
@@ -782,6 +860,17 @@ describe('npx coursewright export -f md with a subfolder page', () => {
       '# B',
       '## Other',
     ]);
+  });
+
+  it('leaves a page marked published: false out of the markdown export', () => {
+    fs.writeFileSync(
+      path.join(dir, 'course', '02-b', '02-hidden.md'),
+      '---\ntitle: Hidden\npublished: false\n---\n\nNext week.\n',
+      'utf8',
+    );
+    const headings = exportMd([]);
+    assert.ok(headings.includes('## Other'), headings.join('\n'));
+    assert.ok(!headings.includes('## Hidden'), headings.join('\n'));
   });
 
   it('refuses an -o that is a course item and leaves the page alone', () => {

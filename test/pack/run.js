@@ -583,6 +583,53 @@ async function main() {
     },
   );
 
+  await step('an item marked published: false stays off the site', () => {
+    // A draft to Docusaurus, which the production build leaves out; the page
+    // that links to it keeps the words and loses the link, so the build
+    // does not stop on a link to a page that is not there.
+    const folder = path.join(PROJECT, 'course', '98-pack-hidden');
+    write(
+      path.join(folder, '01-task.md'),
+      '---\ntitle: Pack Hidden Task\ncanvas_type: assignment\npublished: false\n---\n\nNext week.\n',
+    );
+    write(
+      path.join(folder, '02-shown.md'),
+      '---\ntitle: Shown\n---\n\nSee [the task](01-task.md) soon.\n',
+    );
+    try {
+      const built = succeeds(
+        course(['build', '--out-dir', 'build-hidden']),
+        'course build',
+      );
+      const site = path.join(PROJECT, 'build-hidden');
+      const shown = path.join(site, 'pack-hidden', 'shown', 'index.html');
+      expect(fs.existsSync(shown), 'the published page is missing', built);
+      expect(
+        fs.readFileSync(shown, 'utf8').includes('See the task soon'),
+        'the link to the hidden page was not turned into its words',
+      );
+      expect(
+        !fs.existsSync(path.join(site, 'pack-hidden', 'task')),
+        'the unpublished page was built',
+      );
+      const leaks = fs
+        .readdirSync(site, { recursive: true })
+        .filter((name) => /\.(html|js|json|xml)$/.test(name))
+        .filter((name) =>
+          fs
+            .readFileSync(path.join(site, name), 'utf8')
+            .includes('Pack Hidden Task'),
+        );
+      expect(leaks.length === 0, `the hidden title is in ${leaks.join(', ')}`);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+      fs.rmSync(path.join(PROJECT, 'build-hidden'), {
+        recursive: true,
+        force: true,
+      });
+    }
+  });
+
   await step('paths --json names folders inside the package', () => {
     const result = succeeds(course(['paths', '--json']), 'course paths --json');
     const paths = JSON.parse(result.stdout);

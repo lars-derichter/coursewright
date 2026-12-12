@@ -71,6 +71,20 @@ migration, which `npx coursewright migrate` carries out and
   Move what a link out of `course/` points at under `course/_files/` or the
   module's `_files/`, or drop the link. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
+- **For every course:** an item marked `published: false` is no longer on the
+  website or in an export. The production build leaves the page out, sidebar and
+  sitemap included, while the preview still shows it under a draft banner; a
+  published page that links to it keeps the words and loses the link; and every
+  export, the markdown one included, leaves it out and says so. Until now such
+  an item, kept unpublished on Canvas, was public on the site and in every
+  handout. A pull writes the key into an assignment or a discussion from Canvas,
+  so one that is unpublished there when you pull leaves the site too. A module
+  has no such key: one you keep hidden on Canvas stays on the site unless each
+  of its items carries the line. Check which items carry `published: false`
+  before the next deploy: one you meant to show on the site needs the line
+  removed, or set to `true`, which on Canvas publishes an assignment or a
+  discussion as well. See
+  [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 - **For a course with a frontmatter block that names a language:** a block whose
   first line is `---js`, `---yaml` or `---` followed by any other word is
   refused rather than read, by every command (with the file named) and by the

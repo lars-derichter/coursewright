@@ -32,6 +32,11 @@ Their short list, in full:
   in the site configuration Coursewright provides, so a page at that depth is
   published nowhere. See
   [the folder structure is a contract](#the-folder-structure-is-a-contract).
+- **`published: false` hides an item from the site and the exports, not from the
+  repository.** The build and every export leave such an item out, but the
+  markdown stays readable wherever the repository is, and a file a published
+  page also links to is published through that page. See
+  [What the Site Publishes](hosting.md#what-the-site-publishes).
 - **GitHub Flavored Markdown is the baseline, with one gap.** Pages are GFM in
   all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are
@@ -689,9 +694,11 @@ ignored: group assignments, peer review, allowed attempts, grading type,
 assignment groups, and Canvas's per-section date overrides all have to be set in
 Canvas.
 
-Pages take only their title and body. A `published:` key on a page is ignored:
-push never sends it, so Canvas decides, and you publish pages in Canvas or by
-publishing the module.
+Pages take only their title and body. A `published:` key on a page never reaches
+Canvas: push does not send it, so Canvas decides, and you publish pages in
+Canvas or by publishing the module. The key does keep the page off the website
+and out of the exports; see
+[What the Site Publishes](hosting.md#what-the-site-publishes).
 
 Discussions take their title, their message body, `discussion_type`,
 `require_initial_post`, `delayed_post_at`, `lock_at` and `published`. **A graded

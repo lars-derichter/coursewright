@@ -684,6 +684,30 @@ absolute, `@site/`, anchor-only (`.html#…`) and non-existent targets are left
 alone, and so is the Canvas sync path: the source markdown keeps its plain
 relative link.
 
+Two more plugins guard what a build publishes, and both run before the four
+above.
+
+**The course boundary**: Docusaurus bundles the file behind any link or image it
+finds on disk, whether the path is relative to the page, goes through its
+`@site/` alias or starts at a static folder. `remark-course-boundary.js` fails
+the build on a link, an image or a reference definition whose target resolves
+outside `course/`, with the file and the line, and asks `assetStatus` in
+`lib/paths/contain.js` as `validate` does. An `@site/` path may also name a file
+in the project's `static/` folder, which is published whole; a path from the
+site's root may not climb out of it. Only markdown nodes are read: an `import`
+in an MDX page is not checked.
+
+**Unpublished items**: the `markdown.parseFrontMatter` hook in
+`create-config.js` makes a page with `published: false` a Docusaurus draft,
+which a production build leaves out and the preview shows under a banner.
+`remark-unpublished-links.js` turns a link to such a page into its words in a
+production build, reference-style links included, so the build does not stop on
+a link to a page that is not there. `createConfig` hands it the list of
+unpublished pages; the list is then among the options Docusaurus keys every
+compiled page on, so a page that gains or loses `published: false` recompiles
+the pages that link to it. The same hook refuses a frontmatter block that names
+a language (`---js`) before Docusaurus parses it.
+
 ## Error Recovery
 
 - **Retry**: a call that comes back 429, 5xx, or a throttled 403 (Canvas reports

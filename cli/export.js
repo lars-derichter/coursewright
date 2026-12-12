@@ -238,6 +238,84 @@ function exportSlug(title, labels) {
  * covering the whole course.
  */
 function resolveMode(paths, options, index, labels = getLabels(), course = {}) {
+  return withoutUnpublished(
+    resolveSelection(paths, options, index, labels, course),
+  );
+}
+
+/** Whether a scanned item is marked `published: false`. */
+function isUnpublished(node) {
+  return (
+    node.type === 'item' &&
+    Boolean(node.frontmatter) &&
+    node.frontmatter.published === false
+  );
+}
+
+/**
+ * A selection without the items marked `published: false`, which keeps an
+ * item off the website and out of every export, the markdown one included: a
+ * course PDF in a download module would otherwise hand out next week's task
+ * or a solutions page the Canvas copy keeps hidden. The same rule whatever
+ * chose the items, a module, the course, `--flagged`, a TOC or a path named on
+ * the command line, and said out loud when it leaves something out. A
+ * subfolder heading left with no item under it goes too.
+ *
+ * @throws {RefusalError} When every item selected is unpublished.
+ */
+function withoutUnpublished(mode) {
+  const left = [];
+  const keep = (node) => {
+    if (!isUnpublished(node)) return true;
+    left.push(toPosixPath(node.relativePath));
+    return false;
+  };
+  const groups = mode.groups
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .map((node) =>
+          node.type === 'subheader' && node.items
+            ? { ...node, items: node.items.filter(keep) }
+            : node,
+        )
+        .filter(
+          (node) =>
+            keep(node) &&
+            !(
+              node.type === 'subheader' &&
+              node.items &&
+              node.items.length === 0
+            ),
+        ),
+    }))
+    .filter((group) =>
+      group.items.some(
+        (node) => node.type === 'item' || (node.items && node.items.length > 0),
+      ),
+    );
+  if (left.length === 0) return mode;
+  if (groups.length === 0) {
+    throw new RefusalError(
+      `Nothing to export: ${left.join(', ')} ${left.length === 1 ? 'is' : 'are'} ` +
+        'marked published: false, which keeps an item off the website and out ' +
+        'of every export. Remove the line, or set it to true, to export it.',
+    );
+  }
+  log.warn(
+    `[export] Left out ${left.length} item${left.length === 1 ? '' : 's'} ` +
+      `marked published: false: ${left.join(', ')}`,
+  );
+  return { ...mode, groups };
+}
+
+function resolveSelection(
+  paths,
+  options,
+  index,
+  labels = getLabels(),
+  course = {},
+) {
   const { modules, byPath } = index;
   const courseTitle = course.title || labels.export.course_title;
   // The tagline describes the course, so it only subtitles a document actually

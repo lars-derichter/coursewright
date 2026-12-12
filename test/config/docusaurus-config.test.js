@@ -298,6 +298,51 @@ describe('createConfig for a project apart from the package', () => {
     });
   });
 
+  it('makes an item with published: false a draft, and leaves others alone', async () => {
+    const { DEFAULT_PARSE_FRONT_MATTER } = require('@docusaurus/utils');
+    await withThinProject('title: Thin\n', async (dir) => {
+      const { parseFrontMatter } = createConfig(dir).markdown;
+      const read = (fileContent) =>
+        parseFrontMatter({
+          filePath: path.join(dir, 'course', '01-a.md'),
+          fileContent,
+          defaultParseFrontMatter: DEFAULT_PARSE_FRONT_MATTER,
+        });
+      const hidden = await read('---\ntitle: A\npublished: false\n---\n');
+      assert.equal(hidden.frontMatter.draft, true);
+      const shown = await read('---\ntitle: B\npublished: true\n---\n');
+      assert.equal(shown.frontMatter.draft, undefined);
+      const plain = await read('---\ntitle: C\n---\n');
+      assert.equal(plain.frontMatter.draft, undefined);
+    });
+  });
+
+  it('hands the link plugin the unpublished pages, so a change recompiles', () => {
+    // The docs plugin's options are what Docusaurus keys every compiled page
+    // on: the list has to be among them for the build's cache to notice a
+    // page that gained or lost `published: false`.
+    withThinProject('title: Thin\n', (dir) => {
+      const optionsOf = () => {
+        const plugins =
+          createConfig(dir).presets[0][1].docs.beforeDefaultRemarkPlugins;
+        return plugins.find(
+          (entry) =>
+            entry[0] === require('../../src/plugins/remark-unpublished-links'),
+        )[1];
+      };
+      const page = path.join(dir, 'course', '01-a', '02-task.md');
+      fs.mkdirSync(path.dirname(page), { recursive: true });
+      fs.writeFileSync(page, '---\ntitle: Task\n---\n');
+      assert.deepEqual(optionsOf().unpublished, []);
+      fs.writeFileSync(page, '---\ntitle: Task\npublished: false\n---\n');
+      assert.deepEqual(optionsOf().unpublished, ['01-a/02-task.md']);
+      assert.notEqual(
+        JSON.stringify(optionsOf()),
+        JSON.stringify({ ...optionsOf(), unpublished: [] }),
+      );
+    });
+  });
+
   it('hands the project, not the package, to the plugins', () => {
     withThinProject('title: Thin\n', (dir) => {
       const config = createConfig(dir);
