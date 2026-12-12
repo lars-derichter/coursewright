@@ -19,6 +19,12 @@ const { fakeResponse } = require('./canvas-mock');
  *   renumbers the rest, so items at 1, 2, 3 read 1, 3 once the second is gone.
  * - **A list returns the items in position order**, each carrying its
  *   `position`.
+ * - **A deleted module takes its items with it.**
+ * - **An update finds the item by its id**, whichever existing module the
+ *   path names: a live Canvas answered 200 to a PUT addressed to a module the
+ *   item was not in, and applied the change where the item was (2026-12-11).
+ *   A path that names a module that does not exist answers 404 here, which
+ *   was not tried on a live Canvas.
  *
  * Every other request goes to `routes`, matched and spliced out the way
  * `mockCanvas` does it, and an unrouted one gets a 400.
@@ -71,6 +77,16 @@ function fakeCanvasModules({ modules = [], routes = [] } = {}) {
     return entry.items.splice(index, 1)[0];
   };
 
+  /** The module that holds an item, whatever module a request named. */
+  const holderOf = (itemId) => {
+    for (const entry of store.values()) {
+      if (entry.items.some((item) => String(item.id) === String(itemId))) {
+        return entry;
+      }
+    }
+    throw notFound();
+  };
+
   function notFound() {
     const err = new Error('not found');
     err.status = 404;
@@ -100,6 +116,12 @@ function fakeCanvasModules({ modules = [], routes = [] } = {}) {
       }
       return null;
     }
+    if (items === undefined && method === 'DELETE') {
+      // A module goes with its items, as it does on Canvas.
+      const entry = moduleOf(moduleId);
+      store.delete(String(moduleId));
+      return { ...entry.module };
+    }
     if (items !== 'items') return null;
 
     const entry = moduleOf(moduleId);
@@ -123,14 +145,15 @@ function fakeCanvasModules({ modules = [], routes = [] } = {}) {
     if (method === 'PUT') {
       const fields = { ...(body.module_item || {}) };
       const position = fields.position;
+      const home = holderOf(itemId);
       const target =
-        fields.module_id != null ? moduleOf(fields.module_id) : entry;
+        fields.module_id != null ? moduleOf(fields.module_id) : home;
       delete fields.position;
       delete fields.module_id;
-      const item = Object.assign(remove(entry, itemId), fields);
-      if (position == null && target === entry) {
+      const item = Object.assign(remove(home, itemId), fields);
+      if (position == null && target === home) {
         // An update that moves nothing keeps the item where it was.
-        entry.items.push(item);
+        home.items.push(item);
         return { ...item };
       }
       return { ...insert(target, item, position) };

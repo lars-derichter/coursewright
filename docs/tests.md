@@ -134,10 +134,12 @@ and which the course project. `test/helpers/` holds no tests: it is the shared
 `canvas-mock.js`, which stands in for the Canvas API over `fetch`;
 `prettier-config.js`, which gives a temporary course tree the same Prettier
 settings the repo has, so a write in a test formats the way it does in
-production; and `points-cases.js`, the table of `--points` spellings that the
-CLI's reader and the extension's copy of its rule are each held to in their own
-test. `test/vscode/host/` holds no `*.test.js` either, because nothing in it
-runs under `node --test`: it is the extension-host smoke test, whose files are a
+production; `points-cases.js`, the table of `--points` spellings that the CLI's
+reader and the extension's copy of its rule are each held to in their own test;
+`canvas-modules-fake.js`, a Canvas that keeps its modules and items; and
+`sync-fuzz.js`, the random courses of the planner's invariant test.
+`test/vscode/host/` holds no `*.test.js` either, because nothing in it runs
+under `node --test`: it is the extension-host smoke test, whose files are a
 launcher, the cases that run inside VS Code, and an empty extension manifest.
 `test/export/smoke/` is the same kind of thing for the
 [export smoke test](#the-export-smoke-test): one script, run by
@@ -166,6 +168,22 @@ directory with fixture files and clean it up afterwards. The export tests stay
 CI-safe by never spawning pandoc or Typst: `preflight` takes an injectable exec,
 and the rest operate on strings. The one exception, `filter-tables.test.js`,
 runs the shipped Lua filter through pandoc and skips when there is none.
+
+`test/sync/plan-invariants.test.js` is a property test rather than a table of
+cases. `test/helpers/sync-fuzz.js` builds a course from a seed: flat modules and
+modules with subfolders, started on either side, the sync state kept, short of
+two rows or emptied, then up to three edits on Canvas or here. The test plans
+each course under every command crossed with the prune flags and `-m`, checks
+the invariants the helper lists (no delete without its prune flag, no create for
+a pair already unlinked on both sides, nothing written into a module the plan
+deletes, no two writes to one path and none two subfolders deep, the same plan
+for the same input in any order, no create or delete under `-m` that the
+whole-course run does not plan), then applies one plan to the stateful Canvas
+fake (`test/helpers/canvas-modules-fake.js`) and plans again, which has to plan
+nothing. The seeds are fixed, so a failure names the one that reproduces it, and
+the run takes about four seconds. Where today's planner breaks an invariant, one
+predicate per known defect, named by its finding id, sets exactly that case
+aside; anything else fails.
 
 ## Manual End-to-End Checks
 
