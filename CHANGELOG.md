@@ -417,6 +417,17 @@ migration, which `npx coursewright migrate` carries out and
 
 ### For Work on Coursewright Itself
 
+- `test/gfm-fixture.test.js` renders one page with every GitHub Flavored
+  Markdown construct, `test/fixtures/every-gfm-construct.md`, through the
+  website's markdown pipeline, the Canvas converter and the export's pandoc
+  call, with one assertion per construct per output. A construct an output lacks
+  is a `todo` test named by its finding: footnotes on Canvas (S-14), lowercase
+  alert markers on the website and Canvas (C-22), a `<script>` in what a push
+  sends (S-32), a bare web address in the export (X-01), and a `<br>` and the
+  markup of `<sub>` in the export, which no finding covers yet. That the website
+  serves a `<script>` as the author wrote it is held as an ordinary test. The
+  export half skips, saying so, without pandoc; the `export` job in CI runs it.
+  `docs/markdown.md` and `docs/limitations.md` list the gaps.
 - Every release commit bumps `vscode/package.json` with
   `npm --prefix vscode version` and renames `## Unreleased` in
   `vscode/CHANGELOG.md`, and `npm test` fails when the extension's version

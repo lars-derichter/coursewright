@@ -37,12 +37,14 @@ Their short list, in full:
   markdown stays readable wherever the repository is, and a file a published
   page also links to is published through that page. See
   [What the Site Publishes](hosting.md#what-the-site-publishes).
-- **GitHub Flavored Markdown is the baseline, with one gap.** Pages are GFM in
-  all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
+- **GitHub Flavored Markdown is the baseline, with known gaps.** Pages are GFM
+  in all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are
-  the gap: the website and the exports render them, Canvas gets the marker and
-  the note as plain text, and `npx coursewright validate` warns about each page
-  that has one.
+  the largest gap: the website and the exports render them, Canvas gets the
+  marker and the note as plain text, and `npx coursewright validate` warns about
+  each page that has one. A lowercase alert marker and, in an export, a bare web
+  address, a `<br>` and the markup of a tag like `<sub>` are the others, listed
+  under [What GFM Means in Practice](markdown.md#what-gfm-means-in-practice).
 - **Word gives up a few things PDF keeps.** SVG images need an extra converter,
   Word's table of contents starts empty until refreshed, and fonts must be
   installed on the machine that opens the document. The

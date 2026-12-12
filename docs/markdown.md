@@ -27,6 +27,29 @@ is a good introduction.
   marker and the note still arrive as plain text, and `validate` says so for
   every page that has one.
 
+One page with every construct above, `test/fixtures/every-gfm-construct.md` in
+the Coursewright repository, is rendered through all three outputs by a test,
+one check per construct per output. Besides footnotes on Canvas, it records
+these gaps, each still to be fixed:
+
+- An alert marker in lower case (`> [!tip]`) is an alert in the exports only;
+  the website and Canvas show it as a quote. Write the marker in capitals.
+- A bare web address is a link on the website and on Canvas, and plain text in a
+  PDF or Word export. Write `<https://example.com>` or `[text](url)` for one
+  that has to be a link everywhere.
+- A tag such as `<sub>` or `<kbd>` keeps its text in an export and loses its
+  markup, so H<sub>2</sub>O prints as H2O.
+- A `<br>` is dropped from an export, so the two lines it separates run
+  together. End the first line with a backslash for a break all three outputs
+  keep.
+- A `<script>` element, which GitHub shows as text, is in what a push sends to
+  Canvas as it is, and Canvas removes it when it saves the page.
+
+On the website a `<script>` is not a gap but how HTML in a page works: the site
+serves a page's HTML as you wrote it, a script included, and the test holds that
+as it is. `SECURITY.md` in the Coursewright repository says what follows from it
+for a course you did not write.
+
 ## Headings
 
 A page's `title` in the frontmatter is its heading. The preview site renders it

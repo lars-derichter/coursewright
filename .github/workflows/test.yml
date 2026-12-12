@@ -240,6 +240,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends poppler-utils
 
       - run: npm run test:export
-      # The one unit test that runs the shipped Lua filter through pandoc, and
-      # skips in the `test` job, which has no pandoc to run it with.
-      - run: node --test test/export/filter-tables.test.js
+      # The unit tests that run the shipped Lua filter through pandoc, and skip
+      # it in the `test` job, which has no pandoc to run it with.
+      - run:
+          node --test test/export/filter-tables.test.js test/gfm-fixture.test.js

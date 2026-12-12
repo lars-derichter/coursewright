@@ -166,7 +166,16 @@ links in the packed docs and templates that lead out of the package. None is
 allowed: a packed page that links to a file the package leaves behind fails, and
 so does an installed template that links into a folder a course does not have.
 `test/line-endings.test.js` sits there for the same reason: it holds the sync,
-`setup`, the export, `split-item` and the scanner alike to the twins above.
+`setup`, the export, `split-item` and the scanner alike to the twins above. So
+does `test/gfm-fixture.test.js`, which renders
+`test/fixtures/every-gfm-construct.md`, one page with every GitHub Flavored
+Markdown construct a course uses, three ways: through the website's markdown
+pipeline (the Docusaurus compiler with the project's plugins, rendered by React
+without the theme's components), through the Canvas converter, and through the
+export's pandoc call to the Typst a PDF is compiled from. It makes one assertion
+per construct per output, and a construct an output lacks is a `todo` test named
+by its finding. The export half skips, saying so, where pandoc is missing.
+`test/fixtures/` holds that page and no tests.
 
 Coverage spans the config layer (`lib/config/`), the conversion layer
 (`lib/convert/`), the export layer (`lib/export/`), the reconcile engine
@@ -181,7 +190,8 @@ a filesystem. Tests that exercise filesystem behaviour (`course-scanner`,
 directory with fixture files and clean it up afterwards. The export tests stay
 CI-safe by never spawning pandoc or Typst: `preflight` takes an injectable exec,
 and the rest operate on strings. The one exception, `filter-tables.test.js`,
-runs the shipped Lua filter through pandoc and skips when there is none.
+runs the shipped Lua filter through pandoc and skips when there is none;
+`test/gfm-fixture.test.js` does the same for its export half.
 
 `test/sync/plan-invariants.test.js` is a property test rather than a table of
 cases. `test/helpers/sync-fuzz.js` builds a course from a seed: flat modules and
@@ -577,7 +587,8 @@ an exact version, each checked against the SHA-256 GitHub publishes for it, so a
 run gives the same answer on the same commit whatever the runner image has moved
 to. The versions are the ones the exports were last checked with by hand; moving
 one means moving its checksum in the same edit. The job also runs
-`filter-tables.test.js`, which the `test` job skips for want of pandoc.
+`filter-tables.test.js` and `gfm-fixture.test.js`, whose pandoc parts the `test`
+job skips for want of pandoc.
 
 ## The Pack Test
 
