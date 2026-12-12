@@ -146,6 +146,26 @@ Three dashes create a horizontal rule:
 
 ---
 
+## GitHub Flavored Markdown
+
+The markdown on these pages is GitHub Flavored Markdown, the dialect GitHub
+uses, and it means the same on the website, on Canvas and in a PDF or Word
+handout. Two things in it can surprise you:
+
+- **A word in angle brackets is HTML.** `List<String>` written without backticks
+  shows as "List" alone, because `<String>` reads as a tag. Put code in
+  backticks, as on this page. `npx coursewright validate` warns about a tag that
+  does not exist, with the file and the line.
+- **Footnotes stay off Canvas.** A footnote shows on the website and in a
+  handout, but Canvas gets the marker and the note as plain text, and `validate`
+  reminds you of that:
+
+  ```markdown
+  A claim that needs a source.[^1]
+
+  [^1]: The source, at the bottom of the page.
+  ```
+
 That covers the essentials. For a complete reference, see the
 [GitHub Markdown Guide](03-github-markdown-guide.md).
 

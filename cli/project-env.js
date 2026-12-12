@@ -9,7 +9,8 @@ const path = require('path');
  * and `npm run build` ran it directly before they became `npx coursewright preview`
  * and `npx coursewright build`, so it never saw `.env`, and `cli/site.js` keeps it
  * that way by handing it `environmentWithoutProjectEnv()`. Two things would
- * change otherwise. A page is MDX, and `{process.env.CANVAS_API_TOKEN}` in one
+ * change otherwise. An MDX page (an `.mdx` file, or any page of a course that
+ * sets `markdown.mdx: true`) with `{process.env.CANVAS_API_TOKEN}` in it
  * would print the token into the built site. And `CANVAS_API_URL` and
  * `CANVAS_COURSE_ID` from `.env` would overrule the address
  * `.canvas-sync.json` gives the quiz cards

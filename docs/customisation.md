@@ -397,6 +397,31 @@ default icon stays. Use a name of your own rather than a file called
 `img/favicon.ico`: the default icon is served under that name too, and which of
 the two a build keeps is not up to you.
 
+## Markdown or MDX
+
+Course pages are GitHub Flavored Markdown, on the website as on Canvas and in
+the exports: [Markdown](markdown.md) has what that covers. The website reads a
+`.md` file as markdown and only a file named `.mdx` as
+[MDX](https://mdxjs.com/), where an `import` line, a React component and a `{…}`
+expression are code that runs when the site is built and in every visitor's
+browser.
+
+A course that wrote MDX in its `.md` files under an earlier version can opt back
+in:
+
+```yaml
+markdown:
+  mdx: true # read every .md page as MDX, as Coursewright 1.x did
+```
+
+Prefer renaming the few pages that need MDX to `.mdx` instead. With the key on,
+text in a `.md` page that MDX reads as code (`{1+1}`, `List<String>`, an
+autolink such as `<https://example.org>`) runs or stops the build, and a pull
+from Canvas writes into `.md` files text that anyone with edit rights on the
+Canvas page typed. The key is optional and `false` by default; a value other
+than `true` or `false` is ignored with a warning. Run `npx coursewright clear`
+after you change it, since the site's cache keeps pages compiled the old way.
+
 ## Pre-Ship Checks
 
 `npx coursewright check` runs every check a course should pass before a push,
@@ -479,13 +504,13 @@ it did not load.
 [The Package's API](#the-packages-api) the whole of what it promises a script
 that requires it.
 
-| Member                    | What it is                                                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api.projectRoot`         | The absolute path of the course project, the folder that holds `course.config.yml`                                                                                        |
-| `api.log`                 | The CLI's logger: `info`, `warn`, `verbose` and `error`, which follow `--quiet` and `--verbose` like the built-in commands' output                                        |
-| `api.loadCourseConfig()`  | The resolved `course.config.yml`: `title`, `tagline`, `favicon`, `language`, `labels`, `theme`, `export`, `checks`, `commands` and `footer`, with every default filled in |
-| `api.scanCourse()`        | The `course/` tree as the sync and the exports read it: one entry per module, in order, with its items, in the shape [The Course Tree](#the-course-tree) gives            |
-| `api.useProjectLock(cmd)` | Makes the command take the project lock while it runs; pass it the command `program.command()` returned. Returns the command                                              |
+| Member                    | What it is                                                                                                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api.projectRoot`         | The absolute path of the course project, the folder that holds `course.config.yml`                                                                                                    |
+| `api.log`                 | The CLI's logger: `info`, `warn`, `verbose` and `error`, which follow `--quiet` and `--verbose` like the built-in commands' output                                                    |
+| `api.loadCourseConfig()`  | The resolved `course.config.yml`: `title`, `tagline`, `favicon`, `language`, `labels`, `theme`, `export`, `checks`, `commands`, `footer` and `markdown`, with every default filled in |
+| `api.scanCourse()`        | The `course/` tree as the sync and the exports read it: one entry per module, in order, with its items, in the shape [The Course Tree](#the-course-tree) gives                        |
+| `api.useProjectLock(cmd)` | Makes the command take the project lock while it runs; pass it the command `program.command()` returned. Returns the command                                                          |
 
 A custom command does not take the project lock unless it asks with
 `api.useProjectLock`. Ask when the command renames, moves or deletes files under

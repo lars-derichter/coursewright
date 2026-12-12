@@ -358,6 +358,152 @@ describe('validateModules — a level-1 heading in the body', () => {
   });
 });
 
+describe('validateModules — a tag that is no HTML element', () => {
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-tags-'));
+    moduleDir = path.join(tmpDir, '01-module');
+    fs.mkdirSync(moduleDir, { recursive: true });
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  /** Write a page whose body is `body`, starting on line 5 of the file. */
+  function writePage(body) {
+    writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
+  }
+
+  it('warns about List<String> outside code, naming file, line and remedy', () => {
+    writePage('Intro.\n\nUse a List<String> here.');
+    const { errors, warnings } = run();
+    assert.deepEqual(errors, []);
+    assert.equal(warnings.length, 1);
+    assert.match(
+      warnings[0],
+      /^01-module\/01-page\.md:7: <String> reads as an HTML tag that does not exist/,
+    );
+    assert.match(warnings[0], /backticks \(`List<String>`\)/);
+  });
+
+  it('says nothing about the same text in code, or about real HTML', () => {
+    writePage(
+      [
+        'Use a `List<String>` here, and <br> or <kbd>Ctrl</kbd>.',
+        '',
+        '```java',
+        'List<String> names;',
+        '```',
+        '',
+        '    Map<String> indented;',
+        '',
+        '<!-- List<String> in a comment -->',
+        '',
+        '<details>',
+        '<summary>More</summary>',
+        '',
+        'A <my-widget> custom element and Map<String, Integer> as text.',
+        '',
+        '</details>',
+      ].join('\n'),
+    );
+    const { warnings } = run();
+    assert.deepEqual(warnings, []);
+  });
+
+  it('says nothing about the elements of an inline SVG or MathML formula', () => {
+    writePage(
+      [
+        '<svg viewBox="0 0 10 10"><defs><linearGradient id="g">',
+        '<stop offset="0"/></linearGradient></defs><g><circle r="4"/>',
+        '<path d="M0 0"/><text>A<tspan>b</tspan></text></g></svg>',
+        '',
+        '<math><mrow><mi>x</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac>',
+        '</mrow></math>',
+      ].join('\n'),
+    );
+    assert.deepEqual(run().warnings, []);
+  });
+
+  it('says nothing in a course that reads .md as MDX, where a tag is a component', () => {
+    // There the build itself stops on a tag that is neither HTML nor a
+    // component, and `<Tabs>` is how a component is written.
+    const {
+      _clearCache: clearConfigCache,
+    } = require('../../lib/config/course-config');
+    writePage('<Tabs>\n\nUse a List<String> here.\n\n</Tabs>');
+    const validate = () =>
+      validateModules(scanCourse(tmpDir), tmpDir, tmpDir).warnings;
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, 'course.config.yml'),
+        'markdown:\n  mdx: true\n',
+      );
+      clearConfigCache();
+      assert.deepEqual(validate(), []);
+      fs.writeFileSync(path.join(tmpDir, 'course.config.yml'), 'title: T\n');
+      clearConfigCache();
+      assert.equal(validate().length, 3);
+    } finally {
+      clearConfigCache();
+    }
+  });
+
+  it('finds the tag in a table cell, a list item and a blockquote', () => {
+    writePage(
+      [
+        '| a | b |',
+        '| - | - |',
+        '| Set<Item> | x |',
+        '',
+        '- an Optional<T>',
+        '',
+        '> a Box<Value>',
+      ].join('\n'),
+    );
+    const lines = run().warnings.map((w) => w.split(' ')[0]);
+    assert.deepEqual(lines, [
+      '01-module/01-page.md:7:',
+      '01-module/01-page.md:9:',
+      '01-module/01-page.md:11:',
+    ]);
+  });
+});
+
+describe('validateModules — footnotes', () => {
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-footnotes-'));
+    moduleDir = path.join(tmpDir, '01-module');
+    fs.mkdirSync(moduleDir, { recursive: true });
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('says a footnote shows on the site and in exports only', () => {
+    writeItem(
+      '01-page.md',
+      '---\ntitle: Page\n---\n\nA claim.[^1]\n\n[^1]: The source.\n',
+    );
+    const { errors, warnings } = run();
+    assert.deepEqual(errors, []);
+    assert.equal(warnings.length, 1);
+    assert.match(
+      warnings[0],
+      /^01-module\/01-page\.md:7: footnotes show on the website and in PDF and Word exports only\. On Canvas/,
+    );
+  });
+
+  it('says nothing about a footnote in a code example', () => {
+    writeItem(
+      '01-page.md',
+      '---\ntitle: Page\n---\n\n```md\nA claim.[^1]\n\n[^1]: The source.\n```\n',
+    );
+    assert.deepEqual(run().warnings, []);
+  });
+});
+
 describe('validateModules — raw HTML file references', () => {
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-rawhtml-'));

@@ -478,6 +478,79 @@ async function main() {
     );
   });
 
+  await step('a .md page builds as GitHub Flavored Markdown, not MDX', () => {
+    // Each line here stopped an MDX build, or ran as code in it: braces are
+    // text, `<br>` a line break, a comment hidden, an autolink a link, and
+    // `<String>` an HTML tag that hides the word, as on GitHub, which
+    // validate warns about by file and line.
+    const page = path.join(PROJECT, 'course', '98-pack-gfm', '01-gfm.md');
+    write(
+      page,
+      [
+        '---',
+        'title: GFM Baseline',
+        '---',
+        '',
+        'Braces as text: {1+1} and {alert(1)}.',
+        '',
+        'Line one<br>line two',
+        '',
+        '<!-- a comment the page leaves out -->',
+        '',
+        'Use a List<String> here.',
+        '',
+        'Autolink: <https://example.org/docs>',
+        '',
+      ].join('\n'),
+    );
+    try {
+      const checked = succeeds(course(['validate']), 'course validate');
+      expect(
+        /98-pack-gfm\/01-gfm\.md:11: <String> reads as an HTML tag/.test(
+          checked.stdout,
+        ),
+        'validate does not warn about <String> on line 11',
+        checked,
+      );
+      const built = succeeds(
+        course(['build', '--out-dir', 'build-gfm']),
+        'course build',
+      );
+      const htmlFile = path.join(
+        PROJECT,
+        'build-gfm',
+        'pack-gfm',
+        'gfm',
+        'index.html',
+      );
+      expect(fs.existsSync(htmlFile), 'the page was not built', built);
+      const html = fs.readFileSync(htmlFile, 'utf8');
+      const checks = [
+        [
+          html.includes('<p>Braces as text: {1+1} and {alert(1)}.</p>'),
+          'braces are not text',
+        ],
+        [/Line one<br\s*\/?>line two/.test(html), '<br> is no line break'],
+        [!html.includes('a comment the page leaves out'), 'the comment shows'],
+        [
+          /Use a List<string>/i.test(html) && !html.includes('&lt;String&gt;'),
+          '<String> is not read as a tag',
+        ],
+        [
+          html.includes('<a href="https://example.org/docs"'),
+          'the autolink is no link',
+        ],
+      ];
+      for (const [holds, message] of checks) expect(holds, message);
+    } finally {
+      fs.rmSync(path.dirname(page), { recursive: true, force: true });
+      fs.rmSync(path.join(PROJECT, 'build-gfm'), {
+        recursive: true,
+        force: true,
+      });
+    }
+  });
+
   await step('paths --json names folders inside the package', () => {
     const result = succeeds(course(['paths', '--json']), 'course paths --json');
     const paths = JSON.parse(result.stdout);

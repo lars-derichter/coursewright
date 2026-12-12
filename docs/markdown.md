@@ -1,8 +1,31 @@
 # Markdown
 
-Standard
-[GitHub Flavored Markdown](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
-is supported.
+Course pages are [GitHub Flavored Markdown](https://github.github.com/gfm/)
+(GFM): CommonMark plus tables, task lists, strikethrough, bare links and
+GitHub's alerts. That is the baseline all three outputs are held to, the
+website, Canvas and the PDF and Word exports. GitHub's own
+[writing guide](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax)
+is a good introduction.
+
+## What GFM Means in Practice
+
+- **HTML is HTML.** A tag GFM allows, such as `<br>`, `<kbd>` or `<details>`,
+  works on the site and on Canvas. A word between angle brackets is a tag too,
+  so `List<String>` written outside backticks loses `<String>` on the page, as
+  it does on GitHub. `npx coursewright validate` warns about a tag no HTML
+  element has, with the file and the line: put code in backticks. A course with
+  `markdown.mdx: true` gets no such warning, since a tag there can be a
+  component and the build stops on one that is not.
+- **Braces are text.** `{1+1}` shows as `{1+1}`. The website reads a `.md` page
+  as markdown, not as [MDX](https://mdxjs.com/); a file named `.mdx` is MDX, and
+  so is every page of a course that sets `markdown.mdx: true` (see
+  [Markdown or MDX](customisation.md#markdown-or-mdx)). An `.mdx` file is a page
+  on the website only: the Canvas sync and the exports take it for a file, to
+  upload or to list as an attachment.
+- **Footnotes are site and export only.** GitHub renders a footnote (`[^1]` and
+  its `[^1]: note` line), and so do the website and the exports. On Canvas the
+  marker and the note still arrive as plain text, and `validate` says so for
+  every page that has one.
 
 ## Headings
 

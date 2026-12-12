@@ -84,7 +84,12 @@ Begin met één of twee zinnen context en kom dan ter zake. Geen meta-inleidinge
     het in elkaar zit.
   ```
 - **Korte alinea's** voor uitleg. Geen lappen tekst.
-- **Codeblokken** voor alles wat je typt, toont of laat kopiëren.
+- **Codeblokken** voor alles wat je typt, toont of laat kopiëren, en backticks
+  voor code in een zin. Pagina's zijn GitHub Flavored Markdown, dus
+  `List<String>` buiten backticks is een HTML-tag en `<String>` verdwijnt van de
+  pagina; `npx coursewright validate` waarschuwt daarvoor. Voetnoten verschijnen
+  op de website en in exports, maar niet op Canvas: zet een noot voor een pagina
+  die naar Canvas gaat dus in de tekst zelf.
 - **Tussenkoppen** om langere pagina's op te delen. Begin bij `##` voor de
   hoofddelen, `###` spaarzaam. Nooit `#`: dat niveau is van de paginatitel.
 

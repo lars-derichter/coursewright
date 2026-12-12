@@ -150,6 +150,38 @@ describe('loadCourseConfig', () => {
     assert.match(warnMock.mock.calls[0].arguments[0], /unknown key "langauge"/);
   });
 
+  it('reads .md as GitHub Flavored Markdown unless markdown.mdx says so', () => {
+    assert.equal(loadCourseConfig(tmpDir).markdown.mdx, false);
+    _clearCache();
+    writeConfig(['markdown:', '  mdx: true', ''].join('\n'));
+    assert.equal(loadCourseConfig(tmpDir).markdown.mdx, true);
+    assert.equal(warnMock.mock.callCount(), 0);
+  });
+
+  it('warns and keeps GFM for a markdown key of the wrong shape', () => {
+    writeConfig(['markdown:', '  mdx: "yes"', '  format: mdx', ''].join('\n'));
+    assert.equal(loadCourseConfig(tmpDir).markdown.mdx, false);
+    const messages = warnMock.mock.calls.map((call) => call.arguments[0]);
+    assert.ok(
+      messages.some((m) =>
+        /Ignoring "markdown\.mdx".*expected true or false/.test(m),
+      ),
+      messages.join('\n'),
+    );
+    assert.ok(
+      messages.some((m) => /unknown key "markdown\.format"/.test(m)),
+      messages.join('\n'),
+    );
+    _clearCache();
+    warnMock.mock.resetCalls();
+    writeConfig('markdown: mdx\n');
+    assert.equal(loadCourseConfig(tmpDir).markdown.mdx, false);
+    assert.match(
+      warnMock.mock.calls[0].arguments[0],
+      /Ignoring "markdown".*expected a mapping/,
+    );
+  });
+
   it('leaves heading numbering off unless export.number_headings says so', () => {
     assert.equal(loadCourseConfig(tmpDir).export.number_headings, false);
     _clearCache();

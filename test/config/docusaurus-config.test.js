@@ -289,6 +289,15 @@ describe('createConfig for a project apart from the package', () => {
     });
   });
 
+  it('reads .md as GFM and .mdx as MDX, unless markdown.mdx opts back in', () => {
+    withThinProject('title: Thin\n', (dir) => {
+      assert.equal(createConfig(dir).markdown.format, 'detect');
+    });
+    withThinProject('title: Thin\nmarkdown:\n  mdx: true\n', (dir) => {
+      assert.equal(createConfig(dir).markdown.format, 'mdx');
+    });
+  });
+
   it('hands the project, not the package, to the plugins', () => {
     withThinProject('title: Thin\n', (dir) => {
       const config = createConfig(dir);

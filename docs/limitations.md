@@ -21,10 +21,10 @@ Their short list, in full:
   link that points there; and a pull never writes a download through a symlink
   that leads out of `course/`. Keep shared assets in `course/_files/`. One route
   stays open, because it is how Docusaurus itself works: a markdown image or
-  link in a page that points outside `course/`, or an MDX `import`, is still
-  bundled into the website when you build it. `validate` flags the markdown
-  references, not the imports, so `evaluations/` and `sources/` stay private
-  only as long as nothing in `course/` points at them.
+  link in a page that points outside `course/`, or an `import` in an MDX page,
+  is still bundled into the website when you build it. `validate` flags the
+  markdown references, not the imports, so `evaluations/` and `sources/` stay
+  private only as long as nothing in `course/` points at them.
 - **One level of nesting.** A subfolder inside a module becomes a section
   heading; a folder one level deeper is dropped, with a warning naming it. Every
   output drops it: the scanner does so for Canvas and the exports, and the
@@ -32,6 +32,12 @@ Their short list, in full:
   in the site configuration Coursewright provides, so a page at that depth is
   published nowhere. See
   [the folder structure is a contract](#the-folder-structure-is-a-contract).
+- **GitHub Flavored Markdown is the baseline, with one gap.** Pages are GFM in
+  all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
+  read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are
+  the gap: the website and the exports render them, Canvas gets the marker and
+  the note as plain text, and `npx coursewright validate` warns about each page
+  that has one.
 - **Word gives up a few things PDF keeps.** SVG images need an extra converter,
   Word's table of contents starts empty until refreshed, and fonts must be
   installed on the machine that opens the document. The

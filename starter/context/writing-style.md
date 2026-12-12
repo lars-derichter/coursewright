@@ -86,7 +86,12 @@ section, we will…" meta-introductions.
     expect.
   ```
 - **Short prose paragraphs** for explanation. No walls of text.
-- **Code blocks** for anything that is typed, shown, or copied.
+- **Code blocks** for anything that is typed, shown, or copied, and backticks
+  for code inside a sentence. Pages are GitHub Flavored Markdown, so
+  `List<String>` outside backticks is an HTML tag and `<String>` vanishes from
+  the page; `npx coursewright validate` warns about it. Footnotes show on the
+  website and in exports but not on Canvas, so keep a note in the text for a
+  page that goes there.
 - **Headings** to break up longer pages. Start at `##` for main sections; `###`
   sparingly. Never `#`: that level belongs to the page title.
 

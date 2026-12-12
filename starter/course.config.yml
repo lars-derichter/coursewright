@@ -45,6 +45,14 @@ footer:
   # The "Made with Coursewright" link. false hides it.
   # credit: false
 
+# How the website reads your pages. A .md page is GitHub Flavored Markdown, as
+# on Canvas and in the exports; only a file named .mdx is MDX, where braces,
+# import lines and components are code. `mdx: true` reads every .md page as MDX
+# again, as Coursewright 1.x did. See
+# node_modules/coursewright/docs/customisation.md.
+# markdown:
+#   mdx: true
+
 # Pre-ship checks: what `npx coursewright check` runs and the pre-push hook gates.
 # `links.roots` lists the folders check-links scans for broken relative links
 # (default: course). `extra` lists subcommands check runs after its built-in

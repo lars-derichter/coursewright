@@ -419,6 +419,10 @@ describes them for the author; the rules that matter to code are these.
   file cards, export labels, glossary) and the Docusaurus locale. The built-in
   `en` and `nl` label sets live in `lib/config/labels.js`; `labels:` overrides
   single entries.
+- Course markdown is GitHub Flavored Markdown in all three outputs. The site
+  reads a `.md` page as CommonMark with GFM and only an `.mdx` file as MDX
+  (`markdown.format: 'detect'`); `markdown.mdx: true` is the opt-in that reads
+  every `.md` page as MDX again.
 - `theme` selects a CSS file of `--cw-*` design tokens from `src/css/themes/`
   (or a path) and is the **single source of truth for colour**.
   `lib/config/theme.js` parses it; the preview site, the Canvas HTML

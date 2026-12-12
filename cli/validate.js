@@ -8,6 +8,8 @@ const {
   extractFileReferences,
   maskCodeRegions,
 } = require('../lib/convert/link-resolver');
+const { loadCourseConfig } = require('../lib/config/course-config');
+const { unknownHtmlTags } = require('../lib/convert/raw-html');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { hashBinaryFile } = require('../lib/project/hash');
 const { COURSE_DIR } = require('./module-utils');
@@ -72,6 +74,21 @@ function referenceDefinitions(body) {
   return defs;
 }
 
+// A GFM footnote definition, `[^label]: text`, at the start of a line with at
+// most three spaces before it. The definition is what makes `[^label]` a
+// footnote at all; without one the marker is plain text in every output.
+const FOOTNOTE_DEFINITION = /^ {0,3}\[\^[^\]\s]+\]:/m;
+
+/**
+ * The line of the body's first footnote definition outside code, counted from
+ * the start of the body, or 0 when it has none.
+ */
+function firstFootnoteLine(body) {
+  const masked = maskCodeRegions(body);
+  const match = FOOTNOTE_DEFINITION.exec(masked);
+  return match ? masked.slice(0, match.index).split('\n').length : 0;
+}
+
 const VALID_CANVAS_TYPES = new Set([
   'page',
   'assignment',
@@ -94,6 +111,10 @@ const VALID_CANVAS_TYPES = new Set([
 function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   const errors = [];
   const warnings = [];
+  // A course that reads `.md` as MDX writes components as tags (`<Tabs>`),
+  // and its build stops by itself on a tag that is none, so the warning about
+  // a tag no HTML element has would name every component and add nothing.
+  const readsMdx = loadCourseConfig(projectRoot).markdown.mdx;
 
   // Build a set of all known relative paths for link validation
   const allPaths = new Set();
@@ -166,6 +187,36 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       if (firstLine && /^#\s+\S/.test(firstLine)) {
         warnings.push(
           `${item.relativePath}: the body opens with a level-1 heading, "${firstLine.trim()}". The frontmatter title is already the page heading on the site, on Canvas and in every export, so this line shows the title twice: remove it and open the first section with ##.`,
+        );
+      }
+
+      // Where the body starts in the file, so a line found in the body is
+      // reported as the line the author sees in the editor. gray-matter's
+      // `content` is a suffix of what it was handed.
+      const bodyStart =
+        raw.slice(0, raw.length - body.length).split('\n').length - 1;
+
+      // A tag no HTML element has. GitHub Flavored Markdown reads `<String>`
+      // in `List<String>` as a tag, so the build passes and the word is gone
+      // from the page, on the site and on Canvas alike. One warning per tag
+      // and line.
+      const seenTags = new Set();
+      for (const { tag, line } of readsMdx ? [] : unknownHtmlTags(body)) {
+        const at = bodyStart + line;
+        if (seenTags.has(`${at} ${tag}`)) continue;
+        seenTags.add(`${at} ${tag}`);
+        warnings.push(
+          `${item.relativePath}:${at}: ${tag} reads as an HTML tag that does not exist, not as text, so it does not show on the page. Put code in backticks (\`List<String>\`), or write the < as \\<.`,
+        );
+      }
+
+      // Footnotes are GitHub Flavored Markdown, and the site and the exports
+      // render them; the Canvas converter does not yet, so there the marker
+      // and the note arrive as plain text.
+      const footnoteLine = firstFootnoteLine(body);
+      if (footnoteLine) {
+        warnings.push(
+          `${item.relativePath}:${bodyStart + footnoteLine}: footnotes show on the website and in PDF and Word exports only. On Canvas the marker and the note arrive as plain text; write the note in the text or as a link if the page goes to Canvas.`,
         );
       }
 

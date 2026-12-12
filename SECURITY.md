@@ -81,11 +81,14 @@ be pushed or to reach Canvas.
   its own copy, `@11ty/gray-matter`, a fork that keeps the same JavaScript
   engine. `npm start` and `npm run build` therefore run a `---js` block too,
   independently of the CLI.
-- **MDX.** The site configuration (`lib/site/create-config.js`) leaves
-  `markdown.format` at its default, so every `.md` page is compiled as MDX. An
-  `import` or `export` line and a `{…}` expression in a page are JavaScript:
-  they run in Node when `npm run build` renders each page, and in the browser of
-  everyone who opens the page, in the preview and on the published site alike.
+- **MDX.** The website reads a `.md` page as GitHub Flavored Markdown, where
+  braces and `import` are text, and compiles only an `.mdx` file as MDX
+  (`markdown.format: 'detect'` in `lib/site/create-config.js`). In an MDX page
+  an `import` or `export` line and a `{…}` expression are JavaScript: they run
+  in Node when `npm run build` renders the page, and in the browser of everyone
+  who opens it, in the preview and on the published site alike. A course that
+  sets `markdown.mdx: true` in `course.config.yml` has every `.md` page compiled
+  that way, the ones a pull from Canvas writes included.
 
 `course.config.yml` runs code as well. Every file it lists under `commands:` is
 loaded with `require` on each `npx coursewright` run inside the project,
@@ -104,8 +107,8 @@ about:
 This is accepted rather than fixed. Everything under `course/` is written by
 whoever owns the repository, and anyone who can write a file there can already
 edit an npm script, add a git hook, or simply run the CLI. Turning the engines
-off would raise no wall that is not already down, and MDX is what lets a page
-use a component at all. Nothing in this project needs a `---js` block, so
+off would raise no wall that is not already down, and MDX is what lets an `.mdx`
+page use a component at all. Nothing in this project needs a `---js` block, so
 turning that engine off would break nobody's course either way.
 
 What follows from it is a habit rather than a setting. Treat a course tree the
