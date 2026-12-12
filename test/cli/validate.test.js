@@ -748,6 +748,18 @@ describe('validateModules — reference-style file references', () => {
     writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
   }
 
+  it('is an error when the definition leads out of course/', () => {
+    // C-26: the site build refuses it too (remark-course-boundary).
+    writePage('See [the key][k].\n\n[k]: ../../evaluations/key.pdf');
+
+    const { errors } = run();
+    assert.equal(errors.length, 1);
+    assert.match(
+      errors[0],
+      /^01-module\/01-page\.md: reference-style definition \.\.\/\.\.\/evaluations\/key\.pdf resolves outside course\//,
+    );
+  });
+
   it('warns about an image written reference-style', () => {
     writePage('![Diagram][d]\n\n[d]: _files/diagram.png');
 

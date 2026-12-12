@@ -17,14 +17,14 @@ Their short list, in full:
   assumed.** An asset reference that resolves outside `course/`, by a `../` path
   or through a symlinked folder, is an error in `npx coursewright validate`; a
   push uploads nothing for the item that names it and reports it; an export
-  leaves the image out; the website build fails on a file item or an `.html`
-  link that points there; and a pull never writes a download through a symlink
-  that leads out of `course/`. Keep shared assets in `course/_files/`. One route
-  stays open, because it is how Docusaurus itself works: a markdown image or
-  link in a page that points outside `course/`, or an `import` in an MDX page,
-  is still bundled into the website when you build it. `validate` flags the
-  markdown references, not the imports, so `evaluations/` and `sources/` stay
-  private only as long as nothing in `course/` points at them.
+  leaves the image out; the website build fails on a link, an image, a reference
+  definition or a file item that points there, naming the file and the line, and
+  the deploy workflow runs `check` before it builds; and a pull never writes a
+  download through a symlink that leads out of `course/`. Keep shared assets in
+  `course/_files/`. One route stays open, because it is how MDX works: an
+  `import` in an MDX page (an `.mdx` file, or any page when `markdown.mdx` is
+  on) is bundled into the website when you build it, and nothing checks it. See
+  [What the Site Publishes](hosting.md#what-the-site-publishes).
 - **One level of nesting.** A subfolder inside a module becomes a section
   heading; a folder one level deeper is dropped, with a warning naming it. Every
   output drops it: the scanner does so for Canvas and the exports, and the

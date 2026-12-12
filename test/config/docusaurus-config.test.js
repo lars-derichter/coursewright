@@ -323,6 +323,13 @@ describe('createConfig for a project apart from the package', () => {
         optionsOf(require('../../src/plugins/remark-html-links')).courseDir,
         path.join(dir, 'course'),
       );
+      const boundary = options.docs.beforeDefaultRemarkPlugins[0];
+      assert.equal(
+        boundary[0],
+        require('../../src/plugins/remark-course-boundary'),
+        'the boundary plugin runs first',
+      );
+      assert.equal(boundary[1].courseDir, path.join(dir, 'course'));
     });
   });
 

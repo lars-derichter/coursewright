@@ -551,6 +551,38 @@ async function main() {
     }
   });
 
+  await step(
+    'a link out of course/ stops the build, naming file and line',
+    () => {
+      // Docusaurus bundled the file behind such a link into the public site.
+      const secret = path.join(PROJECT, 'evaluations', 'pack-secret.txt');
+      const page = path.join(PROJECT, 'course', '98-pack-out', '01-out.md');
+      write(secret, 'exam solutions\n');
+      write(
+        page,
+        '---\ntitle: Out\n---\n\n[key](../../evaluations/pack-secret.txt)\n',
+      );
+      try {
+        const built = course(['build', '--out-dir', 'build-out']);
+        expect(built.status !== 0, 'the build passed', built);
+        expect(
+          /course\/98-pack-out\/01-out\.md:5: \.\.\/\.\.\/evaluations\/pack-secret\.txt resolves outside course\//.test(
+            built.output,
+          ),
+          'the build did not name the file, the line and the target',
+          built,
+        );
+      } finally {
+        fs.rmSync(path.dirname(page), { recursive: true, force: true });
+        fs.rmSync(secret, { force: true });
+        fs.rmSync(path.join(PROJECT, 'build-out'), {
+          recursive: true,
+          force: true,
+        });
+      }
+    },
+  );
+
   await step('paths --json names folders inside the package', () => {
     const result = succeeds(course(['paths', '--json']), 'course paths --json');
     const paths = JSON.parse(result.stdout);

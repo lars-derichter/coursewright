@@ -51,6 +51,26 @@ migration, which `npx coursewright migrate` carries out and
   website and in exports but reaches Canvas as plain text. See
   [Markdown](docs/markdown.md) and
   [Markdown or MDX](docs/customisation.md#markdown-or-mdx).
+- **For every course:** the website build fails on a link, an image or a
+  reference definition in a page whose target resolves outside `course/`, naming
+  the file, the line and the target, where it used to copy that file into the
+  public site; `npx coursewright validate` reports a reference definition that
+  leads out as an error too. A path through the `@site/` alias counts when it
+  names a file outside `course/` and `static/`, and so does a path from the
+  site's root that climbs out of `static/` (`/../evaluations/key.pdf`). And the
+  shared deploy workflow now runs `npm run check` before `npm run build` and
+  publishes nothing when it fails. That reaches a course with the first deploy
+  after this release, whatever version of the package the course has installed,
+  because a course calls the workflow at the `v2` tag. From then on a deploy
+  stops on everything `npm run check` fails on, where it used to publish
+  regardless: an error from `validate`, a broken link between pages, a glossary
+  that is out of date, a theme or an export style that cannot be found, a
+  failing command under `checks.extra`, or a `package.json` without a `check`
+  script (the starter has always had one). Warnings stop nothing. Run
+  `npm run check` before the next push to `main` and fix each error it reports.
+  Move what a link out of `course/` points at under `course/_files/` or the
+  module's `_files/`, or drop the link. See
+  [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 - **For a course with a frontmatter block that names a language:** a block whose
   first line is `---js`, `---yaml` or `---` followed by any other word is
   refused rather than read, by every command (with the file named) and by the

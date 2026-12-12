@@ -70,6 +70,24 @@ leaves them alone, and moving to a later release is an edit you make yourself.
 Watch the first run under the **Actions** tab. When it finishes, your site is
 live.
 
+Each run checks before it builds: it runs `npm run check`, the same checks as
+the pre-push hook, and publishes nothing when they fail. The workflow therefore
+needs the `check` and `build` scripts in `package.json`, and names the one that
+is missing.
+
+## What the Site Publishes
+
+The site is built from `course/` and nothing else. A link, an image or a
+reference definition in a page whose target lies outside `course/`, such as
+`[solutions](../../evaluations/solutions.pdf)` or a file behind a symlinked
+folder, stops the build with the file, the line and the target, because the
+build would otherwise copy that file into the public site.
+`npx coursewright validate` reports the same as an error. Keep everything a page
+links to under `course/_files/` or a module's `_files/`; `evaluations/` and
+`sources/` stay private as long as nothing in `course/` reaches into them. An
+`import` in an MDX page is not checked; see
+[Markdown or MDX](customisation.md#markdown-or-mdx).
+
 Until you switch Pages on, the workflow still starts on every push, sees that
 publishing is off, and skips the build. A course that never publishes collects
 skipped runs rather than failed ones.

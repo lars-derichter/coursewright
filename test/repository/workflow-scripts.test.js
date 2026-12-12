@@ -99,6 +99,19 @@ for (const name of ['course-checks.yml', 'deploy.yml']) {
   });
 }
 
+describe('deploy.yml: the checks gate the publication', () => {
+  it('runs npm run check before npm run build', () => {
+    // C-26: validate's errors (a page linking out of course/ among them) used
+    // to sit red in the checks workflow beside a green deploy.
+    const runs = steps('deploy.yml').map((step) =>
+      String(step.run || '').trim(),
+    );
+    const check = runs.indexOf('npm run check');
+    assert.ok(check >= 0, 'deploy.yml never runs npm run check');
+    assert.ok(check < runs.indexOf('npm run build'));
+  });
+});
+
 describe('the starter ships what the workflows run', () => {
   it('has the five scripts, build and check among them', () => {
     const starter = require(path.join(ROOT, 'starter', 'package.json'));

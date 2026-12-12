@@ -421,6 +421,24 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       }
       for (const def of definitions) {
         const dest = def.href || '';
+        // A definition that leads out of course/ is the same error as an
+        // inline reference that does: the site build refuses both
+        // (src/plugins/remark-course-boundary.js).
+        if (dest && !/^([a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(dest)) {
+          const { filePath: destPath } = splitFragment(dest);
+          const decoded = decodeLinkPath(destPath) || destPath;
+          const target = path.resolve(path.dirname(filePath), decoded);
+          if (
+            decoded &&
+            target !== path.resolve(courseDir) &&
+            assetStatus(courseDir, target) === 'outside'
+          ) {
+            errors.push(
+              `${item.relativePath}: reference-style definition ${outsideMessage(dest)}`,
+            );
+            continue;
+          }
+        }
         if (!dest.includes('_files/')) continue;
         // Same skip as above: only a relative path is the broken case.
         if (/^(https?:\/\/|\/\/|\/|data:|mailto:)/i.test(dest)) continue;

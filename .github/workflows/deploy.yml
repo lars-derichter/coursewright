@@ -92,7 +92,7 @@ jobs:
           const fs = require('fs');
           const data = JSON.parse(fs.readFileSync('package.json', 'utf8').replace(/^\uFEFF/, ''));
           const scripts = (data && data.scripts) || {};
-          const missing = ['build'].filter((name) => typeof scripts[name] !== 'string');
+          const missing = ['check', 'build'].filter((name) => typeof scripts[name] !== 'string');
           for (const name of missing) {
             console.log(
               `::error file=package.json::package.json has no "${name}" script, which this workflow runs as npm run ${name}. ` +
@@ -100,6 +100,11 @@ jobs:
             );
           }
           if (missing.length) process.exit(1);
+      # The course's checks gate its publication: an error validate reports,
+      # such as a page linking to a file outside course/, stops the deploy
+      # here rather than sitting red in the checks workflow beside a green
+      # deploy.
+      - run: npm run check
       - id: pages
         uses: actions/configure-pages@v5
       # base_path is "/your-repo" or "" — Docusaurus wants a trailing slash.
