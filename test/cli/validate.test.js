@@ -1079,3 +1079,50 @@ describe('validateModules — quiz items', () => {
     );
   });
 });
+
+describe('validateModules — external_url is a web address', () => {
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-test-'));
+    moduleDir = path.join(tmpDir, '01-module');
+    fs.mkdirSync(moduleDir, { recursive: true });
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  /** Write one link item of `type` pointing at `url` and validate. */
+  function errorsFor(url, type = 'external_url') {
+    writeItem(
+      '01-link.md',
+      `---\ntitle: Link\ncanvas_type: ${type}\nexternal_url: ${JSON.stringify(url)}\n---\n`,
+    );
+    return run().errors;
+  }
+
+  it('accepts an http and an https address', () => {
+    assert.deepEqual(errorsFor('https://example.com/docs'), []);
+    assert.deepEqual(errorsFor('http://example.com'), []);
+  });
+
+  it('refuses a javascript:, file:, data: or vscode: address, which new URL() accepts', () => {
+    for (const url of [
+      'javascript:alert(document.cookie)',
+      'file:///etc/passwd',
+      'data:text/html,<script>alert(1)</script>',
+      'vscode://file/etc/passwd',
+    ]) {
+      const errors = errorsFor(url);
+      assert.equal(errors.length, 1, url);
+      assert.match(errors[0], /^01-module\/01-link\.md: external_url /);
+      assert.match(errors[0], /is not a web address/);
+      assert.ok(errors[0].includes(JSON.stringify(url)), errors[0]);
+    }
+  });
+
+  it("refuses one as an external tool's launch URL too", () => {
+    const errors = errorsFor('javascript:alert(1)', 'external_tool');
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /is not a web address/);
+  });
+});

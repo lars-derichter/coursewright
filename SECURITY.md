@@ -66,8 +66,8 @@ you can edit, and for an admin it means considerably more.
 
 ## Markdown in `course/` Is Executable
 
-A course file can run code in one place, MDX, and it needs nothing to be pushed
-or to reach Canvas.
+A course file can run code in two places, and neither needs anything to be
+pushed or to reach Canvas.
 
 - **MDX.** The website reads a `.md` page as GitHub Flavored Markdown, where
   braces and `import` are text, and compiles only an `.mdx` file as MDX
@@ -78,14 +78,30 @@ or to reach Canvas.
   sets `markdown.mdx: true` in `course.config.yml` has every `.md` page compiled
   that way, the ones a pull from Canvas writes included; a pull escapes the
   braces it writes there, but not what anyone else adds.
+- **HTML in a page.** Markdown keeps the HTML written in it, and the website
+  serves a `.md` page's HTML as it stands. A `<script>` element in a page runs
+  in the browser of everyone who opens it, in the preview and on the published
+  site, and an `<iframe>` loads whatever address it names. Neither runs in Node
+  during the build. Canvas removes a script when it saves a page; the website
+  has no such filter.
 
 Frontmatter is not such a place. gray-matter, which the CLI reads it with, and
-the copy of it Docusaurus uses can run a block whose first line names a language
+the fork of it Docusaurus uses can run a block whose first line names a language
 (`---js`) through a JavaScript engine. Coursewright refuses such a block before
 either parser sees it, in the CLI (`parseFrontmatter` in
 `lib/convert/frontmatter.js`, the one module that requires gray-matter) and in
 the website build (`markdown.parseFrontMatter`): the command or the build stops
-and names the file. Frontmatter is YAML only.
+and names the file. The CLI's gray-matter also has every engine but YAML
+removed, and is never handed a page's body to parse, so a block that slipped
+past the refusal could not run either. Frontmatter is YAML only.
+
+An `external_url` is a web address only. `validate` refuses any value that does
+not start with `http://` or `https://`, or that holds a space or a backslash,
+push sends none to Canvas, the website and the exports show one as text rather
+than a link, and the VS Code extension's **Open External Link** does not open it
+(`isWebUrl` in `lib/convert/web-url.js`). A `javascript:` address would
+otherwise run in the site's origin, and a `file:` or `vscode:` one would open
+something on the reader's machine.
 
 `course.config.yml` runs code as well. Every file it lists under `commands:` is
 loaded with `require` on each `npx coursewright` run inside the project,
@@ -95,7 +111,7 @@ loaded with `require` on each `npx coursewright` run inside the project,
 This is accepted rather than fixed. Everything under `course/` is written by
 whoever owns the repository, and anyone who can write a file there can already
 edit an npm script, add a git hook, or simply run the CLI. MDX is what lets an
-`.mdx` page use a component at all.
+`.mdx` page use a component at all, and HTML in a page is part of markdown.
 
 What follows from it is a habit rather than a setting. Treat a course tree the
 way you treat a repository you are about to install dependencies in:
@@ -103,5 +119,6 @@ way you treat a repository you are about to install dependencies in:
 - Read course material you did not write before building it or starting the
   preview: a pull request against a public course repository, a folder a
   colleague sent you, a course that came from somewhere else. Look at every
-  `.mdx` file, at `markdown:` and `commands:` in `course.config.yml`, and, when
-  `markdown.mdx` is on, at any `import`, `export` or `{…}` in a `.md` page.
+  `.mdx` file, at `markdown:` and `commands:` in `course.config.yml`, at any
+  `<script>` or `<iframe>` in a page, and, when `markdown.mdx` is on, at any
+  `import`, `export` or `{…}` in a `.md` page.

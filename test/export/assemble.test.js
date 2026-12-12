@@ -162,6 +162,34 @@ describe('buildCombinedMarkdown', () => {
     assert.match(md, /Body one\./);
   });
 
+  it('gives an external_url that is no web address no link card', () => {
+    for (const url of ['javascript:alert(1)', 'file:///etc/passwd']) {
+      const md = buildCombinedMarkdown(
+        [
+          {
+            moduleTitle: 'A',
+            moduleFolder: '01-a',
+            items: [
+              {
+                type: 'item',
+                canvasType: 'external_url',
+                relativePath: '01-a/02-link.md',
+                title: 'A Link',
+                frontmatter: { external_url: url },
+                indent: 0,
+              },
+            ],
+          },
+        ],
+        { regime: 'flat' },
+        ctx,
+      );
+      assert.match(md, /# A Link \{#sec-01-a-02-link\}/, url);
+      assert.doesNotMatch(md, /link-card/, url);
+      assert.ok(!md.includes(url), url);
+    }
+  });
+
   it('renders external_url items as link cards', () => {
     const ext = {
       type: 'item',
@@ -351,6 +379,16 @@ describe('buildCombinedMarkdown', () => {
       );
       assert.match(md, /\*\*External tool\*\*/);
       assert.doesNotMatch(md, /link-card/);
+    });
+
+    it('falls back to the label when the launch URL is no web address', () => {
+      const md = render(
+        reference('external_tool', '01-a/04-tool.md', 'Coding Lab', {
+          external_url: 'javascript:alert(1)',
+        }),
+      );
+      assert.match(md, /\*\*External tool\*\*/);
+      assert.doesNotMatch(md, /link-card|javascript:/);
     });
 
     it('follows the document language', () => {

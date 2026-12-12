@@ -567,3 +567,49 @@ describe('npx coursewright new-item --type discussion', () => {
     assert.match(run.stdout, /--points/);
   });
 });
+
+describe('npx coursewright new-item --type url', () => {
+  it('refuses a --url that is no web address, and writes nothing', () => {
+    for (const url of ['javascript:alert(1)', 'file:///etc/passwd']) {
+      const dir = project();
+      const run = newItem(dir, [
+        '--module',
+        '01-intro',
+        '--type',
+        'url',
+        '--name',
+        'Docs',
+        '--url',
+        url,
+      ]);
+      assert.equal(run.status, 1, url);
+      assert.match(run.stderr, /--url must be a web address/);
+      assert.deepEqual(
+        fs.readdirSync(path.join(dir, 'course', '01-intro')),
+        [],
+      );
+    }
+  });
+
+  it('takes an https address', () => {
+    const dir = project();
+    const run = newItem(dir, [
+      '--module',
+      '01-intro',
+      '--type',
+      'url',
+      '--name',
+      'Docs',
+      '--url',
+      'https://example.com/docs',
+    ]);
+    assert.equal(run.status, 0, run.stderr);
+    const { data } = matter(
+      fs.readFileSync(
+        path.join(dir, 'course', '01-intro', '01-docs.md'),
+        'utf8',
+      ),
+    );
+    assert.equal(data.external_url, 'https://example.com/docs');
+  });
+});

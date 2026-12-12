@@ -36,6 +36,7 @@ const {
   readEnvConfig,
   CANVAS_ENV_KEYS,
   canvasInUse,
+  isWebUrl,
   DEFAULT_PREVIEW_PORT,
   previewPort,
   previewTerminalEntry,
@@ -1920,6 +1921,24 @@ describe('helpers: canvasInUse agrees with the CLI', () => {
 
   it('is false with no workspace', () => {
     assert.equal(canvasInUse(undefined, {}), false);
+  });
+});
+
+describe('helpers: isWebUrl agrees with the CLI', () => {
+  // Open External Link opens only what `validate`, the site and the push
+  // accept as a web address, by one rule written twice: the extension loads
+  // nothing outside its own folder.
+  const cli = require('../../lib/convert/web-url');
+  const { WEB, NOT_WEB, NOT_STRINGS } = require('../helpers/web-url-corpus');
+
+  it('answers as the CLI does, for every value in the corpus', () => {
+    for (const value of [...WEB, ...NOT_WEB, ...NOT_STRINGS]) {
+      assert.equal(isWebUrl(value), cli.isWebUrl(value), JSON.stringify(value));
+    }
+  });
+
+  it('is the same function, character for character', () => {
+    assert.equal(isWebUrl.toString(), cli.isWebUrl.toString());
   });
 });
 

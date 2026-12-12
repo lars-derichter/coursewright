@@ -211,10 +211,10 @@ new_tab: true
 ---
 ```
 
-| Field          | Type    | Default | Description                                                                         |
-| -------------- | ------- | ------- | ----------------------------------------------------------------------------------- |
-| `external_url` | string  | –       | **Required.** The URL to link to. Must be a valid absolute URL.                     |
-| `new_tab`      | boolean | `true`  | Open the link in a new browser tab. Set `false` to open it inside the Canvas frame. |
+| Field          | Type    | Default | Description                                                                                                                                                                                                                                                                                               |
+| -------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `external_url` | string  | –       | **Required.** The web address to link to: it starts with `http://` or `https://` and holds no space (write one as `%20`) or backslash. Any other scheme (`javascript:`, `file:`, `mailto:`) is an error in `validate`, is never sent by push and shows as text, not a link, on the site and in an export. |
+| `new_tab`      | boolean | `true`  | Open the link in a new browser tab. Set `false` to open it inside the Canvas frame.                                                                                                                                                                                                                       |
 
 External URL items appear in the Canvas module as clickable links. They have no
 markdown body.
@@ -234,10 +234,10 @@ An LTI item launches a tool installed in Canvas: a coding platform, a video
 service, a plagiarism checker. Like an external URL it is nothing but a module
 item, with no markdown body.
 
-| Field          | Type    | Default        | Description                                                                                                                             |
-| -------------- | ------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `external_url` | string  | –              | **Required.** The tool's launch URL. This, not a tool id, is what Canvas resolves the tool from.                                        |
-| `new_tab`      | boolean | Canvas decides | Launch in a new browser tab. Left out, the field is not sent and Canvas's own default applies (the tool opens inside the Canvas frame). |
+| Field          | Type    | Default        | Description                                                                                                                                                 |
+| -------------- | ------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `external_url` | string  | –              | **Required.** The tool's launch URL, an `http://` or `https://` address like an external URL's. This, not a tool id, is what Canvas resolves the tool from. |
+| `new_tab`      | boolean | Canvas decides | Launch in a new browser tab. Left out, the field is not sent and Canvas's own default applies (the tool opens inside the Canvas frame).                     |
 
 Before it creates the item, push asks Canvas whether any installed tool claims
 that launch URL, because the failure is otherwise invisible: Canvas accepts the

@@ -1,9 +1,14 @@
 const { LABEL_SETS } = require('../../lib/config/labels');
+const { isWebUrl } = require('../../lib/convert/web-url');
 
 /**
  * Remark plugin that replaces the content of external_url pages with a
  * styled link card. Docusaurus normally renders these files as regular
  * documents; this plugin intercepts them and shows only the link.
+ *
+ * Only a web address becomes a link (`isWebUrl`). Anything else, a
+ * `javascript:` or `file:` address above all, is shown as text in the same
+ * card, and `validate` reports it.
  *
  * @param {{ label?: string }} [options] - `label` overrides the card label
  *   (defaults to English; lib/site/create-config.js passes the course
@@ -58,7 +63,9 @@ function remarkExternalUrl(options = {}) {
           value: 'external-url-link',
         },
       ],
-      children: [linkNode],
+      children: isWebUrl(url)
+        ? [linkNode]
+        : [{ type: 'text', value: String(url) }],
     };
 
     const card = {

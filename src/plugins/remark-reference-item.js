@@ -1,6 +1,7 @@
 const path = require('path');
 
 const { LABEL_SETS } = require('../../lib/config/labels');
+const { isWebUrl } = require('../../lib/convert/web-url');
 const {
   normaliseBaseUrl,
   readSyncFile,
@@ -114,8 +115,9 @@ function cleanString(value) {
  *
  * A quiz links to its Canvas page, which needs both the course address and the
  * id the sync state records for this file; an external tool links to its own
- * launch URL, which is in the frontmatter. Missing either leaves the card
- * unlinked rather than guessing an address.
+ * launch URL, which is in the frontmatter. Either is a link only when it is a
+ * web address (`isWebUrl`). Missing either leaves the card unlinked rather
+ * than guessing an address.
  *
  * The quiz id is read from the sync row rather than the frontmatter because
  * identity lives in `.canvas-sync.json`, keyed by path. A `canvas_id` written
@@ -125,15 +127,15 @@ function cleanString(value) {
 function resolveLink(frontMatter, canvas, referenceLabels, syncRow) {
   if (frontMatter.canvas_type === 'external_tool') {
     const url = cleanString(frontMatter.external_url);
-    return url ? { url, text: url } : null;
+    return isWebUrl(url) ? { url, text: url } : null;
   }
 
   const quizId = cleanString(syncRow && syncRow.canvas_id);
   if (!canvas || !quizId) return null;
-  return {
-    url: `${canvas.baseUrl}/courses/${canvas.courseId}/quizzes/${quizId}`,
-    text: referenceLabels.open,
-  };
+  // The address comes from `.canvas-sync.json`, a committed file anyone can
+  // edit, so it is held to the same rule as an address in the frontmatter.
+  const url = `${canvas.baseUrl}/courses/${canvas.courseId}/quizzes/${quizId}`;
+  return isWebUrl(url) ? { url, text: referenceLabels.open } : null;
 }
 
 /** `<p className="...">` around the given children. */

@@ -6,6 +6,7 @@ const {
   canvasModuleUrl,
   getCanvasId,
   getModuleCanvasId,
+  isWebUrl,
   normaliseCanvasBaseUrl,
   readEnvConfig,
   readFrontmatter,
@@ -173,7 +174,15 @@ function registerCanvasCommands({ context, register, workspaceRoot }) {
       );
       return;
     }
-    vscode.env.openExternal(vscode.Uri.parse(externalUrl));
+    // A web address only: the system handler would open a file: or vscode:
+    // address as readily, and `validate` refuses one.
+    if (!isWebUrl(externalUrl)) {
+      vscode.window.showWarningMessage(
+        `Coursewright: The external_url of this item, "${externalUrl}", is not a web address, so it was not opened. Only an http:// or https:// address is opened.`,
+      );
+      return;
+    }
+    vscode.env.openExternal(vscode.Uri.parse(externalUrl, true));
   });
 }
 

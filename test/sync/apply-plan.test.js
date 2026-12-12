@@ -3141,6 +3141,109 @@ describe('applyPlan, per action type', () => {
     assert.deepEqual(state.modules['01-intro'].items, {});
   });
 
+  it('sends no external_url that is no web address, on create or update', async () => {
+    silence();
+    // Canvas would store a javascript: or file: address as the module item and
+    // show it to every student. The push refuses it before any request.
+    for (const [canvasType, url] of [
+      ['external_url', 'javascript:alert(document.cookie)'],
+      ['external_url', 'file:///etc/passwd'],
+      ['external_tool', 'data:text/html,<script>alert(1)</script>'],
+      ['external_url', 'vscode://file/etc/passwd'],
+    ]) {
+      const courseDir = tempCourse({
+        '01-intro/01-docs.md': `---\ntitle: Docs\ncanvas_type: ${canvasType}\nexternal_url: ${JSON.stringify(url)}\n---\n`,
+      });
+
+      const createState = emptyState();
+      createState.modules['01-intro'] = {
+        canvas_module_id: 10,
+        item_order: [],
+        items: {},
+      };
+      const createCalls = mockCanvas([]);
+      const created = await run(
+        {
+          actions: [
+            {
+              type: 'create-canvas-item',
+              folder: '01-intro',
+              canvasModuleId: 10,
+              itemPath: '01-intro/01-docs.md',
+              title: 'Docs',
+              canvasType,
+              indent: 0,
+              position: 1,
+            },
+          ],
+        },
+        { courseDir, state: createState },
+      );
+      assert.deepEqual(createCalls, [], `no request to create ${url}`);
+      assert.equal(created.errors.length, 1, url);
+      assert.match(created.errors[0].error, /is not a web address/);
+      assert.deepEqual(createState.modules['01-intro'].items, {});
+
+      const updateState = emptyState();
+      updateState.modules['01-intro'] = {
+        canvas_module_id: 10,
+        item_order: ['01-intro/01-docs.md'],
+        items: {
+          '01-intro/01-docs.md': {
+            canvas_type: canvasType,
+            canvas_id: 95,
+            module_item_id: 95,
+            title: 'Docs',
+          },
+        },
+      };
+      const updateCalls = mockCanvas([]);
+      const updated = await run(
+        {
+          actions: [
+            {
+              type: 'update-canvas-item',
+              folder: '01-intro',
+              canvasModuleId: 10,
+              itemPath: '01-intro/01-docs.md',
+              title: 'Docs',
+              canvasType,
+              canvasId: 95,
+              moduleItemId: 95,
+              indent: 0,
+            },
+          ],
+        },
+        {
+          courseDir,
+          state: updateState,
+          canvasContent: new Map([
+            [
+              '95',
+              {
+                item: {
+                  id: 95,
+                  type:
+                    canvasType === 'external_url'
+                      ? 'ExternalUrl'
+                      : 'ExternalTool',
+                  title: 'Docs',
+                  external_url: 'https://example.com',
+                  new_tab: true,
+                  indent: 0,
+                },
+                content: null,
+              },
+            ],
+          ]),
+        },
+      );
+      assert.deepEqual(updateCalls, [], `no request to update to ${url}`);
+      assert.equal(updated.errors.length, 1, url);
+      assert.match(updated.errors[0].error, /is not a web address/);
+    }
+  });
+
   it('reports no item created when an external tool names no launch URL', async () => {
     silence();
     // The same field a `canvas_type: external_url` already fails the run over.

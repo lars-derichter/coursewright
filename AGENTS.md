@@ -486,6 +486,9 @@ false the title menu offers Init. `registerCanvasCommands` in
 `commands/canvas.js` sets it at activation and on every change to `.env` or
 `.canvas-sync.json`, from `canvasInUse` in `helpers.js`, a copy of the CLI's
 rule in `cli/canvas/in-use.js` that `test/vscode/helpers.test.js` holds to it.
+**Open External Link** opens only what `isWebUrl` in `helpers.js` accepts, a
+copy of `lib/convert/web-url.js` held to it the same way; `validate`, the site,
+the exports and the push apply the original.
 
 `extension.js` is activation wiring only. Every command handler but the tree
 refresh lives in `commands/`; `CourseTreeProvider.js` builds the tree; the three

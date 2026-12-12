@@ -195,7 +195,9 @@ output in the shared terminal instead:
   module or subsection and the path that goes
 - **Open External Link** (external URL items only): open the URL in the item's
   `external_url` frontmatter. It needs no Canvas configuration, so it works
-  before **Coursewright: Init (Canvas Setup)** and before the first push.
+  before **Coursewright: Init (Canvas Setup)** and before the first push. It
+  opens an `http://` or `https://` address only, and says so instead of opening
+  anything else.
 - **Merge: Set as Source** / **Merge with Source**, two-step merge: right-click
   the source item first, then right-click the target item to merge them. A modal
   names both items by title and place, and says which file is kept and which is

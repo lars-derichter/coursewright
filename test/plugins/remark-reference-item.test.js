@@ -155,6 +155,20 @@ describe('remarkReferenceItem', () => {
     assert.equal(link.children[0].value, url);
   });
 
+  it('leaves the card unlinked when the launch URL is no web address', () => {
+    for (const url of ['javascript:alert(1)', 'file:///etc/passwd']) {
+      const tree = makeTree([]);
+      transform(
+        tree,
+        { canvas_type: 'external_tool', external_url: url },
+        { projectDir: tmpDir },
+      );
+      assert.equal(tree.children[0].name, 'div', url);
+      assert.doesNotMatch(JSON.stringify(tree), /"href"/, url);
+      assert.doesNotMatch(JSON.stringify(tree), /javascript:|file:/, url);
+    }
+  });
+
   it('links a quiz to its Canvas page', () => {
     const tree = makeTree([]);
     transform(
@@ -231,6 +245,28 @@ describe('remarkReferenceItem', () => {
       attr(link, 'href'),
       'https://canvas.example.com/courses/42/quizzes/5',
     );
+  });
+
+  it('leaves a quiz card unlinked when the Canvas address is no web address', () => {
+    // The address is read from a committed file; a `javascript:` one would
+    // run in the site's origin when the card is clicked.
+    for (const canvasBaseUrl of [
+      'javascript:alert(1)//',
+      'file:///etc',
+      'https://canvas.example.com/a b',
+    ]) {
+      const tree = makeTree([]);
+      transform(
+        tree,
+        { canvas_type: 'quiz', canvas_id: 5 },
+        { canvasBaseUrl, courseId: '42', projectDir: tmpDir },
+      );
+      assert.equal(
+        tree.children[0].children.length,
+        1,
+        `${canvasBaseUrl}: the card carries its type label and no link`,
+      );
+    }
   });
 
   it('takes the Canvas address from the environment', () => {

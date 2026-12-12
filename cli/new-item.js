@@ -18,6 +18,7 @@ const {
 const { renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
+const { isWebUrl } = require('../lib/convert/web-url');
 const { applyRenames } = require('./course-changes');
 const { reportResult } = require('./result');
 
@@ -293,13 +294,11 @@ async function newItem(options = {}) {
       console.error('[new-item] Error: --name is required.');
       process.exit(1);
     }
-    if (type === 'url') {
-      try {
-        new URL(options.url);
-      } catch {
-        console.error('[new-item] Error: --url must be a valid URL.');
-        process.exit(1);
-      }
+    if (type === 'url' && !isWebUrl(options.url)) {
+      console.error(
+        '[new-item] Error: --url must be a web address, starting with http:// or https:// and without spaces (write a space as %20).',
+      );
+      process.exit(1);
     }
 
     const items = getItems(targetDir);
@@ -415,12 +414,10 @@ async function newItem(options = {}) {
           console.log('  URL is required. Please try again.');
           continue;
         }
-        try {
-          new URL(url);
-          break;
-        } catch {
-          console.log(`  "${url}" is not a valid URL. Please try again.`);
-        }
+        if (isWebUrl(url)) break;
+        console.log(
+          `  "${url}" is not a web address: start it with http:// or https:// and write a space as %20. Please try again.`,
+        );
       }
     }
   }

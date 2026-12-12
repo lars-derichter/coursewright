@@ -10,6 +10,7 @@ const {
 } = require('../lib/convert/link-resolver');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
+const { isWebUrl } = require('../lib/convert/web-url');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { hashBinaryFile } = require('../lib/project/hash');
 const { COURSE_DIR } = require('./module-utils');
@@ -301,15 +302,12 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         }
       }
 
-      // Validate external_url format
-      if (data.external_url) {
-        try {
-          new URL(data.external_url);
-        } catch {
-          errors.push(
-            `${item.relativePath}: invalid external_url "${data.external_url}"`,
-          );
-        }
+      // An external_url is a link someone follows, on the site, in an
+      // export, on Canvas and from the extension: a web address only.
+      if (data.external_url && !isWebUrl(data.external_url)) {
+        errors.push(
+          `${item.relativePath}: external_url ${JSON.stringify(data.external_url)} is not a web address. Only an address that starts with http:// or https:// and holds no space or backslash is allowed (write a space as %20); it is never rendered as a link, opened or sent to Canvas otherwise.`,
+        );
       }
 
       // Check internal links. Mask code blocks and inline code first so

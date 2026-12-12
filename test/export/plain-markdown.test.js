@@ -335,6 +335,15 @@ describe('buildPlainMarkdown', () => {
     assert.equal(md, '# A Link\n\nhttps://example.com\n');
   });
 
+  it('leaves out an external_url that is no web address', () => {
+    const md = render(
+      bodyless('external_url', '01-a/02-link.md', 'A Link', {
+        external_url: 'javascript:alert(1)',
+      }),
+    );
+    assert.equal(md, '# A Link\n');
+  });
+
   it('renders an external_url item without a URL as the heading alone', () => {
     const md = render(
       bodyless('external_url', '01-a/02-link.md', 'A Link', {

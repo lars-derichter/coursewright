@@ -828,6 +828,32 @@ describe('VS Code extension: activated, and run', () => {
       );
       assert.deepEqual(of('warning'), []);
     });
+
+    it('opens no external_url that is no web address, and says why', async () => {
+      for (const url of [
+        'javascript:alert(1)',
+        'file:///etc/passwd',
+        'vscode://file/etc/passwd',
+        'data:text/html,hi',
+      ]) {
+        events.length = 0;
+        fs.writeFileSync(
+          link(),
+          `---\ntitle: Docs\ncanvas_type: external_url\nexternal_url: ${url}\n---\n`,
+        );
+        await registered['coursewright.openExternalLink']({
+          contextValue: 'external_url',
+          filePath: link(),
+        });
+        assert.deepEqual(of('open'), [], url);
+        const [warning] = of('warning');
+        assert.ok(warning, url);
+        assert.match(
+          warning.text,
+          /is not a web address, so it was not opened/,
+        );
+      }
+    });
   });
 
   it('registers exactly the commands the manifest declares', () => {

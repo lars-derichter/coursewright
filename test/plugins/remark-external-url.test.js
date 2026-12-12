@@ -154,6 +154,28 @@ describe('remarkExternalUrl', () => {
     assert.equal(tree.children[0].type, 'paragraph');
   });
 
+  it('shows an address that is no web address as text, never as a link', () => {
+    for (const url of [
+      'javascript:alert(document.cookie)',
+      'file:///etc/passwd',
+      'data:text/html,<script>alert(1)</script>',
+      'vscode://file/etc/passwd',
+    ]) {
+      const tree = makeTree([]);
+      transform(tree, { canvas_type: 'external_url', external_url: url });
+
+      const card = tree.children[0];
+      assert.equal(card.name, 'div', url);
+      const linkParagraph = card.children[1];
+      assert.deepEqual(
+        linkParagraph.children,
+        [{ type: 'text', value: url }],
+        url,
+      );
+      assert.doesNotMatch(JSON.stringify(tree), /"href"/, url);
+    }
+  });
+
   it('removes all existing body content', () => {
     const tree = makeTree([
       { type: 'paragraph', children: [{ type: 'text', value: 'First.' }] },

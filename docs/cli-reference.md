@@ -325,7 +325,7 @@ npx coursewright new-item [options]
 | `-t, --type <type>`         | Item type: page, assignment, discussion, url, subsection, file              |
 | `-n, --name <name>`         | Item name (required unless `--type` is file)                                |
 | `-p, --position <number>`   | Position (default: after the last item)                                     |
-| `--url <url>`               | External URL (for type url)                                                 |
+| `--url <url>`               | External URL (for type url): an `http://` or `https://` address             |
 | `--points <number>`         | Points possible (for type assignment)                                       |
 | `--file <path>`             | Path to the file to add (for type file)                                     |
 

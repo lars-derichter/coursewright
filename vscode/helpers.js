@@ -956,6 +956,35 @@ const CANVAS_ENV_KEYS = [
 ];
 
 /**
+ * Whether a value is a web address: an absolute http or https URL with a host,
+ * and no whitespace or control character anywhere in it. Open External Link
+ * hands its URL to the system handler, which would as readily open a `file:`,
+ * `vscode:` or `javascript:` address.
+ *
+ * A copy of `isWebUrl` in lib/convert/web-url.js, which the extension cannot
+ * load, and held to it by a test in helpers.test.js.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isWebUrl(value) {
+  if (typeof value !== 'string' || value === '') return false;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u0020\u007f\\]/.test(value)) return false;
+  if (!/^https?:\/\/[^/]/i.test(value)) return false;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return (
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
+    url.hostname !== ''
+  );
+}
+
+/**
  * Whether the course in `root` uses Canvas: `.canvas-sync.json` is there, or
  * one of the three Canvas variables is set to something other than blank.
  *
@@ -2459,6 +2488,7 @@ module.exports = {
   readEnvConfig,
   CANVAS_ENV_KEYS,
   canvasInUse,
+  isWebUrl,
   DEFAULT_PREVIEW_PORT,
   previewPort,
   previewTerminalEntry,

@@ -68,6 +68,11 @@ that range.
   names the download to install over it. It used to say to update from the
   Extensions view, which has no update to offer for an extension that is on no
   marketplace.
+- **Open External Link** opens a web address only. An `external_url` that does
+  not start with `http://` or `https://`, or that holds a space or a backslash,
+  is not opened, and a message says so; any value used to go to the system's
+  handler, a `file:` or `vscode:` address included. **New Item** asks for the
+  same when the item is an external URL.
 
 ## 1.10.0 (2026-12-09)
 

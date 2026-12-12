@@ -85,6 +85,16 @@ migration, which `npx coursewright migrate` carries out and
   removed, or set to `true`, which on Canvas publishes an assignment or a
   discussion as well. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
+- **For a course with an `external_url` that is not a web address:** an external
+  URL item, or an external tool's launch URL, must now start with `http://` or
+  `https://` and hold no space or backslash; write a space as `%20`.
+  `npx coursewright validate` reports any other value (`javascript:`, `file:`,
+  `data:`, `mailto:`) as an error naming the file, push refuses to send it to
+  Canvas, the website and the exports show it as text rather than a link, and
+  the VS Code extension's Open External Link will not open it. Run
+  `npx coursewright validate` and replace each value it names with a web
+  address, or turn a `mailto:` link into a sentence on a page. `new-item --url`
+  takes a web address only for the same reason.
 - **For a course with a frontmatter block that names a language:** a block whose
   first line is `---js`, `---yaml` or `---` followed by any other word is
   refused rather than read, by every command (with the file named) and by the

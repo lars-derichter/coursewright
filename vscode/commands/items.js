@@ -16,6 +16,7 @@ const {
   courseLocation,
   deleteItemPrompt,
   isCourseItemLocation,
+  isWebUrl,
   itemDisplayName,
   newItemTypes,
   renameRequested,
@@ -96,14 +97,10 @@ function registerItemCommands({
       if (type.type === 'url') {
         const url = await vscode.window.showInputBox({
           prompt: 'URL',
-          validateInput: (v) => {
-            try {
-              new URL(v);
-              return null;
-            } catch {
-              return 'Enter a valid URL';
-            }
-          },
+          validateInput: (v) =>
+            isWebUrl(v)
+              ? null
+              : 'Enter a web address, starting with http:// or https:// and without spaces (write a space as %20)',
         });
         if (!url) return;
         args.push('--url', url);
