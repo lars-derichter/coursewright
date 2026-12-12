@@ -183,7 +183,14 @@ fake (`test/helpers/canvas-modules-fake.js`) and plans again, which has to plan
 nothing. The seeds are fixed, so a failure names the one that reproduces it, and
 the run takes about four seconds. Where today's planner breaks an invariant, one
 predicate per known defect, named by its finding id, sets exactly that case
-aside; anything else fails.
+aside; anything else fails. `test/sync/known-violations.test.js` holds one
+directed test per defect in the smallest course that shows it, marked `todo`:
+each runs and fails without failing the suite. `node:test` says nothing when a
+`todo` test starts to pass, so the tests are declared through
+`test/helpers/known-defect.js`, and the last test of the file fails as soon as
+one of them passes, or stops before the assertion that states its finding. The
+fix of a defect therefore turns its test into an ordinary one and removes its
+predicate in the same commit.
 
 ## Manual End-to-End Checks
 

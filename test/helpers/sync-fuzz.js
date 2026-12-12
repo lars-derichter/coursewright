@@ -663,7 +663,7 @@ async function applyCanvasEdit(world, edit, note) {
       );
       if (!item) return note('no link in the last module');
       await canvasModules.updateModuleItem(COURSE_ID, last.id, item.id, {
-        module_id: mod.id,
+        moduleId: mod.id,
         indent: 0,
       });
       return note(`"${item.title}" moved to the first module`);
@@ -673,7 +673,7 @@ async function applyCanvasEdit(world, edit, note) {
       const lastItems = await canvasModules.listModuleItems(COURSE_ID, last.id);
       for (const item of lastItems) {
         await canvasModules.updateModuleItem(COURSE_ID, last.id, item.id, {
-          module_id: mod.id,
+          moduleId: mod.id,
         });
       }
       await canvasModules.deleteModule(COURSE_ID, last.id);
@@ -1639,6 +1639,7 @@ module.exports = {
   POLICIES,
   createWorld,
   destroyWorld,
+  emptyState,
   gather,
   genScenario,
   linkFile,

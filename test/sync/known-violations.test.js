@@ -1,0 +1,619 @@
+const { describe } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+// Offline before anything can fetch: the fake replaces this per world.
+global.fetch = async (url) => {
+  throw new Error(`network blocked in the known-violation tests: ${url}`);
+};
+process.env.CANVAS_API_URL = 'https://canvas.example.com';
+process.env.CANVAS_API_TOKEN = 'test-token-123';
+
+const canvasModules = require('../../lib/canvas/modules');
+const {
+  COURSE_ID,
+  POLICIES,
+  createWorld,
+  destroyWorld,
+  emptyState,
+  gather,
+  linkFile,
+  planAnswered,
+  runCommand,
+  snapshotCanvas,
+} = require('../helpers/sync-fuzz');
+const { knownDefects, precondition } = require('../helpers/known-defect');
+
+/**
+ * The planner's known defects, one directed test each, in the smallest course
+ * that shows it: a temporary `course/` tree, the stateful Canvas fake and the
+ * real gather, plan and apply, run the way the commands run them.
+ *
+ * Every test asserts what the defect's finding asks for and is marked `todo`
+ * (`knownDefect`, from `test/helpers/known-defect.js`): it runs, and fails today
+ * without failing the suite. The name starts with the finding id from the
+ * engine's review, or `NEW` for a defect the planner's invariant test found
+ * that the review does not name. A test whose comment names a predicate has one
+ * in `test/sync/plan-invariants.test.js` that sets the defect aside in the
+ * random courses there.
+ *
+ * The last test of the suite fails as soon as one of them passes, so the fix
+ * of a finding cannot leave the marker behind: it turns `knownDefect` into
+ * `it` and removes the predicate in the same commit. It fails as well when one
+ * stops before the assertion that states its finding, which is why the setup
+ * holds its facts with `precondition` and not with `assert`.
+ */
+
+const { knownDefect, noneFixedOrBroken } = knownDefects();
+
+/** A course tree synced once to a fresh fake, cleaned up after the test. */
+async function syncedWorld(t, tree) {
+  const world = emptyWorld(t, tree);
+  const first = await runCommand(world, POLICIES.sync());
+  precondition(
+    first.outcome.errors.length === 0,
+    'the first sync applies cleanly',
+  );
+  const settled = actionsOf(await planOf(world, POLICIES.sync()));
+  precondition(
+    settled.length === 0,
+    `the first sync settles the course, and a second plans ${settled}`,
+  );
+  return world;
+}
+
+function emptyWorld(t, tree = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'known-violations-'));
+  const world = createWorld(root, 'course', tree);
+  t.after(() => {
+    destroyWorld(world);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  return world;
+}
+
+/** What a command would do now, without doing it. */
+async function planOf(world, policy) {
+  return planAnswered(await gather(world), policy).report;
+}
+
+/** Every action as one line, for a readable failure. */
+function actionsOf(report) {
+  return report.actions.map((a) =>
+    `${a.type} ${a.itemPath ?? a.folder ?? a.from ?? ''}`.trim(),
+  );
+}
+
+const ofType = (report, type) => report.actions.filter((a) => a.type === type);
+
+async function canvasItemTitled(title) {
+  for (const mod of await snapshotCanvas()) {
+    const item = mod.items.find((i) => i.title === title);
+    if (item) return { mod, item };
+  }
+  throw new Error(`no Canvas item titled ${title}`);
+}
+
+async function canvasModuleNamed(name) {
+  const mod = (await snapshotCanvas()).find((m) => m.name === name);
+  if (!mod) throw new Error(`no Canvas module named ${name}`);
+  return mod;
+}
+
+function addLink(moduleId, title, fields = {}) {
+  return canvasModules.createModuleItem(COURSE_ID, moduleId, {
+    title,
+    type: 'ExternalUrl',
+    externalUrl: `https://example.com/${title.toLowerCase()}`,
+    ...fields,
+  });
+}
+
+const category = (label) => `${JSON.stringify({ label })}\n`;
+
+function dropRow(world, itemPath) {
+  const mod = world.state.modules[itemPath.split('/')[0]];
+  delete mod.items[itemPath];
+  mod.item_order = mod.item_order.filter((p) => p !== itemPath);
+}
+
+describe('known planner defects (todo until fixed)', () => {
+  // Predicate: 'S-01' in plan-invariants.test.js.
+  knownDefect(
+    'S-01: a rename is applied when either end is in the scope of -m',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-a/01-x.md': linkFile('X', 'x'),
+        '01-a/02-y.md': linkFile('Y', 'y'),
+        '02-b/01-z.md': linkFile('Z', 'z'),
+      });
+      // X is dragged from 01-a/ to 02-b/ in the Explorer.
+      fs.renameSync(
+        path.join(world.courseDir, '01-a/01-x.md'),
+        path.join(world.courseDir, '02-b/02-x.md'),
+      );
+
+      const target = await planOf(world, POLICIES.push({ modules: ['02-b'] }));
+      assert.deepEqual(
+        ofType(target, 'create-canvas-item').map((a) => a.itemPath),
+        [],
+        'push -m 02-b creates no second copy of X',
+      );
+      const source = await planOf(
+        world,
+        POLICIES.push({ modules: ['01-a'], pruneCanvas: true }),
+      );
+      assert.deepEqual(
+        ofType(source, 'delete-canvas-item').map((a) => a.itemPath),
+        [],
+        'push -m 01-a --prune-canvas deletes nothing that only moved',
+      );
+    },
+  );
+
+  // Predicate: 'S-03' in plan-invariants.test.js.
+  knownDefect(
+    'S-03: sync creates neither side of a pair unlinked on both sides',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-a/01-x.md': linkFile('X', 'x'),
+        '01-a/02-y.md': linkFile('Y', 'y'),
+      });
+      // The row of Y is lost, as a `git checkout -- .canvas-sync.json` loses it.
+      dropRow(world, '01-a/02-y.md');
+
+      const report = await planOf(world, POLICIES.sync());
+      assert.deepEqual(
+        [
+          ...ofType(report, 'create-canvas-item'),
+          ...ofType(report, 'create-local-item'),
+        ].map((a) => `${a.type} ${a.title}`),
+        [],
+        'sync makes no second Y on either side',
+      );
+    },
+  );
+
+  // Predicate: 'S-06' in plan-invariants.test.js.
+  knownDefect(
+    'S-06: a local prune keeps a module folder whose items live on in another Canvas module',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-a/01-x.md': linkFile('X', 'x'),
+        '02-b/01-y.md': linkFile('Y', 'y'),
+      });
+      // In Canvas, Y is moved into module A and the empty module B deleted.
+      const y = await canvasItemTitled('Y');
+      const a = await canvasModuleNamed('A');
+      await canvasModules.updateModuleItem(COURSE_ID, y.mod.id, y.item.id, {
+        moduleId: a.id,
+      });
+      await canvasModules.deleteModule(COURSE_ID, y.mod.id);
+
+      const pull = await planOf(world, POLICIES.pull({ pruneLocal: true }));
+      assert.deepEqual(
+        ofType(pull, 'delete-local-module').map((a) => a.folder),
+        [],
+        'pull --prune-local keeps 02-b/, whose item is alive in module A',
+      );
+      const sync = await planOf(world, POLICIES.sync());
+      assert.deepEqual(
+        ofType(sync, 'move-canvas-item')
+          .filter((a) => a.toCanvasModuleId == null)
+          .map((a) => a.itemPath),
+        [],
+        'sync holds no move into a module that does not exist',
+      );
+    },
+  );
+
+  // Predicate: 'S-39' in plan-invariants.test.js.
+  knownDefect(
+    'S-39: --prune-local keeps a subfolder whose text header alone was deleted in Canvas',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-intro.md': linkFile('Intro', 'intro'),
+        '01-week/02-theory/_category_.json': category('Theory'),
+        '01-week/02-theory/01-a.md': linkFile('A', 'a'),
+        '01-week/02-theory/02-b.md': linkFile('B', 'b'),
+      });
+      // In Canvas, the header "Theory" is deleted; A and B stay where they are.
+      const theory = await canvasItemTitled('Theory');
+      await canvasModules.deleteModuleItem(
+        COURSE_ID,
+        theory.mod.id,
+        theory.item.id,
+      );
+
+      const report = await planOf(world, POLICIES.pull({ pruneLocal: true }));
+      assert.deepEqual(
+        ofType(report, 'delete-local-item').map((a) => a.itemPath),
+        [],
+        'no delete of 01-week/02-theory, which holds two files Canvas still has',
+      );
+    },
+  );
+
+  // Predicate: 'S-40' in plan-invariants.test.js.
+  knownDefect(
+    'S-40: after an item moved to another text header in Canvas, a second sync plans nothing',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/10-intro.md': linkFile('Intro', 'intro'),
+        '01-week/20-theory/_category_.json': category('Theory'),
+        '01-week/20-theory/10-a.md': linkFile('A', 'a'),
+        '01-week/20-theory/20-b.md': linkFile('B', 'b'),
+        '01-week/30-labs/_category_.json': category('Labs'),
+        '01-week/30-labs/10-c.md': linkFile('C', 'c'),
+        '01-week/40-wrap.md': linkFile('Wrap', 'wrap'),
+      });
+      // In Canvas, B is dragged from under "Theory" to under "Labs".
+      const b = await canvasItemTitled('B');
+      const c = await canvasItemTitled('C');
+      await canvasModules.updateModuleItem(COURSE_ID, b.mod.id, b.item.id, {
+        position: c.item.position,
+      });
+
+      await runCommand(world, POLICIES.sync());
+      assert.deepEqual(
+        actionsOf(await planOf(world, POLICIES.sync())),
+        [],
+        'the second sync repeats no reorder',
+      );
+    },
+  );
+
+  // Predicate: 'S-41' in plan-invariants.test.js.
+  knownDefect(
+    'S-41: an indent changed in Canvas is not set back by the next sync',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-intro.md': linkFile('Intro', 'intro'),
+        '01-week/02-theory/_category_.json': category('Theory'),
+        '01-week/02-theory/01-a.md': linkFile('A', 'a'),
+      });
+      // In Canvas, the header "Theory" is indented.
+      const theory = await canvasItemTitled('Theory');
+      await canvasModules.updateModuleItem(
+        COURSE_ID,
+        theory.mod.id,
+        theory.item.id,
+        { indent: 1 },
+      );
+
+      await runCommand(world, POLICIES.sync());
+      assert.deepEqual(
+        actionsOf(await planOf(world, POLICIES.sync())),
+        [],
+        'the second sync writes no indent back to Canvas',
+      );
+    },
+  );
+
+  // No predicate: the random courses hold no folder two levels deep.
+  knownDefect(
+    'S-43: a prune does not delete on Canvas a file in a folder nested too deep',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-intro.md': linkFile('Intro', 'intro'),
+        '01-week/02-theory/_category_.json': category('Theory'),
+        '01-week/02-theory/01-a.md': linkFile('A', 'a'),
+      });
+      const deep = path.join(world.courseDir, '01-week/02-theory/09-deep');
+      fs.mkdirSync(deep);
+      fs.renameSync(
+        path.join(world.courseDir, '01-week/02-theory/01-a.md'),
+        path.join(deep, '01-a.md'),
+      );
+
+      const report = await planOf(world, POLICIES.push({ pruneCanvas: true }));
+      assert.deepEqual(
+        ofType(report, 'delete-canvas-item').map((a) => a.itemPath),
+        [],
+        'push --prune-canvas keeps the item of a file that still exists',
+      );
+    },
+  );
+
+  // Predicate: 'S-44 (a create in a module adopted in the same run)' in
+  // plan-invariants.test.js.
+  knownDefect(
+    'S-44: after reset-sync-state, a new subfolder lands in its slot in one push',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-intro.md': linkFile('Intro', 'intro'),
+        '01-week/02-read.md': linkFile('Read', 'read'),
+        '01-week/03-wrap.md': linkFile('Wrap', 'wrap'),
+      });
+      world.state = emptyState();
+      fs.mkdirSync(path.join(world.courseDir, '01-week/04-labs'));
+      fs.writeFileSync(
+        path.join(world.courseDir, '01-week/04-labs/01-lab.md'),
+        linkFile('Lab', 'lab'),
+      );
+
+      await runCommand(world, POLICIES.push());
+      assert.deepEqual(
+        actionsOf(await planOf(world, POLICIES.push())),
+        [],
+        'the second push has nothing left to move',
+      );
+    },
+  );
+
+  // Predicate: 'S-44 (an unprefixed name in the folder)' in
+  // plan-invariants.test.js.
+  knownDefect(
+    'S-44: an item inserted in Canvas beside an unprefixed file settles in one sync',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/intro.md': linkFile('Intro', 'intro'),
+        '01-week/02-read.md': linkFile('Read', 'read'),
+        '01-week/03-wrap.md': linkFile('Wrap', 'wrap'),
+      });
+      const wrap = await canvasItemTitled('Wrap');
+      await addLink(wrap.mod.id, 'New', {
+        position: wrap.item.position,
+        indent: 0,
+      });
+
+      await runCommand(world, POLICIES.sync());
+      assert.deepEqual(
+        actionsOf(await planOf(world, POLICIES.sync())),
+        [],
+        'the second sync reads no Canvas reorder that did not happen',
+      );
+    },
+  );
+
+  // Predicate: 'S-44 (a subfolder renamed while a file moves out)' in
+  // plan-invariants.test.js.
+  knownDefect(
+    'S-44: a subfolder renamed by hand while a file moves out of it settles in one push',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-labs/_category_.json': category('Labs'),
+        '01-week/01-labs/01-a.md': linkFile('A', 'a'),
+        '01-week/01-labs/02-b.md': linkFile('B', 'b'),
+        '01-week/01-labs/03-c.md': linkFile('C', 'c'),
+        '01-week/02-wrap.md': linkFile('Wrap', 'wrap'),
+      });
+      // The subfolder is renamed and renumbered, and B moved out of it, in one
+      // edit.
+      const abs = (rel) => path.join(world.courseDir, rel);
+      fs.renameSync(abs('01-week/01-labs'), abs('01-week/03-practice'));
+      fs.renameSync(abs('01-week/03-practice/02-b.md'), abs('01-week/04-b.md'));
+
+      const policy = POLICIES.push({ imposeLocalOrder: true });
+      await runCommand(world, policy);
+      assert.deepEqual(
+        actionsOf(await planOf(world, policy)),
+        [],
+        'the second push finds no row the first one left behind',
+      );
+    },
+  );
+
+  // Predicate: 'S-44 (a header deleted while Canvas adds under it)' in
+  // plan-invariants.test.js.
+  knownDefect(
+    'S-44: a subfolder deleted here while Canvas adds an item under its header settles in one sync',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-intro.md': linkFile('Intro', 'intro'),
+        '01-week/02-theory/_category_.json': category('Theory'),
+        '01-week/02-theory/01-a.md': linkFile('A', 'a'),
+        '01-week/03-wrap.md': linkFile('Wrap', 'wrap'),
+      });
+      fs.rmSync(path.join(world.courseDir, '01-week/02-theory'), {
+        recursive: true,
+      });
+      const a = await canvasItemTitled('A');
+      await addLink(a.mod.id, 'New', {
+        position: a.item.position + 1,
+        indent: 1,
+      });
+
+      const policy = POLICIES.sync({ pruneCanvas: true });
+      await runCommand(world, policy);
+      assert.deepEqual(
+        actionsOf(await planOf(world, policy)),
+        [],
+        'the second sync --prune-canvas has nothing left to do',
+      );
+    },
+  );
+
+  // Predicate: 'NEW: unsynced file in a module deleted on Canvas' in
+  // plan-invariants.test.js.
+  knownDefect(
+    'NEW: a file Canvas never had, in a module deleted on Canvas, is neither pruned nor pushed into the deleted module',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-a/01-x.md': linkFile('X', 'x'),
+        '02-b/01-y.md': linkFile('Y', 'y'),
+      });
+      // A new file is added to 02-b/ here; module B is deleted in Canvas.
+      fs.writeFileSync(
+        path.join(world.courseDir, '02-b/02-new.md'),
+        linkFile('New', 'new'),
+      );
+      const b = await canvasModuleNamed('B');
+      await canvasModules.deleteModule(COURSE_ID, b.id);
+
+      const pull = await planOf(world, POLICIES.pull({ pruneLocal: true }));
+      assert.deepEqual(
+        ofType(pull, 'delete-local-module').map((a) => a.folder),
+        [],
+        'pull --prune-local keeps 02-b/, which holds a file only this side has',
+      );
+      const push = await planOf(world, POLICIES.push());
+      const createsModule = ofType(push, 'create-canvas-module').some(
+        (a) => a.folder === '02-b',
+      );
+      assert.ok(
+        createsModule || ofType(push, 'create-canvas-item').length === 0,
+        `push creates no item in a module Canvas no longer has: ${actionsOf(push)}`,
+      );
+    },
+  );
+
+  // Predicate: 'NEW: module order left unrecorded' in plan-invariants.test.js.
+  knownDefect(
+    'NEW: a push that adopts an item records the module order',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-a.md': linkFile('A', 'a'),
+        '01-week/02-b.md': linkFile('B', 'b'),
+        '01-week/03-c.md': linkFile('C', 'c'),
+      });
+      // The row of B is lost; the push adopts the pair by type and title.
+      dropRow(world, '01-week/02-b.md');
+
+      await runCommand(world, POLICIES.push());
+      assert.deepEqual(
+        actionsOf(await planOf(world, POLICIES.push())),
+        [],
+        'the push after the adoption plans nothing',
+      );
+    },
+  );
+
+  // Predicate: 'NEW: deleted module folder re-created from Canvas' in
+  // plan-invariants.test.js.
+  knownDefect(
+    'NEW: sync --prune-canvas never deletes a Canvas module in the plan that pulls a new item out of it',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-a/01-x.md': linkFile('X', 'x'),
+        '02-b/01-y.md': linkFile('Y', 'y'),
+      });
+      fs.rmSync(path.join(world.courseDir, '02-b'), { recursive: true });
+      const b = await canvasModuleNamed('B');
+      await addLink(b.id, 'New');
+
+      const report = await planOf(world, POLICIES.sync({ pruneCanvas: true }));
+      const deletesModule = ofType(report, 'delete-canvas-module').some(
+        (a) => a.folder === '02-b',
+      );
+      const fillsFolder = ofType(report, 'create-local-item').some(
+        (a) => a.folder === '02-b',
+      );
+      assert.ok(
+        !(deletesModule && fillsFolder),
+        `sync --prune-canvas does not delete module B and fill 02-b/ in one plan: ${actionsOf(report)}`,
+      );
+    },
+  );
+
+  // Predicate: 'NEW: reorder renames a subfolder a delete names' in
+  // plan-invariants.test.js.
+  knownDefect(
+    'NEW: a prune in the run that renumbers its subfolder deletes the file',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-intro.md': linkFile('Intro', 'intro'),
+        '01-week/02-theory/_category_.json': category('Theory'),
+        '01-week/02-theory/01-a.md': linkFile('A', 'a'),
+        '01-week/02-theory/02-b.md': linkFile('B', 'b'),
+      });
+      // In Canvas: A deleted, and an item added above "Theory", which moves the
+      // subfolder from 02 to 03 under the Canvas order.
+      const a = await canvasItemTitled('A');
+      await canvasModules.deleteModuleItem(COURSE_ID, a.mod.id, a.item.id);
+      const theory = await canvasItemTitled('Theory');
+      await addLink(theory.mod.id, 'New', {
+        position: theory.item.position,
+        indent: 0,
+      });
+
+      const policy = POLICIES.sync({ order: 'canvas', pruneLocal: true });
+      await runCommand(world, policy);
+      const left = fs
+        .readdirSync(world.courseDir, { recursive: true })
+        .map((p) => p.split(path.sep).join('/'))
+        .filter((p) => p.endsWith('-a.md'));
+      assert.deepEqual(left, [], 'the pruned file A is gone');
+    },
+  );
+
+  // Predicate: 'NEW: a create and a delete of one path' in
+  // plan-invariants.test.js.
+  knownDefect(
+    'NEW: one plan never creates and deletes the same path',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-s1/_category_.json': category('S1'),
+        '01-week/01-s1/01-a.md': linkFile('A', 'a'),
+        '01-week/02-b.md': linkFile('B', 'b'),
+      });
+      // The subfolder is deleted here; in Canvas a new header with the same
+      // title is added at the top, with an item under it.
+      fs.rmSync(path.join(world.courseDir, '01-week/01-s1'), {
+        recursive: true,
+      });
+      const mod = await canvasModuleNamed('Week');
+      const header = await canvasModules.createModuleItem(COURSE_ID, mod.id, {
+        title: 'S1',
+        type: 'SubHeader',
+        position: 1,
+        indent: 0,
+      });
+      await addLink(mod.id, 'New', {
+        position: header.position + 1,
+        indent: 1,
+      });
+
+      const report = await planOf(world, POLICIES.sync({ pruneCanvas: true }));
+      const created = new Set(
+        report.actions
+          .filter((a) => a.type.startsWith('create-') && a.itemPath)
+          .map((a) => a.itemPath),
+      );
+      assert.deepEqual(
+        report.actions
+          .filter(
+            (a) => a.type.startsWith('delete-') && created.has(a.itemPath),
+          )
+          .map((a) => `${a.type} ${a.itemPath}`),
+        [],
+        `no path is both created and deleted: ${actionsOf(report)}`,
+      );
+    },
+  );
+
+  // Predicate: 'NEW: a create and a delete of one path' in
+  // plan-invariants.test.js, which recognises this form by the row.
+  knownDefect(
+    'NEW: a sync never drops the row of the item it has just created at that path',
+    async (t) => {
+      const world = await syncedWorld(t, {
+        '01-week/01-a.md': linkFile('A', 'a'),
+        '01-week/02-b.md': linkFile('B', 'b'),
+        '01-week/03-c.md': linkFile('C', 'c'),
+      });
+      // B is deleted on both sides by hand, and a new B is then added in
+      // Canvas in the same slot. No prune flag is involved: the plan creates
+      // the new B at the path of the old one's row and drops that row after.
+      fs.rmSync(path.join(world.courseDir, '01-week/02-b.md'));
+      const b = await canvasItemTitled('B');
+      await canvasModules.deleteModuleItem(COURSE_ID, b.mod.id, b.item.id);
+      await addLink(b.mod.id, 'B', { position: b.item.position, indent: 0 });
+
+      await runCommand(world, POLICIES.sync());
+      await runCommand(world, POLICIES.sync());
+      assert.deepEqual(
+        (await canvasModuleNamed('Week')).items.map((item) => item.title),
+        ['A', 'B', 'C'],
+        'two syncs leave one B on Canvas',
+      );
+    },
+  );
+
+  noneFixedOrBroken(
+    'make each an ordinary test (it) and remove its predicate from ' +
+      'test/sync/plan-invariants.test.js',
+  );
+});
