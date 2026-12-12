@@ -12,6 +12,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '../..');
 const readSchema1 = require('../../lib/project/upgrade-record-v1');
+const { toPosixPath } = require('../../lib/paths/posix');
 const { readRecord } = require('../../lib/project/upgrade-record');
 const { planUpgrade, applyUpgrade } = require('../../cli/upgrade');
 
@@ -46,7 +47,10 @@ describe('the 2.0.0-beta.1 upgrade record', () => {
           .split('\n')
           .filter((line) => line.includes('upgrade-record-v1'))
           .filter((line) => !/^\s*(\*|\/\/)/.test(line))
-          .map((line) => `${path.relative(ROOT, file)}: ${line.trim()}`),
+          .map(
+            (line) =>
+              `${toPosixPath(path.relative(ROOT, file))}: ${line.trim()}`,
+          ),
       );
     assert.deepEqual(mentions, [
       "cli/upgrade.js: record.registerOlderSchema(1, require('../lib/project/upgrade-record-v1'));",
