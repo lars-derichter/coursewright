@@ -1,7 +1,7 @@
 # Line endings are LF everywhere: in the repository, and in the working tree on
 # every platform. Without this rule Git's `core.autocrlf` decides, and it is on
 # by default on Windows, so a checkout there rewrites every text file to CRLF.
-# `npm run format:check` then reports every one of them, since `endOfLine:
+# `npx prettier --check .` then reports every one of them, since `endOfLine:
 # "lf"` is Prettier's default and `.editorconfig` asks for the same, and a
 # colleague on another platform sees every line of a file you saved as changed.
 #

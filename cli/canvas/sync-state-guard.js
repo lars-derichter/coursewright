@@ -127,6 +127,7 @@ const COMMAND_SYNC_STATE_POLICY = {
   // opens the sync state, unlike the `status` it shares a word with.
   'skills status': NEVER_OPENS,
   'skills install': NEVER_OPENS,
+  'hooks install': NEVER_OPENS,
   upgrade: NEVER_OPENS,
   // Runs in a course made from the 1.x template, before it is a project, and
   // leaves `.canvas-sync.json` as it is.

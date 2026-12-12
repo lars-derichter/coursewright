@@ -61,8 +61,8 @@ Coursewright is a dependency like any other: `npm install coursewright@latest`
 moves the course to the newest release, and so does merging the pull request
 Dependabot opens for it. Then bring the files Coursewright keeps in this
 repository up to date: the two workflows in `.github/workflows/`, a block in
-`.gitignore`, the scripts in `package.json`, a section of `AGENTS.md` and the
-skills in `.agents/skills/`. What you changed in them is kept.
+`.gitignore`, a section of `AGENTS.md` and the skills in `.agents/skills/`. What
+you changed in them is kept.
 
 ```bash
 npx coursewright upgrade

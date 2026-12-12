@@ -69,7 +69,8 @@ function ok(run) {
 /**
  * A starter as a release ships it, in a folder of its own, so a test can play
  * one release after another: a workflow caller, a `.gitignore` and an
- * `AGENTS.md` with their blocks, and a `package.json` with scripts.
+ * `AGENTS.md` with their blocks, and a `package.json` with scripts, which
+ * the starter ships and `upgrade` never reads.
  */
 function release(dir, { workflow, ignoreLines, agentsLine, scripts }) {
   fs.rmSync(dir, { recursive: true, force: true });
@@ -153,14 +154,14 @@ describe('upgrade, from one release to the next', () => {
       read(path.join(starter, 'AGENTS.md')),
     );
     const manifest = readManifest(path.join(project, MANIFEST_NAME), {
-      sets: { blocks: 'path', scripts: 'name' },
+      sets: { blocks: 'path' },
     });
     assert.equal(manifest.version, '2.0.0');
     assert.deepEqual(Object.keys(manifest.files), [
       '.github/workflows/deploy.yml',
     ]);
     assert.deepEqual(Object.keys(manifest.blocks), ['.gitignore', 'AGENTS.md']);
-    assert.deepEqual(manifest.scripts, {}, 'no package.json, no scripts');
+    assert.ok(!fs.existsSync(path.join(project, 'package.json')));
     const again = plan();
     assert.ok(
       again.entries.every((e) => e.op === 'none'),
@@ -169,27 +170,9 @@ describe('upgrade, from one release to the next', () => {
   });
 
   it('carries a new release across, keeps every edit, and --force takes them', () => {
-    write(
-      path.join(project, 'package.json'),
-      `${JSON.stringify(
-        {
-          name: 'my-course',
-          version: '1.0.0',
-          scripts: {
-            mine: 'echo mine',
-            start: 'course preview',
-            build: 'course build',
-            check: 'course check',
-          },
-          dependencies: { coursewright: '^2.0.0' },
-        },
-        null,
-        2,
-      )}\n`,
-    );
     upgrade();
 
-    // The author's edits, each in one kind of part, and a deletion.
+    // The author's edits, each in one kind of part.
     write(
       path.join(project, '.gitignore'),
       read(path.join(project, '.gitignore')) + 'my-notes/\n',
@@ -199,24 +182,14 @@ describe('upgrade, from one release to the next', () => {
       agents,
       read(agents).replace('Run npm install first.', 'Run npm ci first.'),
     );
-    const pkgFile = path.join(project, 'package.json');
-    const edited = JSON.parse(read(pkgFile));
-    edited.scripts.check = 'course check && echo done';
-    delete edited.scripts.start;
-    write(pkgFile, `${JSON.stringify(edited, null, 2)}\n`);
 
-    // The next release changes a workflow, a .gitignore line, a script, and
-    // the AGENTS.md section, and adds a script.
+    // The next release changes a workflow, a .gitignore line and the
+    // AGENTS.md section.
     release(starter, {
+      ...V1,
       workflow: 'name: Deploy\n# v2\n',
       ignoreLines: ['node_modules/', 'build/', 'exports/'],
       agentsLine: 'Run npm install once.',
-      scripts: {
-        start: 'course preview',
-        preview: 'course preview',
-        build: 'course build --minify',
-        check: 'course check --strict',
-      },
     });
     const p = upgrade({ version: '2.1.0' });
     assert.equal(status(p, '.github/workflows/deploy.yml'), 'outdated/write');
@@ -225,13 +198,6 @@ describe('upgrade, from one release to the next', () => {
       'outdated/write',
     );
     assert.equal(status(p, 'the managed block in AGENTS.md'), 'edited/none');
-    assert.equal(status(p, 'package.json scripts.build'), 'outdated/write');
-    assert.equal(status(p, 'package.json scripts.check'), 'edited/none');
-    assert.equal(
-      status(p, 'package.json scripts.start'),
-      'removed-locally/none',
-    );
-    assert.equal(status(p, 'package.json scripts.preview'), 'missing/write');
 
     assert.equal(
       read(path.join(project, '.github/workflows/deploy.yml')),
@@ -241,50 +207,55 @@ describe('upgrade, from one release to the next', () => {
     assert.match(ignore, /^exports\/$/m);
     assert.match(ignore, /my-notes\/\n$/, 'the line outside the block stays');
     assert.match(read(agents), /Run npm ci first\./);
-    const scripts = JSON.parse(read(pkgFile)).scripts;
-    assert.deepEqual(Object.keys(scripts), [
-      'mine',
-      'preview',
-      'build',
-      'check',
-    ]);
-    assert.equal(scripts.build, 'course build --minify');
-    assert.equal(scripts.check, 'course check && echo done');
-    assert.equal(JSON.parse(read(pkgFile)).dependencies.coursewright, '^2.0.0');
     seedPrettierConfig(project);
-    assert.equal(prettierCheck(project, pkgFile), true, 'Prettier accepts it');
     assert.equal(
       prettierCheck(project, path.join(project, MANIFEST_NAME)),
       true,
     );
 
-    // Run after run, the edits stay kept and the deletion stays out.
-    const again = plan();
+    // Run after run, the edit stays kept.
     assert.equal(
-      status(again, 'the managed block in AGENTS.md'),
+      status(plan(), 'the managed block in AGENTS.md'),
       'edited/none',
     );
-    assert.equal(
-      status(again, 'package.json scripts.start'),
-      'removed-locally/none',
-    );
 
-    const forced = upgrade({ force: true, version: '2.1.0' });
-    assert.equal(
-      status(forced, 'package.json scripts.start'),
-      'removed-locally/write',
-    );
+    upgrade({ force: true, version: '2.1.0' });
     assert.match(read(agents), /Run npm install once\./);
     assert.match(read(agents), /## Mine/);
-    const after = JSON.parse(read(pkgFile)).scripts;
-    assert.equal(after.check, 'course check --strict');
-    assert.deepEqual(Object.keys(after), [
-      'mine',
-      'start',
-      'preview',
-      'build',
-      'check',
-    ]);
+  });
+
+  it('never reads or writes package.json, whatever its scripts hold', () => {
+    const pkgFile = path.join(project, 'package.json');
+    const text =
+      '{\r\n    "name": "x",\r\n    "scripts": {\r\n        "build": "mine"\r\n    }\r\n}\r\n';
+    write(pkgFile, text);
+    // The release changes every script the starter has.
+    release(starter, {
+      ...V1,
+      scripts: { start: 'coursewright preview', build: 'other' },
+    });
+    for (const force of [false, true]) {
+      const p = upgrade({ force });
+      assert.deepEqual(
+        p.entries.filter(
+          (e) => e.key === 'package.json' || /script/.test(e.label),
+        ),
+        [],
+      );
+      assert.equal(read(pkgFile), text);
+    }
+  });
+
+  it('reads a record that still lists scripts, and leaves them out of the next', () => {
+    upgrade();
+    const manifestFile = path.join(project, MANIFEST_NAME);
+    const data = JSON.parse(read(manifestFile));
+    // What 2.0.0-beta.1 recorded beside the files and blocks.
+    data.scripts = { build: 'a-hash', check: 'another-hash' };
+    write(manifestFile, `${JSON.stringify(data, null, 2)}\n`);
+    const p = upgrade();
+    assert.ok(p.entries.every((e) => e.op === 'none'));
+    assert.equal(JSON.parse(read(manifestFile)).scripts, undefined);
   });
 
   it('leaves a deleted workflow deleted, and --force brings it back', () => {
@@ -388,59 +359,6 @@ describe('upgrade, from one release to the next', () => {
     );
     assert.equal(read(outside), 'not the project\n');
     assert.ok(fs.lstatSync(workflow).isSymbolicLink());
-  });
-
-  it('reads a package.json that starts with a byte-order mark', () => {
-    const text =
-      '\uFEFF{\n  "name": "x",\n  "scripts": {\n    "mine": "y"\n  }\n}\n';
-    write(path.join(project, 'package.json'), text);
-    const p = upgrade();
-    assert.equal(status(p, 'package.json scripts.start'), 'missing/write');
-    const after = read(path.join(project, 'package.json'));
-    assert.ok(after.startsWith('\uFEFF{\n  "name": "x",'), after);
-    assert.equal(JSON.parse(after.slice(1)).scripts.start, V1.scripts.start);
-  });
-
-  it('keeps the indentation and line endings of package.json', () => {
-    const text =
-      '{\r\n    "name": "x",\r\n    "scripts": {\r\n        "mine": "y"\r\n    }\r\n}\r\n';
-    write(path.join(project, 'package.json'), text);
-    upgrade();
-    const after = read(path.join(project, 'package.json'));
-    assert.match(
-      after,
-      /^\{\r\n {4}"name": "x",\r\n {4}"scripts": \{\r\n {8}"mine": "y",\r\n {8}"start"/,
-    );
-    assert.ok(after.endsWith('}\r\n'));
-  });
-
-  it('leaves a package.json it cannot read alone, and says why', () => {
-    write(path.join(project, 'package.json'), '{ not json');
-    const p = upgrade();
-    const entry = p.entries.find((e) => e.kind === 'package');
-    assert.equal(entry.status, 'unusable');
-    assert.match(entry.reason, /not valid JSON/);
-    assert.equal(read(path.join(project, 'package.json')), '{ not json');
-  });
-
-  it('removes a script the engine stopped shipping, unless it was edited', () => {
-    write(path.join(project, 'package.json'), '{\n  "scripts": {}\n}\n');
-    upgrade();
-    const pkgFile = path.join(project, 'package.json');
-    const data = JSON.parse(read(pkgFile));
-    data.scripts.check = 'course check --mine';
-    write(pkgFile, `${JSON.stringify(data, null, 2)}\n`);
-    release(starter, { ...V1, scripts: { start: 'course preview' } });
-    const p = upgrade();
-    assert.equal(status(p, 'package.json scripts.build'), 'removed/delete');
-    assert.equal(
-      status(p, 'package.json scripts.check'),
-      'removed-edited/none',
-    );
-    assert.deepEqual(JSON.parse(read(pkgFile)).scripts, {
-      start: 'course preview',
-      check: 'course check --mine',
-    });
   });
 
   it('refuses a starter that is not there, and changes nothing', () => {
@@ -551,13 +469,10 @@ describe('npx coursewright upgrade, against the starter in this checkout', () =>
     assert.doesNotMatch(second.stderr, /had no \.coursewright-managed/);
   });
 
-  it('reports a package.json-less project and writes the rest', () => {
+  it('installs into a project without a package.json, and says nothing of it', () => {
     const dir = thinProject();
     const run = ok(course(dir, ['upgrade']));
-    assert.match(
-      run.stderr,
-      /Left alone the scripts in package\.json: there is no package\.json/,
-    );
+    assert.doesNotMatch(run.stdout + run.stderr, /package\.json/);
     assert.ok(
       fs.existsSync(path.join(dir, '.github/workflows/course-checks.yml')),
     );

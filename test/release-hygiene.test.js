@@ -310,10 +310,9 @@ describe('the npm package', () => {
       'docs/',
       '.agents/skills/',
     ];
-    // The two hook files are what the starter's `hooks:install` script runs
-    // from node_modules/coursewright/scripts/; the rest of scripts/ is this
+    // The hook `hooks install` copies; the rest of scripts/ is this
     // repository's release and CI tooling.
-    const scripts = ['scripts/install-hooks.js', 'scripts/pre-push'];
+    const scripts = ['scripts/pre-push'];
     const stray = files.filter(
       (file) =>
         !rootFiles.includes(file) &&

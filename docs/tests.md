@@ -617,11 +617,11 @@ part of `npm test`. Then, through the binaries npm linked:
   project.
 - PDF and DOCX exports, when pandoc and Typst are both on the PATH, and a line
   saying they were skipped when not.
-- The starter's own npm scripts as far as they run unattended: `check`,
-  `check:links`, `build`, `format:check`, `serve` and `start` (each started,
-  answered with a 200, then stopped with every process it started), `clear`,
-  `module:new` and `module:delete`, and `hooks:install` in a fresh git
-  repository. The `canvas:*` scripts need credentials and are never run.
+- The starter's five npm scripts as far as they run unattended: `check`,
+  `build`, `format` on a copy of nothing but the starter's own files, `serve`
+  and `start` (each started, answered with a 200, then stopped with every
+  process it started); then `clear`, `new-module` and `delete-module` through
+  the `course` binary, and `hooks install` in a fresh git repository.
 - The published starter, as
   [Publishing the Starter](contributing.md#publishing-the-starter) describes it,
   built by `scripts/publish-starter.js --tarball`: it holds the dependency at

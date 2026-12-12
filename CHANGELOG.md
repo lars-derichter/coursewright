@@ -16,6 +16,22 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Breaking Changes
 
+- **For a course on 2.0.0-beta.1:** `npx coursewright upgrade` no longer keeps
+  the scripts in `package.json` current, and `npx coursewright check` no longer
+  reports on them. The starter now gives a new course five scripts, `start`,
+  `build`, `serve`, `check` and `format`, and they are yours from then on. Your
+  course keeps the 25 it has, and all but one go on working. The one that stops
+  is `hooks:install`, which ran a file the package no longer ships: replace it
+  with `"hooks:install": "coursewright hooks install"`, or delete it and run
+  `npx coursewright hooks install` when you want the pre-push hook. The other
+  twenty beyond the five (`preview`, `clear`, `check:links`, `format:check`,
+  `course:setup` and the `canvas:*`, `module:*` and `item:*` aliases) run the
+  same commands as `npx coursewright <command>`; delete them if you like. Keep
+  `build` and `check`: the shared workflows run `npm run build` and
+  `npm run check`, and now fail naming the script when one is missing. The
+  `scripts` a `.coursewright-managed.json` still lists are ignored and left out
+  the next time `upgrade` writes the file. See
+  [npm Scripts](docs/cli-reference.md#npm-scripts).
 - **For the VS Code extension:** its command ids, settings, view and context
   keys start with `coursewright.` instead of `course.` and `courseManager.`. A
   keybinding you made names the old command id, `course.sync` for instance, and
@@ -89,9 +105,10 @@ migration, which `npx coursewright migrate` carries out and
   The built site still lands in `build/` at the root. The root
   `docusaurus.config.js` is gone; the configuration the package ships serves
   `starter/`. A `.env` at the root is no longer read: the Canvas credentials for
-  a live test of the tutorial go in `starter/.env`. Run `npm run hooks:install`
-  once more: a pre-push hook installed before this runs the check at the root,
-  where it now refuses every push. See
+  a live test of the tutorial go in `starter/.env`. Run `npm run hooks:install`,
+  which now calls `npx coursewright hooks install` in `starter/`, once more: a
+  pre-push hook installed before this runs the check at the root, where it now
+  refuses every push. See
   [Contributing](docs/contributing.md#contributing-with-a-pull-request).
 - **For work on Coursewright itself:** `npm run test:template` is gone. Its
   checks on the repository's own files, the docs, skills, workflows, templates
@@ -127,17 +144,20 @@ migration, which `npx coursewright migrate` carries out and
   to date after the course moves to a new version: the workflows in
   `.github/workflows/` that call Coursewright's, the block between the
   `coursewright:begin` and `coursewright:end` markers in `.gitignore` and
-  `AGENTS.md`, the scripts the starter has in `package.json`, and the skills.
-  What you edited is kept and reported, what you deleted stays deleted, and
-  everything outside the markers, a workflow or script of your own, and the rest
-  of `package.json` are never touched. `--dry-run` shows what it would change,
-  and `--force` replaces your edits too. What it wrote is recorded in
+  `AGENTS.md`, and the skills. What you edited is kept and reported, what you
+  deleted stays deleted, and everything outside the markers, a workflow of your
+  own and `package.json` are never touched. `--dry-run` shows what it would
+  change, and `--force` replaces your edits too. What it wrote is recorded in
   `.coursewright-managed.json`, to commit with the files. The starter's other
-  files, such as `.editorconfig` and `.env.example`, are given once and never
-  upgraded. See [CLI Reference](docs/cli-reference.md#upgrade).
+  files, such as `.editorconfig`, `.env.example` and the five scripts in
+  `package.json`, are given once and never upgraded. See
+  [CLI Reference](docs/cli-reference.md#upgrade).
 - `npx coursewright check` warns, without failing, when those files or the
   skills lag the installed version of Coursewright, and names
   `npx coursewright upgrade`.
+- `npx coursewright hooks install` installs the pre-push hook the package ships,
+  which runs `npm run check` before every `git push`. See
+  [CLI Reference](docs/cli-reference.md#hooks-install).
 - **For a course made from the 1.x template:** `npx coursewright migrate` moves
   the course to 2.0. Run in the course's root, it prints the whole plan and
   writes nothing; `--apply` carries it out, in a clean git tree only. It removes
@@ -156,14 +176,14 @@ migration, which `npx coursewright migrate` carries out and
 - A new skill, `/project-update`, moves a course that installs Coursewright as a
   dependency to a newer version. `npm install` and `npx coursewright upgrade` do
   the mechanical part and keep whatever you edited, which also means a release's
-  change to a workflow, a marked block, a script or a skill you edited never
-  arrives. The skill reads the changelog between the two versions first and says
-  what changes for your course, predicts what the upgrade will replace and what
-  it will keep, and proposes the merge for each kept part, along with what the
-  starter and the templates changed in files the upgrade never touches. After
-  approval it installs, upgrades, merges, fixes what the release's new rules
-  flag in `course/`, runs `npx coursewright check` and `npx coursewright build`,
-  and commits at the points approved in its proposal. On a new major version it
+  change to a workflow, a marked block or a skill you edited never arrives. The
+  skill reads the changelog between the two versions first and says what changes
+  for your course, predicts what the upgrade will replace and what it will keep,
+  and proposes the merge for each kept part, along with what the starter and the
+  templates changed in files the upgrade never touches. After approval it
+  installs, upgrades, merges, fixes what the release's new rules flag in
+  `course/`, runs `npx coursewright check` and `npx coursewright build`, and
+  commits at the points approved in its proposal. On a new major version it
   stops at the breaking changes and asks before anything else. It never passes
   `--force` without showing what that would discard, never syncs with Canvas and
   never pushes. In a course made from the 1.x template it stops and names the
@@ -171,9 +191,9 @@ migration, which `npx coursewright migrate` carries out and
   [AI Assistants](docs/ai-assistants.md#project).
 - `npx coursewright serve` serves the website `npx coursewright build` made, and
   `npx coursewright clear` deletes that build and Docusaurus's cache.
-  `npm run serve` and `npm run clear` now call them instead of the `docusaurus`
-  command, which a project that installs Coursewright as a dependency does not
-  have on its path. Extra arguments go to Docusaurus, as with `preview`. See
+  `npm run serve` now calls the first instead of the `docusaurus` command, which
+  a project that installs Coursewright as a dependency does not have on its
+  path. Extra arguments go to Docusaurus, as with `preview`. See
   [CLI Reference](docs/cli-reference.md#serve).
 - `favicon:` in `course.config.yml` gives the website an icon of your own: a
   path to the file inside a `static/` folder in the project, such as

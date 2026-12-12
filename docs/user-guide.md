@@ -424,7 +424,7 @@ right-click menu, so no stray click there can ever start it.
 ```bash
 npx coursewright check          # validate, glossary freshness, links, and your own extras
 npx coursewright check-links    # the link check alone, over the configured roots
-npm run hooks:install     # run `check` before every git push
+npx coursewright hooks install   # run `check` before every git push
 ```
 
 `check` runs every check a course should pass before a push, each as its own
@@ -432,7 +432,7 @@ process so one failure does not stop the others, and exits non-zero naming the
 ones that failed: `validate`; `build-glossary --check` when the course keeps a
 glossary at `sources/reference-materials/glossary.yml`, reported as skipped when
 it does not; `check-links`; then whatever `checks.extra` in `course.config.yml`
-adds. `hooks:install` copies the package's `pre-push` script into `.git/hooks`,
+adds. `hooks install` copies the package's `pre-push` script into `.git/hooks`,
 so a push that would ship a broken link or a stale glossary page stops on your
 machine rather than in CI; `git push --no-verify` gets past it when you have to.
 `.github/workflows/course-checks.yml` runs the same command on every push. The

@@ -42,7 +42,6 @@
     "starter/AGENTS.md",
     "starter/CLAUDE.md",
     "starter/package.json",
-    "scripts/install-hooks.js",
     "scripts/pre-push",
     "CHANGELOG.md",
     "THIRD-PARTY.md"
@@ -70,7 +69,7 @@
     "item:delete": "cd starter && node ../cli/index.js delete-item",
     "check": "cd starter && node ../cli/index.js check",
     "check:links": "cd starter && node ../cli/index.js check-links",
-    "hooks:install": "node scripts/install-hooks.js",
+    "hooks:install": "cd starter && node ../cli/index.js hooks install",
     "vscode:package": "cd vscode && npx @vscode/vsce package -o coursewright.vsix",
     "vscode:icon": "rsvg-convert -w 128 -h 128 vscode/media/icon.svg -o vscode/media/icon.png",
     "pretest": "node scripts/check-test-glob.js \"test/**/*.test.js\"",

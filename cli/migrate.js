@@ -1241,7 +1241,7 @@ function report(plan, { apply }) {
   if (plan.git.legacyHook) {
     gitNotes.push(
       '.git/hooks/pre-push runs node cli/index.js check, which is gone, so ' +
-        'every push fails until npm run hooks:install replaces it (after npm install)',
+        'every push fails until npx coursewright hooks install replaces it (after npm install)',
     );
   }
   if (gitNotes.length) {
@@ -1270,7 +1270,7 @@ function closing(plan, { apply }) {
     'npx coursewright check',
     'npx coursewright build',
   ];
-  if (plan.git.legacyHook) steps.push('npm run hooks:install');
+  if (plan.git.legacyHook) steps.push('npx coursewright hooks install');
   steps.push(
     'git status and git diff: port what is listed above, then commit it all',
   );

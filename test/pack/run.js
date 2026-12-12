@@ -749,13 +749,17 @@ async function main() {
     );
   }
 
-  // The starter's own scripts, as far as they run unattended. The `canvas:*`
-  // scripts need credentials and a course, and are never run here.
-  for (const script of ['check', 'check:links', 'build', 'format:check']) {
+  // The starter's five scripts, as far as they run unattended.
+  for (const script of ['check', 'build']) {
     await step(`npm run ${script}`, () => {
       succeeds(npm(['run', script]), `npm run ${script}`);
     });
   }
+
+  await step('prettier --check ., then npm run format', () => {
+    succeeds(bin('prettier', ['--check', '.']), 'prettier --check .');
+    succeeds(npm(['run', 'format']), 'npm run format');
+  });
 
   await step('npm run serve', async () => {
     const port = await freePort();
@@ -775,8 +779,8 @@ async function main() {
     );
   });
 
-  await step('npm run clear', () => {
-    succeeds(npm(['run', 'clear']), 'npm run clear');
+  await step('course clear', () => {
+    succeeds(course(['clear']), 'course clear');
     for (const name of ['build', '.docusaurus']) {
       expect(
         !fs.existsSync(path.join(PROJECT, name)),
@@ -785,25 +789,25 @@ async function main() {
     }
   });
 
-  await step('npm run module:new, then module:delete', () => {
+  await step('course new-module, then delete-module', () => {
     const before = modules();
-    succeeds(
-      npm(['run', 'module:new', '--', '--name', 'Packtest']),
-      'npm run module:new',
-    );
+    succeeds(course(['new-module', '--name', 'Packtest']), 'course new-module');
     const added = modules().filter((name) => !before.includes(name));
     expect(added.length === 1, `modules added: ${added.join(', ') || 'none'}`);
     succeeds(
-      npm(['run', 'module:delete', '--', '--module', added[0], '--yes']),
-      'npm run module:delete',
+      course(['delete-module', '--module', added[0], '--yes']),
+      'course delete-module',
     );
     expect(modules().join() === before.join(), 'the module is still there');
     return added[0];
   });
 
-  await step('npm run hooks:install', () => {
+  await step('coursewright hooks install', () => {
     succeeds(run('git', ['init', '--quiet']), 'git init');
-    succeeds(npm(['run', 'hooks:install']), 'npm run hooks:install');
+    succeeds(
+      bin('coursewright', ['hooks', 'install']),
+      'coursewright hooks install',
+    );
     expect(
       fs.existsSync(path.join(PROJECT, '.git', 'hooks', 'pre-push')),
       'no .git/hooks/pre-push',

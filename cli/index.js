@@ -493,12 +493,25 @@ skills
   )
   .action(require('./skills').installCommand);
 
+// The git hook the package ships. Nested like `skills`, so `hooks install`
+// is keyed by its whole path.
+const hooks = program
+  .command('hooks')
+  .description('Install the git hook that runs check before every push');
+
+hooks
+  .command('install')
+  .description(
+    "Copy the package's pre-push hook into the project's git folder, so every git push runs npm run check first",
+  )
+  .action(require('./hooks').installCommand);
+
 // The files the engine keeps in the project besides the skills, and then the
 // skills: what to run after the course moved to a new version of the engine.
 program
   .command('upgrade')
   .description(
-    'Bring the workflows, .gitignore block, package.json scripts, AGENTS.md section and skills up to date with this version',
+    'Bring the workflows, .gitignore block, AGENTS.md section and skills up to date with this version',
   )
   .option('--dry-run', 'Show what would change without writing anything')
   .option(

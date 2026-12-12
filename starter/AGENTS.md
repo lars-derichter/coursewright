@@ -60,13 +60,12 @@ Coursewright is a dependency in `package.json`. After it moves to a new version
 (`npm install coursewright@latest`, or a Dependabot pull request), run
 `npx coursewright upgrade`: it brings the files the engine keeps in this
 repository up to date (the workflow callers in `.github/workflows/`, a block in
-`.gitignore`, the engine's scripts in `package.json`, this section of
-`AGENTS.md`, and the skills) and keeps whatever the author changed in them.
-`npx coursewright check` warns when they lag the installed version.
-`/project-update` does the whole update: it reads the changelog between the two
-versions, merges the release's changes into the parts the upgrade kept, runs the
-checks and commits at points the author approved. Offer it when the author asks
-to update Coursewright.
+`.gitignore`, this section of `AGENTS.md`, and the skills) and keeps whatever
+the author changed in them. `npx coursewright check` warns when they lag the
+installed version. `/project-update` does the whole update: it reads the
+changelog between the two versions, merges the release's changes into the parts
+the upgrade kept, runs the checks and commits at points the author approved.
+Offer it when the author asks to update Coursewright.
 
 <!-- coursewright:end: write guidance of your own outside this section -->
 

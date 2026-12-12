@@ -80,13 +80,14 @@ The plan reads from top to bottom:
   is kept below the block too, and the plan says so, because without it the file
   would turn up in `git status` and in the migration commit.
 - **package.json**: the tooling's scripts and dependencies go, the starter's
-  come in, with `coursewright` itself, and yours stay. A script of yours that
-  carries the name of one of the starter's is replaced by the starter's, and the
-  plan names it with the command it had. A package still named `coursewright`,
-  as the template left it, is renamed after the folder, because npm refuses a
-  project that depends on a package of its own name. `clsx`, which the 1.x
-  tooling installed and nothing in it used, stays only when your own code
-  imports it.
+  come in (five scripts: `start`, `build`, `serve`, `check` and `format`), with
+  `coursewright` itself, and yours stay. From then on the scripts are yours; no
+  upgrade changes them. A script of yours that carries the name of one of the
+  starter's is replaced by the starter's, and the plan names it with the command
+  it had. A package still named `coursewright`, as the template left it, is
+  renamed after the folder, because npm refuses a project that depends on a
+  package of its own name. `clsx`, which the 1.x tooling installed and nothing
+  in it used, stays only when your own code imports it.
 - **The skills**: the set Coursewright 2 ships, installed over the 1.x copies,
   as `npx coursewright skills install --force` does, and a record of them. A
   skill 2.0 no longer ships, such as `/upstream-update`, is removed. A skill of
@@ -123,9 +124,9 @@ The end of its output is what to do next:
    into `node_modules/` and writes a new `package-lock.json`.
 2. `npx coursewright check`, the pre-ship checks.
 3. `npx coursewright build`, the website.
-4. `npm run hooks:install`, when the course had the 1.x pre-push hook: that hook
-   runs `node cli/index.js check`, which no longer exists, so until it is
-   replaced every `git push` fails.
+4. `npx coursewright hooks install`, when the course had the 1.x pre-push hook:
+   that hook runs `node cli/index.js check`, which no longer exists, so until it
+   is replaced every `git push` fails.
 5. `git status` and `git diff`: review the change, port what was listed, and
    commit.
 
@@ -202,8 +203,8 @@ what you changed against the release you last merged, before you delete the tag.
   it. A version no 1.x release shipped is listed: carry your own guidance across
   outside the block between the `coursewright:begin` and `coursewright:end`
   markers, which `npx coursewright upgrade` keeps current.
-- **The pre-push hook.** `npm run hooks:install`, after `npm install`, replaces
-  it with the one the package ships.
+- **The pre-push hook.** `npx coursewright hooks install`, after `npm install`,
+  replaces it with the one the package ships.
 - **The update script's leftovers.** Delete the remote and the tag once you no
   longer want them: `git remote remove upstream`,
   `git tag -d last-upstream-merge`.

@@ -1,6 +1,6 @@
 # CLI Reference
 
-Every `npx coursewright` subcommand but seven is also a command in the
+Every `npx coursewright` subcommand but eight is also a command in the
 [VS Code extension](vscode.md): the palette, the sidebar tree, or both. What the
 extension does not reach is the flags. This page lists every flag each
 subcommand declares, the npm scripts, and the handful of capabilities (listed at
@@ -450,9 +450,9 @@ one failure does not stop the rest: `validate`; `build-glossary --check` when
 `sources/reference-materials/glossary.yml` exists, reported as skipped when it
 does not; `check-links`; then every entry of `checks.extra` in
 `course.config.yml`, split on whitespace into a subcommand and its flags. An
-entry the CLI does not know fails the run. `npm run hooks:install` installs the
-package's `pre-push` hook, which runs this command before every `git push`;
-`git push --no-verify` bypasses it. The course CI workflow,
+entry the CLI does not know fails the run. [`hooks install`](#hooks-install)
+installs the package's `pre-push` hook, which runs this command before every
+`git push`; `git push --no-verify` bypasses it. The course CI workflow,
 `.github/workflows/course-checks.yml`, runs it too.
 
 Last, it warns when the files [`upgrade`](#upgrade) keeps current, or the
@@ -483,6 +483,21 @@ exists. Links in code blocks and inline code are ignored, and external URLs,
 `mailto:` and site-absolute paths are left alone. Exits non-zero when any link
 is broken. See [pre-ship checks](customisation.md#pre-ship-checks) for the
 config key.
+
+### `hooks install`
+
+Install the git hook the package ships, so every `git push` from the project
+runs `npm run check` first and stops when it fails.
+
+```bash
+npx coursewright hooks install
+```
+
+No flags beyond `-h`. It copies the package's `pre-push` script into the `hooks`
+folder of the project's git repository and makes it executable, replacing a
+`pre-push` hook that is already there. Run it again after an update to take a
+newer copy. Outside a git repository it says so and exits 0. It takes no project
+lock and does not check the sync state.
 
 ## Search
 
@@ -585,14 +600,13 @@ to start over from the full list.
 
 ## Website
 
-`npm start` and `npm run build` call the first two, `npm run serve` and
-`npm run clear` the other two, so either spelling works. They run the
-[Docusaurus](https://docusaurus.io/) that Coursewright installs, on the course
-project: the site reads `course/`, and the build and Docusaurus's own cache
-(`build/`, `.docusaurus/`) land in the project. A project with a
-`docusaurus.config.js` of its own uses it; one without gets the configuration
-the package ships. To change that configuration rather than replace it, start
-your own file from it:
+`npm start`, `npm run build` and `npm run serve` call the first three, so either
+spelling works. They run the [Docusaurus](https://docusaurus.io/) that
+Coursewright installs, on the course project: the site reads `course/`, and the
+build and Docusaurus's own cache (`build/`, `.docusaurus/`) land in the project.
+A project with a `docusaurus.config.js` of its own uses it; one without gets the
+configuration the package ships. To change that configuration rather than
+replace it, start your own file from it:
 
 ```js
 const { createConfig } = require('coursewright/docusaurus');
@@ -821,29 +835,26 @@ from, which the package ships:
   reported and left alone, and so is one whose markers are damaged: one without
   the other, two of one, or the end before the beginning. `--force` appends the
   block to a file without markers, and never touches a damaged one.
-- **The scripts in `package.json`** that the starter has, each on its own. A
-  script you added is never touched; a new one goes in after the shipped script
-  that comes before it, and every other member of the file keeps its value and
-  its place, written back with the file's own indentation and line endings. The
-  file is written the way npm writes it, so formatting by hand inside it, a
-  short array kept on one line or a blank line between members, is not kept.
 - **The skills**, as `npx coursewright skills install` does.
 
-Each file, block and script follows the rules `skills install` gives per file:
-one you never touched is replaced, one you edited is kept and reported, one you
-deleted stays deleted, and one the engine stopped shipping is removed unless you
-edited it. `--force` overrides the first two. A kept or left-out part is
-reported even under `--quiet`, and the exit code stays 0. A file missing from
-the project and never recorded is written whole from the starter. Nothing is
-written through a link or outside the project.
+`package.json` is not among them: its scripts are yours from the first day, and
+an upgrade never reads or writes the file. See [npm Scripts](#npm-scripts).
+
+Each file and block follows the rules `skills install` gives per file: one you
+never touched is replaced, one you edited is kept and reported, one you deleted
+stays deleted, and one the engine stopped shipping is removed unless you edited
+it. `--force` overrides the first two. A kept or left-out part is reported even
+under `--quiet`, and the exit code stays 0. A file missing from the project and
+never recorded is written whole from the starter. Nothing is written through a
+link or outside the project.
 
 What was written is recorded in `.coursewright-managed.json` at the project
-root: the engine version and a hash of each file, block and script, with no
-paths outside the project and no dates. Commit it with the files. Without it, a
-file that equals the shipped one is adopted and one that differs counts as
-yours, so a release could not tell your edit from its own older version. The
-command says so when it keeps a part in a project that had no record: compare it
-with the shipped copy, and pass `--force` if the difference is not yours.
+root: the engine version and a hash of each file and block, with no paths
+outside the project and no dates. Commit it with the files. Without it, a file
+that equals the shipped one is adopted and one that differs counts as yours, so
+a release could not tell your edit from its own older version. The command says
+so when it keeps a part in a project that had no record: compare it with the
+shipped copy, and pass `--force` if the difference is not yours.
 
 [`check`](#check) warns when any of this lags the installed engine, or when
 either record is missing. In the Coursewright repository, whose `starter/` is
@@ -946,33 +957,36 @@ npx coursewright --quiet push     # only show errors
 
 ## npm Scripts
 
-From the course project's `package.json`, which the starter ships and
-`npx coursewright upgrade` keeps current.
+The starter gives a new course five scripts in its `package.json`. From then on
+they are yours: [`upgrade`](#upgrade) never changes them, so a later release
+cannot either.
 
-| Script                  | Runs                                              | Extension equivalent      |
-| ----------------------- | ------------------------------------------------- | ------------------------- |
-| `npm start`             | `npx coursewright preview`, the live preview      | **Coursewright: Preview** |
-| `npm run build`         | `npx coursewright build`, the production build    | none                      |
-| `npm run serve`         | `npx coursewright serve`, serves that build       | none                      |
-| `npm run clear`         | `npx coursewright clear`, deletes build and cache | none                      |
-| `npm run format`        | `prettier --write .`                              | none                      |
-| `npm run check`         | `npx coursewright check`, every pre-ship check    | **Coursewright: Check**   |
-| `npm run hooks:install` | Installs the package's `pre-push` hook            | none                      |
+| Script           | Runs                                           | Extension equivalent      |
+| ---------------- | ---------------------------------------------- | ------------------------- |
+| `npm start`      | `npx coursewright preview`, the live preview   | **Coursewright: Preview** |
+| `npm run build`  | `npx coursewright build`, the production build | none                      |
+| `npm run serve`  | `npx coursewright serve`, serves that build    | none                      |
+| `npm run check`  | `npx coursewright check`, every pre-ship check | **Coursewright: Check**   |
+| `npm run format` | `prettier --write .`                           | none                      |
 
 `npm start` and `npm run check` are the two the extension covers. `npm install`,
 the build, the formatter and every git command are yours to type.
 
-`package.json` also carries thin aliases for the commands above (`canvas:sync`,
-`canvas:push`, `module:new`, `item:rename` and the rest). They run the same CLI
-and take no flags of their own, so `npx coursewright <command>` is the form the
-docs use throughout.
+Keep `build` and `check`. The shared workflows a course's `.github/workflows/`
+calls run `npm run check` and `npm run build`, not the CLI, so a step you hang
+on either (a `prebuild` script that generates files, for one) runs in CI as
+well; a workflow run on a `package.json` without one of them fails and names the
+script that is missing. Add a flag to a script, or a script of your own beside
+them, as you like: `npx coursewright <command>` is the form the docs use
+throughout, and works whatever the scripts hold.
 
 ## What Only the Terminal Can Do
 
 The extension reaches every `npx coursewright` subcommand but `check-links`,
 which **Coursewright: Check** runs as one of its checks, `build`, `serve`,
-`clear`, `paths`, the `skills` commands, `upgrade` and `migrate`, and not every
-flag. These have no route through the sidebar or the palette:
+`clear`, `paths`, `hooks install`, the `skills` commands, `upgrade` and
+`migrate`, and not every flag. These have no route through the sidebar or the
+palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |

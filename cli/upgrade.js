@@ -22,13 +22,10 @@ const {
 } = require('../lib/project/managed-files');
 const {
   applyBlock,
-  applyMembers,
   findBlock,
   hashBlock,
   planBlock,
-  planMembers,
   projectBlock,
-  stringifyLike,
 } = require('../lib/project/managed-parts');
 const { installSkills, planSkills, reportInstall } = require('./skills');
 
@@ -49,9 +46,6 @@ const { installSkills, planSkills, reportInstall } = require('./skills');
  * - **Blocks**: the lines between the `coursewright:begin` and
  *   `coursewright:end` markers of `.gitignore` and `AGENTS.md`. The rest of
  *   either file is the author's.
- * - **Scripts**: the members of `scripts` in `package.json` the starter has.
- *   A script of the author's own is never touched, and every other member of
- *   the file keeps its value and its place.
  * - **Skills**: the same run as `npx coursewright skills install`.
  *
  * Each is decided by `lib/project/managed-files.js` and
@@ -59,6 +53,11 @@ const { installSkills, planSkills, reportInstall } = require('./skills');
  * project holds, and what this command recorded writing, in a manifest
  * committed at the project root. A part the author edited is kept, one the
  * author removed stays removed, and `--force` overrides both.
+ *
+ * `package.json` is not among them. The starter's five scripts are the
+ * author's from the first day, and a release never changes them in a course;
+ * the shared workflows run `npm run build` and `npm run check` and say so when
+ * a course lacks one.
  */
 
 /** The record of what this command wrote, at the project root. */
@@ -66,7 +65,7 @@ const MANIFEST_NAME = '.coursewright-managed.json';
 
 const MANIFEST_NOTE =
   'Written by npx coursewright upgrade: the Coursewright version these files came ' +
-  'from, and a hash of each file, block and script as it was written, so an ' +
+  'from, and a hash of each file and block as it was written, so an ' +
   'upgrade can tell your edits from its own. Commit it.';
 
 /** The folder whose files are managed whole, in the starter and the project. */
@@ -75,11 +74,12 @@ const WORKFLOWS_DIR = '.github/workflows';
 /** The files whose block between the markers is managed. */
 const BLOCK_FILES = ['.gitignore', 'AGENTS.md'];
 
-/** The file whose `scripts` are managed member by member. */
-const SCRIPTS_FILE = 'package.json';
-
-/** The manifest's sets besides `files`, and the kind of key each holds. */
-const SETS = { blocks: 'path', scripts: 'name' };
+/**
+ * The manifest's sets besides `files`, and the kind of key each holds. A set
+ * the file holds and this does not name is dropped on reading, and so left
+ * out of the next record: the `scripts` a 2.0.0-beta.1 record still lists.
+ */
+const SETS = { blocks: 'path' };
 
 /**
  * Where everything is, and whether the project is one of Coursewright's own:
@@ -118,6 +118,14 @@ function shippedPath(starterDir, key) {
   return fs.existsSync(renamed) ? renamed : file;
 }
 
+function isFolder(dir) {
+  try {
+    return fs.statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
 function readIfThere(file) {
   try {
     return fs.readFileSync(file, 'utf8');
@@ -134,9 +142,6 @@ function shown(projectRoot, dir) {
     ? `${relative.split(path.sep).join('/')}/`
     : dir;
 }
-
-const isPlainObject = (value) =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** The members of `entries` whose key starts with `prefix`. */
 function underPrefix(entries, prefix) {
@@ -160,8 +165,7 @@ function planUpgrade({ force = false, ...where } = {}) {
 
   // A package without its starter is a broken install. Planned as one that
   // stopped shipping everything, it would delete every managed file.
-  const shippedPackageText = readIfThere(path.join(starterDir, SCRIPTS_FILE));
-  if (shippedPackageText === undefined) {
+  if (!isFolder(starterDir)) {
     throw new RefusalError(
       `No starter files found in ${starterDir}, where this copy of ` +
         'Coursewright should ship them. Reinstall Coursewright; nothing in ' +
@@ -260,76 +264,18 @@ function planUpgrade({ force = false, ...where } = {}) {
     });
   }
 
-  // Scripts.
-  const shippedScripts = JSON.parse(shippedPackageText).scripts || {};
-  const recordedScripts = manifest ? manifest.scripts : {};
-  let scripts = recordedScripts;
-  let packageJson = null;
-  const unusable = (status, reason) =>
-    entries.push({
-      kind: 'package',
-      key: SCRIPTS_FILE,
-      label: `the scripts in ${SCRIPTS_FILE}`,
-      status,
-      op: 'none',
-      reason,
-    });
-  const packageKind = entryAt(projectRoot, SCRIPTS_FILE);
-  if (packageKind === 'missing') {
-    unusable('unusable', 'there is no package.json');
-  } else if (packageKind === 'other') {
-    unusable('not-a-file');
-  } else {
-    const text = fs.readFileSync(path.join(projectRoot, SCRIPTS_FILE), 'utf8');
-    let data;
-    try {
-      // Without the byte-order mark some editors put before the text, which
-      // npm reads past and `JSON.parse` does not; `stringifyLike` keeps it.
-      data = JSON.parse(text.replace(/^\uFEFF/, ''));
-    } catch (err) {
-      unusable('unusable', `it is not valid JSON (${err.message})`);
-    }
-    if (data !== undefined && !isPlainObject(data)) {
-      unusable('unusable', 'it does not hold a JSON object');
-    } else if (
-      data !== undefined &&
-      'scripts' in data &&
-      !isPlainObject(data.scripts)
-    ) {
-      unusable('unusable', 'its "scripts" is not an object');
-    } else if (data !== undefined) {
-      const projectScripts = data.scripts || {};
-      const plan = planMembers({
-        source: shippedScripts,
-        project: projectScripts,
-        recorded: recordedScripts,
-        force,
-      });
-      scripts = plan.records;
-      packageJson = { text, data, projectScripts, shippedScripts };
-      for (const entry of plan.entries) {
-        entries.push({
-          kind: 'script',
-          label: `${SCRIPTS_FILE} scripts.${entry.key}`,
-          ...entry,
-        });
-      }
-    }
-  }
-
   return {
     ...locations,
     entries,
     hasManifest: Boolean(manifest),
     installedVersion: manifest ? manifest.version : null,
     manifestText: readIfThere(manifestFile),
-    next: { files: filePlan.files, blocks, scripts },
-    packageJson,
+    next: { files: filePlan.files, blocks },
   };
 }
 
 /**
- * Carry out a plan: files, blocks, scripts, then the manifest, which is
+ * Carry out a plan: files, blocks, then the manifest, which is
  * written only when its text changes.
  *
  * @param {ReturnType<typeof planUpgrade>} plan
@@ -364,29 +310,11 @@ function applyUpgrade(plan, { version = pkg.version } = {}) {
     fs.writeFileSync(target, applyBlock(text, entry.shipped || '', mode));
   }
 
-  const scriptEntries = plan.entries.filter((entry) => entry.kind === 'script');
-  if (plan.packageJson && scriptEntries.some((entry) => entry.op !== 'none')) {
-    const { text, data, projectScripts, shippedScripts } = plan.packageJson;
-    if (entryAt(projectRoot, SCRIPTS_FILE) === 'file') {
-      const scripts = applyMembers(
-        projectScripts,
-        shippedScripts,
-        scriptEntries,
-      );
-      const updated = 'scripts' in data ? { ...data } : { ...data, scripts };
-      updated.scripts = scripts;
-      fs.writeFileSync(
-        path.join(projectRoot, SCRIPTS_FILE),
-        stringifyLike(text, updated),
-      );
-    }
-  }
-
   const manifestText = serializeManifest({
     note: MANIFEST_NOTE,
     version,
     files: plan.next.files,
-    sets: { blocks: plan.next.blocks, scripts: plan.next.scripts },
+    sets: { blocks: plan.next.blocks },
   });
   if (manifestText !== plan.manifestText) {
     writeManifest(plan.manifestFile, manifestText);
@@ -506,7 +434,6 @@ function reportUpgrade(plan, { dryRun }) {
     const counts = [
       ['file', 'workflow'],
       ['block', 'block'],
-      ['script', 'script'],
     ]
       .map(([kind, noun]) => [
         current.filter((e) => e.kind === kind).length,
@@ -550,8 +477,6 @@ function reportUpgrade(plan, { dryRun }) {
         `[upgrade] Left alone ${entry.key}: it is not a regular file, or a ` +
           'link leads to it.',
       );
-    } else if (entry.status === 'unusable') {
-      log.refusal(`[upgrade] Left alone ${entry.label}: ${entry.reason}.`);
     }
   }
   // Without a record, a part an older version of Coursewright wrote and

@@ -359,10 +359,10 @@ the two a build keeps is not up to you.
 ## Pre-Ship Checks
 
 `npx coursewright check` runs every check a course should pass before a push,
-and `npm run hooks:install` installs it as a git pre-push hook. Its built-in
-list is `validate`, `build-glossary --check` when the course keeps a glossary,
-and `check-links`. The `checks:` section of `course.config.yml` shapes it for
-your course:
+and `npx coursewright hooks install` installs it as a git pre-push hook. Its
+built-in list is `validate`, `build-glossary --check` when the course keeps a
+glossary, and `check-links`. The `checks:` section of `course.config.yml` shapes
+it for your course:
 
 ```yaml
 checks:

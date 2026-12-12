@@ -81,7 +81,9 @@ const COMMAND_LOCK_POLICY = {
   // `skills status` is not `status`; `update` is an alias of `install`.
   'skills status': NO_LOCK,
   'skills install': NO_LOCK,
-  // Writes the workflows, .gitignore, AGENTS.md, package.json and the skills,
+  // Writes .git/hooks/pre-push, which no sync reads.
+  'hooks install': NO_LOCK,
+  // Writes the workflows, .gitignore, AGENTS.md and the skills,
   // none of which a sync gathers or saves, for the reason the skills have.
   upgrade: NO_LOCK,
   // Removes the 1.x tooling of a course made from the template, `cli/` and

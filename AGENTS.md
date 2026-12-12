@@ -165,26 +165,30 @@ this repository.
 `npx coursewright upgrade` brings the rest of what the engine keeps in a project
 up to date after a version bump, then runs the skills install: the workflow
 callers in `.github/workflows/` (whole files), the block between the markers in
-`.gitignore` and `AGENTS.md`, and the starter's `scripts` in `package.json`
-(member by member, order and indentation kept), recorded in a committed
+`.gitignore` and `AGENTS.md`, recorded in a committed
 `.coursewright-managed.json`. The source is the starter's own files, which the
 package ships through the `starter/…` entries in `files`, so `starter/` is what
-every course gets: change a workflow caller, the `.gitignore` block, a script or
-the managed section of `starter/AGENTS.md` and every course's next upgrade
-carries it. Keep the markers in those two files intact; a release whose starter
-lacks one, either file or every workflow caller refuses to upgrade, because read
-as no longer shipped they would be removed from every course. npm renames a
-packed `.gitignore` to `.npmignore` on install, which `cli/upgrade.js` allows
-for. In `starter/` here it is a no-op that says so. `npx coursewright check`
-warns, and never fails, when any of it lags the installed engine. The hooks in
-`cli/index.js`, and the before-command hooks a built-in module adds through
-`cli/command-hooks.js`, classify a command by `commandKey`
-(`cli/command-name.js`), the whole path below the program, so a nested command
-is keyed `skills status` in the lock and guard tables and never borrows the
-policy of the `status` it shares a word with. They run in this order: logging,
-the custom-command warnings, the refusal outside a project, the before-command
-hooks (Canvas's refusal of a command it hides in a course that does not use it,
-then its sync-state guard), the project lock.
+every course gets: change a workflow caller, the `.gitignore` block or the
+managed section of `starter/AGENTS.md` and every course's next upgrade carries
+it. The five scripts in `starter/package.json` (`start`, `build`, `serve`,
+`check`, `format`) are not managed: a course gets them once, and a change to
+them reaches new courses only. The shared workflows run a course's
+`npm run build` and `npm run check`, so a course can hang a `prebuild` on them,
+and fail naming the script when one is missing. `npx coursewright hooks install`
+copies `scripts/pre-push` into the project's git folder. Keep the markers in
+those two files intact; a release whose starter lacks one, either file or every
+workflow caller refuses to upgrade, because read as no longer shipped they would
+be removed from every course. npm renames a packed `.gitignore` to `.npmignore`
+on install, which `cli/upgrade.js` allows for. In `starter/` here it is a no-op
+that says so. `npx coursewright check` warns, and never fails, when any of it
+lags the installed engine. The hooks in `cli/index.js`, and the before-command
+hooks a built-in module adds through `cli/command-hooks.js`, classify a command
+by `commandKey` (`cli/command-name.js`), the whole path below the program, so a
+nested command is keyed `skills status` in the lock and guard tables and never
+borrows the policy of the `status` it shares a word with. They run in this
+order: logging, the custom-command warnings, the refusal outside a project, the
+before-command hooks (Canvas's refusal of a command it hides in a course that
+does not use it, then its sync-state guard), the project lock.
 
 `npx coursewright migrate` (`cli/migrate.js`) turns a course made from the 1.x
 template, a full copy of the tooling, into a thin project; dry run by default,
@@ -320,11 +324,11 @@ is the reference.
   it that way. Hashes are text-normalised for text and raw for a binary.
   `lib/project/managed-parts.js` does the same for parts of files the author
   also writes, a block between `coursewright:begin` and `coursewright:end`
-  marker lines and the members of a JSON object, through the same `decideFile`;
-  it knows nothing of which files those are either (`cli/upgrade.js` names
-  them). Beside them, the helpers the sync shares with the rest of the CLI:
-  `lock.js` (the project lock), `hash.js` (the text and binary hashes every
-  record keeps); `lib/paths/posix.js` holds `toPosixPath`.
+  marker lines, through the same `decideFile`; it knows nothing of which files
+  those are either (`cli/upgrade.js` names them). Beside them, the helpers the
+  sync shares with the rest of the CLI: `lock.js` (the project lock), `hash.js`
+  (the text and binary hashes every record keeps); `lib/paths/posix.js` holds
+  `toPosixPath`.
 - `cli/`: the `commander` entry point (`index.js`, with global `--verbose` and
   `--quiet`) and one file per core command. `builtin-modules.js` lists the
   built-in modules, which `index.js` registers with `register(program, api)`

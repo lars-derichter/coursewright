@@ -831,8 +831,9 @@ records already written, and the `starter` job in `release.yml` pushes it to the
 template repository. Updating a course is a new version of the dependency
 followed by `npx coursewright upgrade`, which brings the files Coursewright
 keeps in the project (the workflow callers, the marked blocks of `.gitignore`
-and `AGENTS.md`, the npm scripts and the skills) up to that version, and leaves
-alone any of them the author edited.
+and `AGENTS.md`, and the skills) up to that version, and leaves alone any of
+them the author edited. The starter's npm scripts are given once and are the
+author's from then on.
 
 Two contracts hold the four together, and each is guarded by a test instead of
 by convention:

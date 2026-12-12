@@ -43,7 +43,6 @@ Coursewright as much as to you, and a new release may need to change them:
   the GitHub Pages deploy in Coursewright's own repository;
 - the block between the `coursewright:begin` and `coursewright:end` markers in
   `.gitignore` and in `AGENTS.md`;
-- the scripts the starter has in `package.json`;
 - the skills in `.agents/skills/`, as `npx coursewright skills install` keeps
   them.
 
@@ -59,17 +58,22 @@ wrote, as recorded in `.coursewright-managed.json`.
   reported.
 
 `--force` replaces what you edited and restores what you deleted; run it with
-`--dry-run` first to see what it would discard. Everything outside the markers,
-a workflow or script of your own, and the rest of `package.json` are never
-touched.
+`--dry-run` first to see what it would discard. Everything outside the markers
+and a workflow of your own are never touched, and neither is `package.json`.
 
-The other starter files are given once and never upgraded: `.editorconfig`,
-`.prettierrc.json`, `.prettierignore`, `.gitattributes`, `.env.example`,
-`CLAUDE.md`, `.github/dependabot.yml` and `.vscode/extensions.json`. That is a
-decision, not a gap: they are settings a course makes its own, and nothing in a
-release depends on them. The same holds for your content and everything that
-makes it a particular course: `course/`, `context/`, `sources/`, `evaluations/`,
-`course.config.yml`, `README.md` and the dependencies in `package.json`.
+The other starter files are given once and never upgraded: the scripts in
+`package.json`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`,
+`.gitattributes`, `.env.example`, `CLAUDE.md`, `.github/dependabot.yml` and
+`.vscode/extensions.json`. That is a decision, not a gap: they are settings a
+course makes its own, and nothing in a release depends on them. The same holds
+for your content and everything that makes it a particular course: `course/`,
+`context/`, `sources/`, `evaluations/`, `course.config.yml`, `README.md` and the
+dependencies in `package.json`.
+
+One thing in a release does lean on your scripts: the two workflows run
+`npm run check` and `npm run build`, so keep both. A step of your own hung on
+either, such as a `prebuild` script, runs in CI with it; a `package.json`
+without one fails the workflow with a message naming the script.
 
 ## With an AI Assistant
 

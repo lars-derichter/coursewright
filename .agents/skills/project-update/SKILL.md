@@ -1,6 +1,6 @@
 ---
 name: project-update
-description: Move a course that installs Coursewright as an npm package to a newer version, and do what npm install and npx coursewright upgrade cannot. Reads the changelog between the two versions and says what changes for this course, merges the release's changes into the workflows, marked blocks, scripts and skills the upgrade kept because the author edited them, carries over what the starter changed outside the upgrade's reach, fixes what new rules flag in course/, runs the checks, and commits at the points Phase A named. Phase A reads the release and proposes; Phase B installs, upgrades and lands the commits. Use for "update coursewright", "update the project to coursewright 2.1", "upgrade the course project", "coursewright bijwerken", "het project bijwerken naar coursewright 2.1", "de nieuwe versie van coursewright installeren".
+description: Move a course that installs Coursewright as an npm package to a newer version, and do what npm install and npx coursewright upgrade cannot. Reads the changelog between the two versions and says what changes for this course, merges the release's changes into the workflows, marked blocks and skills the upgrade kept because the author edited them, carries over what the starter changed outside the upgrade's reach, fixes what new rules flag in course/, runs the checks, and commits at the points Phase A named. Phase A reads the release and proposes; Phase B installs, upgrades and lands the commits. Use for "update coursewright", "update the project to coursewright 2.1", "upgrade the course project", "coursewright bijwerken", "het project bijwerken naar coursewright 2.1", "de nieuwe versie van coursewright installeren".
 compatibility: Requires the Coursewright CLI (npx coursewright), installed in a Coursewright project.
 ---
 
@@ -106,9 +106,9 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
 5. **Predict the upgrade.** `npx coursewright upgrade` keeps these current: the
    workflows under `.github/workflows/` that the starter has, whole; the block
    between the `coursewright:begin` and `coursewright:end` lines of `.gitignore`
-   and of `AGENTS.md`; each member of `scripts` in `package.json` that the
-   starter has; and the skills. A part the author never touched is replaced, an
-   edited one is kept, a removed one stays out.
+   and of `AGENTS.md`; and the skills. It never touches `package.json`: the
+   starter's scripts are the author's from the first day. A part the author
+   never touched is replaced, an edited one is kept, a removed one stays out.
 
    Run `npx coursewright upgrade --dry-run`. With the installed engine it
    already names what the author changed: `Kept <part>: edited locally`,
@@ -121,9 +121,9 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
      release's change does not arrive. Propose the merge. For a whole file, a
      workflow or a skill's file,
      `git merge-file -p <project file> <old file> <new file>` prints the
-     three-way result; for a block or a script, write out the merged lines. A
-     kept workflow matters most on a major bump: its `uses:` line goes on
-     calling the previous major's workflow.
+     three-way result; for a block, write out the merged lines. A kept workflow
+     matters most on a major bump: its `uses:` line goes on calling the previous
+     major's workflow.
    - **Kept, unchanged by the release**: nothing to do. Say so in one line.
    - **Left out**: it stays out. Name what the release changed in it, in case
      the author wants it back.
@@ -192,8 +192,8 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
    updated and removed, and every `Kept`, `Left out` and `Left alone` line. A
    line the plan did not predict is a finding: report it before going on. Commit
    what the command wrote, which on a tree that was clean before it is
-   everything `git status --porcelain` lists: the workflows, blocks and scripts
-   it named, the skills, and the two records, `.coursewright-managed.json` and
+   everything `git status --porcelain` lists: the workflows and blocks it named,
+   the skills, and the two records, `.coursewright-managed.json` and
    `.agents/skills/.coursewright-skills.json`.
 
 10. **Merge and carry over.** Apply the merges approved for the kept parts.
@@ -201,8 +201,8 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
     result into the project's file and leaves markers where the two sides
     collide: resolve them, and confirm
     `grep -nE '^(<{7}|\|{7}|={7}|>{7})' <file>` finds none. Edit a block between
-    its markers and a script in place. Then apply the by-hand edits, and run
-    `npm install` when one changed a dependency step 8 did not carry. Run
+    its markers in place. Then apply the by-hand edits, and run `npm install`
+    when one changed a dependency step 8 did not carry. Run
     `npx coursewright upgrade` once more, without `--force`: a merged part still
     reads `Kept`, because it still differs from the shipped one, and will on
     every later upgrade; a part that took the shipped version reads as up to

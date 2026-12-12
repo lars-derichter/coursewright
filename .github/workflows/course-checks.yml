@@ -53,6 +53,25 @@ jobs:
           node-version: ${{ inputs.node-version || '26' }}
       - run: npm ci
 
+      # The course's own scripts, which this workflow runs by name: a course
+      # hangs its own steps on them (`prebuild`), so they are not replaced by the
+      # CLI. A `package.json` without one fails here, naming it, rather than on
+      # npm's bare "Missing script".
+      - name: Check that package.json has the scripts this workflow runs
+        shell: node {0}
+        run: |
+          const fs = require('fs');
+          const data = JSON.parse(fs.readFileSync('package.json', 'utf8').replace(/^\uFEFF/, ''));
+          const scripts = (data && data.scripts) || {};
+          const missing = ['check', 'build'].filter((name) => typeof scripts[name] !== 'string');
+          for (const name of missing) {
+            console.log(
+              `::error file=package.json::package.json has no "${name}" script, which this workflow runs as npm run ${name}. ` +
+                `Add "${name}": "coursewright ${name}" to its "scripts".`,
+            );
+          }
+          if (missing.length) process.exit(1);
+
       # Every pre-ship check: frontmatter, links and file references through
       # `validate`, glossary freshness when the course keeps a glossary, the
       # plain link check, and whatever `checks.extra` in course.config.yml adds.

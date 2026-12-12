@@ -4,8 +4,8 @@
 # That is validate, glossary freshness when the course keeps a glossary, the
 # link check, and whatever `checks.extra` in course.config.yml adds.
 #
-# Installed by: npm run hooks:install (copies this file to .git/hooks/pre-push).
-# Re-run that command after editing this script.
+# Installed by: npx coursewright hooks install (copies this file to
+# .git/hooks/pre-push). Run it again after an update to take a newer copy.
 #
 # Bypass in an emergency with: git push --no-verify
 
