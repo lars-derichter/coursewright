@@ -606,14 +606,19 @@ async function main() {
 
   await step("require('coursewright') and its docusaurus entry", () => {
     const script = [
+      "const path = require('path');",
       "const api = require('coursewright');",
       "const site = require('coursewright/docusaurus');",
+      "const { version } = require('coursewright/package.json');",
       "let deep = 'allowed';",
       "try { require('coursewright/lib/sync/plan'); } catch (err) { deep = err.code; }",
+      "const modules = api.scanCourse(path.join(process.cwd(), 'course'));",
       'console.log(JSON.stringify({',
       '  api: Object.keys(api).sort(),',
       '  site: Object.keys(site),',
+      '  version,',
       '  title: api.loadCourseConfig(process.cwd()).title,',
+      '  module: Object.keys(modules[0]).sort(),',
       '  deep,',
       '}));',
     ].join('\n');
@@ -624,6 +629,11 @@ async function main() {
       `coursewright exports ${answer.api.join(', ')}`,
     );
     expect(answer.site.join() === 'createConfig', 'docusaurus entry');
+    expect(answer.version === PACKAGE.version, `version: ${answer.version}`);
+    expect(
+      answer.module.join() === 'folderName,items,moduleName,position',
+      `scanCourse gives a module ${answer.module.join(', ')}`,
+    );
     expect(
       answer.deep === 'ERR_PACKAGE_PATH_NOT_EXPORTED',
       `deep: ${answer.deep}`,

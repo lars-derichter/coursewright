@@ -376,8 +376,10 @@ What the published package carries is the `files` whitelist in `package.json`,
 so a new folder the CLI reads from `PACKAGE_ROOT` has to go on it.
 `test/release-hygiene.test.js` holds that list to `npm pack --dry-run`, and
 holds `dependencies` to the bare `require`s in the packed code, both ways. The
-public API is `exports`: `lib/index.js` and `coursewright/docusaurus`; a deep
-require into the package fails.
+public API is `exports`: `lib/index.js`, `coursewright/docusaurus` and
+`coursewright/package.json`, as "The Package's API" in `docs/customisation.md`
+lists them and `test/repository/api-docs.test.js` holds them; a deep require
+into the package fails.
 
 ### Sync State
 

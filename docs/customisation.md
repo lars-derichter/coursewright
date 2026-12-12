@@ -475,18 +475,16 @@ custom command under `checks.extra` and `npx coursewright check` and the
 pre-push hook run it with the [pre-ship checks](#pre-ship-checks), and fail when
 it did not load.
 
-`api` is the whole of what Coursewright promises a custom command. Outside a
-custom command, `require('coursewright')` gives `createConfig`,
-`loadCourseConfig` and `scanCourse`, and `require('coursewright/docusaurus')`
-the first of them alone. Nothing else in the package can be required: its
-`exports` field refuses a path into `lib/` or `cli/`.
+`api` is the whole of what Coursewright promises a custom command, and
+[The Package's API](#the-packages-api) the whole of what it promises a script
+that requires it.
 
 | Member                    | What it is                                                                                                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `api.projectRoot`         | The absolute path of the course project, the folder that holds `course.config.yml`                                                                                        |
 | `api.log`                 | The CLI's logger: `info`, `warn`, `verbose` and `error`, which follow `--quiet` and `--verbose` like the built-in commands' output                                        |
 | `api.loadCourseConfig()`  | The resolved `course.config.yml`: `title`, `tagline`, `favicon`, `language`, `labels`, `theme`, `export`, `checks`, `commands` and `footer`, with every default filled in |
-| `api.scanCourse()`        | The `course/` tree as the sync and the exports read it: one entry per module, in order, with its items                                                                    |
+| `api.scanCourse()`        | The `course/` tree as the sync and the exports read it: one entry per module, in order, with its items, in the shape [The Course Tree](#the-course-tree) gives            |
 | `api.useProjectLock(cmd)` | Makes the command take the project lock while it runs; pass it the command `program.command()` returned. Returns the command                                              |
 
 A custom command does not take the project lock unless it asks with
@@ -495,6 +493,50 @@ A custom command does not take the project lock unless it asks with
 command that only reads, or writes files nothing in a sync reads, needs no lock.
 The check that stops a command when the sync state names another Canvas course
 never stops a custom command, because nothing in `api` reaches the sync state.
+
+### The Course Tree
+
+`api.scanCourse()`, and `scanCourse` from `require('coursewright')`, return the
+`course/` tree as an array of modules, sorted by their number prefix. The fields
+below are the promise; anything else an entry carries may change in any release.
+
+| Field        | Of             | What it is                                                                                            |
+| ------------ | -------------- | ----------------------------------------------------------------------------------------------------- |
+| folderName   | module, header | The folder's name: a module's under `course/`, such as `01-getting-started`, or a text header's       |
+| moduleName   | module         | Its label in `_category_.json`, or the folder name without its number prefix                          |
+| position     | every entry    | The number prefix of the name, which the array is sorted by                                           |
+| items        | module, header | The module's items and text headers, or a text header's items, sorted by `position`                   |
+| type         | item, header   | `item` for a file, `subheader` for a subfolder, which Canvas shows as a text header                   |
+| title        | item, header   | The page's frontmatter `title`, or a header's `_category_.json` label, or the name without its prefix |
+| file         | item           | The file's name                                                                                       |
+| relativePath | item           | Its path under `course/`, with forward slashes on every platform                                      |
+| canvasType   | item           | Its frontmatter `canvas_type`, `page` when there is none, and `file` for a file not in markdown       |
+| indent       | item, header   | 0 at the top of a module, 1 inside a text header                                                      |
+| frontmatter  | item           | The page's parsed frontmatter, `{}` for a file not in markdown                                        |
+
+Internal names, starting with `_` or `.`, are left out, and so is a folder one
+level deeper than a text header.
+
+### The Package's API
+
+What a script of the course gets by requiring the package, and the whole of what
+Coursewright promises it across a minor release:
+
+| Require                                                | What it gives                                                                                         |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `require('coursewright').createConfig(projectDir)`     | The Docusaurus configuration `npx coursewright preview` and `build` use for a project without its own |
+| `require('coursewright').loadCourseConfig(projectDir)` | The resolved `course.config.yml`, as `api.loadCourseConfig()` gives it                                |
+| `require('coursewright').scanCourse(courseDir)`        | The tree of the `course/` folder at `courseDir`, as [The Course Tree](#the-course-tree) describes     |
+| `require('coursewright/docusaurus').createConfig`      | The same `createConfig`, for a `docusaurus.config.js` of the project's own                            |
+| `require('coursewright/package.json')`                 | The package's `package.json`, for its `version`                                                       |
+
+Nothing else in the package is supported. Its `exports` field refuses a require
+of a path into it, such as `coursewright/lib/export/pandoc`, and a module
+required by its path on disk instead, found through
+`require.resolve('coursewright/package.json')` or in
+`node_modules/coursewright/`, may change, move or go in any release, a patch
+release included. A course that needs more than this asks for it, so the promise
+can grow on purpose.
 
 ## Licence
 

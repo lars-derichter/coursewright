@@ -48,7 +48,7 @@ replaced exactly the files those checks read, so they had to stay out of the
 `npm test` a course ran. A course made from the starter has no `test/` folder
 and runs none of the tests here, which left the split nothing to protect.
 
-Six files are in there. `setup-integrity.test.js` holds the wizard's
+Nine files are in there. `setup-integrity.test.js` holds the wizard's
 pristine-detection checks: it is what catches `starter/context/writing-style.md`
 drifting from `templates/writing-style-en.md`, which would make
 `npx coursewright setup` refuse to install a template into a fresh project.
@@ -65,15 +65,21 @@ pushes. `skills-frontmatter.test.js` holds every shipped skill to the
 frontmatter [Writing Your Own Skills](writing-skills.md#the-shared-template)
 prescribes, and `skills-paths.test.js` holds the same folders to the path rules
 on that page. `skill-commands.test.js` holds every `npm run` script a skill
-names to the starter's `package.json`, and every `npx coursewright` and
-`npx coursewright` command to the commands the CLI registers, with a
-`coursewright@<spec>` that has to resolve to the version about to be published.
-`template-links.test.js` resolves every link in the context templates as if the
-template sat in a project's `context/`, with this checkout standing in for
-`node_modules/coursewright/`, which is where those links are written for. A link
-into that folder, from a template or from the starter's own markdown, also has
-to land on a file `npm pack` carries: lychee checks the starter's links against
-the whole repository, which holds files the package does not.
+names to the starter's `package.json`, and every `npx coursewright` command to
+the commands the CLI registers, with a `coursewright@<spec>` that has to resolve
+to the version about to be published. `template-links.test.js` resolves every
+link in the context templates as if the template sat in a project's `context/`,
+with this checkout standing in for `node_modules/coursewright/`, which is where
+those links are written for. A link into that folder, from a template or from
+the starter's own markdown, also has to land on a file `npm pack` carries:
+lychee checks the starter's links against the whole repository, which holds
+files the package does not. `workflow-scripts.test.js` runs the step of the
+shared workflows that checks a course's `package.json` for the scripts they run,
+and holds the starter to them. `api-docs.test.js` holds the public API to
+[The Package's API](customisation.md#the-packages-api) and
+[The Course Tree](customisation.md#the-course-tree), both ways: every entry
+point, every member a custom command's `api` holds and every field `scanCourse`
+returns is named there, and nothing the code lacks.
 
 A new test that reads one of those files, rather than exercising code, goes
 here.
@@ -604,9 +610,13 @@ part of `npm test`. Then, through the binaries npm linked:
   current (its `.gitignore` included, which npm renamed to `.npmignore` in the
   installed package) and writes its record; `check` then warns no more.
 - A custom command listed under `commands:` runs and shows in `--help`.
-- `require('coursewright')` and `require('coursewright/docusaurus')` give what
-  they export and nothing deeper, and a `docusaurus.config.js` of the project's
-  own, built on `createConfig`, is the one the build uses.
+- `require('coursewright')`, `require('coursewright/docusaurus')` and
+  `require('coursewright/package.json')` give exactly what
+  [The Package's API](customisation.md#the-packages-api) promises and nothing
+  deeper, `scanCourse` gives modules with the fields
+  [The Course Tree](customisation.md#the-course-tree) names, and a
+  `docusaurus.config.js` of the project's own, built on `createConfig`, is the
+  one the build uses.
 - A `.env` in the project is loaded, and one in a folder outside any project is
   not: a preload reports what the CLI's own environment held when it exited.
 - Outside any project, `validate` refuses and names `course.config.yml`,

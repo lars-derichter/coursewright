@@ -222,6 +222,14 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- The package's API is written down in one place,
+  [The Package's API](docs/customisation.md#the-packages-api): the members of
+  `require('coursewright')`, `coursewright/docusaurus` and
+  `coursewright/package.json`, and, in
+  [The Course Tree](docs/customisation.md#the-course-tree), the fields of the
+  tree `scanCourse` and a custom command's `api.scanCourse()` return. Only those
+  are promised across a minor release. A module required by its path on disk,
+  past the `exports` field, is unsupported and may change in any release.
 - `.canvas-sync.json` written by a newer Coursewright than the one installed is
   refused with a message naming the way to that version, `npm install` where
   `package.json` already names it and `npm install coursewright@<version>` where
