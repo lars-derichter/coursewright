@@ -258,6 +258,29 @@ describe('htmlToMarkdown link resolution', () => {
     });
     assert.match(md, /\[External\]\(https:\/\/example\.com\)/);
   });
+
+  it('brings a mail link back as Canvas stores it', () => {
+    // The body Canvas returned for a page made with these three links, on the
+    // sandbox course on 13 December 2026: its sanitiser kept each `mailto:`
+    // address as sent, the query and the upper-case scheme included. A mail
+    // address as a link item is another matter, which Canvas refuses
+    // (docs/frontmatter.md, "External URL").
+    const stored =
+      '<p><a href="mailto:name@example.com">Mail me</a></p>' +
+      '<p><a href="mailto:name@example.com?subject=Question%20about%20lesson%202">With a subject</a></p>' +
+      '<p>Plain: <a href="MAILTO:Name.Surname+tag@example.com">upper case scheme</a></p>';
+    const markdown =
+      '[Mail me](mailto:name@example.com)\n\n' +
+      '[With a subject](mailto:name@example.com?subject=Question%20about%20lesson%202)\n\n' +
+      'Plain: [upper case scheme](MAILTO:Name.Surname+tag@example.com)';
+    assert.equal(
+      htmlToMarkdown(stored, { linkResolver: () => null }),
+      markdown,
+    );
+    // And what a push sends for that markdown is what Canvas stored, so a
+    // mail link is no change in either direction.
+    assert.equal(markdownToHtml(`${markdown}\n`).replace(/\n/g, ''), stored);
+  });
 });
 
 describe('htmlToMarkdown file resolution', () => {

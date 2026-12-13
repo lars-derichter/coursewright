@@ -263,6 +263,10 @@ const HTML_CHECKS = {
     const link = body.querySelector('a[href="https://example.org/angle"]');
     assert.equal(textOf(link), 'https://example.org/angle');
   },
+  'a mail link in the text'(body) {
+    const link = body.querySelector('a[href="mailto:lecturer@example.com"]');
+    assert.equal(textOf(link), 'the lecturer');
+  },
   'a footnote, its marker linked to its note'(body) {
     const marker = body.querySelector('sup a[href^="#"]');
     assert.ok(marker, 'a superscript marker that links within the page');
@@ -377,6 +381,12 @@ const TYPST_CHECKS = {
   },
   'an autolink in angle brackets'(typst) {
     assert.match(typst, /#link\("https:\/\/example\.org\/angle"\)/);
+  },
+  'a mail link in the text'(typst) {
+    assert.match(
+      typst,
+      /#link\("mailto:lecturer@example\.com"\)\[the lecturer\]/,
+    );
   },
   'a footnote, its marker linked to its note'(typst) {
     assert.match(typst, /#footnote\[The footnote text\.\]/);

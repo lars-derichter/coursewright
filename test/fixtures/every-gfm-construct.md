@@ -30,6 +30,10 @@ Visit https://example.com/autolinked for more.
 
 Write to <https://example.org/angle> as well.
 
+## Mail link
+
+Mail [the lecturer](mailto:lecturer@example.com) with a question.
+
 ## Footnote
 
 A claim with a footnote.[^note]
