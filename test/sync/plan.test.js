@@ -5903,6 +5903,183 @@ describe('plan: a page Canvas lists but will not return walls its module', () =>
   });
 });
 
+describe('plan: an assignment Canvas would not return walls its module', () => {
+  const FAILURE = 'Canvas API GET /assignments failed with status 500: {}';
+  const asAssignment = (paths) => ({
+    rows: Object.fromEntries(
+      paths.map((p) => [p, { canvas_type: 'assignment', page_url: null }]),
+    ),
+  });
+
+  it('names the type in the skipped entry', () => {
+    const result = plan({
+      base: { modules: { [FOLDER]: bMod([A], asAssignment([A])) } },
+      local: {
+        modules: [
+          lMod(FOLDER, [A], {
+            items: { [A]: { canvasType: 'assignment', localHash: 'edited' } },
+          }),
+        ],
+      },
+      canvas: {
+        modules: [
+          cMod([A], {
+            items: {
+              [A]: {
+                canvasType: 'assignment',
+                pageUrl: null,
+                canvasHash: null,
+                unreadable: FAILURE,
+              },
+            },
+          }),
+        ],
+      },
+      policy: {},
+    });
+
+    assert.deepEqual(types(result), []);
+    assert.equal(result.skipped.length, 1);
+    assert.match(
+      result.skipped[0].remedy,
+      /would not return one of its assignments/,
+    );
+    assert.match(result.skipped[0].remedy, /status 500/);
+  });
+});
+
+describe('plan: an item dragged into a module this run could not read', () => {
+  // In Canvas, B was moved from the first module to the second, and the second
+  // is walled. Absent from every module that was read is not gone.
+  const OTHER = '02-basics';
+  const OTHER_PATH = '02-basics/01-start.md';
+  const FAILURE = 'Canvas API GET /assignments failed with status 500: {}';
+
+  /** @param {'item'|'list'} wall - What Canvas would not return. */
+  function course(wall, { local = [A, B], first = cMod([A]) } = {}) {
+    const second = cMod([OTHER_PATH], {
+      canvasModuleId: 200,
+      name: 'Basics',
+      position: 2,
+      items: { [OTHER_PATH]: { canvasHash: null, unreadable: FAILURE } },
+      extraItems: [cItem(B, { position: 2 })],
+    });
+    if (wall === 'list') {
+      delete second.items;
+      second.unreadable = FAILURE;
+    }
+    return {
+      base: {
+        modules: {
+          [FOLDER]: bMod([A, B]),
+          [OTHER]: bMod([OTHER_PATH], { canvasModuleId: 200, position: 2 }),
+        },
+      },
+      local: {
+        modules: [
+          ...(local ? [lMod(FOLDER, local)] : []),
+          lMod(OTHER, [OTHER_PATH], { name: 'Basics', position: 2 }),
+        ],
+      },
+      canvas: { modules: [...(first ? [first] : []), second] },
+    };
+  }
+
+  for (const wall of ['item', 'list']) {
+    it(`prunes no local file it may still hold (${wall})`, () => {
+      const result = plan({
+        ...course(wall),
+        policy: { pruneLocal: true },
+      });
+      assert.deepEqual(
+        result.actions.filter((a) => a.type.startsWith('delete-')),
+        [],
+      );
+    });
+
+    it(`keeps the row of a file deleted here (${wall})`, () => {
+      const result = plan({
+        ...course(wall, { local: [A] }),
+        policy: { pruneLocal: true },
+      });
+      assert.deepEqual(types(result), []);
+    });
+
+    it(`prunes no module folder whose item it may still hold (${wall})`, () => {
+      const result = plan({
+        ...course(wall, { first: null }),
+        policy: { pruneLocal: true },
+      });
+      assert.deepEqual(types(result), []);
+      const orphan = result.orphans.local.find((o) => o.kind === 'module');
+      assert.equal(orphan.pruned, false);
+      assert.match(orphan.reason, /could not be read/);
+    });
+  }
+
+  it('names the item it can see behind the wall', () => {
+    const result = plan({ ...course('item'), policy: {} });
+    const skip = result.skipped.find((s) => s.itemPath === B);
+    assert.equal(skip.reason, 'canvas-unreadable');
+    assert.match(skip.remedy, /"Basics"/);
+    assert.deepEqual(result.orphans.local, []);
+  });
+
+  it('still prunes a file gone from Canvas when every module was read', () => {
+    const inputs = course('item');
+    inputs.canvas.modules[1] = cMod([OTHER_PATH], {
+      canvasModuleId: 200,
+      name: 'Basics',
+      position: 2,
+    });
+    const result = plan({ ...inputs, policy: { pruneLocal: true } });
+    assert.equal(only(result, 'delete-local-item').itemPath, B);
+  });
+});
+
+describe('plan: no delete of a Canvas object nobody could read', () => {
+  // A page behind its module item answers 404, or an assignment is missing from
+  // a list Canvas did return: no failure to wall the module for, and no
+  // fingerprint that says what a delete would take either.
+  const noHash = { canvasHash: null, canvasUpdatedAt: null };
+
+  it('leaves the item, and says why', () => {
+    const result = plan({
+      ...single({ local: false, canvasFields: noHash }),
+      policy: { pruneCanvas: true },
+    });
+    assert.deepEqual(types(result), []);
+    const [orphan] = result.orphans.canvas;
+    assert.equal(orphan.pruned, false);
+    assert.match(orphan.reason, /left alone/);
+  });
+
+  it('does not unlink a second placement of it either', () => {
+    const other = cItem('02-basics/01-copy.md', {
+      canvasId: ids(PATH).canvasId,
+      pageUrl: ids(PATH).pageUrl,
+    });
+    const inputs = single({ local: false, canvasFields: noHash });
+    inputs.canvas.modules.push({
+      ...cMod([], { canvasModuleId: 200, name: 'Basics', position: 2 }),
+      items: [other],
+    });
+    const result = plan({ ...inputs, policy: { pruneCanvas: true } });
+    assert.ok(!types(result).includes('unlink-canvas-item'));
+    assert.ok(!types(result).includes('delete-canvas-item'));
+  });
+
+  it('keeps the Canvas module that holds it', () => {
+    const inputs = single({ local: false, canvasFields: noHash });
+    inputs.local.modules = [];
+    const result = plan({ ...inputs, policy: { pruneCanvas: true } });
+    assert.deepEqual(types(result), []);
+    const orphan = result.orphans.canvas.find((o) => o.kind === 'module');
+    assert.equal(orphan.pruned, false);
+    assert.match(orphan.reason, /left alone/);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Where a Canvas create or move goes: after its neighbour, not to an index
 // ---------------------------------------------------------------------------

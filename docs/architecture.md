@@ -774,9 +774,18 @@ a language (`---js`) before Docusaurus parses it.
   never treated as one that was deleted. A page Canvas lists in a module and
   then will not return walls that module the same way, with the page named in
   the skipped entry: its fingerprint is missing, so a Canvas edit to it could be
-  neither seen nor protected. A page that answers 404 is not unreadable but gone
-  behind its module item: it reads as unchanged on Canvas, so a push of the
-  local file reaches the stale-id recovery above.
+  neither seen nor protected. So does a file Canvas will not return, and a
+  course-wide list of assignments or discussions that fails walls every module
+  holding an item of that type. An item that sat in another module and was
+  dragged behind the wall in Canvas is not taken for deleted: its row is kept
+  and its local file is not pruned. When Canvas would not list a module's items
+  at all, that holds for every item missing from the modules it did list.
+- **Objects gone behind their item**: a page or a file that answers 404, or an
+  assignment or a discussion missing from a list Canvas did return, was deleted
+  while its module item was left standing. It reads as unchanged on Canvas, so a
+  push of the local file reaches the stale-id recovery above. A prune leaves it,
+  and the Canvas module it is in, alone and says so: without a fingerprint
+  nothing shows whether it changed since the last sync.
 - **Saving the state**: the sync state is written once the alert icons are
   uploaded, after every action that was applied or failed, and again at the end
   of the run. However a run stops, an error or an outright kill alike, it loses

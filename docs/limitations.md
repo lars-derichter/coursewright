@@ -309,7 +309,7 @@ discussion or the file behind a file item, it looks at every module item the run
 read, and when another one names the same object it removes only the module item
 of the file you deleted: the object stays, with its other placement, its
 gradebook column and its submissions, and the run reports the item as unlinked
-rather than deleted. While Canvas would not list one of the course's modules,
+rather than deleted. While one of the course's modules could not be read whole,
 every such prune unlinks instead of deleting, because that module could hold a
 placement the run cannot see.
 

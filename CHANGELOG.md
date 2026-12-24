@@ -305,6 +305,15 @@ migration, which `npx coursewright migrate` carries out and
   that is not on Canvas yet and that the run does not cover is named under
   "Needs a decision". See
   [Prune Semantics](docs/architecture.md#prune-semantics).
+- When Canvas does not return the course's assignments or discussions, or one of
+  its files, `sync`, `push`, `pull` and `status` decide nothing about a module
+  that holds one, as they already did for a page. The module is listed under
+  "Skipped" and the run exits 1. Those items used to read as unchanged on
+  Canvas, so one failed request let `sync` write a local edit over a Canvas edit
+  and let a prune delete an assignment nobody had looked at. A prune also no
+  longer deletes a Canvas item that has nothing behind it, nor a local file
+  whose item may sit in a module Canvas did not list; the report says why. See
+  [Error Recovery](docs/architecture.md#error-recovery).
 - A pull into a course that reads `.md` pages as MDX (`markdown.mdx: true`)
   escapes every brace it writes outside code, so text typed on Canvas, such as
   `{alert(1)}` or `public class A { int x; }`, neither runs during the website

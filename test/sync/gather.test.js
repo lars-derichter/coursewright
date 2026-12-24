@@ -1363,6 +1363,76 @@ describe('gatherCanvas', () => {
       assert.ok(warnings.some((line) => /answers 404/.test(line)));
     });
   });
+
+  describe('an assignment, a discussion or a file Canvas would not return', () => {
+    const FAILURES = [
+      {
+        name: 'the assignments list fails',
+        item: { type: 'Assignment', content_id: 701 },
+        path: '/assignments',
+      },
+      {
+        name: 'the discussions list fails',
+        item: { type: 'Discussion', content_id: 702 },
+        path: '/discussion_topics',
+      },
+      {
+        name: 'the file request fails',
+        item: { type: 'File', content_id: 703 },
+        path: '/files/703',
+      },
+    ];
+
+    function routes({ item, path: route }, status) {
+      return [
+        {
+          method: 'GET',
+          path: '/modules/10/items',
+          body: [{ id: 91, title: 'Essay', position: 1, indent: 0, ...item }],
+        },
+        {
+          method: 'GET',
+          path: '/modules',
+          body: [{ id: 10, name: 'Intro', position: 1 }],
+        },
+        { method: 'GET', path: route, status, body: { message: 'nope' } },
+      ];
+    }
+
+    for (const failure of FAILURES) {
+      it(`flags the item unreadable when ${failure.name}`, async () => {
+        silence();
+        mockCanvas(routes(failure, 403));
+
+        const { modules, warnings } = await gatherCanvas({
+          courseId: COURSE_ID,
+          base: null,
+        });
+
+        const [item] = modules[0].items;
+        assert.match(item.unreadable, /403/);
+        assert.equal(item.canvasHash, null);
+        assert.equal(item.canvasId, failure.item.content_id);
+        assert.equal(warnings.length, 1);
+        assert.doesNotMatch(warnings[0], /unchanged on Canvas/);
+      });
+    }
+
+    it('reads a file that answers 404 as gone behind its item', async () => {
+      silence();
+      mockCanvas(routes(FAILURES[2], 404));
+
+      const { modules, warnings } = await gatherCanvas({
+        courseId: COURSE_ID,
+        base: null,
+      });
+
+      const [item] = modules[0].items;
+      assert.equal(item.unreadable, undefined);
+      assert.equal(item.canvasHash, null);
+      assert.ok(warnings.some((line) => /answers 404/.test(line)));
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
