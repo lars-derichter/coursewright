@@ -237,6 +237,26 @@ listed as an orphan with the files that kept it. The executor checks again
 before the recursive delete and refuses, as a skipped entry, while the folder
 holds any file the scanner would read or a deeper folder would hide from it.
 
+A file moved into a folder nested too deep for the scanner is missing from the
+course as it is read, and is not deleted. While a row has no file, the gather
+lists what those skipped folders hold, and the planner holds back the delete of
+a row whose content or filename it finds there, along with the delete of its
+Canvas module and the sweep of embedded files its page may still show. Each held
+item is an orphan that says where its file is now, and the prune prompt lists
+them under the deletes. A file that was renamed and edited as well as moved is
+not recognised.
+
+Content is looked up first, the filename second, and a match on the name alone
+is marked `heldByName` on the orphan, which the report and the prompt word as a
+guess. A skipped file whose content is some other row's is that row's moved
+file, so it holds no row by its name; without that rule a file moved deep would
+keep a deleted item of the same name in another module alive for ever. Among
+several candidates the one under the row's own subfolder is taken, then one
+under its module, then the first. What is left is a limit: a name-only match
+holds back a delete the author meant for as long as the skipped file keeps that
+name, and the way out is to rename or move the file or to remove the item in
+Canvas.
+
 A page, an assignment, a discussion or a file item whose object another module
 item also points at is unlinked rather than deleted: the planner looks at every
 placement the gather read, across the whole course, and emits an

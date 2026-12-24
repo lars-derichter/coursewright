@@ -321,6 +321,11 @@ migration, which `npx coursewright migrate` carries out and
   it. The prompt counts files and subfolders apart and says how many files each
   subfolder takes along. See
   [Prune Semantics](docs/architecture.md#prune-semantics).
+- A prune no longer deletes the Canvas item of a file you moved into a folder
+  nested too deep to sync (`01-intro/02-basics/03-deep/`). The scan skips such a
+  folder with a warning, and the file then read as deleted. The item is held
+  back now, and the prune prompt and the report say where its file is. See
+  [What Coursewright Does Not Do](docs/limitations.md).
 - When Canvas does not return the course's assignments or discussions, or one of
   its files, `sync`, `push`, `pull` and `status` decide nothing about a module
   that holds one, as they already did for a page. The module is listed under

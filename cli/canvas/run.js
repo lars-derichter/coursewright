@@ -305,7 +305,10 @@ async function confirmPrune(command, report, context) {
   if (removals.length === 0 && write.canvas && write.local) return 'confirmed';
 
   const canvas = write.canvas
-    ? await describeCanvasPrune(courseId, actions, { tag })
+    ? await describeCanvasPrune(courseId, actions, {
+        tag,
+        held: report.orphans.canvas.filter((orphan) => orphan.heldBy),
+      })
     : { count: 0, unlinks: 0, risk: {} };
   const local = write.local
     ? describeLocalPrune(actions, { tag })
@@ -442,7 +445,12 @@ async function runCommand(command, options = {}) {
 
   // Putting a parked file back is a write, so a run that writes nothing leaves
   // it where it is.
-  const local = gatherLocal({ courseDir, gitDirty, recoverParked: writes });
+  const local = gatherLocal({
+    courseDir,
+    gitDirty,
+    recoverParked: writes,
+    base: state,
+  });
   for (const warning of local.warnings) log.warn(`[${tag}] ${warning}`);
 
   // What a command that copies from the local side can be stopped by is known

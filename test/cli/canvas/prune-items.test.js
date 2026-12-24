@@ -839,6 +839,64 @@ describe('describeCanvasPrune: an unlink', () => {
   });
 });
 
+describe('describeCanvasPrune, with deletes held back', () => {
+  afterEach(() => {
+    mock.restoreAll();
+  });
+
+  const heldOrphan = {
+    kind: 'item',
+    itemPath: '01-week/02-theory/01-a.md',
+    heldBy: '01-week/02-theory/09-deep/01-a.md',
+  };
+
+  async function printed(actions, held) {
+    const lines = [];
+    mock.method(console, 'log', (...args) => lines.push(args.join(' ')));
+    const { count } = await describeCanvasPrune(42, actions, {
+      tag: 'push',
+      held,
+    });
+    return { count, text: lines.join('\n') };
+  }
+
+  it('names the item and where its file is, under the deletes', async () => {
+    const { count, text } = await printed(
+      [
+        {
+          type: 'delete-canvas-item',
+          itemPath: '01-week/03-c.md',
+          canvasType: 'external_url',
+          canvasId: 7,
+        },
+      ],
+      [heldOrphan],
+    );
+    assert.equal(count, 1);
+    assert.match(text, /1 locally-deleted item to remove from Canvas/);
+    assert.match(text, /1 item held back/);
+    assert.match(
+      text,
+      /- 01-week\/02-theory\/01-a\.md: now 01-week\/02-theory\/09-deep\/01-a\.md/,
+    );
+  });
+
+  it('names it when nothing else is left to delete', async () => {
+    const { count, text } = await printed([], [heldOrphan]);
+    assert.equal(count, 0);
+    assert.match(text, /1 item held back/);
+  });
+
+  it('does not say where the file went when only the name matched', async () => {
+    const { text } = await printed([], [{ ...heldOrphan, heldByName: true }]);
+    assert.doesNotMatch(text, /: now /);
+    assert.match(
+      text,
+      /- 01-week\/02-theory\/01-a\.md: 01-week\/02-theory\/09-deep\/01-a\.md has its name\. If that is another file, remove the item in Canvas/,
+    );
+  });
+});
+
 describe('describeLocalPrune', () => {
   afterEach(() => {
     mock.restoreAll();

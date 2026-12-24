@@ -280,30 +280,26 @@ describe('known planner defects (todo until fixed)', () => {
     },
   );
 
-  // No predicate: the random courses hold no folder two levels deep.
-  knownDefect(
-    'S-43: a prune does not delete on Canvas a file in a folder nested too deep',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-week/01-intro.md': linkFile('Intro', 'intro'),
-        '01-week/02-theory/_category_.json': category('Theory'),
-        '01-week/02-theory/01-a.md': linkFile('A', 'a'),
-      });
-      const deep = path.join(world.courseDir, '01-week/02-theory/09-deep');
-      fs.mkdirSync(deep);
-      fs.renameSync(
-        path.join(world.courseDir, '01-week/02-theory/01-a.md'),
-        path.join(deep, '01-a.md'),
-      );
+  it('S-43: a prune does not delete on Canvas a file in a folder nested too deep', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/01-intro.md': linkFile('Intro', 'intro'),
+      '01-week/02-theory/_category_.json': category('Theory'),
+      '01-week/02-theory/01-a.md': linkFile('A', 'a'),
+    });
+    const deep = path.join(world.courseDir, '01-week/02-theory/09-deep');
+    fs.mkdirSync(deep);
+    fs.renameSync(
+      path.join(world.courseDir, '01-week/02-theory/01-a.md'),
+      path.join(deep, '01-a.md'),
+    );
 
-      const report = await planOf(world, POLICIES.push({ pruneCanvas: true }));
-      assert.deepEqual(
-        ofType(report, 'delete-canvas-item').map((a) => a.itemPath),
-        [],
-        'push --prune-canvas keeps the item of a file that still exists',
-      );
-    },
-  );
+    const report = await planOf(world, POLICIES.push({ pruneCanvas: true }));
+    assert.deepEqual(
+      ofType(report, 'delete-canvas-item').map((a) => a.itemPath),
+      [],
+      'push --prune-canvas keeps the item of a file that still exists',
+    );
+  });
 
   // Predicate: 'S-44 (a create in a module adopted in the same run)' in
   // plan-invariants.test.js.

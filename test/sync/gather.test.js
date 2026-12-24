@@ -1436,6 +1436,73 @@ describe('gatherCanvas', () => {
 });
 
 // ---------------------------------------------------------------------------
+// gatherLocal: the folders the scanner skips
+// ---------------------------------------------------------------------------
+
+describe('gatherLocal: folders nested too deep', () => {
+  const TREE = {
+    '01-intro/01-a.md': 'a\n',
+    '01-intro/02-part/01-b.md': 'b\n',
+    '01-intro/02-part/09-deep/01-c.md': 'c\n',
+    '01-intro/02-part/09-deep/more/02-d.md': 'd\n',
+    '01-intro/02-part/09-deep/_files/e.png': 'e',
+    '01-intro/02-part/_files/deep/f.png': 'f',
+  };
+
+  it('lists each with the files in it, at any depth', () => {
+    silence();
+    const dir = tempCourse(TREE);
+    const { skippedFolders } = gatherLocal({ courseDir: dir, gitDirty: CLEAN });
+    assert.deepEqual(
+      skippedFolders.map((folder) => [
+        folder.path,
+        folder.files.map((file) => file.path),
+      ]),
+      [
+        [
+          '01-intro/02-part/09-deep',
+          [
+            '01-intro/02-part/09-deep/01-c.md',
+            '01-intro/02-part/09-deep/more/02-d.md',
+          ],
+        ],
+      ],
+    );
+  });
+
+  it('gives a file the hash it had where the scanner reads it', () => {
+    silence();
+    const before = tempCourse({ '01-intro/02-part/01-c.md': 'c\n' });
+    const after = tempCourse(TREE);
+    const item = gatherLocal({
+      courseDir: before,
+      gitDirty: CLEAN,
+    }).modules[0].items.find((i) => i.itemPath.endsWith('01-c.md'));
+    const [folder] = gatherLocal({
+      courseDir: after,
+      gitDirty: CLEAN,
+    }).skippedFolders;
+    assert.equal(folder.files[0].hash, item.localHash);
+  });
+
+  it('reads none of them while every row of the state has its file', () => {
+    // The deep folder may be a code project with thousands of files.
+    silence();
+    const dir = tempCourse(TREE);
+    const base = (paths) => ({
+      modules: {
+        '01-intro': { items: Object.fromEntries(paths.map((p) => [p, {}])) },
+      },
+    });
+    const listed = (paths) =>
+      gatherLocal({ courseDir: dir, gitDirty: CLEAN, base: base(paths) })
+        .skippedFolders.length;
+    assert.equal(listed(['01-intro/01-a.md', '01-intro/02-part']), 0);
+    assert.equal(listed(['01-intro/01-a.md', '01-intro/02-part/01-c.md']), 1);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // gatherLocal: what the whole course embeds
 // ---------------------------------------------------------------------------
 

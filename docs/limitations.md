@@ -444,6 +444,21 @@ The scanner is strict, and quiet about most of it:
   [warn] Skipping 01-intro/02-basics/03-deep/ and everything in it: a module takes one level of subfolders and this is one deeper. Move its files into 01-intro/02-basics/, or make it a subfolder of 01-intro/.
   ```
 
+  A file you had synced before you moved it into such a folder keeps its Canvas
+  item. A prune holds the delete back and the report says where the file is now;
+  move the file up a level and the next sync picks it up again. It is recognised
+  by its content first and by its filename second, so one you renamed and edited
+  on the way reads as deleted.
+
+  The filename is a guess, and the report says when it is all a match went by. A
+  file in a skipped folder that is another item's moved file, content unchanged,
+  never holds back an item that only shares its name. Any other file there does:
+  delete `02-other/01-notes.md` while an unrelated `01-notes.md` sits in a
+  skipped folder and the prune leaves the item in Canvas, at every run, until
+  you rename or move that file or remove the item in Canvas yourself. When two
+  skipped folders hold the name, the one under the item's own subfolder or
+  module is taken.
+
   A folder prefixed with `_` at that depth is internal by design and says
   nothing. The warning is the whole of the change: the folder is still dropped,
   and `validate` does not count it among the warnings it tallies at the end. The

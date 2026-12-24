@@ -275,6 +275,30 @@ function describeUnlink(action) {
 }
 
 /**
+ * The items a prune leaves alone because their file is still in `course/`, in a
+ * folder nested too deep to be read. Listed with the deletes, because an author
+ * who reads the list as the whole of what is missing here would otherwise miss
+ * them.
+ */
+function describeHeldBack(held, { tag }) {
+  if (held.length === 0) return;
+  log.info(
+    `\n[${tag}] Prune: ${plural(held.length, 'item')} held back, because the ` +
+      'file is in a folder nested too deep to sync:',
+  );
+  for (const { itemPath, heldBy, heldByName } of held) {
+    // A match on the filename alone is a guess, so it is not printed as where
+    // the file went, and the way out when the guess is wrong goes with it.
+    log.info(
+      heldByName
+        ? `  - ${itemPath}: ${heldBy} has its name. If that is another ` +
+            'file, remove the item in Canvas'
+        : `  - ${itemPath}: now ${heldBy}`,
+    );
+  }
+}
+
+/**
  * List everything a prune would remove from Canvas, name the student work
  * behind each item, and hand back the risk for the question to carry.
  *
@@ -288,7 +312,7 @@ function describeUnlink(action) {
  *   `unlinks` the part of it that only loses its module item, so a question
  *   can say which of the two it is asking about.
  */
-async function describeCanvasPrune(courseId, actions, { tag }) {
+async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
   const doomedModules = actions.filter(
     (action) => action.type === 'delete-canvas-module',
   );
@@ -314,6 +338,7 @@ async function describeCanvasPrune(courseId, actions, { tag }) {
     unlinks.length;
   if (count === 0) {
     log.info(`\n[${tag}] Prune: nothing to remove from Canvas.`);
+    describeHeldBack(held, { tag });
     return {
       count,
       unlinks: 0,
@@ -378,6 +403,8 @@ async function describeCanvasPrune(courseId, actions, { tag }) {
       log.info(`  - ${action.itemPath} ("${action.title}")`);
     }
   }
+
+  describeHeldBack(held, { tag });
 
   for (const line of submissionWarningLines(
     risk,

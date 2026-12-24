@@ -6037,6 +6037,183 @@ describe('plan: an item dragged into a module this run could not read', () => {
   });
 });
 
+describe('plan: a file moved into a folder the scanner skips', () => {
+  const DEEP = '01-intro/02-theory/09-deep';
+  const skipped = (files) => [
+    { path: DEEP, files: files.map(([path, hash]) => ({ path, hash })) },
+  ];
+  const held = (result, itemPath) =>
+    result.orphans.canvas.find((o) => o.itemPath === itemPath);
+
+  function course(files, { local = [B], canvas = [A, B], ...extra } = {}) {
+    const inputs = ordered({ local, canvas, base: [A, B], ...extra });
+    inputs.local.skippedFolders = skipped(files);
+    return inputs;
+  }
+
+  it('keeps the Canvas item of a file with the same content there', () => {
+    const result = plan({
+      ...course([[`${DEEP}/07-other.md`, `L:${A}`]]),
+      policy: { pruneCanvas: true },
+    });
+    assert.deepEqual(types(result), []);
+    assert.equal(held(result, A).pruned, false);
+    assert.equal(held(result, A).heldBy, `${DEEP}/07-other.md`);
+    assert.match(held(result, A).reason, /09-deep/);
+  });
+
+  it('keeps that of a file with the same name there, edited or not', () => {
+    const result = plan({
+      ...course([[`${DEEP}/01-a.md`, 'edited']]),
+      policy: { pruneCanvas: true },
+    });
+    assert.deepEqual(types(result), []);
+    assert.equal(held(result, A).heldBy, `${DEEP}/01-a.md`);
+  });
+
+  it('says where the file is without a prune too', () => {
+    const result = plan({
+      ...course([[`${DEEP}/01-a.md`, 'edited']]),
+      policy: {},
+    });
+    assert.match(held(result, A).reason, /one level of subfolders/);
+  });
+
+  // Two modules, each with an `01-a.md` the tree no longer holds.
+  const TWIN = '02-basics/01-a.md';
+  function twins(folders) {
+    const inputs = course([]);
+    inputs.base.modules['02-basics'] = bMod([TWIN], {
+      canvasModuleId: 200,
+      name: 'Basics',
+      position: 2,
+    });
+    inputs.local.modules.push(
+      lMod('02-basics', [], { name: 'Basics', position: 2 }),
+    );
+    inputs.canvas.modules.push(
+      cMod([TWIN], { canvasModuleId: 200, name: 'Basics', position: 2 }),
+    );
+    inputs.local.skippedFolders = folders.map(([path, files]) => ({
+      path,
+      files: files.map(([file, hash]) => ({ path: `${path}/${file}`, hash })),
+    }));
+    return inputs;
+  }
+
+  it('prunes an item deleted here whose name a file another item moved there has', () => {
+    // A was moved into the deep folder as it was; the other `01-a.md` was
+    // deleted. The file there is A's by its content, and nobody else's.
+    const result = plan({
+      ...twins([[DEEP, [['01-a.md', `L:${A}`]]]]),
+      policy: { pruneCanvas: true },
+    });
+    assert.equal(only(result, 'delete-canvas-item').itemPath, TWIN);
+    assert.equal(held(result, A).heldBy, `${DEEP}/01-a.md`);
+    assert.equal(held(result, TWIN).heldBy, undefined);
+  });
+
+  it('names the file in its own module when two skipped folders hold its name', () => {
+    const other = '02-basics/02-part/09-deep';
+    for (const folders of [
+      [
+        [DEEP, [['01-a.md', 'edited']]],
+        [other, [['01-a.md', 'edited too']]],
+      ],
+      [
+        [other, [['01-a.md', 'edited too']]],
+        [DEEP, [['01-a.md', 'edited']]],
+      ],
+    ]) {
+      const result = plan({
+        ...twins(folders),
+        policy: { pruneCanvas: true },
+      });
+      assert.deepEqual(types(result), []);
+      assert.equal(held(result, A).heldBy, `${DEEP}/01-a.md`);
+      assert.equal(held(result, TWIN).heldBy, `${other}/01-a.md`);
+    }
+  });
+
+  it('says so when the name is all it went by, and what to do if that is wrong', () => {
+    const byName = plan({
+      ...course([[`${DEEP}/01-a.md`, 'edited']]),
+      policy: { pruneCanvas: true },
+    });
+    assert.equal(held(byName, A).heldByName, true);
+    assert.match(held(byName, A).reason, /same name/);
+    assert.match(held(byName, A).reason, /in Canvas/);
+
+    const byContent = plan({
+      ...course([[`${DEEP}/07-other.md`, `L:${A}`]]),
+      policy: { pruneCanvas: true },
+    });
+    assert.equal(held(byContent, A).heldByName, undefined);
+    assert.doesNotMatch(held(byContent, A).reason, /same name/);
+  });
+
+  it('reports no deletion to decide about when Canvas changed as well', () => {
+    const inputs = course([[`${DEEP}/01-a.md`, 'edited']]);
+    inputs.canvas.modules[0].items[0].canvasHash = 'changed';
+    const result = plan({ ...inputs, policy: { pruneCanvas: true } });
+    assert.deepEqual(types(result), []);
+    assert.deepEqual(result.decisions, []);
+    assert.equal(held(result, A).heldBy, `${DEEP}/01-a.md`);
+  });
+
+  it('still prunes a file no skipped folder holds', () => {
+    const result = plan({
+      ...course([[`${DEEP}/05-else.md`, 'L:else']]),
+      policy: { pruneCanvas: true },
+    });
+    assert.equal(only(result, 'delete-canvas-item').itemPath, A);
+  });
+
+  it('keeps the Canvas module of a folder whose file is there', () => {
+    const inputs = course([[`${DEEP}/01-a.md`, `L:${A}`]]);
+    inputs.local.modules = [];
+    const result = plan({ ...inputs, policy: { pruneCanvas: true } });
+    assert.deepEqual(types(result), []);
+    const orphan = result.orphans.canvas.find((o) => o.kind === 'module');
+    assert.equal(orphan.pruned, false);
+    assert.match(orphan.reason, /09-deep/);
+  });
+
+  it('keeps the header of a subfolder dragged into another one', () => {
+    const header = plainHeader();
+    const deep = '01-intro/02-part/theory';
+    const result = plan({
+      base: {
+        modules: {
+          [FOLDER]: {
+            ...bMod([]),
+            item_order: [HEADER],
+            items: { [HEADER]: header.row },
+          },
+        },
+      },
+      local: {
+        modules: [lMod(FOLDER, [])],
+        skippedFolders: [{ path: deep, files: [] }],
+      },
+      canvas: { modules: [{ ...cMod([]), items: [header.canvas] }] },
+      policy: { pruneCanvas: true },
+    });
+    assert.deepEqual(types(result), []);
+    assert.equal(held(result, HEADER).heldBy, deep);
+  });
+
+  it('keeps the uploads while a page that may embed them is held', () => {
+    const inputs = course([[`${DEEP}/01-a.md`, `L:${A}`]]);
+    inputs.base.files = {
+      '01-intro/_files/a.png': { canvas_file_id: 9, hash: 'h' },
+    };
+    inputs.local.embedded = { refs: new Map(), complete: true };
+    const result = plan({ ...inputs, policy: { pruneCanvas: true } });
+    assert.deepEqual(types(result), []);
+  });
+});
+
 describe('plan: a subfolder whose text header was deleted in Canvas', () => {
   const N1 = `${HEADER}/01-n.md`;
   const N2 = `${HEADER}/02-m.md`;
