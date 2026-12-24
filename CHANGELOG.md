@@ -290,6 +290,21 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- `sync` and `status` no longer refuse a module as one "the sync state links
+  nothing in" when the only synced file in it was moved to another module by
+  hand and a new file was added in its place. The moved item is still in the
+  Canvas module until the move is applied, and it was counted as an item nothing
+  tracks. Only a Canvas item no row of the sync state knows counts now.
+- A file moved to another module by hand is followed under `-m` when either of
+  the two modules is named, on `sync`, `push`, `pull` and `status`. Such a run
+  used to look for renames inside its own modules only, so `push -m` with the
+  module the file went to created a second copy of it on Canvas, and
+  `--prune-canvas -m` with the module it left deleted the Canvas item. Now the
+  first moves the item, and the second leaves it for the run that covers the
+  other module and keeps the Canvas module it is still in. A move into a module
+  that is not on Canvas yet and that the run does not cover is named under
+  "Needs a decision". See
+  [Prune Semantics](docs/architecture.md#prune-semantics).
 - A pull into a course that reads `.md` pages as MDX (`markdown.mdx: true`)
   escapes every brace it writes outside code, so text typed on Canvas, such as
   `{alert(1)}` or `public class A { int x; }`, neither runs during the website

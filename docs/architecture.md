@@ -211,8 +211,15 @@ claim with.
 
 An item that moved to another module is a move rather than a deletion. Rename
 detection runs over the whole course before the `--module` filter narrows
-anything, so a row follows its file even into a module this run was not asked to
-touch.
+anything, and a rename is applied when either end is in scope. With only the
+module the file left in scope, the row follows the file and Canvas keeps the
+item where it is, until a run that covers the other module moves it; a prune of
+the module the file left keeps the Canvas module while such an item is still in
+it. With only the module the file reached in scope, the run moves the item on
+Canvas too. One case is left to a later run whole: a file that went to a module
+the state does not link to Canvas, outside the scope. A row filed there would
+give that module an entry without a Canvas id, so the row stays where it was and
+the report names the move under "Needs a decision".
 
 A page, an assignment, a discussion or a file item whose object another module
 item also points at is unlinked rather than deleted: the planner looks at every
@@ -370,8 +377,11 @@ can be true of a whole module on both sides at once, after a
 that already holds a copy, and reconciling it would create a second copy of
 everything and duplicate the module. `detectCollisions` refuses that module
 instead, per module and never for the whole course, so a module that is
-genuinely new on one side does not trip it. A pinned direction is the answer the
-refusal asks for, so `push` and `pull` never reach it.
+genuinely new on one side does not trip it. A Canvas item that a row claims is
+not counted, whichever module the row is keyed under: a file moved to another
+folder by hand leaves its item behind in the Canvas module until the move is
+applied, and that item is tracked. A pinned direction is the answer the refusal
+asks for, so `push` and `pull` never reach it.
 
 ### Two Fingerprints, Never Compared to Each Other
 

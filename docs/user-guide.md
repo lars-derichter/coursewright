@@ -571,7 +571,9 @@ npx coursewright validate               # check course content for errors before
 
 All three writing commands take `--dry-run`. `-m` scopes any of the four to the
 modules it names, by folder name, number, range or list, as many as you like
-(`-m 01-intro 03-05`).
+(`-m 01-intro 03-05`). A file you moved to another module yourself is followed
+when either module is named: `push -m` with the module it went to moves the item
+on Canvas, and with the module it left deletes nothing and creates nothing.
 
 A prune flag, `--conflict`, `--order`, `push --reorder` and `pull --force` are
 terminal-only: neither the panel nor the palette has a route to any of them, so

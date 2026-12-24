@@ -44,7 +44,7 @@ const RANGE = 60;
  * so every predicate below is exercised on every run. Each is named once.
  */
 const WITNESSES = [
-  81, // NEW: a reorder renames a subfolder a delete still names by its old path
+  116, // NEW: a reorder renames a subfolder a delete still names by its old path
   147, // NEW: a file Canvas never had, in a module deleted on Canvas
   238, // S-41: a header indented in Canvas
   253, // S-39: a header deleted in Canvas, the prune and the run after it
@@ -197,30 +197,6 @@ const folderOfAction = (action) =>
  * was planned from (`nextInputs`).
  */
 const KNOWN = [
-  {
-    // S-01: rename detection is filtered by the `-m` scope, so a file moved
-    // between modules reads as deleted in the source and new in the target
-    // when only one of them is in scope. Recognised: a create or delete only
-    // the scoped run plans, at one end of a re-key the whole-course run
-    // makes, whose other end is outside the scope.
-    // Todo test: 'S-01: a rename is applied when either end is in the scope of -m' in known-violations.test.js.
-    finding: 'S-01',
-    invariants: ['scope'],
-    matches(v) {
-      const scope = new Set(v.policy.modules);
-      const action = v.extra.action;
-      const isEnd = (p) =>
-        action.itemPath != null
-          ? p === action.itemPath
-          : folderOf(p) === action.folder;
-      return v.extra.whole.actions.some(
-        (a) =>
-          a.type === 'rekey-base' &&
-          ((isEnd(a.from) && !scope.has(folderOf(a.to))) ||
-            (isEnd(a.to) && !scope.has(folderOf(a.from)))),
-      );
-    },
-  },
   {
     // S-03: the duplication guard only trips for a module with no rows at all,
     // so under `sync` a local file and a Canvas item of one type and title

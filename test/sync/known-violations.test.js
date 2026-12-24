@@ -1,4 +1,4 @@
-const { describe } = require('node:test');
+const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
@@ -120,38 +120,34 @@ function dropRow(world, itemPath) {
 }
 
 describe('known planner defects (todo until fixed)', () => {
-  // Predicate: 'S-01' in plan-invariants.test.js.
-  knownDefect(
-    'S-01: a rename is applied when either end is in the scope of -m',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-a/01-x.md': linkFile('X', 'x'),
-        '01-a/02-y.md': linkFile('Y', 'y'),
-        '02-b/01-z.md': linkFile('Z', 'z'),
-      });
-      // X is dragged from 01-a/ to 02-b/ in the Explorer.
-      fs.renameSync(
-        path.join(world.courseDir, '01-a/01-x.md'),
-        path.join(world.courseDir, '02-b/02-x.md'),
-      );
+  it('S-01: a rename is applied when either end is in the scope of -m', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-a/01-x.md': linkFile('X', 'x'),
+      '01-a/02-y.md': linkFile('Y', 'y'),
+      '02-b/01-z.md': linkFile('Z', 'z'),
+    });
+    // X is dragged from 01-a/ to 02-b/ in the Explorer.
+    fs.renameSync(
+      path.join(world.courseDir, '01-a/01-x.md'),
+      path.join(world.courseDir, '02-b/02-x.md'),
+    );
 
-      const target = await planOf(world, POLICIES.push({ modules: ['02-b'] }));
-      assert.deepEqual(
-        ofType(target, 'create-canvas-item').map((a) => a.itemPath),
-        [],
-        'push -m 02-b creates no second copy of X',
-      );
-      const source = await planOf(
-        world,
-        POLICIES.push({ modules: ['01-a'], pruneCanvas: true }),
-      );
-      assert.deepEqual(
-        ofType(source, 'delete-canvas-item').map((a) => a.itemPath),
-        [],
-        'push -m 01-a --prune-canvas deletes nothing that only moved',
-      );
-    },
-  );
+    const target = await planOf(world, POLICIES.push({ modules: ['02-b'] }));
+    assert.deepEqual(
+      ofType(target, 'create-canvas-item').map((a) => a.itemPath),
+      [],
+      'push -m 02-b creates no second copy of X',
+    );
+    const source = await planOf(
+      world,
+      POLICIES.push({ modules: ['01-a'], pruneCanvas: true }),
+    );
+    assert.deepEqual(
+      ofType(source, 'delete-canvas-item').map((a) => a.itemPath),
+      [],
+      'push -m 01-a --prune-canvas deletes nothing that only moved',
+    );
+  });
 
   // Predicate: 'S-03' in plan-invariants.test.js.
   knownDefect(
