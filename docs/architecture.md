@@ -221,6 +221,15 @@ the state does not link to Canvas, outside the scope. A row filed there would
 give that module an entry without a Canvas id, so the row stays where it was and
 the report names the move under "Needs a decision".
 
+A module deleted on Canvas after its items were dragged into another one is the
+same thing seen from the other side. While any row of its folder is still
+matched on Canvas, `--prune-local` leaves the folder, and the report names the
+items and the module they are in under "Needs a decision". No move back is
+planned, because the module it would move them into does not exist, and no edit
+of those items is written on either side until their files are in a module both
+sides have. When the local folder is gone as well, its rows are kept for as long
+as the items are, so that a later run does not read them as new.
+
 A page, an assignment, a discussion or a file item whose object another module
 item also points at is unlinked rather than deleted: the planner looks at every
 placement the gather read, across the whole course, and emits an

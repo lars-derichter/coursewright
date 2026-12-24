@@ -683,6 +683,12 @@ colleague built by hand. And a local file holding uncommitted changes is
 reported as skipped rather than deleted, because git is the only copy of what is
 in it.
 
+A module folder stays too while an item of it is still on Canvas. When a
+colleague drags the items of a module into another one and deletes the empty
+module, `--prune-local` leaves your folder where it is, and the report names the
+items, the module they are in now and the command that moves the files after
+them, `npx coursewright movetomodule-item`.
+
 An empty side is never read as an instruction. When `course/` holds no module,
 or the Canvas course holds none, while the sync state still tracks some, the run
 stops with one line and plans nothing: see

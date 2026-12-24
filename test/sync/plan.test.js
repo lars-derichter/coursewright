@@ -6037,6 +6037,130 @@ describe('plan: an item dragged into a module this run could not read', () => {
   });
 });
 
+describe('plan: a module gone from Canvas whose items live on in another', () => {
+  // In Canvas, both items of 02-basics were dragged into the first module and
+  // the empty module deleted.
+  const GONE = '02-basics';
+  const X = '02-basics/01-x.md';
+  const Y = '02-basics/02-y.md';
+
+  function course({ local = [X, Y], items = {}, live = [X, Y] } = {}) {
+    return {
+      base: {
+        modules: {
+          [FOLDER]: bMod([A]),
+          [GONE]: bMod([X, Y], {
+            canvasModuleId: 200,
+            name: 'Basics',
+            position: 2,
+          }),
+        },
+      },
+      local: {
+        modules: [
+          lMod(FOLDER, [A]),
+          ...(local
+            ? [lMod(GONE, local, { name: 'Basics', position: 2, items })]
+            : []),
+        ],
+      },
+      canvas: {
+        modules: [
+          cMod([A], {
+            extraItems: live.map((p, i) => cItem(p, { position: 2 + i })),
+          }),
+        ],
+      },
+    };
+  }
+
+  it('keeps the local folder under a prune, and says why', () => {
+    const result = plan({
+      ...course(),
+      policy: {
+        write: { canvas: false, local: true },
+        conflict: 'canvas',
+        adopt: 'canvas',
+        pruneLocal: true,
+      },
+    });
+    assert.deepEqual(types(result), []);
+    const orphan = result.orphans.local.find((o) => o.kind === 'module');
+    assert.equal(orphan.pruned, false);
+    assert.match(orphan.reason, /left alone/);
+    assert.match(orphan.reason, /"Introduction"/);
+  });
+
+  it('keeps it when one of its items lives on', () => {
+    const result = plan({
+      ...course({ live: [Y] }),
+      policy: { pruneLocal: true },
+    });
+    assert.ok(!types(result).includes('delete-local-module'));
+  });
+
+  it('holds no move into the deleted module, and asks for a decision', () => {
+    const result = plan({ ...course(), policy: {} });
+    assert.deepEqual(types(result), []);
+    assert.deepEqual(result.withheld, []);
+    assert.equal(result.decisions.length, 1);
+    const [decision] = result.decisions;
+    assert.equal(decision.kind, 'module-gone-items-live');
+    assert.equal(decision.moduleFolder, GONE);
+    assert.deepEqual(decision.itemPaths, [X, Y]);
+    assert.match(decision.summary, /movetomodule-item/);
+  });
+
+  it('writes nothing for an edit of an item that lives on', () => {
+    // The update names the module the item belongs to here, which is gone.
+    const result = plan({
+      ...course({ items: { [X]: { localHash: 'edited' } } }),
+      policy: {},
+    });
+    assert.deepEqual(types(result), []);
+  });
+
+  it('keeps the rows while the items live on, once the folder is gone too', () => {
+    // Dropped, the items would read as new on Canvas and be written back.
+    const result = plan({ ...course({ local: null }), policy: {} });
+    assert.deepEqual(types(result), []);
+    assert.deepEqual(
+      result.orphans.canvas.map((o) => o.itemPath),
+      [X, Y],
+    );
+  });
+
+  it('drops the rows with the items a prune deletes', () => {
+    const result = plan({
+      ...course({ local: null }),
+      policy: { pruneCanvas: true },
+    });
+    assert.deepEqual(types(result).sort(), [
+      'delete-canvas-item',
+      'delete-canvas-item',
+      'drop-base-module',
+    ]);
+  });
+
+  it('still moves an item into a module this run creates', () => {
+    const inputs = course({ local: [X] });
+    delete inputs.base.modules[GONE];
+    inputs.base.modules[FOLDER] = bMod([A, X]);
+    inputs.canvas.modules = [cMod([A, X])];
+    inputs.local.modules[1].items[0].localHash = `L:${X}`;
+    inputs.base.modules[FOLDER].items['01-intro/04-x.md'] =
+      inputs.base.modules[FOLDER].items[X];
+    delete inputs.base.modules[FOLDER].items[X];
+    inputs.base.modules[FOLDER].item_order = [A, '01-intro/04-x.md'];
+    const result = plan({ ...inputs, policy: {} });
+    assert.deepEqual(types(result), [
+      'rekey-base',
+      'create-canvas-module',
+      'move-canvas-item',
+    ]);
+  });
+});
+
 describe('plan: no delete of a Canvas object nobody could read', () => {
   // A page behind its module item answers 404, or an assignment is missing from
   // a list Canvas did return: no failure to wall the module for, and no

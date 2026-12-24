@@ -305,6 +305,14 @@ migration, which `npx coursewright migrate` carries out and
   that is not on Canvas yet and that the run does not cover is named under
   "Needs a decision". See
   [Prune Semantics](docs/architecture.md#prune-semantics).
+- `sync --prune-local` and `pull --prune-local` keep the folder of a module that
+  was deleted on Canvas while an item of it is still there in another module.
+  They used to delete the folder, and the next run wrote its items back from
+  Canvas under new names. Every sync command now names those items and the
+  module they are in under "Needs a decision", with the command that moves the
+  files after them, and `push` and `sync` no longer try to move an item into the
+  deleted module, which failed at every run. See
+  [Prune Semantics](docs/architecture.md#prune-semantics).
 - When Canvas does not return the course's assignments or discussions, or one of
   its files, `sync`, `push`, `pull` and `status` decide nothing about a module
   that holds one, as they already did for a page. The module is listed under

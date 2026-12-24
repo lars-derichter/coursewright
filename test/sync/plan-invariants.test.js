@@ -41,7 +41,8 @@ const RANGE = 60;
 
 /**
  * Seeds outside the range that reproduce a finding the range does not reach,
- * so every predicate below is exercised on every run. Each is named once.
+ * so every predicate below is exercised on every run. Each is named once. A
+ * finding that is fixed keeps its seed, as a course that once broke.
  */
 const WITNESSES = [
   116, // NEW: a reorder renames a subfolder a delete still names by its old path
@@ -50,7 +51,7 @@ const WITNESSES = [
   253, // S-39: a header deleted in Canvas, the prune and the run after it
   274, // S-44: a create in a module adopted in the same run
   279, // S-44: an item inserted into a folder with an unprefixed name
-  282, // S-06: a module emptied into another and deleted in Canvas
+  282, // S-06, fixed: a module emptied into another and deleted in Canvas
   784, // S-44: a subfolder renamed by hand while a file moves out of it
   1336, // NEW: a module folder deleted locally, re-created from Canvas
   2774, // NEW: a create and a delete of one path in one plan
@@ -163,14 +164,6 @@ function containmentDiffers(inputs) {
   return folders;
 }
 
-/** The base row an action's path had before the plan re-keyed it. */
-function rowBefore(v, itemPath) {
-  const rekey = v.report.actions.find(
-    (a) => a.type === 'rekey-base' && a.to === itemPath,
-  );
-  return rowsOf(v.inputs.base).get(rekey ? rekey.from : itemPath);
-}
-
 const headersDeletedLocally = (report) =>
   report.actions
     .filter(
@@ -213,99 +206,6 @@ const KNOWN = [
           (a) => a.type === 'rekey-base' && folderOf(a.to) === folder,
         );
       return !v.policy.adopt && holdsRows;
-    },
-  },
-  {
-    // S-06: a module deleted on Canvas whose items live on in another module.
-    // The plan holds a move with no target module, and a local prune deletes
-    // the folder anyway; the next run rebuilds the items from Canvas.
-    // Recognised: an action that keeps an item in a folder whose Canvas
-    // module is gone while the item is alive in another, next to that
-    // folder's local delete or failing for want of the module; and the next
-    // run's local create of such an item.
-    // Todo test: 'S-06: a local prune keeps a module folder whose items live on in another Canvas module' in known-violations.test.js.
-    finding: 'S-06',
-    invariants: ['deletedModule', 'executor', 'converges'],
-    matches(v) {
-      const intoGoneModule = (inputs, report, action) => {
-        if (
-          action.type !== 'move-canvas-item' &&
-          action.type !== 'update-canvas-item'
-        ) {
-          return false;
-        }
-        const folder = folderOfAction(action);
-        return (
-          canvasModuleGone(inputs, folder) &&
-          !createsModule(report, folder) &&
-          canvasItems(inputs.canvas).has(String(action.moduleItemId))
-        );
-      };
-      const action = actionOf(v);
-      if (v.invariant === 'executor') {
-        return intoGoneModule(v.inputs, v.report, action);
-      }
-      if (v.invariant === 'converges') {
-        if (intoGoneModule(v.extra.nextInputs, v.extra.next, action)) {
-          return true;
-        }
-        // The rebuild: the next run creates locally an item whose row the
-        // pruned folder held, and reorders the module it lands in.
-        const pruned = v.report.actions
-          .filter((a) => a.type === 'delete-local-module')
-          .map((a) => a.folder);
-        const rebuilds = (next) =>
-          next.type === 'create-local-item' &&
-          [...rowsOf(v.inputs.base)].some(([itemPath, row]) => {
-            const rekey = v.report.actions.find(
-              (a) => a.type === 'rekey-base' && a.from === itemPath,
-            );
-            const landed = rekey ? rekey.to : itemPath;
-            return (
-              String(row.module_item_id) === String(next.moduleItemId) &&
-              pruned.some((folder) => under(landed, folder))
-            );
-          });
-        if (action.type === 'reorder-local-module') {
-          return v.extra.next.actions.some(
-            (a) => rebuilds(a) && a.folder === action.folder,
-          );
-        }
-        // Or the run that met the module gone on both sides dropped the row
-        // of an item alive in another module, which the next run pulls in as
-        // new.
-        const rows = rowsOf(v.inputs.base);
-        const live = canvasItems(v.inputs.canvas);
-        const rowPath = [...rows].find(
-          ([, row]) =>
-            String(row.module_item_id) === String(action.moduleItemId),
-        )?.[0];
-        const dropped =
-          rowPath != null &&
-          live.has(String(action.moduleItemId)) &&
-          v.report.actions.some(
-            (a) =>
-              (a.type === 'drop-base-row' && a.itemPath === rowPath) ||
-              (a.type === 'drop-base-module' && a.folder === folderOf(rowPath)),
-          );
-        return (
-          rebuilds(action) || (action.type === 'create-local-item' && dropped)
-        );
-      }
-      const folder = folderOfAction(action);
-      const pruned = v.report.actions.some(
-        (a) => a.type === 'delete-local-module' && a.folder === folder,
-      );
-      if (!pruned) return false;
-      const live = canvasItems(v.inputs.canvas);
-      if (action.type === 'move-canvas-item') {
-        return live.has(String(action.moduleItemId));
-      }
-      const row =
-        action.type === 'rekey-base'
-          ? rowsOf(v.inputs.base).get(action.from)
-          : rowBefore(v, action.itemPath);
-      return Boolean(row && live.has(String(row.module_item_id)));
     },
   },
   {

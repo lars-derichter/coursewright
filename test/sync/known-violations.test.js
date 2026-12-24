@@ -172,38 +172,34 @@ describe('known planner defects (todo until fixed)', () => {
     },
   );
 
-  // Predicate: 'S-06' in plan-invariants.test.js.
-  knownDefect(
-    'S-06: a local prune keeps a module folder whose items live on in another Canvas module',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-a/01-x.md': linkFile('X', 'x'),
-        '02-b/01-y.md': linkFile('Y', 'y'),
-      });
-      // In Canvas, Y is moved into module A and the empty module B deleted.
-      const y = await canvasItemTitled('Y');
-      const a = await canvasModuleNamed('A');
-      await canvasModules.updateModuleItem(COURSE_ID, y.mod.id, y.item.id, {
-        moduleId: a.id,
-      });
-      await canvasModules.deleteModule(COURSE_ID, y.mod.id);
+  it('S-06: a local prune keeps a module folder whose items live on in another Canvas module', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-a/01-x.md': linkFile('X', 'x'),
+      '02-b/01-y.md': linkFile('Y', 'y'),
+    });
+    // In Canvas, Y is moved into module A and the empty module B deleted.
+    const y = await canvasItemTitled('Y');
+    const a = await canvasModuleNamed('A');
+    await canvasModules.updateModuleItem(COURSE_ID, y.mod.id, y.item.id, {
+      moduleId: a.id,
+    });
+    await canvasModules.deleteModule(COURSE_ID, y.mod.id);
 
-      const pull = await planOf(world, POLICIES.pull({ pruneLocal: true }));
-      assert.deepEqual(
-        ofType(pull, 'delete-local-module').map((a) => a.folder),
-        [],
-        'pull --prune-local keeps 02-b/, whose item is alive in module A',
-      );
-      const sync = await planOf(world, POLICIES.sync());
-      assert.deepEqual(
-        ofType(sync, 'move-canvas-item')
-          .filter((a) => a.toCanvasModuleId == null)
-          .map((a) => a.itemPath),
-        [],
-        'sync holds no move into a module that does not exist',
-      );
-    },
-  );
+    const pull = await planOf(world, POLICIES.pull({ pruneLocal: true }));
+    assert.deepEqual(
+      ofType(pull, 'delete-local-module').map((a) => a.folder),
+      [],
+      'pull --prune-local keeps 02-b/, whose item is alive in module A',
+    );
+    const sync = await planOf(world, POLICIES.sync());
+    assert.deepEqual(
+      ofType(sync, 'move-canvas-item')
+        .filter((a) => a.toCanvasModuleId == null)
+        .map((a) => a.itemPath),
+      [],
+      'sync holds no move into a module that does not exist',
+    );
+  });
 
   // Predicate: 'S-39' in plan-invariants.test.js.
   knownDefect(
