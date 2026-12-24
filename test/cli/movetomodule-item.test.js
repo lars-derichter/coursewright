@@ -1,6 +1,6 @@
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -259,6 +259,121 @@ describe('movetomodule-item in a temp project', () => {
     assert.equal(items['01-mod/06-sub'].module_item_id, 12);
     assert.deepStrictEqual(Object.keys(state.files), [
       '01-mod/06-sub/_files/x.png',
+    ]);
+  });
+
+  /** Two modules, each with a page and a subsection holding one. */
+  function twoSubsections() {
+    const dir = project();
+    const tree = {
+      '01-mod/01-a.md': '# A\n',
+      '01-mod/02-goal/01-b.md': '# B\n',
+      '02-mod/01-c.md': '# C\n',
+      '02-mod/02-part/01-d.md': '# D\n',
+    };
+    for (const [file, text] of Object.entries(tree)) {
+      const absolute = path.join(dir, 'course', file);
+      fs.mkdirSync(path.dirname(absolute), { recursive: true });
+      fs.writeFileSync(absolute, text, 'utf8');
+    }
+    writeSyncState(dir, {
+      '01-mod': { '01-mod/01-a.md': pageRow(1) },
+      '02-mod': {
+        '02-mod/01-c.md': pageRow(2),
+        '02-mod/02-part': { canvas_type: 'sub_header', module_item_id: 12 },
+        '02-mod/02-part/01-d.md': pageRow(3),
+      },
+    });
+    return dir;
+  }
+
+  const treeOf = (dir) =>
+    fs
+      .readdirSync(path.join(dir, 'course'), { recursive: true })
+      .map(String)
+      .sort();
+
+  it('refuses to put a subsection inside another one, and changes nothing', () => {
+    const dir = twoSubsections();
+    const before = [treeOf(dir), readSyncState(dir)];
+
+    const result = run(dir, [
+      '--path',
+      path.join('course', '02-mod', '02-part'),
+      '--to-module',
+      '01-mod',
+      '--to-subsection',
+      '02-goal',
+      '--position',
+      '1',
+    ]);
+
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stderr,
+      /02-part is a subsection, and a subsection cannot be nested inside another/,
+    );
+    assert.match(result.stderr, /leave out --to-subsection/);
+    assert.deepStrictEqual([treeOf(dir), readSyncState(dir)], before);
+  });
+
+  it('still moves a page into a subsection', () => {
+    const dir = twoSubsections();
+    const result = run(dir, [
+      '--path',
+      path.join('course', '02-mod', '01-c.md'),
+      '--to-module',
+      '01-mod',
+      '--to-subsection',
+      '02-goal',
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepStrictEqual(
+      listEntries(path.join(dir, 'course', '01-mod', '02-goal')),
+      ['01-b.md', '02-c.md'],
+    );
+  });
+
+  it('offers no subsection to move a subsection into at the prompts', async () => {
+    const dir = twoSubsections();
+    const answers = {
+      'Which module? (number)': '2',
+      'Where to add? (number)': '0',
+      'Item to move (number)': '2',
+      'Destination module (number)': '1',
+      'Position in destination': '',
+    };
+    const asked = [];
+    const child = spawn(process.execPath, [CLI, 'movetomodule-item'], {
+      cwd: dir,
+      env: { ...process.env, CW_PROJECT_ROOT: dir },
+    });
+    let output = '';
+    let read = 0;
+    child.stdout.on('data', (chunk) => {
+      output += chunk;
+      const question = Object.keys(answers).find((q) =>
+        output.slice(read).includes(q),
+      );
+      if (!question) return;
+      read = output.length;
+      asked.push(question);
+      child.stdin.write(`${answers[question]}\n`);
+    });
+    const timer = setTimeout(() => child.kill(), 10000);
+    const status = await new Promise((resolve) => child.on('close', resolve));
+    clearTimeout(timer);
+
+    assert.equal(status, 0, output);
+    assert.equal(
+      asked.filter((q) => q.startsWith('Where')).length,
+      1,
+      'asked for the source alone',
+    );
+    assert.deepStrictEqual(listEntries(path.join(dir, 'course', '01-mod')), [
+      '01-a.md',
+      '02-goal',
+      '03-part',
     ]);
   });
 

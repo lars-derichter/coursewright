@@ -225,6 +225,17 @@ async function moveToModule(options = {}) {
         );
         process.exit(1);
       }
+      // A folder in a subsection is one level deeper than a module takes: the
+      // scan would skip it, and everything in it would read as deleted. The
+      // Course Manager keeps to the same rule by never offering the choice.
+      if (fs.statSync(itemPath).isDirectory()) {
+        console.error(
+          `[movetomodule] Error: ${path.basename(itemPath)} is a subsection, ` +
+            'and a subsection cannot be nested inside another subsection. To ' +
+            'move it to the root of the module, leave out --to-subsection.',
+        );
+        process.exit(1);
+      }
     }
     const destItems = getItems(destDir);
     const defaultPos =
@@ -298,7 +309,10 @@ async function moveToModule(options = {}) {
   }
 
   const destModulePath = path.join(COURSE_DIR, destMod.folderName);
-  const destDir = await selectTargetDir(rl, destModulePath);
+  // A subsection only fits in the module root, so there is nothing to ask.
+  const destDir = item.isDirectory
+    ? destModulePath
+    : await selectTargetDir(rl, destModulePath);
   const destItems = getItems(destDir);
 
   const defaultPos =

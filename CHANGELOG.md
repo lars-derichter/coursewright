@@ -321,6 +321,11 @@ migration, which `npx coursewright migrate` carries out and
   it. The prompt counts files and subfolders apart and says how many files each
   subfolder takes along. See
   [Prune Semantics](docs/architecture.md#prune-semantics).
+- `movetomodule-item` refuses to put a subsection inside another subsection, and
+  its prompts no longer offer it. It used to make a folder nested too deep to
+  sync, so that everything in it read as deleted at the next `sync`. The Course
+  Manager never offered the choice. See
+  [CLI Reference](docs/cli-reference.md#movetomodule-item).
 - A prune no longer deletes the Canvas item of a file you moved into a folder
   nested too deep to sync (`01-intro/02-basics/03-deep/`). The scan skips such a
   folder with a warning, and the file then read as deleted. The item is held

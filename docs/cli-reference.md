@@ -357,6 +357,9 @@ npx coursewright movetomodule-item [options]
 | `--to-subsection <folder>` | Destination subsection folder name                                   |
 | `-p, --position <number>`  | Position in the destination (default: last)                          |
 
+A subsection moves to the root of a module only, because subsections never nest.
+`--to-subsection` with one as the item to move is refused, and nothing changes.
+
 ### `rename-item`
 
 Rename an item in a module.
