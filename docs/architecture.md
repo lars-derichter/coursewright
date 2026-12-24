@@ -319,11 +319,29 @@ no separate push algorithm and no separate pull algorithm. The engine lives in
    for both sides after every write. `canvas-write.js` and `local-write.js` hold
    the per-type writes for each side.
 
-`cli/canvas/sync.js`, `cli/canvas/push.js`, `cli/canvas/pull.js` and
-`cli/canvas/status.js` set a policy, ask the questions the planner parked, and
-print the report `cli/canvas/report.js` renders for all four. They decide
-nothing else, which is why the four commands agree with each other by
+`cli/canvas/run.js` is the one runner that carries those stages out for all four
+commands: it resolves the theme, reads both sides, plans, asks, applies and
+prints the report `cli/canvas/report.js` renders. `cli/canvas/sync.js`,
+`cli/canvas/push.js`, `cli/canvas/pull.js` and `cli/canvas/status.js` each
+describe one command to it: the policy its flags ask for, its words, and the
+question that is its own (the first push's, `pull --force`'s). They hold no
+sequence and no rule, which is why the four commands agree with each other by
 construction instead of by four implementations happening to match.
+
+Three rules live in the runner because every command has to keep them:
+
+- **The theme first.** A `theme:` that does not resolve, or that lacks a
+  required token, is refused before a file or Canvas is read, because the engine
+  paints the alerts it pushes in the theme's colours.
+- **An empty side stops the run** (`emptySide`). A `push` stops on a `course/`
+  without a module, a `pull` on a Canvas course without one. `sync` and `status`
+  stop on either, when the sync state tracks modules and the other side still
+  holds some: without a tracked module an empty side is a first sync, and with
+  both sides empty there is nothing to lose.
+- **Without a terminal nothing is asked**, and the answer taken is the one that
+  changes nothing: a prune is listed and not made, a conflict and a contested
+  order are skipped and reported. The two confirmations that also take a piped
+  `y` cancel the run when nothing answers.
 
 | Command  | Writes Canvas | Writes `course/` | Both sides changed    | Adopts |
 | -------- | ------------- | ---------------- | --------------------- | ------ |

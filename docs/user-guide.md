@@ -680,6 +680,11 @@ colleague built by hand. And a local file holding uncommitted changes is
 reported as skipped rather than deleted, because git is the only copy of what is
 in it.
 
+An empty side is never read as an instruction. When `course/` holds no module,
+or the Canvas course holds none, while the sync state still tracks some, the run
+stops with one line and plans nothing: see
+[No Modules Found](troubleshooting.md#no-modules-found).
+
 Read [Backing up a Canvas course](backups.md) before the first one. Deleting an
 assignment takes its gradebook column and every grade in it, and no course
 export brings those back.

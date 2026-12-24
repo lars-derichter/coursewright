@@ -24,10 +24,8 @@ const { docPath } = require('../project-root');
  * two different signatures.
  *
  * `printErrors` and `checkModuleFilter` are the two things here that print
- * rather than return lines, and they earn their place the same way: the same
- * listing closes three of the four runs, the same refusal answers an unknown
- * `-m` in three of them, and both were written out once per command, with three
- * chances each to drift.
+ * rather than return lines. Both are the runner's (`cli/canvas/run.js`), kept
+ * beside the report because their words are part of the same account.
  */
 
 /**
@@ -349,8 +347,8 @@ function buildReport(report, options = {}) {
   // every action failed as much as for one that planned nothing. Those are not
   // the same thing to say, and this cannot tell them apart: a report is a
   // function of the plan and what ran, and the difference between the two is in
-  // the errors, which are neither. So each command reads its own `errors`
-  // before it decides what a bare report means. Every one of them used to
+  // the errors, which are neither. So the runner reads the `errors`
+  // before it decides what a bare report means. Every command used to
   // answer both cases with the sentence for the second, and a run that refused
   // its only action therefore reported the two sides as agreeing.
   section(
@@ -604,8 +602,8 @@ function buildReport(report, options = {}) {
  *
  * Separate from `buildReport` rather than a section of it, because the report is
  * built from the plan and what ran, and an error is neither: it is what
- * `applyPlan` handed back. Keeping it out is also what lets each command read
- * its own `errors` first and decide what a bare report means — "nothing was
+ * `applyPlan` handed back. Keeping it out is also what lets the runner read
+ * the `errors` first and decide what a bare report means — "nothing was
  * applied, see the errors below" rather than "everything is already in sync".
  *
  * @param {object[]} errors    - `applyPlan`'s `outcome.errors`, each `{action,
@@ -677,7 +675,7 @@ module.exports = {
   checkModuleFilter,
   plural,
   printErrors,
-  // `cli/canvas/sync.js` prints the same timestamps in the questions it asks about a
+  // `cli/canvas/run.js` prints the same timestamps in the questions it asks about a
   // conflict as the report prints in its answer, so both read them off this.
   stamp,
 };

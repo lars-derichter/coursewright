@@ -103,14 +103,13 @@ migration, which `npx coursewright migrate` carries out and
   only kind Coursewright writes, is read as before.
 - **For a course that names `thomas-more`:** the Thomas More theme and export
   style are no longer built in. `theme: thomas-more` in `course.config.yml` now
-  stops the website build and preview, a PDF or Word export, and a sync or push
-  that would write a page, an assignment or a discussion to Canvas, before it
-  writes anything; `export.style: thomas-more` stops a PDF or Word export. Each
-  says so in a message naming the built-ins, and `npx coursewright check` fails
-  on either. They live in the package `coursewright-thomas-more`, which is not
-  on the npm registry yet. Copy its `theme.css` to
-  `sources/thomas-more/theme.css` and its `export-style/` folder to
-  `sources/thomas-more/export-style/`, set
+  stops the website build and preview, a PDF or Word export, and `sync`, `push`,
+  `pull` and `status`, before any of them reads or writes anything;
+  `export.style: thomas-more` stops a PDF or Word export. Each says so in a
+  message naming the built-ins, and `npx coursewright check` fails on either.
+  They live in the package `coursewright-thomas-more`, which is not on the npm
+  registry yet. Copy its `theme.css` to `sources/thomas-more/theme.css` and its
+  `export-style/` folder to `sources/thomas-more/export-style/`, set
   `theme: sources/thomas-more/theme.css` and
   `export.style: sources/thomas-more/export-style`, and commit the folder with
   the config. Its README has the same steps. A course made from the 1.x template
@@ -415,8 +414,24 @@ migration, which `npx coursewright migrate` carries out and
     `01-intro/02-alerts.md: page "Alerts" (Canvas id 502)`.
   - `Canvas has no undo. Back the course up first: see …`.
 
+- `sync` and `status` stop when one side holds no module at all while
+  `.canvas-sync.json` still tracks some and the other side holds them, as `push`
+  already did for an empty `course/` and `pull` for an empty Canvas course. A
+  `sync --prune-canvas` in a project whose module folders were gone offered to
+  delete every module on Canvas, and with `-y` did. A first sync, with nothing
+  tracked yet, still fills the empty side. See
+  [Troubleshooting](docs/troubleshooting.md#no-modules-found).
+- `sync`, `push`, `pull` and `status` check the theme before anything else, and
+  refuse one that does not resolve, or that lacks a required colour, in the
+  words `npx coursewright check` uses. The cause used to turn up late, inside a
+  message about alert icons that could not be uploaded. What that stops in a
+  course whose theme does not resolve is under Breaking Changes.
+
 ### For Work on Coursewright Itself
 
+- `sync`, `push`, `pull` and `status` run through one runner,
+  `cli/canvas/run.js`. Each command file describes its command to it (a policy,
+  its words, a question of its own) and no longer carries the sequence itself.
 - `test/gfm-fixture.test.js` renders one page with every GitHub Flavored
   Markdown construct, `test/fixtures/every-gfm-construct.md`, through the
   website's markdown pipeline, the Canvas converter and the export's pandoc

@@ -355,14 +355,16 @@ is the reference.
   (`registerLockPolicies` in `cli/project-lock.js`), adds the sync-state guard
   as a before-command hook (`cli/command-hooks.js`), attaches the course-change
   listener and adds the wizard's Canvas step (`addSetupStep` in `cli/setup.js`).
-  `sync.js`, `push.js`, `pull.js` and `status.js` are thin policy over
-  `lib/sync/`: they set the flags, ask the questions the planner parked and
-  print the report, and decide nothing else. The guard's table
-  (`sync-state-guard.js`) stays whole here, the core's command names included.
-  In a course that does not use Canvas (`in-use.js`: no `.canvas-sync.json` and
-  no Canvas variable after `.env` is loaded), the six commands other than `init`
-  are registered hidden and refuse when typed, and `--help` ends with a line
-  naming `npx coursewright init`.
+  `run.js` is the one runner the four sync commands share: it resolves the
+  theme, gathers, plans, asks the questions the planner parked, applies and
+  prints the report. `sync.js`, `push.js`, `pull.js` and `status.js` each
+  describe one command to it (its policy, its words, a question of its own) and
+  decide nothing else, so a rule all four must keep goes in `run.js`. The
+  guard's table (`sync-state-guard.js`) stays whole here, the core's command
+  names included. In a course that does not use Canvas (`in-use.js`: no
+  `.canvas-sync.json` and no Canvas variable after `.env` is loaded), the six
+  commands other than `init` are registered hidden and refuse when typed, and
+  `--help` ends with a line naming `npx coursewright init`.
 - `vscode/`: the VS Code extension, a product of its own that drives the CLI and
   nothing else; see [VS Code Extension](#vs-code-extension).
 

@@ -156,6 +156,28 @@ Your API token is invalid or expired. Generate a new token in Canvas under
 Your token lacks permissions for the target course. Verify you have a Teacher or
 Admin role in the Canvas course.
 
+### "No Modules Found"
+
+```text
+[sync] No modules found in course/ directory.
+```
+
+One of the two sides holds no module, and the run stopped before planning
+anything, because every item the sync state tracks would read as deleted. The
+line names the side:
+
+- **"in course/ directory"**: the module folders are gone from `course/`, or the
+  branch you are on never had them. Bring them back from git. `push` stops here
+  whatever the sync state holds, since it has nothing to push.
+- **"in Canvas course"**: the course `CANVAS_COURSE_ID` names has no modules.
+  Check the id first. If you emptied the course on purpose, run
+  `npx coursewright reset-sync-state` and push again; the push creates
+  everything fresh, and [Advanced Commands](advanced-commands.md) says what the
+  reset forgets. `pull` stops here whatever the sync state holds.
+
+A first `sync` is not stopped: with nothing tracked yet, an empty side is a side
+to fill.
+
 ## Push Issues
 
 ### A Stale ID on the Sync Row (404 on Update)

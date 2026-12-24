@@ -1,0 +1,602 @@
+const { plan } = require('../../lib/sync/plan');
+const { applyPlan } = require('../../lib/sync/apply');
+const {
+  gatherCanvas,
+  gatherLocal,
+  gitDirtyPaths,
+} = require('../../lib/sync/gather');
+const { loadState, saveState } = require('../../lib/sync/state');
+const { loadTheme } = require('../../lib/config/theme');
+const { RefusalError } = require('../../lib/errors');
+const {
+  COURSE_DIR,
+  createRL,
+  prompt,
+  resolveModuleFilter,
+} = require('../module-utils');
+const { submissionRiskSuffix } = require('./backup-warning');
+const { warnGradeImpact } = require('./grade-impact');
+const {
+  describeCanvasPrune,
+  describeLocalPrune,
+  pruneOutcome,
+} = require('./prune-warning');
+const {
+  buildReport,
+  checkModuleFilter,
+  plural,
+  printErrors,
+  stamp,
+} = require('./report');
+const { docPath } = require('../project-root');
+const log = require('../logger');
+
+/**
+ * The one runner behind `sync`, `push`, `pull` and `status`.
+ *
+ * The four are one engine under four policies, and this is the sequence they
+ * share: resolve the theme, read both sides, plan, ask, apply, report.
+ * Everything that decides anything lives in `lib/sync/plan.js`, everything that
+ * reads the world in `lib/sync/gather.js` and everything that writes in
+ * `lib/sync/apply.js`. A command file describes one command, as a `Command`
+ * below: the policy it pins, and the words and the one question that are its
+ * own. A rule every command has to keep belongs here, where it cannot be left
+ * out of one of them: each of the four used to carry the sequence itself, and
+ * `sync` had no guard on an empty side while `push` and `pull` had one.
+ *
+ * **Prompts re-plan; they never patch.** When the planner cannot decide
+ * something on its own it says so in `pending` and emits no action for it. This
+ * asks the author, then calls `plan()` a second time with the answers in
+ * `policy.resolved`. Nothing is fetched again, so the second pass is free, and
+ * it keeps the planner a pure function of its inputs rather than something that
+ * blocks on a terminal halfway through. It also means an answer is applied to
+ * the same course it was asked about.
+ *
+ * **Without a terminal nothing here is asked**, and the answer taken is the one
+ * that changes nothing: a prune is listed and not made, a conflict and a
+ * contested order are skipped and reported. `interactive` in `runCommand` is
+ * the one place that decides it. The two confirmations that also take a piped
+ * `y`, the first push's and `pull --force`'s, are `confirm` in
+ * `cli/canvas/backup-warning.js`, and they cancel the run when nothing answers.
+ *
+ * @typedef {object} Command
+ * @property {string} tag - The command's name, in front of every line it prints.
+ * @property {(options: object) => ({policy: object}|{error: string})} plan -
+ *   The planner policy the flags ask for, without `modules` and `resolved`,
+ *   which the runner fills in, or why the flags cannot be used.
+ * @property {'local'|'canvas'|null} source - The side the command copies from,
+ *   or null for one that works both ways. See `emptySide`, and `runCommand` for
+ *   what a local source lets it settle before Canvas is read.
+ * @property {string} agreed - The line for a run that found nothing to do.
+ * @property {boolean} [asks] - Whether it puts the planner's questions to the
+ *   author. Only `sync` does.
+ * @property {(options: object) => string} [withoutGit] - What it means for this
+ *   command that git could not answer.
+ * @property {(run: object) => Promise<{proceed: boolean, gitDirty?: object}>}
+ *   [beforeCanvas] - A question of the command's own, put once the local side
+ *   is known and before a request is made. It may hand back the git answer the
+ *   rest of the run works with.
+ * @property {object} [prune] - Its words for the prune question: `hint`, the
+ *   line above it, and `delete`, `unlink` and `both`, the question itself.
+ * @property {string} [needsCourse] - Replaces the missing course id message.
+ * @property {(courseId: string, err: Error) => string} [unreadable] - The
+ *   message for a course Canvas would not hand over; without it the error goes
+ *   to `cli/index.js`.
+ * @property {string} [heading] - A line above the report.
+ */
+
+const NEEDS_COURSE =
+  'CANVAS_COURSE_ID is not set. Run "npx coursewright init" first.';
+
+// ---------------------------------------------------------------------------
+// What stops a run before it starts
+// ---------------------------------------------------------------------------
+
+/**
+ * Refuse a theme that does not resolve, in the theme's own words and before
+ * anything is read.
+ *
+ * The engine paints the alert icons and the callouts in the theme's colours,
+ * so a broken theme used to surface halfway a run, inside a message about an
+ * icon upload that failed. `loadTheme` throws a `RefusalError` for a file that
+ * is not there and a plain `Error` for one that lacks a token; both are the
+ * author's to fix, and neither is a defect that earns a stack trace.
+ */
+function requireTheme() {
+  try {
+    loadTheme();
+  } catch (err) {
+    if (err instanceof RefusalError) throw err;
+    throw new RefusalError(err.message);
+  }
+}
+
+/** The one guard's words, for the side that holds no module. */
+const EMPTY_SIDE = {
+  local: 'No modules found in course/ directory.',
+  canvas: 'No modules found in Canvas course.',
+};
+
+/**
+ * The side whose emptiness stops this run, or null.
+ *
+ * An empty side is a mistake rather than an instruction: a `course/` that was
+ * moved away, a course id that names another course. Read as an instruction it
+ * is every item deleted there, and under a prune flag that is the whole course
+ * on the other side. `reset-canvas` is the command for emptying a Canvas
+ * course on purpose.
+ *
+ * A command that copies from one side has nothing to copy when that side is
+ * empty, whatever the sync state holds. One that works both ways has to let an
+ * empty side through once, because that is what the first sync of a course
+ * looks like from either end. There it takes the sync state to say that the
+ * side was not empty before, and the other side to hold something that would
+ * read as deleted: with both sides empty there is nothing to lose, and the run
+ * goes on to drop the rows.
+ *
+ * @param {'local'|'canvas'|null} source
+ * @param {{local: object, canvas?: object, state: object}} sides - `canvas` is
+ *   absent when it has not been read yet.
+ * @returns {'local'|'canvas'|null}
+ */
+function emptySide(source, { local, canvas, state }) {
+  const empty = {
+    local: local.modules.length === 0,
+    canvas: canvas !== undefined && canvas.modules.length === 0,
+  };
+  if (source !== null) return empty[source] ? source : null;
+
+  const tracked = Object.keys(state.modules || {}).length > 0;
+  if (!tracked || empty.local === empty.canvas) return null;
+  return empty.local ? 'local' : 'canvas';
+}
+
+/**
+ * Say which side is empty. A run both ways gets a second line, because "No
+ * modules found" explains itself for a command that copies from that side and
+ * does not for one that could have copied from the other.
+ */
+function reportEmptySide(side, { tag, source }) {
+  log.info(`[${tag}] ${EMPTY_SIDE[side]}`);
+  if (source !== null) return;
+  log.info(
+    side === 'local'
+      ? `[${tag}] The sync state tracks modules that were in it, so a sync ` +
+          'would read every one of them as deleted here. Nothing was planned. ' +
+          'Bring the folders back from git first.'
+      : `[${tag}] The sync state tracks modules that were in it, so a sync ` +
+          'would read every one of them as deleted there. Nothing was planned. ' +
+          'Check that CANVAS_COURSE_ID names the right course; for one emptied ' +
+          `on purpose, see ${docPath('advanced-commands.md')}.`,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Questions
+// ---------------------------------------------------------------------------
+
+/** Ask one multiple-choice question, defaulting to the safe answer. */
+async function ask(rl, question, choices, fallback) {
+  const answer = (await prompt(rl, `${question} [${choices.join('/')}]`))
+    .trim()
+    .toLowerCase();
+  return choices.includes(answer) ? answer : fallback;
+}
+
+/**
+ * Put every question the plan raised to the author, and hand the answers back
+ * for a second planning pass.
+ *
+ * Non-interactively the answers are the ones that change nothing: a conflict is
+ * skipped and reported, an ordering question is left alone and reported. Both
+ * end up in the report with a remedy, because a silent skip would be worse than
+ * either wrong answer.
+ *
+ * @returns {object|null} `policy.resolved`, or null when there was nothing to
+ *   ask, in which case the caller keeps its first plan.
+ */
+async function askPending(report, { tag, interactive }) {
+  const pending = report.pending;
+  const count =
+    pending.conflicts.length + pending.order.length + pending.renames.length;
+  if (count === 0) return null;
+
+  const resolved = { conflicts: {}, order: {}, renames: {} };
+
+  if (!interactive) {
+    for (const conflict of pending.conflicts) {
+      resolved.conflicts[conflict.itemPath || conflict.moduleFolder] = 'skip';
+    }
+    for (const entry of pending.order) resolved.order[entry.folder] = 'skip';
+    // A rename left unanswered keeps both paths out of the truth table, which
+    // is the only answer that neither deletes the Canvas object nor creates a
+    // second copy of it. It is reported instead.
+    return resolved;
+  }
+
+  const rl = createRL();
+  try {
+    for (const conflict of pending.conflicts) {
+      const key = conflict.itemPath || conflict.moduleFolder;
+      log.info(`\n[${tag}] Both sides of ${key} changed since the last sync.`);
+      if (conflict.kind === 'item') {
+        log.info(`[${tag}]   here:   ${stamp(conflict.localMtimeMs)}`);
+        log.info(`[${tag}]   Canvas: ${stamp(conflict.canvasUpdatedAt)}`);
+      } else {
+        log.info(`[${tag}]   here:   "${conflict.localName}"`);
+        log.info(`[${tag}]   Canvas: "${conflict.canvasName}"`);
+      }
+      resolved.conflicts[key] = await ask(
+        rl,
+        `[${tag}] Which one wins?`,
+        ['local', 'canvas', 'skip'],
+        'skip',
+      );
+    }
+
+    for (const entry of pending.order) {
+      log.info(`\n[${tag}] ${entry.folder} was reordered on both sides.`);
+      log.info(`[${tag}]   here:   ${entry.local.join(' → ')}`);
+      log.info(`[${tag}]   Canvas: ${entry.canvas.join(' → ')}`);
+      resolved.order[entry.folder] = await ask(
+        rl,
+        `[${tag}] Which order wins?`,
+        ['local', 'canvas', 'skip'],
+        'skip',
+      );
+    }
+
+    for (const rename of pending.renames) {
+      log.info(
+        `\n[${tag}] ${rename.from} is gone and ${rename.to} is new, with the ` +
+          'same title in the same folder.',
+      );
+      const answer = await ask(
+        rl,
+        `[${tag}] Is that the same item, renamed?`,
+        ['y', 'n'],
+        'n',
+      );
+      resolved.renames[rename.from] = answer === 'y' ? rename.to : false;
+    }
+  } finally {
+    rl.close();
+  }
+
+  return resolved;
+}
+
+/**
+ * List what a prune is about to delete on each side the command writes to, name
+ * the student work behind the Canvas half of it, and ask.
+ *
+ * Read off the plan's delete actions rather than off the sync state, so what is
+ * listed is exactly what would run, including nothing, when the planner
+ * declined to emit a delete it had a reason not to. Only the Canvas side
+ * carries a submission risk: deleting a local file costs whatever git has no
+ * copy of, which is a different sentence, and the git guard has already kept
+ * anything uncommitted out of the plan.
+ *
+ * The listing runs before every early return, so a run that will not ask still
+ * says what it found: a dry run, `--yes`, and a run with no terminal all print
+ * it. A dry run deletes nothing, so it gets no question: hiding the deletes
+ * behind a prompt the run will never act on is the opposite of what a preview
+ * is for.
+ *
+ * An unlink is counted with the deletes. It removes a module item from Canvas
+ * and leaves the object, which is less than a delete but still a removal the
+ * author did not see happen. The question names which of the two it asks about,
+ * and only one that deletes carries the submission risk.
+ *
+ * @returns {Promise<'confirmed'|'cannot-ask'|'declined'>} Whether the deletes
+ *   stay in the plan, and if not, why. A run with nothing to ask about, a dry
+ *   run and `--yes` count as confirmed.
+ */
+async function confirmPrune(command, report, context) {
+  const { tag, prune } = command;
+  const { courseId, write, interactive, yes, dryRun, options } = context;
+  const actions = report.actions || [];
+  const removals = actions.filter(
+    (action) =>
+      action.type.startsWith('delete-') || action.type === 'unlink-canvas-item',
+  );
+  // A command with one side to prune says there was nothing on it. `sync` has
+  // two, and a line for each would be two lines about nothing.
+  if (removals.length === 0 && write.canvas && write.local) return 'confirmed';
+
+  const canvas = write.canvas
+    ? await describeCanvasPrune(courseId, actions, { tag })
+    : { count: 0, unlinks: 0, risk: {} };
+  const local = write.local
+    ? describeLocalPrune(actions, { tag })
+    : { count: 0 };
+  const unlinks = canvas.unlinks;
+  const deletes = canvas.count - unlinks + local.count;
+  if (deletes + unlinks === 0 || dryRun || yes) return 'confirmed';
+
+  if (!interactive) {
+    log.warn(
+      `[${tag}] ${plural(deletes + unlinks, 'thing')} would be ` +
+        `${pruneOutcome(deletes, unlinks)}, and this run cannot ask. Nothing ` +
+        `was pruned; run it in a terminal${prune.unasked || ''}.`,
+    );
+    return 'cannot-ask';
+  }
+
+  const question =
+    deletes === 0
+      ? prune.unlink
+      : `${unlinks === 0 ? prune.delete : prune.both}` +
+        submissionRiskSuffix(canvas.risk);
+  log.info(`\n[${tag}] ${prune.hint(options)}`);
+  const rl = createRL();
+  const answer = await prompt(rl, `[${tag}] ${question}? (y/N)`);
+  rl.close();
+  if (answer.trim().toLowerCase() === 'y') return 'confirmed';
+  log.info(`[${tag}] Nothing was ${pruneOutcome(deletes, unlinks)}.`);
+  return 'declined';
+}
+
+// ---------------------------------------------------------------------------
+// The run
+// ---------------------------------------------------------------------------
+
+/**
+ * Resolve `-m` and refuse a name nothing answers to.
+ *
+ * A command that copies from the local side can only name a folder it has, so
+ * it checks against those and says exactly that. For the others a module may
+ * exist only in Canvas and be about to be written here for the first time, so
+ * `checkModuleFilter` asks all three sides. A number is resolved against the
+ * sync state in every case, which is how one names a module deleted here the
+ * way its full name does.
+ *
+ * @returns {{modules: string[]|null}|null} Null when the run may not go on,
+ *   which has been said.
+ */
+function scope(command, option, sides) {
+  const { tag, source } = command;
+  let modules;
+  try {
+    modules = resolveModuleFilter(option, sides);
+  } catch (err) {
+    log.error(`[${tag}] Error: ${err.message}`);
+    return null;
+  }
+  if (source !== 'local') {
+    return checkModuleFilter(modules, { ...sides, tag }) ? { modules } : null;
+  }
+  const known = new Set(sides.local.modules.map((mod) => mod.folder));
+  const missing = (modules || []).filter((name) => !known.has(name));
+  if (missing.length === 0) return { modules };
+  log.error(
+    `[${tag}] Error: no module folder named ${missing.join(', ')} under ` +
+      'course/.',
+  );
+  return null;
+}
+
+/**
+ * Carry out one command.
+ *
+ * The exit code is the run's verdict. A refusal fails the run, which is this
+ * tool's convention everywhere: an error, an entry under "Skipped", a collision,
+ * a question that was cancelled. Orphans and the informational sections do not,
+ * because a course mid-edit is a normal state. `status` keeps the same rule,
+ * and only two kinds of skip can reach it, since every other one protects a
+ * write it does not make: a Canvas module whose derived folder another module
+ * has taken, and a module Canvas would not list. Both are true of the course
+ * whoever asks, and a `sync` over it fails as well.
+ *
+ * @param {Command} command
+ * @param {object} options - Commander's flags, plus four injection points for
+ *   tests that commander never sets: `courseDir`, `syncFile`, `gitDirty` and
+ *   `interactive`. A test needs its own tree, its own state file, a git answer
+ *   that does not depend on the checkout it runs in, and a terminal it does not
+ *   have.
+ */
+async function runCommand(command, options = {}) {
+  const { tag, source } = command;
+  const fail = (message) => {
+    if (message) log.error(`[${tag}] Error: ${message}`);
+    process.exitCode = 1;
+  };
+
+  requireTheme();
+
+  const courseId = process.env.CANVAS_COURSE_ID;
+  if (!courseId) return fail(command.needsCourse || NEEDS_COURSE);
+
+  const { policy: pinned, error } = command.plan(options);
+  if (error) return fail(error);
+
+  const { write } = pinned;
+  const dryRun = options.dryRun === true;
+  const writes = (write.canvas || write.local) && !dryRun;
+  const yes = options.yes === true;
+  const interactive =
+    options.interactive !== undefined
+      ? options.interactive === true
+      : Boolean(process.stdin.isTTY) && !yes;
+  const courseDir = options.courseDir || COURSE_DIR;
+  const syncFile = options.syncFile || undefined;
+
+  // Loading the state is also what refuses a clone pointed at somebody else's
+  // Canvas course.
+  const state = loadState(syncFile ? { file: syncFile } : {});
+
+  // One `git status` for the run. A file with uncommitted changes cannot be
+  // overwritten by Canvas winning, because git is the undo for this whole
+  // system, and outside a repository nothing can be proved safe, so nothing
+  // local is written at all. `push` asks as well, although it writes no file it
+  // could destroy: it writes `title:` into a file it creates the Canvas object
+  // from, and a command that told the planner the tree was clean would be
+  // asserting something it has not checked.
+  let gitDirty = options.gitDirty || gitDirtyPaths({ courseDir });
+  if (!gitDirty.available && command.withoutGit) {
+    // `refusal` and not `warn`: this is the reason the run does less than it
+    // was asked to, or has no undo behind it, and `--quiet` must not take the
+    // reason away with the chatter. See `cli/logger.js`.
+    log.refusal(`[${tag}] ${gitDirty.reason}. ${command.withoutGit(options)}`);
+  }
+
+  // Putting a parked file back is a write, so a run that writes nothing leaves
+  // it where it is.
+  const local = gatherLocal({ courseDir, gitDirty, recoverParked: writes });
+  for (const warning of local.warnings) log.warn(`[${tag}] ${warning}`);
+
+  // What a command that copies from the local side can be stopped by is known
+  // by now, so it is checked before a request is made.
+  let modules;
+  const mayRun = (sides) => {
+    const empty = emptySide(source, sides);
+    if (empty) {
+      reportEmptySide(empty, command);
+      return false;
+    }
+    const scoped = scope(command, options.module, sides);
+    if (!scoped) {
+      fail();
+      return false;
+    }
+    modules = scoped.modules;
+    return true;
+  };
+  if (source === 'local' && !mayRun({ local, state })) return;
+
+  if (command.beforeCanvas) {
+    const answer = await command.beforeCanvas({
+      courseId,
+      options,
+      dryRun,
+      state,
+      local,
+      gitDirty,
+    });
+    // Asked to do something, did nothing. A caller that cannot see that from
+    // the exit code reads a cancelled run as a completed one, and
+    // `push && deploy` deploys. A deliberate "n" and a scripted run with no
+    // answer to give are the same in that.
+    if (!answer.proceed) return fail();
+    if (answer.gitDirty) gitDirty = answer.gitDirty;
+  }
+
+  log.info(`[${tag}] Reading Canvas course ${courseId}...`);
+  let canvas;
+  try {
+    canvas = await gatherCanvas({ courseId, base: state });
+  } catch (err) {
+    if (!command.unreadable) throw err;
+    return fail(command.unreadable(courseId, err));
+  }
+  for (const warning of canvas.warnings) log.warn(`[${tag}] ${warning}`);
+
+  if (source !== 'local' && !mayRun({ local, canvas, state })) return;
+
+  let policy = { ...pinned, modules };
+  const inputs = { base: state, local, canvas };
+  let report = plan({ ...inputs, policy });
+
+  // Answers go back through the planner rather than being patched into the
+  // plan: nothing was refetched, so the second pass costs nothing and stays a
+  // pure function of the same three inputs.
+  if (command.asks) {
+    const resolved = await askPending(report, { tag, interactive });
+    if (resolved) {
+      policy = { ...policy, resolved };
+      report = plan({ ...inputs, policy });
+    }
+  }
+
+  // Three of the fields an assignment update sends move grades that are already
+  // in the gradebook, and the plan is what says which assignments this run
+  // updates at all. After the questions rather than before them, because a
+  // conflict the author gave to Canvas is a local edit that never reaches the
+  // assignment.
+  if (write.canvas) await warnGradeImpact(courseId, report, { courseDir, tag });
+
+  // A prune that was not confirmed is planned again without its flags rather
+  // than filtered out, so the report is built from a plan that never held the
+  // deletes: the orphans go back to being listed as orphans. Why it stopped
+  // goes along for each side whose flag was given, because pointing at a flag
+  // the run was given is wrong: what it lacked was the yes.
+  const wanted = {
+    canvas: policy.pruneCanvas === true,
+    local: policy.pruneLocal === true,
+  };
+  let unconfirmed;
+  if (wanted.canvas || wanted.local) {
+    const answer = await confirmPrune(command, report, {
+      courseId,
+      write,
+      interactive,
+      yes,
+      dryRun,
+      options,
+    });
+    if (answer !== 'confirmed') {
+      unconfirmed = answer;
+      policy = { ...policy, pruneCanvas: false, pruneLocal: false };
+      report = plan({ ...inputs, policy });
+    }
+  }
+
+  let outcome = { applied: [], errors: [] };
+  if (report.collision && (write.canvas || write.local)) {
+    // Nothing is decided about a collided module until the author picks a
+    // direction, so nothing is executed for the whole run either.
+    log.error(`[${tag}] Refusing to reconcile; no changes were made.`);
+  } else if (dryRun) {
+    log.info(`[${tag}] DRY RUN: nothing was written.`);
+  } else if (report.actions.length > 0) {
+    outcome = await applyPlan(report, {
+      courseId,
+      courseDir,
+      state,
+      gitDirty,
+      canvasContent: canvas.content,
+      save: (next) => saveState(next, syncFile),
+      log,
+    });
+    // A refusal the executor made belongs in the same section as the planner's,
+    // and is read by the same two things below: the "Skipped" listing and the
+    // exit code. Merged before the report is built, never after.
+    report.skipped.push(...outcome.skipped);
+  }
+
+  const lines = buildReport(report, {
+    // A preview executed nothing, so it gets no applied list and the report
+    // reads as the preview it is. Every other run, one the collision refused
+    // and one the icon upload aborted included, hands over what actually ran.
+    applied: writes ? outcome.applied : undefined,
+    pruneCanvas: policy.pruneCanvas === true,
+    pruneLocal: policy.pruneLocal === true,
+    pruneCanvasUnconfirmed: wanted.canvas ? unconfirmed : undefined,
+    pruneLocalUnconfirmed: wanted.local ? unconfirmed : undefined,
+    baseUrl: state.canvas_base_url,
+    courseId,
+    verbose: log.isVerbose(),
+  });
+  if (lines.length > 0) {
+    if (command.heading) log.info(`[${tag}] ${command.heading}`);
+    for (const line of lines) log.info(line);
+  } else if (outcome.errors.length > 0) {
+    // A bare report is not agreement: nothing got as far as being applied, and
+    // the errors below are the whole account of this run.
+    log.info(`[${tag}] Nothing was applied. See the errors below.`);
+  } else {
+    log.info(`[${tag}] ${command.agreed}`);
+  }
+
+  printErrors(outcome.errors, { tag });
+
+  if (
+    outcome.errors.length > 0 ||
+    report.skipped.length > 0 ||
+    report.collision
+  ) {
+    fail();
+  }
+}
+
+module.exports = { emptySide, runCommand };
