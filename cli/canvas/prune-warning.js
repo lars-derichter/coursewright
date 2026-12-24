@@ -443,12 +443,26 @@ function describeLocalPrune(actions, { tag }) {
   }
 
   if (doomedItems.length > 0) {
-    log.info(
-      `\n[${tag}] Prune: ${plural(doomedItems.length, 'file')} gone from ` +
-        'Canvas, to delete here:',
-    );
-    for (const action of doomedItems) {
+    // A text header is a folder here, and is counted as one: the files that go
+    // with it have a line of their own.
+    const isFolder = (action) => action.canvasType === 'sub_header';
+    const folders = doomedItems.filter(isFolder);
+    const files = doomedItems.filter((action) => !isFolder(action));
+    const what = [
+      ...(files.length > 0 ? [plural(files.length, 'file')] : []),
+      ...(folders.length > 0 ? [plural(folders.length, 'subfolder')] : []),
+    ].join(' and ');
+    log.info(`\n[${tag}] Prune: ${what} gone from Canvas, to delete here:`);
+    for (const action of files) {
       log.info(`  - ${action.itemPath} (${action.canvasType})`);
+    }
+    for (const { itemPath } of folders) {
+      const inside = files.filter((file) =>
+        file.itemPath.startsWith(`${itemPath}/`),
+      ).length;
+      const held =
+        inside === 0 ? 'no files' : `with the ${plural(inside, 'file')} in it`;
+      log.info(`  - ${itemPath}/ (the whole folder, ${held})`);
     }
   }
 

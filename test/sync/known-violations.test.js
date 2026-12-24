@@ -201,32 +201,28 @@ describe('known planner defects (todo until fixed)', () => {
     );
   });
 
-  // Predicate: 'S-39' in plan-invariants.test.js.
-  knownDefect(
-    'S-39: --prune-local keeps a subfolder whose text header alone was deleted in Canvas',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-week/01-intro.md': linkFile('Intro', 'intro'),
-        '01-week/02-theory/_category_.json': category('Theory'),
-        '01-week/02-theory/01-a.md': linkFile('A', 'a'),
-        '01-week/02-theory/02-b.md': linkFile('B', 'b'),
-      });
-      // In Canvas, the header "Theory" is deleted; A and B stay where they are.
-      const theory = await canvasItemTitled('Theory');
-      await canvasModules.deleteModuleItem(
-        COURSE_ID,
-        theory.mod.id,
-        theory.item.id,
-      );
+  it('S-39: --prune-local keeps a subfolder whose text header alone was deleted in Canvas', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/01-intro.md': linkFile('Intro', 'intro'),
+      '01-week/02-theory/_category_.json': category('Theory'),
+      '01-week/02-theory/01-a.md': linkFile('A', 'a'),
+      '01-week/02-theory/02-b.md': linkFile('B', 'b'),
+    });
+    // In Canvas, the header "Theory" is deleted; A and B stay where they are.
+    const theory = await canvasItemTitled('Theory');
+    await canvasModules.deleteModuleItem(
+      COURSE_ID,
+      theory.mod.id,
+      theory.item.id,
+    );
 
-      const report = await planOf(world, POLICIES.pull({ pruneLocal: true }));
-      assert.deepEqual(
-        ofType(report, 'delete-local-item').map((a) => a.itemPath),
-        [],
-        'no delete of 01-week/02-theory, which holds two files Canvas still has',
-      );
-    },
-  );
+    const report = await planOf(world, POLICIES.pull({ pruneLocal: true }));
+    assert.deepEqual(
+      ofType(report, 'delete-local-item').map((a) => a.itemPath),
+      [],
+      'no delete of 01-week/02-theory, which holds two files Canvas still has',
+    );
+  });
 
   // Predicate: 'S-40' in plan-invariants.test.js.
   knownDefect(

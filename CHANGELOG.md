@@ -313,6 +313,14 @@ migration, which `npx coursewright migrate` carries out and
   files after them, and `push` and `sync` no longer try to move an item into the
   deleted module, which failed at every run. See
   [Prune Semantics](docs/architecture.md#prune-semantics).
+- `sync --prune-local` and `pull --prune-local` no longer delete a subfolder
+  because its text header alone was deleted in Canvas. The folder used to go
+  with every file in it, while the prompt called it one file, and the next prune
+  then deleted those items on Canvas. A subfolder now goes only when every file
+  in it goes in the same run; until then it is listed with the files that kept
+  it. The prompt counts files and subfolders apart and says how many files each
+  subfolder takes along. See
+  [Prune Semantics](docs/architecture.md#prune-semantics).
 - When Canvas does not return the course's assignments or discussions, or one of
   its files, `sync`, `push`, `pull` and `status` decide nothing about a module
   that holds one, as they already did for a page. The module is listed under

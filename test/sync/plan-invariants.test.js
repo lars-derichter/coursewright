@@ -48,7 +48,7 @@ const WITNESSES = [
   116, // NEW: a reorder renames a subfolder a delete still names by its old path
   147, // NEW: a file Canvas never had, in a module deleted on Canvas
   238, // S-41: a header indented in Canvas
-  253, // S-39: a header deleted in Canvas, the prune and the run after it
+  253, // S-39, fixed: a header deleted in Canvas, the prune and the run after it
   274, // S-44: a create in a module adopted in the same run
   279, // S-44: an item inserted into a folder with an unprefixed name
   282, // S-06, fixed: a module emptied into another and deleted in Canvas
@@ -65,8 +65,6 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
 // ---------------------------------------------------------------------------
 
 const folderOf = (itemPath) => String(itemPath).split('/')[0];
-const under = (itemPath, dir) =>
-  itemPath === dir || itemPath.startsWith(`${dir}/`);
 
 /** Every base row, by item path. */
 function rowsOf(base) {
@@ -164,13 +162,6 @@ function containmentDiffers(inputs) {
   return folders;
 }
 
-const headersDeletedLocally = (report) =>
-  report.actions
-    .filter(
-      (a) => a.type === 'delete-local-item' && a.canvasType === 'sub_header',
-    )
-    .map((a) => a.itemPath);
-
 /** The action a violation is about: the one it names, or the next run's. */
 const actionOf = (v) =>
   v.invariant === 'converges' ? v.extra.nextAction : v.extra.action;
@@ -206,41 +197,6 @@ const KNOWN = [
           (a) => a.type === 'rekey-base' && folderOf(a.to) === folder,
         );
       return !v.policy.adopt && holdsRows;
-    },
-  },
-  {
-    // S-39: `--prune-local` deletes a subfolder recursively when only its text
-    // header was deleted in Canvas, files and all, and the next prune deletes
-    // those files' items on Canvas. Recognised: the header's own local delete,
-    // what else the same plan does to paths under it, the files it takes, and
-    // the next run's actions on paths under it.
-    // Todo test: 'S-39: --prune-local keeps a subfolder whose text header alone was deleted in Canvas' in known-violations.test.js.
-    finding: 'S-39',
-    invariants: ['subfolderDelete', 'samePath', 'vanished', 'converges'],
-    matches(v) {
-      const headers = headersDeletedLocally(v.report);
-      if (headers.length === 0) return false;
-      switch (v.invariant) {
-        case 'subfolderDelete':
-          return v.extra.action.canvasType === 'sub_header';
-        case 'samePath':
-          return headers.includes(v.extra.deleted);
-        case 'vanished':
-          return (
-            v.extra.path != null &&
-            headers.some((header) => under(v.extra.path, header))
-          );
-        default: {
-          const action = v.extra.nextAction;
-          return (
-            action.itemPath != null &&
-            headers.some(
-              (header) =>
-                action.itemPath !== header && under(action.itemPath, header),
-            )
-          );
-        }
-      }
     },
   },
   {

@@ -4827,6 +4827,67 @@ describe('applyPlan, per action type', () => {
     assert.deepEqual(state.modules['01-intro'].items, {});
   });
 
+  describe('a subfolder whose text header is pruned', () => {
+    const HEADER = '01-intro/02-part';
+    const plan = {
+      actions: [
+        {
+          type: 'delete-local-item',
+          folder: '01-intro',
+          itemPath: HEADER,
+          canvasType: 'sub_header',
+        },
+      ],
+    };
+    const stateWithHeader = () => {
+      const state = emptyState();
+      state.modules['01-intro'] = {
+        canvas_module_id: 10,
+        item_order: [HEADER],
+        items: { [HEADER]: { canvas_type: 'sub_header', module_item_id: 30 } },
+      };
+      return state;
+    };
+
+    for (const [where, file] of [
+      ['a file', `${HEADER}/01-a.md`],
+      ['a file in a deeper folder', `${HEADER}/03-deep/01-b.md`],
+    ]) {
+      it(`refuses while it holds ${where}`, async () => {
+        // The plan never asks for this. What it did not see may still be there.
+        silence();
+        const courseDir = tempCourse({ [file]: 'a\n' });
+        const state = stateWithHeader();
+        mockCanvas([]);
+
+        const outcome = await run(plan, { courseDir, state });
+
+        assert.ok(fs.existsSync(path.join(courseDir, file)));
+        assert.ok(state.modules['01-intro'].items[HEADER]);
+        assert.equal(outcome.skipped.length, 1);
+        assert.equal(outcome.skipped[0].reason, 'folder-not-empty');
+        assert.match(outcome.skipped[0].remedy, /02-part/);
+      });
+    }
+
+    it('deletes one that holds only its own files', async () => {
+      silence();
+      const courseDir = tempCourse({
+        [`${HEADER}/_category_.json`]: '{}\n',
+        [`${HEADER}/_files/a.png`]: 'png',
+        [`${HEADER}/.DS_Store`]: 'x',
+      });
+      const state = stateWithHeader();
+      mockCanvas([]);
+
+      const outcome = await run(plan, { courseDir, state });
+
+      assert.deepEqual(outcome.errors, []);
+      assert.equal(fs.existsSync(path.join(courseDir, HEADER)), false);
+      assert.deepEqual(state.modules['01-intro'].items, {});
+    });
+  });
+
   it('renames files when Canvas wins the ordering', async () => {
     silence();
     const courseDir = tempCourse({

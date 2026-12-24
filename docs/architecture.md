@@ -230,6 +230,13 @@ of those items is written on either side until their files are in a module both
 sides have. When the local folder is gone as well, its rows are kept for as long
 as the items are, so that a later run does not read them as new.
 
+A text header is a subfolder here, so deleting it takes files along that
+deleting it in Canvas does not. A local prune deletes the folder only when every
+file under it goes in the same run, and after them; otherwise the header stays
+listed as an orphan with the files that kept it. The executor checks again
+before the recursive delete and refuses, as a skipped entry, while the folder
+holds any file the scanner would read or a deeper folder would hide from it.
+
 A page, an assignment, a discussion or a file item whose object another module
 item also points at is unlinked rather than deleted: the planner looks at every
 placement the gather read, across the whole course, and emits an

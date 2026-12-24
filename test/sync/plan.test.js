@@ -6037,6 +6037,125 @@ describe('plan: an item dragged into a module this run could not read', () => {
   });
 });
 
+describe('plan: a subfolder whose text header was deleted in Canvas', () => {
+  const N1 = `${HEADER}/01-n.md`;
+  const N2 = `${HEADER}/02-m.md`;
+  const row = (p, id) => ({
+    ...bRow(A),
+    canvas_id: id,
+    module_item_id: id,
+    page_url: `n-${id}`,
+    local_hash: `L:${p}`,
+    canvas_hash: `C:${p}`,
+  });
+  const onCanvas = (p, id, position) =>
+    cItem(A, {
+      canvasId: id,
+      moduleItemId: id,
+      pageUrl: `n-${id}`,
+      canvasHash: `C:${p}`,
+      suggestedPath: p,
+      position,
+    });
+
+  /** The header is gone from Canvas, and so are the files not in `live`. */
+  function course({ live = [N1, N2], local = {}, extra = [] } = {}) {
+    const header = plainHeader();
+    const known = [
+      [N1, 301],
+      [N2, 302],
+    ];
+    return {
+      base: {
+        modules: {
+          [FOLDER]: {
+            ...bMod([]),
+            item_order: [HEADER, N1, N2],
+            items: {
+              [HEADER]: header.row,
+              ...Object.fromEntries(known.map(([p, id]) => [p, row(p, id)])),
+            },
+          },
+        },
+      },
+      local: {
+        modules: [
+          {
+            ...lMod(FOLDER, []),
+            items: [
+              header.local,
+              ...[...known.map(([p]) => p), ...extra].map((p, i) =>
+                lItem(p, { position: i + 1, title: 'a', ...local[p] }),
+              ),
+            ],
+          },
+        ],
+      },
+      canvas: {
+        modules: [
+          {
+            ...cMod([]),
+            items: known
+              .filter(([p]) => live.includes(p))
+              .map(([p, id], i) => onCanvas(p, id, i + 1)),
+          },
+        ],
+      },
+    };
+  }
+  const deletes = (result) =>
+    result.actions
+      .filter((a) => a.type === 'delete-local-item')
+      .map((a) => a.itemPath);
+  const headerOrphan = (result) =>
+    result.orphans.local.find((o) => o.itemPath === HEADER);
+
+  it('keeps the subfolder while a file in it is on Canvas', () => {
+    const result = plan({ ...course(), policy: { pruneLocal: true } });
+    assert.deepEqual(deletes(result), []);
+    assert.equal(headerOrphan(result).pruned, false);
+    assert.match(headerOrphan(result).reason, /left alone/);
+    assert.match(headerOrphan(result).reason, /01-n\.md, .*02-m\.md/);
+  });
+
+  it('prunes the one file that is gone, and keeps the subfolder for the other', () => {
+    const result = plan({
+      ...course({ live: [N2] }),
+      policy: { pruneLocal: true },
+    });
+    assert.deepEqual(deletes(result), [N1]);
+    assert.doesNotMatch(headerOrphan(result).reason, /01-n\.md/);
+  });
+
+  it('keeps the subfolder for a file Canvas never had', () => {
+    const fresh = `${HEADER}/03-new.md`;
+    const result = plan({
+      ...course({ live: [], extra: [fresh] }),
+      policy: { pruneLocal: true },
+    });
+    assert.deepEqual(deletes(result), [N1, N2]);
+    assert.match(headerOrphan(result).reason, /03-new\.md/);
+  });
+
+  it('keeps the subfolder for a file git kept from the prune', () => {
+    const result = plan({
+      ...course({ live: [], local: { [N2]: { dirty: true } } }),
+      policy: { pruneLocal: true },
+    });
+    assert.deepEqual(deletes(result), [N1]);
+    assert.match(headerOrphan(result).reason, /02-m\.md/);
+  });
+
+  it('deletes the subfolder last when everything in it goes too', () => {
+    const result = plan({
+      ...course({ live: [] }),
+      policy: { pruneLocal: true },
+    });
+    assert.deepEqual(deletes(result), [N1, N2, HEADER]);
+    assert.equal(headerOrphan(result).pruned, true);
+  });
+});
+
 describe('plan: a module gone from Canvas whose items live on in another', () => {
   // In Canvas, both items of 02-basics were dragged into the first module and
   // the empty module deleted.

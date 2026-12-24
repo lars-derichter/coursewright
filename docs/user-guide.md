@@ -689,6 +689,11 @@ module, `--prune-local` leaves your folder where it is, and the report names the
 items, the module they are in now and the command that moves the files after
 them, `npx coursewright movetomodule-item`.
 
+A subfolder stays while a file in it stays. Deleting a text header in Canvas
+leaves the items under it in place, so `--prune-local` deletes the subfolder
+only when every file in it goes too, and otherwise lists it with the files that
+kept it.
+
 An empty side is never read as an instruction. When `course/` holds no module,
 or the Canvas course holds none, while the sync state still tracks some, the run
 stops with one line and plans nothing: see

@@ -9,6 +9,7 @@ const {
   annotateSubmissions,
   describeCanvasPrune,
   describeDoomedItem,
+  describeLocalPrune,
   submissionRiskNoun,
 } = require('../../../cli/canvas/prune-warning');
 
@@ -835,5 +836,51 @@ describe('describeCanvasPrune: an unlink', () => {
       text,
       /01-mod\/02-hw\.md \(assignment, still placed in "Week 9"\)/,
     );
+  });
+});
+
+describe('describeLocalPrune', () => {
+  afterEach(() => {
+    mock.restoreAll();
+  });
+
+  const del = (itemPath, canvasType) => ({
+    type: 'delete-local-item',
+    itemPath,
+    canvasType,
+  });
+
+  function printed(actions) {
+    const lines = [];
+    mock.method(console, 'log', (...args) => lines.push(args.join(' ')));
+    const { count } = describeLocalPrune(actions, { tag: 'pull' });
+    return { count, text: lines.join('\n') };
+  }
+
+  it('counts the files of a subfolder rather than the folder as one', () => {
+    const { count, text } = printed([
+      del('01-week/02-theory/01-a.md', 'page'),
+      del('01-week/02-theory/02-b.md', 'page'),
+      del('01-week/03-c.md', 'page'),
+      del('01-week/02-theory', 'sub_header'),
+    ]);
+    assert.match(text, /Prune: 3 files and 1 subfolder gone from Canvas/);
+    assert.match(
+      text,
+      /- 01-week\/02-theory\/ \(the whole folder, with the 2 files in it\)/,
+    );
+    assert.doesNotMatch(text, /sub_header/);
+    assert.equal(count, 4);
+  });
+
+  it('names no subfolder when none goes', () => {
+    const { text } = printed([del('01-week/03-c.md', 'page')]);
+    assert.match(text, /Prune: 1 file gone from Canvas, to delete here:/);
+  });
+
+  it('says a subfolder is empty when no file goes with it', () => {
+    const { text } = printed([del('01-week/02-theory', 'sub_header')]);
+    assert.match(text, /Prune: 1 subfolder gone from Canvas/);
+    assert.match(text, /- 01-week\/02-theory\/ \(the whole folder, no files\)/);
   });
 });
