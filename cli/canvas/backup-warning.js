@@ -230,8 +230,8 @@ async function confirmFirstPush({ courseId, syncData, dryRun, fetchCounts }) {
  *
  * A pull overwrites — it is not a merge — and what makes that survivable is
  * git: the planner refuses to write over, or delete, any file `git status`
- * reports as modified or untracked, so the only copy of hand-written work is
- * never the one that goes. An ordinary pull therefore needs the pointer to the
+ * reports as modified, untracked or ignored, so the only copy of hand-written
+ * work is never the one that goes. An ordinary pull therefore needs the pointer to the
  * backup routes and nothing else, and stays scriptable.
  *
  * `--force` switches that refusal off, and it is one lever rather than two: the
@@ -287,9 +287,10 @@ async function confirmForcedPull({
       ? `[pull] --force: ${gitReason}, so ${one ? 'the' : 'all'} ${files} ` +
           `under course/ ${one ? 'counts' : 'count'} as holding work that ` +
           `exists nowhere else. ${one ? 'It' : 'Every one of them'} is ${fate}.`
-      : `[pull] --force: ${files} ${one ? 'holds' : 'hold'} uncommitted or ` +
-          `untracked changes, and ${one ? 'it' : 'each'} is ${fate}. Git has ` +
-          `no copy of what is in ${one ? 'it' : 'them'}.`,
+      : `[pull] --force: ${files} ${one ? 'holds' : 'hold'} uncommitted ` +
+          `changes, or ${one ? 'is' : 'are'} untracked or ignored, and ` +
+          `${one ? 'it' : 'each'} is ${fate}. Git has no copy of what is in ` +
+          `${one ? 'it' : 'them'}.`,
   );
 
   const ok = await confirm('[pull] Overwrite local course files? (y/N)');

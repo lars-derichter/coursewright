@@ -115,10 +115,10 @@ rather than a restore: the files students uploaded are not in it, and a deleted
 assignment comes back as a new column you would paste the scores into by hand.
 
 Every row above `pull --force` leaves uncommitted work alone. A local file git
-reports as modified or untracked is never overwritten and never deleted on any
-of them, and `sync` has no flag that changes that. `pull --force` is the one
-lever that switches the guard off, and outside a git checkout the guard covers
-every file in `course/`, so a forced pull there writes over all of them.
+reports as modified, untracked or ignored is never overwritten and never deleted
+on any of them, and `sync` has no flag that changes that. `pull --force` is the
+one lever that switches the guard off, and outside a git checkout the guard
+covers every file in `course/`, so a forced pull there writes over all of them.
 
 One assignment none of them deletes: the gradebook half of a graded Classic
 Quiz. `reset-canvas` skips those and names them; a prune refuses them and says

@@ -201,10 +201,10 @@ npx coursewright pull [options]
 | `-m, --module <module...>` | Only pull these modules: a folder name, a number, a range or a list |
 | `--dry-run`                | Show what would happen without writing anything                     |
 | `--prune-local`            | Delete local files and folders that no longer exist in Canvas       |
-| `-f, --force`              | Write over local files that hold uncommitted or untracked work      |
+| `-f, --force`              | Write over local files git holds no copy of                         |
 
-`--force` switches off the git guard that otherwise protects a local file with
-uncommitted or untracked changes. Commit before you use it; see
+`--force` switches off the git guard that otherwise protects a local file that
+is modified, untracked or ignored. Commit before you use it; see
 [Backups](backups.md).
 
 ### `status`

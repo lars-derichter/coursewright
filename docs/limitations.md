@@ -587,13 +587,15 @@ to merge against even in principle.
   already answered that question. See
   [The reconcile engine](architecture.md#the-reconcile-engine).
 - **A file holding uncommitted work is never overwritten and never deleted.** A
-  single `git status` covers the whole run, and any file it reports as modified
-  or untracked is left exactly as it is, named in the report with the reason it
-  was left. Where git cannot answer at all, outside a checkout or wherever `git`
-  will not run, every file on disk reads as dirty and a pull writes nothing.
-  `pull --force` is the one lever that switches the guard off, for overwrites
-  and deletes alike, and it asks before it does. Commit before you reach for it:
-  git is the undo this tool is built around.
+  single `git status` covers the whole run, and any file it reports as modified,
+  untracked or ignored is left exactly as it is, named in the report with the
+  reason it was left. An ignored file is one git has no copy of either, a
+  lecture video kept out of git for its size being the ordinary case. Where git
+  cannot answer at all, outside a checkout or wherever `git` will not run, every
+  file on disk reads as dirty and a pull writes nothing. `pull --force` is the
+  one lever that switches the guard off, for overwrites and deletes alike, and
+  it asks before it does. Commit before you reach for it: git is the undo this
+  tool is built around.
 - **A save that lands while a run is busy is not lost.** That `git status` and
   the read of your files both happen before the run spends its time on Canvas,
   so a file you save in the middle is one neither of them saw. Just before a

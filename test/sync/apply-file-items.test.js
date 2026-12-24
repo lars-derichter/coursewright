@@ -1889,6 +1889,25 @@ describe('a pulled file item onto an uncommitted binary', () => {
     assert.match(outcome.skipped[0].remedy, /Commit or stash/);
   });
 
+  it('names git ignoring the binary as the reason, with what helps', async () => {
+    silence();
+    const courseDir = tempCourse();
+    fs.writeFileSync(path.join(courseDir, BINARY_REF), AUTHOR_BYTES, 'utf8');
+    mockCanvas(pullRoutes());
+
+    const outcome = await run([pullAction()], {
+      courseDir,
+      state: stateWithFileItem(),
+      canvasContent: pullContent(),
+      gitDirty: { ...DIRTY_BINARY, ignored: new Set([BINARY_REF]) },
+    });
+
+    assert.equal(bytesAt(courseDir), AUTHOR_BYTES);
+    assert.equal(outcome.skipped[0].reason, 'git-ignored');
+    assert.match(outcome.skipped[0].remedy, /\.gitignore/);
+    assert.doesNotMatch(outcome.skipped[0].remedy, /stash/);
+  });
+
   it('writes no wrapper and no row, so the next run asks the same question', async () => {
     silence();
     // Either half on its own is worse than nothing. The wrapper alone would put

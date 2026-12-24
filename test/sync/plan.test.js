@@ -673,6 +673,37 @@ describe('plan: the git guard', () => {
     assert.match(result.skipped[0].remedy, /Commit or stash/);
   });
 
+  it('says what helps for a file git ignores, which no commit takes', () => {
+    const result = plan({
+      ...single({
+        localFields: { dirty: true, ignored: true },
+        canvasFields: { canvasHash: 'edited' },
+      }),
+      policy: {},
+    });
+
+    assert.deepEqual(types(result), []);
+    assert.equal(result.skipped[0].reason, 'git-ignored');
+    assert.match(result.skipped[0].remedy, /01-intro\/01-welcome\.md/);
+    assert.match(result.skipped[0].remedy, /\.gitignore/);
+    assert.match(result.skipped[0].remedy, /pull --force/);
+    assert.doesNotMatch(result.skipped[0].remedy, /stash/);
+  });
+
+  it('keeps a module folder for a file in it that git ignores', () => {
+    const result = plan({
+      base: { modules: { [FOLDER]: bMod([PATH]) } },
+      local: {
+        modules: [{ ...lMod(FOLDER, [PATH], { dirty: true }), ignored: true }],
+      },
+      canvas: { modules: [] },
+      policy: { pruneLocal: true },
+    });
+    assert.deepEqual(types(result), []);
+    assert.equal(result.skipped[0].reason, 'git-ignored');
+    assert.match(result.skipped[0].remedy, /git status --ignored/);
+  });
+
   it('blocks a write the author asked for, when the file is dirty', () => {
     const result = plan({
       ...single({

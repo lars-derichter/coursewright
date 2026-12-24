@@ -417,7 +417,7 @@ describe('confirmForcedPull', () => {
   // The ordinary case, not the edge one: the count comes from git, and a tree
   // holding one uncommitted lesson is what most runs look like. The sentence
   // used to be written for the plural with the number swapped in, so it read
-  // "1 local file hold uncommitted or untracked changes".
+  // "1 local file hold uncommitted, untracked or ignored changes".
   // -------------------------------------------------------------------------
 
   it('reads as a singular sentence for one file', async () => {
@@ -426,7 +426,10 @@ describe('confirmForcedPull', () => {
       confirmForcedPull({ force: true, guarded: 1 }),
     );
     const text = said(spy);
-    assert.match(text, /1 local file holds uncommitted or untracked changes/);
+    assert.match(
+      text,
+      /1 local file holds uncommitted changes, or is untracked or ignored/,
+    );
     assert.match(text, /and it is overwritten with the Canvas version/);
     assert.match(text, /Git has no copy of what is in it\./);
   });
@@ -437,7 +440,10 @@ describe('confirmForcedPull', () => {
       confirmForcedPull({ force: true, guarded: 2 }),
     );
     const text = said(spy);
-    assert.match(text, /2 local files hold uncommitted or untracked changes/);
+    assert.match(
+      text,
+      /2 local files hold uncommitted changes, or are untracked or ignored/,
+    );
     assert.match(text, /and each is overwritten with the Canvas version/);
     assert.match(text, /Git has no copy of what is in them\./);
   });

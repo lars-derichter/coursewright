@@ -195,10 +195,7 @@ function register(program, api) {
       '--prune-local',
       'Delete local files and folders that no longer exist in Canvas',
     )
-    .option(
-      '-f, --force',
-      'Write over local files that hold uncommitted or untracked work',
-    )
+    .option('-f, --force', 'Write over local files git holds no copy of')
     .action(require('./pull'));
 
   program

@@ -118,6 +118,19 @@ migration, which `npx coursewright migrate` carries out and
   `course.config.yml` names by a path that does not exist also stops them now,
   where it used to warn and fall back to the default. See
   [A Theme and Style from a Folder](docs/customisation.md#a-theme-and-style-from-a-folder).
+- **For a course with files in `course/` that git ignores:** `sync` and `pull`
+  no longer overwrite or delete such a file. Git holds no copy of it, as with an
+  untracked file, and the guard on uncommitted work passed it over. It is now
+  listed under "Skipped" as `git-ignored`, with what helps, and the run exits 1;
+  a module folder or a subfolder that holds one is not pruned. So a file you
+  keep out of git and let a pull refresh from Canvas is no longer refreshed, and
+  a script that reads the exit code fails where it passed.
+  `git status --ignored -- course` lists the files. Take each out of
+  `.gitignore` and commit it, or keep a copy outside `course/` and run
+  `npx coursewright pull --force` when the Canvas version is the one you want:
+  that still overrides the guard, and counts these files in its question. A
+  `.DS_Store` or `Thumbs.db` your `.gitignore` names does not count. See
+  [`(git-dirty)` under Skipped](docs/troubleshooting.md#git-dirty-under-skipped).
 - **For the VS Code extension:** its command ids, settings, view and context
   keys start with `coursewright.` instead of `course.` and `courseManager.`. A
   keybinding you made names the old command id, `course.sync` for instance, and

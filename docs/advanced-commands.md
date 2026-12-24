@@ -134,9 +134,10 @@ everything.
 The commands above run on the same engine as every sync, so its guards apply: a
 failing request is retried with backoff, an item that fails mid-run does not
 stop the rest, a stale id is recovered by recreating the object, what changed is
-decided by content rather than timestamps, and a file git reports as modified or
-untracked is never written over unless `pull --force` asked first. The mechanics
-are in [architecture](architecture.md#error-recovery); the user-visible side in
+decided by content rather than timestamps, and a file git reports as modified,
+untracked or ignored is never written over unless `pull --force` asked first.
+The mechanics are in [architecture](architecture.md#error-recovery); the
+user-visible side in
 [Push and pull are not a merge](limitations.md#push-and-pull-are-not-a-merge),
 [Skipped with "(git-dirty)"](troubleshooting.md#git-dirty-under-skipped) and
 [A stale id on the sync row](troubleshooting.md#a-stale-id-on-the-sync-row-404-on-update).

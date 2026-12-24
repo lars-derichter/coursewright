@@ -89,12 +89,14 @@ into local markdown files, which is how you take over a course that already
 lives there; **Pull This Module from Canvas** does one module.
 
 Pull asks git first and leaves any file `git status` calls modified or untracked
-exactly as it is, listing it at the end. The rule behind that runs the opposite
-way round from what you might expect: committed work is not protected,
-uncommitted work is. A committed change survives in git whether or not pull
-writes over it; an uncommitted one exists nowhere else. So commit before you
-pull. When Canvas really does hold the version you want, `pull --force` switches
-the guard off and asks first, and that one is terminal-only.
+exactly as it is, listing it at the end. A file your `.gitignore` names is left
+alone too, because git has no copy of that one either. The rule behind that runs
+the opposite way round from what you might expect: committed work is not
+protected, uncommitted work is. A committed change survives in git whether or
+not pull writes over it; an uncommitted one exists nowhere else. So commit
+before you pull. When Canvas really does hold the version you want,
+`pull --force` switches the guard off and asks first, and that one is
+terminal-only.
 
 ## Syncing Both Ways
 

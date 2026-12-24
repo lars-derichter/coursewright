@@ -489,6 +489,23 @@ describe('an embedded download onto uncommitted work it owns', () => {
     });
   }
 
+  it('names git ignoring it as the reason, with what helps for that', async () => {
+    silence();
+    const { courseDir, state } = courseOwning(AUTHOR_BYTES);
+    const calls = mockCanvas(downloadRoutes());
+
+    const outcome = await run([writeAction('update-local-item')], {
+      courseDir,
+      state,
+      gitDirty: { ...DIRTY_BINARY, ignored: new Set([EMBEDDED_PATH]) },
+    });
+
+    assert.equal(fetchedBytes(calls), false, 'no bytes may be pulled down');
+    assert.equal(outcome.skipped[0].reason, 'git-ignored');
+    assert.match(outcome.skipped[0].remedy, /\.gitignore/);
+    assert.doesNotMatch(outcome.skipped[0].remedy, /stash/);
+  });
+
   it('writes over a committed one, because git can put that one back', async () => {
     silence();
     const { courseDir, state } = courseOwning('LAST-YEARS-DIAGRAM');

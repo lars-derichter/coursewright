@@ -612,6 +612,142 @@ describe('gitDirtyPaths', () => {
     );
   });
 
+  describe('files git ignores', () => {
+    /** A real repository, because what git lists as ignored is git's to say. */
+    function repository(t, tree, ignore) {
+      const root = fs.realpathSync(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'gather-ignored-')),
+      );
+      t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+      for (const [file, text] of Object.entries({
+        '.gitignore': ignore,
+        ...tree,
+      })) {
+        fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+        fs.writeFileSync(path.join(root, file), text, 'utf8');
+      }
+      runGit(['init', '-q'], root);
+      const id = ['-c', 'user.name=t', '-c', 'user.email=t@example.com'];
+      runGit(['add', '-A'], root);
+      runGit([...id, 'commit', '-q', '--no-gpg-sign', '-m', 'x'], root);
+      return root;
+    }
+    const dirtyIn = (root) =>
+      gitDirtyPaths({ courseDir: path.join(root, 'course'), cwd: root });
+
+    it('count as unsaved work, and are told apart from the rest', (t) => {
+      const root = repository(
+        t,
+        {
+          'course/01-intro/01-welcome.md': 'a',
+          'course/01-intro/_files/lecture.mp4': 'video',
+          'course/02-loops/01-page.md': 'b',
+          'course/03-notes/01-secret.md': 'c',
+        },
+        '*.mp4\n03-notes/\n',
+      );
+      fs.writeFileSync(path.join(root, 'course/02-loops/01-page.md'), 'edited');
+
+      const { files, paths, ignored } = dirtyIn(root);
+
+      assert.deepEqual([...files].sort(), [
+        '01-intro/_files/lecture.mp4',
+        '02-loops/01-page.md',
+        '03-notes/01-secret.md',
+      ]);
+      assert.ok(paths.has('01-intro'), 'the folder a prune would delete');
+      assert.ok(!paths.has('01-intro/01-welcome.md'));
+      assert.deepEqual([...ignored].sort(), [
+        '01-intro',
+        '01-intro/_files',
+        '01-intro/_files/lecture.mp4',
+        '03-notes',
+        '03-notes/01-secret.md',
+      ]);
+
+      // And that is what the planner's guards read.
+      silence();
+      const courseDir = path.join(root, 'course');
+      const flags = gatherLocal({
+        courseDir,
+        gitDirty: dirtyIn(root),
+      }).modules.map((mod) => [
+        mod.folder,
+        mod.dirty,
+        mod.ignored,
+        ...mod.items.map((item) => [item.dirty, item.ignored]),
+      ]);
+      assert.deepEqual(flags, [
+        ['01-intro', true, true, [false, false]],
+        ['02-loops', true, false, [true, false]],
+        ['03-notes', true, true, [true, true]],
+      ]);
+    });
+
+    it('do not make a folder ignored that holds an uncommitted file too', (t) => {
+      const root = repository(
+        t,
+        {
+          'course/01-intro/01-a.md': 'a',
+          'course/01-intro/02-b.mp4': 'b',
+        },
+        '*.mp4\n',
+      );
+      fs.writeFileSync(path.join(root, 'course/01-intro/01-a.md'), 'edited');
+      const { ignored } = dirtyIn(root);
+      assert.deepEqual([...ignored], ['01-intro/02-b.mp4']);
+    });
+
+    it('leave out what the operating system drops in every folder', (t) => {
+      // One `.DS_Store` would keep a module folder from ever being pruned.
+      const root = repository(
+        t,
+        {
+          'course/01-intro/01-a.md': 'a',
+          'course/01-intro/.DS_Store': 'x',
+          'course/01-intro/._01-a.md': 'x',
+          'course/01-intro/Thumbs.db': 'x',
+          'course/01-intro/desktop.ini': 'x',
+        },
+        '.DS_Store\n._*\nThumbs.db\ndesktop.ini\n',
+      );
+      assert.deepEqual([...dirtyIn(root).paths], []);
+    });
+
+    it('are asked about under course/ only', (t) => {
+      const calls = [];
+      const root = repository(
+        t,
+        { 'course/01-intro/01-a.md': 'a', 'node_modules/x/index.js': 'x' },
+        'node_modules/\n',
+      );
+      const { files } = gitDirtyPaths({
+        courseDir: path.join(root, 'course'),
+        cwd: root,
+        run: (args, cwd) => {
+          const out = runGit(args, cwd);
+          calls.push([args[0], out]);
+          return out;
+        },
+      });
+      assert.equal(files.size, 0);
+      assert.equal(calls.find(([name]) => name === 'status')[1], '');
+    });
+
+    it('cover every file of a repository nested in the course', (t) => {
+      // Git names the folder alone, ignored or not, and none of its files.
+      const root = repository(t, { 'course/01-intro/01-a.md': 'a' }, 'x\n');
+      const nested = path.join(root, 'course/01-intro/02-demo');
+      fs.mkdirSync(nested);
+      runGit(['init', '-q'], nested);
+      fs.writeFileSync(path.join(nested, '01-b.md'), 'b', 'utf8');
+      const { paths, files } = dirtyIn(root);
+      assert.ok(paths.has('01-intro/02-demo'));
+      assert.ok(paths.has('01-intro/02-demo/01-b.md'));
+      assert.deepEqual([...files], ['01-intro/02-demo/01-b.md']);
+    });
+  });
+
   it('says everything is dirty when git is not there', () => {
     const result = gitDirtyPaths({
       courseDir: '/repo/course',

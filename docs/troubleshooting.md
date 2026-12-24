@@ -245,6 +245,12 @@ Commit or stash the file and run again. Untracked counts as dirty, and that is
 the case worth knowing about: git holds no copy of a file it has never seen, so
 overwriting one loses more than overwriting a modified file, not less.
 
+A file git ignores is held back the same way, under the reason `git-ignored`,
+because git holds no copy of it either. Committing cannot settle that one. Take
+the file out of `.gitignore` and commit it, or keep a copy outside `course/` and
+run `npx coursewright pull --force`. A module folder that holds ignored files is
+not pruned: move them out of `course/` first. `git status --ignored` lists them.
+
 Only a command that writes into `course/` reaches the guard, which means `sync`
 and `pull`. A push writes to Canvas alone and lists the local side under "Left
 alone" instead, and `status` writes to neither side. Where git cannot answer at

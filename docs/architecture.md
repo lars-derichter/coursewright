@@ -533,12 +533,16 @@ A refusal is not a failure of the tool; it is the tool declining to destroy
 something. Three of them matter:
 
 - **Uncommitted local work.** `guardDirty` refuses any write into the working
-  tree over a file `git status` reports as modified or untracked, because git is
-  the only copy of what is in it. Where git cannot answer at all (outside a
-  checkout, or wherever `git` will not run) every file already on disk reads as
-  dirty and a pull writes nothing. `pull --force` is the one lever that switches
-  the guard off, for overwrites and deletes alike, and it asks first whenever
-  there is a guarded file for it to override.
+  tree over a file `git status` reports as modified, untracked or ignored,
+  because none of the three has a copy in git. The report tells the last apart
+  (`git-ignored` beside `git-dirty`), since no commit settles it. An ignored
+  file an operating system leaves behind (`.DS_Store`, `Thumbs.db`) does not
+  count, or it would keep every folder it is in from being pruned. Where git
+  cannot answer at all (outside a checkout, or wherever `git` will not run)
+  every file already on disk reads as dirty and a pull writes nothing.
+  `pull --force` is the one lever that switches the guard off, for overwrites
+  and deletes alike, and it asks first whenever there is a guarded file for it
+  to override.
 - **A module that cannot be reconciled.** `detectCollisions`, above.
 - **An item that cannot be placed.** A `quiz` whose title matches no quiz in the
   course throws, and so does one whose title matches two. Neither is skipped.

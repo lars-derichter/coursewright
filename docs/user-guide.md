@@ -679,9 +679,9 @@ listing and asks nothing.
 
 Two guards sit behind that question either way. A Canvas item the sync state
 never tracked is never a candidate, so a prune never deletes something a
-colleague built by hand. And a local file holding uncommitted changes is
-reported as skipped rather than deleted, because git is the only copy of what is
-in it.
+colleague built by hand. And a local file git holds no copy of, because it has
+uncommitted changes, is untracked or is ignored, is reported as skipped rather
+than deleted.
 
 A module folder stays too while an item of it is still on Canvas. When a
 colleague drags the items of a module into another one and deletes the empty

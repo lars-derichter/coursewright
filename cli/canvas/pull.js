@@ -20,8 +20,8 @@ const { runCommand } = require('./run');
  * ## What `--force` switches off
  *
  * `guardDirty` in the planner refuses to write over, or delete, any file
- * `git status` reports as modified or untracked, because git is the only copy
- * of whatever is in it. And `gitDirtyPaths` answers `available: false` outside
+ * `git status` reports as modified, untracked or ignored, because git holds no
+ * copy of whatever is in it. And `gitDirtyPaths` answers `available: false` outside
  * a git checkout or wherever git cannot be run, at which point `gatherLocal`
  * marks **every** file dirty and a pull writes nothing at all. `--force` is the
  * one lever that switches that guard off, for overwrites and deletes alike. It
