@@ -18,7 +18,9 @@
 --   resolves the images of a page and lists the ones it lets through; any other
 --   local path is left out and its alt text stays. The page's markdown has each
 --   by its path in the project behind a mark, and the list says which mark, and
---   which file each path is.
+--   which file each path is. An address on the web makes pandoc ask for it, from
+--   the machine of whoever exports, so only one over `https:` is let through,
+--   and only when what comes back is an image.
 -- * A block of HTML. It reaches no writer, and pandoc drops it with everything
 --   in it, so its text is put back: the summary of a `<details>`, the cells of
 --   a table kept as HTML.
@@ -249,9 +251,47 @@ local function capture_images(meta)
   return meta
 end
 
-local function is_on_the_web(src)
+-- An address that needs no file of the course: the first of the two is fetched,
+-- and the second is the image itself.
+local function is_taken_as_written(src)
   local lower = src:lower()
-  return lower:match("^https?://") or lower:match("^//[^/?]") or lower:match("^data:")
+  return lower:match("^https://") or lower:match("^data:")
+end
+
+-- An address elsewhere: a host, or a scheme of more than the one letter of a
+-- Windows drive. `file:` names a path.
+local function is_elsewhere(src)
+  local scheme = src:lower():match("^(%a[%w+.-]+):")
+  return scheme and scheme ~= "file" or src:match("^//[^/?]")
+end
+
+-- The page an image is in, by the heading the exporter writes above each.
+local current_page = nil
+
+local function page_title(el)
+  if el.t ~= "Header" then return nil end
+  local last = el.content[#el.content]
+  if last and last.t == "Str" and last.text:match("^{#sec%-") then
+    return (pandoc.utils.stringify(el.content):gsub("%s*{#sec%-[^{}]*}$", ""))
+  end
+end
+
+-- One line, with no control character of the page's in it, C1 included, without
+-- the exporter's mark, and with no more of a `data:` address than says what it is.
+local function report(src, reason)
+  reason = reason
+    or is_elsewhere(src) and "An export fetches one from an https:// address only."
+    or "It is not a file of the course the page links by a relative path."
+  local address = unmarked(src) or src
+  if address:lower():match("^data:") and #address > 60 then
+    address = address:sub(1, 40) .. "…"
+  end
+  local where = current_page and ' of the page "' .. current_page .. '"' or ""
+  local line = "Left out an image" .. where .. ": " .. address .. ". " .. reason
+  -- By their bytes. `%c` goes by the C library, which on macOS takes half of
+  -- the bytes of `’`, `–` and `À` for control characters.
+  line = line:gsub("\xC2[\x80-\x9F]", ""):gsub("[\0-\31\127]", "")
+  io.stderr:write("[export] " .. line .. "\n")
 end
 
 -- The name an image goes by in a Word export: its path in the project. For a
@@ -282,9 +322,51 @@ local function type_of(contents)
   }) do
     if contents:match(kind[1]) then return kind[2] end
   end
-  if contents:match("^[%s\xEF\xBB\xBF]*<") and contents:sub(1, 4096):match("<svg[%s>]") then
-    return "image/svg+xml"
+  -- An SVG by its first element, after what XML may put before one. A page of
+  -- HTML with a drawing in it is no image.
+  -- A document type may hold declarations of its own in brackets, as a
+  -- drawing saved by Illustrator has them.
+  local doctype = "^<![Dd][Oo][Cc][Tt][Yy][Pp][Ee]%s+[Ss][Vv][Gg]"
+  local head = contents:sub(1, 65536):gsub("^\xEF\xBB\xBF", "")
+  local n
+  repeat
+    head, n = head:gsub("^%s+", "")
+    for _, before in ipairs({
+      "^<%?.-%?>",
+      "^<!%-%-.-%-%->",
+      doctype .. "[^%[>]*%b[]%s*>",
+      doctype .. "[^>]*>",
+    }) do
+      local count
+      head, count = head:gsub(before, "")
+      n = n + count
+    end
+  until n == 0
+  if head:match("^<svg[%s>]") then return "image/svg+xml" end
+end
+
+-- What an address on the web or a `data:` one holds, asked for here, once, and
+-- handed to the writer as the image it is. Left to the writer, an address that
+-- gave no answer got some twenty lines of pandoc's about the request, and one
+-- that answered with a page of HTML stopped the PDF over an image no line
+-- named, or went into the Word document as `rId9.shtml`. Nothing else than an
+-- image goes into a document from an address a page names.
+local function fetched(el)
+  local found, mime, contents = pcall(pandoc.mediabag.fetch, el.src)
+  if not found or not contents then
+    local status = tostring(mime):match("statusCode = (%d+)")
+    report(el.src, status and ("The server answered " .. status .. ".") or "It could not be fetched.")
+    return el.caption
   end
+  local kind = type_of(contents)
+  if not kind then
+    report(el.src, "What is there is not an image.")
+    return el.caption
+  end
+  -- By what it is, not by what the server or the address calls it: the type
+  -- names the file in the document.
+  pandoc.mediabag.insert(el.src, kind, contents)
+  return el
 end
 
 -- Pandoc's Word writer puts the address of an image in the document, beside its
@@ -334,14 +416,22 @@ end
 
 local function image(el)
   if el.src == "" then return el.caption end
-  if approved_images == nil or is_on_the_web(el.src) then return only_size(el) end
+  if approved_images == nil then return only_size(el) end
+  if is_taken_as_written(el.src) then return fetched(only_size(el)) end
   local name = exported_name(el.src)
   if name then return embedded(only_size(el), name) end
-  io.stderr:write(
-    "[export] Left out an image that is not a file of the course the page " ..
-      "links by a relative path: " .. el.src .. "\n"
-  )
+  report(el.src)
   return el.caption
+end
+
+-- Every image of the document, page by page, and those of its own title.
+local function images_by_page(doc)
+  doc.meta = pandoc.Pandoc({}, doc.meta):walk({ Image = image }).meta
+  for i, block in ipairs(doc.blocks) do
+    current_page = page_title(block) or current_page
+    doc.blocks[i] = block:walk({ Image = image })
+  end
+  return doc
 end
 
 local GUARD = {
@@ -351,7 +441,6 @@ local GUARD = {
   Code = no_attributes,
   CodeBlock = code_block,
   Link = no_attributes,
-  Image = image,
   Figure = no_attributes,
   Table = no_attributes,
 }
@@ -598,6 +687,7 @@ return {
   { RawBlock = raw_block, RawInline = raw_inline },
   { Inlines = inline_html },
   { Para = trim_breaks, Plain = trim_breaks },
+  { Pandoc = images_by_page },
   GUARD,
   WITHOUT_MARK,
 }

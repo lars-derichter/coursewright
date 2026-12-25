@@ -74,6 +74,16 @@ Their short list, in full:
   the picture when you place it in the drawing, or save the drawing as a PNG.
   The website, Canvas and a Word export take the SVG as it is, so a path in it
   goes along.
+- **An export takes a remote image from an `https://` address only.** Pandoc
+  fetches it while it builds the PDF or the Word file, so the server sees a
+  request from the machine of whoever exports. An image at `http://…`,
+  `//host/…` or an address with any other scheme is left out: its alt text
+  stays, and the export names the page and the address. The same goes for one
+  that cannot be fetched and for an address that answers with something else
+  than an image, a page of HTML for instance: one line, and the export goes on.
+  Pandoc follows a redirect, also one that leads to an `http://` address, and an
+  export has no way to keep it from that. The website and Canvas give a reader's
+  browser every address as it is.
 - **Word gives up a few things PDF keeps.** SVG images need an extra converter,
   Word's table of contents starts empty until refreshed, and fonts must be
   installed on the machine that opens the document. The

@@ -1,4 +1,4 @@
-const { execFileSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -14,8 +14,18 @@ const { readZip } = require('./zip');
 
 const STYLES = path.join(__dirname, '..', '..', 'export-styles');
 
-/** No stdin, and pandoc's warnings kept out of the test report. */
-const QUIET = ['ignore', 'pipe', 'pipe'];
+/** Run pandoc, with its warnings kept out of the test report. */
+function pandoc(args, cwd) {
+  const { error, status, stdout, stderr } = spawnSync('pandoc', args, {
+    encoding: 'utf8',
+    cwd,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (error) throw error;
+  if (status !== 0) throw new Error(`pandoc exited with ${status}: ${stderr}`);
+  return { stdout, stderr };
+}
 
 function hasPandoc() {
   try {
@@ -41,7 +51,8 @@ const NO_PANDOC =
  * @param {PageImages} [images] - The local images the page may embed, as
  *   `runPandoc` takes them; any image when left out.
  * @param {string} [defaults] - A defaults.yml of the author's own.
- * @returns {string|Map<string, Buffer>}
+ * @returns {{ result: string|Map<string, Buffer>, messages: string }} And what
+ *   it wrote to stderr.
  */
 function runPandocOn(markdown, format, images, defaults) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pandoc-'));
@@ -65,8 +76,8 @@ function runPandocOn(markdown, format, images, defaults) {
       imageList,
     });
     if (format === 'docx') {
-      execFileSync('pandoc', args, { cwd: dir, stdio: QUIET });
-      return readZip(fs.readFileSync(output));
+      const { stderr } = pandoc(args, dir);
+      return { result: readZip(fs.readFileSync(output)), messages: stderr };
     }
     const typst = [];
     for (let i = 0; i < args.length; i += 1) {
@@ -80,11 +91,8 @@ function runPandocOn(markdown, format, images, defaults) {
       }
     }
     // On Windows pandoc writes CRLF to a pipe unless told otherwise.
-    return execFileSync('pandoc', [...typst, '--eol=lf'], {
-      encoding: 'utf8',
-      cwd: dir,
-      stdio: QUIET,
-    });
+    const { stdout, stderr } = pandoc([...typst, '--eol=lf'], dir);
+    return { result: stdout, messages: stderr };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -92,15 +100,17 @@ function runPandocOn(markdown, format, images, defaults) {
 
 /** The parts of the DOCX an export makes of it, name to bytes. */
 function renderDocx(markdown, images, defaults) {
-  return runPandocOn(markdown, 'docx', images, defaults);
+  return runPandocOn(markdown, 'docx', images, defaults).result;
 }
 
 /** The Typst source, or the `word/document.xml` of the DOCX. */
 function renderMarkdown(markdown, format = 'pdf', images, defaults) {
-  if (format === 'pdf') return runPandocOn(markdown, format, images, defaults);
+  if (format === 'pdf') {
+    return runPandocOn(markdown, format, images, defaults).result;
+  }
   return renderDocx(markdown, images, defaults)
     .get('word/document.xml')
     .toString('utf8');
 }
 
-module.exports = { NO_PANDOC, renderDocx, renderMarkdown };
+module.exports = { NO_PANDOC, renderDocx, renderMarkdown, runPandocOn };

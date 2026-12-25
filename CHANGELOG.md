@@ -309,6 +309,14 @@ migration, which `npx coursewright migrate` carries out and
   and `--` and `...` stay as they are. See
   [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
+- **For a course that exports a page with a remote image at an `http://` or a
+  `//host/…` address:** a PDF or Word export leaves the image out and keeps its
+  alt text, with a line that names the page and the address. An image at an
+  `https://` address is fetched as before, by the machine that exports, and is
+  left out in the same way when it cannot be fetched or when what comes back is
+  no image, where the first used to print some twenty lines of pandoc's and the
+  second stopped the PDF. Write the address with `https://`, or download the
+  image to the `_files/` folder of the module.
 - **For a course with a `defaults.yml` of its own that names a reader:** a
   `from:` or `reader:` in `sources/export-style/defaults.yml` is ignored, with a
   warning, and the export goes on. `from: markdown` there brought pandoc's own

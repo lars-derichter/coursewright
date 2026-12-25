@@ -150,6 +150,9 @@ const UNUSABLE = [
   },
 ];
 
+/** The alt text of a remote image that cannot be fetched. */
+const OUT_OF_REACH = 'A picture out of reach';
+
 const pageWithImages = (outside) => `---
 title: ${PAGE_TITLE}
 ---
@@ -169,6 +172,10 @@ In a table:
 | Picture                                                  |
 | -------------------------------------------------------- |
 | ![First picture](_files/my%20pictures/first%20picture.png) |
+
+From an address that answers nothing, a port of this machine:
+
+![${OUT_OF_REACH}](https://127.0.0.1:1/picture.png)
 
 By a reference to a file that is not of the course:
 
@@ -627,6 +634,7 @@ function checkPdf(file) {
     text.split(SUBSECTION_PAGE_TITLE).length === 3,
     `"${SUBSECTION_PAGE_TITLE}" is on the contents page and heads its page`,
   );
+  check(text.includes(OUT_OF_REACH), `text contains "${OUT_OF_REACH}"`);
   checkGfmText(text.replace(/\s+/g, ' '), 'text');
 }
 
@@ -745,6 +753,10 @@ function checkDocx(file, work) {
   check(
     /<w:strike ?\/>(?:(?!<\/w:r>).)*struck out/s.test(xml),
     'strikes "struck out" through',
+  );
+  check(
+    xml.includes(OUT_OF_REACH),
+    `keeps the alt text of an image it cannot fetch: "${OUT_OF_REACH}"`,
   );
   check(!/<m:oMath/.test(xml), 'holds no maths');
 }

@@ -8,7 +8,12 @@ const path = require('path');
 const { buildCombinedMarkdown } = require('../../lib/export/assemble');
 const { PageImages } = require('../../lib/export/page-images');
 const { machinePath } = require('../helpers/machine-paths');
-const { NO_PANDOC, renderDocx, renderMarkdown } = require('../helpers/pandoc');
+const {
+  NO_PANDOC,
+  renderDocx,
+  renderMarkdown,
+  runPandocOn,
+} = require('../helpers/pandoc');
 
 /**
  * What a page's own text becomes in the two documents pandoc writes, through
@@ -21,8 +26,8 @@ const NO_RSVG =
   Boolean(spawnSync('rsvg-convert', ['--version']).error) &&
   'rsvg-convert is not installed';
 
-/** One page as an export renders it: Typst source, or OpenXML. */
-function render(body, format = 'pdf', ctx = {}) {
+/** One page as the exporter hands it to pandoc. */
+function combined(body, ctx = {}) {
   const item = {
     type: 'item',
     canvasType: 'page',
@@ -33,21 +38,20 @@ function render(body, format = 'pdf', ctx = {}) {
     rawMd: `---\ntitle: A Page\n---\n\n${body}\n`,
     indent: 0,
   };
-  return renderMarkdown(
-    buildCombinedMarkdown(
-      [{ moduleTitle: 'Mod', moduleFolder: '01-mod', items: [item] }],
-      { regime: 'flat', title: 'Doc' },
-      {
-        courseDir: path.join(os.tmpdir(), 'cw-no-course'),
-        includedPaths: new Set(),
-        ...ctx,
-      },
-    ),
-    format,
-    ctx.images,
-    ctx.defaults,
+  return buildCombinedMarkdown(
+    [{ moduleTitle: 'Mod', moduleFolder: '01-mod', items: [item] }],
+    { regime: 'flat', title: 'Doc' },
+    {
+      courseDir: path.join(os.tmpdir(), 'cw-no-course'),
+      includedPaths: new Set(),
+      ...ctx,
+    },
   );
 }
+
+/** One page as an export renders it: Typst source, or OpenXML. */
+const render = (body, format = 'pdf', ctx = {}) =>
+  renderMarkdown(combined(body, ctx), format, ctx.images, ctx.defaults);
 
 /** Typst source as the text it prints: escapes undone, whitespace folded. */
 const plain = (typst) => typst.replace(/\\(.)/g, '$1').replace(/\s+/g, ' ');
@@ -511,12 +515,229 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     }
   });
 
-  it('keeps one on the web and a data: url', () => {
-    assert.match(
-      typst('![Web](https://example.org/a.png)'),
-      /image\("https:[^"]*a\.png"/,
+  /** The three ways a page writes one image. */
+  const written = (address) => [
+    `![Alt](${address})`,
+    `![Alt][a]\n\n[a]: ${address}`,
+    // Not read by the exporter, so pandoc has it as it is.
+    `![Alt][a]\n\n[a]:\n  ${address}`,
+    `Text <img src="${address}" alt="Alt"> on.`,
+    `<p>\n<img src="${address}" alt="Alt">\n</p>`,
+  ];
+
+  /** What the export of a page says, line by line. */
+  const said = (body, format, title) => {
+    const images = new PageImages();
+    const markdown = combined(body, { courseDir, images, title });
+    const { messages } = runPandocOn(markdown, format, images);
+    return messages.split(/\r?\n/).filter(Boolean);
+  };
+
+  it('keeps one in a data: url', () => {
+    for (const body of written(`data:image/png;base64,${PIXEL}`)) {
+      assert.match(typst(body), /image\(/, body);
+      assert.deepEqual(said(body, 'pdf'), [], body);
+    }
+  });
+
+  // A port nothing listens on, on this machine: no request leaves it, and no
+  // test asks a server on the web for anything.
+  const NO_ANSWER = '://127.0.0.1:1/a.png';
+
+  it('asks for one at an https address, and says so in one line when none comes', () => {
+    for (const scheme of ['https', 'HTTPS']) {
+      for (const body of written(`${scheme}${NO_ANSWER}`)) {
+        for (const format of ['pdf', 'docx']) {
+          assert.deepEqual(
+            said(body, format),
+            [
+              `[export] Left out an image of the page "A Page": ${scheme}${NO_ANSWER}. ` +
+                'It could not be fetched.',
+            ],
+            body,
+          );
+        }
+        assert.doesNotMatch(typst(body), /image\(/, body);
+        assert.match(typst(body), /Alt/, body);
+      }
+    }
+  });
+
+  it('leaves out what is no image, whatever its address calls it', () => {
+    const page = Buffer.from(
+      '<!doctype html><html><body><svg width="1"></svg>No image</body></html>',
+    ).toString('base64');
+    for (const address of [
+      `data:text/html;base64,${page}`,
+      `data:image/png;base64,${page}`,
+      'data:image/png;base64,',
+    ]) {
+      for (const body of written(address)) {
+        for (const format of ['pdf', 'docx']) {
+          // Not the whole of it: a picture in a data: url is many lines long.
+          const shown =
+            address.length > 60 ? `${address.slice(0, 40)}…` : address;
+          assert.deepEqual(
+            said(body, format),
+            [
+              `[export] Left out an image of the page "A Page": ${shown}. ` +
+                'What is there is not an image.',
+            ],
+            body,
+          );
+        }
+        assert.doesNotMatch(typst(body), /image\(/, body);
+        assert.match(typst(body), /Alt/, body);
+      }
+    }
+  });
+
+  it('knows an SVG by its first element, whatever XML puts before it', () => {
+    const drawing =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
+    for (const before of [
+      '',
+      '\uFEFF<?xml version="1.0" encoding="UTF-8"?>\n<!-- Made by hand -->\n',
+      '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n',
+      // As Illustrator saves one, with entities of its own.
+      '<?xml version="1.0"?>\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "svg11.dtd" [\n' +
+        '  <!ENTITY ns_extend "http://ns.adobe.com/Extensibility/1.0/">\n]>\n',
+      `<!--${' licence'.repeat(1000)} -->\n`,
+    ]) {
+      const address = `data:text/plain;base64,${Buffer.from(before + drawing).toString('base64')}`;
+      assert.deepEqual(said(`![Alt](${address})`, 'pdf'), [], before);
+    }
+  });
+
+  it('names one in a Word document by what it is', () => {
+    // As a server does that calls every file a text, or a program.
+    for (const type of [
+      'text/plain',
+      'application/octet-stream',
+      'image/gif',
+    ]) {
+      const images = new PageImages();
+      const parts = renderDocx(
+        combined(`![Alt](data:${type};base64,${PIXEL})`, { courseDir, images }),
+        images,
+      );
+      const media = [...parts.keys()].filter((name) =>
+        name.startsWith('word/media/'),
+      );
+      assert.equal(media.length, 1, type);
+      assert.match(media[0], /\.png$/, type);
+    }
+  });
+
+  it('leaves out one at any other address, and says where it is', () => {
+    for (const address of [
+      'http://example.org/a.png',
+      'HTTP://example.org/a.png',
+      '//example.org/a.png',
+      'ftp://example.org/a.png',
+      'blob:a.png',
+    ]) {
+      for (const body of written(address)) {
+        const out = typst(body);
+        assert.doesNotMatch(out, /image\(/, body);
+        assert.match(out, /Alt/, body);
+        for (const format of ['pdf', 'docx']) {
+          assert.deepEqual(
+            said(body, format, 'The *Page*'),
+            [
+              `[export] Left out an image of the page "The Page": ${address}. ` +
+                'An export fetches one from an https:// address only.',
+            ],
+            body,
+          );
+        }
+      }
+    }
+  });
+
+  it('names the page of each one it leaves out, once for each', () => {
+    const images = new PageImages();
+    const page = (n, rawMd) => ({
+      type: 'item',
+      canvasType: 'page',
+      relativePath: `01-mod/0${n}-page.md`,
+      title: `Page ${n}`,
+      frontmatter: {},
+      rawMd,
+      indent: 0,
+    });
+    const markdown = buildCombinedMarkdown(
+      [
+        {
+          moduleTitle: 'Mod',
+          moduleFolder: '01-mod',
+          items: [
+            page(
+              1,
+              '## A heading\n\n![a](http://e.org/1.png)\n\nText.[^1]\n\n[^1]: ![n](http://e.org/2.png)',
+            ),
+            page(
+              2,
+              '> [!NOTE]\n> - ![b](//e.org/3.png)\n\n![c]\n\n[c]:\n  /etc/hosts',
+            ),
+          ],
+        },
+      ],
+      { regime: 'flat', title: 'Doc' },
+      { courseDir, includedPaths: new Set(), images },
     );
-    assert.match(typst(`![Data](data:image/png;base64,${PIXEL})`), /image\(/);
+    const { messages } = runPandocOn(markdown, 'pdf', images);
+    assert.deepEqual(
+      messages
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((line) => /of the page "([^"]*)": (\S+)\. /.exec(line)?.slice(1)),
+      [
+        ['Page 1', 'http://e.org/1.png'],
+        ['Page 1', 'http://e.org/2.png'],
+        ['Page 2', '//e.org/3.png'],
+        ['Page 2', '/etc/hosts'],
+      ],
+    );
+  });
+
+  it('writes no control character of an address to the terminal', () => {
+    const [line] = said('![a](http://e.org/&#27;[2J&#155;x&#127;.png)', 'pdf');
+    // eslint-disable-next-line no-control-regex
+    assert.doesNotMatch(line, /[\x00-\x1f\x7f-\x9f]/);
+    assert.match(line, /: http:\/\/e\.org\/\[2Jx\.png\. /);
+  });
+
+  it('writes every other character of a title and an address whole', () => {
+    // On macOS the C library takes a byte of each of these for a control
+    // character, and the line then held half a character.
+    const title = 'It’s – “À la carte”';
+    assert.deepEqual(said('![a](http://e.org/c’est–à.png)', 'pdf', title), [
+      `[export] Left out an image of the page "${title}": http://e.org/c’est–à.png. ` +
+        'An export fetches one from an https:// address only.',
+    ]);
+  });
+
+  it('writes no mark of the exporter in the line', () => {
+    // An entity in the address, which the exporter reads and pandoc does not.
+    const [line, ...more] = said('![a](_files/pl&#97;in.png)', 'pdf');
+    assert.deepEqual(more, []);
+    assert.doesNotMatch(line, /export-[0-9a-f]{16}/);
+  });
+
+  it('keeps the alt text of one that cannot be fetched', () => {
+    const body = `![Out of reach](https${NO_ANSWER})`;
+    const images = new PageImages();
+    const { result, messages } = runPandocOn(
+      combined(body, { courseDir, images }),
+      'docx',
+      images,
+    );
+    // One line of the exporter's, and none of pandoc's about the request.
+    assert.equal(messages.trim().split(/\r?\n/).length, 1, messages);
+    const xml = result.get('word/document.xml').toString('utf8');
+    assert.match(wordText(xml), /Out of reach/);
+    assert.doesNotMatch(xml, /<pic:pic/);
   });
 
   // An image the export has let through, and the path it goes by in the export.

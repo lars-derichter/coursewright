@@ -215,9 +215,10 @@ describe('rewriteImagePaths', () => {
     );
   });
 
-  it('leaves web addresses and data: urls untouched', () => {
+  it('leaves an address with a scheme or a host to the filter', () => {
     const input =
-      '![a](https://x/y.png)\n![b](//x/y.png)\n![c](data:image/png;base64,AA==)';
+      '![a](https://x/y.png)\n![b](//x/y.png)\n![c](data:image/png;base64,AA==)' +
+      '\n![d](http://x/y.png)\n![e](ftp://x/y.png)\n![f](blob:y.png)';
     assert.equal(
       rewriteImagePaths(input, '01-mod/01-page.md', courseDir),
       input,
