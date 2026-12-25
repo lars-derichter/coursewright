@@ -1,6 +1,7 @@
 const { after, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -296,6 +297,7 @@ describe(
   },
   () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw run é '));
+    const sha1 = (text) => crypto.createHash('sha1').update(text).digest('hex');
     after(() => fs.rmSync(root, { recursive: true, force: true }));
     const bin = path.join(root, 'bin');
     const temp = path.join(root, 'temp');
@@ -317,6 +319,9 @@ describe(
           '} > "$CW_TEST_SEEN"',
         'case "$CW_TEST_DOES" in',
         '  fail) exit 43 ;;',
+        // As Typst does, which has the copy pandoc made of the image.
+        `  image) echo "error: no image" >&2; echo " media-1/${sha1('LOGO')}.png" >&2; ` +
+          'exit 43 ;;',
         // Until a signal ends it, as pandoc ends on one; five seconds at most,
         // so that a run nobody passes the signal on to still ends.
         '  wait) : > "$CW_TEST_SEEN.waits"; exec sleep 5 ;;',
@@ -345,6 +350,9 @@ describe(
         images: new PageImages([
           ['course/a.png', '/p/course/a.png'],
           ['course/b c.png', '/p/course/b c.png'],
+          ...(process.env.CW_TEST_DOES === 'image'
+            ? [['course/é.png', ${JSON.stringify(path.join(style, 'logo.png'))}]]
+            : []),
         ]),
       }).then(
         () => console.log('resolved'),
@@ -365,11 +373,15 @@ describe(
             CW_TEST_SEEN: seen,
             CW_TEST_DOES: does,
           },
-          stdio: ['ignore', 'pipe', 'inherit'],
+          stdio: ['ignore', 'pipe', 'pipe'],
         });
         let out = '';
+        let err = '';
         child.stdout.on('data', (chunk) => (out += chunk));
-        child.on('close', (code, signal) => resolve({ out, code, signal }));
+        child.stderr.on('data', (chunk) => (err += chunk));
+        child.on('close', (code, signal) =>
+          resolve({ out, err, code, signal }),
+        );
         if (interrupt) {
           // Once the stand-in waits, so that there is a folder to leave
           // behind and no command of its own that the signal would end.
@@ -425,6 +437,15 @@ describe(
       const { out } = await run('fail');
       assert.equal(out.trim(), 'rejected: pandoc exited with code 43.');
       assert.deepEqual(fs.readdirSync(temp), []);
+    });
+
+    it('passes on what pandoc says, and names the image it is about', async () => {
+      const { out, err } = await run('image');
+      assert.match(err, /^error: no image\n media-1\/[0-9a-f]{40}\.png$/m);
+      assert.match(
+        out,
+        /^rejected: pandoc exited with code 43\. Typst cannot use the image course\/é\.png: no image\./,
+      );
     });
 
     for (const signal of ['SIGINT', 'SIGTERM']) {

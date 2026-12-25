@@ -531,6 +531,10 @@ migration, which `npx coursewright migrate` carries out and
   website and Canvas show it; it used to print with its tildes. That goes for
   `H~2~O` too, which GitHub Flavored Markdown does not read as a subscript:
   write `H<sub>2</sub>O`. A `\~` is a tilde.
+- A PDF export that stops at an image names it. Typst's error named the copy
+  pandoc hands it, `media-84a8e52f655b2464/7a96fc09….png`, so a `.png` that is
+  no PNG was a matter of trying one image after another. The last line now says
+  which file of the course it is and what is wrong with it.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

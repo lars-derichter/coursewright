@@ -32,7 +32,8 @@ const { readZip } = require('../../helpers/zip');
  * module, page and section titles in the PDF's text; a Heading1, Heading2 and
  * Heading3 paragraph carrying them in the DOCX, beside the tutorial's own), and
  * what a page of GitHub Flavored Markdown says in each of the three. And that no
- * part of a PDF or a DOCX names a folder of the machine it was made on.
+ * part of a PDF or a DOCX names a folder of the machine it was made on. Last, an
+ * image Typst cannot read: the export has to name it.
  *
  * Those three programs are all it needs, on Windows too: a DOCX is read with
  * Node (test/helpers/zip.js), every program is started without a shell, with
@@ -135,6 +136,11 @@ const STYLE_TEXTS = [
   { file: 'page-images.txt', text: 'KeptImageListOfTheStyle' },
 ];
 const STYLE_MARGIN = '3cm';
+
+/** Images no PDF can hold, and what the export has to say of each. */
+const UNUSABLE = [
+  { file: 'no-picture.png', contents: 'text', says: /decode.*Save it again/ },
+];
 
 const pageWithImages = (outside) => `---
 title: ${PAGE_TITLE}
@@ -399,6 +405,37 @@ function exportCourse(project, format, output, extra = []) {
       stdio: ['ignore', 'inherit', 'inherit'],
     },
   );
+}
+
+/**
+ * A PDF that Typst refuses, over an image it cannot read: what the export says
+ * has to name the file of the course, since Typst names pandoc's copy.
+ */
+function checkRefusedPdf(project, output) {
+  process.stdout.write('\nAn image Typst cannot read\n');
+  for (const [i, { file, contents, says }] of UNUSABLE.entries()) {
+    const number = 91 + i;
+    const dir = path.join(project, 'course', `${number}-unusable`);
+    fs.mkdirSync(path.join(dir, '_files'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '_files', file), contents);
+    fs.writeFileSync(
+      path.join(dir, '01-page.md'),
+      `---\ntitle: Page\n---\n\nText.\n\n![A picture](_files/${file})\n`,
+    );
+    const { status, stderr } = cp.spawnSync(
+      process.execPath,
+      [
+        path.join(ROOT, 'cli', 'index.js'),
+        ...['export', '-f', 'pdf', '-m', String(number), '-o', output],
+      ],
+      { env: { ...process.env, CW_PROJECT_ROOT: project }, encoding: 'utf8' },
+    );
+    check(status === 1, `the export of ${file} fails (${status})`);
+    const line = stderr.split(/\r?\n/).find((l) => l.startsWith('[export]'));
+    const named = `course/${number}-unusable/_files/${file}`;
+    check(line?.includes(named), `it names the file: ${line}`);
+    check(says.test(line), `and says what is wrong with it`);
+  }
 }
 
 const sizeOf = ({ width, height }) => `${width}x${height}`;
@@ -726,6 +763,7 @@ function main() {
     }
     checkDocx(docx, work);
     checkMarkdown(md);
+    checkRefusedPdf(project, path.join(outDir, 'refused.pdf'));
   } finally {
     // Windows holds on to a file for a moment after the program that had it
     // open has ended.

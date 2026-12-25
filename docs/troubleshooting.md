@@ -137,6 +137,13 @@ warning is normal on a machine without them. Silence it by picking a font
 `typst fonts` lists (`--var mainfont=Arial`), or drop font files into
 `sources/export-style/fonts/`.
 
+### "Typst cannot use the image"
+
+The PDF stops at an image that is not what its name says, a `.png` that holds a
+web page saved in its place for instance, or that is damaged. The line names the
+file and gives Typst's reason. Open the file, save it again as an image, and
+export again. A Word export takes the file as it is and gives no warning.
+
 ### An SVG Image Is Missing from the Word Document
 
 Pandoc puts the SVG itself in the DOCX, and a program that shows no SVG, such as
@@ -161,7 +168,7 @@ the same typeface a Windows machine does; `npx coursewright export --verbose`
 prints the directories it searched. Without Office, headings fall through to the
 next font in the style's list.
 
-[Export styling](export-styling.md) explains the pipeline behind all four, and
+[Export styling](export-styling.md) explains the pipeline behind all five, and
 its [DOCX degradations](export-styling.md#docx-degradations) section lists what
 Word output gives up by design.
 
