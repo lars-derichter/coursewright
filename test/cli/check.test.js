@@ -1,10 +1,11 @@
-const { describe, it } = require('node:test');
+const { afterEach, describe, it, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { spawnSync } = require('child_process');
 
-const { resolveChecks } = require('../../cli/check');
+const { checkLineEndings, resolveChecks } = require('../../cli/check');
 const { _clearCache } = require('../../lib/config/course-config');
 
 /** Run `fn` against a fresh project root, with the config cache clear. */
@@ -86,7 +87,6 @@ describe('resolveChecks', () => {
 });
 
 describe('check: the theme and the export style', () => {
-  const { spawnSync } = require('node:child_process');
   const CLI = path.resolve(__dirname, '..', '..', 'cli', 'index.js');
 
   function check(config) {
@@ -134,5 +134,45 @@ describe('check: the theme and the export style', () => {
     const output = result.stdout + result.stderr;
     assert.doesNotMatch(output, /\[check\] (theme|export style):/);
     assert.doesNotMatch(output, /FAILED: .*(theme|export style)/);
+  });
+});
+
+describe('check: line endings', () => {
+  afterEach(() => mock.restoreAll());
+
+  /** What the check prints for a project with this `.gitattributes`. */
+  function warned(attributes, { git = true } = {}) {
+    return withRoot((root) => {
+      if (git) spawnSync('git', ['init', '-q', root]);
+      if (attributes != null) {
+        fs.writeFileSync(path.join(root, '.gitattributes'), attributes);
+      }
+      mock.method(console, 'log', () => {});
+      const warn = mock.method(console, 'warn', () => {});
+      checkLineEndings(root);
+      return warn.mock.calls.map((call) => call.arguments.join(' ')).join('\n');
+    });
+  }
+
+  it('warns when nothing keeps a Windows checkout from writing CRLF', () => {
+    for (const attributes of [null, '*.pdf binary\n', '* text=auto\n']) {
+      const output = warned(attributes);
+      assert.match(output, /\[check\] line endings: /);
+      assert.match(output, /\* text=auto eol=lf/);
+    }
+  });
+
+  it('says nothing about the rule the starter gives, or one like it', () => {
+    const starter = fs.readFileSync(
+      path.resolve(__dirname, '..', '..', 'starter', '.gitattributes'),
+      'utf8',
+    );
+    for (const attributes of [starter, '* eol=lf\n', '* -text\n']) {
+      assert.equal(warned(attributes), '');
+    }
+  });
+
+  it('skips a folder that is no git repository', () => {
+    assert.equal(warned(null, { git: false }), '');
   });
 });

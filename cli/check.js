@@ -87,6 +87,7 @@ async function checkCommand() {
   }
 
   failed.push(...checkThemeAndStyle());
+  checkLineEndings();
   checkManagedFiles();
 
   if (failed.length) {
@@ -119,6 +120,38 @@ function checkThemeAndStyle() {
     }
   }
   return failed;
+}
+
+/** The rule `starter/.gitattributes` gives a course. */
+const LF_RULE = '* text=auto eol=lf';
+
+/**
+ * Warn when git is free to check this course out with CRLF line endings, which
+ * is what Git for Windows does by default. The sync does not mind (every hash
+ * folds them), but Prettier and a colleague's diff do. Git is asked what holds
+ * for a page rather than `.gitattributes` read, so a rule of the author's own
+ * that comes to the same counts. A warning and never a failure, and nothing at
+ * all where git has no answer.
+ *
+ * @param {string} [root] - Project root (default: PROJECT_ROOT).
+ */
+function checkLineEndings(root = PROJECT_ROOT) {
+  log.info('\n[check] line endings');
+  const result = spawnSync(
+    'git',
+    ['check-attr', 'text', 'eol', '--', 'course/01-module/01-page.md'],
+    { cwd: root, encoding: 'utf8' },
+  );
+  if (result.error || result.status !== 0) {
+    log.info('[check] line endings: skipped (no git repository)');
+    return;
+  }
+  if (/: eol: lf$|: text: unset$/m.test(result.stdout)) return;
+  log.warn(
+    '[check] line endings: no rule in .gitattributes keeps them the same on ' +
+      `every platform. Add the line \`${LF_RULE}\` to it, or a checkout on ` +
+      'Windows can rewrite every text file of the course.',
+  );
 }
 
 /**
@@ -166,5 +199,6 @@ function checkManagedFiles(where) {
 }
 
 module.exports = checkCommand;
+module.exports.checkLineEndings = checkLineEndings;
 module.exports.checkManagedFiles = checkManagedFiles;
 module.exports.resolveChecks = resolveChecks;

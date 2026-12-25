@@ -513,6 +513,15 @@ migration, which `npx coursewright migrate` carries out and
   repaired by themselves: before any `pull` brings the wrong file here, change
   the title of the item that shows the wrong file on Canvas and `push` it. See
   [Where a File Goes on Canvas](docs/architecture.md#where-a-file-goes-on-canvas).
+- A text file that syncs as a file, such as an SVG, a `.csv` or an HTML page, is
+  no longer uploaded again because only its line endings changed. A Windows
+  checkout without the `.gitattributes` rule, or a tool that saves with CRLF,
+  used to give every such file a new upload and a new id on Canvas, and two
+  people on two platforms took turns doing so. A file saved with LF keeps the
+  hash it has on record; one that was last synced with CRLF is uploaded once
+  more after the update. `npx coursewright check` now warns when
+  `.gitattributes` has no rule that keeps line endings the same on every
+  platform.
 
 ### For Work on Coursewright Itself
 

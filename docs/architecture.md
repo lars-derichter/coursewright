@@ -487,6 +487,13 @@ and never go up. A pull hashes the bytes it wrote, and before it writes over a
 file it hashes that file again and compares it with the gather's read (the
 action's `readHash`), leaving one that moved since alone.
 
+A file that travels as bytes, a bare item, the target of a file item or an
+embedded one, is hashed over its bytes with CRLF folded to LF when there is no
+NUL byte in it, which is how git tells a text from a binary (`createAssetHash`
+in `lib/project/hash.js`). An SVG or a `.csv` that a Windows checkout or an
+editor rewrote therefore reads as unchanged. The upload sends the bytes as they
+are.
+
 Neither hash reads an mtime, so both survive a `git clone`, which stamps every
 file it checks out with the checkout time. An mtime-based comparison would read
 a fresh clone as an entirely modified course.

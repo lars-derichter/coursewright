@@ -61,7 +61,7 @@ function course(root, args) {
 describe('the starter with CRLF endings and a byte order mark', () => {
   it('hashes every markdown item alike in all three forms', (t) => {
     const twins = lineEndingTwins(t);
-    // A file item's hash takes in its target's bytes, which S-46 is about.
+    // A file item's hash takes in its target's too: the next test.
     const pages = (item) => item.canvasType !== 'file';
     const lf = hashes(itemsOf(twins.lf).items, pages);
     assert.ok(Object.keys(lf).length > 20, 'the starter holds its pages');
@@ -74,37 +74,34 @@ describe('the starter with CRLF endings and a byte order mark', () => {
     }
   });
 
-  knownDefect(
-    'S-46: a text asset that syncs as a file hashes alike in LF and CRLF',
-    (t) => {
-      const twins = lineEndingTwins(t);
-      const lf = itemsOf(twins.lf);
-      const crlf = itemsOf(twins.crlf);
-      const fileItems = (item) => item.canvasType === 'file';
-      precondition(
-        Object.keys(hashes(lf.items, fileItems)).length > 0,
-        'the starter holds a file item',
+  it('hashes a text asset that syncs as a file alike in LF and CRLF', (t) => {
+    const twins = lineEndingTwins(t);
+    const lf = itemsOf(twins.lf);
+    const crlf = itemsOf(twins.crlf);
+    const fileItems = (item) => item.canvasType === 'file';
+    precondition(
+      Object.keys(hashes(lf.items, fileItems)).length > 0,
+      'the starter holds a file item',
+    );
+    assert.deepEqual(
+      hashes(crlf.items, fileItems),
+      hashes(lf.items, fileItems),
+      'a file item whose target is an .svg',
+    );
+    const text = (refs) =>
+      Object.fromEntries(
+        [...refs].filter(([ref]) => /\.(svg|html)$/.test(ref)),
       );
-      assert.deepEqual(
-        hashes(crlf.items, fileItems),
-        hashes(lf.items, fileItems),
-        'a file item whose target is an .svg',
-      );
-      const text = (refs) =>
-        Object.fromEntries(
-          [...refs].filter(([ref]) => /\.(svg|html)$/.test(ref)),
-        );
-      precondition(
-        Object.keys(text(lf.embedded.refs)).length > 0,
-        'the starter embeds an .svg or an .html',
-      );
-      assert.deepEqual(
-        text(crlf.embedded.refs),
-        text(lf.embedded.refs),
-        'an embedded .svg or .html',
-      );
-    },
-  );
+    precondition(
+      Object.keys(text(lf.embedded.refs)).length > 0,
+      'the starter embeds an .svg or an .html',
+    );
+    assert.deepEqual(
+      text(crlf.embedded.refs),
+      text(lf.embedded.refs),
+      'an embedded .svg or .html',
+    );
+  });
 
   knownDefect(
     'X-41: setup on a CRLF course.config.yml leaves one export block and exits 0',

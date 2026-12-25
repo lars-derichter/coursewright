@@ -5,9 +5,10 @@
 # "lf"` is Prettier's default and `.editorconfig` asks for the same, and a
 # colleague on another platform sees every line of a file you saved as changed.
 #
-# Nothing here is a workaround for Coursewright itself, which normalises line
-# endings when it hashes and when it parses frontmatter, so a course file that
-# arrives with CRLF still syncs correctly.
+# Nothing here is a workaround for Coursewright itself. It ignores line endings
+# when it hashes a page or a text file it uploads (an SVG, a CSV) and when it
+# parses frontmatter, so a course file that arrives with CRLF still syncs
+# correctly.
 * text=auto eol=lf
 
 # `text=auto` calls a file binary when it finds a NUL byte in the first 8000,

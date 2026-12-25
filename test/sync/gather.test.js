@@ -1690,7 +1690,8 @@ describe('gatherLocal: what the whole course embeds', () => {
     const dir = tempCourse({
       '01-intro/01-welcome.md':
         '---\ntitle: Welcome\n---\n\n![Logo](./_files/logo.png)\n[Slides](./_files/slides.pdf)\n',
-      '01-intro/_files/logo.png': 'PNG\r\nBYTES',
+      // The NUL is what makes it a binary: every real image holds one.
+      '01-intro/_files/logo.png': 'PNG\r\n\0BYTES',
       '01-intro/_files/slides.pdf': 'PDF',
       '01-intro/02-theory.md': '---\ntitle: Theory\n---\n\nNo images here.\n',
     });

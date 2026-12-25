@@ -462,9 +462,14 @@ Then it fails when `theme:` or `export.style:` in `course.config.yml` names
 neither a built-in nor a file or folder in the project that exists, which a
 build, an export and a push would otherwise each stop on.
 
+It warns when nothing in `.gitattributes` keeps the line endings of the course
+the same on every platform, and names the line to add (`* text=auto eol=lf`,
+which the starter ships). Git is asked, so any rule that comes to the same
+counts, and a folder that is no git repository is skipped.
+
 Last, it warns when the files [`upgrade`](#upgrade) keeps current, or the
 skills, lag the installed version of Coursewright, or have no record yet, and
-names `npx coursewright upgrade`. That is a warning and never a failure: a
+names `npx coursewright upgrade`. Both are warnings and never a failure: a
 course that has just moved to a new version would otherwise fail every push
 until somebody ran the upgrade.
 

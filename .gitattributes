@@ -6,9 +6,9 @@
 # default and `.editorconfig` asks for the same, and the tests that read this
 # project's own source back and match it line by line stop matching.
 #
-# Nothing here is a workaround for the tool itself, which normalises line
-# endings when it hashes and when it parses frontmatter, so a course file that
-# arrives with CRLF still syncs correctly.
+# Nothing here is a workaround for the tool itself. It ignores line endings when
+# it hashes a page or a text file it uploads (an SVG, a CSV) and when it parses
+# frontmatter, so a course file that arrives with CRLF still syncs correctly.
 * text=auto eol=lf
 
 # `text=auto` calls a file binary when it finds a NUL byte in the first 8000,
