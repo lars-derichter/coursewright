@@ -63,7 +63,8 @@ For more information, see the Canvas documentation:
 
 `npx coursewright init` hides the token while you type or paste it, and when
 `.env` already holds one it says only that Enter keeps it. It writes `.env`
-readable by your own account alone.
+readable by your own account alone, and changes only the three lines it is
+about: another variable or a comment in the file stays as you wrote it.
 
 ### If an Earlier `init` Showed Your Token
 

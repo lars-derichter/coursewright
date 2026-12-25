@@ -18,8 +18,10 @@ const {
   _describeSyncTarget: describeSyncTarget,
   _readExistingEnv: readExistingEnv,
   _parseCourseId: parseCourseId,
-  _buildEnvFile: buildEnvFile,
 } = init;
+
+/** `.env` as `init` would write it over nothing, as text. */
+const buildEnvFile = (values) => init._buildEnvFile(values).toString();
 
 const CLI = path.join(__dirname, '..', '..', '..', 'cli', 'index.js');
 /** The Canvas these runs talk to; see the file. */
@@ -1298,6 +1300,111 @@ describe('writeEnvFile', () => {
       assert.equal(fs.readFileSync(file, 'utf8'), 'NEW=1\n');
       assert.equal(fs.statSync(file).mode & 0o777, 0o600);
       assert.equal(fs.existsSync(`${file}.tmp`), false);
+    },
+  );
+});
+
+/**
+ * `init` changes the three lines it owns, and nothing else in the file (defect
+ * j of the review of phase 6).
+ */
+describe('npx coursewright init and the other lines of .env', () => {
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'init-keeps-'));
+    fs.writeFileSync(path.join(dir, 'course.config.yml'), 'title: Test\n');
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const file = () => path.join(dir, '.env');
+  const typed = [`${URL}/courses/58155`, 'new-token', 'y'];
+
+  /** Run `init` over `before`, and give what is on disk afterwards. */
+  async function over(before, answers = typed) {
+    fs.writeFileSync(file(), before);
+    const result = await runInit(dir, answers);
+    assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+    assert.doesNotMatch(result.out + result.stderr, /new-token|secret/);
+    return { ...result, bytes: fs.readFileSync(file()) };
+  }
+
+  it('keeps every other variable, comment and blank line', async () => {
+    const { bytes, values } = await over(
+      '# Canvas\n\nCANVAS_API_URL=https://old.test\n' +
+        '  export CANVAS_API_TOKEN="old"   # until June\n' +
+        'OTHER=secret\n\n# the course\nCANVAS_COURSE_ID=1\n' +
+        'QUOTED="secret one\nCANVAS_COURSE_ID=2\nsecret two"\n#end',
+    );
+    assert.equal(
+      bytes.toString(),
+      `# Canvas\n\nCANVAS_API_URL=${URL}\n` +
+        '  export CANVAS_API_TOKEN=new-token   # until June\n' +
+        'OTHER=secret\n\n# the course\nCANVAS_COURSE_ID=58155\n' +
+        'QUOTED="secret one\nCANVAS_COURSE_ID=2\nsecret two"\n#end',
+    );
+    assert.equal(values.OTHER, 'secret');
+  });
+
+  it('keeps CRLF, a byte order mark and bytes that are no UTF-8', async () => {
+    const before = Buffer.concat([
+      Buffer.from('\uFEFFCANVAS_API_TOKEN=old\r\n# caf'),
+      Buffer.from([0xe9]),
+      Buffer.from('\r\nLF=1\nOTHER=secret'),
+    ]);
+    const { bytes } = await over(before);
+    const after = Buffer.concat([
+      Buffer.from('\uFEFFCANVAS_API_TOKEN=new-token\r\n# caf'),
+      Buffer.from([0xe9]),
+      Buffer.from(
+        `\r\nLF=1\nOTHER=secret\r\nCANVAS_API_URL=${URL}\r\n` +
+          'CANVAS_COURSE_ID=58155\r\n',
+      ),
+    ]);
+    assert.equal(bytes.toString('latin1'), after.toString('latin1'));
+  });
+
+  it('changes nothing in a file whose values stay', async () => {
+    const before =
+      `export CANVAS_API_URL='${URL}'\r\nCANVAS_API_TOKEN: "secret" # mine\n` +
+      'CANVAS_COURSE_ID = 45083\nCANVAS_EXTRA=1';
+    const { bytes } = await over(before, ['', '', '', 'y']);
+    assert.equal(bytes.toString(), before);
+  });
+
+  it('changes the line that counts when a key is there twice', async () => {
+    const { bytes, values } = await over(
+      `CANVAS_COURSE_ID=1\nCANVAS_COURSE_ID=2\nCANVAS_API_TOKEN=\nCANVAS_API_URL=x\n`,
+    );
+    assert.equal(
+      bytes.toString(),
+      'CANVAS_COURSE_ID=1\nCANVAS_COURSE_ID=58155\n' +
+        `CANVAS_API_TOKEN=new-token\nCANVAS_API_URL=${URL}\n`,
+    );
+    assert.equal(values.CANVAS_COURSE_ID, '58155');
+  });
+
+  it('refuses a file that would come to mean something else', () => {
+    // `dotenv` takes the line behind such a colon for the value.
+    const before = Buffer.from('CANVAS_COURSE_ID:');
+    const values = { CANVAS_API_URL: URL, CANVAS_COURSE_ID: '1' };
+    assert.throws(
+      () => init._buildEnvFile(values, before),
+      (err) => err instanceof RefusalError && /another line/.test(err.message),
+    );
+  });
+
+  it(
+    'leaves the file readable by its owner alone',
+    { skip: process.platform === 'win32' && 'no file modes on Windows' },
+    async () => {
+      fs.writeFileSync(file(), '');
+      fs.chmodSync(file(), 0o644);
+      await over('OTHER=1\n');
+      assert.equal(fs.statSync(file()).mode & 0o777, 0o600);
     },
   );
 });

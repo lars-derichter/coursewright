@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { isDeepStrictEqual } = require('util');
 const dotenv = require('dotenv');
 
 const { PROJECT_ROOT } = require('../project-root');
@@ -15,6 +16,7 @@ const {
 const { canvasProblem } = require('../../lib/canvas/problems');
 const { normaliseBaseUrl } = require('../../lib/project/sync-file');
 const { RefusalError } = require('../../lib/errors');
+const { eolOf } = require('../../lib/text-form');
 const {
   emptyState,
   loadState,
@@ -209,10 +211,65 @@ function lineRoundTrips(line, key, value) {
   return dotenv.parse(line)[key] === value;
 }
 
-/** Whether `dotenv` reads this whole file back as exactly what went in. */
-function fileRoundTrips(content, entries) {
-  const parsed = dotenv.parse(content);
-  return entries.every(([key, value]) => parsed[key] === value);
+/**
+ * One assignment in a `.env`, by the pattern `dotenv` reads the file with, so
+ * that a key inside a value of several lines is no key here either. Groups: the
+ * key, what stands between it and the value, and the value.
+ */
+const ASSIGNMENT =
+  /^\s*(?:export\s+)?([\w.-]+)(\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?$/dgm;
+
+/** The byte order mark as three characters, which is how `placeLines` sees it. */
+const MARK_BYTES = Buffer.from('\uFEFF').toString('latin1');
+
+/**
+ * An existing `.env` with the given lines in the place of the ones that set the
+ * same keys now, and behind the rest when there are none. Every other byte
+ * stays: what stands in front of the key (`export`), a comment behind the
+ * value, the line endings, the byte order mark. Of a key that is there twice
+ * the last one counts, so that one changes.
+ *
+ * @param {Buffer} previous
+ * @param {Array<[string, string]>} lines - Each key with its `KEY=value`.
+ * @returns {Buffer}
+ */
+function placeLines(previous, lines) {
+  // One character for one byte, so that a byte that is no UTF-8 survives.
+  let text = previous.toString('latin1');
+  const mark = text.startsWith(MARK_BYTES) ? MARK_BYTES : '';
+  text = text.slice(mark.length);
+  const eol = eolOf(text);
+
+  const spans = new Map();
+  for (const { 1: key, 2: between, 3: value, indices } of text.matchAll(
+    ASSIGNMENT,
+  )) {
+    const end =
+      value === undefined
+        ? indices[2][0] + between.trimEnd().length
+        : indices[3][0] + value.replace(/[ \t]+$/, '').length;
+    spans.set(key, [indices[1][0], end]);
+  }
+
+  const raw = (line) => Buffer.from(line).toString('latin1');
+  const inPlace = lines
+    .filter(([key]) => spans.has(key))
+    .sort(([a], [b]) => spans.get(b)[0] - spans.get(a)[0]);
+  for (const [key, line] of inPlace) {
+    const [start, end] = spans.get(key);
+    text = text.slice(0, start) + raw(line) + text.slice(end);
+  }
+  for (const [key, line] of lines) {
+    if (spans.has(key)) continue;
+    if (text !== '' && !/[\r\n]$/.test(text)) text += eol;
+    text += raw(line) + eol;
+  }
+  return Buffer.from(mark + text, 'latin1');
+}
+
+/** Whether `dotenv` reads this whole file back as exactly `wanted`. */
+function fileRoundTrips(content, wanted) {
+  return isDeepStrictEqual({ ...dotenv.parse(content) }, wanted);
 }
 
 /**
@@ -290,15 +347,24 @@ function envLine(key, value) {
  * quoted forms, which close on their own line. Only when that fails too is
  * there nothing left to try.
  *
+ * What the file holds besides these keys stays byte for byte (`placeLines`), and
+ * so does the line of a key that has the value already.
+ *
  * @param {Record<string, string>} values
- * @returns {string} The file, ending in a newline.
+ * @param {Buffer} [previous] - The `.env` there is.
+ * @returns {Buffer} The file.
  * @throws {RefusalError} When no arrangement reads back — either a value with
  *   no form of its own, or a combination none of the retries settles. Refusing
  *   is the only answer that does not quietly store something else: this runs
  *   before the write, so a refused run leaves both files exactly as found.
  */
-function buildEnvFile(values) {
-  const entries = Object.entries(values);
+function buildEnvFile(values, previous = Buffer.alloc(0)) {
+  const current = dotenv.parse(previous);
+  const wanted = { ...current, ...values };
+  const entries = Object.entries(values).filter(
+    ([key, value]) => current[key] !== value,
+  );
+  if (entries.length === 0) return previous;
 
   // What is left when a value has no form at all: no arrangement can save it,
   // so this is answered first and on its own terms.
@@ -335,8 +401,27 @@ function buildEnvFile(values) {
   }
 
   for (const lines of arrangements) {
-    const candidate = `${lines.join('\n')}\n`;
-    if (fileRoundTrips(candidate, entries)) return candidate;
+    const candidate = placeLines(
+      previous,
+      entries.map(([key], i) => [key, lines[i]]),
+    );
+    if (fileRoundTrips(candidate, wanted)) return candidate;
+  }
+
+  // The three values are fine together, so it is what the file has already.
+  if (
+    previous.length > 0 &&
+    arrangements.some((lines) =>
+      fileRoundTrips(`${lines.join('\n')}\n`, Object.fromEntries(entries)),
+    )
+  ) {
+    throw new RefusalError(
+      '[init] Error: .env cannot be changed without changing the meaning of ' +
+        'another line in it. Most likely a line there opens a quote and does ' +
+        'not close it, or ends in a colon. Nothing was written. Mend that ' +
+        'line, or give the file another name, and run `npx coursewright ' +
+        'init` again.',
+    );
   }
 
   // Each value is writable alone and no arrangement holds them together. What
@@ -373,7 +458,7 @@ function buildEnvFile(values) {
  * temp file from an earlier interrupted run is removed first, since `wx`
  * refuses to open one and its mode is not this run's to trust.
  *
- * @param {string} content
+ * @param {string|Buffer} content
  * @param {string} [file] - Injection point for tests.
  */
 function writeEnvFile(content, file = ENV_FILE) {
@@ -704,11 +789,15 @@ async function init() {
   // still exactly as they were found. `courseId` goes in as the number it
   // parsed to rather than as it was typed, so `.env` and the sync state below
   // spell the same course: they are compared as strings on every later run.
-  const envContent = buildEnvFile({
-    CANVAS_API_URL: apiUrl,
-    CANVAS_API_TOKEN: apiToken,
-    CANVAS_COURSE_ID: String(courseId),
-  });
+  const previous = fs.existsSync(ENV_FILE) ? fs.readFileSync(ENV_FILE) : null;
+  const envContent = buildEnvFile(
+    {
+      CANVAS_API_URL: apiUrl,
+      CANVAS_API_TOKEN: apiToken,
+      CANVAS_COURSE_ID: String(courseId),
+    },
+    previous ?? undefined,
+  );
 
   // Read before anything is written too, since one that cannot be read stops
   // the run. `init` is the command that repairs a sync state disagreeing with
@@ -716,7 +805,10 @@ async function init() {
   const existing = loadState({ allowNull: true, skipEnvCheck: true });
 
   writeEnvFile(envContent);
-  console.log(`[init] Wrote ${ENV_FILE}`);
+  console.log(
+    `[init] Wrote ${ENV_FILE}` +
+      (previous ? '. What else it holds is as it was.' : ''),
+  );
 
   // Create .canvas-sync.json. Starting from an empty v4 state rather than an
   // object literal is what guarantees every container is present: a state
