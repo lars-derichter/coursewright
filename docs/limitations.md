@@ -550,9 +550,10 @@ The scanner is strict, and quiet about most of it:
 - **Numeric prefixes drive order.** A file or folder without a `NN-` prefix gets
   position 0, so it sorts first and ties with every other unprefixed sibling in
   whatever order the filesystem returns. `validate` warns, but push proceeds.
-  The module-management commands are stricter than push: an unprefixed module
-  folder is invisible to `new-item`, `move-module`, `rename-module`,
-  `delete-module` and the VS Code sidebar, while push still syncs it.
+  Three module commands are stricter than push: `move-module`, `rename-module`
+  and `delete-module` answer "Module not found" for a module folder without a
+  number. `new-item` and `movetomodule-item` take one by its full name, the
+  Course Manager lists it, and push syncs it.
 - **A leading underscore or dot hides a path from the scanner, not from sync.**
   `_files/`, `_category_.json` and anything else you prefix with `_` is never
   read as a module item, handy for drafts and easy to trip over; `.DS_Store` and
