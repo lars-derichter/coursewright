@@ -53,6 +53,14 @@ describe('buildMetaBlock', () => {
     assert.match(buildMetaBlock({ title: 'T' }), /lang: en/);
   });
 
+  it('writes a title as text, whatever markdown it looks like', () => {
+    // Pandoc reads a value of the block as markdown.
+    assert.match(
+      buildMetaBlock({ title: 'The *best* [course](x)', course: 'C# & <C>' }),
+      /title: "The \\\\\*best\\\\\* \\\\\[course\\\\\]\(x\)"\ncourse: "C\\\\# \\\\& \\\\<C\\\\>"/,
+    );
+  });
+
   it('escapes double quotes in values', () => {
     assert.match(buildMetaBlock({ title: 'a "b"' }), /title: "a \\"b\\""/);
   });
@@ -87,6 +95,24 @@ describe('prependTitleHeading', () => {
       'sec-x',
     );
     assert.equal(out, '## Title {#sec-x}\n\nJust body');
+  });
+
+  it('writes the title as text, whatever markdown it looks like', () => {
+    // The website shows a title as it is typed; pandoc read it as markdown.
+    const out = prependTitleHeading(
+      'Body',
+      page(
+        'm/p.md',
+        'A *b* _c_ `d` [e](f) <g> &amp; ~h~ https://e.org www.e.org a@b.org #',
+      ),
+      2,
+      'sec-x',
+    );
+    assert.equal(
+      out,
+      '## A \\*b\\* \\_c\\_ \\`d\\` \\[e\\](f) \\<g\\> \\&amp; \\~h\\~ ' +
+        'https\\://e.org www\\.e.org a\\@b.org \\# {#sec-x}\n\nBody',
+    );
   });
 
   it('keeps the indentation of a body that opens with an indented code block', () => {

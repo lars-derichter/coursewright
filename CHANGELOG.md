@@ -609,6 +609,11 @@ migration, which `npx coursewright migrate` carries out and
   define, `[^1]` in each, a label of its own per page,
   `[^01-intro/02-setup.md:1]`. Joined into one file, every page had the note of
   the first one. A label that only one page defines stays as you wrote it.
+- A PDF or Word export prints the title of a page, a module, a subsection and
+  the document as the text it is, as the website and Canvas do. A title was read
+  as markdown: `title: "The *best* way"` came out in italics without its
+  asterisks, a web address in a title became a link, and `List<String>` lost its
+  `<String>`. A markdown export writes the title as you typed it, as before.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

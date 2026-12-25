@@ -201,6 +201,21 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     }
   });
 
+  it('prints the title of a page as the text it is', () => {
+    // As the website and Canvas show it: not in italics, not as a link, and
+    // with the tag that pandoc dropped.
+    const title = 'The *best* [way](x.md) to List<String> & https://e.org #1';
+    const typst = render('Body.', 'pdf', { title });
+    assert.match(
+      plain(typst),
+      /= The \*best\* \[way\]\(x\.md\) to List<String> & https:\/\/e\.org #1\s/,
+    );
+    assert.doesNotMatch(typst, /#emph|#link/);
+    const xml = render('Body.', 'docx', { title });
+    assert.ok(wordText(xml).includes(title), wordText(xml));
+    assert.doesNotMatch(xml, /<w:hyperlink|<w:i\b/);
+  });
+
   it("writes the format asked for whatever a course's own defaults.yml says", () => {
     const page = 'A paragraph, *with* emphasis.';
     for (const format of ['pdf', 'docx']) {
@@ -656,7 +671,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
           assert.deepEqual(
             said(body, format, 'The *Page*'),
             [
-              `[export] Left out an image of the page "The Page": ${address}. ` +
+              `[export] Left out an image of the page "The *Page*": ${address}. ` +
                 'An export fetches one from an https:// address only.',
             ],
             body,
@@ -976,10 +991,11 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     }
   });
 
-  it('leaves out one in the title of a page', () => {
+  it('has none in the title of a page, which is text', () => {
+    // As typed, which is what the website shows for it.
     const out = typst('Text.', `Title ![Alt](<${secret}>)`);
     assert.doesNotMatch(out, /image\(/);
-    assert.match(out, /Title Alt/);
+    assert.ok(plain(out).includes(`= Title ![Alt](<${secret}>)`), out);
   });
 
   describe('in a Word document', () => {
