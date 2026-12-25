@@ -158,7 +158,8 @@ warning is normal on a machine without them. Silence it by picking a font
 The PDF stops at an image that is not what its name says, a `.png` that holds a
 web page saved in its place for instance, or that is damaged. The line names the
 file and gives Typst's reason. Open the file, save it again as an image, and
-export again. A Word export takes the file as it is and gives no warning.
+export again. A Word export leaves out a file that is no image at all, with a
+line that names it, and takes a damaged image as it is, without a warning.
 
 An SVG that only links to another image stops the PDF in the same way. The line
 says so, and [Limitations](limitations.md) says why: embed that image in the

@@ -309,17 +309,29 @@ local function word_name(name)
   return free
 end
 
+-- The types `type_of` knows by how a file of them begins. Not SVG, which it
+-- knows too: a drawing can be compressed, and is one all the same.
+local KNOWN_BY_BYTES = {
+  { "^\x89PNG\r\n\x1A\n", "image/png" },
+  { "^\xFF\xD8\xFF", "image/jpeg" },
+  { "^GIF8", "image/gif" },
+  { "^RIFF....WEBP", "image/webp" },
+  { "^BM", "image/bmp" },
+  { "^II%*\0", "image/tiff" },
+  { "^MM\0%*", "image/tiff" },
+}
+
+-- Whether a file of this type is one `type_of` knows for sure.
+local function is_known_by_bytes(mime)
+  for _, kind in ipairs(KNOWN_BY_BYTES) do
+    if kind[2] == mime then return true end
+  end
+  return false
+end
+
 -- The type of an image by how its bytes begin.
 local function type_of(contents)
-  for _, kind in ipairs({
-    { "^\x89PNG\r\n\x1A\n", "image/png" },
-    { "^\xFF\xD8\xFF", "image/jpeg" },
-    { "^GIF8", "image/gif" },
-    { "^RIFF....WEBP", "image/webp" },
-    { "^BM", "image/bmp" },
-    { "^II%*\0", "image/tiff" },
-    { "^MM\0%*", "image/tiff" },
-  }) do
+  for _, kind in ipairs(KNOWN_BY_BYTES) do
     if contents:match(kind[1]) then return kind[2] end
   end
   -- An SVG by its first element, after what XML may put before one. A page of
@@ -386,7 +398,19 @@ local function embedded(el, name)
       -- without. The picture then went into the document as a program library,
       -- `rId9.so`, which Word has nothing to show for. Given none, pandoc
       -- finds a type itself; the empty one is no type a document may hold.
-      if mime == "" then mime = type_of(contents) end
+      local kind = type_of(contents)
+      if mime == "" then mime = kind end
+      -- A name that says PNG over a file that is none, a text or a page of
+      -- HTML: Word shows an empty frame for it and says nothing. A PDF export
+      -- stops at such a file and names it.
+      if is_known_by_bytes(mime) then
+        if not kind then
+          report(name, "Its file is not an image, whatever its name says.")
+          return el.caption
+        end
+        -- And a PNG that is named `.jpg` goes in as the PNG it is.
+        mime = kind
+      end
       el.src = word_name(name)
       pandoc.mediabag.insert(el.src, mime, contents)
     end

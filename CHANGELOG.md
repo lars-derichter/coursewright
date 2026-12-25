@@ -594,6 +594,10 @@ migration, which `npx coursewright migrate` carries out and
   the page names it by an absolute path, a `file:` address or a path that leads
   out of `course/`. The alt text took the image's place without a word, where an
   image left out for any other reason had its line.
+- A Word export leaves out a file that is no image under a name that says it is
+  one, `notes.png` with a text in it, and says which file and of which page.
+  Word showed an empty frame for it. An image under the wrong extension, a PNG
+  named `.jpg`, goes into the document as what it is.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

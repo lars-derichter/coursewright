@@ -751,6 +751,49 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     assert.doesNotMatch(xml, /<pic:pic/);
   });
 
+  it('leaves a file that is no image out of a Word document, and says so', () => {
+    // Under a name that says PNG. A PDF export stops at it and names it; Word
+    // got the file as it was, and showed an empty frame for it.
+    fs.writeFileSync(path.join(files, 'notes.png'), 'Not a picture.\n');
+    const body = 'See ![The notes](_files/notes.png) here.';
+    const images = new PageImages();
+    const { result, messages } = runPandocOn(
+      combined(body, { courseDir, images }),
+      'docx',
+      images,
+    );
+    assert.deepEqual(messages.split(/\r?\n/).filter(Boolean), [
+      '[export] Left out an image of the page "A Page": ' +
+        'course/01-mod/_files/notes.png. Its file is not an image, whatever its name says.',
+    ]);
+    const xml = result.get('word/document.xml').toString('utf8');
+    assert.match(wordText(xml), /See The notes here\./);
+    assert.deepEqual(
+      [...result.keys()].filter((name) => name.startsWith('word/media/')),
+      [],
+    );
+  });
+
+  it('names an image in a Word document by what it is, whatever its name says', () => {
+    fs.writeFileSync(
+      path.join(files, 'really-a-png.jpg'),
+      Buffer.from(PIXEL, 'base64'),
+    );
+    const images = new PageImages();
+    const { result, messages } = runPandocOn(
+      combined('![Alt](_files/really-a-png.jpg)', { courseDir, images }),
+      'docx',
+      images,
+    );
+    assert.equal(messages, '');
+    assert.deepEqual(
+      [...result.keys()]
+        .filter((name) => name.startsWith('word/media/'))
+        .map((name) => path.extname(name)),
+      ['.png'],
+    );
+  });
+
   // An image the export has let through, and the path it goes by in the export.
   const INSIDE = 'First ![inside](_files/plain.png) one.';
   const EMBEDDED = /#box\(image\("[^"]*\/plain\.png"[^)]*\)\)/;
