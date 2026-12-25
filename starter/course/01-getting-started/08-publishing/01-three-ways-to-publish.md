@@ -23,7 +23,7 @@ is the one that can lose work.
 
 Build the site once before you go on. The website route does this on every push,
 and it is the quickest check that your links hold. This one has no sidebar
-button, so open VS Code’s terminal with **Ctrl+`** and type it:
+button, so open VS Code’s terminal with **Ctrl+\`** and type it:
 
 ```bash
 npm run build

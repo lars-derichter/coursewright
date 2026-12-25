@@ -69,7 +69,7 @@ Coursewright.
 ## Try It
 
 1. Clone your project and open the folder in VS Code.
-2. Open the terminal with **Ctrl+`** and run `npm install`.
+2. Open the terminal with **Ctrl+\`** and run `npm install`.
 3. Run `npx coursewright --help`.
 
 > [!CHECK]

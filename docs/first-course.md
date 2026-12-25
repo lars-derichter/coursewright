@@ -57,7 +57,7 @@ long as it is 24 or higher. Run the installer and accept the defaults.
 [git-scm.com/downloads](https://git-scm.com/downloads) and click through it. The
 defaults are fine.
 
-**macOS:** open VS Code, then open its built-in terminal with **Ctrl+`** (the
+**macOS:** open VS Code, then open its built-in terminal with **Ctrl+\`** (the
 backtick key, top-left on most keyboards). Type this and press Enter:
 
 ```bash
@@ -81,7 +81,7 @@ along.
 > [!NOTE]
 >
 > **The terminal** is the panel where you type commands instead of clicking. VS
-> Code has one built in: **Ctrl+`** opens and closes it. A handful of install
+> Code has one built in: **Ctrl+\`** opens and closes it. A handful of install
 > steps in this guide need it; once the Course Manager panel is up, most of what
 > follows is clicking a labelled button instead. You type a command, press
 > Enter, and wait for the prompt to come back before typing the next one.
@@ -135,9 +135,9 @@ before continuing.
 
 > [!TIP]
 >
-> **Terminal:** open a terminal
-> (**Ctrl+`**) in the folder where you keep your work, run `git clone` with your
-> own URL, then use **File > Open Folder** on the folder it creates.
+> **Terminal:** open a terminal (**Ctrl+\`**) in the folder where you keep your
+> work, run `git clone` with your own URL, then use **File > Open Folder** on
+> the folder it creates.
 >
 > ```bash
 > git clone https://github.com/YOUR-USERNAME/your-project-name.git

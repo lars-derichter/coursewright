@@ -19,7 +19,7 @@ so VS Code comes first.
 > [!NOTE]
 >
 > **The terminal** is the panel where you type commands instead of clicking. VS
-> Code has one built in, and **Ctrl+`** opens and closes it. A few of the steps
+> Code has one built in, and **Ctrl+\`** opens and closes it. A few of the steps
 > below need it; once the Course Manager panel is up, nearly everything else is
 > a labelled button. Type a command, press Enter, and wait for the prompt to
 > come back before you type the next one.
@@ -70,7 +70,7 @@ your email address.
 
 ## Try It
 
-1. Open VS Code and press **Ctrl+`** to open its terminal.
+1. Open VS Code and press **Ctrl+\`** to open its terminal.
 2. Run `node --version`.
 3. Run `git --version`.
 
