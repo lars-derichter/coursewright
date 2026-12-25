@@ -8,14 +8,15 @@ const {
   printModules,
 } = require('./module-utils');
 
-const { isInternal } = require('../lib/convert/course-scanner');
+const { isInternal, isSitePage } = require('../lib/convert/course-scanner');
 const { RefusalError } = require('../lib/errors');
 const { isInside, realPathOf } = require('../lib/paths/contain');
 
 const SKIP_FILES = new Set(['_category_.json']);
 
 /**
- * List items (files and folders) in a directory, excluding _category_.json.
+ * List items (files and folders) in a directory, excluding _category_.json
+ * and a page of the website only (`.mdx`), which keeps the number it has.
  * Returns sorted array of { prefix, name, isDirectory }.
  */
 function getItems(dirPath) {
@@ -23,7 +24,7 @@ function getItems(dirPath) {
   const items = [];
 
   for (const entry of entries) {
-    if (SKIP_FILES.has(entry.name)) continue;
+    if (SKIP_FILES.has(entry.name) || isSitePage(entry.name)) continue;
     const match = entry.name.match(/^(\d+)/);
     if (match) {
       items.push({
@@ -213,6 +214,13 @@ function resolveItemPath(given, command) {
     throw new RefusalError(`[${command}] Error: Not found: ${typed}`);
   }
   const itemPath = asOnDisk(typed);
+  if (isInside(COURSE_DIR, itemPath) && isSitePage(itemPath)) {
+    throw new RefusalError(
+      `[${command}] Error: ${given} is a page of the website only, and no ` +
+        'item of this course: an .mdx file goes neither to Canvas nor into an ' +
+        'export. Rename, move or delete it by hand.',
+    );
+  }
   const parts = path.relative(COURSE_DIR, itemPath).split(path.sep);
   if (isInside(COURSE_DIR, itemPath) && !parts.some(isInternal)) {
     if (parts.length > 1) return itemPath;

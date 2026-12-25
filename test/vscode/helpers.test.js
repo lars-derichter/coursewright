@@ -364,6 +364,13 @@ describe('helpers: cliSiblings', () => {
       ['01-a.md', '03-b', '07-c.md'],
     );
   });
+
+  it('counts no .mdx page, as the CLI counts none', () => {
+    assert.deepStrictEqual(cliSiblings(['01-a.md', '02-b.mdx', '03-c.md']), [
+      '01-a.md',
+      '03-c.md',
+    ]);
+  });
 });
 
 describe('helpers: reorderPosition', () => {

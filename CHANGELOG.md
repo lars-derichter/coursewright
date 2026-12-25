@@ -42,8 +42,7 @@ migration, which `npx coursewright migrate` carries out and
   `{…}` expression meant to run) now shows that code as text: rename the page to
   `.mdx`, or set `markdown.mdx: true` in `course.config.yml` to read every `.md`
   page as MDX again. Set the key if the page also goes to Canvas or into an
-  export: an `.mdx` file is a page on the website only, which a push uploads to
-  Canvas as a file and an export lists as an attachment.
+  export: an `.mdx` file is a page of the website and nothing else.
   `npx coursewright validate` now warns about a tag no HTML element has, such as
   `<String>` in `List<String>` outside backticks, which GitHub Flavored Markdown
   reads as a tag that hides the word (not in a course with `markdown.mdx: true`,
@@ -484,6 +483,16 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- An `.mdx` file is a page of the website and nothing else. A push used to
+  upload it to Canvas as a download and an export to list it as an attachment,
+  while the item commands renumbered it like a page. Now no sync, export,
+  `publish`, item command or Course Manager row takes it for an item, and
+  `npx coursewright validate` warns about each one, and about each page that
+  links to one, since Canvas and an export have nothing to link to. `validate`
+  and `check-links` read its own links as they read a page's. A file an earlier
+  push uploaded stays on Canvas: a sync names it as orphaned, and
+  `npx coursewright push --prune-canvas` deletes it. See
+  [Markdown or MDX](docs/customisation.md#markdown-or-mdx).
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a

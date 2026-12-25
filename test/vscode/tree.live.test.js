@@ -158,6 +158,20 @@ describe('VS Code extension: the tree, read', () => {
     assert.deepEqual(of('warning'), []);
   });
 
+  it('leaves out an .mdx page, which is no item (C-30)', () => {
+    const moduleDir = seedModule('01-week-one');
+    for (const name of ['03-tabs.mdx', '02-exercises/02-more.mdx']) {
+      fs.writeFileSync(path.join(moduleDir, name), 'x\n');
+    }
+    const tree = new CourseTreeProvider(workspace);
+    const items = tree.getChildren(tree.getChildren()[0]);
+    assert.deepEqual(
+      items.map((item) => item.contextValue),
+      ['page', 'subheader'],
+    );
+    assert.equal(tree.getChildren(items[1]).length, 1);
+  });
+
   it('labels a row from _category_.json, and only from a real name', () => {
     // The tree and the module picker read this file two different ways, and
     // this is where they disagreed: the tree took any truthy label, so a

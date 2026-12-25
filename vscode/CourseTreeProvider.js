@@ -9,6 +9,7 @@ const {
   readFrontmatter,
   extractPosition,
   cliSiblings,
+  isSitePage,
   reorderPosition,
   crossContainerPosition,
   nameSuffix,
@@ -314,7 +315,7 @@ class CourseTreeProvider {
     const items = [];
 
     for (const entry of entries) {
-      if (entry.name.startsWith('_')) continue;
+      if (entry.name.startsWith('_') || isSitePage(entry.name)) continue;
       const fullPath = path.join(folderPath, entry.name);
 
       if (entry.isDirectory()) {
@@ -356,7 +357,7 @@ class CourseTreeProvider {
     const items = [];
 
     for (const entry of entries) {
-      if (entry.name.startsWith('_')) continue;
+      if (entry.name.startsWith('_') || isSitePage(entry.name)) continue;
       if (!entry.isFile()) continue;
 
       const fullPath = path.join(folderPath, entry.name);

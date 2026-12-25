@@ -7,7 +7,11 @@ const { InvalidArgumentError } = require('commander');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR, resolveModuleSelectors } = require('./module-utils');
-const { scanCourse, flattenItems } = require('../lib/convert/course-scanner');
+const {
+  scanCourse,
+  flattenItems,
+  isSitePage,
+} = require('../lib/convert/course-scanner');
 const { preflight } = require('../lib/export/preflight');
 const { readDefaults } = require('../lib/export/defaults-file');
 const { displayPath, resolveStyle } = require('../lib/export/style-resolver');
@@ -249,6 +253,11 @@ function resolvePositional(p, byPath) {
     return { kind: 'module', folder: rel };
   }
   if (!byPath.has(rel)) {
+    if (isSitePage(rel)) {
+      throw new Error(
+        `${p} is a page of the website only: an export leaves an .mdx file out.`,
+      );
+    }
     throw new Error(`Not a course item: ${p}`);
   }
   return { kind: 'item', entry: byPath.get(rel) };

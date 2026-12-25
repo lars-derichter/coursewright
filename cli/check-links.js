@@ -11,7 +11,7 @@ const { linkDestination } = require('../lib/convert/link-resolver');
 // and resolves a link against the items it scanned, so it never sees
 // `course/index.md`, `course/LICENSE.md`, a folder nested deeper than a module
 // takes, or markdown kept outside course/ altogether. This command reads every
-// .md file under each root and asks one question of each relative link and
+// .md and .mdx file under each root and asks one question of each relative link and
 // image: does the target exist on disk. The roots are `checks.links.roots` in
 // course.config.yml, `course` alone by default, or a repeated --root flag.
 
@@ -127,7 +127,7 @@ function splitFragment(target) {
 }
 
 /**
- * Recursively collect every `.md` file under a directory.
+ * Recursively collect every `.md` and `.mdx` file under a directory.
  */
 function findMarkdownFiles(dir) {
   const out = [];
@@ -136,7 +136,7 @@ function findMarkdownFiles(dir) {
     if (entry.isDirectory()) {
       if (entry.name === 'node_modules') continue;
       out.push(...findMarkdownFiles(full));
-    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
+    } else if (entry.isFile() && /\.mdx?$/i.test(entry.name)) {
       out.push(full);
     }
   }

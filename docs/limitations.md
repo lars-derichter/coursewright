@@ -48,10 +48,15 @@ Their short list, in full:
   hidden. Commit the deletion together with the new file the next `push` writes.
 - **The Course Manager marks a row by its own state.** An item that is published
   in a module that is not carries no mark, although students do not see it and
-  the site leaves it out. The module's row says so. An `.mdx` page that says
-  `published: false` in its frontmatter carries none either: the website leaves
-  it out, while the Course Manager, like the Canvas sync, takes an `.mdx` for a
-  file, whose state is in the `_category_.json` of its folder.
+  the site leaves it out. The module's row says so.
+- **An `.mdx` file is a page of the website and nothing else.** It never goes to
+  Canvas, no export has it, and it has no row in the Course Manager; the
+  commands that number, move and publish items pass it by, so rename it and
+  write `published: false` in it by hand. `npx coursewright validate` names each
+  one, and each page that links to one: on the website such a link opens the
+  page, on Canvas it leads nowhere (a push says so and leaves it as written),
+  and an export keeps its words alone. See
+  [Markdown or MDX](customisation.md#markdown-or-mdx).
 - **GitHub Flavored Markdown is the baseline, with known gaps.** Pages are GFM
   in all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are

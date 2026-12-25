@@ -4,7 +4,7 @@ const path = require('path');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR } = require('./module-utils');
-const { scanCourse } = require('../lib/convert/course-scanner');
+const { isSitePage, scanCourse } = require('../lib/convert/course-scanner');
 const {
   FrontmatterError,
   parseFrontmatter,
@@ -69,6 +69,13 @@ function resolveTarget(given, everything) {
     );
   }
   const target = everything.get(key);
+  if (!target && isSitePage(key)) {
+    throw new RefusalError(
+      `${given} is a page of the website only, which has no publish state on ` +
+        'Canvas. Write `published: false` in its frontmatter yourself to keep ' +
+        'it off the website, and take the line out to put it back.',
+    );
+  }
   if (!target) {
     throw new RefusalError(
       `${given} is not an item, a subsection or a module, so it has no ` +

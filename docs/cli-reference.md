@@ -271,6 +271,11 @@ finds it: a file in your project's `static/` folder, or a markdown file in
 does find a warning, because such an address works on the website only: Canvas
 and an export need the path from the page.
 
+An `.mdx` file is
+[a page of the website only](customisation.md#markdown-or-mdx), so there is a
+warning for each, and one for each page that links to one. Its frontmatter and
+its links are checked like those of a page.
+
 `course.config.yml` is checked as well: a key Coursewright does not know, or a
 value it cannot use, is an error with the path of the key. See
 [Mistakes in the Settings](customisation.md#mistakes-in-the-settings).
@@ -628,13 +633,13 @@ npx coursewright check-links [options]
 
 The roots are `checks.links.roots` in `course.config.yml`, `course` alone by
 default. `validate` already resolves the links between the items it scans; this
-is the plain filesystem check beside it. It reads every `.md` file under each
-root, `course/index.md`, `course/LICENSE.md` and folders nested deeper than a
-module takes included, and asks of each relative link only whether the target
-exists. Links in code blocks and inline code are ignored, and external URLs,
-`mailto:` and site-absolute paths are left alone. Exits non-zero when any link
-is broken. See [pre-ship checks](customisation.md#pre-ship-checks) for the
-config key.
+is the plain filesystem check beside it. It reads every `.md` and `.mdx` file
+under each root, `course/index.md`, `course/LICENSE.md` and folders nested
+deeper than a module takes included, and asks of each relative link only whether
+the target exists. Links in code blocks and inline code are ignored, and
+external URLs, `mailto:` and site-absolute paths are left alone. Exits non-zero
+when any link is broken. See [pre-ship checks](customisation.md#pre-ship-checks)
+for the config key.
 
 ### `hooks install`
 

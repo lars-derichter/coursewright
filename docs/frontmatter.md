@@ -383,6 +383,9 @@ Non-markdown files dropped directly into a module folder also work: the scanner
 detects them as file items automatically, with the filename as title. They carry
 no frontmatter, so they cannot use the `export` flag; to include one in an
 export, list it by path or add it to a TOC file. See [Exporting](exporting.md).
+The one exception is an `.mdx` file, which is
+[a page of the website](customisation.md#markdown-or-mdx) and no item: its
+`title` and `published: false` count there, and the Canvas fields do nothing.
 
 ## Adopting an Item You Made by Hand in Canvas
 

@@ -421,6 +421,14 @@ function extractPosition(name) {
 }
 
 /**
+ * Whether a file is an `.mdx` page: one of the website only, and no item. The
+ * rule is `isSitePage`'s in lib/convert/course-scanner.js.
+ */
+function isSitePage(name) {
+  return name.endsWith('.mdx');
+}
+
+/**
  * An entry name minus its numeric prefix — the one part of the name every CLI
  * renumbering pass preserves (`renumberSequential`, `renumberUp` and `reorder`
  * all rename via `name.replace(/^\d+/, newPrefix)`). Batch drops re-find
@@ -444,11 +452,11 @@ function matchBySuffix(names, suffix) {
  * prefix, sorted by that prefix. Mirrors `getItems` (cli/item-utils.js) and
  * `getExistingModules` (cli/module-utils.js), so an index into this list is
  * an index into the CLI's list. Unnumbered entries, which the tree may still
- * display, are not CLI items and are dropped here.
+ * display, are not CLI items and are dropped here, and so is an `.mdx` page.
  */
 function cliSiblings(names) {
   return names
-    .filter((name) => /^\d/.test(name))
+    .filter((name) => /^\d/.test(name) && !isSitePage(name))
     .map((name) => ({ name, prefix: extractPosition(name) }))
     .sort((a, b) => a.prefix - b.prefix)
     .map((entry) => entry.name);
@@ -2650,6 +2658,7 @@ module.exports = {
   itemDisplayName,
   renameRequested,
   extractPosition,
+  isSitePage,
   cliSiblings,
   reorderPosition,
   crossContainerPosition,

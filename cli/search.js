@@ -4,7 +4,11 @@ const path = require('path');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR } = require('./module-utils');
-const { scanCourse, flattenItems } = require('../lib/convert/course-scanner');
+const {
+  scanCourse,
+  findSitePages,
+  flattenItems,
+} = require('../lib/convert/course-scanner');
 const { toPosixPath } = require('../lib/paths/posix');
 
 /**
@@ -139,6 +143,16 @@ function collectFiles(options) {
         location: `${mod.moduleName} > ${node.title}`,
       });
     }
+  }
+
+  // An .mdx page is on the website only and no item, but its text is as much
+  // part of the course.
+  for (const file of findSitePages(COURSE_DIR)) {
+    files.push({
+      absPath: path.join(COURSE_DIR, file),
+      displayPath: 'course/' + file,
+      location: null,
+    });
   }
 
   for (const dirName of ['evaluations', 'sources']) {

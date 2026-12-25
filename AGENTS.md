@@ -454,9 +454,12 @@ describes them for the author; the rules that matter to code are these.
   (`markdown.format: 'detect'`); `markdown.mdx: true` is the opt-in that reads
   every `.md` page as MDX again, and the one setting under which a pull escapes
   the braces it writes (`escapeBraces` in `lib/convert/html-to-markdown.js`). An
-  `.mdx` file is a page to the site alone: the scanner takes every file but
-  `.md` for a file item, so Canvas gets it as an upload and an export as an
-  attachment. Never rename a page to `.mdx` in a course that syncs it.
+  `.mdx` file is a page of the website and nothing else: the scanner skips it,
+  so it is no item to a sync, an export or an item command, and `validate` warns
+  about each one. What reads pages rather than items (`validate`, `check-links`,
+  `search`, a relink) reads it too, through `findSitePages` in
+  `lib/convert/course-scanner.js`. Never rename a page to `.mdx` when it has to
+  reach Canvas or an export.
 - `theme` selects a CSS file of `--cw-*` design tokens from `src/css/themes/`
   (or a path) and is the **single source of truth for colour**.
   `lib/config/theme.js` parses it; the preview site, the Canvas HTML

@@ -4,6 +4,7 @@ const { Lexer } = require('marked');
 
 const {
   scanCourse,
+  findSitePages,
   findUnreadable,
   flattenItems,
 } = require('../lib/convert/course-scanner');
@@ -117,6 +118,113 @@ const VALID_CANVAS_TYPES = new Set([
 ]);
 
 /**
+ * What is wrong with the links and the images of a page, an `.mdx` page of the
+ * website alike.
+ *
+ * @param {string} relativePath - Of the page, under `course/`.
+ * @param {string} raw - The whole file.
+ * @param {object} where
+ * @param {string} where.scannable - `raw` with its code blanked out.
+ * @param {Set<string>} where.pages - Every item, by its path under `course/`.
+ * @param {Set<string>} where.sitePages - Every `.mdx` page.
+ * @param {string} where.courseDir
+ * @param {string} where.projectRoot
+ * @returns {{errors: string[], onSite: string[], toSitePages: string[]}} The
+ *   addresses that work on the website alone: those that start from its root,
+ *   and those of an `.mdx` page.
+ */
+function addressProblems(
+  relativePath,
+  raw,
+  { scannable, pages, sitePages, courseDir, projectRoot },
+) {
+  const errors = [];
+  const linkRegex = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
+  const hrefs = [];
+  const siteAddresses = new Map();
+  let match;
+  while ((match = linkRegex.exec(scannable)) !== null) {
+    // The destination as check-links reads it: angle brackets off (with
+    // the spaces they allow kept), a title dropped.
+    const href = cleanTarget(match[3]);
+    if (isSiteAddress(href)) siteAddresses.set(href, match[1] === '!');
+    else hrefs.push(href);
+  }
+  // An address from the root of the site, or through `@site/`: what the
+  // build finds is right, and works on the website alone.
+  const onSite = [];
+  for (const [href, image] of siteAddresses) {
+    const problem =
+      decodeLinkPath(splitFragment(href).filePath) === null
+        ? `malformed link "${href}" (a % escape that does not decode)`
+        : siteAddressProblem(href, {
+            image,
+            courseDir,
+            projectDir: projectRoot,
+          });
+    if (problem) errors.push(`${relativePath}: ${problem}`);
+    else if (splitFragment(href).filePath !== '/') onSite.push(href);
+  }
+  for (const { element, address } of htmlAddresses(scannable)) {
+    if (element === 'a' && isRelativeAddress(address)) hrefs.push(address);
+  }
+  const toSitePages = new Set();
+  for (const href of hrefs) {
+    if (
+      href.startsWith('http://') ||
+      href.startsWith('https://') ||
+      href.startsWith('#') ||
+      href.startsWith('//')
+    ) {
+      continue;
+    }
+    // The fragment comes off before the .md test, or `page.md#section`
+    // was never checked at all.
+    const { filePath: pathPart } = splitFragment(href);
+    if (!/\.mdx?$/.test(pathPart)) continue;
+
+    // `%20` names a space on disk, as the site and check-links read it.
+    const decoded = decodeLinkPath(pathPart);
+    if (decoded === null) {
+      errors.push(
+        `${relativePath}: malformed link "${href}" (a % escape that does not decode)`,
+      );
+      continue;
+    }
+
+    // Resolve relative to the item's directory
+    const itemDir = path.posix.dirname(relativePath);
+    const resolved = path.posix.normalize(path.posix.join(itemDir, decoded));
+
+    if (sitePages.has(resolved)) {
+      toSitePages.add(href);
+    } else if (!pages.has(resolved)) {
+      errors.push(
+        `${relativePath}: broken link to "${href}" (resolved: ${resolved})`,
+      );
+    }
+  }
+
+  // Check file references exist on disk
+  try {
+    const refs = extractFileReferences(raw, relativePath, {
+      siteAddresses: false,
+    });
+    for (const ref of refs) {
+      const status = assetStatus(courseDir, path.resolve(courseDir, ref));
+      if (status === 'outside') {
+        errors.push(`${relativePath}: referenced file ${outsideMessage(ref)}`);
+      } else if (status === 'missing') {
+        errors.push(`${relativePath}: referenced file not found: ${ref}`);
+      }
+    }
+  } catch {
+    // extractFileReferences may fail on unusual content
+  }
+  return { errors, onSite, toSitePages: [...toSitePages] };
+}
+
+/**
  * Validate scanned modules against the files on disk.
  * Collects messages instead of printing them, so it can be unit tested.
  *
@@ -145,6 +253,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       }
     }
   }
+
+  const sitePages = new Set(findSitePages(courseDir));
 
   for (const mod of modules) {
     // Check module naming convention
@@ -325,98 +435,27 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         );
       }
 
-      // Check internal links. Mask code blocks and inline code first so
-      // example links in documentation snippets don't count as broken.
+      // Check internal links and file references. Mask code blocks and inline
+      // code first so example links in documentation snippets don't count as
+      // broken.
       const scannable = maskCodeRegions(raw);
-      const linkRegex = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
-      const hrefs = [];
-      const siteAddresses = new Map();
-      let match;
-      while ((match = linkRegex.exec(scannable)) !== null) {
-        // The destination as check-links reads it: angle brackets off (with
-        // the spaces they allow kept), a title dropped.
-        const href = cleanTarget(match[3]);
-        if (isSiteAddress(href)) siteAddresses.set(href, match[1] === '!');
-        else hrefs.push(href);
-      }
-      // An address from the root of the site, or through `@site/`: what the
-      // build finds is right, and works on the website alone.
-      const onSite = [];
-      for (const [href, image] of siteAddresses) {
-        const problem =
-          decodeLinkPath(splitFragment(href).filePath) === null
-            ? `malformed link "${href}" (a % escape that does not decode)`
-            : siteAddressProblem(href, {
-                image,
-                courseDir,
-                projectDir: projectRoot,
-              });
-        if (problem) errors.push(`${item.relativePath}: ${problem}`);
-        else if (splitFragment(href).filePath !== '/') onSite.push(href);
-      }
-      if (onSite.length > 0) {
+      const found = addressProblems(item.relativePath, raw, {
+        scannable,
+        pages: allPaths,
+        sitePages,
+        courseDir,
+        projectRoot,
+      });
+      errors.push(...found.errors);
+      if (found.onSite.length > 0) {
         warnings.push(
-          `${item.relativePath}: an address that starts with / or @site/ works on the website only (${onSite.join(', ')}). Canvas and an export need the path from this page: put the file in a _files/ folder of the course, or name the page's own file, if this page goes there.`,
+          `${item.relativePath}: an address that starts with / or @site/ works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page: put the file in a _files/ folder of the course, or name the page's own file, if this page goes there.`,
         );
       }
-      for (const { element, address } of htmlAddresses(scannable)) {
-        if (element === 'a' && isRelativeAddress(address)) hrefs.push(address);
-      }
-      for (const href of hrefs) {
-        if (
-          href.startsWith('http://') ||
-          href.startsWith('https://') ||
-          href.startsWith('#') ||
-          href.startsWith('//')
-        ) {
-          continue;
-        }
-        // The fragment comes off before the .md test, or `page.md#section`
-        // was never checked at all.
-        const { filePath: pathPart } = splitFragment(href);
-        if (!pathPart.endsWith('.md')) continue;
-
-        // `%20` names a space on disk, as the site and check-links read it.
-        const decoded = decodeLinkPath(pathPart);
-        if (decoded === null) {
-          errors.push(
-            `${item.relativePath}: malformed link "${href}" (a % escape that does not decode)`,
-          );
-          continue;
-        }
-
-        // Resolve relative to the item's directory
-        const itemDir = path.dirname(item.relativePath);
-        const resolved = path.posix.normalize(
-          path.posix.join(itemDir, decoded),
+      if (found.toSitePages.length > 0) {
+        warnings.push(
+          `${item.relativePath}: links to an .mdx page, which is on the website only (${found.toSitePages.join(', ')}). On Canvas such a link leads nowhere, and an export keeps its words without the link. Link to a .md page if this page goes there.`,
         );
-
-        if (!allPaths.has(resolved)) {
-          errors.push(
-            `${item.relativePath}: broken link to "${href}" (resolved: ${resolved})`,
-          );
-        }
-      }
-
-      // Check file references exist on disk
-      try {
-        const refs = extractFileReferences(raw, item.relativePath, {
-          siteAddresses: false,
-        });
-        for (const ref of refs) {
-          const status = assetStatus(courseDir, path.resolve(courseDir, ref));
-          if (status === 'outside') {
-            errors.push(
-              `${item.relativePath}: referenced file ${outsideMessage(ref)}`,
-            );
-          } else if (status === 'missing') {
-            errors.push(
-              `${item.relativePath}: referenced file not found: ${ref}`,
-            );
-          }
-        }
-      } catch {
-        // extractFileReferences may fail on unusual content
       }
 
       // Check for file references in an HTML tag a push does not follow. It
@@ -501,9 +540,27 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     }
   }
 
-  // What the site reads and the loop above did not: course/index.md, a page in
-  // a folder nested too deep for a sync, and an .mdx file, which is a page to
-  // the site and a file to upload to the scanner.
+  // A page of the website and nothing else, which its author has to know. Its
+  // links are a page's, and what is said above about Canvas and an export is
+  // not for it.
+  for (const file of sitePages) {
+    warnings.push(
+      `${file}: an .mdx file is a page on the website only. It never goes to Canvas and is in no export; make it a .md file if it has to.`,
+    );
+    const raw = fs.readFileSync(path.resolve(courseDir, file), 'utf8');
+    errors.push(
+      ...addressProblems(file, raw, {
+        scannable: maskCodeRegions(raw),
+        pages: allPaths,
+        sitePages,
+        courseDir,
+        projectRoot,
+      }).errors,
+    );
+  }
+
+  // What the site reads and the loops above did not: course/index.md, a page in
+  // a folder nested too deep for a sync, and the frontmatter of an .mdx page.
   for (const { file, error } of findUnreadable(courseDir)) {
     if (!unreadable.has(file)) errors.push(error.describe(file));
   }
@@ -557,7 +614,7 @@ function filesFolderWarnings(courseDir) {
         );
       } else if (inFiles) {
         binaries.push(childRel);
-      } else if (entry.name.endsWith('.md')) {
+      } else if (/\.mdx?$/.test(entry.name)) {
         pages.push(childRel);
       }
     }

@@ -415,10 +415,12 @@ markdown:
 ```
 
 Prefer renaming the few pages that need MDX to `.mdx` instead, when those pages
-are for the website alone. An `.mdx` file is a page there and nowhere else: the
-Canvas sync takes it for a file and uploads it as a download, an export lists it
-as an attachment, and `validate` reads nothing in it. With the key on, text in a
-`.md` page that MDX reads as code (`{1+1}`, `List<String>`, an autolink such as
+are for the website alone. An `.mdx` file is a page there and nowhere else: no
+sync, export or item command takes it for an item, and `validate` warns that it
+reaches the website only, while it checks its frontmatter and its links as those
+of any page. A link to it from a page that does go to Canvas leads nowhere
+there, and `validate` and the push both say so. With the key on, text in a `.md`
+page that MDX reads as code (`{1+1}`, `List<String>`, an autolink such as
 `<https://example.org>`) runs or stops the build, and a pull from Canvas writes
 into `.md` files text that anyone with edit rights on the Canvas page typed.
 With the key on, a pull escapes every brace it writes outside code (`\{` and
@@ -587,8 +589,9 @@ below are the promise; anything else an entry carries may change in any release.
 | indent       | item, header   | 0 at the top of a module, 1 inside a text header                                                      |
 | frontmatter  | item           | The page's parsed frontmatter, `{}` for a file not in markdown                                        |
 
-Internal names, starting with `_` or `.`, are left out, and so is a folder one
-level deeper than a text header.
+Internal names, starting with `_` or `.`, are left out, and so are an `.mdx`
+page, which is on the website only, and a folder one level deeper than a text
+header.
 
 ### The Package's API
 

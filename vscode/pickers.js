@@ -5,6 +5,7 @@ const {
   canvasInUse,
   courseLocation,
   displayTitle,
+  isSitePage,
   itemDisplayName,
   itemPickEntry,
   mergePrompt,
@@ -78,7 +79,10 @@ function listEntries(dir, { filesOnly = false } = {}) {
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir, { withFileTypes: true })
-    .filter((e) => !e.name.startsWith('_') && /^\d+/.test(e.name))
+    .filter(
+      (e) =>
+        !e.name.startsWith('_') && /^\d+/.test(e.name) && !isSitePage(e.name),
+    )
     .filter((e) => (filesOnly ? e.isFile() : true))
     .map((e) => ({ name: e.name, isDirectory: e.isDirectory() }))
     .sort((a, b) => a.name.localeCompare(b.name));

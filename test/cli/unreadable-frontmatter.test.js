@@ -61,7 +61,7 @@ describe('validate', () => {
   });
 
   it('fails on a page the site reads and a sync does not', (t) => {
-    // An .mdx file is a page to the site and a file to upload to a sync.
+    // An .mdx file is a page of the site and nothing to a sync.
     for (const name of [
       'course/index.md',
       'course/01-a/03-x/01-y/deep.md',

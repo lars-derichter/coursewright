@@ -23,8 +23,7 @@ is a good introduction.
   as markdown, not as [MDX](https://mdxjs.com/); a file named `.mdx` is MDX, and
   so is every page of a course that sets `markdown.mdx: true` (see
   [Markdown or MDX](customisation.md#markdown-or-mdx)). An `.mdx` file is a page
-  on the website only: the Canvas sync and the exports take it for a file, to
-  upload or to list as an attachment.
+  of the website and nothing else: it never goes to Canvas and is in no export.
 - **Footnotes are site and export only.** GitHub renders a footnote (`[^1]` and
   its `[^1]: note` line), and so do the website and the exports. On Canvas the
   marker and the note still arrive as plain text, and `validate` says so for
