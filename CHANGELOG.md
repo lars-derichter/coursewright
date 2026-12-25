@@ -975,6 +975,14 @@ migration, which `npx coursewright migrate` carries out and
   names the two. `npx coursewright validate` warns about such a pair in a course
   that uses Canvas. To open the file, publish every file item on it. See
   [Published or Not](docs/frontmatter.md#published-or-not).
+- A file that somebody locked in the Files area of the course stays locked when
+  a page sends it for the first time, or for the first time after
+  `reset-sync-state`. The upload replaced the locked file and opened it to
+  students when the contents were the same, without a word. The run now reads
+  the list of the course's files before it sends such a file, which is one
+  request more, locks the file again and names it under "Locked on Canvas". When
+  Canvas will not give that list, the file is not sent and its page fails with
+  the reason; the next run sends both.
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a

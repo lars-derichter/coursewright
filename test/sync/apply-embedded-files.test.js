@@ -1158,6 +1158,8 @@ describe('the Canvas folder an embedded binary uploads into', () => {
         path: '/modules',
         body: { id: 10, name: 'Intro', position: 1 },
       },
+      // The files the course holds, asked for before the first of the uploads.
+      { method: 'GET', path: `/api/v1/courses/${COURSE_ID}/files`, body: [] },
       ...uploads,
       {
         method: 'POST',

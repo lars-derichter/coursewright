@@ -25,6 +25,8 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   A move leaves `modified_at` and moves `updated_at`. A folder is found by
  *   its path once something was put in it or it was made. All measured on the
  *   sandbox on 25 December 2026.
+ * - The list of the course's files gives each with its folder, its name and
+ *   `locked` (recorded on the sandbox on 11 December 2026, `a2-cleanup`).
  * - A page and an assignment are created unpublished unless the request says
  *   `published: true`, and a file is published by its first upload. Other
  *   bytes uploaded under its name keep the lock it had. An item and the
@@ -240,6 +242,9 @@ function fakeCanvasCourse({
         id: folderId(name),
         full_name: `course files/${name}`,
       });
+    }
+    if (kind === 'files' && method === 'GET' && id === undefined) {
+      return fakeResponse([...fileStore.values()].map(fileJson));
     }
     if (kind === 'files' && method === 'POST') {
       const query = new URLSearchParams({

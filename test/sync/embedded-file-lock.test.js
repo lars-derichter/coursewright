@@ -427,15 +427,139 @@ describe('bytes Canvas already has, sent again for a page', () => {
     assert.equal(process.exitCode, 0);
   });
 
-  it('open a locked file that no row names, which nothing can know', async (t) => {
-    const { course, id } = await pushed(t, START);
-    course.canvas.file(id).published = false;
-    course.setState({ ...course.state(), files: {} });
-    const out = await course.run('push');
-    assert.equal(embedded(course).canvas_file_id, id);
-    assert.deepEqual(filePuts(course), []);
-    assert.ok(isOpen(course, id), 'Canvas did, and the answer is all there is');
-    assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas/);
+  describe('over a locked file that no row names', () => {
+    /** The requests that asked for the list of the course's files. */
+    const lists = (course) =>
+      course.canvas.count('GET', /\/courses\/4242\/files/);
+    /** The row of the file lost, after somebody locked the file. */
+    const forgotten = async (t, tree = START) => {
+      const { course, id } = await pushed(t, tree);
+      course.canvas.file(id).published = false;
+      course.setState({ ...course.state(), files: {} });
+      return { course, id };
+    };
+
+    it('are locked again, and the file is named', async (t) => {
+      for (const command of ['push', 'sync']) {
+        const { course, id } = await forgotten(t);
+        const out = await course.run(command);
+        assert.equal(embedded(course).canvas_file_id, id);
+        const requests = written(course);
+        assert.equal(
+          requests[requests.indexOf('POST /upload') + 1],
+          `PUT /api/v1/files/${id} {"locked":true}`,
+        );
+        assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
+        assert.ok(!isOpen(course, id));
+        assert.match(out, LEFT);
+        assert.equal(process.exitCode, 0);
+        assert.equal(lists(course), 1);
+        // One request for the folder it is in, as the name was found.
+        assert.equal(course.canvas.count('GET', /\/folders\/by_path\//), 1);
+      }
+    });
+
+    it('are locked again over one uploaded by hand before the first push', async (t) => {
+      const course = filesCourse(t, START);
+      const { id } = course.canvas.addFile({
+        folder: '01-start/_files',
+        name: 'course.docx',
+        bytes: 'v1',
+        published: false,
+      });
+      const out = await course.run('push');
+      assert.equal(embedded(course).canvas_file_id, id);
+      assert.ok(!isOpen(course, id));
+      assert.match(out, LEFT);
+    });
+
+    it('leave a file of that name in another folder alone', async (t) => {
+      const course = filesCourse(t, START);
+      const { id } = course.canvas.addFile({
+        folder: 'exams',
+        name: 'course.docx',
+        bytes: 'v1',
+        published: false,
+      });
+      const out = await course.run('push');
+      assert.notEqual(embedded(course).canvas_file_id, id);
+      assert.deepEqual(filePuts(course), []);
+      assert.ok(isOpen(course));
+      assert.doesNotMatch(out, /Locked on Canvas/);
+    });
+
+    it('cost a run one request for the list, however many files are new', async (t) => {
+      const course = filesCourse(t, {
+        ...START,
+        [BASICS]: page('Basics', '[A](_files/course.docx) [B](_files/b.pdf).'),
+        '01-start/_files/b.pdf': 'b',
+        '01-start/03-more.md': page('More', '[C](_files/c.pdf).'),
+        '01-start/_files/c.pdf': 'c',
+      });
+      await course.run('push');
+      assert.equal(course.canvas.uploads.length, 3);
+      assert.equal(lists(course), 1);
+      assert.equal(course.canvas.count('GET', /\/folders\/by_path\//), 0);
+
+      // And none for a file whose row says where it is, or for a file item.
+      course.write(DOCX, 'v2');
+      course.write(ITEM, wrapper({ ref: '_files/word.docx' }));
+      course.write('01-start/_files/word.docx', 'word');
+      await course.run('push');
+      assert.equal(course.canvas.uploads.length, 2);
+      assert.equal(lists(course), 0);
+    });
+
+    it('are not sent while Canvas will not list the files', async (t) => {
+      // Whether somebody locked a file of that name cannot be known then, and
+      // its own bytes would open it.
+      const { course, id } = await forgotten(t);
+      course.write(BASICS, page('Basics', '[The course](_files/course.docx)!'));
+      course.canvas.failList('files');
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 1);
+      assert.equal(course.canvas.uploads.length, 0);
+      assert.ok(
+        !isOpen(course, id),
+        'the file somebody locked is still locked',
+      );
+      assert.equal(embedded(course), undefined);
+      assert.match(
+        out,
+        /01-start\/_files\/course\.docx was not uploaded: Canvas would not list the files of the course/,
+      );
+      assert.equal(lists(course), 1);
+      assert.deepEqual(course.shown('basics'), ['v1'], 'the page is as it was');
+    });
+
+    it('are sent by the next run, which can list the files', async (t) => {
+      const { course, id } = await forgotten(t);
+      course.write(BASICS, page('Basics', '[The course](_files/course.docx)!'));
+      course.canvas.failList('files');
+      await course.run('push');
+      process.exitCode = 0;
+      course.canvas.failList('files', { after: 100 });
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0);
+      assert.equal(embedded(course).canvas_file_id, id);
+      assert.ok(!isOpen(course, id));
+      assert.match(out, LEFT);
+    });
+
+    it('ask for the list once when Canvas refuses it, for every file', async (t) => {
+      const course = filesCourse(t, {
+        ...START,
+        '01-start/03-more.md': page('More', '[C](_files/c.pdf).'),
+        '01-start/_files/c.pdf': 'c',
+      });
+      course.canvas.failList('files');
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 1);
+      assert.equal(course.canvas.uploads.length, 0);
+      assert.equal(lists(course), 1);
+      assert.match(out, /course\.docx was not uploaded/);
+      assert.match(out, /c\.pdf was not uploaded/);
+    });
   });
 
   it('fail the item when Canvas will not lock the file again', async (t) => {

@@ -132,6 +132,18 @@ function iconCheckRoutes() {
   }));
 }
 
+/**
+ * The list of the course's files, which a run reads before a page sends a file
+ * whose place on Canvas the state does not know (`lockedInPlace`).
+ */
+function fileListRoute() {
+  return {
+    method: 'GET',
+    path: `/api/v1/courses/${COURSE_ID}/files`,
+    body: [],
+  };
+}
+
 function calledWith(calls, method, fragment) {
   return calls.filter(
     (call) => call.method === method && call.url.includes(fragment),
@@ -1596,6 +1608,7 @@ describe('the fingerprint invariant, a page and the binary it embeds', () => {
         path: '/modules',
         body: { id: 10, name: 'Intro', position: 1 },
       },
+      fileListRoute(),
       ...uploadRoutes(),
       { method: 'POST', path: '/pages', body: page },
     ]);
@@ -1647,6 +1660,7 @@ describe('the fingerprint invariant, a page and the binary it embeds', () => {
     mock.restoreAll();
     const writes = mockCanvas([
       ...iconCheckRoutes(),
+      fileListRoute(),
       ...uploadRoutes(),
       { method: 'PUT', path: '/pages/501', body: page },
     ]);
@@ -5721,6 +5735,7 @@ describe('renaming a binary a page embeds', () => {
         path: '/modules',
         body: { id: 10, name: 'Intro', position: 1 },
       },
+      fileListRoute(),
       ...uploadRoutes('logo', OLD_FILE, 'logo.png'),
       { method: 'POST', path: '/pages', body: page(imgFor(OLD_FILE)) },
     ]);
@@ -5757,6 +5772,7 @@ describe('renaming a binary a page embeds', () => {
     mock.restoreAll();
     const calls = mockCanvas([
       ...iconCheckRoutes(),
+      fileListRoute(),
       ...uploadRoutes('brand', NEW_FILE, 'brand.png'),
       { method: 'PUT', path: '/pages/501', body: page(imgFor(NEW_FILE)) },
       {

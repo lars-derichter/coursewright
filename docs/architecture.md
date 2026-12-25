@@ -784,9 +784,15 @@ Canvas refuses fails the page or the file item. The date the upload moved goes
 into the rows of those file items (`recordFileFacts`), which would otherwise
 read as changed on Canvas. It takes knowing that the file was locked: from the
 file its row named, read before the upload, or from a file item Canvas listed on
-it. A locked file that no row names and no file item is on is opened by Canvas,
-and nothing here can tell. An unpublished file item locks its file after the
-upload whether or not the file was locked before.
+it. A file that neither names can be on Canvas all the same, uploaded and locked
+there by hand or forgotten by `reset-sync-state`. So before a page sends a file
+whose place the state does not know, the run reads the list of the course's
+files (`lockedInPlace`), once, and asks for the folder only when a locked file
+of that name is in it. That is one request more for a first push, and one per
+hundred files for a course that has many. When Canvas will not give the list,
+the run says so and goes on. A file item needs no such question. An unpublished
+one locks its file after the upload whether or not the file was locked before,
+and one that says `published: true` opens it.
 
 Canvas does not unpublish the course's front page, nor what students have
 submitted to. Where its list says so (`unpublishable: false`) the planner plans
