@@ -3,28 +3,35 @@ const path = require('path');
 const {
   COURSE_DIR,
   prompt,
+  courseFolders,
   getExistingModules,
   pad,
   printModules,
 } = require('./module-utils');
 
-const { isInternal, isSitePage } = require('../lib/convert/course-scanner');
+const { whyNoItem } = require('../lib/convert/course-scanner');
 const { RefusalError } = require('../lib/errors');
-const { isInside, realPathOf } = require('../lib/paths/contain');
+const { realPathOf } = require('../lib/paths/contain');
 
-const SKIP_FILES = new Set(['_category_.json']);
+/** Whether a folder is a subsection: two levels below `course/`, or more. */
+function isInModule(dirPath) {
+  const parts = path.relative(COURSE_DIR, dirPath).split(path.sep);
+  return parts[0] !== '..' && parts.length > 1;
+}
 
 /**
- * List items (files and folders) in a directory, excluding _category_.json
- * and a page of the website only (`.mdx`), which keeps the number it has.
+ * The numbered items (files and folders) in a module or a subsection. What the
+ * scanner takes for no item (`whyNoItem`) is left out, so it keeps the name and
+ * the number it has.
  * Returns sorted array of { prefix, name, isDirectory }.
  */
 function getItems(dirPath) {
+  const depth = isInModule(dirPath) ? 2 : 1;
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   const items = [];
 
   for (const entry of entries) {
-    if (SKIP_FILES.has(entry.name) || isSitePage(entry.name)) continue;
+    if (whyNoItem(entry.name, entry, depth)) continue;
     const match = entry.name.match(/^(\d+)/);
     if (match) {
       items.push({
@@ -47,7 +54,7 @@ function getItems(dirPath) {
 function getSubsections(modulePath) {
   return fs
     .readdirSync(modulePath, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !isInternal(entry.name))
+    .filter((entry) => entry.isDirectory() && !whyNoItem(entry.name, entry, 1))
     .map((entry) => entry.name)
     .sort();
 }
@@ -92,13 +99,12 @@ function detectModuleFrom(resolved, courseDir) {
   const relative = resolved.slice(courseDir.length + 1);
   const moduleFolderName = relative.split(path.sep)[0];
 
-  if (!moduleFolderName) return null;
+  if (!courseFolders().includes(moduleFolderName)) return null;
 
-  const modulePath = path.join(courseDir, moduleFolderName);
-  if (!fs.existsSync(modulePath) || !fs.statSync(modulePath).isDirectory())
-    return null;
-
-  return { modulePath, folderName: moduleFolderName };
+  return {
+    modulePath: path.join(courseDir, moduleFolderName),
+    folderName: moduleFolderName,
+  };
 }
 
 /**
@@ -195,6 +201,38 @@ function asOnDisk(itemPath) {
   return path.resolve(COURSE_DIR, dir, name || typed);
 }
 
+/** What `whyNoItem` says, for the author who pointed a command at it. */
+const NO_ITEM = {
+  link:
+    'is a link, or behind one, and no item of this course: a sync and an ' +
+    'export skip a link. Put the file or the folder itself there instead.',
+  'too-deep':
+    'is no item of this course: a module takes one level of subfolders, and ' +
+    'this is in one deeper. Move it up a folder by hand first.',
+};
+
+/**
+ * Why a path under `course/` names no item: the answer of `whyNoItem` for the
+ * first part of it that is none, with the sentence to say, `outside` for a path
+ * that is not below `course/`, or null.
+ *
+ * @param {string} itemPath - Absolute.
+ * @returns {{why: string, sentence: string|undefined}|null}
+ */
+function whyNoItemAt(itemPath) {
+  const relative = path.relative(COURSE_DIR, itemPath);
+  const parts = relative.split(path.sep);
+  if (['', '..'].includes(parts[0]) || path.isAbsolute(relative)) {
+    return { why: 'outside' };
+  }
+  for (let i = 0; i < parts.length; i++) {
+    const stat = fs.lstatSync(path.join(COURSE_DIR, ...parts.slice(0, i + 1)));
+    const why = whyNoItem(parts[i], stat, i);
+    if (why) return { why, sentence: NO_ITEM[why] };
+  }
+  return null;
+}
+
 /**
  * The item a path on the command line names, as an absolute path.
  *
@@ -214,23 +252,24 @@ function resolveItemPath(given, command) {
     throw new RefusalError(`[${command}] Error: Not found: ${typed}`);
   }
   const itemPath = asOnDisk(typed);
-  if (isInside(COURSE_DIR, itemPath) && isSitePage(itemPath)) {
+  const reason = whyNoItemAt(itemPath);
+  if (reason?.why === 'site-page') {
     throw new RefusalError(
       `[${command}] Error: ${given} is a page of the website only, and no ` +
         'item of this course: an .mdx file goes neither to Canvas nor into an ' +
         'export. Rename, move or delete it by hand.',
     );
   }
-  const parts = path.relative(COURSE_DIR, itemPath).split(path.sep);
-  if (isInside(COURSE_DIR, itemPath) && !parts.some(isInternal)) {
-    if (parts.length > 1) return itemPath;
-    if (fs.statSync(itemPath).isDirectory()) {
-      throw new RefusalError(
-        `[${command}] Error: ${given} is a module, and this command takes an ` +
-          'item. Modules have commands of their own: `npx coursewright ' +
-          'rename-module`, `move-module` and `delete-module`.',
-      );
-    }
+  if (reason?.sentence) {
+    throw new RefusalError(`[${command}] Error: ${given} ${reason.sentence}`);
+  }
+  if (reason === null) {
+    if (path.dirname(itemPath) !== COURSE_DIR) return itemPath;
+    throw new RefusalError(
+      `[${command}] Error: ${given} is a module, and this command takes an ` +
+        'item. Modules have commands of their own: `npx coursewright ' +
+        'rename-module`, `move-module` and `delete-module`.',
+    );
   }
   throw new RefusalError(
     `[${command}] Error: ${given} is not an item of this course. Name a page, ` +
@@ -246,4 +285,5 @@ module.exports = {
   selectModule,
   selectTargetDir,
   resolveItemPath,
+  whyNoItemAt,
 };

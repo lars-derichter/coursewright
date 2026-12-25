@@ -367,12 +367,12 @@ not recognised.
 In the other direction the question is only whether there is such a file. The
 gather names what each module folder holds that no sync reads (`localOnlyIn` in
 `lib/sync/gather.js`): a folder nested too deep with a file in it, a name that
-starts with `_` or `.`, a symbolic link. A local prune does not delete a module
-that holds one. It is an entry under "Skipped", because the run was asked to
-delete the folder and did not. `_files/` and `_category_.json` do not count,
-since they belong to the pages and go with them, and neither does an empty
-folder or what an operating system leaves behind. A file under the folder that
-an item of another module embeds holds the delete back as well
+starts with `_` or `.`, an `.mdx` page, a symbolic link. A local prune does not
+delete a module that holds one. It is an entry under "Skipped", because the run
+was asked to delete the folder and did not. `_files/` and `_category_.json` do
+not count, since they belong to the pages and go with them, and neither does an
+empty folder or what an operating system leaves behind. A file under the folder
+that an item of another module embeds holds the delete back as well
 (`shownFromOutside` in `lib/sync/plan.js`, from the `embeds` of every local
 item), since the page that stays would lose it. A subfolder that is deleted by
 itself, after its text header went on Canvas, is held to the rule for a file no

@@ -3,8 +3,9 @@ const path = require('path');
 
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
+const { whyNoItemAt } = require('./item-utils');
 const { COURSE_DIR } = require('./module-utils');
-const { isSitePage, scanCourse } = require('../lib/convert/course-scanner');
+const { scanCourse } = require('../lib/convert/course-scanner');
 const {
   FrontmatterError,
   parseFrontmatter,
@@ -69,20 +70,22 @@ function resolveTarget(given, everything) {
     );
   }
   const target = everything.get(key);
-  if (!target && isSitePage(key)) {
+  if (target) return target;
+  const reason = whyNoItemAt(path.join(COURSE_DIR, key));
+  if (reason?.why === 'site-page') {
     throw new RefusalError(
       `${given} is a page of the website only, which has no publish state on ` +
         'Canvas. Write `published: false` in its frontmatter yourself to keep ' +
         'it off the website, and take the line out to put it back.',
     );
   }
-  if (!target) {
-    throw new RefusalError(
-      `${given} is not an item, a subsection or a module, so it has no ` +
-        'publish state.',
-    );
+  if (reason?.sentence) {
+    throw new RefusalError(`${given} ${reason.sentence}`);
   }
-  return target;
+  throw new RefusalError(
+    `${given} is not an item, a subsection or a module, so it has no ` +
+      'publish state.',
+  );
 }
 
 /** The things to mark, each once, in course order. */

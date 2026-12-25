@@ -8,7 +8,7 @@ const {
   selectTargetDir,
   resolveItemPath,
 } = require('./item-utils');
-const { renumberUp } = require('./renumber');
+const { refuseMakingRoom, renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const {
   parseFrontmatter,
@@ -69,6 +69,15 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     process.exit(1);
   }
 
+  // Determine position for new file
+  const fileName = path.basename(filePath);
+  const prefixMatch = fileName.match(/^(\d+)/);
+  const originalPrefix = prefixMatch ? parseInt(prefixMatch[1], 10) : 1;
+  const newPosition = originalPrefix + 1;
+  const newFileName = `${pad(newPosition)}-${slug}.md`;
+  const items = getItems(targetDir);
+  refuseMakingRoom(targetDir, items, newPosition, newFileName);
+
   const firstPart = bodyLines.slice(0, bodyLine).join('\n');
   const secondPart = bodyLines.slice(bodyLine).join('\n');
 
@@ -79,14 +88,7 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     `[split-item] Updated ${path.basename(filePath)} (lines 1-${bodyLine})`,
   );
 
-  // Determine position for new file
-  const fileName = path.basename(filePath);
-  const prefixMatch = fileName.match(/^(\d+)/);
-  const originalPrefix = prefixMatch ? parseInt(prefixMatch[1], 10) : 1;
-  const newPosition = originalPrefix + 1;
-
   // Renumber items at newPosition and above to make room
-  const items = getItems(targetDir);
   let renames = [];
   if (items.some((i) => i.prefix >= newPosition)) {
     renames = renumberUp(targetDir, items, newPosition);
@@ -110,7 +112,6 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     // new path is a new item and nothing here has to be cleared to make that
     // true.
     const newFrontmatter = { ...data, title: newTitle };
-    const newFileName = `${pad(newPosition)}-${slug}.md`;
     const newFilePath = path.join(targetDir, newFileName);
     const secondResult = serializeFrontmatter(
       newFrontmatter,

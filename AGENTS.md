@@ -478,12 +478,17 @@ Filenames and folder names are lowercase, hyphenated and prefixed with a
 two-digit number (00-99) for ordering; the prefix is stripped when deriving
 Canvas item titles and Docusaurus sidebar labels. A name prefixed with `_` or
 `.` is internal: `isInternal` in `lib/convert/course-scanner.js` skips it, so
-`_files/`, `_category_.json` and `.DS_Store` are never Canvas items. Hidden from
-the scanner is not hidden from sync, though: a local write puts the Canvas
-module name into `_category_.json` (`writeCategoryFile`) and downloads embedded
-binaries into `_files/` (`downloadReferencedFiles`), both in
-`lib/sync/local-write.js`. `_category_.json` is also what Docusaurus reads for a
-sidebar label and position.
+`_files/`, `_category_.json` and `.DS_Store` are never Canvas items. What else
+is no item (a symbolic link, an `.mdx` page, a folder in a subsection) is
+`whyNoItem` there, the one place that decides it: a command that lists a folder
+of `course/` itself asks it, and never renumbers past a name such an entry keeps
+(`refuseKeptNames` in `cli/renumber.js`). `isCourseEntry` in `vscode/helpers.js`
+is the extension's copy, held to it by a test. Hidden from the scanner is not
+hidden from sync, though: a local write puts the Canvas module name into
+`_category_.json` (`writeCategoryFile`) and downloads embedded binaries into
+`_files/` (`downloadReferencedFiles`), both in `lib/sync/local-write.js`.
+`_category_.json` is also what Docusaurus reads for a sidebar label and
+position.
 
 ## VS Code Extension
 

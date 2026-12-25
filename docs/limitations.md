@@ -541,6 +541,12 @@ The scanner is strict, and quiet about most of it:
   site have no page for it, and a link to it from a published page is a broken
   link there.
 
+- **A symbolic link is no item.** A link to a file or a folder kept elsewhere is
+  skipped, by a sync and an export as by the commands on items and modules: they
+  leave its name and its number alone, and refuse one you point them at. They
+  also stop before they give another item the name a link has. Put the file
+  itself in the module, or offer it through a
+  [`file_ref`](frontmatter.md#file-item) in a `_files/` folder.
 - **Numeric prefixes drive order.** A file or folder without a `NN-` prefix gets
   position 0, so it sorts first and ties with every other unprefixed sibling in
   whatever order the filesystem returns. `validate` warns, but push proceeds.

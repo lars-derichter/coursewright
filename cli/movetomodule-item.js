@@ -19,6 +19,9 @@ const {
   resolveItemPath,
 } = require('./item-utils');
 const {
+  inSequence,
+  refuseKeptNames,
+  refuseMakingRoom,
   renumberSequential,
   renumberUp,
   updateCategoryPosition,
@@ -49,6 +52,18 @@ function followRenames(p, dir, renames) {
 }
 
 /**
+ * What the source folder holds once the entry is in its new place, in order:
+ * without it, or with it at its new position when it stays in that folder.
+ */
+function leftAfterMove(sourceDir, entryName, destDir, position) {
+  const items = getItems(sourceDir);
+  const others = items.filter(({ name }) => name !== entryName);
+  if (sourceDir !== destDir) return others;
+  const at = others.filter(({ prefix }) => prefix < position).length;
+  return others.toSpliced(at, 0, { name: entryName });
+}
+
+/**
  * Core move: shift destination items to make room, move the file, renumber
  * the source directory to close the gap.
  *
@@ -67,6 +82,13 @@ async function moveEntry(sourceDir, entryName, destDir, position) {
     courseDir: COURSE_DIR,
   });
   const destItems = getItems(destDir);
+  const landing = entryName.replace(/^\d+/, pad(position));
+  refuseMakingRoom(destDir, destItems, position, landing);
+  refuseKeptNames(
+    sourceDir,
+    getItems(sourceDir),
+    inSequence(leftAfterMove(sourceDir, entryName, destDir, position)),
+  );
 
   // Make room at destination
   const destRenames = destItems.some((i) => i.prefix >= position)

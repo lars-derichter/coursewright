@@ -493,6 +493,15 @@ migration, which `npx coursewright migrate` carries out and
   push uploaded stays on Canvas: a sync names it as orphaned, and
   `npx coursewright push --prune-canvas` deletes it. See
   [Markdown or MDX](docs/customisation.md#markdown-or-mdx).
+- The commands on items and modules, and the Course Manager, take for an item
+  what a sync and an export take for one. A symbolic link and a folder nested
+  too deep used to be renumbered, renamed and split like any other item, and
+  `new-item` could write a page through a link into a file outside the course.
+  They keep their name now, a command you point at one says why it is no item,
+  and one that would give another item the name a link has stops before its
+  first change. `new-item --subsection` takes the name of a subsection of the
+  module and no other path. See
+  [The Folder Structure Is a Contract](docs/limitations.md#the-folder-structure-is-a-contract).
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a

@@ -421,11 +421,24 @@ function extractPosition(name) {
 }
 
 /**
- * Whether a file is an `.mdx` page: one of the website only, and no item. The
- * rule is `isSitePage`'s in lib/convert/course-scanner.js.
+ * Whether an entry of the tree is a module, a subsection or an item: the rule
+ * of `whyNoItem` in lib/convert/course-scanner.js, copied. An internal name, a
+ * link, an `.mdx` page and a folder in a subsection are none.
+ *
+ * @param {fs.Dirent} entry
+ * @param {number} depth - 0 for what lies directly in `course/`, 1 in a module,
+ *   2 in a subsection.
  */
-function isSitePage(name) {
-  return name.endsWith('.mdx');
+function isCourseEntry(entry, depth) {
+  if (/^[_.]/.test(entry.name) || entry.isSymbolicLink()) return false;
+  if (entry.isDirectory()) return depth < 2;
+  return depth > 0 && entry.isFile() && !entry.name.endsWith('.mdx');
+}
+
+/** The `depth` of what a folder holds, for `isCourseEntry`. */
+function courseDepth(workspaceRoot, dir) {
+  const below = courseRelative(workspaceRoot, dir);
+  return below ? below.split(path.sep).length : 0;
 }
 
 /**
@@ -452,11 +465,12 @@ function matchBySuffix(names, suffix) {
  * prefix, sorted by that prefix. Mirrors `getItems` (cli/item-utils.js) and
  * `getExistingModules` (cli/module-utils.js), so an index into this list is
  * an index into the CLI's list. Unnumbered entries, which the tree may still
- * display, are not CLI items and are dropped here, and so is an `.mdx` page.
+ * display, are not CLI items and are dropped here. What is no item at all is
+ * dropped before, by `isCourseEntry`.
  */
 function cliSiblings(names) {
   return names
-    .filter((name) => /^\d/.test(name) && !isSitePage(name))
+    .filter((name) => /^\d/.test(name))
     .map((name) => ({ name, prefix: extractPosition(name) }))
     .sort((a, b) => a.prefix - b.prefix)
     .map((entry) => entry.name);
@@ -2658,7 +2672,8 @@ module.exports = {
   itemDisplayName,
   renameRequested,
   extractPosition,
-  isSitePage,
+  isCourseEntry,
+  courseDepth,
   cliSiblings,
   reorderPosition,
   crossContainerPosition,

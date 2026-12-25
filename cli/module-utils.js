@@ -4,6 +4,7 @@ const readline = require('readline');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { RefusalError } = require('../lib/errors');
+const { whyNoItem } = require('../lib/convert/course-scanner');
 const { slugify } = require('../lib/convert/slug');
 const { toPosixPath } = require('../lib/paths/posix');
 const {
@@ -204,7 +205,7 @@ function getExistingModules() {
   const modules = [];
 
   for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
+    if (whyNoItem(entry.name, entry, 0)) continue;
     const match = entry.name.match(/^(\d+)/);
     if (match) {
       modules.push({ prefix: parseInt(match[1], 10), folderName: entry.name });
@@ -214,6 +215,13 @@ function getExistingModules() {
   modules.sort((a, b) => a.prefix - b.prefix);
   return modules;
 }
+
+/** A module of `getExistingModules` as `cli/renumber.js` takes an entry. */
+const asEntry = ({ prefix, folderName }) => ({
+  prefix,
+  name: folderName,
+  isDirectory: true,
+});
 
 /** A folder's numeric prefix as a number, or null for a folder without one. */
 function folderPrefix(folderName) {
@@ -362,8 +370,8 @@ function resolveOneModule(selector, folderNames) {
 }
 
 /**
- * Every folder directly under `course/`, numbered or not, in name order, or
- * none when there is no `course/`. What `new-item` and `movetomodule-item`
+ * Every module folder, numbered or not, in name order, or none when there is no
+ * `course/`. An internal folder such as `course/_files/` is no module. What `new-item` and `movetomodule-item`
  * choose a module from: both used to take any folder the name led to, and a
  * folder without a prefix is still one a full name reaches.
  */
@@ -371,7 +379,7 @@ function courseFolders() {
   if (!fs.existsSync(COURSE_DIR)) return [];
   return fs
     .readdirSync(COURSE_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => !whyNoItem(entry.name, entry, 0))
     .map((entry) => entry.name)
     .sort();
 }
@@ -651,6 +659,7 @@ module.exports = {
   UnanswerableError,
   ask,
   prompt,
+  asEntry,
   getExistingModules,
   resolveModuleSelectors,
   resolveOneModule,

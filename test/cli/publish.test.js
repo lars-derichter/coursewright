@@ -264,8 +264,8 @@ describe('publish and unpublish', () => {
     for (const [wrong, why] of [
       ['course/01-intro/_files/image.png', /not an item/],
       ['course/01-intro/_category_.json', /not an item/],
-      ['course/01-intro/04-part/deep/01-lost.md', /not an item/],
-      ['course/01-intro/04-part/deep', /not an item/],
+      ['course/01-intro/04-part/deep/01-lost.md', /no item .* one level/],
+      ['course/01-intro/04-part/deep', /no item .* one level/],
       ['course/index.md', /not an item/],
       ['course', /--all/],
       ['course.config.yml', /outside course/],

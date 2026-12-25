@@ -4,7 +4,12 @@ const yaml = require('js-yaml');
 
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
-const { COURSE_DIR, resolveOneModule } = require('./module-utils');
+const {
+  COURSE_DIR,
+  courseFolders,
+  resolveOneModule,
+} = require('./module-utils');
+const { whyNoItem } = require('../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { formatMarkdown } = require('../lib/convert/format-markdown');
 const { inFormOf } = require('../lib/text-form');
@@ -178,7 +183,11 @@ function serializePage(existingData, body, config = DEFAULT_CONFIG) {
  */
 function findGlossaryPage(moduleDir, config) {
   const pageRe = new RegExp(config.page_pattern, 'i');
-  const matches = fs.readdirSync(moduleDir).filter((f) => pageRe.test(f));
+  const matches = fs
+    .readdirSync(moduleDir, { withFileTypes: true })
+    .filter((entry) => !whyNoItem(entry.name, entry, 1))
+    .map((entry) => entry.name)
+    .filter((name) => pageRe.test(name));
   if (matches.length === 0) return null;
   if (matches.length > 1) {
     throw new Error(
@@ -242,11 +251,7 @@ async function buildGlossary(options = {}) {
     process.exit(1);
   }
 
-  const folders = fs
-    .readdirSync(COURSE_DIR, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && !d.name.startsWith('_'))
-    .map((d) => d.name)
-    .sort();
+  const folders = courseFolders();
 
   let only = null;
   if (options.module) {

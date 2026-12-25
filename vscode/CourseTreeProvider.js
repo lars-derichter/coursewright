@@ -9,7 +9,8 @@ const {
   readFrontmatter,
   extractPosition,
   cliSiblings,
-  isSitePage,
+  isCourseEntry,
+  courseDepth,
   reorderPosition,
   crossContainerPosition,
   nameSuffix,
@@ -180,6 +181,16 @@ class CourseTreeProvider {
     }
   }
 
+  /** What a folder of the course holds that the CLI takes for the course. */
+  _listCourse(dir) {
+    const depth = courseDepth(this._workspaceRoot, dir);
+    return this._listDir(dir).filter((entry) => isCourseEntry(entry, depth));
+  }
+
+  _entryNames(dir) {
+    return this._listCourse(dir).map((entry) => entry.name);
+  }
+
   /**
    * Queue one unreadable directory for reporting: at most once per code while
    * it stays unreadable, and at most one notification per burst.
@@ -276,14 +287,11 @@ class CourseTreeProvider {
   }
 
   _getModules(courseDir) {
-    const entries = this._listDir(courseDir);
+    const entries = this._listCourse(courseDir);
     const unpublishedNote = unpublishedNotes(this._workspaceRoot);
     const modules = [];
 
     for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
-      if (entry.name.startsWith('_')) continue;
-
       const folderPath = path.join(courseDir, entry.name);
       const label = readCategoryLabel(folderPath) || displayTitle(entry.name);
       const position = extractPosition(entry.name);
@@ -310,12 +318,11 @@ class CourseTreeProvider {
 
   _getModuleItems(moduleNode) {
     const folderPath = moduleNode.folderPath;
-    const entries = this._listDir(folderPath);
+    const entries = this._listCourse(folderPath);
     const unpublishedNote = unpublishedNotes(this._workspaceRoot);
     const items = [];
 
     for (const entry of entries) {
-      if (entry.name.startsWith('_') || isSitePage(entry.name)) continue;
       const fullPath = path.join(folderPath, entry.name);
 
       if (entry.isDirectory()) {
@@ -334,7 +341,7 @@ class CourseTreeProvider {
         item._entryName = entry.name;
         markUnpublished(item, unpublishedNote(fullPath, 'folder'));
         items.push(item);
-      } else if (entry.isFile()) {
+      } else {
         const treeItem = this._buildFileItem(
           fullPath,
           entry.name,
@@ -352,14 +359,11 @@ class CourseTreeProvider {
 
   _getSubfolderItems(subheaderNode) {
     const folderPath = subheaderNode.folderPath;
-    const entries = this._listDir(folderPath);
+    const entries = this._listCourse(folderPath);
     const unpublishedNote = unpublishedNotes(this._workspaceRoot);
     const items = [];
 
     for (const entry of entries) {
-      if (entry.name.startsWith('_') || isSitePage(entry.name)) continue;
-      if (!entry.isFile()) continue;
-
       const fullPath = path.join(folderPath, entry.name);
       const treeItem = this._buildFileItem(
         fullPath,
@@ -504,10 +508,7 @@ class CourseTreeProvider {
     // module list, not a folder prefix — with gapped numbering the two
     // disagree, and the CLI range-checks the ordinal.
     const courseDir = path.join(this._workspaceRoot, 'course');
-    const names = fs
-      .readdirSync(courseDir, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .map((e) => e.name);
+    const names = this._entryNames(courseDir);
     const targetPosition = target
       ? reorderPosition(names, target.moduleFolderName)
       : cliSiblings(names).length;
@@ -567,7 +568,7 @@ class CourseTreeProvider {
       // `move-item --position` is an ordinal, not the target's prefix.
       if (dragged.entryName === target._entryName) return;
       const position = reorderPosition(
-        fs.readdirSync(targetDir),
+        this._entryNames(targetDir),
         target._entryName,
       );
       if (position === null) {
@@ -662,7 +663,7 @@ class CourseTreeProvider {
       }
     }
     if (basePosition === undefined) {
-      basePosition = appendPosition(fs.readdirSync(destDir));
+      basePosition = appendPosition(this._entryNames(destDir));
     }
 
     const rows = sortByVisualOrder(draggedItems);
@@ -797,7 +798,7 @@ class CourseTreeProvider {
   }
 
   _readDirEntries(dir) {
-    return this._listDir(dir).map((e) => ({
+    return this._listCourse(dir).map((e) => ({
       name: e.name,
       isDirectory: e.isDirectory(),
     }));
@@ -840,7 +841,7 @@ class CourseTreeProvider {
     if (targetModule === sourceModule) {
       if (dragged.entryName === target._entryName) return;
       const position = reorderPosition(
-        fs.readdirSync(path.dirname(sourcePath)),
+        this._entryNames(path.dirname(sourcePath)),
         target._entryName,
       );
       if (position === null) {

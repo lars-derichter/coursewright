@@ -8,7 +8,7 @@ const {
   selectTargetDir,
   resolveItemPath,
 } = require('./item-utils');
-const { renumberSequential } = require('./renumber');
+const { refuseClosingGap, renumberSequential } = require('./renumber');
 const { applyRenames } = require('./course-changes');
 
 /**
@@ -33,6 +33,7 @@ const { applyRenames } = require('./course-changes');
 async function deleteEntry(targetDir, entryName) {
   const itemPath = path.join(targetDir, entryName);
   const isDirectory = fs.statSync(itemPath).isDirectory();
+  refuseClosingGap(targetDir, getItems(targetDir), entryName);
 
   if (isDirectory) {
     fs.rmSync(itemPath, { recursive: true });

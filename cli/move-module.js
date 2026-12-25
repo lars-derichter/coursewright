@@ -1,6 +1,7 @@
 const {
   COURSE_DIR,
   prompt,
+  asEntry,
   getExistingModules,
   resolveOneModule,
   createRL,
@@ -91,16 +92,9 @@ async function moveModule(options = {}) {
     return;
   }
 
-  // Map modules to the format expected by reorder()
-  const entries = modules.map((m) => ({
-    prefix: m.prefix,
-    name: m.folderName,
-    isDirectory: true,
-  }));
-
   const renames = reorder(
     COURSE_DIR,
-    entries,
+    modules.map(asEntry),
     sourceModule.folderName,
     targetPosition,
   );

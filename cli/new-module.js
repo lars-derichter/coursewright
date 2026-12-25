@@ -3,6 +3,7 @@ const path = require('path');
 const {
   COURSE_DIR,
   prompt,
+  asEntry,
   getExistingModules,
   pad,
   slugOrRefuse,
@@ -11,6 +12,7 @@ const {
   createRL,
   printModules,
 } = require('./module-utils');
+const { refuseMakingRoom } = require('./renumber');
 const { applyRenames } = require('./course-changes');
 
 /**
@@ -60,6 +62,8 @@ async function renumberModulesUp(modules, fromPosition) {
 async function createModuleFolder(modules, name, position) {
   // First, so that a name no folder can have renumbers nothing.
   const slug = slugOrRefuse(name, 'new-module');
+  const folderName = `${pad(position)}-${slug}`;
+  refuseMakingRoom(COURSE_DIR, modules.map(asEntry), position, folderName);
 
   // Renumber if there's a conflict
   const conflicting = modules.some((m) => m.prefix >= position);
@@ -69,7 +73,6 @@ async function createModuleFolder(modules, name, position) {
   }
 
   // Create the new module folder and _category_.json
-  const folderName = `${pad(position)}-${slug}`;
   const folderPath = path.join(COURSE_DIR, folderName);
 
   fs.mkdirSync(folderPath, { recursive: true });

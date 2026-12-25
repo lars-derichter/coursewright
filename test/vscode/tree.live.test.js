@@ -27,6 +27,10 @@ const os = require('os');
  * needs.
  */
 
+const { scanCourse } = require('../../lib/convert/course-scanner');
+const { publishables } = require('../../lib/project/publishables');
+const { cliSiblings } = require('../../vscode/helpers');
+
 const EXT_DIR = path.join(__dirname, '..', '..', 'vscode');
 
 /** Everything the provider told the host about, in order. */
@@ -158,18 +162,60 @@ describe('VS Code extension: the tree, read', () => {
     assert.deepEqual(of('warning'), []);
   });
 
-  it('leaves out an .mdx page, which is no item (C-30)', () => {
+  it('has what the scanner has, and nothing it skips (C-30, C-37)', (t) => {
+    const courseDir = path.join(workspace, 'course');
     const moduleDir = seedModule('01-week-one');
-    for (const name of ['03-tabs.mdx', '02-exercises/02-more.mdx']) {
-      fs.writeFileSync(path.join(moduleDir, name), 'x\n');
+    seedModule('02-week-two');
+    for (const name of [
+      '01-week-one/03-tabs.mdx',
+      '01-week-one/04-plan.pdf',
+      '01-week-one/notes.md',
+      '01-week-one/_draft.md',
+      '01-week-one/.05-hidden.md',
+      '01-week-one/_files/pack.md',
+      '01-week-one/02-exercises/02-more.mdx',
+      '01-week-one/02-exercises/03-deep/01-lost.md',
+      '_files/shared.md',
+      '.obsidian/note.md',
+      'index.md',
+    ]) {
+      const file = path.join(courseDir, name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, 'x\n');
     }
+    try {
+      const page = path.join(moduleDir, '01-intro.md');
+      const folder = path.join(moduleDir, '02-exercises');
+      fs.symlinkSync(page, path.join(moduleDir, '05-link.md'), 'file');
+      fs.symlinkSync(page, path.join(folder, '04-link.md'), 'file');
+      fs.symlinkSync(folder, path.join(moduleDir, '06-link'), 'junction');
+      fs.symlinkSync(moduleDir, path.join(courseDir, '03-link'), 'junction');
+    } catch {
+      t.diagnostic('without links: they need Developer Mode on Windows');
+    }
+
     const tree = new CourseTreeProvider(workspace);
-    const items = tree.getChildren(tree.getChildren()[0]);
-    assert.deepEqual(
-      items.map((item) => item.contextValue),
-      ['page', 'subheader'],
-    );
-    assert.equal(tree.getChildren(items[1]).length, 1);
+    const drawn = [];
+    const walk = (row) => {
+      const at = row.folderPath || row.filePath;
+      drawn.push(path.relative(courseDir, at).split(path.sep).join('/'));
+      tree.getChildren(row).forEach(walk);
+    };
+    tree.getChildren().forEach(walk);
+    const scanned = publishables(scanCourse(courseDir)).map(({ key }) => key);
+    assert.deepEqual(drawn.sort(), scanned.sort());
+
+    // The numbers a drop works with are those of the CLI's own lists.
+    const folders = [moduleDir, path.join(moduleDir, '02-exercises')];
+    for (const dir of folders) {
+      assert.deepEqual(
+        cliSiblings(tree._entryNames(dir)),
+        scanned
+          .filter((key) => path.dirname(path.join(courseDir, key)) === dir)
+          .map((key) => path.basename(key))
+          .filter((name) => /^\d/.test(name)),
+      );
+    }
   });
 
   it('labels a row from _category_.json, and only from a real name', () => {

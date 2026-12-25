@@ -381,8 +381,10 @@ The line is never printed otherwise, and never for a run that failed.
 A path these commands take, as `--path`, `--file`, `--source` or `--target`, has
 to name an item: a page, another file or a subsection inside a module folder. A
 file outside `course/`, the course home page, a module and an internal file such
-as `_category_.json` are refused, and so is a file that a link inside `course/`
-leads out of it.
+as `_category_.json` are refused, and so is what a sync and an export
+[skip as well](limitations.md#the-folder-structure-is-a-contract): a symbolic
+link, a folder nested too deep and an `.mdx` page. None of them is renumbered
+along with the items around it either.
 
 ### `new-item`
 

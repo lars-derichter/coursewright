@@ -8,7 +8,7 @@ const {
   selectTargetDir,
   resolveItemPath,
 } = require('./item-utils');
-const { renumberSequential } = require('./renumber');
+const { refuseClosingGap, renumberSequential } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const {
   parseFrontmatter,
@@ -61,6 +61,7 @@ function trimBlankLines(body) {
  */
 async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
   const { courseDir, file } = options;
+  refuseClosingGap(targetDir, getItems(targetDir), path.basename(sourcePath));
   const targetRaw = fs.readFileSync(targetPath, 'utf8');
   const sourceRaw = fs.readFileSync(sourcePath, 'utf8');
 

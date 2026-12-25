@@ -12,11 +12,12 @@ const {
 } = require('./module-utils');
 const {
   getItems,
+  getSubsections,
   printItems,
   selectModule,
   selectTargetDir,
 } = require('./item-utils');
-const { renumberUp } = require('./renumber');
+const { refuseMakingRoom, renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
 const { isWebUrl } = require('../lib/convert/web-url');
@@ -183,8 +184,14 @@ async function createEntry(
 ) {
   // First, so that a title no name can be made of renumbers nothing.
   const slug = type === 'file' ? null : slugOrRefuse(name, 'new-item');
+  const created =
+    type === 'file'
+      ? path.basename(filePath)
+      : `${slug}${type === 'subsection' ? '' : '.md'}`;
+  const createdName = `${pad(position)}-${created}`;
 
   const items = getItems(targetDir);
+  refuseMakingRoom(targetDir, items, position, createdName);
   if (items.some((i) => i.prefix >= position)) {
     await applyRenames([
       { fromDir: targetDir, renames: renumberUp(targetDir, items, position) },
@@ -192,14 +199,11 @@ async function createEntry(
   }
 
   if (type === 'file') {
-    const originalName = path.basename(filePath);
-    const createdName = `${pad(position)}-${originalName}`;
     fs.copyFileSync(filePath, path.join(targetDir, createdName));
     return createdName;
   }
 
   if (type === 'subsection') {
-    const createdName = `${pad(position)}-${slug}`;
     const subPath = path.join(targetDir, createdName);
     fs.mkdirSync(subPath, { recursive: true });
     fs.writeFileSync(
@@ -236,7 +240,6 @@ async function createEntry(
   // A file without the key is unpublished, and who makes a page wants it seen.
   frontmatterData.published = true;
 
-  const createdName = `${pad(position)}-${slug}.md`;
   // The frontmatter, and nothing under it. The title is the page heading in
   // every output: Canvas renders its own page name above the body, Docusaurus
   // synthesises an H1 from the title, and both exporters write it as the
@@ -282,13 +285,21 @@ async function newItem(options = {}) {
         );
         process.exit(1);
       }
-      targetDir = path.join(targetDir, options.subsection);
-      if (!fs.existsSync(targetDir) || !fs.statSync(targetDir).isDirectory()) {
+      // By name among the subsections there are, as in movetomodule-item.
+      const subsections = getSubsections(targetDir);
+      const wanted = options.subsection.replace(/[\\/]+$/, '');
+      if (!subsections.includes(wanted)) {
+        const there =
+          subsections.length > 0
+            ? `has ${subsections.join(', ')}.`
+            : 'has none; leave out --subsection to create it at the root.';
         console.error(
-          `[new-item] Error: Subsection not found: ${options.subsection}`,
+          `[new-item] Error: Subsection not found: ${options.subsection}. ` +
+            `${path.basename(targetDir)} ${there}`,
         );
         process.exit(1);
       }
+      targetDir = path.join(targetDir, wanted);
     }
 
     let filePath = null;

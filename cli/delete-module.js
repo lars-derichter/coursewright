@@ -3,36 +3,17 @@ const path = require('path');
 const {
   COURSE_DIR,
   prompt,
+  asEntry,
   getExistingModules,
   resolveOneModule,
   createRL,
   printModules,
 } = require('./module-utils');
-const { renumberSequential } = require('./renumber');
+const { refuseClosingGap, renumberSequential } = require('./renumber');
 const { applyRenames } = require('./course-changes');
 
-/**
- * Get module entries in the format expected by renumberSequential.
- */
-function getModuleEntries(dirPath) {
-  const entries = fs.readdirSync(dirPath, { withFileTypes: true });
-  const modules = [];
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const match = entry.name.match(/^(\d+)/);
-    if (match) {
-      modules.push({
-        prefix: parseInt(match[1], 10),
-        name: entry.name,
-        isDirectory: true,
-      });
-    }
-  }
-
-  modules.sort((a, b) => a.prefix - b.prefix);
-  return modules;
-}
+/** The modules in the format `renumberSequential` expects. */
+const getModuleEntries = () => getExistingModules().map(asEntry);
 
 async function deleteModule(options = {}) {
   let sourceModule;
@@ -102,6 +83,8 @@ async function deleteModule(options = {}) {
       return;
     }
   }
+
+  refuseClosingGap(COURSE_DIR, getModuleEntries(), sourceModule.folderName);
 
   // Delete the folder
   const folderPath = path.join(COURSE_DIR, sourceModule.folderName);

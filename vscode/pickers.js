@@ -5,7 +5,8 @@ const {
   canvasInUse,
   courseLocation,
   displayTitle,
-  isSitePage,
+  courseDepth,
+  isCourseEntry,
   itemDisplayName,
   itemPickEntry,
   mergePrompt,
@@ -44,7 +45,7 @@ function listModuleFolders() {
   if (!fs.existsSync(courseDir)) return [];
   return fs
     .readdirSync(courseDir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && !e.name.startsWith('_'))
+    .filter((e) => isCourseEntry(e, 0))
     .map((e) => e.name)
     .sort();
 }
@@ -77,12 +78,10 @@ async function pickModuleFolder(placeHolder, { preselect = true } = {}) {
 
 function listEntries(dir, { filesOnly = false } = {}) {
   if (!fs.existsSync(dir)) return [];
+  const depth = courseDepth(workspaceRoot, dir);
   return fs
     .readdirSync(dir, { withFileTypes: true })
-    .filter(
-      (e) =>
-        !e.name.startsWith('_') && /^\d+/.test(e.name) && !isSitePage(e.name),
-    )
+    .filter((e) => /^\d+/.test(e.name) && isCourseEntry(e, depth))
     .filter((e) => (filesOnly ? e.isFile() : true))
     .map((e) => ({ name: e.name, isDirectory: e.isDirectory() }))
     .sort((a, b) => a.name.localeCompare(b.name));
