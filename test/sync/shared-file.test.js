@@ -507,6 +507,38 @@ describe('the file once only the file item uses it', () => {
     assert.equal(course.canvas.file(row.canvas_id), undefined);
   });
 
+  it('is deleted once its module is, after a run whose delete of that failed', async (t) => {
+    const other = '02-next/01-more.md';
+    const course = filesCourse(t, {
+      [INTRO]: category('Start', 1),
+      [ITEM]: wrapper(),
+      [DOCX]: 'v1',
+      '02-next/_category_.json': category('Next', 2),
+      [other]: page('More', '../01-start/_files/course.docx'),
+    });
+    await course.run('push');
+    const { row } = look(course);
+    course.write(other, '---\ntitle: More\npublished: true\n---\n\nNo link.\n');
+    course.remove('01-start');
+    course.canvas.failNext('DELETE', /\/modules\/\d+$/);
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.equal(process.exitCode, 1);
+    assert.match(
+      out,
+      /left there: the file item 01-start\/02-word\.md still uses it/,
+    );
+    assert.ok(course.canvas.file(row.canvas_id));
+    assert.ok(course.state().files[DOCX]);
+
+    process.exitCode = 0;
+    const next = await course.run('push', { pruneCanvas: true });
+    assert.equal(process.exitCode, 0);
+    assert.match(next, /1 module deleted, 1 file deleted/);
+    assert.equal(course.canvas.file(row.canvas_id), undefined);
+    assert.deepEqual(course.state().files, {});
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
   it('is reported as left there when somebody renamed it on Canvas', async (t) => {
     const course = filesCourse(t, {
       [INTRO]: category('Start', 1),

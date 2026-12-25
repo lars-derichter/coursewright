@@ -921,9 +921,10 @@ migration, which `npx coursewright migrate` carries out and
   left the file alone and still reported "1 file deleted". What a prune finds in
   use, or renamed in Canvas, is now listed with the reason it was left. When the
   file item, or its whole module, goes along with the last link, the prune
-  deletes the file in the same run. While Canvas will not list one of the
-  modules, a prune deletes no such file and says why, because a file item
-  somebody made in that module may use it. See
+  deletes the file in the same run, or in the next one when Canvas refused to
+  delete the module. While Canvas will not list one of the modules, a prune
+  deletes no such file and says why, because a file item somebody made in that
+  module may use it. See
   [Prune Semantics](docs/architecture.md#prune-semantics).
 - A file that a page embeds no longer stays closed to students after a `push` or
   a `sync` removed the unpublished file item on it. Canvas locks the file of an

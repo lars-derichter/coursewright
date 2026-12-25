@@ -429,7 +429,8 @@ file item that a colleague made there has no row, so nothing can see it, and the
 orphan is listed with that reason. The executor asks the state once more before
 it deletes. What it then leaves, because the delete of a file item failed or
 because somebody renamed the file on Canvas, is not counted as deleted: the
-report keeps it under "Orphaned on Canvas" and says why.
+report keeps it under "Orphaned on Canvas" and says why. The row stays as well,
+so the prune that takes the file item or its module later finds the file again.
 
 Before it asks for confirmation, prune checks whether the items on its list
 already hold student submissions, because deleting an assignment or a graded
