@@ -952,6 +952,12 @@ migration, which `npx coursewright migrate` carries out and
   one used to leave the file open until its module item was made. Students can
   open the file for the moment between the two requests. See
   [The Publish State](docs/architecture.md#the-publish-state).
+- The file of an unpublished file item is locked right after its upload. Canvas
+  opens every new file to students, and a push closed it again only through its
+  module item, three or more requests later. A push that stopped in between left
+  the file open until the next one. The module item is now made once the file is
+  closed, and when Canvas will not close it the item fails and no module item is
+  made. The run takes no request more.
 - `pull --prune-local` and `sync --prune-local` no longer delete a module folder
   that holds a file no sync reads: one in a folder nested too deep, or one you
   keep out of every output with a name such as `_draft-notes.md`. The folder

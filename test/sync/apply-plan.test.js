@@ -1122,7 +1122,7 @@ describe('the fingerprint invariant, a file item and its binary', () => {
     const courseDir = tempCourse({
       '01-intro/_category_.json': '{ "label": "Intro", "position": 1 }\n',
       '01-intro/01-syllabus.md':
-        '---\ntitle: Syllabus\ncanvas_type: file\nfile_ref: _files/handbook.pdf\n---\n',
+        '---\ntitle: Syllabus\ncanvas_type: file\nfile_ref: _files/handbook.pdf\npublished: true\n---\n',
       '01-intro/_files/handbook.pdf': 'this year’s handbook',
     });
     const state = emptyState();

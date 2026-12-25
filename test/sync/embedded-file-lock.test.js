@@ -105,7 +105,10 @@ describe('an embedded file this run took the unpublished file item from', () => 
 
     const { canvas_id: other } = course.state().modules['01-start'].items[ITEM];
     assert.notEqual(other, id);
-    assert.deepEqual(filePuts(course), [[id, { locked: false }]]);
+    assert.deepEqual(filePuts(course), [
+      [other, { locked: true }],
+      [id, { locked: false }],
+    ]);
     assert.ok(isOpen(course));
     assert.ok(!isOpen(course, other), 'the file item is unpublished as it was');
     assert.match(out, REPORT);
@@ -123,7 +126,12 @@ describe('an embedded file this run took the unpublished file item from', () => 
 
     const now = embedded(course).canvas_file_id;
     assert.notEqual(now, id);
-    assert.deepEqual(filePuts(course), [[now, { locked: false }]]);
+    const { canvas_id: other } =
+      course.state().modules['01-start'].items[first];
+    assert.deepEqual(filePuts(course), [
+      [other, { locked: true }],
+      [now, { locked: false }],
+    ]);
     assert.ok(isOpen(course));
     assert.match(out, REPORT);
     assert.doesNotMatch(out, /Locked on Canvas/);
@@ -915,7 +923,7 @@ describe('an embedded file whose binary an unpublished file item stands for', ()
     assert.ok(!isOpen(course, own));
     assert.deepEqual(
       filePuts(course).filter(([, body]) => body.locked !== undefined),
-      [],
+      [[own, { locked: true }]],
     );
     assert.doesNotMatch(out, /Unlocked on Canvas/);
   });

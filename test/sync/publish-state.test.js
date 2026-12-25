@@ -701,7 +701,8 @@ describe('a pair with a recorded publish state', () => {
 
   it('is no reason to publish a file here when an upload stopped halfway', async (t) => {
     // Another name is a new file to Canvas, published by its upload, so this
-    // one has to be unpublished again, and that request fails.
+    // one has to be locked, and that request fails. The module item stays on
+    // the old file, which is still locked.
     const course = await publishCourse(t, {
       recorded: { [ITEMS.wrapped]: false },
     });
@@ -710,10 +711,11 @@ describe('a pair with a recorded publish state', () => {
       ITEMS.wrapped,
       course.read(ITEMS.wrapped).replace('wrapped.txt', 'other.txt'),
     );
-    course.canvas.failNext('PUT', /\/items\/\d+$/);
+    course.canvas.failNext('PUT', /\/files\/\d+$/);
     await course.run('sync');
     assert.equal(process.exitCode, 1);
-    assert.equal(course.published(ITEMS.wrapped), true);
+    assert.equal(course.published(ITEMS.wrapped), false);
+    assert.equal(course.row(ITEMS.wrapped).published, true);
 
     process.exitCode = 0;
     await course.run('sync');
@@ -836,16 +838,21 @@ describe('an item a push makes', () => {
     const course = await publishCourse(t, { recorded: {} });
     course.write('01-intro/26-dropped.txt', 'new\n');
     course.say('01-intro/26-dropped.txt', false);
-    course.canvas.failNext('PUT', /\/items\/\d+$/);
+    course.canvas.failNext('PUT', /\/files\/\d+$/);
     await course.run('push');
     assert.equal(process.exitCode, 1);
-    assert.equal(course.published('01-intro/26-dropped.txt'), true);
-    assert.equal(course.row('01-intro/26-dropped.txt').published, true);
+    const { canvas_id: id, ...row } = course.row('01-intro/26-dropped.txt');
+    assert.equal(row.published, true);
+    assert.equal(row.module_item_id, undefined);
 
     process.exitCode = 0;
     await course.run('push');
     assert.equal(course.published('01-intro/26-dropped.txt'), false);
-    assert.equal(course.canvas.uploads.length, 0);
+    // The item is still to be made, and what is made with it goes up first.
+    assert.deepEqual(
+      course.canvas.uploads.map((upload) => upload.id),
+      [id],
+    );
   });
 
   it('does not publish the quiz a reference names', async (t) => {

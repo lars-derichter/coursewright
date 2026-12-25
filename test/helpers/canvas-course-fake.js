@@ -369,6 +369,8 @@ function fakeCanvasCourse({
     moveFile(id, folder) {
       fileOf(id).folder = folder;
     },
+    /** Delete a file, as the Files area can: its id answers 404 from then on. */
+    dropFile: (id) => fileStore.delete(String(id)),
     /** Have one id answer with another file, as after a replacing upload. */
     replaceFile(id, by) {
       fileStore.delete(String(id));

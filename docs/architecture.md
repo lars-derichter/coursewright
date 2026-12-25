@@ -684,18 +684,25 @@ that the first run after an update sees no change in them and records the new
 ones (`refresh-base-hash`).
 
 A create gives the new object the state its file has. A page, an assignment and
-a discussion take it in the request that makes them, and whatever else came out
-the other way is set through the module item afterwards; a new file that is to
-be unpublished always is, because Canvas publishes a file on its first upload.
-The row is recorded in between with the state Canvas has at that moment, so a
-run that stops there is finished by the next. Other bytes uploaded under the
-name of a file replace it and keep its lock, which the answer to the upload says
-(`locked`), so an unpublished file that is uploaded again takes no second
-request. The same bytes uploaded again unlock it, and the next request locks it
-again. One uploaded under another name is a new file to Canvas and is
-unpublished again through its new module item. A quiz is in Canvas before its
-reference is, with a state of its own, so placing one never publishes or
-unpublishes it: a `sync` writes the state the quiz has into the file.
+a discussion take it in the request that makes them. Canvas publishes a file on
+its first upload, so the request after the upload of one that is to be
+unpublished locks it (`lockUnpublished` in `lib/sync/apply.js`), before a module
+item is made on it. That item reads as unpublished by itself and takes no
+request for it. Whatever else came out the other way is set through the module
+item afterwards. The row is recorded in between with the state Canvas has at
+that moment, so a run that stops there is finished by the next, and when Canvas
+refuses the lock the item fails and gets no module item. A file that was open
+before the upload is not locked where the run is to leave the state as Canvas
+has it. Other bytes uploaded under the name of a file replace it and keep its
+lock, which the answer to the upload says (`locked`), so an unpublished file
+that is uploaded again takes no second request. The same bytes uploaded again
+unlock it, and the next request locks it again. One uploaded under another name
+is a new file to Canvas, and is locked before its new module item is made. So
+students can open a file that is to be unpublished for one request, unless a
+page earlier in the same run sent it: then it is open from that upload until the
+turn of its file item. A quiz is in Canvas before its reference is, with a state
+of its own, so placing one never publishes or unpublishes it: a `sync` writes
+the state the quiz has into the file.
 
 An embedded file has no `published` of its own, yet it can be locked: by an
 unpublished file item on the same Canvas file. The lock stays when that item is
@@ -751,10 +758,8 @@ into the rows of those file items (`recordFileFacts`), which would otherwise
 read as changed on Canvas. It takes knowing that the file was locked: from the
 file its row named, read before the upload, or from a file item Canvas listed on
 it. A locked file that no row names and no file item is on is opened by Canvas,
-and nothing here can tell. When an existing file item goes to a file that a page
-embeds, the run reads the file the item leaves and not that one. If somebody had
-locked that one in Canvas, it is open until the module item is made again and
-unpublished.
+and nothing here can tell. An unpublished file item locks its file after the
+upload whether or not the file was locked before.
 
 Canvas does not unpublish the course's front page, nor what students have
 submitted to. Where its list says so (`unpublishable: false`) the planner plans
