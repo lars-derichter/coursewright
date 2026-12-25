@@ -612,6 +612,57 @@ describe('gitDirtyPaths', () => {
     );
   });
 
+  it('takes the place of the course in the repository from git', () => {
+    // Git spells the root its own way; only the prefix it reports is used.
+    const result = gitDirtyPaths({
+      courseDir: '/short~1/site/course',
+      cwd: '/short~1/site',
+      run: (args) =>
+        args[0] === 'rev-parse'
+          ? '/the-long-name\nsite/\n'
+          : ' M site/course/01-intro/01-welcome.md\0 M course/01-intro/02-b.md\0',
+    });
+    assert.deepEqual([...result.files], ['01-intro/01-welcome.md']);
+  });
+
+  it('reads a project reached through a link as it reads the folder itself', (t) => {
+    // Git answers with the real path of the root, and a project is not always
+    // opened by that one: a symlink here, a short folder name on Windows.
+    const real = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'gather-link-')),
+    );
+    t.after(() => fs.rmSync(real, { recursive: true, force: true }));
+    const project = path.join(real, 'project');
+    fs.mkdirSync(path.join(project, 'course/01-intro'), { recursive: true });
+    fs.writeFileSync(path.join(project, 'course/01-intro/01-a.md'), 'a');
+    runGit(['init', '-q'], project);
+    runGit(['add', '-A'], project);
+    runGit(
+      [
+        ...['-c', 'user.name=t', '-c', 'user.email=t@example.com'],
+        ...['commit', '-q', '--no-gpg-sign', '-m', 'x'],
+      ],
+      project,
+    );
+    fs.writeFileSync(path.join(project, 'course/01-intro/01-a.md'), 'edited');
+    fs.writeFileSync(path.join(project, 'course/01-intro/02-new.md'), 'new');
+    const link = path.join(real, 'link');
+    fs.symlinkSync(project, link, 'junction');
+
+    for (const root of [project, link]) {
+      const { available, files } = gitDirtyPaths({
+        courseDir: path.join(root, 'course'),
+        cwd: root,
+      });
+      assert.equal(available, true);
+      assert.deepEqual(
+        [...files].sort(),
+        ['01-intro/01-a.md', '01-intro/02-new.md'],
+        path.basename(root),
+      );
+    }
+  });
+
   describe('files git ignores', () => {
     /** A real repository, because what git lists as ignored is git's to say. */
     function repository(t, tree, ignore) {

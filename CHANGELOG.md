@@ -325,6 +325,11 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- On Windows, the guard on uncommitted work holds in a project opened by a short
+  folder name, such as `C:\Users\RUNNER~1\course`. Git gives the repository its
+  long name, so the guard compared two spellings of one folder, found no file of
+  the course among what git listed, and took every file for committed: a `pull`
+  or a `sync` could overwrite work that was in no commit.
 - `sync` and `status` no longer refuse a module as one "the sync state links
   nothing in" when the only synced file in it was moved to another module by
   hand and a new file was added in its place. The moved item is still in the
