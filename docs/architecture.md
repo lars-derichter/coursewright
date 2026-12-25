@@ -249,9 +249,15 @@ item where it is, until a run that covers the other module moves it; a prune of
 the module the file left keeps the Canvas module while such an item is still in
 it. With only the module the file reached in scope, the run moves the item on
 Canvas too. One case is left to a later run whole: a file that went to a module
-the state does not link to Canvas, outside the scope. A row filed there would
-give that module an entry without a Canvas id, so the row stays where it was and
-the report names the move under "Needs a decision".
+the state does not link to Canvas, outside the scope. The run that covers the
+module creates or pairs it and records the move with it, so until then the row
+stays where it was and the report names the move under "Needs a decision".
+
+A module entry can lack a Canvas id. `movetomodule-item` and a pull leave one
+when an item goes to a folder no push has made a module of, because the row has
+to be filed somewhere. The planner reads such an entry as a module still to
+create, or to pair by name (`isLinked` in `lib/sync/plan.js`), and never as one
+that was deleted on Canvas. The create runs before the move that needs it.
 
 A module deleted on Canvas after its items were dragged into another one is the
 same thing seen from the other side. While any row of its folder is still

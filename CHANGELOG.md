@@ -565,6 +565,12 @@ migration, which `npx coursewright migrate` carries out and
   folder back under its own name for such an item. What was deleted on purpose
   stays deleted. See
   [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
+- Moving an item into a module that was never pushed, with
+  `npx coursewright movetomodule-item` or by hand and then a `pull`, no longer
+  leaves a course that cannot be pushed. The push stopped on "no Canvas module
+  id for 02-new", at that run and at every later one; it now creates the module
+  and moves the item into it. A course stuck this way needs no repair: push
+  again.
 
 ### For Work on Coursewright Itself
 

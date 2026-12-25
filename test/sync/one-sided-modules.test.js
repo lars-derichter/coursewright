@@ -12,6 +12,7 @@ process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 
 const { plan } = require('../../lib/sync/plan');
+const { renamePaths } = require('../../lib/sync/state');
 const canvasModules = require('../../lib/canvas/modules');
 const {
   COURSE_ID,
@@ -346,5 +347,96 @@ describe('a new Canvas item in a module whose folder was deleted here', () => {
       'Week 2: B & C',
     );
     assert.deepEqual(await planned(w, POLICIES.sync()), []);
+  });
+});
+
+describe('an item moved into a module that was never pushed', () => {
+  const MOVED = { A: ['X'], New: ['Y'] };
+
+  /** `01-a/02-y.md` goes to the new folder `02-new/`, by hand. */
+  async function world(t, extra = {}) {
+    const w = await syncedWorld(t, {
+      '01-a/01-x.md': linkFile('X', 'x'),
+      '01-a/02-y.md': linkFile('Y', 'y'),
+    });
+    fs.mkdirSync(path.join(w.courseDir, '02-new'));
+    fs.renameSync(
+      path.join(w.courseDir, '01-a/02-y.md'),
+      path.join(w.courseDir, '02-new/01-y.md'),
+    );
+    for (const [rel, text] of Object.entries(extra)) write(w, rel, text);
+    return w;
+  }
+
+  /** What `movetomodule-item` leaves in the state, and a pull too. */
+  const recordMove = (w) =>
+    renamePaths(w.state, [{ from: '01-a/02-y.md', to: '02-new/01-y.md' }]);
+
+  it('takes the module along in the push after movetomodule-item', async (t) => {
+    const w = await world(t);
+    recordMove(w);
+    const report = await apply(w, POLICIES.push());
+    assert.deepEqual(lines(report.actions), [
+      'create-canvas-module 02-new',
+      'move-canvas-item 02-new/01-y.md',
+    ]);
+    assert.deepEqual(await canvasOutline(), MOVED);
+    assert.deepEqual(await planned(w, POLICIES.sync()), []);
+  });
+
+  it('takes the module along in the push after a pull', async (t) => {
+    const w = await world(t);
+    await apply(w, POLICIES.pull());
+    await apply(w, POLICIES.push());
+    assert.deepEqual(await canvasOutline(), MOVED);
+    assert.deepEqual(await planned(w, POLICIES.sync()), []);
+  });
+
+  it('follows the advice of a scoped run, when the run after it is a pull', async (t) => {
+    for (const modules of [null, ['02-new']]) {
+      const w = await world(t);
+      const scoped = await apply(w, POLICIES.push({ modules: ['01-a'] }));
+      assert.equal(scoped.decisions[0].kind, 'move-outside-scope');
+      await apply(w, POLICIES.pull(modules ? { modules } : {}));
+      await apply(w, POLICIES.push());
+      assert.deepEqual(await canvasOutline(), MOVED);
+      assert.deepEqual(await planned(w, POLICIES.sync()), []);
+    }
+  });
+
+  it('is no orphan, and no prune takes its folder', async (t) => {
+    const w = await world(t);
+    recordMove(w);
+    const report = await apply(w, POLICIES.pull({ pruneLocal: true }));
+    assert.deepEqual(report.orphans, { canvas: [], local: [] });
+    assert.deepEqual(files(w), ['01-a/01-x.md', '02-new/01-y.md']);
+  });
+
+  it('goes into the module of that name when Canvas has one', async (t) => {
+    const w = await world(t);
+    recordMove(w);
+    await canvasModules.createModule(COURSE_ID, { name: 'New', position: 2 });
+    await apply(w, POLICIES.push());
+    assert.deepEqual(await canvasOutline(), MOVED);
+    assert.deepEqual(await planned(w, POLICIES.sync()), []);
+  });
+
+  it('is refused by sync when both modules of that name hold items of their own', async (t) => {
+    const w = await world(t, { '02-new/02-z.md': linkFile('Z', 'z') });
+    recordMove(w);
+    const mod = await canvasModules.createModule(COURSE_ID, {
+      name: 'New',
+      position: 2,
+    });
+    await addLink(mod.id, 'Z');
+    const report = await planOf(w, POLICIES.sync());
+    assert.deepEqual(
+      report.collision?.modules.map((m) => [
+        m.folder,
+        m.localItems,
+        m.canvasItems,
+      ]),
+      [['02-new', 1, 1]],
+    );
   });
 });
