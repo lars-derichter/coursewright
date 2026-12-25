@@ -717,16 +717,18 @@ deleted, goes with its module, is taken out of its module or goes to another
 file, and new bytes uploaded over a locked file are locked too. A run opens a
 file on Canvas only when it removed the file item that had closed it, and a page
 students can see shows it. The four writes that take a file item from its file
-note the file as their own (`perhapsLocked`). So does a run that drops the row
-of a file item Canvas no longer has, when the row says `published: false`:
-somebody deleted the item, or its module, in Canvas, which leaves the lock, and
-the row is the proof that the lock was the item's (`noteItemGoneOnCanvas`). With
-another state in the row the file is only named when it is locked. A `pull`
-drops such rows too and changes nothing on Canvas, so it names the file under
-"Locked on Canvas" and leaves it to be published by hand: once the row is gone,
-no later run can tell whose lock it was. In a `push` or a `sync`, at the end of
-the run, `unlockEmbeddedFiles` in `lib/sync/apply.js` unlocks those, with a
-`PUT` of `locked: false`. Which pages students can see is `shownToStudents` in
+note the file as their own (`perhapsLocked`), when the state says that the item
+was unpublished at the last sync (`lockWasOf`). A file that was open then was
+locked by somebody since. So does a run that drops the row of a file item Canvas
+no longer has, when the row says `published: false`: somebody deleted the item,
+or its module, in Canvas, which leaves the lock, and the row is the proof that
+the lock was the item's (`noteItemGoneOnCanvas`). With another state in the row
+the file is only named when it is locked. A `pull` drops such rows too and
+changes nothing on Canvas, so it names the file under "Locked on Canvas" and
+leaves it to be published by hand: once the row is gone, no later run can tell
+whose lock it was. In a `push` or a `sync`, at the end of the run,
+`unlockEmbeddedFiles` in `lib/sync/apply.js` unlocks those, with a `PUT` of
+`locked: false`. Which pages students can see is `shownToStudents` in
 `lib/sync/gather.js`, which asks `hidesItem` in `lib/project/visibility.js` of
 each page, assignment and discussion: one that is published, in a module that
 is. A file item keeps the lock wherever it is: in the sync state, or in Canvas

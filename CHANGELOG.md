@@ -930,8 +930,9 @@ migration, which `npx coursewright migrate` carries out and
   the file, when a page students can see shows it, and lists it under "Unlocked
   on Canvas". A file that some file item is still on keeps the state that item
   has. Any other lock stays: a file you locked in the Files area of the course
-  is still locked after a run that changed its contents, and so is one that an
-  earlier version left locked. Only a file item that says `published: true`
+  is still locked after a run that changed its contents, and so are one that an
+  earlier version left locked and one that somebody locked while its file item
+  said `published: true` here. Only a file item that says `published: true`
   opens such a file, because publishing the item and unlocking its file are one
   thing on Canvas. The run that uploads such a file names it under "Locked on
   Canvas", with the page students would open it from, and fails nothing; publish

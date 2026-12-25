@@ -904,6 +904,97 @@ describe('a locked file that no page students can see shows', () => {
   });
 });
 
+describe('a file somebody locked under a published file item since the last sync', () => {
+  // The item reads as unpublished in Canvas from then on, but the lock was not
+  // its author's doing, so the item takes nothing along when it goes.
+  const OPEN = {
+    ...SHARED,
+    [ITEM]: wrapper({ published: true }),
+  };
+  const OPEN_ACROSS = {
+    ...ACROSS,
+    [NEXT_ITEM]: wrapper({
+      ref: '../01-start/_files/course.docx',
+      published: true,
+    }),
+  };
+  for (const [how, tree, edit] of [
+    ['is pruned', OPEN, (course) => course.remove(ITEM)],
+    ['goes with its module', OPEN_ACROSS, (course) => course.remove('02-next')],
+    [
+      'goes to another file',
+      OPEN,
+      (course) => {
+        course.write('01-start/_files/handout.docx', 'handout');
+        course.write(
+          ITEM,
+          wrapper({ ref: '_files/handout.docx', published: true }),
+        );
+      },
+    ],
+  ]) {
+    it(`stays locked and is named when that item ${how}`, async (t) => {
+      for (const command of ['push', 'sync']) {
+        const { course, id } = await pushed(t, tree);
+        assert.ok(isOpen(course, id));
+        course.canvas.file(id).published = false;
+        edit(course);
+        const out = await course.run(command, { pruneCanvas: true });
+        assert.ok(!isOpen(course, id));
+        assert.deepEqual(
+          filePuts(course).filter(([, body]) => body.locked === false),
+          [],
+        );
+        assert.match(out, LEFT);
+        assert.doesNotMatch(out, /Unlocked on Canvas/);
+        assert.equal(process.exitCode, 0);
+      }
+    });
+  }
+
+  it('stays locked when no sync recorded a publish state', async (t) => {
+    const { course, id } = await pushed(t, SHARED);
+    const state = course.state();
+    delete state.modules['01-start'].items[ITEM].published;
+    course.setState(state);
+    course.remove(ITEM);
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.ok(!isOpen(course, id));
+    assert.match(out, LEFT);
+  });
+
+  it('stays locked when another row without a module item says unpublished', async (t) => {
+    // Two rows as a run that stopped leaves them: the file recorded, and no
+    // module item yet. What one of them says is not what the other said.
+    const other = '02-next/00-notes.md';
+    const { course, id } = await pushed(t, {
+      ...OPEN_ACROSS,
+      [other]: wrapper({ title: 'Notes', ref: '_files/notes.docx' }),
+      '02-next/_files/notes.docx': 'notes',
+    });
+    const state = course.state();
+    const { items } = state.modules['02-next'];
+    for (const itemPath of [NEXT_ITEM, other]) {
+      const { canvas_id: canvasId, title, published } = items[itemPath];
+      course.canvas.dropItem(items[itemPath].module_item_id);
+      items[itemPath] = {
+        canvas_type: 'file',
+        canvas_id: canvasId,
+        title,
+        published,
+      };
+    }
+    course.setState(state);
+    course.canvas.file(id).published = false;
+    course.remove('02-next');
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.ok(!isOpen(course, id));
+    assert.deepEqual(filePuts(course), []);
+    assert.match(out, LEFT);
+    assert.doesNotMatch(out, /Unlocked on Canvas/);
+  });
+});
+
 describe('an embedded file whose unpublished file item was deleted in Canvas', () => {
   const PULLED =
     /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md\n/;
