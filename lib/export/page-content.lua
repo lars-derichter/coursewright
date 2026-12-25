@@ -323,15 +323,20 @@ local function report(src, reason)
   say("Left out an image" .. where() .. ": " .. address .. ". " .. reason)
 end
 
--- The name an image goes by in a Word export: its path in the project. For a
--- Word that shows no SVG, pandoc makes a PNG of one and keeps it under the name
--- of the SVG with `.png` behind it. A course can have a file of that name, and
--- the document then got the rendering in its place. So an image whose name with
--- `.png` behind it is taken gets a query behind its own, which is no part of a
--- path: `drawing.svg?1`.
+-- The address of every image of the document, as the pages have them.
+local addresses = {}
+
+-- The name an image goes by in a Word export: its path in the project, or its
+-- address on the web. For a Word that shows no SVG, pandoc makes a PNG of one and
+-- keeps it under the name of the SVG with `.png` behind it. A course can have a
+-- file of that name, and the document then got the rendering in its place; of two
+-- addresses on the web, the SVG at one got the picture at the other for its PNG.
+-- So an image whose name with `.png` behind it is taken gets a query behind its
+-- own, which is no part of a path: `drawing.svg?1`.
 local function word_name(name)
+  local function is_taken(other) return approved_images[other] or addresses[other] end
   local free, n = name, 0
-  while approved_images[free .. ".png"] or (n > 0 and approved_images[free]) do
+  while is_taken(free .. ".png") or (n > 0 and is_taken(free)) do
     n = n + 1
     free = name .. "?" .. n
   end
@@ -426,6 +431,7 @@ local function fetched(el)
   end
   -- By what it is, not by what the server or the address calls it: the type
   -- names the file in the document.
+  if FORMAT:match("docx") then el.src = word_name(el.src) end
   pandoc.mediabag.insert(el.src, kind, contents)
   return el
 end
@@ -565,6 +571,7 @@ end
 
 -- Every image of the document, page by page, and those of its own title.
 local function images_by_page(doc)
+  doc:walk({ Image = function(el) addresses[el.src] = true end })
   doc.meta = pandoc.Pandoc({}, doc.meta):walk({ Image = image }).meta
   for i, block in ipairs(doc.blocks) do
     current_page = page_title(block) or current_page

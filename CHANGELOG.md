@@ -722,7 +722,9 @@ migration, which `npx coursewright migrate` carries out and
   from outside `course/` into the document.
 - A PNG named after an SVG beside it, `drawing.svg.png` and `drawing.svg`, keeps
   its own picture in a Word export. With `rsvg-convert` installed, the PNG that
-  pandoc makes of the SVG took its place wherever the document showed it.
+  pandoc makes of the SVG took its place wherever the document showed it. The
+  same goes for two remote images, `https://…/a.svg` and `https://…/a.svg.png`:
+  a Word that shows no SVG got the second for the first.
 - An image that a page names by its path in the project,
   `[r]: course/01-intro/_files/a.png` in a reference definition, is left out of
   a PDF or Word export and its alt text stays. The website shows no image for

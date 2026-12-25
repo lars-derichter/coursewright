@@ -1309,6 +1309,54 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
         }
       },
     );
+
+    it('is what its own address holds, beside an SVG whose address it begins with', () => {
+      // Stands in for the host: pandoc asks for no address it has already.
+      const host = 'https://example.org/a.svg';
+      const answers = {
+        '': 'drawing.svg',
+        '.png': 'same.png',
+        '?1': 'logo.png',
+      };
+      fs.writeFileSync(path.join(files, 'logo.png'), LOGO);
+      const posix = (file) => JSON.stringify(file.split(path.sep).join('/'));
+      const filter = path.join(root, 'host.lua');
+      const inserts = Object.entries(answers).map(([end, name]) => {
+        const type = name.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
+        return `
+  file = assert(io.open(${posix(path.join(files, name))}, "rb"))
+  pandoc.mediabag.insert("${host}${end}", "${type}", file:read("a"))
+  file:close()`;
+      });
+      fs.writeFileSync(
+        filter,
+        `function Pandoc()\n  local file${inserts.join('')}\nend\n`,
+      );
+      for (const order of [
+        ['', '.png', '?1'],
+        ['?1', '.png', ''],
+      ]) {
+        const images = new PageImages();
+        const body = order.map((end) => `![A${end}](${host}${end})`);
+        const parts = renderDocx(
+          combined(body.join('\n\n'), { courseDir, images }),
+          images,
+          `filters: [${posix(filter)}]\n`,
+        );
+        const xml = parts.get('word/document.xml').toString('utf8');
+        const embedded = pictures({ parts, xml });
+        assert.equal(embedded.length, 3);
+        order.forEach((end, i) => {
+          // The PNG at the second address stood in for the SVG at the first.
+          // Pandoc makes none of its own for an address on the web.
+          assert.deepEqual(
+            embedded[i].files,
+            [fs.readFileSync(path.join(files, answers[end]))],
+            `${order}: ${end}`,
+          );
+        });
+      }
+    });
   });
 });
 
