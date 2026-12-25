@@ -10,10 +10,7 @@ const {
 } = require('./item-utils');
 const { refuseClosingGap, renumberSequential } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
-const {
-  parseFrontmatter,
-  serializeFrontmatter,
-} = require('../lib/convert/frontmatter');
+const { parseFrontmatter, replaceBody } = require('../lib/convert/frontmatter');
 const { displayTitle } = require('../lib/convert/course-scanner');
 const { applyRenames } = require('./course-changes');
 
@@ -84,7 +81,7 @@ async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
     .join('\n\n');
 
   // Write merged content back to target (keeps target's frontmatter)
-  const result = serializeFrontmatter(targetParsed.data, merged);
+  const result = replaceBody(targetRaw, `\n${merged}\n`);
   await writeMarkdown(targetPath, result, undefined, targetRaw);
   console.log(`[merge-items] Merged content into ${path.basename(targetPath)}`);
 

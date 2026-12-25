@@ -12,7 +12,8 @@ const { refuseMakingRoom, renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const {
   parseFrontmatter,
-  serializeFrontmatter,
+  replaceBody,
+  withTitle,
 } = require('../lib/convert/frontmatter');
 const { withoutMark } = require('../lib/text-form');
 const { applyRenames } = require('./course-changes');
@@ -60,7 +61,7 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   // Before the first half is written over the file.
   const slug = slugOrRefuse(newTitle, 'split-item');
   const raw = fs.readFileSync(filePath, 'utf8');
-  const { data, lines: bodyLines } = _bodyOf(raw, filePath);
+  const { lines: bodyLines } = _bodyOf(raw, filePath);
 
   if (bodyLine < 1 || bodyLine >= bodyLines.length) {
     console.error(
@@ -82,7 +83,7 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   const secondPart = bodyLines.slice(bodyLine).join('\n');
 
   // Write first part back to original file
-  const firstResult = serializeFrontmatter(data, '\n' + firstPart + '\n');
+  const firstResult = replaceBody(raw, '\n' + firstPart + '\n');
   await writeMarkdown(filePath, firstResult, undefined, raw);
   console.log(
     `[split-item] Updated ${path.basename(filePath)} (lines 1-${bodyLine})`,
@@ -111,11 +112,10 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     // a new title: identity lives in `.canvas-sync.json`, keyed by path, so the
     // new path is a new item and nothing here has to be cleared to make that
     // true.
-    const newFrontmatter = { ...data, title: newTitle };
     const newFilePath = path.join(targetDir, newFileName);
-    const secondResult = serializeFrontmatter(
-      newFrontmatter,
-      '\n' + secondPart + '\n',
+    const secondResult = withTitle(
+      replaceBody(raw, '\n' + secondPart + '\n'),
+      newTitle,
     );
     // The line endings of the file it comes from, and no byte order mark: that
     // one stays on the file that has it.

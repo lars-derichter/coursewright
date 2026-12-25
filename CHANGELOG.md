@@ -548,6 +548,11 @@ migration, which `npx coursewright migrate` carries out and
   failed where the website is built, and `setup` read whatever file it was
   given. Copy the file into `sources/`. `npx coursewright export --style` still
   takes a style from anywhere.
+- `npx coursewright split-item`, `merge-items` and `rename-item` leave the
+  frontmatter as you wrote it: comments, the order of the keys and quotes, in
+  the form Prettier gives the page. Each wrote the block anew, which dropped
+  every comment in it and spelled a date another way. A split changes the title
+  of the second half, and a rename the title, and nothing else.
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a
