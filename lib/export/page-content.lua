@@ -157,6 +157,21 @@ local function is_on_the_web(src)
   return lower:match("^https?://") or lower:match("^//[^/?]") or lower:match("^data:")
 end
 
+-- The name an image goes by in a Word export: its path in the project. For a
+-- Word that shows no SVG, pandoc makes a PNG of one and keeps it under the name
+-- of the SVG with `.png` behind it. A course can have a file of that name, and
+-- the document then got the rendering in its place. So an image whose name with
+-- `.png` behind it is taken gets a query behind its own, which is no part of a
+-- path: `drawing.svg?1`.
+local function word_name(name)
+  local free, n = name, 0
+  while approved_images[free .. ".png"] or (n > 0 and approved_images[free]) do
+    n = n + 1
+    free = name .. "?" .. n
+  end
+  return free
+end
+
 -- Pandoc's Word writer puts the address of an image in the document, beside its
 -- alt text, and the path of a file starts with the author's own folders. So a
 -- Word export gets the file under the path the page's markdown has for it. A
@@ -173,8 +188,8 @@ local function embedded(el, name)
       -- A file without an extension comes with an empty type. Given none,
       -- pandoc finds one itself, as it does for a file it reads on its own; the
       -- empty one would go into the document as the type of the picture.
-      pandoc.mediabag.insert(name, mime ~= "" and mime or nil, contents)
-      el.src = name
+      el.src = word_name(name)
+      pandoc.mediabag.insert(el.src, mime ~= "" and mime or nil, contents)
     end
   end
   return el

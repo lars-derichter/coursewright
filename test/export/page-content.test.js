@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -13,6 +14,11 @@ const { NO_PANDOC, renderDocx, renderMarkdown } = require('../helpers/pandoc');
  * the reader and the filters an export uses. The page is assembled as an
  * export assembles it, so the exporter's own markup is in it too.
  */
+
+/** For a test's `skip` option: pandoc renders an SVG with it, and only with it. */
+const NO_RSVG =
+  Boolean(spawnSync('rsvg-convert', ['--version']).error) &&
+  'rsvg-convert is not installed';
 
 /** One page as an export renders it: Typst source, or OpenXML. */
 function render(body, format = 'pdf', ctx = {}) {
@@ -483,25 +489,63 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
       assert.doesNotMatch(types, /ContentType=""/);
     });
 
-    it('is the file it names, with one of the same name elsewhere', () => {
-      const { parts, xml } = renderWord(everyKind);
+    /**
+     * Each picture of the document: its name and the files it embeds, which for
+     * an SVG are the PNG of it, for a Word that reads none, and the SVG itself.
+     */
+    function pictures({ parts, xml }) {
       const rels = parts.get('word/_rels/document.xml.rels').toString('utf8');
-      const embedded = [
-        ...xml.matchAll(/<pic:cNvPr descr="([^"]*)"[\s\S]*?<\/pic:pic>/g),
-      ].map(([picture, name]) => {
-        // An SVG is named last, after a PNG of it for a Word that reads none.
-        const id = [...picture.matchAll(/r:embed="([^"]+)"/g)].at(-1)[1];
+      const file = (id) => {
         const rel = rels
           .match(/<Relationship [^>]*>/g)
           .find((tag) => tag.includes(`Id="${id}"`));
-        return [name, parts.get(`word/${/Target="([^"]+)"/.exec(rel)[1]}`)];
-      });
+        return parts.get(`word/${/Target="([^"]+)"/.exec(rel)[1]}`);
+      };
+      return [
+        ...xml.matchAll(/<pic:cNvPr descr="([^"]*)"[\s\S]*?<\/pic:pic>/g),
+      ].map(([picture, name]) => ({
+        name,
+        files: [...picture.matchAll(/r:embed="([^"]+)"/g)].map(([, id]) =>
+          file(id),
+        ),
+      }));
+    }
+
+    it('is the file it names, with one of the same name elsewhere', () => {
+      const embedded = pictures(renderWord(everyKind));
       assert.equal(embedded.length, 8);
-      for (const [name, data] of embedded) {
+      for (const { name, files: own } of embedded) {
         const file = path.join(root, ...name.split('/'));
-        assert.deepEqual(data, fs.readFileSync(file), name);
+        assert.deepEqual(own.at(-1), fs.readFileSync(file), name);
       }
     });
+
+    it(
+      'is the file of the author beside an SVG whose name it begins with',
+      { skip: NO_RSVG },
+      () => {
+        // The name pandoc gives its own rendering of drawing.svg.
+        const png = path.join(files, 'drawing.svg.png');
+        fs.writeFileSync(png, LOGO);
+        for (const rawMd of [
+          '![SVG](_files/drawing.svg)\n\n![PNG](_files/drawing.svg.png)',
+          '![PNG](_files/drawing.svg.png)\n\n![SVG](_files/drawing.svg)',
+        ]) {
+          const embedded = pictures(
+            renderWord([item('01-mod/01-page.md', { rawMd })]),
+          );
+          const svg = embedded.find(({ files: own }) => own.length === 2);
+          const other = embedded.find(({ files: own }) => own.length === 1);
+          assert.ok(other?.files[0].equals(LOGO), 'the PNG of the author');
+          assert.equal(other.name, 'course/01-mod/_files/drawing.svg.png');
+          assert.equal(svg?.files[1].toString('utf8'), SVG);
+          const [rendering] = svg.files;
+          assert.equal(rendering.toString('latin1', 1, 4), 'PNG');
+          assert.ok(!rendering.equals(LOGO));
+          assert.match(svg.name, /^course\/01-mod\/_files\/drawing\.svg/);
+        }
+      },
+    );
   });
 });
 
