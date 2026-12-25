@@ -241,7 +241,11 @@ where the list of the module names it (`listedFileId`), it is the same file
 under a new id. The upload goes over it, and every row on the old id takes the
 new one. Without a module item to say so it is another file, and stays; and so
 is one under another name than the binary has here, which a file item that went
-to another binary leaves with what somebody put in it.
+to another binary leaves with what somebody put in it. A file item that comes to
+wrap a binary Canvas has already, for a page or for another file item, goes over
+that file (`heldFile`), so that one binary here is one file there, with one
+lock. Its old file goes the way of a renamed one: deleted unless a row still
+names it.
 
 New bytes for a file that a page embeds and a file item wraps go up once in a
 run and end as one file. Whichever of the two is written first uploads them,

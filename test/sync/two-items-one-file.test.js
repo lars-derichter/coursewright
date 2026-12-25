@@ -304,3 +304,85 @@ describe('a file item that leaves the file of another one', () => {
     assert.equal(rowOf(course, FIRST).published, true);
   });
 });
+
+describe('a file item that goes to a file already on Canvas', () => {
+  const HERE = '01-start/03-basics.md';
+  const page = `---\ntitle: Basics\npublished: true\n---\n\n[It](_files/course.docx).\n`;
+  const OWN = '02-next/_files/own.docx';
+  const start = {
+    ...across(true, true),
+    [ELSEWHERE]: wrapper('Again', true, '_files/own.docx'),
+    [OWN]: 'own',
+  };
+  const moved = (published) =>
+    wrapper('Again', published, '../01-start/_files/course.docx');
+  /** The names of the files on Canvas, the icon aside. */
+  const names = (course) =>
+    course.canvas.fileList().filter((name) => !name.startsWith('icons/'));
+
+  for (const [what, extra] of [
+    ['a page embeds', { [HERE]: page }],
+    ['only another file item is on', {}],
+  ]) {
+    it(`gets the file that ${what}, and no copy`, async (t) => {
+      const course = filesCourse(t, { ...start, ...extra });
+      await course.run('push');
+      const id = rowOf(course, FIRST).canvas_id;
+      course.write(ELSEWHERE, moved(true));
+      await course.run('push');
+
+      assert.equal(rowOf(course, ELSEWHERE).canvas_id, id);
+      assert.deepEqual(names(course), ['01-start/_files/course.docx']);
+      assert.ok(isOpen(course));
+      await course.run('sync');
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
+
+  it('closes it for both when it is unpublished', async (t) => {
+    const course = filesCourse(t, { ...start, [HERE]: page });
+    await course.run('push');
+    course.write(ELSEWHERE, moved(false));
+    const out = await course.run('sync');
+
+    assert.ok(out.includes(SECTION));
+    await closedForBoth(course, ELSEWHERE);
+  });
+
+  it('gets the one of that path when the old one has the same name', async (t) => {
+    const same = '02-next/_files/course.docx';
+    const course = filesCourse(t, {
+      ...start,
+      [ELSEWHERE]: wrapper('Again', true),
+      [same]: 'own',
+    });
+    await course.run('push');
+    course.remove(same);
+    course.write(ELSEWHERE, moved(false));
+    await course.run('sync');
+
+    assert.equal(
+      rowOf(course, ELSEWHERE).canvas_id,
+      rowOf(course, FIRST).canvas_id,
+    );
+    await closedForBoth(course, ELSEWHERE);
+  });
+
+  it('leaves the old one, locked by hand, as it is when a page shows it', async (t) => {
+    const course = filesCourse(t, {
+      ...start,
+      '02-next/02-more.md': `---\ntitle: More\npublished: true\n---\n\n[It](_files/own.docx).\n`,
+    });
+    await course.run('push');
+    const own = course.state().files[OWN].canvas_file_id;
+    course.canvas.file(own).published = false;
+    course.write(ELSEWHERE, moved(true));
+    const out = await course.run('push');
+
+    assert.equal(course.canvas.file(own).published, false);
+    assert.match(
+      out,
+      /Locked on Canvas[^\n]*\n {2}- 02-next\/_files\/own\.docx/,
+    );
+  });
+});

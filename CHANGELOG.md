@@ -982,6 +982,12 @@ migration, which `npx coursewright migrate` carries out and
   that uses Canvas. To open the file, publish every file item on it. An item
   whose `file_ref` names another file since the last sync counts for that one.
   See [Published or Not](docs/frontmatter.md#published-or-not).
+- A file item whose `file_ref` changes to a file that is on Canvas already, for
+  a page or for another file item, gets that file. Its contents used to go up as
+  a second copy in the folder of the old file, with a lock of its own, so one of
+  two file items on one file here could be open to students and the other
+  closed. The old file is deleted when nothing in the course names it any more,
+  as after a rename.
 - A file that somebody locked in the Files area of the course stays locked when
   a page sends it for the first time, or for the first time after
   `reset-sync-state`. The upload replaced the locked file and opened it to
