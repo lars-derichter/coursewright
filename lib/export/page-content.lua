@@ -14,6 +14,9 @@
 -- * A heading's id. The reader has no attributes (braces are text in GitHub
 --   Flavored Markdown), so `## Title {#anchor}`, which the exporter writes for
 --   its anchors and the website reads as well, is taken apart here.
+-- * An image names a file, and pandoc opens the file it names. The exporter
+--   resolves the images of a page and lists the ones it lets through; any other
+--   local path is left out and its alt text stays.
 -- * A block of HTML. It reaches no writer, and pandoc drops it with everything
 --   in it, so its text is put back: the summary of a `<details>`, the cells of
 --   a table kept as HTML.
@@ -110,6 +113,43 @@ local function read_text(text)
   }).blocks
 end
 
+-- The paths in the exporter's list, or nil when it gave none (the sample).
+local approved_images = nil
+
+local function capture_images(meta)
+  local list = meta["page-images"]
+  if not list then return nil end
+  meta["page-images"] = nil
+  approved_images = {}
+  local file = assert(io.open(pandoc.utils.stringify(list), "rb"))
+  for path in file:read("a"):gmatch("[^\n]+") do
+    approved_images[path:gsub("\\", "/")] = true
+  end
+  file:close()
+  return meta
+end
+
+local function is_approved(src)
+  if approved_images == nil then return true end
+  local lower = src:lower()
+  if lower:match("^https?://") or lower:match("^//[^/?]") or lower:match("^data:") then
+    return true
+  end
+  local path = src
+    :gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+    :gsub("\\", "/")
+  return approved_images[path] == true
+end
+
+local function image(el)
+  if is_approved(el.src) then return no_attributes(el) end
+  io.stderr:write(
+    "[export] Left out an image that is not a file of the course the page " ..
+      "links by a relative path: " .. el.src .. "\n"
+  )
+  return el.caption
+end
+
 local GUARD = {
   Div = div,
   Header = header,
@@ -117,7 +157,7 @@ local GUARD = {
   Code = no_attributes,
   CodeBlock = code_block,
   Link = no_attributes,
-  Image = no_attributes,
+  Image = image,
   Figure = no_attributes,
   Table = no_attributes,
 }
@@ -134,8 +174,9 @@ local function raw_inline(el)
   if el.format ~= "html" then return {} end
 end
 
--- The HTML first, so that what comes out of it passes the guard as well.
+-- The list first, then the HTML, so that what comes out of it passes the guard as well.
 return {
+  { Meta = capture_images },
   { RawBlock = raw_block, RawInline = raw_inline },
   GUARD,
 }

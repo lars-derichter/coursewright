@@ -39,10 +39,13 @@ every extension it uses and why.
 
 A page is not trusted with the tools behind it, because it can come from a pull
 or a pull request. No raw Typst, OpenXML or TeX in a page reaches a writer: a
-block marked `{=typst}` prints as code. Before your style's `filter.lua`, every
-export runs `lib/export/page-content.lua`, which takes away every attribute
-pandoc would hand to Typst as code and keeps the text of a block of HTML. It is
-not a style file, and nothing in `sources/export-style/` replaces it.
+block marked `{=typst}` prints as code. A local image is embedded when a page
+links it by a relative path that stays in `course/`; one given by an absolute
+path or a `file:` address, or that leads out of `course/`, is left out and its
+alt text stays. Before your style's `filter.lua`, every export runs
+`lib/export/page-content.lua`, which takes away every attribute pandoc would
+hand to Typst as code and keeps the text of a block of HTML. It is not a style
+file, and nothing in `sources/export-style/` replaces it.
 
 ## Two Axes: Style and Theme
 
@@ -115,6 +118,24 @@ The custom Word styles `reference.docx` must define (pandoc matches on the
 spaced display names): `Alert Title <Kind>` and `Alert Body <Kind>` for each of
 Note, Tip, Important, Warning, Caution, and Check, plus `Link Card Title`,
 `Link Card`, `Attachment`, and `Source Code`.
+
+### What a Template Can Read
+
+Pandoc and Typst run in a temporary folder of their own, and Typst reads nothing
+outside it. The exporter puts a copy of every file there that lies directly in
+the style's folder, with those in `sources/export-style/` over them, apart from
+the files in the table that pandoc reads itself. So a template names a file of
+its style without a folder, whatever the system and wherever the course is:
+
+```typst
+#image("logo.png", width: 4cm)
+#image("banner.png")
+#import "helpers.typ": note-box
+```
+
+A path to anywhere else, an absolute one included, is not found. `logo.png` is
+the one file that also arrives as a variable: `$logo$` holds its name when the
+style has one.
 
 ### How a Colour Reaches the PDF
 

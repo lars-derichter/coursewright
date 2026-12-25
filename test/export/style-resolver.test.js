@@ -1,6 +1,7 @@
-const { describe, it } = require('node:test');
+const { after, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const {
@@ -9,6 +10,7 @@ const {
   resolveStyle,
   resolveAsset,
   resolveStyleDir,
+  styleFiles,
   SHARED_ASSETS,
   STYLES_DIR,
 } = require('../../lib/export/style-resolver');
@@ -142,5 +144,35 @@ describe('displayPath', () => {
     // would be the relative spelling.
     const builtIn = path.resolve('/elsewhere/coursewright/export-styles');
     assert.strictEqual(displayPath(builtIn, root), builtIn);
+  });
+});
+
+describe('styleFiles', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw style é '));
+  after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const styleDir = path.join(root, 'style');
+  const userDir = path.join(root, 'export-style');
+  for (const [dir, names] of [
+    [styleDir, ['template.typ', 'reference.docx', 'logo.png', 'banner.png']],
+    [userDir, ['logo.png', 'filter.lua', '.DS_Store', 'parts.typ']],
+    [path.join(styleDir, 'fonts'), ['a.ttf']],
+  ]) {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const name of names) fs.writeFileSync(path.join(dir, name), '');
+  }
+
+  it("names what a template may read, the project's own copy first", () => {
+    assert.deepEqual(Object.fromEntries(styleFiles(styleDir, userDir)), {
+      'banner.png': path.join(styleDir, 'banner.png'),
+      'logo.png': path.join(userDir, 'logo.png'),
+      'parts.typ': path.join(userDir, 'parts.typ'),
+    });
+  });
+
+  it('is content without a folder of overrides', () => {
+    assert.deepEqual(
+      [...styleFiles(styleDir, path.join(root, 'none')).keys()],
+      ['banner.png', 'logo.png'],
+    );
   });
 });

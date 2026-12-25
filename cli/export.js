@@ -714,8 +714,9 @@ async function exportCmd(paths = [], options = {}) {
   // a style nor a theme, so none of them may stand between it and its file.
   if (format === 'md') return exportMarkdown(paths, options);
 
+  let versions;
   try {
-    const versions = await preflight({ format });
+    versions = await preflight({ format });
     log.verbose(
       `[export] pandoc ${versions.pandoc}` +
         (versions.typst ? `, typst ${versions.typst}` : ''),
@@ -753,7 +754,14 @@ async function exportCmd(paths = [], options = {}) {
   // Loaded before the sample branch: heading numbering is a course setting
   // and the sample should show the course's own choice.
   const config = loadCourseConfig();
-  const numberSections = config.export.number_headings;
+  const common = {
+    style,
+    theme,
+    format,
+    options,
+    numberSections: config.export.number_headings,
+    pandocVersion: versions.pandoc,
+  };
 
   // --sample: render the shipped kitchen-sink document. The sample is shared by
   // every style, so pandoc needs both its own directory and the selected
@@ -770,16 +778,7 @@ async function exportCmd(paths = [], options = {}) {
         [{ path: style.sample, what: 'the style sample' }],
       );
       await writeThroughTemp(output, (tmp) =>
-        run(
-          style,
-          theme,
-          style.sample,
-          tmp,
-          format,
-          options,
-          resourcePath,
-          numberSections,
-        ),
+        run({ ...common, input: style.sample, output: tmp, resourcePath }),
       );
       log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
     } catch (err) {
@@ -812,8 +811,10 @@ async function exportCmd(paths = [], options = {}) {
   if (meta.regime !== 'bare') meta.toc = true;
 
   const { linkMap, courseId } = buildLinkContext();
+  const images = new Set();
   const combined = buildCombinedMarkdown(mode.groups, meta, {
     courseDir: COURSE_DIR,
+    images,
     includedPaths: collectIncludedPaths(mode.groups),
     linkMap,
     courseId,
@@ -845,16 +846,13 @@ async function exportCmd(paths = [], options = {}) {
 
   try {
     await writeThroughTemp(output, (tmp) =>
-      run(
-        style,
-        theme,
-        mdPath,
-        tmp,
-        format,
-        options,
-        COURSE_DIR,
-        numberSections,
-      ),
+      run({
+        ...common,
+        input: mdPath,
+        output: tmp,
+        resourcePath: COURSE_DIR,
+        images,
+      }),
     );
   } catch (err) {
     // exitCode, not exit(): the finally below still removes the working file.
@@ -883,32 +881,24 @@ async function exportCmd(paths = [], options = {}) {
  * Run pandoc for one input file with the resolved style assets and theme.
  * Rejects when pandoc fails; the caller reports it, after writeThroughTemp has
  * removed the half-written file.
+ *
+ * @param {object} opts - The style, the theme and the CLI options, and what
+ *   runPandoc takes: input, output, format, resourcePath, numberSections,
+ *   pandocVersion, images.
  */
-async function run(
-  style,
-  theme,
-  input,
-  output,
-  format,
-  options,
-  resourcePath,
-  numberSections,
-) {
+async function run({ style, theme, options, ...opts }) {
   await runPandoc({
-    input,
-    output,
-    format,
+    ...opts,
     filter: style.filter,
     defaultsFile: style.defaultsFile,
     template: style.template,
     referenceDoc: style.referenceDoc,
-    resourcePath,
     // Theme colours travel as pandoc variables so template.typ reads them
     // instead of hardcoding a palette. An explicit --var still wins.
     variables: { ...themeVariables(theme), ...(options.var || {}) },
-    numberSections,
     logo: style.logo,
     fontsDir: style.fontsDir,
+    styleFiles: style.files,
   });
 }
 

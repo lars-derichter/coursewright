@@ -307,6 +307,14 @@ migration, which `npx coursewright migrate` carries out and
   come out as you typed them rather than curled, and `--` and `...` stay as they
   are. See [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
+- **For a course with an export style of its own:** Typst reads only the files
+  that lie directly in the style's folder or in `sources/export-style/`, each by
+  its name alone. A `template.typ` you copied from a shipped style needs no
+  change, its logo included. One you made read another file by an absolute path
+  stops with "file not found": put that file beside the template and write
+  `image("banner.png")`. See
+  [What a Template Can Read](docs/export-styling.md#what-a-template-can-read).
+
 ### New
 
 - Coursewright is an npm package. The package carries the CLI, the site
@@ -410,6 +418,14 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- PDF export works on Windows. Every PDF in a style with a cover logo, the
+  default one included, stopped there with "path must not contain a backslash".
+- An export stopped with Ctrl+C clears up after itself and ends as a failed
+  export. It used to leave its working files in the system's temporary folder.
+- An image a page gives by an absolute path or a `file:` address is left out of
+  a PDF or Word export, as one outside `course/` already was, and its alt text
+  stays. Such a page used to put any image file on the computer into the
+  document.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

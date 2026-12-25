@@ -220,11 +220,46 @@ describe('rewriteImagePaths', () => {
     );
   });
 
-  it('leaves http and absolute urls untouched', () => {
-    const input = '![a](https://x/y.png)\n![b](/abs.png)';
+  it('leaves web addresses and data: urls untouched', () => {
+    const input =
+      '![a](https://x/y.png)\n![b](//x/y.png)\n![c](data:image/png;base64,AA==)';
     assert.equal(
       rewriteImagePaths(input, '01-mod/01-page.md', courseDir),
       input,
+    );
+  });
+
+  it('replaces an image given by an absolute path with its alt text', () => {
+    for (const dest of [
+      '/abs.png',
+      '/course/01-mod/_files/a.png',
+      '%2Fabs.png',
+      'file:///abs.png',
+      'FILE:abs.png',
+      '<C:\\\\pics\\\\a.png>',
+      'C:/pics/a.png',
+      '<\\\\\\\\server\\\\share\\\\a.png>',
+      '//?/C:/pics/a.png',
+    ]) {
+      assert.equal(
+        rewriteImagePaths(`See ![b](${dest}).`, '01-mod/01-page.md', courseDir),
+        'See b.',
+        dest,
+      );
+    }
+  });
+
+  it('collects each local image it writes, and nothing else', () => {
+    const approved = new Set();
+    rewriteImagePaths(
+      '![a](_files/a%20b.png) ![b](/b.png) ![c](../../c.png) ![d](https://x/d.png)',
+      '01-mod/01-page.md',
+      courseDir,
+      approved,
+    );
+    assert.deepEqual(
+      [...approved],
+      [path.resolve('/course/01-mod/_files/a b.png')],
     );
   });
 

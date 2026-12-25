@@ -14,6 +14,9 @@ const { readZip } = require('./zip');
 
 const STYLES = path.join(__dirname, '..', '..', 'export-styles');
 
+/** No stdin, and pandoc's warnings kept out of the test report. */
+const QUIET = ['ignore', 'pipe', 'pipe'];
+
 function hasPandoc() {
   try {
     execFileSync('pandoc', ['--version'], { stdio: 'ignore' });
@@ -35,23 +38,30 @@ const NO_PANDOC =
  *
  * @param {string} markdown - What `buildCombinedMarkdown` gives.
  * @param {'pdf'|'docx'} [format]
+ * @param {Iterable<string>} [images] - The local images the page may embed, as
+ *   `runPandoc` takes them; any image when left out.
  * @returns {string}
  */
-function renderMarkdown(markdown, format = 'pdf') {
+function renderMarkdown(markdown, format = 'pdf', images) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pandoc-'));
   try {
     const input = path.join(dir, 'page.md');
     const output = path.join(dir, `page.${format}`);
     fs.writeFileSync(input, markdown);
+    const imageList = images && 'images.txt';
+    if (images) {
+      fs.writeFileSync(path.join(dir, imageList), [...images].join('\n'));
+    }
     const args = buildPandocArgs({
       input,
       output,
       format,
       filter: path.join(STYLES, 'filter.lua'),
       defaultsFile: path.join(STYLES, 'defaults.yml'),
+      imageList,
     });
     if (format === 'docx') {
-      execFileSync('pandoc', args);
+      execFileSync('pandoc', args, { cwd: dir, stdio: QUIET });
       const entries = readZip(fs.readFileSync(output));
       return entries.get('word/document.xml').toString('utf8');
     }
@@ -66,7 +76,11 @@ function renderMarkdown(markdown, format = 'pdf') {
         typst.push(args[i]);
       }
     }
-    return execFileSync('pandoc', typst, { encoding: 'utf8', cwd: dir });
+    return execFileSync('pandoc', typst, {
+      encoding: 'utf8',
+      cwd: dir,
+      stdio: QUIET,
+    });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

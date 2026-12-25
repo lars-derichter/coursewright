@@ -106,6 +106,9 @@ document/site", hand off to `/export-style-init`.
   `exportStyles` and `themes` in the same output.
 - Write only under `sources/` (and `course.config.yml` when pointing `theme:` at
   a copy there).
+- `template.typ` reads another file, an image or a second `.typ`, by its name
+  alone: put it directly in `sources/export-style/`. Typst finds nothing outside
+  the style's own files, and no absolute path.
 - Do not silently redesign: make the requested change and nothing more.
 - If a request cannot be met cleanly by the pipeline, say so and offer the
   nearest achievable alternative rather than a fragile hack.

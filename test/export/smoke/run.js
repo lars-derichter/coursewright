@@ -31,7 +31,7 @@ const zlib = require('zlib');
  * what a page of GitHub Flavored Markdown says in each of the three.
  *
  * Usage: `node test/export/smoke/run.js [output-dir]`. With a directory, the
- * three exports are left there to look at; without one they go to a temporary
+ * exports are left there to look at; without one they go to a temporary
  * directory that is removed afterwards.
  */
 
@@ -39,6 +39,8 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 
 /** The course project this repository builds its demo site from. */
 const STARTER = path.join(ROOT, 'starter');
+
+const GENERIC_STYLE = path.join(ROOT, 'export-styles', 'generic');
 
 /** What the throwaway project needs for an export, and nothing more, as
  *  [from, to]: the course from starter/, the styles and themes from the
@@ -73,7 +75,29 @@ const IMAGES = [
   { file: 'second picture.png', width: 173, height: 59, rgb: [52, 120, 198] },
 ];
 
-const PAGE = `---
+/**
+ * A PNG outside the project, which the page asks for by its absolute path:
+ * once in a reference, which only pandoc resolves, and once in the image.
+ */
+const OUTSIDE = {
+  file: 'outside.png',
+  width: 151,
+  height: 83,
+  rgb: [90, 160, 90],
+};
+
+/**
+ * An export style of the author's own, in a folder with a space and an accent:
+ * a copy of the shipped one with a logo of its own and a banner, a second file
+ * its template reads by name.
+ */
+const STYLE_DIR = path.join('sources', 'huisstijl één');
+const STYLE_IMAGES = [
+  { file: 'logo.png', width: 227, height: 101, rgb: [40, 40, 90] },
+  { file: 'banner.png', width: 307, height: 41, rgb: [200, 120, 20] },
+];
+
+const pageWithImages = (outside) => `---
 title: ${PAGE_TITLE}
 ---
 
@@ -86,6 +110,16 @@ Linked with an escaped space:
 Linked inside angle brackets:
 
 ![Second picture](<_files/my pictures/second picture.png>)
+
+By a reference to a file that is not of the course:
+
+![Not of this course either][outside]
+
+[outside]: <${outside}>
+
+By an absolute path, which names no file of the course:
+
+![Not of this course](<${outside}>)
 `;
 
 const GFM_TITLE = 'A Page in GitHub Flavored Markdown';
@@ -216,7 +250,12 @@ function buildProject(dir) {
     path.join(moduleDir, '_category_.json'),
     `${JSON.stringify({ label: MODULE_TITLE }, null, 2)}\n`,
   );
-  fs.writeFileSync(path.join(moduleDir, '01-a-page-with-images.md'), PAGE);
+  const outside = path.join(dir, '..', OUTSIDE.file);
+  fs.writeFileSync(outside, png(OUTSIDE.width, OUTSIDE.height, OUTSIDE.rgb));
+  fs.writeFileSync(
+    path.join(moduleDir, '01-a-page-with-images.md'),
+    pageWithImages(path.resolve(outside).split(path.sep).join('/')),
+  );
   fs.writeFileSync(path.join(moduleDir, '02-a-gfm-page.md'), GFM_PAGE);
   for (const image of IMAGES) {
     fs.writeFileSync(
@@ -226,10 +265,37 @@ function buildProject(dir) {
   }
 }
 
-function exportCourse(project, format, output) {
+/** The author's own style; see STYLE_DIR. */
+function buildStyle(project) {
+  const dir = path.join(project, STYLE_DIR);
+  fs.cpSync(GENERIC_STYLE, dir, { recursive: true });
+  for (const image of STYLE_IMAGES) {
+    fs.writeFileSync(
+      path.join(dir, image.file),
+      png(image.width, image.height, image.rgb),
+    );
+  }
+  const template = path.join(dir, 'template.typ');
+  fs.writeFileSync(
+    template,
+    fs
+      .readFileSync(template, 'utf8')
+      .replace(/^\$body\$$/m, '#image("banner.png")\n\n$body$'),
+  );
+}
+
+function exportCourse(project, format, output, extra = []) {
   run(
     process.execPath,
-    [path.join(ROOT, 'cli', 'index.js'), 'export', '-f', format, '-o', output],
+    [
+      path.join(ROOT, 'cli', 'index.js'),
+      'export',
+      '-f',
+      format,
+      '-o',
+      output,
+      ...extra,
+    ],
     {
       env: { ...process.env, CW_PROJECT_ROOT: project },
       stdio: ['ignore', 'inherit', 'inherit'],
@@ -237,27 +303,47 @@ function exportCourse(project, format, output) {
   );
 }
 
-function checkPdf(file) {
-  process.stdout.write(`\nPDF: ${file}\n`);
-  check(startsWith(file, [...Buffer.from('%PDF-')]), 'starts with %PDF-');
+const sizeOf = ({ width, height }) => `${width}x${height}`;
 
-  // `pdfimages -list` prints a header of two lines, then one row per image:
-  // page, num, type, width, height, ... An image's soft mask is a row of its
-  // own with type `smask`, so only `image` rows count.
+/**
+ * Whether a PDF embeds an image of a given size, as a function of that size.
+ *
+ * `pdfimages -list` prints a header of two lines, then one row per image:
+ * page, num, type, width, height, ... An image's soft mask is a row of its own
+ * with type `smask`, so only `image` rows count.
+ */
+function embeddedImages(file) {
   const rows = run('pdfimages', ['-list', file])
     .split('\n')
     .slice(2)
     .map((line) => line.trim().split(/\s+/))
     .filter((cols) => cols[2] === 'image');
-  for (const image of IMAGES) {
-    check(
-      rows.some(
-        (cols) =>
-          Number(cols[3]) === image.width && Number(cols[4]) === image.height,
-      ),
-      `embeds ${image.file} (${image.width}x${image.height})`,
+  return ({ width, height }) =>
+    rows.some(
+      (cols) => Number(cols[3]) === width && Number(cols[4]) === height,
     );
+}
+
+/** An export in the author's own style, whose template reads two files. */
+function checkStyledPdf(file) {
+  process.stdout.write(`\nPDF in a style of the author's own: ${file}\n`);
+  const embeds = embeddedImages(file);
+  for (const image of STYLE_IMAGES) {
+    check(embeds(image), `embeds its ${image.file} (${sizeOf(image)})`);
   }
+}
+
+function checkPdf(file) {
+  process.stdout.write(`\nPDF: ${file}\n`);
+  check(startsWith(file, [...Buffer.from('%PDF-')]), 'starts with %PDF-');
+
+  const embeds = embeddedImages(file);
+  for (const image of IMAGES) {
+    check(embeds(image), `embeds ${image.file} (${sizeOf(image)})`);
+  }
+  const logo = pngSize(fs.readFileSync(path.join(GENERIC_STYLE, 'logo.png')));
+  check(embeds(logo), `embeds the logo of the shipped style (${sizeOf(logo)})`);
+  check(!embeds(OUTSIDE), 'leaves out the image outside the project');
 
   const text = run('pdftotext', ['-enc', 'UTF-8', file, '-']);
   for (const heading of [
@@ -333,6 +419,13 @@ function checkDocx(file) {
     );
   }
 
+  check(
+    !media.some(
+      (s) => s.width === OUTSIDE.width && s.height === OUTSIDE.height,
+    ),
+    'leaves out the image outside the project',
+  );
+
   const paras = paragraphs(run('unzip', ['-p', file, 'word/document.xml']));
   const styled = (style, text) =>
     paras.some((p) => p.style === style && p.text.includes(text));
@@ -389,10 +482,19 @@ function main() {
     const pdf = path.join(outDir, 'course.pdf');
     const docx = path.join(outDir, 'course.docx');
     const md = path.join(outDir, 'course.md');
+    const styled = path.join(outDir, 'own-style.pdf');
     exportCourse(project, 'pdf', pdf);
     exportCourse(project, 'docx', docx);
     exportCourse(project, 'md', md);
+    buildStyle(project);
+    exportCourse(project, 'pdf', styled, [
+      '-m',
+      '90',
+      '--style',
+      STYLE_DIR.split(path.sep).join('/'),
+    ]);
     checkPdf(pdf);
+    checkStyledPdf(styled);
     checkDocx(docx);
     checkMarkdown(md);
   } finally {

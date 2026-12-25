@@ -585,7 +585,11 @@ repository, and gives each a size nothing else in the course has. The checks:
 - **File type**, by magic bytes: `%PDF-` for the PDF, a zip holding
   `[Content_Types].xml` and `word/document.xml` for the DOCX.
 - **Embedded images**: `pdfimages -list` shows an image of each fixture's size;
-  `word/media/` holds a PNG of each.
+  `word/media/` holds a PNG of each. A third image, outside the project and
+  linked by its absolute path, is in neither.
+- **The style's own files**: the PDF holds the shipped style's logo, and a
+  second PDF, in a copy of that style in a folder with a space and an accent,
+  the logo and the banner of that copy.
 - **Heading structure**: `pdftotext` finds the module, page and section titles
   of the fixture and two tutorial headings; in the DOCX they sit in `Heading1`,
   `Heading2` and `Heading3` paragraphs, a module, a page and a section. The two
@@ -607,7 +611,7 @@ npm run test:export
 ```
 
 The script names whatever is missing before it exports anything. Give it a
-directory to keep the three exports for a look:
+directory to keep the exports for a look:
 
 ```bash
 node test/export/smoke/run.js exports/smoke

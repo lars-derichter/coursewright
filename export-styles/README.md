@@ -38,6 +38,10 @@ course instead: see
 | `logo.png`       | Cover logo in the PDF. The filename is fixed.                                                          | no       |
 | `fonts/`         | Fonts to embed in PDF exports, via `TYPST_FONT_PATHS`. Only fonts whose licence allows redistribution. | no       |
 
+Any other file directly in the folder is there for `template.typ` to read by its
+name; see
+[What a Template Can Read](../docs/export-styling.md#what-a-template-can-read).
+
 The three files at the root of this folder (`filter.lua`, `defaults.yml` and
 `sample.md`) drive the pandoc pipeline rather than the look, so every style
 shares one copy of each.

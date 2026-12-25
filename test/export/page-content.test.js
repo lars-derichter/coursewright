@@ -20,7 +20,7 @@ function render(body, format = 'pdf', ctx = {}) {
     canvasType: 'page',
     relativePath: '01-mod/01-page.md',
     file: '01-page.md',
-    title: 'A Page',
+    title: ctx.title || 'A Page',
     frontmatter: {},
     rawMd: `---\ntitle: A Page\n---\n\n${body}\n`,
     indent: 0,
@@ -36,6 +36,7 @@ function render(body, format = 'pdf', ctx = {}) {
       },
     ),
     format,
+    ctx.images,
   );
 }
 
@@ -215,6 +216,72 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
       plain(render('See [the page](02-x.md).', 'pdf', ctx)),
       /See the page#footnote\[Online: \/courses\/42\/pages\/x-slug\]\./,
     );
+  });
+});
+
+describe('the images of a page', { skip: NO_PANDOC }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw images é '));
+  process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
+  const courseDir = path.join(root, 'course');
+  const files = path.join(courseDir, '01-mod', '_files');
+  fs.mkdirSync(files, { recursive: true });
+  // One pixel; its bytes are what the Word document is searched for.
+  const PIXEL =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  for (const file of [
+    path.join(files, 'in 100% é.png'),
+    path.join(root, 'secret.png'),
+  ]) {
+    fs.writeFileSync(file, Buffer.from(PIXEL, 'base64'));
+  }
+  const secret = path.join(root, 'secret.png').split(path.sep).join('/');
+  const encoded = secret.replace(/ /g, '%20');
+
+  const typst = (body, title) => {
+    const images = new Set();
+    return render(body, 'pdf', { courseDir, images, title });
+  };
+
+  it('keeps one in course/, whatever its name', () => {
+    assert.match(
+      typst('![Inside](<_files/in 100%25 é.png>)'),
+      /image\("[^"]*in 100(?:%25|%)[^"]*\.png"/,
+    );
+  });
+
+  it('keeps one on the web and a data: url', () => {
+    assert.match(
+      typst('![Web](https://example.org/a.png)'),
+      /image\("https:[^"]*a\.png"/,
+    );
+    assert.match(typst(`![Data](data:image/png;base64,${PIXEL})`), /image\(/);
+  });
+
+  for (const [name, body] of Object.entries({
+    'an absolute path': `![Alt](<${secret}>)`,
+    'an absolute path in a sentence': `See ![Alt](${encoded}) here.`,
+    'a path with ..': '![Alt](../../secret.png)',
+    'an encoded path with ..': '![Alt](%2e%2e/%2e%2e/secret.png)',
+    'a file: address': `![Alt](file://${encoded})`,
+    'a file: address without slashes': `![Alt](<file:${secret}>)`,
+    'a reference with an absolute path': `![Alt][s]\n\n[s]: <${secret}>`,
+    'a reference with ..': '![Alt][s]\n\n[s]: ../secret.png',
+    'a reference with a file: address': `![Alt]\n\n[alt]: file://${encoded}`,
+    'a block of HTML': `<div>\n![Alt](<${secret}>)\n</div>`,
+    'an image in the alt text of another': `![Alt ![x](<${secret}>)](<${secret}>)`,
+  })) {
+    it(`leaves out ${name}, and keeps its alt text`, () => {
+      const out = typst(body);
+      assert.doesNotMatch(out, /image\(/);
+      assert.doesNotMatch(out, /#link\(/);
+      assert.match(out, /Alt/);
+    });
+  }
+
+  it('leaves out one in the title of a page', () => {
+    const out = typst('Text.', `Title ![Alt](<${secret}>)`);
+    assert.doesNotMatch(out, /image\(/);
+    assert.match(out, /Title Alt/);
   });
 });
 

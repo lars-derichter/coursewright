@@ -170,6 +170,9 @@ source is not a document, URL, or stylesheet.
   Office application bundles, so an Office typeface needs no bundling.
 - A `sources/export-style/logo.png` overrides the selected style's cover logo;
   with neither present the cover simply has no logo.
+- `template.typ` reads another file, an image or a second `.typ`, by its name
+  alone: put it directly in `sources/export-style/`. Typst finds nothing outside
+  the style's own files, and no absolute path.
 - Colours in `reference.docx` cannot read the theme. When you change a theme
   colour, change the matching Word style too, or the DOCX drifts from the PDF.
 - No commits, no pushes, no staging.

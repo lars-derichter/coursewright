@@ -1,8 +1,15 @@
-const { describe, it } = require('node:test');
+const { after, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const { spawn } = require('child_process');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
-const { buildPandocArgs, typstFontPaths } = require('../../lib/export/pandoc');
+const {
+  PAGE_FILTER,
+  buildPandocArgs,
+  typstFontPaths,
+} = require('../../lib/export/pandoc');
 
 const WORD_FONTS = '/Applications/Microsoft Word.app/Contents/Resources/DFonts';
 
@@ -21,13 +28,39 @@ describe('buildPandocArgs', () => {
     assert.strictEqual(args[args.indexOf('--template') + 1], 't.typ');
   });
 
-  it('widens the Typst root only when a cover logo is used', () => {
-    const without = buildPandocArgs({ ...base });
-    assert.ok(!without.includes('--pdf-engine-opt=--root=/'));
+  it('names the cover logo without its folder and leaves the Typst root', () => {
+    // The copy runPandoc makes lies beside the Typst source. A path with a
+    // drive letter, a backslash, a space or an accent never reaches Typst.
+    const folder = path.join(path.resolve('/'), 'My Course é', 'style');
+    const args = buildPandocArgs({
+      ...base,
+      logo: path.join(folder, 'logo.png'),
+    });
+    assert.ok(args.includes('logo=logo.png'));
+    assert.ok(!args.some((arg) => arg.includes('--root')));
+    assert.ok(!buildPandocArgs(base).some((arg) => arg.startsWith('logo=')));
+  });
 
-    const withLogo = buildPandocArgs({ ...base, logo: '/abs/logo.png' });
-    assert.ok(withLogo.includes('--pdf-engine-opt=--root=/'));
-    assert.ok(withLogo.includes('logo=/abs/logo.png'));
+  it('extracts the images itself for a pandoc that leaves that to Typst', () => {
+    const extracts = (pandocVersion, format = 'pdf') =>
+      buildPandocArgs({
+        ...base,
+        format,
+        output: `out.${format}`,
+        pandocVersion,
+      }).includes('--extract-media');
+    assert.deepEqual(
+      ['3.1', '3.7', '3.8', '3.14', '4.0', undefined].map((v) => extracts(v)),
+      [true, true, false, false, false, false],
+    );
+    assert.equal(extracts('3.1', 'docx'), false);
+  });
+
+  it('runs the page guard before the filter of the style', () => {
+    const args = buildPandocArgs({ ...base, imageList: '/work/list.txt' });
+    const filters = args.filter((_, i) => args[i - 1] === '--lua-filter');
+    assert.deepEqual(filters, [PAGE_FILTER, 'f.lua']);
+    assert.ok(args.includes('page-images=/work/list.txt'));
   });
 
   it('styles DOCX from the reference document instead', () => {
@@ -164,3 +197,128 @@ describe('typstFontPaths', () => {
     assert.deepStrictEqual(dirs, ['/mine/a']);
   });
 });
+
+/**
+ * `runPandoc` with a stand-in for pandoc on the PATH: a shell script that
+ * writes down what it was started with and in, and then does what the test
+ * asks of it. Each run is a process of its own, because one of them is
+ * interrupted. Nowhere without a shell to run the stand-in; what pandoc itself
+ * does in that folder is `npm run test:export`.
+ */
+describe(
+  'runPandoc',
+  {
+    skip:
+      process.platform === 'win32' &&
+      'the stand-in for pandoc is a shell script',
+  },
+  () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw run é '));
+    after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const bin = path.join(root, 'bin');
+    const temp = path.join(root, 'temp');
+    const style = path.join(root, 'style');
+    const seen = path.join(root, 'seen.txt');
+    for (const dir of [bin, temp, style]) fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(style, 'logo.png'), 'LOGO');
+    fs.writeFileSync(
+      path.join(bin, 'pandoc'),
+      [
+        '#!/bin/sh',
+        '{ pwd; echo "--files"; ls; echo "--images"; cat page-images.txt; echo; ' +
+          'echo "--logo"; cat logo.png; echo; echo "--arguments"; echo "$@"; ' +
+          '} > "$CW_TEST_SEEN"',
+        'case "$CW_TEST_DOES" in',
+        '  fail) exit 43 ;;',
+        // Until a signal ends it, as pandoc ends on one; five seconds at most,
+        // so that a run nobody passes the signal on to still ends.
+        '  wait) : > "$CW_TEST_SEEN.waits"; exec sleep 5 ;;',
+        'esac',
+        '',
+      ].join('\n'),
+      { mode: 0o755 },
+    );
+    const driver = `
+      const { runPandoc } = require(${JSON.stringify(
+        path.join(__dirname, '..', '..', 'lib', 'export', 'pandoc'),
+      )});
+      runPandoc({
+        input: 'in.md',
+        output: 'out.pdf',
+        format: 'pdf',
+        logo: ${JSON.stringify(path.join(style, 'logo.png'))},
+        styleFiles: new Map([['logo.png', ${JSON.stringify(
+          path.join(style, 'logo.png'),
+        )}]]),
+        variables: { fontsize: '12pt' },
+        images: ['/course/a.png', '/course/b c.png'],
+      }).then(
+        () => console.log('resolved'),
+        (err) => console.log('rejected: ' + err.message),
+      );
+    `;
+
+    /** Run it, and resolve with what the driver printed and how it ended. */
+    function run(does, interrupt) {
+      for (const file of [seen, `${seen}.waits`])
+        fs.rmSync(file, { force: true });
+      return new Promise((resolve) => {
+        const child = spawn(process.execPath, ['-e', driver], {
+          env: {
+            ...process.env,
+            PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+            TMPDIR: temp,
+            CW_TEST_SEEN: seen,
+            CW_TEST_DOES: does,
+          },
+          stdio: ['ignore', 'pipe', 'inherit'],
+        });
+        let out = '';
+        child.stdout.on('data', (chunk) => (out += chunk));
+        child.on('close', (code, signal) => resolve({ out, code, signal }));
+        if (interrupt) {
+          // Once the stand-in waits, so that there is a folder to leave
+          // behind and no command of its own that the signal would end.
+          const poll = setInterval(() => {
+            if (!fs.existsSync(`${seen}.waits`)) return;
+            clearInterval(poll);
+            child.kill(interrupt);
+          }, 20);
+        }
+      });
+    }
+
+    it('runs pandoc in a folder that holds what Typst may read', async () => {
+      const { out } = await run('pass');
+      assert.equal(out.trim(), 'resolved');
+      const [folder, ...parts] = fs
+        .readFileSync(seen, 'utf8')
+        .split(/^--\w+\n/m)
+        .map((part) => part.trim());
+      const [files, images, logo, args] = parts;
+      assert.equal(path.dirname(folder), fs.realpathSync(temp));
+      for (const name of ['logo.png', 'page-images.txt']) {
+        assert.ok(files.split('\n').includes(name), `${name} in ${files}`);
+      }
+      assert.equal(images, '/course/a.png\n/course/b c.png');
+      assert.equal(logo, 'LOGO');
+      assert.match(args, / -V logo=logo\.png /);
+      assert.match(args, / --metadata page-images=page-images\.txt /);
+      assert.deepEqual(fs.readdirSync(temp), []);
+    });
+
+    it('removes the folder when pandoc fails', async () => {
+      const { out } = await run('fail');
+      assert.equal(out.trim(), 'rejected: pandoc exited with code 43.');
+      assert.deepEqual(fs.readdirSync(temp), []);
+    });
+
+    for (const signal of ['SIGINT', 'SIGTERM']) {
+      it(`removes the folder when the export is stopped by ${signal}`, async () => {
+        const { out } = await run('wait', signal);
+        assert.match(out, /^rejected: pandoc /);
+        assert.deepEqual(fs.readdirSync(temp), []);
+      });
+    }
+  },
+);
