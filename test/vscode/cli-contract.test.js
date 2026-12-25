@@ -697,15 +697,18 @@ function scanSource(
    * The values one argv element can hold, each paired with the node it came
    * from. A ternary between two flags fans out into two argv lists, the way a
    * ternary inside a template fans out into two command lines; a spread hides
-   * an unknown number of elements and stops the run instead.
+   * an unknown number of elements and stops the run instead, unless a `--`
+   * before it has ended the options: what it holds are paths then, whatever
+   * they look like.
    */
-  const elementValues = (item, array) => {
+  const elementValues = (item, array, optionsEnded) => {
     if (item === null) {
       // `['sync', , '--dry-run']` — a hole, which ESLint's no-sparse-arrays
       // catches first, but a located refusal beats a TypeError from here.
       fail(array, 'the argv array has a hole in it');
     }
     if (item.type === 'SpreadElement') {
+      if (optionsEnded) return [{ value: VALUE, node: item }];
       fail(
         item,
         'a spread hides part of the argv from this scan, so the flags after ' +
@@ -826,8 +829,10 @@ function scanSource(
     const variants = [];
     for (const base of bases) {
       let lists = [[]];
+      let optionsEnded = false;
       for (const item of [...base.elements, ...pushed]) {
-        const values = elementValues(item, base);
+        const values = elementValues(item, base, optionsEnded);
+        if (values.every(({ value }) => value === '--')) optionsEnded = true;
         const next = [];
         for (const list of lists) {
           for (const value of values) next.push([...list, value]);
@@ -1577,6 +1582,20 @@ describe('the contract scan itself', () => {
     });
   });
 
+  it('reads a spread behind a `--`, which can hold no flag', () => {
+    const { invocations } = scan(
+      "function f(rest) { runCli(['publish', '--all', '--', ...rest]); }",
+    );
+    assert.deepEqual(
+      invocations.map(({ subcommand, flags, values }) => [
+        subcommand,
+        flags.map((flag) => flag.name),
+        values.length,
+      ]),
+      [['publish', ['--all'], 1]],
+    );
+  });
+
   describe('refuses what it cannot read rather than dropping it', () => {
     const refusals = {
       'a computed subcommand': [
@@ -1617,6 +1636,10 @@ describe('the contract scan itself', () => {
       ],
       'a spread in the array': [
         "function f(rest) { runCli(['sync', ...rest]); }",
+        /spread hides/,
+      ],
+      'a spread that a `--` only follows': [
+        "function f(rest) { runCli(['sync', ...rest, '--']); }",
         /spread hides/,
       ],
       'a spread in a push': [

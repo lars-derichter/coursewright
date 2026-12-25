@@ -101,9 +101,10 @@ how many it sent up hidden for want of the key. A course that does not use
 Canvas needs no key: every page is on the website and in the exports unless it
 says `published: false`, or its module does.
 
+The Course Manager marks what is unpublished, and sets the key for you with
+**Publish** and **Unpublish** in a row's right-click menu. In a terminal
 [`npx coursewright publish` and `unpublish`](cli-reference.md#publish-and-unpublish)
-set the key for you, for one item, a folder with everything in it, or the whole
-course.
+do the same, for one item, a folder with everything in it, or the whole course.
 
 The website and the exports leave out what is unpublished, and everything in an
 unpublished module; see

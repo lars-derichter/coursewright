@@ -166,6 +166,13 @@ migration, which `npx coursewright migrate` carries out and
   that still overrides the guard, and counts these files in its question. A
   `.DS_Store` or `Thumbs.db` your `.gitignore` names does not count. See
   [`(git-dirty)` under Skipped](docs/troubleshooting.md#git-dirty-under-skipped).
+- **For a course with a custom command named `publish` or `unpublish`:** the two
+  names are Coursewright's own now, for the commands that mark what is published
+  on Canvas. A command of yours under either name is no longer loaded, with a
+  warning on every run, and typing the name runs the new command instead of
+  yours. Give yours another name in its own file, one that `commands:` in
+  `course.config.yml` lists, and in whatever script calls it. See
+  [The Publish State](docs/cli-reference.md#the-publish-state).
 - **For the VS Code extension:** its command ids, settings, view and context
   keys start with `coursewright.` instead of `course.` and `courseManager.`. A
   keybinding you made names the old command id, `course.sync` for instance, and
@@ -362,9 +369,14 @@ migration, which `npx coursewright migrate` carries out and
   mark an item, a subsection or a module as published or unpublished on Canvas,
   with `--all` everything in a folder, and `--all` without a path the whole
   course. They change the files alone; the next `sync` or `push` carries it to
-  Canvas. A custom command of your own named `publish` or `unpublish` is no
-  longer loaded, with a warning: rename it. See
-  [The Publish State](docs/cli-reference.md#the-publish-state).
+  Canvas. See [The Publish State](docs/cli-reference.md#the-publish-state).
+- The Course Manager shows and changes the publish state. A module, a subsection
+  or an item that students do not see says **unpublished** behind its name, and
+  its right-click menu has **Publish** and **Unpublish**, for a selection of
+  rows too. **Publish with Everything in It** and, on a subsection, **Unpublish
+  with Everything in It** take the items along, and **Coursewright: Publish
+  Everything...** in the palette marks the whole course. See
+  [Published and Unpublished Rows](docs/vscode.md#published-and-unpublished-rows).
 
 ### Changed
 

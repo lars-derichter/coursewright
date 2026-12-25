@@ -260,6 +260,13 @@ its `_category_.json` and pre-fills the current title. Delete one with
 **Coursewright: Delete Module**, then confirm the modal; the remaining modules
 renumber to close the gap.
 
+Hide a module from students with **Unpublish** in its right-click menu, and show
+it again with **Publish**. The tree says **unpublished** behind the name of
+whatever is hidden. A module hides everything in it, and publishing it publishes
+nothing in it: an item that is unpublished itself stays so. **Publish with
+Everything in It** takes the items along. See
+[Published or Not](frontmatter.md#published-or-not).
+
 None of this touches Canvas. A module you delete here stays on Canvas until a
 prune removes it, and every sync run names it under `Orphaned on Canvas` until
 one does.
@@ -271,6 +278,8 @@ npx coursewright new-module     # create a new module (asks for name and positio
 npx coursewright move-module    # move a module to a different position
 npx coursewright rename-module  # rename a module
 npx coursewright delete-module  # delete a module and renumber remaining
+npx coursewright publish        # publish a module, a subsection or an item by its path
+npx coursewright unpublish      # hide one from students
 ```
 
 Each command asks for what it needs, or takes flags that answer the questions
@@ -294,6 +303,12 @@ since subsections never nest. Rename an item with **Coursewright: Rename Item**,
 which updates both the filename and the `title` in its frontmatter. Delete one
 with **Coursewright: Delete Item**, then confirm the modal; the remaining items
 renumber.
+
+**Unpublish** in an item's right-click menu hides that one item, and **Publish**
+shows it again. Select several rows to change them together. On a subsection
+**Unpublish** hides the heading alone, because Canvas goes on showing the items
+under it; **Unpublish with Everything in It** hides those too. The change
+reaches Canvas with the next push or sync.
 
 Merging takes two right-clicks, on page and assignment rows only: **Merge: Set
 as Source** on the item that gets deleted, then **Merge with Source** on the
@@ -660,8 +675,9 @@ them.
 
 A course whose items are not on Canvas yet has nothing to take over. What
 carries no `published` key goes up unpublished, and the run says how many that
-were. When everything is meant for students, run
-`npx coursewright publish --all` before the first push, or after it and push
+were. When everything is meant for students, run **Coursewright: Publish
+Everything...** from the palette (in a terminal,
+`npx coursewright publish --all`) before the first push, or after it and push
 again.
 
 ### Who Wins When Both Sides Moved

@@ -26,6 +26,13 @@ this way, custom domain and all.
 > `course/` is served, so `evaluations/` and `sources/` never reach it, but make
 > sure you are happy with your course content being readable by anyone.
 
+A page that says `published: false` in its frontmatter stays off the site. Once
+your course is on Canvas, the site also leaves out what your students can’t see
+there, such as a module you are keeping back.
+[Canvas Syncing](./05-canvas-syncing.md#what-your-students-see) shows how to
+hide and show things. Your own preview still shows them, with a note on top that
+the page is a draft.
+
 GitHub Pages on a private repository needs a paid GitHub plan, which educators
 get free through GitHub Education. The
 [hosting guide](https://github.com/lars-derichter/coursewright/blob/main/docs/hosting.md)

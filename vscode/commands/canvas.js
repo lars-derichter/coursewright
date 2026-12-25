@@ -42,7 +42,12 @@ function currentCanvasInUse() {
  * an external URL item the URL itself. And the context key that keeps every
  * Canvas command out of sight in a course that does not use Canvas.
  */
-function registerCanvasCommands({ context, register, workspaceRoot }) {
+function registerCanvasCommands({
+  context,
+  register,
+  workspaceRoot,
+  courseTreeProvider,
+}) {
   // --- Whether the course uses Canvas ---
   //
   // `coursewright.canvasInUse` hides Sync, Push, Pull and Status in the view's title
@@ -66,12 +71,17 @@ function registerCanvasCommands({ context, register, workspaceRoot }) {
   };
   refreshCanvasInUse();
   if (workspaceRoot) {
+    // What the tree marks as unpublished depends on the same two files.
+    const canvasChanged = async () => {
+      await refreshCanvasInUse();
+      courseTreeProvider.refresh();
+    };
     const canvasWatcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(workspaceRoot, '{.env,.canvas-sync.json}'),
     );
-    canvasWatcher.onDidCreate(refreshCanvasInUse);
-    canvasWatcher.onDidChange(refreshCanvasInUse);
-    canvasWatcher.onDidDelete(refreshCanvasInUse);
+    canvasWatcher.onDidCreate(canvasChanged);
+    canvasWatcher.onDidChange(canvasChanged);
+    canvasWatcher.onDidDelete(canvasChanged);
     context.subscriptions.push(canvasWatcher);
   }
 

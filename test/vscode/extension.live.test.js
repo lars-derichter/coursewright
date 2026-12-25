@@ -245,6 +245,7 @@ const vscodeStub = {
       onDidChange: () => disposable(),
       dispose() {},
     }),
+    textDocuments: [],
     openTextDocument: (target) =>
       Promise.resolve({ fileName: typeof target === 'string' ? target : '' }),
   },
@@ -692,6 +693,138 @@ describe('VS Code extension: activated, and run', () => {
         assert.doesNotMatch(modal.items[0].detail, /Canvas|push|prune/);
       }
       assert.deepEqual(spawns, [], 'dismissed, so nothing is changed');
+    });
+  });
+
+  describe('Publish and Unpublish', () => {
+    const at = (...names) => path.join(workspace, 'course', ...names);
+    const page = (name) => ({ filePath: at('01-a', name) });
+    const module = () => ({ folderPath: at('01-a') });
+    const ran = () => spawns.map((spawn) => spawn.args.slice(1));
+    const engine = () => path.join(workspace, 'cli', 'publish.js');
+
+    /** An editor with unsaved changes, and whether saving it succeeds. */
+    const dirty = (file, saves = true) => {
+      const doc = {
+        uri: { scheme: 'file', fsPath: file },
+        isDirty: true,
+        save: () => {
+          events.push({ kind: 'save', file });
+          doc.isDirty = !saves;
+          return Promise.resolve(saves);
+        },
+      };
+      return doc;
+    };
+    const saves = () => of('save').map((event) => event.file);
+
+    beforeEach(() => {
+      fs.writeFileSync(engine(), '');
+      fs.writeFileSync(path.join(workspace, '.canvas-sync.json'), '{}');
+    });
+    afterEach(() => {
+      vscodeStub.workspace.textDocuments = [];
+      fs.rmSync(engine(), { force: true });
+      fs.rmSync(path.join(workspace, '.canvas-sync.json'), { force: true });
+    });
+
+    it('marks the row that was clicked', async () => {
+      await registered['coursewright.unpublishItem'](page('01-x.md'));
+      await registered['coursewright.publishItem'](module());
+      await registered['coursewright.publishFolder'](module());
+      await registered['coursewright.unpublishFolder'](module());
+      assert.deepEqual(ran(), [
+        ['unpublish', '--', at('01-a', '01-x.md')],
+        ['publish', '--', at('01-a')],
+        ['publish', '--all', '--', at('01-a')],
+        ['unpublish', '--all', '--', at('01-a')],
+      ]);
+    });
+
+    it('marks a whole selection in one run', async () => {
+      const rows = [page('01-x.md'), page('02-y.zip'), module()];
+      await registered['coursewright.publishItem'](rows[0], rows);
+      assert.deepEqual(ran(), [
+        [
+          'publish',
+          '--',
+          at('01-a', '01-x.md'),
+          at('01-a', '02-y.zip'),
+          at('01-a'),
+        ],
+      ]);
+    });
+
+    it('takes items and no folder in a course without Canvas', async () => {
+      // What the website leaves out there: a page or a file marked as
+      // unpublished. A folder has no entry in its menu, and comes along in a
+      // selection only.
+      fs.rmSync(path.join(workspace, '.canvas-sync.json'));
+      const rows = [page('01-x.md'), page('02-y.zip'), module()];
+      await registered['coursewright.unpublishItem'](rows[0], rows);
+      await registered['coursewright.unpublishItem'](rows[1]);
+      assert.deepEqual(ran(), [
+        ['unpublish', '--', at('01-a', '01-x.md'), at('01-a', '02-y.zip')],
+        ['unpublish', '--', at('01-a', '02-y.zip')],
+      ]);
+      assert.deepEqual(of('info'), []);
+      await registered['coursewright.unpublishItem'](module(), [module()]);
+      assert.equal(ran().length, 2);
+      assert.match(
+        of('info')[0].text,
+        /not published or unpublished from its row/,
+      );
+    });
+
+    it('says so when the engine is from before the commands', async () => {
+      fs.rmSync(engine());
+      await registered['coursewright.publishItem'](page('01-x.md'));
+      await registered['coursewright.publishCourse']();
+      assert.deepEqual(ran(), []);
+      assert.equal(of('error').length, 2);
+      assert.match(of('error')[0].text, /npm install coursewright@latest/);
+    });
+
+    it('saves the open editors of the files it writes, and no others', async () => {
+      const files = [
+        at('01-a', '01-x.md'),
+        at('01-a', '03-z.md'),
+        at('01-a', '_category_.json'),
+        at('02-b', '01-x.md'),
+      ];
+      const open = () => {
+        events = [];
+        vscodeStub.workspace.textDocuments = files.map((file) => dirty(file));
+      };
+
+      open();
+      await registered['coursewright.publishItem'](page('01-x.md'));
+      assert.deepEqual(saves(), [files[0]]);
+      open();
+      await registered['coursewright.publishItem'](page('02-y.zip'));
+      assert.deepEqual(saves(), [files[2]], 'where its state is kept');
+      open();
+      await registered['coursewright.publishFolder'](module());
+      assert.deepEqual(saves(), files.slice(0, 3));
+    });
+
+    it('runs nothing when such an editor cannot be saved', async () => {
+      vscodeStub.workspace.textDocuments = [
+        dirty(at('01-a', '01-x.md'), false),
+      ];
+      await registered['coursewright.publishItem'](page('01-x.md'));
+      assert.deepEqual(ran(), []);
+      assert.match(of('error')[0].text, /Could not save 01-x\.md/);
+    });
+
+    it('asks before it publishes the whole course', async () => {
+      await registered['coursewright.publishCourse']();
+      assert.deepEqual(ran(), [], 'dismissed');
+      assert.equal(of('warning')[0].items[0].modal, true);
+
+      answers.warning = 'Publish Everything';
+      await registered['coursewright.publishCourse']();
+      assert.deepEqual(ran(), [['publish', '--all']]);
     });
   });
 

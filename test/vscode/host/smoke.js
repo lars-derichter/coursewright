@@ -23,7 +23,7 @@ const path = require('path');
  * 2. every command the packaged manifest declares is registered in the host,
  *    and no `course.` command is registered that the manifest does not
  *    declare. `extension.live.test.js` already asserts that pairing, and
- *    catches all six `register*Commands` deletions on its own — this is not
+ *    catches every `register*Commands` deletion on its own — this is not
  *    the gap WP18 left. What it reads is the *source* manifest against a
  *    *stub* registry; what this reads is the manifest the host parsed out of
  *    the installed `.vsix` against the host's own command registry, which is
@@ -35,7 +35,7 @@ const path = require('path');
  *    two cases rather than one because only the first can be proved without a
  *    drawn sidebar, and a Windows CI runner does not draw one — the second
  *    reports itself skipped there rather than passing quietly;
- * 5. the eight context-menu-only commands are gated out of the palette in the
+ * 5. the twelve context-menu-only commands are gated out of the palette in the
  *    manifest the host loaded, and are still registered so the menus that do
  *    show them work;
  * 6. the background runner starts the real CLI and it exits cleanly. That is
@@ -65,7 +65,7 @@ const path = require('path');
  * executed a sync would still sync whatever course the shell's environment
  * names. Keep it that way:
  * `coursewright.refreshTree` is the only command invoked, because re-reading the
- * `course/` folder is the only thing any of the thirty-nine does that is safe
+ * `course/` folder is the only thing any of the commands does that is safe
  * to do unasked, and `--version` is the only CLI run.
  */
 
@@ -95,18 +95,24 @@ const PALETTE_HIDDEN = [
   'coursewright.mergeWithSource',
   'coursewright.openExternalLink',
   'coursewright.openInCanvas',
+  'coursewright.publishFolder',
+  'coursewright.publishItem',
   'coursewright.pullItem',
   'coursewright.pushItem',
   'coursewright.statusItem',
   'coursewright.syncItem',
+  'coursewright.unpublishFolder',
+  'coursewright.unpublishItem',
 ];
 
 /**
  * The commands the palette offers only while the course uses Canvas, gated on
- * `coursewright.canvasInUse`: the sync commands, their dry runs and the two resets.
+ * `coursewright.canvasInUse`: the sync commands, their dry runs, the two resets and
+ * publishing the whole course.
  * Written out for the reason PALETTE_HIDDEN is.
  */
 const PALETTE_CANVAS = [
+  'coursewright.publishCourse',
   'coursewright.pull',
   'coursewright.pullDryRun',
   'coursewright.push',
@@ -553,7 +559,7 @@ check('keeps the context-menu-only commands out of the palette', async () => {
     listed,
     [...PALETTE_HIDDEN, ...PALETTE_CANVAS].sort(),
     `the commandPalette menu lists ${listed.join(', ')}, which is not the ` +
-      'eight gates and the ten Canvas commands, so it is doing something ' +
+      'twelve gates and the eleven Canvas commands, so it is doing something ' +
       'this test does not describe',
   );
 

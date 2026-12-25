@@ -1,4 +1,11 @@
-const { describe, it, before, after, beforeEach } = require('node:test');
+const {
+  describe,
+  it,
+  before,
+  after,
+  beforeEach,
+  afterEach,
+} = require('node:test');
 const assert = require('node:assert/strict');
 const Module = require('module');
 const path = require('path');
@@ -174,6 +181,140 @@ describe('VS Code extension: the tree, read', () => {
       'Week three',
     );
     assert.equal(label('04-week-four', '{oops'), 'Week four');
+  });
+
+  describe('the mark on an unpublished row', () => {
+    const write = (name, text) => {
+      const file = path.join(workspace, name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, text);
+    };
+    const say = (folder, customProps) =>
+      write(
+        `course/${folder}/_category_.json`,
+        JSON.stringify({ customProps }),
+      );
+    const page = (name, key = '') =>
+      write(`course/${name}`, `---\ntitle: A\n${key}---\n`);
+
+    /** Every row's description, by its path under course/. */
+    const rows = () => {
+      const tree = new CourseTreeProvider(workspace);
+      const found = {};
+      const walk = (parent) => {
+        for (const row of tree.getChildren(parent)) {
+          const at = path.relative(
+            path.join(workspace, 'course'),
+            row.filePath || row.folderPath,
+          );
+          found[at.split(path.sep).join('/')] = row;
+          walk(row);
+        }
+      };
+      walk();
+      return found;
+    };
+    const marked = () =>
+      Object.entries(rows())
+        .filter(([, row]) => /unpublished$/.test(row.description || ''))
+        .map(([name]) => name);
+
+    beforeEach(() => {
+      write('cli/index.js', '');
+      write('cli/publish.js', '');
+      say('01-shown', { published: true, unpublished_files: ['05-b.zip'] });
+      page('01-shown/01-yes.md', 'published: true\n');
+      page('01-shown/02-no.md', 'published: false\n');
+      page('01-shown/03-unsaid.md');
+      write('course/01-shown/04-a.zip', '');
+      write('course/01-shown/05-b.zip', '');
+      say('01-shown/06-sub', { published: false });
+      page('01-shown/06-sub/01-yes.md', 'published: true\n');
+      page('01-shown/06-sub/02-no.md', 'published: false\n');
+      say('02-hidden', { published: false });
+      page('02-hidden/01-yes.md', 'published: true\n');
+      write('course/03-unsaid/_category_.json', '{"label": "Three"}');
+    });
+    afterEach(() => {
+      for (const name of ['cli', '.canvas-sync.json']) {
+        fs.rmSync(path.join(workspace, name), { recursive: true, force: true });
+      }
+    });
+
+    it('is on all that is unpublished in a course that uses Canvas', () => {
+      write('.canvas-sync.json', '{"modules": {}}');
+      assert.deepEqual(marked(), [
+        '01-shown/02-no.md',
+        '01-shown/03-unsaid.md',
+        '01-shown/05-b.zip',
+        '01-shown/06-sub',
+        '01-shown/06-sub/02-no.md',
+        '02-hidden',
+        '03-unsaid',
+      ]);
+
+      const all = rows();
+      assert.equal(all['02-hidden'].description, '02 · unpublished');
+      assert.equal(all['01-shown/05-b.zip'].description, '.zip · unpublished');
+      assert.equal(all['01-shown/02-no.md'].description, 'unpublished');
+      assert.match(
+        all['01-shown/02-no.md'].tooltip,
+        /^02-no\.md\nUnpublished: /,
+      );
+      assert.match(all['01-shown/06-sub'].tooltip, /still shows the items/);
+      assert.equal(all['01-shown'].tooltip, '01-shown');
+      assert.equal(all['02-hidden'].contextValue, 'module', 'its menu stays');
+    });
+
+    it('waits for Canvas where a sync has not taken the state yet', () => {
+      write(
+        '.canvas-sync.json',
+        JSON.stringify({
+          modules: {
+            '01-shown': {
+              canvas_module_id: 1,
+              published: true,
+              items: { '01-shown/03-unsaid.md': { canvas_id: 'a' } },
+            },
+            '03-unsaid': { canvas_module_id: 3, items: {} },
+          },
+        }),
+      );
+      const names = marked();
+      assert.ok(!names.includes('01-shown/03-unsaid.md'));
+      assert.ok(!names.includes('03-unsaid'));
+      assert.ok(names.includes('01-shown/02-no.md'), 'one that says so is');
+    });
+
+    const PAGES_THAT_SAY_NO = ['01-shown/02-no.md', '01-shown/06-sub/02-no.md'];
+
+    it('is on what the files mark, and no more, without Canvas', () => {
+      // What the website and the exports leave out of such a course: nothing
+      // for a key that is not there, and nothing for a subsection.
+      assert.deepEqual(marked(), [
+        '01-shown/02-no.md',
+        '01-shown/05-b.zip',
+        '01-shown/06-sub/02-no.md',
+        '02-hidden',
+      ]);
+      const all = rows();
+      for (const name of ['01-shown/02-no.md', '01-shown/05-b.zip']) {
+        assert.match(
+          all[name].tooltip,
+          /left out of the website and the exports$/,
+        );
+      }
+      assert.match(
+        all['02-hidden'].tooltip,
+        /left out of the website and the exports, with everything in it$/,
+      );
+    });
+
+    it('and with an engine from before the publish commands', () => {
+      write('.canvas-sync.json', '{"modules": {}}');
+      fs.rmSync(path.join(workspace, 'cli', 'publish.js'));
+      assert.deepEqual(marked(), PAGES_THAT_SAY_NO);
+    });
   });
 
   it('survives a module folder that vanishes between two reads', () => {

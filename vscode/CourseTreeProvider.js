@@ -18,6 +18,7 @@ const {
   sortByVisualOrder,
   validateBatchDrop,
   batchStopMessage,
+  unpublishedNotes,
 } = require('./helpers');
 
 // --- Icon map ---
@@ -67,6 +68,22 @@ class CourseTreeItem extends vscode.TreeItem {
       this.tooltip = opts.tooltip;
     }
   }
+}
+
+/**
+ * Mark a row as unpublished: the word behind its name, where a screen reader
+ * gets it too, and the reason in its tooltip. The mark is the row's own, so an
+ * item in an unpublished module carries none.
+ *
+ * @param {CourseTreeItem} item
+ * @param {string|null} note - From `unpublishedNotes`.
+ */
+function markUnpublished(item, note) {
+  if (!note) return;
+  item.description = item.description
+    ? `${item.description} · unpublished`
+    : 'unpublished';
+  item.tooltip = `${item.tooltip}\n${note}`;
 }
 
 // --- Tree data provider + drag-and-drop controller ---
@@ -259,6 +276,7 @@ class CourseTreeProvider {
 
   _getModules(courseDir) {
     const entries = this._listDir(courseDir);
+    const unpublishedNote = unpublishedNotes(this._workspaceRoot);
     const modules = [];
 
     for (const entry of entries) {
@@ -281,6 +299,7 @@ class CourseTreeProvider {
       );
       item._position = position;
       item.description = String(position).padStart(2, '0');
+      markUnpublished(item, unpublishedNote(folderPath, 'folder'));
       modules.push(item);
     }
 
@@ -291,6 +310,7 @@ class CourseTreeProvider {
   _getModuleItems(moduleNode) {
     const folderPath = moduleNode.folderPath;
     const entries = this._listDir(folderPath);
+    const unpublishedNote = unpublishedNotes(this._workspaceRoot);
     const items = [];
 
     for (const entry of entries) {
@@ -311,12 +331,15 @@ class CourseTreeProvider {
         );
         item._position = extractPosition(entry.name);
         item._entryName = entry.name;
+        markUnpublished(item, unpublishedNote(fullPath, 'folder'));
         items.push(item);
       } else if (entry.isFile()) {
         const treeItem = this._buildFileItem(
           fullPath,
           entry.name,
           moduleNode.moduleFolderName,
+          null,
+          unpublishedNote,
         );
         if (treeItem) items.push(treeItem);
       }
@@ -329,6 +352,7 @@ class CourseTreeProvider {
   _getSubfolderItems(subheaderNode) {
     const folderPath = subheaderNode.folderPath;
     const entries = this._listDir(folderPath);
+    const unpublishedNote = unpublishedNotes(this._workspaceRoot);
     const items = [];
 
     for (const entry of entries) {
@@ -341,6 +365,7 @@ class CourseTreeProvider {
         entry.name,
         subheaderNode.moduleFolderName,
         subheaderNode,
+        unpublishedNote,
       );
       if (treeItem) items.push(treeItem);
     }
@@ -349,7 +374,13 @@ class CourseTreeProvider {
     return items;
   }
 
-  _buildFileItem(fullPath, fileName, moduleFolderName, subheaderNode) {
+  _buildFileItem(
+    fullPath,
+    fileName,
+    moduleFolderName,
+    subheaderNode,
+    unpublishedNote,
+  ) {
     const isMarkdown = fileName.endsWith('.md');
     const fm = isMarkdown ? readFrontmatter(fullPath) : null;
     const canvasType = fm ? fm.canvasType : 'file';
@@ -372,6 +403,10 @@ class CourseTreeProvider {
     if (!isMarkdown) {
       item.description = ext;
     }
+    markUnpublished(
+      item,
+      unpublishedNote(fullPath, isMarkdown ? 'markdown' : 'file'),
+    );
     item._position = extractPosition(fileName);
     item._entryName = fileName;
     item._subfolderName = subheaderNode ? subheaderNode._entryName : null;

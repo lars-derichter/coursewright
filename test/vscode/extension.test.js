@@ -34,10 +34,10 @@ function extensionSourceNames(dir = extDir, prefix = '') {
 }
 
 /**
- * The extension is thirteen files across two directories; a walk that finds
+ * The extension is some fifteen files across two directories; a walk that finds
  * many fewer has stopped walking.
  *
- * Ten, not thirteen: high enough that dropping `commands/` (six files, and
+ * Ten, not all of them: high enough that dropping `commands/` (seven files, and
  * where most of what the rules below check now lives) takes the count under it,
  * with headroom for the ordinary case of a file being merged into another. The
  * descent is pinned by name as well, because a count alone would be satisfied
@@ -407,7 +407,7 @@ describe('VS Code extension: command registry consistency', () => {
 
 describe('VS Code extension: command palette visibility', () => {
   // A contributed command is palette-visible unless a commandPalette entry
-  // hides it, and these eight do nothing there: each reads the tree item it was
+  // hides it, and these twelve do nothing there: each reads the tree item it was
   // clicked on and returns when it is missing, silently. Every other command
   // asks for what it needs (quick pick, input box, active editor) and works
   // from the palette.
@@ -420,11 +420,17 @@ describe('VS Code extension: command palette visibility', () => {
     'coursewright.syncItem',
     'coursewright.pullItem',
     'coursewright.statusItem',
+    'coursewright.publishItem',
+    'coursewright.unpublishItem',
+    'coursewright.publishFolder',
+    'coursewright.unpublishFolder',
   ];
-  // And these ten are there only in a course that uses Canvas: the sync
-  // commands, their dry runs and the two resets, gated on the context key the
-  // extension sets from the CLI's own rule. Init is the way in, so it is not.
+  // And these eleven are there only in a course that uses Canvas: the sync
+  // commands, their dry runs, the two resets and publishing the whole course,
+  // gated on the context key the extension sets from the CLI's own rule. Init
+  // is the way in, so it is not.
   const canvasOnly = [
+    'coursewright.publishCourse',
     'coursewright.sync',
     'coursewright.syncDryRun',
     'coursewright.push',
@@ -3113,6 +3119,8 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
     assert.deepEqual([...new Set(elsewhere)].sort(), [
       'coursewright.init',
       'coursewright.openInCanvas',
+      'coursewright.publishFolder',
+      'coursewright.publishItem',
       'coursewright.pull',
       'coursewright.pullItem',
       'coursewright.push',
@@ -3121,6 +3129,47 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
       'coursewright.statusItem',
       'coursewright.sync',
       'coursewright.syncItem',
+      'coursewright.unpublishFolder',
+      'coursewright.unpublishItem',
+    ]);
+  });
+
+  it('offers Publish and Unpublish on pages always, on folders with Canvas', () => {
+    // Without Canvas a page that says `published: false` is off the website,
+    // and a folder has no publish state.
+    const rows = menus['view/item/context'];
+    const offered = (id, row, canvas) =>
+      rows.some(
+        (e) => e.command === id && admits(e.when, row) && (canvas || !gated(e)),
+      );
+    const items = [
+      'page',
+      'assignment',
+      'discussion',
+      'quiz',
+      'external_url',
+      'external_tool',
+      'file',
+    ];
+    for (const id of [
+      'coursewright.publishItem',
+      'coursewright.unpublishItem',
+    ]) {
+      for (const row of items) assert.ok(offered(id, row, false), row);
+      for (const row of ['module', 'subheader']) {
+        assert.ok(offered(id, row, true), `${id} on a ${row}`);
+        assert.ok(!offered(id, row, false), `${id} on a ${row}, no Canvas`);
+      }
+    }
+    const folderEntries = (id) =>
+      ['module', 'subheader', ...items].filter((r) => offered(id, r, true));
+    assert.deepEqual(folderEntries('coursewright.publishFolder'), [
+      'module',
+      'subheader',
+    ]);
+    // An unpublished module already hides all that is in it.
+    assert.deepEqual(folderEntries('coursewright.unpublishFolder'), [
+      'subheader',
     ]);
   });
 

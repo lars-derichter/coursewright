@@ -53,7 +53,7 @@ const CLI_MAX_BUFFER = 32 * 1024 * 1024;
 /**
  * How long a run may take before Node kills it.
  *
- * Nothing on this path waits for a network. Eleven of the twelve subcommands
+ * Nothing on this path waits for a network. Thirteen of the fourteen subcommands
  * the silent runner invokes do load the Canvas HTTP layer, because the CLI
  * entry point pulls it in, but none of them ever calls into it: a request trap
  * around a `rename-item` run counts zero. So a run is local file work plus

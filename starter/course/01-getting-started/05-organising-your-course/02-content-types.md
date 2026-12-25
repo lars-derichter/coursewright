@@ -11,6 +11,12 @@ body, and a file item wraps a binary you keep in the module. The other three
 point at something else: an external URL is a link, and a quiz and an external
 tool are references to an object that lives in Canvas and stays there.
 
+One field works the same for all seven. `published: true` shows the item to your
+students, and `published: false`, or no such line at all, keeps it hidden in
+Canvas. **Coursewright: New Item** writes `published: true` for you, so you only
+need to think about it in a file you make by hand. See
+[What Your Students See](../08-publishing/05-canvas-syncing.md#what-your-students-see).
+
 Every field each type accepts is in the
 [frontmatter reference](https://github.com/lars-derichter/coursewright/blob/main/docs/frontmatter.md).
 
@@ -23,6 +29,7 @@ entirely.
 ---
 title: My Page
 canvas_type: page
+published: true
 ---
 ```
 
@@ -41,6 +48,7 @@ submission_types:
   - online_upload
   - online_text_entry
 due_at: "2026-03-20T23:59:00Z"
+published: true
 ---
 ```
 
@@ -48,7 +56,7 @@ due_at: "2026-03-20T23:59:00Z"
 
 A Canvas discussion topic. The markdown body is the opening message, the same
 way a page’s body is the page. `discussion_type`, `require_initial_post`,
-`delayed_post_at`, `lock_at` and `published` settle the rest.
+`delayed_post_at` and `lock_at` settle the rest.
 
 ```yaml
 ---
@@ -56,6 +64,7 @@ title: Week 3 Reading
 canvas_type: discussion
 discussion_type: threaded
 require_initial_post: true
+published: true
 ---
 ```
 
@@ -82,6 +91,7 @@ A link to an external website, opened in a new tab. Nothing but the link syncs.
 title: MDN Web Docs
 canvas_type: external_url
 external_url: https://developer.mozilla.org
+published: true
 ---
 ```
 
@@ -96,13 +106,16 @@ a markdown file beside your other items:
 title: Workflow Diagram
 canvas_type: file
 file_ref: _files/workflow-diagram.svg
+published: true
 ---
 ```
 
 The bare file skips the wrapper. Drop the binary straight into the module or
 subsection folder with a numeric prefix in front of its name, and it is a file
 item as it stands. Dragging a file from Finder or Explorer onto a module in the
-tree makes one, and so does `npx coursewright new-item --type file`.
+tree makes one, and so does `npx coursewright new-item --type file`. It has no
+frontmatter to say `published: true` in, so it is published until you choose
+**Unpublish** on its row.
 
 Canvas and the exports take both shapes. The website shows only the wrapper,
 because it builds its pages from markdown files, so use the wrapper when the
@@ -129,6 +142,7 @@ module. The questions live in Canvas and never cross in either direction.
 title: "Test 1: Loops and Conditions"
 canvas_type: quiz
 quiz_ref: evaluations/2526/test-1/test-1.zip
+published: true
 ---
 ```
 
@@ -150,6 +164,7 @@ already, by you or by an administrator. Nothing here installs one.
 title: Coding Exercises
 canvas_type: external_tool
 external_url: https://tool.example.com/lti/launch
+published: true
 ---
 ```
 

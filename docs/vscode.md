@@ -7,16 +7,18 @@ individual panel actions as they go and point back here for the rest.
 Course commands are available in the VS Code command palette (Cmd+Shift+P /
 Ctrl+Shift+P). Type "Coursewright:" to filter the list. This page names every
 command by that palette label; a button's tooltip and a menu entry in the Course
-Manager show the same name without `Coursewright:` in front. Eight actions are
+Manager show the same name without `Coursewright:` in front. Twelve actions are
 kept out of it, because they act on the tree item you clicked and can do nothing
 without one: the inline **Push This Module to Canvas** and **Open in Canvas**
 buttons, the **Sync This Module with Canvas**, **Pull This Module from Canvas**
 and **Status of This Module** entries that sit beside push in a module's
 right-click menu, **Open External Link** in an external URL item's right-click
-menu, and the two-step **Merge: Set as Source** / **Merge with Source**. The
-palette has its own whole-course sync commands, plus **Coursewright: Push Module
-to Canvas...** and **Coursewright: Merge Items**, which ask which module or item
-you mean.
+menu, **Publish**, **Unpublish** and their two forms for a folder (see
+[Published and Unpublished Rows](#published-and-unpublished-rows)), and the
+two-step **Merge: Set as Source** / **Merge with Source**. The palette has its
+own whole-course commands for syncing, and **Coursewright: Publish
+Everything...**, plus **Coursewright: Push Module to Canvas...** and
+**Coursewright: Merge Items**, which ask which module or item you mean.
 
 Other commands are in the palette and nowhere else, and three of those are kept
 out of the view on purpose: **Coursewright: Build Glossary**, **Coursewright:
@@ -34,13 +36,15 @@ uses it once its project holds `.canvas-sync.json`, or once one of
 the rule by which `npx coursewright --help` lists them (see
 [Canvas Sync](user-guide.md#canvas-sync)); a value set in the environment VS
 Code was started from counts too. Before that, the palette offers none of the
-sync commands, their dry runs, **Coursewright: Push Module to Canvas...** or the
-two resets; the view's dropdown offers **Coursewright: Init (Canvas Setup)** in
-place of Sync, Push, Pull and Status; no row shows a Canvas button, and a
-module's right-click menu has no Canvas entries; and the delete and merge
-confirmations leave out their sentence about Canvas. **Coursewright: Init
-(Canvas Setup)** is in the palette throughout. The extension watches both files,
-so the commands appear as soon as Init has written them, without a reload.
+sync commands, their dry runs, **Coursewright: Push Module to Canvas...**,
+**Coursewright: Publish Everything...** or the two resets; the view's dropdown
+offers **Coursewright: Init (Canvas Setup)** in place of Sync, Push, Pull and
+Status; no row shows a Canvas button, and a module's right-click menu has no
+Canvas entries; a module and a subsection cannot be published or unpublished
+from their rows; and the delete and merge confirmations leave out their sentence
+about Canvas. **Coursewright: Init (Canvas Setup)** is in the palette
+throughout. The extension watches both files, so the commands appear as soon as
+Init has written them, without a reload.
 
 ## Installation
 
@@ -140,6 +144,40 @@ a multiple selection: Ctrl/Cmd-click or Shift-click several rows and
 **Coursewright: Export Item to PDF/DOCX...** combines them into one document,
 while a drag moves them as one batch.
 
+### Published and Unpublished Rows
+
+A row that students do not see says **unpublished** behind its name, and its
+tooltip says what that hides. The mark is there for a module, a subsection and
+an item of any type, and it is the row's own: in an unpublished module the items
+that are published themselves carry none, although students see none of them.
+
+Right-click to change it. The entries act on every selected row:
+
+| Entry                               | Rows                    | What it does                                                       |
+| ----------------------------------- | ----------------------- | ------------------------------------------------------------------ |
+| **Publish** and **Unpublish**       | Every row               | Set the state of the item, the module or the subsection itself     |
+| **Publish with Everything in It**   | Modules and subsections | Publish the folder and all it holds                                |
+| **Unpublish with Everything in It** | Subsections             | Unpublish the heading and its items, which Canvas shows without it |
+
+They run
+[`npx coursewright publish` and `unpublish`](cli-reference.md#publish-and-unpublish),
+which write the [`published` key](frontmatter.md#published-or-not) into your
+files. Canvas follows with the next sync or push. **Coursewright: Publish
+Everything...**, in the palette, marks the whole course after a confirmation,
+which is what a course whose files say nothing yet needs before its first push.
+
+What counts as unpublished is what the sync goes by. In a course that uses
+Canvas that is also a module or an item without the key, unless its publish
+state was never taken from Canvas: such a row carries no mark until the first
+`sync` has written the key. In a course that does not use Canvas the mark is on
+what the files say is unpublished, which is what the website and the exports
+leave out there: a page that says `published: false`, a file its folder lists,
+and a module whose `_category_.json` says it. A page and a file can be changed
+from their rows; for a module run `npx coursewright publish` or `unpublish` with
+its folder. The marks and the entries need a Coursewright with `publish`, later
+than 2.0.0-beta.1; with an older one only the pages that say `published: false`
+are marked, and the entries say what to update.
+
 ### Inline Actions
 
 Hover over a tree item to see inline action buttons:
@@ -205,6 +243,8 @@ output in the shared terminal instead:
   bar's dropdown while a source is set, cancels the first step. A source that is
   moved, renamed or deleted before the second step is cleared, with a message
   saying so.
+- **Publish** and **Unpublish**: see
+  [Published and Unpublished Rows](#published-and-unpublished-rows)
 - **Coursewright: Export Item to PDF/DOCX...**: export the item, or
   **Coursewright: Export Module to PDF/DOCX...** for the whole module. Select
   several items first (Ctrl/Cmd-click or Shift-click in the tree) to export them
@@ -232,13 +272,13 @@ command is in the **Coursewright** output channel (View > Output).
 Two row types carry less than the rest. Rename, move and delete are contributed
 for pages, assignments, discussions, external URLs, files and subheaders, and
 export for the same set minus subheaders, so a quiz or an LTI link offers the
-**Open in Canvas** button and no menu entry of its own: the file names a Canvas
-object rather than holding anything to rename or export. The two merge halves
-are narrower still: pages and assignments only, since a merge deletes the source
-item, and on a discussion that takes the Canvas topic and its replies with it.
-The palette reaches all of them: its pickers list a module's entries by title,
-with the file name beside it, whatever type each one declares, and typing either
-filters the list.
+**Open in Canvas** button and, in its menu, **Publish** and **Unpublish** alone:
+the file names a Canvas object rather than holding anything to rename or export.
+The two merge halves are narrower still: pages and assignments only, since a
+merge deletes the source item, and on a discussion that takes the Canvas topic
+and its replies with it. The palette reaches all of them: its pickers list a
+module's entries by title, with the file name beside it, whatever type each one
+declares, and typing either filters the list.
 
 One command sits in the editor's right-click menu instead of the tree's:
 **Coursewright: Split Item at Cursor**, offered on any markdown file inside
@@ -336,16 +376,17 @@ confirm.
 
 ### Item Management
 
-| Command                            | Description                                                           |
-| ---------------------------------- | --------------------------------------------------------------------- |
-| Coursewright: New Item             | Create a page, assignment, discussion, url, subsection, or add a file |
-| Coursewright: Move Item            | Reorder an item within its module                                     |
-| Coursewright: Move Item to Module  | Move an item to a different module                                    |
-| Coursewright: Rename Item          | Rename an item                                                        |
-| Coursewright: Delete Item          | Delete an item and renumber remaining                                 |
-| Coursewright: Merge Items          | Merge two items into one                                              |
-| Coursewright: Clear Merge Source   | Forget the item Merge: Set as Source chose                            |
-| Coursewright: Split Item at Cursor | Split the active file at the cursor into two files                    |
+| Command                             | Description                                                           |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| Coursewright: New Item              | Create a page, assignment, discussion, url, subsection, or add a file |
+| Coursewright: Move Item             | Reorder an item within its module                                     |
+| Coursewright: Move Item to Module   | Move an item to a different module                                    |
+| Coursewright: Rename Item           | Rename an item                                                        |
+| Coursewright: Delete Item           | Delete an item and renumber remaining                                 |
+| Coursewright: Merge Items           | Merge two items into one                                              |
+| Coursewright: Clear Merge Source    | Forget the item Merge: Set as Source chose                            |
+| Coursewright: Split Item at Cursor  | Split the active file at the cursor into two files                    |
+| Coursewright: Publish Everything... | Mark every module and item in the course as published                 |
 
 ### Search
 
@@ -440,16 +481,16 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   recently used one. Idle terminals are reused, lowest number first, and a
   closed terminal frees its number. Preview keeps a terminal of its own, outside
   that pool.
-- Structural commands (new/rename/move/delete, merge, split, and every drag and
-  drop) run the CLI silently in the background instead, and report three ways. A
-  run that succeeds puts the last line of its output in the status bar for five
-  seconds and refreshes the tree. A run that fails raises an error notification
-  carrying the first line of the error, with a **Show Log** button that opens
-  the **Coursewright** output channel. A run that succeeds and still writes to
-  standard error raises a warning notification with the same button, because a
-  warning that only reached the log would go unread: the case this exists for is
-  a delete whose renumbering strands a Canvas object. The full output is in that
-  channel either way.
+- Structural commands (new/rename/move/delete, merge, split, publish/unpublish,
+  and every drag and drop) run the CLI silently in the background instead, and
+  report three ways. A run that succeeds puts the last line of its output in the
+  status bar for five seconds and refreshes the tree. A run that fails raises an
+  error notification carrying the first line of the error, with a **Show Log**
+  button that opens the **Coursewright** output channel. A run that succeeds and
+  still writes to standard error raises a warning notification with the same
+  button, because a warning that only reached the log would go unread: the case
+  this exists for is a delete whose renumbering strands a Canvas object. The
+  full output is in that channel either way.
 - After a successful run, **Coursewright: New Item** opens the page, assignment,
   discussion or external URL it created, and selects a new subsection or file
   item in the tree; **Coursewright: Rename Item**, **Coursewright: Move Item**

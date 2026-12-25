@@ -443,7 +443,10 @@ None of the item commands touch Canvas either; see the note under
 Mark items, subsections and modules as published or unpublished on Canvas. They
 set the [`published` key](frontmatter.md#published-or-not) in the files and
 nothing else: no request to Canvas and no change to the sync state. The next
-`sync` or `push` carries it over.
+`sync` or `push` carries it over. In the Course Manager they are **Publish** and
+**Unpublish** in a row's right-click menu, and **Coursewright: Publish
+Everything...** in the palette; see
+[Published and Unpublished Rows](vscode.md#published-and-unpublished-rows).
 
 ```bash
 npx coursewright publish [paths...] [options]
@@ -1079,9 +1082,9 @@ throughout, and works whatever the scripts hold.
 
 The extension reaches every `npx coursewright` subcommand but `check-links`,
 which **Coursewright: Check** runs as one of its checks, `build`, `serve`,
-`clear`, `paths`, `hooks install`, the `skills` commands, `upgrade`, `migrate`,
-`publish` and `unpublish`, and not every flag. These have no route through the
-sidebar or the palette:
+`clear`, `paths`, `hooks install`, the `skills` commands, `upgrade` and
+`migrate`, and not every flag. These have no route through the sidebar or the
+palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |

@@ -57,6 +57,31 @@ function readCategoryLabel(folderPath) {
 }
 
 /**
+ * The YAML between the fences of a markdown file's frontmatter.
+ *
+ * @param {string} filePath
+ * @returns {string|null|undefined} Null for a file without frontmatter;
+ *   undefined for one that cannot be read, or whose block the CLI refuses.
+ */
+function frontmatterBlock(filePath) {
+  let content;
+  try {
+    content = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
+  } catch {
+    return undefined;
+  }
+  if (!/^---(?!-)/.test(content)) return null;
+  // A block with a language tag (`---js`) is not YAML, and the CLI refuses
+  // it rather than parse it (`frontmatterLanguage` in
+  // lib/convert/frontmatter.js). Its lines are code, not keys, so none of
+  // them is read here either.
+  const firstLine = content.slice(3, content.search(/\r?\n|$/));
+  if (firstLine.trim() !== '') return undefined;
+  const endIndex = content.indexOf('\n---', 3);
+  return endIndex === -1 ? undefined : content.substring(3, endIndex);
+}
+
+/**
  * Read frontmatter fields from a markdown file without a YAML dependency.
  * Returns { canvasType, title, externalUrl }. The Canvas id is deliberately
  * not among them: identity lives in `.canvas-sync.json`, keyed by path, and a
@@ -69,35 +94,69 @@ function readFrontmatter(filePath) {
     title: null,
     externalUrl: null,
   };
-  try {
-    const content = fs.readFileSync(filePath, 'utf8');
-    if (!content.startsWith('---')) return result;
-    // A block with a language tag (`---js`) is not YAML, and the CLI refuses
-    // it rather than parse it (`frontmatterLanguage` in
-    // lib/convert/frontmatter.js). Its lines are code, not keys, so none of
-    // them is read here either.
-    const firstLine = content.slice(3, content.search(/\r?\n|$/));
-    if (firstLine.trim() !== '') return result;
-    const endIndex = content.indexOf('\n---', 3);
-    if (endIndex === -1) return result;
-    const frontmatter = content.substring(3, endIndex);
+  const frontmatter = frontmatterBlock(filePath);
+  if (!frontmatter) return result;
 
-    const typeMatch = frontmatter.match(/^canvas_type:\s*(.+)$/m);
-    if (typeMatch) result.canvasType = typeMatch[1].trim();
+  const typeMatch = frontmatter.match(/^canvas_type:\s*(.+)$/m);
+  if (typeMatch) result.canvasType = typeMatch[1].trim();
 
-    const titleMatch = frontmatter.match(/^title:\s*(.+)$/m);
-    if (titleMatch) {
-      // Strip surrounding quotes gray-matter may have added
-      result.title = titleMatch[1].trim().replace(/^["'](.*)["']$/, '$1');
-    }
-
-    const urlMatch = frontmatter.match(/^external_url:\s*(.+)$/m);
-    if (urlMatch)
-      result.externalUrl = urlMatch[1].trim().replace(/^["'](.*)["']$/, '$1');
-  } catch {
-    // Defaults
+  const titleMatch = frontmatter.match(/^title:\s*(.+)$/m);
+  if (titleMatch) {
+    // Strip surrounding quotes gray-matter may have added
+    result.title = titleMatch[1].trim().replace(/^["'](.*)["']$/, '$1');
   }
+
+  const urlMatch = frontmatter.match(/^external_url:\s*(.+)$/m);
+  if (urlMatch)
+    result.externalUrl = urlMatch[1].trim().replace(/^["'](.*)["']$/, '$1');
   return result;
+}
+
+/**
+ * What a folder's `_category_.json` says about the publish state, or null when
+ * it cannot be read. A copy of `readPublishState` in
+ * lib/project/category-file.js.
+ */
+function readFolderPublishState(folder) {
+  const file = path.join(folder, '_category_.json');
+  const category = safeReadJSON(file, fs.existsSync(file) ? null : {});
+  if (!category || typeof category !== 'object' || Array.isArray(category)) {
+    return null;
+  }
+  const props = category.customProps || {};
+  const files = props.unpublished_files;
+  return {
+    published: typeof props.published === 'boolean' ? props.published : null,
+    unpublishedFiles: Array.isArray(files) ? files : [],
+  };
+}
+
+/**
+ * What the files say about whether something is published: true or false, null
+ * for a key that is not there, undefined when the file that would hold it
+ * cannot be read. A copy of `publishedKey` in lib/project/publishables.js,
+ * which helpers.test.js holds it to, short of frontmatter that is no YAML:
+ * there the CLI says undefined, and this may still find the key.
+ *
+ * @param {string} absPath
+ * @param {'folder'|'markdown'|'file'} kind - A module or a subsection, an item
+ *   in a markdown file, or a file without one.
+ * @returns {boolean|null|undefined}
+ */
+function publishedKey(absPath, kind) {
+  if (kind === 'folder') return readFolderPublishState(absPath)?.published;
+  if (kind === 'file') {
+    const folder = readFolderPublishState(path.dirname(absPath));
+    return folder
+      ? !folder.unpublishedFiles.includes(path.basename(absPath))
+      : undefined;
+  }
+  const frontmatter = frontmatterBlock(absPath);
+  if (!frontmatter) return frontmatter === undefined ? undefined : null;
+  const match = frontmatter.match(
+    /^(["']?)published\1[ \t]*:[ \t]+(?:(true|True|TRUE)|false|False|FALSE)[ \t]*(?:[ \t]#.*)?$/m,
+  );
+  return match ? Boolean(match[2]) : null;
 }
 
 /**
@@ -762,6 +821,87 @@ function getCanvasId(workspaceRoot, filePath) {
     if (row && row.canvas_id != null) return String(row.canvas_id);
   }
   return null;
+}
+
+/**
+ * Whether Canvas still has the last word on the publish state of something: the
+ * sync state knows it and has not recorded whether it is published, so the next
+ * sync writes what Canvas has into the files. A copy of `awaitsCanvasState` in
+ * lib/project/publish-state.js.
+ *
+ * @param {object|null} state - Parsed `.canvas-sync.json`.
+ * @param {string} key - A module's folder, or an item's path under `course/`.
+ */
+function awaitsCanvasState(state, key) {
+  const modules = (state && state.modules) || {};
+  if (!key.includes('/')) {
+    return (
+      moduleCanvasId(state, key) !== null &&
+      typeof modules[key].published !== 'boolean'
+    );
+  }
+  const row = Object.values(modules)
+    .map((module) => (module.items || {})[key])
+    .find(Boolean);
+  return Boolean(row) && typeof row.published !== 'boolean';
+}
+
+/**
+ * Whether the engine this project runs has `publish` and `unpublish`, and with
+ * them a publish state for everything in the course. The module beside the
+ * CLI's entry is asked rather than the version, because 2.0.0-beta.1 was
+ * released without it.
+ */
+function hasPublishCommands(workspaceRoot) {
+  const entry = cliEntryPoint(workspaceRoot);
+  return entry !== null && isFile(path.join(path.dirname(entry), 'publish.js'));
+}
+
+/**
+ * Why a row is marked as unpublished, for its tooltip, or null for a row
+ * without the mark.
+ *
+ * In a course that uses Canvas a key that is not there means unpublished, as it
+ * does to the sync, unless Canvas still has the last word. In any other course
+ * only what the files mark is kept from anybody: a page that says
+ * `published: false`, a module whose `_category_.json` says it and a file its
+ * folder lists, which the website and the exports leave out everywhere. An
+ * engine from before `publish` leaves out the page alone.
+ *
+ * @param {string} workspaceRoot
+ * @returns {(absPath: string, kind: string) => string|null} Made once per
+ *   listing: it reads the sync state when it is made and not again.
+ */
+function unpublishedNotes(workspaceRoot) {
+  const engine = hasPublishCommands(workspaceRoot);
+  const canvas = engine && canvasInUse(workspaceRoot);
+  const state = canvas ? readSyncState(workspaceRoot) : null;
+  return (absPath, kind) => {
+    const published = publishedKey(absPath, kind);
+    const key = (courseRelative(workspaceRoot, absPath) || '')
+      .split(path.sep)
+      .join('/');
+    if (!canvas) {
+      if (published !== false || (kind !== 'markdown' && !engine)) return null;
+      if (kind !== 'folder') {
+        return 'Unpublished: left out of the website and the exports';
+      }
+      // A subsection is a heading on Canvas and nothing anywhere else.
+      return key.includes('/')
+        ? null
+        : 'Unpublished: left out of the website and the exports, with everything in it';
+    }
+    const unpublished =
+      published === false ||
+      (published === null && !awaitsCanvasState(state, key));
+    if (!unpublished) return null;
+    if (kind !== 'folder') {
+      return 'Unpublished: hidden from students on Canvas, on the website and in the exports';
+    }
+    return key.includes('/')
+      ? 'Unpublished: Canvas hides this heading, and still shows the items under it'
+      : 'Unpublished: hidden from students with everything in it, on Canvas, on the website and in the exports';
+  };
 }
 
 /**
@@ -2460,6 +2600,10 @@ module.exports = {
   safeReadJSON,
   readCategoryLabel,
   readFrontmatter,
+  publishedKey,
+  awaitsCanvasState,
+  hasPublishCommands,
+  unpublishedNotes,
   fileItemTitle,
   itemDisplayName,
   renameRequested,

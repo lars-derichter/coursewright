@@ -52,6 +52,16 @@ Module**, then confirm the dialog. The remaining files close the gap.
 Nothing here touches Canvas. An item you delete locally stays in your Canvas
 course, listed as orphaned in every report, until you prune it.
 
+## Hiding and Showing
+
+Whatever you create here is published from the start. Right-click it and choose
+**Unpublish** when it should stay hidden for now, and **Publish** when its time
+comes. The row says **unpublished** in between. You can select several rows and
+change them together. Modules and subsections get these two once your course is
+connected to Canvas, and
+[Canvas Syncing](08-publishing/05-canvas-syncing.md#what-your-students-see)
+explains what hiding one does to the items in it.
+
 ## Moving to Another Module
 
 Drag the item onto the other module, or onto one of its subsections. From the
@@ -95,14 +105,17 @@ npx coursewright rename-item        # rename an item
 npx coursewright delete-item        # delete an item
 npx coursewright merge-items        # merge two items into one
 npx coursewright split-item         # split an item into two
+npx coursewright publish            # show an item, a subsection or a module
+npx coursewright unpublish          # hide it from your students
 ```
 
-They ask for what they need, and the item commands work out which module you
-mean when you run them from inside a module folder. Three things differ from the
-sidebar. `new-module` and `new-item` ask you for a position, where the panel
-always appends. `merge-items` asks for the target first and the source second,
-the other way round from the two right-clicks. And `split-item` asks which line
-to split after, counted from the first line after the frontmatter, rather than
+The last two take the path of what you want to show or hide. The others ask for
+what they need, and the item commands work out which module you mean when you
+run them from inside a module folder. Three things differ from the sidebar.
+`new-module` and `new-item` ask you for a position, where the panel always
+appends. `merge-items` asks for the target first and the source second, the
+other way round from the two right-clicks. And `split-item` asks which line to
+split after, counted from the first line after the frontmatter, rather than
 reading your cursor.
 
 Flags answer the questions instead, which is what you want in a script:

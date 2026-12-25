@@ -187,6 +187,27 @@
         "category": "Coursewright"
       },
       {
+        "command": "coursewright.publishItem",
+        "title": "Publish"
+      },
+      {
+        "command": "coursewright.unpublishItem",
+        "title": "Unpublish"
+      },
+      {
+        "command": "coursewright.publishFolder",
+        "title": "Publish with Everything in It"
+      },
+      {
+        "command": "coursewright.unpublishFolder",
+        "title": "Unpublish with Everything in It"
+      },
+      {
+        "command": "coursewright.publishCourse",
+        "title": "Publish Everything...",
+        "category": "Coursewright"
+      },
+      {
         "command": "coursewright.mergeSetSource",
         "title": "Merge: Set as Source"
       },
@@ -334,6 +355,26 @@
         {
           "command": "coursewright.statusItem",
           "when": "false"
+        },
+        {
+          "command": "coursewright.publishItem",
+          "when": "false"
+        },
+        {
+          "command": "coursewright.unpublishItem",
+          "when": "false"
+        },
+        {
+          "command": "coursewright.publishFolder",
+          "when": "false"
+        },
+        {
+          "command": "coursewright.unpublishFolder",
+          "when": "false"
+        },
+        {
+          "command": "coursewright.publishCourse",
+          "when": "coursewright.canvasInUse"
         },
         {
           "command": "coursewright.sync",
@@ -510,6 +551,36 @@
           "command": "coursewright.mergeClearSource",
           "when": "view == coursewright.tree && viewItem =~ /^(page|assignment)$/ && coursewright.mergeSourceSet",
           "group": "1_edit"
+        },
+        {
+          "command": "coursewright.publishItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|quiz|external_url|external_tool|file)$/",
+          "group": "1_publish@1"
+        },
+        {
+          "command": "coursewright.publishItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(module|subheader)$/ && coursewright.canvasInUse",
+          "group": "1_publish@1"
+        },
+        {
+          "command": "coursewright.unpublishItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|quiz|external_url|external_tool|file)$/",
+          "group": "1_publish@2"
+        },
+        {
+          "command": "coursewright.unpublishItem",
+          "when": "view == coursewright.tree && viewItem =~ /^(module|subheader)$/ && coursewright.canvasInUse",
+          "group": "1_publish@2"
+        },
+        {
+          "command": "coursewright.publishFolder",
+          "when": "view == coursewright.tree && viewItem =~ /^(module|subheader)$/ && coursewright.canvasInUse",
+          "group": "1_publish@3"
+        },
+        {
+          "command": "coursewright.unpublishFolder",
+          "when": "view == coursewright.tree && viewItem == subheader && coursewright.canvasInUse",
+          "group": "1_publish@4"
         },
         {
           "command": "coursewright.deleteItem",

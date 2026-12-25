@@ -486,21 +486,25 @@ Two placement rules are deliberate, so keep them:
   title bar or its menus, so no stray click in the tree can start one. The two
   resets run in a terminal, where the CLI's own confirmation prompts still gate
   them.
-- Eight commands go the other way, hidden from the palette with a
+- Twelve commands go the other way, hidden from the palette with a
   `when: "false"` entry under `menus.commandPalette`, because each acts on the
   tree row it was invoked from and does nothing without one.
 
 The Canvas commands are also hidden, never unregistered, in a course that does
 not use Canvas: the `coursewright.canvasInUse` context key gates the sync
-commands, their dry runs and the two resets in the palette, Sync, Push, Pull and
-Status in the view's title menu, and the Canvas entries on rows, and while it is
-false the title menu offers Init. `registerCanvasCommands` in
-`commands/canvas.js` sets it at activation and on every change to `.env` or
-`.canvas-sync.json`, from `canvasInUse` in `helpers.js`, a copy of the CLI's
-rule in `lib/project/canvas-in-use.js` that `test/vscode/helpers.test.js` holds
-to it. **Open External Link** opens only what `isWebUrl` in `helpers.js`
-accepts, a copy of `lib/convert/web-url.js` held to it the same way; `validate`,
-the site, the exports and the push apply the original.
+commands, their dry runs, the two resets and Publish Everything in the palette,
+Sync, Push, Pull and Status in the view's title menu, and the Canvas entries on
+rows, and while it is false the title menu offers Init. Publish and Unpublish
+are gated on module and subsection rows only: a page can say `published: false`
+in any course. What the tree marks as unpublished is `unpublishedNotes` in
+`helpers.js`, and `test/vscode/publish-state.test.js` holds what it reads to the
+CLI's answer. `registerCanvasCommands` in `commands/canvas.js` sets it at
+activation and on every change to `.env` or `.canvas-sync.json`, from
+`canvasInUse` in `helpers.js`, a copy of the CLI's rule in
+`lib/project/canvas-in-use.js` that `test/vscode/helpers.test.js` holds to it.
+**Open External Link** opens only what `isWebUrl` in `helpers.js` accepts, a
+copy of `lib/convert/web-url.js` held to it the same way; `validate`, the site,
+the exports and the push apply the original.
 
 `extension.js` is activation wiring only. Every command handler but the tree
 refresh lives in `commands/`; `CourseTreeProvider.js` builds the tree; the three

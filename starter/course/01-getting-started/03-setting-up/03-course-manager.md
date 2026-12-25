@@ -92,6 +92,8 @@ Right-click a row for the commands that act on it.
   **Coursewright: Rename Module** and **Coursewright: Move Module**.
 - **Removing:** **Coursewright: Delete Item** and **Coursewright: Delete
   Module**, each behind a confirmation.
+- **Hiding:** **Publish** and **Unpublish**, which decide whether your students
+  see it. A row that is hidden says **unpublished** behind its name.
 - **Exporting:** **Coursewright: Export Item to PDF/DOCX...**, and
   **Coursewright: Export Module to PDF/DOCX...** on a module row.
 - **Canvas:** **Sync This Module with Canvas**, **Push This Module to Canvas**,
@@ -116,9 +118,9 @@ Press **Cmd+Shift+P** (macOS) or **Ctrl+Shift+P** (Windows, Linux) and type
 **“Coursewright:”** to filter the list down to these commands. A few live here
 and nowhere else: **Coursewright: Setup (First-Run Wizard)**, **Coursewright:
 Init (Canvas Setup)**, the three dry runs, **Coursewright: Push Module to
-Canvas...**, and **Coursewright: Split Item at Cursor**, which is also in the
-editor’s own right-click menu. With a file from a module open, the palette
-offers that module first.
+Canvas...**, **Coursewright: Publish Everything...**, and **Coursewright: Split
+Item at Cursor**, which is also in the editor’s own right-click menu. With a
+file from a module open, the palette offers that module first.
 
 > [!WARNING]
 >
@@ -134,10 +136,10 @@ offers that module first.
 
 ## Where the Output Goes
 
-The management commands (new, rename, move, delete, merge, split) run quietly in
-the background, one at a time. A spinner appears in the status bar, the last
-line of output lands beside it when the command finishes, and anything that went
-wrong raises a notification with a **Show Log** button that opens the
+The management commands (new, rename, move, delete, merge, split, publish) run
+quietly in the background, one at a time. A spinner appears in the status bar,
+the last line of output lands beside it when the command finishes, and anything
+that went wrong raises a notification with a **Show Log** button that opens the
 **Coursewright** output channel.
 
 Everything else opens the shared **Coursewright** terminal: setup, init, sync,

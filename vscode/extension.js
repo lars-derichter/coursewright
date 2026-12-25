@@ -11,6 +11,7 @@ const { registerItemCommands } = require('./commands/items');
 const { registerExportCommands } = require('./commands/export');
 const { registerCanvasCommands } = require('./commands/canvas');
 const { registerPreviewCommands } = require('./commands/preview');
+const { registerPublishCommands } = require('./commands/publish');
 
 // --- Activation ---
 //
@@ -92,6 +93,7 @@ function activate(context) {
   registerStreamingCommands(wiring);
   registerModuleCommands(wiring);
   registerItemCommands(wiring);
+  registerPublishCommands(wiring);
   registerExportCommands(wiring);
   registerCanvasCommands(wiring);
   registerPreviewCommands(wiring);

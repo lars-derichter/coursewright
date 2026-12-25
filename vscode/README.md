@@ -26,8 +26,9 @@ walks through creating one from the template.
 
 Browse your modules and items in a tree view, drag them into a new order or into
 another module, drop files from Finder or Explorer straight into a module, push
-to and pull from Canvas, create, move, rename and delete items, search course
-content, and export to PDF or DOCX, all without leaving VS Code.
+to and pull from Canvas, publish items and hide them from students, create,
+move, rename and delete items, search course content, and export to PDF or DOCX,
+all without leaving VS Code.
 
 The command palette reaches the same actions: type "Course" there to list them.
 The two commands that delete on a large scale, resetting the sync state and

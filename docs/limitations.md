@@ -40,11 +40,15 @@ Their short list, in full:
 - **An unpublished subsection hides only itself.** On Canvas its heading goes
   and its items stay visible, so on the website and in an export they stay too.
   The heading stays there with them: the sidebar and the document have no other
-  place for its items. To hide the items, unpublish them, or the module.
+  place for its items. To hide the items, choose **Unpublish with Everything in
+  It** on the subsection, or unpublish the module.
 - **The website knows that a course uses Canvas by `.canvas-sync.json`.**
   Without that file, right after `reset-sync-state` for one, a page is on the
   site unless it says `published: false` itself, also in a module you keep
   hidden. Commit the deletion together with the new file the next `push` writes.
+- **The Course Manager marks a row by its own state.** An item that is published
+  in a module that is not carries no mark, although students do not see it and
+  the site leaves it out. The module's row says so.
 - **GitHub Flavored Markdown is the baseline, with known gaps.** Pages are GFM
   in all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are

@@ -48,6 +48,37 @@ its frontmatter names: see
 > is when nothing matches. See
 > [Before You Publish to Canvas](./04-before-you-publish-to-canvas.md).
 
+## What Your Students See
+
+Everything in your course is either published or hidden, in your files just as
+in Canvas. The panel puts the word **unpublished** behind the name of a row your
+students can’t see. Right-click a row and choose **Unpublish** to hide it, or
+**Publish** to show it again, and the next push or sync carries that to Canvas.
+Terminal: `npx coursewright unpublish` and `npx coursewright publish`, with the
+path of the file or folder behind it.
+
+- **An item** keeps its state in its frontmatter, as `published: true` or
+  `published: false`. Without that line it is hidden.
+- **A module** hides everything in it while it is unpublished. That is how you
+  keep next week’s module back. Publishing it shows the items that are published
+  themselves and leaves the others hidden, unless you choose **Publish with
+  Everything in It**.
+- **A subsection** hides only its heading. Canvas goes on showing the items
+  under it, so choose **Unpublish with Everything in It** when those should go
+  too.
+
+It works in the other direction as well. Publish something in Canvas, and the
+next pull or sync changes that one line in your file. And your course website
+follows along: what is hidden in Canvas is not on the site and not in a PDF or
+Word handout either.
+
+> [!TIP]
+>
+> Did you write your files by hand, or bring them over from somewhere else? Then
+> they may have no `published` line, and your first push sends them up hidden.
+> **Coursewright: Publish Everything...** in the command palette marks the whole
+> course in one go. (Terminal: `npx coursewright publish --all`.)
+
 ## Commit the Sync State
 
 Your markdown files carry no Canvas ids. The link between a file and the Canvas
@@ -149,6 +180,8 @@ npx coursewright push --prune-canvas         # delete Canvas items you deleted
 npx coursewright pull --prune-local          # delete local files Canvas dropped
 npx coursewright pull --force                # write over uncommitted local work
 npx coursewright status                      # what a sync would do; writes nothing
+npx coursewright publish --all 02-html       # show a module and all in it
+npx coursewright unpublish 02-html           # hide the module again
 npx coursewright validate                    # check your content before pushing
 ```
 

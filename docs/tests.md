@@ -431,7 +431,7 @@ VS Code, installs the extension, and asserts six things inside it: the extension
 activates, every command the manifest declares is registered in the host and no
 `course.` command is registered that it does not declare, the tree returns the
 tutorial module, the provider `activate()` built is bound to a tree view and the
-contributed `coursewright.tree` sidebar is the view it is bound to, the eight
+contributed `coursewright.tree` sidebar is the view it is bound to, the twelve
 context-menu-only commands are gated out of the palette, and the background
 runner starts the real CLI. That last one runs `coursewright --version` through
 the installed extension's own `runCli` and requires a clean exit, so it needs a
