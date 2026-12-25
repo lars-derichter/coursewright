@@ -585,6 +585,11 @@ migration, which `npx coursewright migrate` carries out and
 - A page that opens with an indented code block keeps it in every export. The
   exporter cut the white space before a page's text, the four spaces of the
   first line among it, so that line and those under it printed as a paragraph.
+- A `to:`, `writer:` or `output-file:` in a `defaults.yml` of your own in
+  `sources/export-style/` is ignored, with a warning that names the line. With
+  `to: html` there, a Word export wrote HTML into a file named `.docx` and
+  reported it as written, and a PDF export stopped; with `output-file:` the
+  document went to that file and the export failed looking for it.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

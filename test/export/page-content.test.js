@@ -201,6 +201,17 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     }
   });
 
+  it("writes the format asked for whatever a course's own defaults.yml says", () => {
+    const page = 'A paragraph, *with* emphasis.';
+    for (const format of ['pdf', 'docx']) {
+      const expected = render(page, format, { defaults: 'toc-depth: 2\n' });
+      // A `to:` there used to win: HTML in a file named `.docx`.
+      for (const defaults of ['to: html\n', 'writer: plain\ntoc-depth: 2\n']) {
+        assert.equal(render(page, format, { defaults }), expected, defaults);
+      }
+    }
+  });
+
   describe('two pages of one export', () => {
     const page = (name, title, body) => ({
       type: 'item',

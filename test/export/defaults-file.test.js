@@ -38,8 +38,16 @@ describe('readDefaults', () => {
     assert.deepEqual(read('toc-depth: 2\n').variables, {});
   });
 
+  it("finds what names a format or a file to write, which are the command's", () => {
+    assert.deepEqual(read('toc-depth: 2\n').overruled, []);
+    assert.deepEqual(
+      read('to: html\nwriter: docx\noutput-file: out/x.pdf\n').overruled,
+      ['to: html', 'writer: docx', 'output-file: out/x.pdf'],
+    );
+  });
+
   it('leaves a file that is no YAML, or not there, to pandoc', () => {
-    const nothing = { reader: null, variables: {} };
+    const nothing = { reader: null, overruled: [], variables: {} };
     assert.deepEqual(read('from: [markdown\n'), nothing);
     assert.deepEqual(readDefaults(path.join(root, 'none.yml')), nothing);
   });
@@ -47,7 +55,7 @@ describe('readDefaults', () => {
   it('finds nothing to say about the shipped one', () => {
     assert.deepEqual(
       readDefaults(path.join(__dirname, '../../export-styles/defaults.yml')),
-      { reader: null, variables: {} },
+      { reader: null, overruled: [], variables: {} },
     );
   });
 });

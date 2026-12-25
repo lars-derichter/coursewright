@@ -796,6 +796,13 @@ async function exportCmd(paths = [], options = {}) {
         'on Canvas. Take the line out.',
     );
   }
+  for (const line of defaults.overruled) {
+    log.warn(
+      `[export] Ignored \`${line}\` in ${defaultsName}: the format of an ` +
+        'export and the file it goes to are what `-f` and `-o` say. Take the ' +
+        'line out.',
+    );
+  }
   if (format === 'pdf') {
     try {
       variables = {

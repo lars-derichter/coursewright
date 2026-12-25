@@ -104,6 +104,16 @@ describe('buildPandocArgs', () => {
     assert.strictEqual(docx[docx.indexOf('-t') + 1], 'docx');
   });
 
+  it('names the writer and the output after the defaults file', () => {
+    // Pandoc takes its options in order, so a `to:` or an `output-file:` in a
+    // course's own defaults.yml won over an option that stood before the file.
+    const args = buildPandocArgs({ ...base, defaultsFile: 'defaults.yml' });
+    for (const option of ['-t', '-o']) {
+      assert.ok(args.indexOf(option) > args.lastIndexOf('--defaults'), option);
+    }
+    assert.strictEqual(args[args.indexOf('-o') + 1], base.output);
+  });
+
   it('refuses an output whose extension does not match the format', () => {
     // pandoc would write typst source to a PDF-less name, or HTML to a
     // DOCX-less one before the writer was explicit.
