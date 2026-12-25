@@ -572,6 +572,12 @@ migration, which `npx coursewright migrate` carries out and
   `margin: 2cm` and `papersize: letter`, which stopped the PDF there. A `--var`
   now wins over the file for every variable; Typst got both values as one,
   `us-lettera5`.
+- A link whose text has brackets or an image in it, `[see [1]](other.md)` or
+  `[![Alt](a.png)](other.md)`, is followed in every export: it leads to the page
+  in a PDF or Word export and is text in a markdown export, where it used to
+  stay a link to a markdown file. A link or an image with a parenthesis in its
+  address or its title, `[text](other.md (Title))` or `![Alt](a(b).png)`, no
+  longer leaves a `)` behind in a markdown export.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

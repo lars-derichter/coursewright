@@ -72,6 +72,21 @@ describe('stripImages', () => {
     assert.equal(stripImages('![Alt](d.png "A title")'), '*Alt*');
   });
 
+  it('reads an image as markdown does, brackets and parentheses included', () => {
+    for (const [image, text] of [
+      // Each of these left the end of the image in the text.
+      ['![Alt](a(b).png)', '*Alt*'],
+      ['![Alt](d.png (A title))', '*Alt*'],
+      ['![Alt](d.png "a (b) c")', '*Alt*'],
+      ['![a [b] c](d.png)', '*a [b] c*'],
+      ['![Alt](<my picture.png>)', '*Alt*'],
+      // An escaped `!` is text, and what follows it a link.
+      ['\\![Alt](d.png)', '\\![Alt](d.png)'],
+    ]) {
+      assert.equal(stripImages(`See ${image} here.`), `See ${text} here.`);
+    }
+  });
+
   it('takes the alt of a raw img tag from its alt attribute', () => {
     assert.equal(stripImages('<img src="x.png" alt="Diagram">'), '*Diagram*');
     assert.equal(stripImages("<img src='x.png' alt='Diagram'>"), '*Diagram*');
@@ -137,6 +152,26 @@ describe('unlinkLocalLinks', () => {
   it('leaves a link inside inline code untouched', () => {
     const input = 'Write `[x](./other.md)` for a cross-link.';
     assert.equal(unlinkLocalLinks(input), input);
+  });
+
+  it('reads a link as markdown does, brackets and parentheses included', () => {
+    for (const [link, text] of [
+      // Each of these stayed a link to a file the pack does not have.
+      ['[a [b] c](other.md)', 'a [b] c'],
+      ['[an *image*: ![Alt](a.png)](other.md)', 'an *image*: ![Alt](a.png)'],
+      ['[x](<my page.md>)', 'x'],
+      // And these left the end of their target in the text.
+      ['[x](other.md (Title))', 'x'],
+      ['[x](other.md "a (b) c")', 'x'],
+      ['[x](a(b).md)', 'x'],
+    ]) {
+      assert.equal(
+        unlinkLocalLinks(`See ${link} and on.`),
+        `See ${text} and on.`,
+      );
+    }
+    const web = '[a [b] c](https://e.org/a_(b) "T (u)")';
+    assert.equal(unlinkLocalLinks(web), web);
   });
 });
 
