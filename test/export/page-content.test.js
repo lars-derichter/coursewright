@@ -286,6 +286,20 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     assert.match(typst, /shown/);
   });
 
+  it('shows a comment in a block of HTML from its blank line on', () => {
+    // As the website does: the blank line ends the block, comment and all.
+    // Without one, and outside a block, the whole comment is hidden.
+    const typst = plain(
+      render(
+        '<div>\n<!-- one\n\ntail -->\nshown\n</div>\n\n' +
+          '<div>\n<!-- two\nhidden -->\nkept\n</div>\n\n<!-- three\n\nhidden -->',
+      ),
+    );
+    assert.match(typst, /tail --> shown/);
+    assert.match(typst, /kept/);
+    assert.doesNotMatch(typst, /one|two|three|hidden/);
+  });
+
   it('prints a <pre> block as code, its lines and spaces kept', () => {
     const body =
       'A.\n\n<pre>\nfirst *line*\n  List&lt;String&gt; &amp;amp; <b>bold</b>\n\n' +
