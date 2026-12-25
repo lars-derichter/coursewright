@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 
 const { buildCombinedMarkdown } = require('../../lib/export/assemble');
+const { PageImages } = require('../../lib/export/page-images');
 const { machinePath } = require('../helpers/machine-paths');
 const { NO_PANDOC, renderDocx, renderMarkdown } = require('../helpers/pandoc');
 
@@ -334,6 +335,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
   for (const file of [
     path.join(files, 'in 100% é.png'),
+    path.join(files, 'plain.png'),
     path.join(root, 'secret.png'),
   ]) {
     fs.writeFileSync(file, Buffer.from(PIXEL, 'base64'));
@@ -342,7 +344,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
   const encoded = secret.replace(/ /g, '%20');
 
   const typst = (body, title) => {
-    const images = new Map();
+    const images = new PageImages();
     return render(body, 'pdf', { courseDir, images, title });
   };
 
@@ -361,6 +363,11 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     assert.match(typst(`![Data](data:image/png;base64,${PIXEL})`), /image\(/);
   });
 
+  // An image the export has let through, and the path it goes by in the export.
+  const INSIDE = 'First ![inside](_files/plain.png) one.';
+  const EMBEDDED = /#box\(image\("[^"]*\/plain\.png"[^)]*\)\)/;
+  const WRITTEN = 'course/01-mod/_files/plain.png';
+
   for (const [name, body] of Object.entries({
     'an absolute path': `![Alt](<${secret}>)`,
     'an absolute path in a sentence': `See ![Alt](${encoded}) here.`,
@@ -376,10 +383,16 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     // The list has two lines for an image, so the break would make the part
     // before it a name for the part after it.
     'one a line break in another path names': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]: course/01-mod/_files/x`,
+    'the path the exporter writes for another': `${INSIDE}\n\n![Alt][s]\n\n[s]: ${WRITTEN}`,
+    'that path with an escape': `${INSIDE}\n\n![Alt][s]\n\n[s]: ${WRITTEN.replace('plain', '%70lain')}`,
+    'that path in a quote': `${INSIDE}\n\n> ![Alt][s]\n>\n> [s]: ${WRITTEN}`,
+    'that path over two lines': `${INSIDE}\n\n![Alt][s]\n\n[s]:\n  ${WRITTEN}`,
     'an image in the alt text of another': `![Alt ![x](<${secret}>)](<${secret}>)`,
   })) {
     it(`leaves out ${name}, and keeps its alt text`, () => {
-      const out = typst(body);
+      const all = typst(body);
+      if (body.startsWith(INSIDE)) assert.match(all, EMBEDDED);
+      const out = all.replace(EMBEDDED, '');
       assert.doesNotMatch(out, /image\(/);
       assert.doesNotMatch(out, /#link\(/);
       assert.match(out, /Alt/);
@@ -420,7 +433,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
 
     /** Every part of the document, and the names its images have in it. */
     function renderWord(items) {
-      const images = new Map();
+      const images = new PageImages();
       const markdown = buildCombinedMarkdown(
         [{ moduleTitle: 'Mod', moduleFolder: '01-mod', items }],
         { regime: 'flat', title: 'Doc' },
@@ -599,3 +612,90 @@ describe(
     }
   },
 );
+
+describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-mark-'));
+  process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
+  const courseDir = path.join(root, 'course');
+  const files = path.join(courseDir, '01-mod', '_files');
+  fs.mkdirSync(files, { recursive: true });
+  fs.writeFileSync(
+    path.join(files, 'plain.png'),
+    Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    ),
+  );
+
+  // Code the exporter's passes take for text, and so write a path into: a
+  // block that is indented, one in a list, a fence in a quote.
+  const body = [
+    'Shown: ![shown](_files/plain.png)',
+    '',
+    '    ![indented](_files/plain.png)',
+    '',
+    '- An item',
+    '',
+    '      ![in a list](_files/plain.png)',
+    '',
+    '> ```',
+    '> ![in a quote](_files/plain.png)',
+    '> ```',
+    '',
+    // A link, which the exporter takes for the image it is without the `\`.
+    'A link \\![to a file](_files/plain.png) too.',
+  ].join('\n');
+
+  /** The page as the exporter hands it to pandoc, its images in `images`. */
+  const assembled = (images) =>
+    buildCombinedMarkdown(
+      [
+        {
+          moduleTitle: 'Mod',
+          moduleFolder: '01-mod',
+          items: [
+            {
+              type: 'item',
+              canvasType: 'page',
+              relativePath: '01-mod/01-page.md',
+              file: '01-page.md',
+              title: 'A Page',
+              frontmatter: {},
+              rawMd: `---\ntitle: A Page\n---\n\n${body}\n`,
+              indent: 0,
+            },
+          ],
+        },
+      ],
+      { regime: 'flat', title: 'Doc' },
+      { courseDir, includedPaths: new Set(), images },
+    );
+
+  it('is in no part of a document, whatever keeps the path from being an image', () => {
+    for (const format of ['pdf', 'docx']) {
+      const images = new PageImages();
+      const markdown = assembled(images);
+      assert.ok(markdown.includes(images.mark), 'the page has the mark');
+      const parts =
+        format === 'pdf'
+          ? [renderMarkdown(markdown, 'pdf', images)]
+          : [...renderDocx(markdown, images).values()].map((part) =>
+              part.toString('latin1'),
+            );
+      for (const part of parts) {
+        assert.ok(!part.includes(images.mark.slice(0, -1)), format);
+      }
+      // The path is still there, as the exports before the mark had it.
+      const text =
+        format === 'pdf'
+          ? parts[0]
+          : wordText(renderMarkdown(markdown, 'docx', images));
+      for (const name of ['indented', 'in a list', 'in a quote']) {
+        assert.ok(
+          text.includes(`![${name}](<course/01-mod/_files/plain.png>)`),
+          `${format}: ${name}`,
+        );
+      }
+    }
+  });
+});

@@ -9,6 +9,7 @@ const { scanCourse, flattenItems } = require('../lib/convert/course-scanner');
 const { preflight } = require('../lib/export/preflight');
 const { resolveStyle } = require('../lib/export/style-resolver');
 const { layoutVariables } = require('../lib/export/layout-variables');
+const { PageImages } = require('../lib/export/page-images');
 const { runPandoc, typstFontPaths } = require('../lib/export/pandoc');
 const {
   buildCombinedMarkdown,
@@ -850,7 +851,7 @@ async function exportCmd(paths = [], options = {}) {
   if (meta.regime !== 'bare') meta.toc = true;
 
   const { linkMap, courseId } = buildLinkContext();
-  const images = new Map();
+  const images = new PageImages();
   const combined = buildCombinedMarkdown(mode.groups, meta, {
     courseDir: COURSE_DIR,
     images,

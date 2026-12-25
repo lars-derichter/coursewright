@@ -38,7 +38,7 @@ const NO_PANDOC =
  *
  * @param {string} markdown - What `buildCombinedMarkdown` gives.
  * @param {'pdf'|'docx'} format
- * @param {Map<string, string>} [images] - The local images the page may embed, as
+ * @param {PageImages} [images] - The local images the page may embed, as
  *   `runPandoc` takes them; any image when left out.
  * @returns {string|Map<string, Buffer>}
  */

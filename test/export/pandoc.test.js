@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { PageImages } = require('../../lib/export/page-images');
 const {
   PAGE_FILTER,
   buildPandocArgs,
@@ -156,25 +157,35 @@ describe('buildPandocArgs', () => {
 
 describe('listImages', () => {
   /** The list as page-content.lua reads it back. */
-  const read = (list) =>
-    [...list.matchAll(/([^\n]+)\n([^\n]+)/g)].map(([, name, file]) => [
-      name,
-      file,
-    ]);
+  const read = (list) => {
+    const [mark, ...rest] = list.split('\n');
+    const pairs = rest.join('\n').matchAll(/([^\n]+)\n([^\n]+)/g);
+    return { mark, images: [...pairs].map(([, name, file]) => [name, file]) };
+  };
 
-  it('gives each image two lines, its name and its file', () => {
-    const images = new Map([
+  it('has the mark, and two lines for each image, its name and its file', () => {
+    const images = new PageImages([
       ['course/01-a/_files/a.png', path.resolve('/p/course/01-a/_files/a.png')],
       [
         'course/01-a/_files/b c.png',
         path.resolve('/p/course/01-a/_files/b c.png'),
       ],
     ]);
-    assert.deepEqual(
-      read(listImages(images)),
-      [...images].map(([name, file]) => [name, file.split(path.sep).join('/')]),
-    );
-    assert.equal(listImages(new Map()), '');
+    assert.deepEqual(read(listImages(images)), {
+      mark: images.mark,
+      images: [...images].map(([name, file]) => [
+        name,
+        file.split(path.sep).join('/'),
+      ]),
+    });
+    const none = new PageImages();
+    assert.equal(listImages(none), none.mark);
+  });
+
+  it('has another mark for every export, and refuses a list without one', () => {
+    assert.match(new PageImages().mark, /^export-[0-9a-f]{16}\/$/);
+    assert.notEqual(new PageImages().mark, new PageImages().mark);
+    assert.throws(() => listImages(new Map()), /has no mark/);
   });
 
   it('refuses a path that is no line of its own', () => {
@@ -188,7 +199,7 @@ describe('listImages', () => {
       ['course/01-a/_files/x', ''],
     ]) {
       assert.throws(
-        () => listImages(new Map([[name, file]])),
+        () => listImages(new PageImages([[name, file]])),
         /has to be one line/,
         JSON.stringify([name, file]),
       );
@@ -314,10 +325,11 @@ describe(
       ].join('\n'),
       { mode: 0o755 },
     );
+    const library = (name) =>
+      JSON.stringify(path.join(__dirname, '../../lib/export', name));
     const driver = `
-      const { runPandoc } = require(${JSON.stringify(
-        path.join(__dirname, '..', '..', 'lib', 'export', 'pandoc'),
-      )});
+      const { runPandoc } = require(${library('pandoc')});
+      const { PageImages } = require(${library('page-images')});
       runPandoc({
         input: 'in.md',
         output: 'out.pdf',
@@ -330,7 +342,7 @@ describe(
           ]),
         ),
         variables: { fontsize: '12pt', margin: { rest: '2cm' } },
-        images: new Map([
+        images: new PageImages([
           ['course/a.png', '/p/course/a.png'],
           ['course/b c.png', '/p/course/b c.png'],
         ]),
@@ -393,7 +405,8 @@ describe(
       });
       assert.match(args, / --defaults \.coursewright\/variables\.yaml /);
       assert.match(args, / -V fontsize=12pt/);
-      assert.deepEqual(images.split('\n'), [
+      assert.match(images, /^export-[0-9a-f]+\/\n/);
+      assert.deepEqual(images.split('\n').slice(1), [
         'course/a.png',
         '/p/course/a.png',
         'course/b c.png',

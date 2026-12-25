@@ -17,7 +17,8 @@
 -- * An image names a file, and pandoc opens the file it names. The exporter
 --   resolves the images of a page and lists the ones it lets through; any other
 --   local path is left out and its alt text stays. The page's markdown has each
---   by its path in the project, and the list says which file that is.
+--   by its path in the project behind a mark, and the list says which mark, and
+--   which file each path is.
 -- * A block of HTML. It reaches no writer, and pandoc drops it with everything
 --   in it, so its text is put back: the summary of a `<details>`, the cells of
 --   a table kept as HTML.
@@ -136,8 +137,40 @@ local function read_text(text)
 end
 
 -- The exporter's list, the path a page's markdown has to the file it stands for,
--- or nil when it gave none (the sample).
+-- or nil when it gave none (the sample); and what the exporter writes before
+-- such a path, without which the path is one the page itself wrote.
 local approved_images = nil
+local exporter_mark = nil
+
+-- A text without the mark. The mark is for this filter alone, and it is another
+-- one in every export. The exporter writes its path for an image wherever a
+-- page has one in a text it does not know for code (an indented block, a fence
+-- in a quote), and there the path prints, as do the target of a link and the
+-- text beside it that a page made of one.
+local function unmarked(text)
+  if exporter_mark == nil or not text:find(exporter_mark, 1, true) then return nil end
+  return (text:gsub(exporter_mark:gsub("%p", "%%%0"), ""))
+end
+
+-- Of an element that is left with one once the images have been read.
+local function without_mark(el)
+  local changed = false
+  for _, field in ipairs({ "text", "target" }) do
+    local value = type(el[field]) == "string" and unmarked(el[field])
+    if value then
+      el[field] = value
+      changed = true
+    end
+  end
+  if changed then return el end
+end
+
+local WITHOUT_MARK = {
+  Str = without_mark,
+  Code = without_mark,
+  CodeBlock = without_mark,
+  Link = without_mark,
+}
 
 local function capture_images(meta)
   local list = meta["page-images"]
@@ -145,7 +178,8 @@ local function capture_images(meta)
   meta["page-images"] = nil
   approved_images = {}
   local file = assert(io.open(pandoc.utils.stringify(list), "rb"))
-  for name, path in file:read("a"):gmatch("([^\n]+)\n([^\n]+)") do
+  exporter_mark = file:read("l")
+  for name, path in (file:read("a") or ""):gmatch("([^\n]+)\n([^\n]+)") do
     approved_images[name] = path
   end
   file:close()
@@ -195,10 +229,19 @@ local function embedded(el, name)
   return el
 end
 
+-- The path of an image the exporter wrote, as the list has it, or nil.
+local function exported_name(src)
+  if src:sub(1, #exporter_mark) ~= exporter_mark then return nil end
+  local name = src:sub(#exporter_mark + 1):gsub("%%(%x%x)", function(hex)
+    return string.char(tonumber(hex, 16))
+  end)
+  return approved_images[name] and name
+end
+
 local function image(el)
   if approved_images == nil or is_on_the_web(el.src) then return no_attributes(el) end
-  local name = el.src:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
-  if approved_images[name] then return embedded(no_attributes(el), name) end
+  local name = exported_name(el.src)
+  if name then return embedded(no_attributes(el), name) end
   io.stderr:write(
     "[export] Left out an image that is not a file of the course the page " ..
       "links by a relative path: " .. el.src .. "\n"
@@ -337,4 +380,5 @@ return {
   { Inlines = inline_html },
   { Para = trim_breaks, Plain = trim_breaks },
   GUARD,
+  WITHOUT_MARK,
 }

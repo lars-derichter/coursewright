@@ -493,15 +493,21 @@ migration, which `npx coursewright migrate` carries out and
   of sight in the file but there for whoever you gave it to; it now holds
   `course/01-intro/_files/a.png`. Word files you exported before still have the
   full paths: export again what you hand out. The markdown that
-  `--keep-markdown` leaves in `exports/` has the short paths as well. With
-  `rsvg-convert` installed, an SVG image now also comes with a PNG of it, for a
-  program that shows no SVG.
+  `--keep-markdown` leaves in `exports/` has the short paths as well, each with
+  a mark before it that differs from one export to the next. With `rsvg-convert`
+  installed, an SVG image now also comes with a PNG of it, for a program that
+  shows no SVG.
 - An image whose path has a line break in it, written `%0A`, is left out of a
   PDF or Word export and its alt text stays. Such a path could bring an image
   from outside `course/` into the document.
 - A PNG named after an SVG beside it, `drawing.svg.png` and `drawing.svg`, keeps
   its own picture in a Word export. With `rsvg-convert` installed, the PNG that
   pandoc makes of the SVG took its place wherever the document showed it.
+- An image that a page names by its path in the project,
+  `[r]: course/01-intro/_files/a.png` in a reference definition, is left out of
+  a PDF or Word export and its alt text stays. The website shows no image for
+  such a path, which starts from the page's own folder there, and an export did
+  when another page showed the same file.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web
