@@ -7,6 +7,7 @@ const path = require('path');
 
 const {
   buildLinkContext,
+  collectVar,
   exportSlug,
   parseFormat,
   resolveMarkdownOutput,
@@ -77,6 +78,33 @@ describe('parseFormat', () => {
 
   it('names the three formats when it refuses one', () => {
     assert.throws(() => parseFormat('epub'), /pdf, docx or md/);
+  });
+});
+
+describe('collectVar', () => {
+  it('collects each variable, with every `=` but the first in its value', () => {
+    const first = collectVar('mainfont=Georgia', {});
+    assert.deepEqual(collectVar(' a = b=c', first), {
+      mainfont: 'Georgia',
+      a: ' b=c',
+    });
+    assert.deepEqual(collectVar('margin='), { margin: '' });
+  });
+
+  it('refuses one without a value in a line of its own, not a stack trace', () => {
+    for (const value of ['margin', '=2cm']) {
+      const { status, stderr } = spawnSync(
+        process.execPath,
+        [CLI, 'export', '--var', value],
+        { encoding: 'utf8', timeout: 30000 },
+      );
+      assert.equal(status, 1);
+      assert.equal(
+        stderr.trim(),
+        `error: option '--var <key=value>' argument '${value}' is invalid. ` +
+          'Write it as key=value, for instance --var margin=2cm.',
+      );
+    }
   });
 });
 

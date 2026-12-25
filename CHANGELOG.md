@@ -516,6 +516,8 @@ migration, which `npx coursewright migrate` carries out and
   lead to a markdown file. In a markdown export the link is written inline and
   the definition is gone. A link to a page with a title behind its address,
   `[text](other.md "Title")`, is followed as well.
+- `npx coursewright export --var margin`, without a value, is refused in one
+  line that gives the form, `key=value`. It used to end in a stack trace.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

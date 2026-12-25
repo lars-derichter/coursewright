@@ -2,6 +2,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { InvalidArgumentError } = require('commander');
+
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR, resolveModuleSelectors } = require('./module-utils');
@@ -36,14 +38,17 @@ const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
 
 /**
  * Parse repeatable `--var key=value` flags into an object. Used as a commander
- * collector.
+ * collector, so a flag in another form is refused with the error commander
+ * prints as a line and ends the run on.
  */
 function collectVar(value, previous = {}) {
   const eq = value.indexOf('=');
-  if (eq === -1) {
-    throw new Error(`--var expects key=value, got "${value}"`);
+  const key = value.slice(0, Math.max(eq, 0)).trim();
+  if (key === '') {
+    throw new InvalidArgumentError(
+      'Write it as key=value, for instance --var margin=2cm.',
+    );
   }
-  const key = value.slice(0, eq).trim();
   const val = value.slice(eq + 1);
   return { ...previous, [key]: val };
 }

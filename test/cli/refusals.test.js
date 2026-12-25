@@ -175,19 +175,26 @@ describe('an error the tool did not mean', () => {
     // one-line message would pass every test in this file and turn the next
     // TypeError in the planner into an unreportable sentence.
     //
-    // `--var` without an `=` is the shortest genuine one: a plain Error out of
-    // an option processor, on the same rejection path as any action's. If it is
-    // ever reclassified as a refusal this test fails, which is the right moment
-    // to pick another — not to delete the check.
+    // A command of the course's own that throws: its action rejects on the
+    // same path as any built-in one's, and no change to the tool turns it into
+    // a refusal.
     const dir = project();
+    fs.writeFileSync(
+      path.join(dir, 'course.config.yml'),
+      'commands:\n  - boom.js\n',
+    );
+    fs.writeFileSync(
+      path.join(dir, 'boom.js'),
+      "exports.register = (program) => program.command('boom').action(async () => null.x);\n",
+    );
 
-    const result = run(dir, ['export', '--var', 'nope']);
+    const result = run(dir, ['boom']);
 
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /--var expects key=value/);
+    assert.match(result.stderr, /TypeError: Cannot read properties of null/);
     assert.match(
       result.stderr,
-      /\n\s+at /,
+      /\n\s+at .*boom\.js/,
       'an unexpected error is a bug report, and a bug report is its frames',
     );
   });
