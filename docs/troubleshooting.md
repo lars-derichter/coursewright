@@ -232,9 +232,9 @@ pass can't run without creating real pages.
 
 ### "(git-dirty)" Under Skipped
 
-A local file git reports as modified or untracked is never overwritten and never
-deleted. The write is refused, the rest of the run carries on, and the report
-names the file with the reason and the remedy:
+A local file git holds no copy of is never overwritten and never deleted, be it
+modified, untracked or ignored. The write is refused, the rest of the run
+carries on, and the report names the file with the reason and the remedy:
 
 ```text
 Skipped
