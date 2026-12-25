@@ -778,6 +778,16 @@ Whether an item is published syncs for every type, both ways; see
 the course's front page, nor an assignment, a graded discussion or a quiz that
 students have submitted to, so there the file has to give way.
 
+A file that a page links to or shows has no publish state of its own, and
+unpublishing the page hides the link and not the file. A file item for the same
+file that says `published: false` closes it, for the page as well, and so does a
+lock you set in the Files area of the course. Apart from publishing a file item,
+which opens its file, a `push` or a `sync` opens a file on Canvas only when it
+removed the file item that had closed it, and a page students can see shows it.
+Any other locked file that such a page shows is left locked, and the run that
+uploads it names it under "Locked on Canvas". A lock does not follow a file you
+rename here: under its new name it is a new file to Canvas, and open.
+
 Of an assignment, push sends `points_possible`, `submission_types`, `due_at`,
 `unlock_at` and `lock_at`. Everything else in an assignment's frontmatter is
 ignored: group assignments, peer review, allowed attempts, grading type,

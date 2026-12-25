@@ -284,6 +284,34 @@ assignment a `lock_at` date in its frontmatter, or do so for a quiz in Canvas.
 For the front page, make another page the front page in Canvas first; the next
 sync then unpublishes this one.
 
+### "(file-locked)" Under Skipped
+
+A page shows a file that is locked on Canvas, and the run could not unlock it.
+On Canvas a file is locked when a file item on it is unpublished, and it stays
+locked when that item is deleted or goes to another file. The `push` or `sync`
+that removes the item then unlocks the file, when a page students can see shows
+it, and says so under "Unlocked on Canvas". When Canvas refuses, or would not
+list one of the modules, which could hold a file item on the same file, the file
+is listed here instead and the run exits non-zero.
+
+Open **Files** in the Canvas course, find the file and publish it there. No
+later run does so. Leave it locked when students should not have the file, and
+take the link to it off the page.
+
+### "Locked on Canvas" in the Report
+
+A page students can see links to or shows a file that is locked on Canvas, and
+no file item is on it. It was locked before the run, which left it locked. A
+sync takes such a lock off only when it removed the unpublished file item that
+had closed the file. Any other lock may be there on purpose, such as one on
+solutions that open on the day of the deadline, so the run that uploads the file
+names it and fails nothing. New contents stay locked as well. When the run sends
+the contents Canvas already has, Canvas unlocks the file, and the run locks it
+again in the next request.
+
+If students should have the file, open **Files** in the Canvas course and
+publish it there. If it is closed on purpose, nothing is needed.
+
 ### Missing Content After Pull
 
 - Every module item type comes down: pages, assignments, discussions, files,

@@ -677,10 +677,70 @@ The row is recorded in between with the state Canvas has at that moment, so a
 run that stops there is finished by the next. Other bytes uploaded under the
 name of a file replace it and keep its lock, which the answer to the upload says
 (`locked`), so an unpublished file that is uploaded again takes no second
-request. One uploaded under another name is a new file to Canvas and is
+request. The same bytes uploaded again unlock it, and the next request locks it
+again. One uploaded under another name is a new file to Canvas and is
 unpublished again through its new module item. A quiz is in Canvas before its
 reference is, with a state of its own, so placing one never publishes or
 unpublishes it: a `sync` writes the state the quiz has into the file.
+
+An embedded file has no `published` of its own, yet it can be locked: by an
+unpublished file item on the same Canvas file. The lock stays when that item is
+deleted, goes with its module, is taken out of its module or goes to another
+file, and new bytes uploaded over a locked file are locked too. A run opens a
+file on Canvas only when it removed the file item that had closed it, and a page
+students can see shows it. The four writes that take a file item from its file
+note the file as their own (`perhapsLocked`), and at the end of the run
+`unlockEmbeddedFiles` in `lib/sync/apply.js` unlocks those, with a `PUT` of
+`locked: false`. Which pages students can see is `shownToStudents` in
+`lib/sync/gather.js`, which asks `hidesItem` in `lib/project/visibility.js` of
+each page, assignment and discussion: one that is published, in a module that
+is. A file item keeps the lock wherever it is: in the sync state, or in Canvas
+without a row, made by a colleague or not adopted yet, and also in a module `-m`
+left out. So does an unpublished file item here that stands for the same binary
+while its row names another file on Canvas (`closedHere`): a binary has two
+files there once a recorded id answered with another file and the file item went
+to a place of its own. A file whose last link is gone stays locked as well, and
+so does one that only an unpublished page shows, so that nobody finds it open in
+the Files area. The report lists what was unlocked under "Unlocked on Canvas".
+When Canvas refuses, or would not list a module that may hold a file item, the
+file is under "Skipped" as `file-locked` and the run exits non-zero, because the
+file item is gone and no later run would look at the file. A dry run and
+`status` do not announce it: the planner does not look at the lock of a file,
+and for an upload only Canvas's answer says it.
+
+Any other locked file is left locked, new bytes and all. Somebody may have
+locked it in Canvas on purpose, as with solutions a page links to before the
+deadline, and a lock that an earlier run left behind reads the same. A file left
+locked by mistake is seen and set right in Canvas in a minute, and one opened by
+mistake is not. Where a page students can see shows such a file and the answer
+to an upload says it is locked, the report names it under "Locked on Canvas",
+with the page. That is no failure and costs no request, so a locked file that no
+run uploads is not found.
+
+The same bytes uploaded again do the opposite: Canvas keeps the id of the file
+and unlocks it, whatever locked it. Within one run a file goes up once
+(`sentAlready`). A page sends bytes Canvas already has whenever the state knows
+less than Canvas holds: after a run with `-m` for the module of the file item
+alone, since the `sha256` of the page's row stays behind on purpose, after an
+interrupted run, and with a row that is lost. A new file item on a file that a
+page already embeds sends them too. An upload is not to change a lock, so for a
+page and for a file item alike the next request locks the file again, with a
+`PUT` of `locked: true` (`keepLocked`), whether a file item is on it or somebody
+locked it in Canvas. Between the two requests students can open the file. A
+module item made on a locked file reads as unpublished, so one that is to be
+unpublished takes no request of its own, and one whose file says
+`published: true` is published afterwards, which opens the file. Until the lock
+is back, the rows of the file items on it say published, so a run that stops
+there leaves a state the next run reads as still to unpublish, and a request
+Canvas refuses fails the page or the file item. The date the upload moved goes
+into the rows of those file items (`recordFileFacts`), which would otherwise
+read as changed on Canvas. It takes knowing that the file was locked: from the
+file its row named, read before the upload, or from a file item Canvas listed on
+it. A locked file that no row names and no file item is on is opened by Canvas,
+and nothing here can tell. When an existing file item goes to a file that a page
+embeds, the run reads the file the item leaves and not that one. If somebody had
+locked that one in Canvas, it is open until the module item is made again and
+unpublished.
 
 Canvas does not unpublish the course's front page, nor what students have
 submitted to. Where its list says so (`unpublishable: false`) the planner plans

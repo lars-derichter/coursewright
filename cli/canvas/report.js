@@ -273,6 +273,48 @@ function orphanNotes(orphan, run) {
   return notes.length > 0 ? ` (${notes.join('; ')})` : '';
 }
 
+/** The files a run unlocked, and why it did. */
+function unlockedLines(refs) {
+  if (refs.length === 0) return [];
+  const why =
+    refs.length === 1
+      ? 'An unpublished file item had it locked on Canvas, and this run took ' +
+        'that item off the file. Canvas keeps the lock then, so the run ' +
+        'unlocked the file, and students can open it now.'
+      : 'An unpublished file item had each of them locked on Canvas, and this ' +
+        'run took those items off the files. Canvas keeps the lock then, so ' +
+        'the run unlocked the files, and students can open them now.';
+  return [
+    ...refs.map((ref) => `  - ${ref}`),
+    `  ${why} To keep a file from students, give it a file item that says ` +
+      '`published: false`, or lock it in the Files area of the course.',
+  ];
+}
+
+/**
+ * The files a page shows that were locked before a run and still are, with the
+ * pages. The run may have locked one again itself, after an upload opened it.
+ * No failure: somebody may have locked each on purpose.
+ */
+function leftLockedLines(files) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  const there =
+    one && files[0].pages.length === 1 ? 'that page' : 'those pages';
+  return [
+    ...files.map(
+      ({ ref, fileId, pages }) =>
+        `  - ${ref} (Canvas file ${fileId}), on ${pages.join(', ')}`,
+    ),
+    `  Students cannot open ${it} from ${there}. ` +
+      `${one ? 'It was' : 'They were'} locked before this run, which left ` +
+      `${it} locked: somebody may have locked ${it} in Canvas on purpose. ` +
+      `If students should have ${it}, publish ${it} in the Files area of the ` +
+      'course.',
+  ];
+}
+
 /**
  * Whether the write that claims an existing Canvas object actually landed.
  *
@@ -390,6 +432,10 @@ function unpublishedLines(unpublished) {
  *   ran. Absent means "nothing was executed": report the plan as a preview.
  * @param {Array<{itemPath: string, why: string}>} [options.kept] - The Canvas
  *   files `applyPlan` left where a delete was planned, with what kept each.
+ * @param {string[]} [options.unlocked] - The embedded files `applyPlan`
+ *   unlocked on Canvas, by path.
+ * @param {Array<{ref: string, fileId: number, pages: string[]}>}
+ *   [options.leftLocked] - The locked ones a page shows that it left alone.
  * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
  *   and the run still prunes: false after a prune that was not confirmed.
  * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.
@@ -519,6 +565,16 @@ function buildReport(report, options = {}) {
       keyMissingLines(silent, run),
     );
   }
+
+  // What students can open changed without a word about it in any file here.
+  section(
+    'Unlocked on Canvas (a page shows the file, and no file item is on it)',
+    unlockedLines(options.unlocked || []),
+  );
+  section(
+    'Locked on Canvas (a page shows the file, and it was left locked)',
+    leftLockedLines(options.leftLocked || []),
+  );
 
   // --- Adopted -------------------------------------------------------------
   // An adoption is an ordinary update in the summary above, so without this

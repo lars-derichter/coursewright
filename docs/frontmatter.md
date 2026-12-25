@@ -90,6 +90,13 @@ Three things have no frontmatter to put it in, and keep it in the
   in the list as well. Until you do, the run warns, and pushes the file as an
   unpublished one.
 
+An image or a file that a page embeds has no key of its own. When a file item
+wraps the same file, the two are one file on Canvas, and `published: false` on
+the item closes it for the page as well. Once no file item is on it any more,
+the next `push` or `sync` that deletes the item, or uploads the file again,
+opens it and says so. That goes for a file you locked by hand in the Files area
+too: to keep it from students, unpublish the page that shows it.
+
 Without the key an item or a module is unpublished. A new one goes to Canvas
 hidden, and taking the line out of a file that said `published: true`
 unpublishes it with the next `sync` or `push`. `npx coursewright new-item` and

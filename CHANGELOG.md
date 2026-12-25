@@ -775,6 +775,36 @@ migration, which `npx coursewright migrate` carries out and
   modules, a prune deletes no such file and says why, because a file item
   somebody made in that module may use it. See
   [Prune Semantics](docs/architecture.md#prune-semantics).
+- A file that a page embeds no longer stays closed to students after a `push` or
+  a `sync` removed the unpublished file item on it. Canvas locks the file of an
+  unpublished file item, and kept it locked when `--prune-canvas` deleted that
+  item or its module and when the item came to wrap another file, so the page
+  kept a link students could not open. The run that removes the item now unlocks
+  the file, when a page students can see shows it, and lists it under "Unlocked
+  on Canvas". A file that some file item is still on keeps the state that item
+  has. Any other lock stays: a file you locked in the Files area of the course
+  is still locked after a run that changed its contents, and so is one that an
+  earlier version left locked. Only a file item that says `published: true`
+  opens such a file, because publishing the item and unlocking its file are one
+  thing on Canvas. The run that uploads such a file names it under "Locked on
+  Canvas", with the page students would open it from, and fails nothing; publish
+  it in the Files area if they should have it. When Canvas will not unlock a
+  file, it is under "Skipped" as `file-locked` and the run exits non-zero. See
+  [Published or Not](docs/frontmatter.md#published-or-not) and
+  [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- A push of a page no longer publishes an unpublished file item that wraps a
+  file the page embeds. Canvas unlocks a file that gets the contents it already
+  has, and the page sent those again after a run with `-m` had pushed the file
+  item alone, after an interrupted run, and with a sync state that had lost the
+  file. Students could then open the file, the file item read as published on
+  Canvas, and the next `sync` wrote `published: true` into it here. The run now
+  locks the file again at once, and fails the page when Canvas will not. It does
+  so for a file you locked in the Files area as well, which Canvas opened the
+  same way, and for a file item as for a page: a new file item on a locked file
+  that a page embeds sends the contents Canvas already has, and an unpublished
+  one used to leave the file open until its module item was made. Students can
+  open the file for the moment between the two requests. See
+  [The Publish State](docs/architecture.md#the-publish-state).
 - `pull --prune-local` and `sync --prune-local` no longer delete a module folder
   that holds a file no sync reads: one in a folder nested too deep, or one you
   keep out of every output with a name such as `_draft-notes.md`. The folder

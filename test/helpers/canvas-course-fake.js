@@ -29,7 +29,7 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   `published: true`, and a file is published by its first upload. Other
  *   bytes uploaded under its name keep the lock it had. An item and the
  *   object behind it have one publish state, which either can change; a file
- *   shows it as `locked`.
+ *   shows it as `locked`, and a `PUT` of the file with `locked` sets it.
  *
  * @param {object} options
  * @param {Array<object>} [options.modules] - As `fakeCanvasModules` takes them.
@@ -202,6 +202,7 @@ function fakeCanvasCourse({
         // The name shown changes and `filename` does not; `updated_at` moves
         // and `modified_at` stays (measured on 25 December 2026).
         Object.assign(file, { folder, name, updated_at: now() });
+        if (typeof body.locked === 'boolean') file.published = !body.locked;
       }
       return fakeResponse(fileJson(file));
     }

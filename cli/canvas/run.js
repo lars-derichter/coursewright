@@ -4,6 +4,7 @@ const {
   gatherCanvas,
   gatherLocal,
   gitDirtyPaths,
+  shownToStudents,
 } = require('../../lib/sync/gather');
 const { loadState, saveState } = require('../../lib/sync/state');
 const { loadTheme } = require('../../lib/config/theme');
@@ -605,7 +606,13 @@ async function runCommand(command, options = {}) {
     }
   }
 
-  let outcome = { applied: [], errors: [], kept: [] };
+  let outcome = {
+    applied: [],
+    errors: [],
+    kept: [],
+    unlocked: [],
+    leftLocked: [],
+  };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -620,6 +627,8 @@ async function runCommand(command, options = {}) {
       gitDirty,
       canvasContent: canvas.content,
       namedFiles: local.embedded.canvasFiles,
+      shownBy: shownToStudents(local, courseDir),
+      allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
       save: (next) => saveState(next, syncFile),
       log,
     });
@@ -635,6 +644,8 @@ async function runCommand(command, options = {}) {
     // and one the icon upload aborted included, hands over what actually ran.
     applied: writes ? outcome.applied : undefined,
     kept: outcome.kept,
+    unlocked: outcome.unlocked,
+    leftLocked: outcome.leftLocked,
     pruneCanvas: policy.pruneCanvas === true,
     pruneLocal: policy.pruneLocal === true,
     pruneCanvasUnconfirmed: wanted.canvas ? unconfirmed : undefined,

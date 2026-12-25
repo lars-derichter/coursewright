@@ -1,0 +1,954 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+
+/**
+ * The lock of a file on Canvas is the publish state of the file items on it. A
+ * page that embeds the same file shows a dead link while it is locked, and once
+ * the last file item is gone nothing else would ever unlock it. So the run that
+ * takes the file item away unlocks the file, for a page students can see. A
+ * file anybody else locked is never opened: it is named and left.
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const DOCX = '01-start/_files/course.docx';
+const BASICS = '01-start/01-basics.md';
+const ITEM = '01-start/02-word.md';
+const NEXT_ITEM = '02-next/01-word.md';
+
+const page = (title, text, published = true) =>
+  `---\ntitle: ${title}\npublished: ${published}\n---\n\n${text}\n`;
+const wrapper = ({
+  title = 'Word',
+  ref = '_files/course.docx',
+  published = false,
+} = {}) =>
+  `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: ${ref}\n` +
+  `published: ${published}\n---\n`;
+const category = (label, position, published = true) =>
+  `${JSON.stringify({ label, position, customProps: { published } }, null, 2)}\n`;
+
+const START = {
+  '01-start/_category_.json': category('Start', 1),
+  [BASICS]: page('Basics', '[The course](_files/course.docx).'),
+  [DOCX]: 'v1',
+};
+const SHARED = { ...START, [ITEM]: wrapper() };
+/** The page in one module, and the file item on its file in another. */
+const ACROSS = {
+  ...START,
+  '02-next/_category_.json': category('Next', 2),
+  [NEXT_ITEM]: wrapper({ ref: '../01-start/_files/course.docx' }),
+  '02-next/02-more.md': page('More', 'More.'),
+};
+
+const REPORT = /Unlocked on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx/;
+/** The line for a locked file that a run left as it was. */
+const LEFT =
+  /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md\n/;
+
+/** A course pushed once, with the id of the one file it is about. */
+async function pushed(t, tree) {
+  const course = filesCourse(t, tree);
+  await course.run('push');
+  return { course, id: embedded(course).canvas_file_id };
+}
+const embedded = (course) => course.state().files[DOCX];
+const isOpen = (course, id = embedded(course).canvas_file_id) =>
+  course.canvas.file(id).published !== false;
+/** The requests of the last run that changed a file, and what they sent. */
+const filePuts = (course) =>
+  course.canvas
+    .writes()
+    .filter(({ method, url }) => method === 'PUT' && /\/files\/\d+$/.test(url))
+    .map(({ url, body }) => [Number(url.split('/').pop()), body]);
+/** The requests of the last run that wrote, as words. */
+const written = (course) =>
+  course.canvas
+    .writes()
+    .map(({ method, url, body }) =>
+      /\/files\/\d+$/.test(url)
+        ? `${method} ${new URL(url).pathname} ${JSON.stringify(body)}`
+        : `${method} ${new URL(url).pathname}`,
+    );
+
+describe('an embedded file this run took the unpublished file item from', () => {
+  it('is unlocked when the unpublished file item on it is pruned', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, id } = await pushed(t, SHARED);
+      assert.ok(!isOpen(course), 'the file item keeps it locked');
+      course.remove(ITEM);
+      const out = await course.run(command, { pruneCanvas: true });
+
+      assert.deepEqual(filePuts(course), [[id, { locked: false }]]);
+      assert.ok(isOpen(course));
+      assert.deepEqual(course.shown('basics'), ['v1']);
+      assert.match(out, REPORT);
+      assert.match(out, /so the run unlocked the file, and students can open/);
+      assert.equal(process.exitCode, 0);
+    }
+  });
+
+  it('is unlocked when that file item goes to another file', async (t) => {
+    const { course, id } = await pushed(t, SHARED);
+    course.write('01-start/_files/handout.docx', 'handout');
+    course.write(ITEM, wrapper({ ref: '_files/handout.docx' }));
+    const out = await course.run('push');
+
+    const { canvas_id: other } = course.state().modules['01-start'].items[ITEM];
+    assert.notEqual(other, id);
+    assert.deepEqual(filePuts(course), [[id, { locked: false }]]);
+    assert.ok(isOpen(course));
+    assert.ok(!isOpen(course, other), 'the file item is unpublished as it was');
+    assert.match(out, REPORT);
+  });
+
+  it('is unlocked under the id new bytes gave it in the same run', async (t) => {
+    // The file item comes first and goes to another file. The page then sends
+    // new bytes, which replace the file it left under another id.
+    const first = '01-start/00-word.md';
+    const { course, id } = await pushed(t, { ...START, [first]: wrapper() });
+    course.write('01-start/_files/handout.docx', 'handout');
+    course.write(first, wrapper({ ref: '_files/handout.docx' }));
+    course.write(DOCX, 'v2');
+    const out = await course.run('push');
+
+    const now = embedded(course).canvas_file_id;
+    assert.notEqual(now, id);
+    assert.deepEqual(filePuts(course), [[now, { locked: false }]]);
+    assert.ok(isOpen(course));
+    assert.match(out, REPORT);
+    assert.doesNotMatch(out, /Locked on Canvas/);
+  });
+
+  it('is unlocked when that file item goes with its module', async (t) => {
+    const { course, id } = await pushed(t, ACROSS);
+    assert.ok(!isOpen(course));
+    course.remove('02-next');
+    const out = await course.run('push', { pruneCanvas: true });
+
+    assert.match(out, /1 module deleted/);
+    assert.deepEqual(filePuts(course), [[id, { locked: false }]]);
+    assert.ok(isOpen(course));
+    assert.match(out, REPORT);
+  });
+
+  it('is unlocked by a run for the module of the file item alone', async (t) => {
+    const { course, id } = await pushed(t, ACROSS);
+    course.remove(NEXT_ITEM);
+    const out = await course.run('push', {
+      module: '02-next',
+      pruneCanvas: true,
+    });
+    assert.deepEqual(filePuts(course), [[id, { locked: false }]]);
+    assert.match(out, REPORT);
+  });
+
+  it('is unlocked when its file items are unlinked', async (t) => {
+    // Two file items on the one file: each is placed elsewhere to the other,
+    // so each is unlinked and the file is not deleted.
+    const { course, id } = await pushed(t, { ...ACROSS, [ITEM]: wrapper() });
+    course.remove(ITEM);
+    course.remove(NEXT_ITEM);
+    const out = await course.run('push', { pruneCanvas: true });
+
+    assert.match(out, /2 items unlinked/);
+    assert.deepEqual(filePuts(course), [[id, { locked: false }]]);
+    assert.ok(isOpen(course));
+    assert.match(out, REPORT);
+  });
+
+  it('is left as it is by a dry run', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    course.remove(ITEM);
+    const out = await course.run('push', { pruneCanvas: true, dryRun: true });
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.ok(!isOpen(course));
+    assert.doesNotMatch(out, REPORT);
+  });
+
+  it('is named under Skipped when Canvas will not unlock it', async (t) => {
+    const { course, id } = await pushed(t, SHARED);
+    course.remove(ITEM);
+    course.canvas.failFile('PUT', id);
+    const out = await course.run('push', { pruneCanvas: true });
+
+    assert.match(out, /course\.docx \(file-locked\): .*Files area/);
+    assert.doesNotMatch(out, REPORT);
+    assert.equal(process.exitCode, 1);
+    assert.equal(course.state().modules['01-start'].items[ITEM], undefined);
+  });
+});
+
+describe('an embedded file that stays locked', () => {
+  const v2 = async (course, options) => {
+    course.write(DOCX, 'v2');
+    return course.run('push', options);
+  };
+
+  it('is one an unpublished file item is on', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    const out = await v2(course);
+    assert.ok(!isOpen(course));
+    assert.deepEqual(filePuts(course), []);
+    assert.doesNotMatch(out, REPORT);
+    assert.doesNotMatch(out, /Locked on Canvas/, 'the author closed it');
+  });
+
+  it('is one a second file item is on', async (t) => {
+    const second = '01-start/03-again.md';
+    const { course } = await pushed(t, {
+      ...SHARED,
+      [second]: wrapper({ title: 'Again' }),
+    });
+    course.remove(ITEM);
+    await course.run('push', { pruneCanvas: true });
+    assert.ok(!isOpen(course));
+    assert.deepEqual(filePuts(course), []);
+  });
+
+  it('is one a file item made in the same run is on', async (t) => {
+    const { course } = await pushed(t, ACROSS);
+    course.remove('02-next');
+    course.write(ITEM, wrapper({ title: 'Handout' }));
+    await course.run('push', { pruneCanvas: true });
+    assert.ok(course.state().modules['01-start'].items[ITEM]);
+    assert.ok(!isOpen(course));
+    // The new file item sent the same bytes, which opened the file.
+    assert.deepEqual(filePuts(course), [
+      [embedded(course).canvas_file_id, { locked: true }],
+    ]);
+  });
+
+  it('is one a colleague made an item on in Canvas', async (t) => {
+    const { course, id } = await pushed(t, ACROSS);
+    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
+    await fetch(
+      `https://canvas.example.com/api/v1/courses/4242/modules/${moduleId}/items`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          module_item: { title: 'Theirs', type: 'File', content_id: id },
+        }),
+      },
+    );
+    course.remove(NEXT_ITEM);
+    await course.run('push', { pruneCanvas: true });
+    assert.equal(
+      course.canvas.items(moduleId).at(-1).title,
+      'Theirs',
+      'their item is still there',
+    );
+    assert.ok(!isOpen(course));
+
+    await v2(course);
+    assert.ok(!isOpen(course));
+    assert.deepEqual(filePuts(course), []);
+  });
+
+  it('is one Canvas would not show for the file item on it', async (t) => {
+    // An item of a colleague, whose file the gather could not read: that it
+    // names this file is all there is to go by.
+    const { course, id } = await pushed(t, {
+      ...START,
+      '02-next/_category_.json': category('Next', 2),
+      '02-next/01-more.md': page('More', 'More.'),
+    });
+    const { canvas_module_id: moduleId } = course.state().modules['02-next'];
+    await fetch(
+      `https://canvas.example.com/api/v1/courses/4242/modules/${moduleId}/items`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          module_item: { title: 'Theirs', type: 'File', content_id: id },
+        }),
+      },
+    );
+    course.canvas.file(id).published = false;
+    course.canvas.failNext('GET', new RegExp(`/files/${id}$`));
+    const out = await v2(course);
+    assert.notEqual(embedded(course).canvas_file_id, id, 'the bytes went up');
+    assert.ok(!isOpen(course));
+    assert.deepEqual(filePuts(course), []);
+    // Their item says whether it is published, and that is the lock.
+    assert.doesNotMatch(out, /Locked on Canvas/);
+  });
+
+  it('is one whose file item the sync state does not know', async (t) => {
+    const { course } = await pushed(t, ACROSS);
+    const { modules, ...state } = course.state();
+    delete modules['02-next'];
+    course.setState({ ...state, modules, files: {} });
+    // The run is for the module of the page alone, so it does not adopt the
+    // file item, and what Canvas lists is all that says there is one. The file
+    // has no row either, so the id it had before the upload is not known.
+    await v2(course, { module: '01-start' });
+    assert.ok(!isOpen(course));
+    assert.deepEqual(filePuts(course), []);
+  });
+
+  it('is one no page embeds any more', async (t) => {
+    // A run for one module looks for no unused files, so the file stays, and
+    // nobody is to find it open.
+    const { course, id } = await pushed(t, SHARED);
+    course.write(BASICS, page('Basics', 'No link.'));
+    course.remove(ITEM);
+    await course.run('push', { module: '01-start', pruneCanvas: true });
+    assert.ok(course.canvas.file(id));
+    assert.ok(!isOpen(course));
+    assert.deepEqual(filePuts(course), []);
+  });
+
+  it('is one while Canvas would not list a module', async (t) => {
+    const { course, id } = await pushed(t, ACROSS);
+    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
+    course.canvas.file(id).published = false;
+    course.remove(NEXT_ITEM);
+    course.canvas.failNext('GET', new RegExp(`/modules/${moduleId}/items`));
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.ok(!isOpen(course));
+    assert.deepEqual(filePuts(course), []);
+    assert.match(out, /course\.docx \(file-locked\)/);
+    assert.equal(process.exitCode, 1);
+  });
+});
+
+describe('bytes Canvas already has, sent again for a page', () => {
+  // Canvas keeps the id of the file then, and unlocks it, whatever locked it.
+  // A row that says other bytes went up last stands for every way the state
+  // can know less than Canvas holds.
+  const forgetBytes = (course) => {
+    const state = course.state();
+    state.files[DOCX].sha256 = 'other';
+    course.setState(state);
+  };
+  const settles = async (course, itemPath) => {
+    assert.match(await course.run('status'), /Nothing to do/);
+    await course.run('sync');
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.match(course.read(itemPath), /published: false/);
+  };
+
+  it('are locked again in the next request under an unpublished file item', async (t) => {
+    // The file item sent them, in a run for its own module. The page follows.
+    const { course } = await pushed(t, ACROSS);
+    course.write(DOCX, 'v2');
+    await course.run('push', { module: '02-next' });
+    const id = embedded(course).canvas_file_id;
+    assert.ok(!isOpen(course, id));
+
+    const out = await course.run('push');
+    assert.equal(course.canvas.uploads.length, 1);
+    assert.equal(embedded(course).canvas_file_id, id);
+    const requests = written(course);
+    const upload = requests.indexOf('POST /upload');
+    assert.equal(
+      requests[upload + 1],
+      `PUT /api/v1/files/${id} {"locked":true}`,
+      'students can open it for one request',
+    );
+    assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
+    assert.ok(!isOpen(course, id));
+    assert.doesNotMatch(out, REPORT);
+    assert.deepEqual(course.shown('basics'), ['v2']);
+    await settles(course, NEXT_ITEM);
+  });
+
+  it('are locked again when the row of the file is lost', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, id } = await pushed(t, SHARED);
+      course.setState({ ...course.state(), files: {} });
+      await course.run(command);
+      assert.equal(embedded(course).canvas_file_id, id);
+      assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
+      assert.ok(!isOpen(course, id));
+      await settles(course, ITEM);
+    }
+  });
+
+  it('are locked again when no row is left but Canvas lists the file item', async (t) => {
+    const { course, id } = await pushed(t, SHARED);
+    const state = course.state();
+    state.modules['01-start'].items = {};
+    state.modules['01-start'].item_order = [];
+    course.setState({ ...state, files: {} });
+    await course.run('push');
+    assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
+    assert.ok(!isOpen(course, id));
+    await settles(course, ITEM);
+  });
+
+  it('leave a published file item as it read', async (t) => {
+    const { course, id } = await pushed(t, {
+      ...SHARED,
+      [ITEM]: wrapper({ published: true }),
+    });
+    forgetBytes(course);
+    await course.run('push');
+    assert.equal(course.canvas.uploads.length, 1);
+    assert.equal(embedded(course).canvas_file_id, id);
+    assert.deepEqual(filePuts(course), []);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('are locked again over a file nothing is on, which is named', async (t) => {
+    // Somebody locked it in Canvas. The row of the file says which file it
+    // was, so the run read it before the upload and knows.
+    const { course, id } = await pushed(t, START);
+    course.canvas.file(id).published = false;
+    forgetBytes(course);
+    const out = await course.run('push');
+    assert.equal(embedded(course).canvas_file_id, id);
+    const requests = written(course);
+    assert.equal(
+      requests[requests.indexOf('POST /upload') + 1],
+      `PUT /api/v1/files/${id} {"locked":true}`,
+    );
+    assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
+    assert.ok(!isOpen(course, id));
+    assert.match(out, LEFT);
+    assert.doesNotMatch(out, REPORT);
+    assert.equal(process.exitCode, 0);
+  });
+
+  it('open a locked file that no row names, which nothing can know', async (t) => {
+    const { course, id } = await pushed(t, START);
+    course.canvas.file(id).published = false;
+    course.setState({ ...course.state(), files: {} });
+    const out = await course.run('push');
+    assert.equal(embedded(course).canvas_file_id, id);
+    assert.deepEqual(filePuts(course), []);
+    assert.ok(isOpen(course, id), 'Canvas did, and the answer is all there is');
+    assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas/);
+  });
+
+  it('fail the item when Canvas will not lock the file again', async (t) => {
+    const { course, id } = await pushed(t, SHARED);
+    forgetBytes(course);
+    course.canvas.failNext('PUT', new RegExp(`/files/${id}$`));
+    const out = await course.run('push');
+    assert.match(out, /course\.docx went up again, and Canvas unlocked file/);
+    assert.equal(process.exitCode, 1);
+    assert.ok(isOpen(course, id));
+    // The row says what Canvas has, so the next run reads the file item as
+    // still to unpublish, and a sync does not take the state of Canvas for it.
+    assert.equal(
+      course.state().modules['01-start'].items[ITEM].published,
+      true,
+    );
+
+    process.exitCode = 0;
+    await course.run('sync');
+    assert.ok(!isOpen(course, id));
+    assert.match(course.read(ITEM), /published: false/);
+    assert.equal(process.exitCode, 0);
+  });
+});
+
+describe('a file somebody locked in Canvas, under a page students can see', () => {
+  /** Pushed, then locked by hand: no file item is on it. */
+  const lockedByHand = async (t, tree = START) => {
+    const { course, id } = await pushed(t, tree);
+    course.canvas.file(id).published = false;
+    return { course, id };
+  };
+
+  it('stays locked through new bytes, and the run names it', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, id } = await lockedByHand(t);
+      course.write(DOCX, 'v2');
+      const out = await course.run(command);
+
+      const now = embedded(course).canvas_file_id;
+      assert.notEqual(now, id, 'the bytes went up');
+      assert.deepEqual(filePuts(course), []);
+      assert.ok(!isOpen(course));
+      assert.match(out, LEFT);
+      assert.match(out, /It was locked before this run, which left it locked/);
+      assert.match(out, /publish it in the Files area/);
+      assert.doesNotMatch(out, /Unlocked on Canvas|Skipped/);
+      assert.equal(process.exitCode, 0, 'and that fails no run');
+
+      await course.run(command);
+      assert.deepEqual(course.canvas.writes(), [], 'and the next run settles');
+    }
+  });
+
+  it('stays locked through a run for the module of the page alone', async (t) => {
+    const { course } = await lockedByHand(t, {
+      ...START,
+      '02-next/_category_.json': category('Next', 2),
+      '02-next/01-more.md': page('More', 'More.'),
+    });
+    course.write(DOCX, 'v2');
+    const out = await course.run('push', { module: '01-start' });
+    assert.deepEqual(filePuts(course), []);
+    assert.ok(!isOpen(course));
+    assert.match(out, LEFT);
+  });
+
+  it('stays locked when the binary gets another name', async (t) => {
+    // The new name is a new file to Canvas, open like any new file, and nothing
+    // says it is the one that was locked. The locked one is not touched.
+    const { course, id } = await lockedByHand(t);
+    course.remove(DOCX);
+    course.write('01-start/_files/handbook.docx', 'v1');
+    course.write(BASICS, page('Basics', '[The course](_files/handbook.docx).'));
+    const out = await course.run('push');
+    assert.deepEqual(filePuts(course), []);
+    assert.ok(!isOpen(course, id));
+    assert.doesNotMatch(out, /Unlocked on Canvas/);
+  });
+
+  it('stays locked while the file item of another file is pruned', async (t) => {
+    const handout = '01-start/_files/handout.docx';
+    const { course, id } = await lockedByHand(t, {
+      ...START,
+      [BASICS]: page(
+        'Basics',
+        '[The course](_files/course.docx) and [more](_files/handout.docx).',
+      ),
+      [handout]: 'handout',
+      [ITEM]: wrapper({ ref: '_files/handout.docx' }),
+    });
+    const other = course.state().files[handout].canvas_file_id;
+    assert.ok(!isOpen(course, other), 'its file item keeps the other locked');
+    course.write(DOCX, 'v2');
+    course.remove(ITEM);
+    const out = await course.run('push', { pruneCanvas: true });
+
+    assert.notEqual(embedded(course).canvas_file_id, id);
+    assert.deepEqual(filePuts(course), [[other, { locked: false }]]);
+    assert.ok(isOpen(course, other));
+    assert.ok(!isOpen(course));
+    assert.match(
+      out,
+      /Unlocked on Canvas[^\n]*\n {2}- 01-start\/_files\/handout\.docx\n {2}An unpublished/,
+    );
+    assert.match(out, LEFT);
+  });
+});
+
+describe('a file item put on a locked file that a page embeds', () => {
+  // The upload for it sends the bytes Canvas already has, which unlocks the
+  // file. The next request locks it again, before any for a module item.
+  const start = async (t, { published, tree = START }) => {
+    const { course, id } = await pushed(t, tree);
+    course.canvas.file(id).published = false;
+    course.write(ITEM, wrapper({ published }));
+    return { course, id };
+  };
+  const rowOf = (course) => course.state().modules['01-start'].items[ITEM];
+  const itemOf = (course) => {
+    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
+    return course.canvas.items(moduleId).find(({ type }) => type === 'File');
+  };
+  /** Every write up to the module item, for the file that is there already. */
+  const upToTheItem = (course, id) => {
+    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
+    return [
+      'POST /api/v1/courses/4242/files',
+      'POST /upload',
+      `PUT /api/v1/files/${id} {"locked":true}`,
+      `POST /api/v1/courses/4242/modules/${moduleId}/items`,
+    ];
+  };
+  const publishes = (course) => {
+    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
+    const { module_item_id: itemId } = rowOf(course);
+    return `PUT /api/v1/courses/4242/modules/${moduleId}/items/${itemId}`;
+  };
+  const settles = async (course) => {
+    assert.match(await course.run('status'), /Nothing to do/);
+    await course.run('sync');
+    assert.deepEqual(course.canvas.writes(), []);
+  };
+
+  it('leaves it open for one request when the item is unpublished', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, id } = await start(t, { published: false });
+      const out = await course.run(command);
+
+      assert.deepEqual(written(course), upToTheItem(course, id));
+      assert.ok(!isOpen(course, id));
+      assert.equal(itemOf(course).content_id, id);
+      assert.equal(itemOf(course).published, false);
+      assert.equal(rowOf(course).published, false);
+      assert.equal(rowOf(course).canvas_id, id);
+      assert.match(out, /Canvas: 1 item created/);
+      assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas|Skipped/);
+      assert.equal(process.exitCode, 0);
+
+      await settles(course);
+      assert.match(course.read(ITEM), /published: false/);
+      assert.ok(!isOpen(course, id));
+    }
+  });
+
+  it('opens it with the publish of an item that says so, and not before', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, id } = await start(t, { published: true });
+      const out = await course.run(command);
+
+      assert.deepEqual(written(course), [
+        ...upToTheItem(course, id),
+        publishes(course),
+      ]);
+      assert.deepEqual(course.canvas.writes().at(-1).body, {
+        module_item: { published: true },
+      });
+      assert.ok(isOpen(course, id), 'the author says so');
+      assert.equal(itemOf(course).published, true);
+      assert.equal(rowOf(course).published, true);
+      assert.match(out, /Canvas: 1 item created/);
+      assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas|Skipped/);
+      await settles(course);
+      assert.match(course.read(ITEM), /published: true/);
+    }
+  });
+
+  it('keeps a file closed that an earlier run left locked', async (t) => {
+    // The file item goes while no page students can see shows the file, so the
+    // lock stays. Then the page is published and the file item comes back.
+    const { course, id } = await pushed(t, {
+      ...SHARED,
+      [BASICS]: page('Basics', '[The course](_files/course.docx).', false),
+    });
+    course.remove(ITEM);
+    await course.run('push', { pruneCanvas: true });
+    course.write(BASICS, START[BASICS]);
+    await course.run('push');
+    assert.ok(!isOpen(course, id));
+
+    course.write(ITEM, wrapper());
+    await course.run('push');
+    assert.deepEqual(written(course), upToTheItem(course, id));
+    assert.ok(!isOpen(course, id));
+    assert.equal(rowOf(course).published, false);
+    await settles(course);
+  });
+
+  it('fails the item when Canvas will not lock the file again', async (t) => {
+    const { course, id } = await start(t, { published: false });
+    course.canvas.failNext('PUT', new RegExp(`/files/${id}$`));
+    const out = await course.run('push');
+    assert.match(out, /course\.docx went up again, and Canvas unlocked file/);
+    assert.equal(process.exitCode, 1);
+    assert.equal(itemOf(course), undefined, 'nothing was made on an open file');
+
+    process.exitCode = 0;
+    await course.run('push');
+    assert.ok(!isOpen(course, id), 'and the next run closes it');
+    assert.equal(rowOf(course).published, false);
+    assert.equal(process.exitCode, 0);
+  });
+
+  describe('whose row has no module item', () => {
+    /**
+     * The file item is in the state and not in the module, as after a run that
+     * stopped between the two, with the publish state its row recorded.
+     */
+    const placing = async (t, { published, recorded }) => {
+      const { course, id } = await pushed(t, {
+        ...START,
+        [ITEM]: wrapper({ published }),
+      });
+      const state = course.state();
+      const { items } = state.modules['01-start'];
+      const { canvas_type, canvas_id, title, module_item_id } = items[ITEM];
+      items[ITEM] = {
+        canvas_type,
+        canvas_id,
+        title,
+        ...(recorded === undefined ? {} : { published: recorded }),
+      };
+      course.setState(state);
+      course.canvas.dropItem(module_item_id);
+      course.canvas.file(id).published = false;
+      return { course, id };
+    };
+
+    it('takes the state Canvas has in a sync, when none was recorded', async (t) => {
+      for (const published of [true, false]) {
+        const { course, id } = await placing(t, { published });
+        await course.run('sync');
+        assert.deepEqual(written(course), upToTheItem(course, id));
+        assert.ok(!isOpen(course, id));
+        assert.match(course.read(ITEM), /^published: false$/m);
+        assert.equal(rowOf(course).published, false);
+        await settles(course);
+      }
+    });
+
+    it('leaves both sides as they are in a push, when none was recorded', async (t) => {
+      for (const published of [true, false]) {
+        const { course, id } = await placing(t, { published });
+        await course.run('push');
+        assert.deepEqual(written(course), upToTheItem(course, id));
+        assert.ok(!isOpen(course, id));
+        assert.match(
+          course.read(ITEM),
+          new RegExp(`^published: ${published}$`, 'm'),
+        );
+        // Only what the two agree on is recorded.
+        assert.equal(rowOf(course).published, published ? undefined : false);
+      }
+    });
+
+    it('stays unpublished when that is what was recorded', async (t) => {
+      const { course, id } = await placing(t, {
+        published: false,
+        recorded: false,
+      });
+      await course.run('push');
+      assert.deepEqual(written(course), upToTheItem(course, id));
+      assert.ok(!isOpen(course, id));
+      await settles(course);
+      assert.match(course.read(ITEM), /^published: false$/m);
+    });
+
+    it('is published when its file says so since', async (t) => {
+      const { course, id } = await placing(t, {
+        published: true,
+        recorded: false,
+      });
+      await course.run('push');
+      assert.deepEqual(written(course), [
+        ...upToTheItem(course, id),
+        publishes(course),
+      ]);
+      assert.ok(isOpen(course, id));
+      await settles(course);
+    });
+
+    it('is still to publish after a run whose upload failed', async (t) => {
+      const { course, id } = await placing(t, {
+        published: true,
+        recorded: false,
+      });
+      course.canvas.failNext('POST', /\/files$/);
+      await course.run('sync');
+      assert.equal(process.exitCode, 1);
+      assert.equal(rowOf(course).published, false);
+
+      process.exitCode = 0;
+      await course.run('sync');
+      assert.ok(isOpen(course, id));
+      assert.match(course.read(ITEM), /^published: true$/m);
+      assert.equal(process.exitCode, 0);
+    });
+  });
+});
+
+describe('an unpublished file item that sends bytes Canvas already has', () => {
+  const ALONE = {
+    '01-start/_category_.json': category('Start', 1),
+    [ITEM]: wrapper(),
+    [DOCX]: 'v1',
+  };
+  const rowOf = (course, item = ITEM) =>
+    course.state().modules['01-start'].items[item];
+  /** The request after the upload is the one that closes the file. */
+  const closesAtOnce = (course, id) => {
+    const requests = written(course);
+    assert.equal(
+      requests[requests.indexOf('POST /upload') + 1],
+      `PUT /api/v1/files/${id} {"locked":true}`,
+    );
+  };
+
+  it('closes the file at once under a row from before an upload', async (t) => {
+    // The recorded id answers with the replacement, so the run asks Canvas
+    // which file the module item is on, after the upload.
+    const course = filesCourse(t, ALONE);
+    await course.run('push');
+    const before = course.state();
+    course.write(DOCX, 'v2');
+    await course.run('push');
+    const { canvas_id: id, module_item_id: itemId } = rowOf(course);
+    course.setState(before);
+
+    await course.run('push');
+    closesAtOnce(course, id);
+    assert.equal(written(course).length, 3, 'and that is the last write');
+    assert.ok(!isOpen(course, id));
+    assert.equal(rowOf(course).canvas_id, id);
+    assert.equal(rowOf(course).module_item_id, itemId);
+    assert.equal(rowOf(course).published, false);
+  });
+
+  describe('of a file another unpublished file item is on', () => {
+    const OTHER = '01-start/03-handout.md';
+    const HANDOUT = '_files/handout.docx';
+    const joins = async (t, published) => {
+      const course = filesCourse(t, {
+        ...ALONE,
+        [ITEM]: wrapper({ published }),
+        [OTHER]: wrapper({ title: 'Handout', ref: HANDOUT }),
+        '01-start/_files/handout.docx': 'handout',
+      });
+      await course.run('push');
+      const { canvas_id: id } = rowOf(course, OTHER);
+      assert.ok(!isOpen(course, id));
+      course.write(ITEM, wrapper({ ref: HANDOUT, published }));
+      await course.run('push');
+      assert.equal(rowOf(course).canvas_id, id, 'the two are on one file now');
+      closesAtOnce(course, id);
+      return { course, id };
+    };
+
+    it('closes it at once, and the item made again needs no request', async (t) => {
+      const { course, id } = await joins(t, false);
+      assert.ok(!isOpen(course, id));
+      assert.equal(rowOf(course).published, false);
+      assert.ok(!written(course).some((line) => /^PUT .*\/items\//.test(line)));
+    });
+
+    it('opens it last, with the publish of an item that says so', async (t) => {
+      const { course, id } = await joins(t, true);
+      const { module_item_id: itemId, published } = rowOf(course);
+      assert.match(
+        written(course).at(-1),
+        new RegExp(`^PUT .*/items/${itemId}$`),
+      );
+      assert.ok(isOpen(course, id));
+      assert.equal(published, true);
+    });
+  });
+});
+
+describe('a locked file that no page students can see shows', () => {
+  const HIDDEN_PAGE = page(
+    'Basics',
+    '[The course](_files/course.docx).',
+    false,
+  );
+  const HIDDEN_MODULE = {
+    ...START,
+    '01-start/_category_.json': category('Start', 1, false),
+    '02-next/_category_.json': category('Next', 2),
+    [NEXT_ITEM]: wrapper({ ref: '../01-start/_files/course.docx' }),
+    '02-next/02-more.md': page('More', 'More.'),
+  };
+
+  it('stays locked when its file item is pruned, without a word', async (t) => {
+    for (const tree of [{ ...ACROSS, [BASICS]: HIDDEN_PAGE }, HIDDEN_MODULE]) {
+      const { course } = await pushed(t, tree);
+      assert.ok(!isOpen(course));
+      course.remove(NEXT_ITEM);
+      const out = await course.run('push', { pruneCanvas: true });
+      assert.match(out, /1 item deleted/);
+      assert.deepEqual(filePuts(course), []);
+      assert.ok(!isOpen(course));
+      assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas|Skipped/);
+      assert.equal(process.exitCode, 0);
+    }
+  });
+
+  it('is not named when somebody locked it and new bytes went up', async (t) => {
+    const { course, id } = await pushed(t, { ...START, [BASICS]: HIDDEN_PAGE });
+    course.canvas.file(id).published = false;
+    course.write(DOCX, 'v2');
+    const out = await course.run('push');
+    assert.notEqual(embedded(course).canvas_file_id, id);
+    assert.deepEqual(filePuts(course), []);
+    assert.ok(!isOpen(course));
+    assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas/);
+  });
+
+  it('stays locked when only the text of a file item links to it', async (t) => {
+    // The text under the frontmatter of a file item never goes to Canvas.
+    const { course } = await pushed(t, {
+      ...ACROSS,
+      [BASICS]: HIDDEN_PAGE,
+      '02-next/_files/notes.pdf': 'notes',
+      '02-next/03-notes.md':
+        `${wrapper({ title: 'Notes', ref: '_files/notes.pdf', published: true })}\n` +
+        '[The course](../01-start/_files/course.docx).\n',
+    });
+    course.remove(NEXT_ITEM);
+    await course.run('push', { pruneCanvas: true });
+    assert.deepEqual(filePuts(course), []);
+    assert.ok(!isOpen(course));
+  });
+
+  it('is unlocked when one of two pages on it is one they can see', async (t) => {
+    const { course, id } = await pushed(t, {
+      ...ACROSS,
+      [BASICS]: HIDDEN_PAGE,
+      '02-next/02-more.md': page(
+        'More',
+        '[The course](../01-start/_files/course.docx).',
+      ),
+    });
+    course.remove(NEXT_ITEM);
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.deepEqual(filePuts(course), [[id, { locked: false }]]);
+    assert.match(out, REPORT);
+  });
+});
+
+describe('an embedded file whose binary an unpublished file item stands for', () => {
+  it('stays locked when that file item went to a file of its own', async (t) => {
+    // The state is the one from before an upload: its id answers with the
+    // replacement, so the file item goes to a place of its own and leaves the
+    // file to the page.
+    const { course } = await pushed(t, SHARED);
+    const before = course.state();
+    course.write(DOCX, 'v2');
+    await course.run('push');
+    const id = embedded(course).canvas_file_id;
+    course.setState(before);
+
+    const out = await course.run('sync');
+    const { canvas_id: own } = course.state().modules['01-start'].items[ITEM];
+    assert.notEqual(own, id, 'the shape this is about');
+    assert.ok(!isOpen(course, id));
+    assert.ok(!isOpen(course, own));
+    assert.deepEqual(
+      filePuts(course).filter(([, body]) => body.locked !== undefined),
+      [],
+    );
+    assert.doesNotMatch(out, /Unlocked on Canvas/);
+  });
+});
+
+it('leaves an open file alone when its file item goes with its module', async (t) => {
+  // No answer about the file is in hand there, so the run reads it.
+  const { course } = await pushed(t, {
+    ...ACROSS,
+    [NEXT_ITEM]: wrapper({
+      ref: '../01-start/_files/course.docx',
+      published: true,
+    }),
+  });
+  assert.ok(isOpen(course));
+  course.remove('02-next');
+  const out = await course.run('push', { pruneCanvas: true });
+  assert.match(out, /1 module deleted/);
+  assert.deepEqual(filePuts(course), []);
+  assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas/);
+});
+
+it('asks nothing more of Canvas for a file that is not locked', async (t) => {
+  const { course } = await pushed(t, {
+    ...SHARED,
+    [ITEM]: wrapper({ published: true }),
+  });
+  assert.deepEqual(filePuts(course), []);
+  course.write(DOCX, 'v2');
+  await course.run('push');
+  assert.deepEqual(filePuts(course), []);
+  course.remove(ITEM);
+  const out = await course.run('push', { pruneCanvas: true });
+  assert.deepEqual(filePuts(course), []);
+  assert.doesNotMatch(out, REPORT);
+});
