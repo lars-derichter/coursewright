@@ -65,8 +65,9 @@ Their short list, in full:
   GitHub Flavored Markdown, so the website and a PDF or Word export both show
   what follows the blank line in a comment between two tags, an image TODO
   inside a `<div>` for instance. Take the blank line out of the comment, or put
-  the comment above the block, where it may have as many as it likes. The
-  markdown export drops every comment whole.
+  the comment above the block, where it may have as many as it likes. A `<pre>`
+  between two tags is cut the same way: what comes after its blank line is a
+  paragraph and no longer code. The markdown export drops every comment whole.
 - **Word gives up a few things PDF keeps.** SVG images need an extra converter,
   Word's table of contents starts empty until refreshed, and fonts must be
   installed on the machine that opens the document. The

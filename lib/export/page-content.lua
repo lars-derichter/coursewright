@@ -79,10 +79,8 @@ local function header(el)
   return el
 end
 
--- Elements whose text no reader of the page sees, or that are not prose. A
--- `<pre>` that is a block by itself is code, in `raw_block` below; this is one
--- inside another block.
-local HIDDEN = { "script", "style", "template", "pre" }
+-- Elements whose text no reader of the page sees.
+local HIDDEN = { "script", "style", "template" }
 
 -- Tags that run along in a line of text. Every other tag ends a paragraph.
 local INLINE = {}
@@ -106,9 +104,8 @@ local function tag_of(html)
   if name then return name:lower(), slash == "/" end
 end
 
--- The text in a block of HTML, one paragraph per block-level element, with the
--- tags in KEPT still in it, bare.
-local function html_text(html)
+-- A block of HTML without its comments and what is in HIDDEN.
+local function visible_html(html)
   local text = html:gsub("<!%-%-.-%-%->", ""):gsub("<!%-%-.*$", "")
   for _, name in ipairs(HIDDEN) do
     local tag = any_case(name)
@@ -116,7 +113,13 @@ local function html_text(html)
       :gsub("<" .. tag .. "%f[^%w].-</" .. tag .. "%s*>", "\n\n")
       :gsub("<" .. tag .. "%f[^%w].*$", "")
   end
-  text = text:gsub("</?%a[%w-]*[^<>]*>", function(tag)
+  return text
+end
+
+-- The text in visible HTML, one paragraph per block-level element, with the
+-- tags in KEPT still in it, bare.
+local function html_text(html)
+  local text = html:gsub("</?%a[%w-]*[^<>]*>", function(tag)
     local name, closes = tag_of(tag)
     if KEPT[name] then return (closes and "</" or "<") .. name .. ">" end
     return INLINE[name] and "" or "\n\n"
@@ -283,15 +286,31 @@ local function preformatted(html)
   return code:match("%S") and pandoc.CodeBlock(code) or nil
 end
 
-local function raw_block(el)
-  if el.format ~= "html" then return {} end
-  -- A block that opens with `<pre` runs to the line that closes it.
-  local pre, rest = el.text:match("^%s*(<[Pp][Rr][Ee]%f[^%w].-</[Pp][Rr][Ee]%s*>)(.*)$")
-  local blocks = pandoc.Blocks(pre and { preformatted(pre) } or {})
-  blocks:extend(read_text(html_text(rest or el.text)):walk({
+local function html_prose(html)
+  return read_text(html_text(html)):walk({
     -- What still reads as HTML after its tags are gone has no text to give.
     RawBlock = function() return {} end,
-  }))
+  })
+end
+
+local function raw_block(el)
+  if el.format ~= "html" then return {} end
+  local html = visible_html(el.text)
+  local blocks = pandoc.Blocks({})
+  local from = 1
+  while true do
+    local open = html:find("<[Pp][Rr][Ee]%f[^%w]", from)
+    if not open then break end
+    blocks:extend(html_prose(html:sub(from, open - 1)))
+    -- A blank line in a `<pre>` inside another block ends that block, so this
+    -- one can have no end here: what there is of it is code all the same.
+    local _, close = html:find("</[Pp][Rr][Ee]%s*>", open)
+    close = close or #html
+    local code = preformatted(html:sub(open, close))
+    if code then blocks:insert(code) end
+    from = close + 1
+  end
+  blocks:extend(html_prose(html:sub(from)))
   return blocks
 end
 

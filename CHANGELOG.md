@@ -478,8 +478,9 @@ migration, which `npx coursewright migrate` carries out and
   in a table cell too, a subscript, a superscript, and a key printed as code.
   They used to print the text alone, so `one<br>two` ran together and
   H<sub>2</sub>O came out as H2O.
-- A `<pre>` block in a page prints as code in a PDF or Word export, with its
-  lines and spaces as they are. It used to be left out, text and all.
+- A `<pre>` in a page prints as code in a PDF or Word export, with its lines and
+  spaces as they are, by itself or in the cell of a table or a `<div>`. It used
+  to be left out, text and all.
 - PDF export works on Windows. Every PDF in a style with a cover logo, the
   default one included, stopped there with "path must not contain a backslash".
 - An export stopped with Ctrl+C clears up after itself and ends as a failed

@@ -318,6 +318,34 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     );
   });
 
+  it('prints a <pre> inside another block as code, where it stands', () => {
+    const typst = render(
+      '<div>\nA line before it.\n<pre class="x">\n  one &lt;x&gt;\n    <b>two</b>\n</pre>\nA line between them.\n' +
+        '<PRE>three</PRE>\n</div>\n\n' +
+        '<table><tr><td><pre>in a\n  cell</pre></td><td>Beside</td></tr></table>',
+    );
+    assert.match(
+      typst,
+      /^A line before it\.\n\n```\n {2}one <x>\n {4}two\n```\n\nA line between them\.\n\n```\nthree\n```\n\n```\nin a\n {2}cell\n```\n\nBeside$/m,
+    );
+  });
+
+  it('keeps the text of a <pre> that a blank line cuts off', () => {
+    // The blank line ends the block of HTML, so the rest is a paragraph.
+    const typst = render(
+      '<div>\n<pre>\n  one\n\n  two\n</pre>\n</div>\n\nEnd.',
+    );
+    assert.match(typst, /^```\n {2}one\n```\n\ntwo\n\nEnd\.$/m);
+  });
+
+  it('hides a <pre> in a comment, and a comment in a <pre>', () => {
+    const typst = render(
+      '<div>\n<!-- <pre>secret</pre> -->\n<pre>shown<!-- secret --></pre>\n</div>',
+    );
+    assert.match(typst, /^```\nshown\n```$/m);
+    assert.doesNotMatch(typst, /secret/);
+  });
+
   it('reads a <pre> as text and never as markup', () => {
     const read = '#read("/etc/hosts")';
     const typst = render(`<pre>\`\`\`\n${read}\n\`\`\`\n</pre>`);
