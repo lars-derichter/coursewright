@@ -690,6 +690,15 @@ module, `--prune-local` leaves your folder where it is, and the report names the
 items, the module they are in now and the command that moves the files after
 them, `npx coursewright movetomodule-item`.
 
+Nor does a prune take a module that holds something the other side has never
+had. Add a file to a folder whose module a colleague has deleted in Canvas, and
+`pull --prune-local` leaves the folder and names the file. The next `push` or
+`sync` makes the module again with that file in it, and the files that were
+deleted in Canvas are still listed as gone there. It works the same the other
+way round: an item added in Canvas to a module whose folder you deleted keeps
+the module from `push --prune-canvas`, and a `sync` or a `pull` brings the
+folder back with that item in it.
+
 A subfolder stays while a file in it stays. Deleting a text header in Canvas
 leaves the items under it in place, so `--prune-local` deletes the subfolder
 only when every file in it goes too, and otherwise lists it with the files that

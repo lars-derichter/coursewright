@@ -204,12 +204,12 @@ and once the item is gone there is nothing to update, so the run writes nothing
 and reports the file instead (see
 [Push reconciles a module's item list](limitations.md#push-reconciles-a-modules-item-list)).
 
-A module is the exception, and the only one. There is no 404 recovery on a
-module update, so a module deleted in Canvas while `.canvas-sync.json` still
-names it fails that action and the run reports the error. Take that module's
-entry out of `.canvas-sync.json` and the next push creates the module and its
-items again. Back the course up first: see
-[Backing up a Canvas course](backups.md).
+A module deleted in Canvas does not come back by itself either: the run lists
+its folder and files as gone from Canvas. A file you add to that folder is the
+exception. The next push or sync makes the module again for it, and leaves the
+files Canvas deleted as they were. To put the whole module back, take its entry
+out of `.canvas-sync.json`, and the next push creates the module and all its
+items. Back the course up first: see [Backing up a Canvas course](backups.md).
 
 ### Unresolved Internal Links
 

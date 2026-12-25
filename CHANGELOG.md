@@ -556,6 +556,15 @@ migration, which `npx coursewright migrate` carries out and
   gets it back only if Canvas still has it and the page is pulled again after a
   change there. See
   [Content Conversion](docs/architecture.md#content-conversion).
+- A prune no longer deletes a module that holds something the other side never
+  had. A file added to a folder whose module was deleted in Canvas keeps the
+  folder from `--prune-local`, and an item added in Canvas to a module whose
+  folder you deleted keeps the module from `--prune-canvas`; the report names
+  them. `push` and `sync` now make the Canvas module again for such a file,
+  where they used to fail on it at every run, and `sync` and `pull` bring the
+  folder back under its own name for such an item. What was deleted on purpose
+  stays deleted. See
+  [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
 
 ### For Work on Coursewright Itself
 

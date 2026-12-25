@@ -46,14 +46,14 @@ const RANGE = 60;
  */
 const WITNESSES = [
   116, // NEW: a reorder renames a subfolder a delete still names by its old path
-  147, // NEW: a file Canvas never had, in a module deleted on Canvas
+  147, // S-48, fixed: a file Canvas never had, in a module deleted on Canvas
   238, // S-41: a header indented in Canvas
   253, // S-39, fixed: a header deleted in Canvas, the prune and the run after it
   274, // S-44: a create in a module adopted in the same run
   279, // S-44: an item inserted into a folder with an unprefixed name
   282, // S-06, fixed: a module emptied into another and deleted in Canvas
   784, // S-44: a subfolder renamed by hand while a file moves out of it
-  1336, // NEW: a module folder deleted locally, re-created from Canvas
+  1336, // S-50, fixed: a module folder deleted locally, with a new item on Canvas
   2774, // NEW: a create and a delete of one path in one plan
   4105, // S-44: a subfolder deleted here while Canvas adds under its header
 ];
@@ -87,20 +87,6 @@ function canvasItems(canvas) {
   }
   return items;
 }
-
-/** Whether the Canvas module a folder's base row names is gone from Canvas. */
-function canvasModuleGone(inputs, folder) {
-  const mod = (inputs.base.modules || {})[folder];
-  if (!mod || mod.canvas_module_id == null) return false;
-  return !inputs.canvas.modules.some(
-    (m) => String(m.canvasModuleId) === String(mod.canvas_module_id),
-  );
-}
-
-const createsModule = (report, folder) =>
-  report.actions.some(
-    (a) => a.type === 'create-canvas-module' && a.folder === folder,
-  );
 
 /**
  * The text header each Canvas item sits under, by the rule the gather reads a
@@ -161,10 +147,6 @@ function containmentDiffers(inputs) {
   }
   return folders;
 }
-
-/** The action a violation is about: the one it names, or the next run's. */
-const actionOf = (v) =>
-  v.invariant === 'converges' ? v.extra.nextAction : v.extra.action;
 
 const folderOfAction = (action) =>
   action.toFolder ?? action.folder ?? folderOf(action.itemPath);
@@ -375,27 +357,6 @@ const KNOWN = [
     },
   },
   {
-    // NEW (not in the review): a file Canvas never had, in a module deleted on
-    // Canvas. The plan creates it in the deleted module, which fails, and a
-    // local prune of the module deletes the file with the folder.
-    // Recognised: a Canvas create into a folder whose Canvas module is gone,
-    // with no module create in the same plan.
-    // Todo test: 'NEW: a file Canvas never had, in a module deleted on Canvas, is neither pruned nor pushed into the deleted module' in known-violations.test.js.
-    finding: 'NEW: unsynced file in a module deleted on Canvas',
-    invariants: ['deletedModule', 'executor', 'converges'],
-    matches(v) {
-      const action = actionOf(v);
-      const inputs =
-        v.invariant === 'converges' ? v.extra.nextInputs : v.inputs;
-      const report = v.invariant === 'converges' ? v.extra.next : v.report;
-      return (
-        action.type === 'create-canvas-item' &&
-        canvasModuleGone(inputs, action.folder) &&
-        !createsModule(report, action.folder)
-      );
-    },
-  },
-  {
     // NEW (not in the review): a run that adopts items, or whose Canvas
     // reorder stops at a row whose Canvas item is gone, ends without recording
     // the module's order, so the next run, with nothing changed, rewrites the
@@ -423,37 +384,6 @@ const KNOWN = [
         v.report.actions.some(
           (a) =>
             a.type === 'reorder-canvas-module' && a.folder === action.folder,
-        )
-      );
-    },
-  },
-  {
-    // NEW (not in the review): a module folder deleted locally while Canvas
-    // holds items in it that the state does not know. The plan re-creates the
-    // folder for them, and with `--prune-canvas` deletes the Canvas module in
-    // the same run. Recognised: a local create into a folder the plan deletes
-    // on Canvas, and the next run's actions in a folder the applied run
-    // created files in although the folder was gone.
-    // Todo test: 'NEW: sync --prune-canvas never deletes a Canvas module in the plan that pulls a new item out of it' in known-violations.test.js.
-    finding: 'NEW: deleted module folder re-created from Canvas',
-    invariants: ['deletedModule', 'converges'],
-    matches(v) {
-      const action = actionOf(v);
-      const folder = folderOfAction(action);
-      if (v.invariant === 'deletedModule') {
-        return (
-          action.type === 'create-local-item' &&
-          v.report.actions.some(
-            (a) => a.type === 'delete-canvas-module' && a.folder === folder,
-          )
-        );
-      }
-      const wasGone = !v.inputs.local.modules.some((m) => m.folder === folder);
-      return (
-        wasGone &&
-        folder in (v.inputs.base.modules || {}) &&
-        v.report.actions.some(
-          (a) => a.type === 'create-local-item' && a.folder === folder,
         )
       );
     },

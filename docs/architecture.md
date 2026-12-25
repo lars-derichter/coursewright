@@ -262,6 +262,16 @@ of those items is written on either side until their files are in a module both
 sides have. When the local folder is gone as well, its rows are kept for as long
 as the items are, so that a later run does not read them as new.
 
+A module one side deleted may hold something that side has never seen: a file
+without a row, or a Canvas item no row claims. No prune takes such a module, on
+either side (`weighUnseen` in `lib/sync/plan.js`). A run that may write to the
+side that deleted it makes the module there again for the new items, and judges
+the tracked ones one by one, as in a module both sides have. The new files wait
+instead, and the report says for what, in three cases: a tracked file of the
+folder has its item in another Canvas module, a Canvas module that may hold one
+could not be read, or Canvas has a module of the same name that no folder is
+linked to.
+
 A text header is a subfolder here, so deleting it takes files along that
 deleting it in Canvas does not. A local prune deletes the folder only when every
 file under it goes in the same run, and after them; otherwise the header stays
@@ -892,7 +902,8 @@ a language (`---js`) before Docusaurus parses it.
   neither a partial file nor the temporary one.
 - **Stale IDs**: a 404 on updating a page, assignment or discussion means the
   object was deleted in Canvas, so it is created again. A module is not: a 404
-  there fails the action, and the run reports it.
+  there, for a module deleted while the run was going, fails the action, and the
+  run reports it.
 - **Unreadable modules**: when Canvas lists a module but refuses to list its
   items (retries exhausted, a permission error), the gather carries the module
   through flagged `unreadable` instead of dropping it, and the planner refuses

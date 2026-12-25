@@ -410,39 +410,34 @@ describe('known planner defects (todo until fixed)', () => {
     },
   );
 
-  // Predicate: 'NEW: unsynced file in a module deleted on Canvas' in
-  // plan-invariants.test.js.
-  knownDefect(
-    'NEW: a file Canvas never had, in a module deleted on Canvas, is neither pruned nor pushed into the deleted module',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-a/01-x.md': linkFile('X', 'x'),
-        '02-b/01-y.md': linkFile('Y', 'y'),
-      });
-      // A new file is added to 02-b/ here; module B is deleted in Canvas.
-      fs.writeFileSync(
-        path.join(world.courseDir, '02-b/02-new.md'),
-        linkFile('New', 'new'),
-      );
-      const b = await canvasModuleNamed('B');
-      await canvasModules.deleteModule(COURSE_ID, b.id);
+  it('S-48: a file Canvas never had, in a module deleted on Canvas, is neither pruned nor pushed into the deleted module', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-a/01-x.md': linkFile('X', 'x'),
+      '02-b/01-y.md': linkFile('Y', 'y'),
+    });
+    // A new file is added to 02-b/ here; module B is deleted in Canvas.
+    fs.writeFileSync(
+      path.join(world.courseDir, '02-b/02-new.md'),
+      linkFile('New', 'new'),
+    );
+    const b = await canvasModuleNamed('B');
+    await canvasModules.deleteModule(COURSE_ID, b.id);
 
-      const pull = await planOf(world, POLICIES.pull({ pruneLocal: true }));
-      assert.deepEqual(
-        ofType(pull, 'delete-local-module').map((a) => a.folder),
-        [],
-        'pull --prune-local keeps 02-b/, which holds a file only this side has',
-      );
-      const push = await planOf(world, POLICIES.push());
-      const createsModule = ofType(push, 'create-canvas-module').some(
-        (a) => a.folder === '02-b',
-      );
-      assert.ok(
-        createsModule || ofType(push, 'create-canvas-item').length === 0,
-        `push creates no item in a module Canvas no longer has: ${actionsOf(push)}`,
-      );
-    },
-  );
+    const pull = await planOf(world, POLICIES.pull({ pruneLocal: true }));
+    assert.deepEqual(
+      ofType(pull, 'delete-local-module').map((a) => a.folder),
+      [],
+      'pull --prune-local keeps 02-b/, which holds a file only this side has',
+    );
+    const push = await planOf(world, POLICIES.push());
+    const createsModule = ofType(push, 'create-canvas-module').some(
+      (a) => a.folder === '02-b',
+    );
+    assert.ok(
+      createsModule || ofType(push, 'create-canvas-item').length === 0,
+      `push creates no item in a module Canvas no longer has: ${actionsOf(push)}`,
+    );
+  });
 
   // Predicate: 'NEW: module order left unrecorded' in plan-invariants.test.js.
   knownDefect(
@@ -465,32 +460,27 @@ describe('known planner defects (todo until fixed)', () => {
     },
   );
 
-  // Predicate: 'NEW: deleted module folder re-created from Canvas' in
-  // plan-invariants.test.js.
-  knownDefect(
-    'NEW: sync --prune-canvas never deletes a Canvas module in the plan that pulls a new item out of it',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-a/01-x.md': linkFile('X', 'x'),
-        '02-b/01-y.md': linkFile('Y', 'y'),
-      });
-      fs.rmSync(path.join(world.courseDir, '02-b'), { recursive: true });
-      const b = await canvasModuleNamed('B');
-      await addLink(b.id, 'New');
+  it('S-50: sync --prune-canvas never deletes a Canvas module in the plan that pulls a new item out of it', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-a/01-x.md': linkFile('X', 'x'),
+      '02-b/01-y.md': linkFile('Y', 'y'),
+    });
+    fs.rmSync(path.join(world.courseDir, '02-b'), { recursive: true });
+    const b = await canvasModuleNamed('B');
+    await addLink(b.id, 'New');
 
-      const report = await planOf(world, POLICIES.sync({ pruneCanvas: true }));
-      const deletesModule = ofType(report, 'delete-canvas-module').some(
-        (a) => a.folder === '02-b',
-      );
-      const fillsFolder = ofType(report, 'create-local-item').some(
-        (a) => a.folder === '02-b',
-      );
-      assert.ok(
-        !(deletesModule && fillsFolder),
-        `sync --prune-canvas does not delete module B and fill 02-b/ in one plan: ${actionsOf(report)}`,
-      );
-    },
-  );
+    const report = await planOf(world, POLICIES.sync({ pruneCanvas: true }));
+    const deletesModule = ofType(report, 'delete-canvas-module').some(
+      (a) => a.folder === '02-b',
+    );
+    const fillsFolder = ofType(report, 'create-local-item').some(
+      (a) => a.folder === '02-b',
+    );
+    assert.ok(
+      !(deletesModule && fillsFolder),
+      `sync --prune-canvas does not delete module B and fill 02-b/ in one plan: ${actionsOf(report)}`,
+    );
+  });
 
   // Predicate: 'NEW: reorder renames a subfolder a delete names' in
   // plan-invariants.test.js.
