@@ -571,6 +571,11 @@ migration, which `npx coursewright migrate` carries out and
   id for 02-new", at that run and at every later one; it now creates the module
   and moves the item into it. A course stuck this way needs no repair: push
   again.
+- `push --prune-canvas` and `sync --prune-canvas` no longer report an item as
+  pruned that a colleague had moved to another module in Canvas before you
+  deleted its folder. The item stayed on Canvas and came back as a new file with
+  the next `sync`. The report now asks what should happen to it, and keeps its
+  old module on Canvas until that is settled.
 
 ### For Work on Coursewright Itself
 

@@ -268,6 +268,13 @@ of those items is written on either side until their files are in a module both
 sides have. When the local folder is gone as well, its rows are kept for as long
 as the items are, so that a later run does not read them as new.
 
+The mirror of that is a folder deleted here while an item of it was dragged into
+another module in Canvas and the old module is still there. `--prune-canvas`
+leaves the old module until the item is settled, because deleting it would drop
+the item's row, and the item would come back as a new file. The report asks for
+a decision on the item (`local-deleted-canvas-moved`) and never counts it as
+pruned.
+
 A module one side deleted may hold something that side has never seen: a file
 without a row, or a Canvas item no row claims. No prune takes such a module, on
 either side (`weighUnseen` in `lib/sync/plan.js`). A run that may write to the

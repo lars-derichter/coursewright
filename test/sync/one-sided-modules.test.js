@@ -440,3 +440,123 @@ describe('an item moved into a module that was never pushed', () => {
     );
   });
 });
+
+describe('an item dragged to another module before its folder was deleted here', () => {
+  async function world(t, tree) {
+    const w = await syncedWorld(t, tree);
+    const [a, b] = [await moduleNamed('A'), await moduleNamed('B')];
+    const y = b.items.find((item) => item.title === 'Y');
+    await canvasModules.updateModuleItem(COURSE_ID, b.id, y.id, {
+      moduleId: a.id,
+      position: 2,
+    });
+    fs.rmSync(path.join(w.courseDir, '02-b'), { recursive: true });
+    return w;
+  }
+  const prune = POLICIES.push({ pruneCanvas: true });
+
+  it('is a decision, and is not reported as pruned with its old module', async (t) => {
+    const w = await world(t);
+    const report = await apply(w, prune);
+    assert.deepEqual(
+      report.decisions.map((d) => [d.kind, d.itemPath]),
+      [['local-deleted-canvas-moved', '02-b/01-y.md']],
+    );
+    assert.match(report.decisions[0].summary, /module "A"/);
+    assert.deepEqual(
+      report.orphans.canvas.filter((o) => o.itemPath),
+      [],
+    );
+    assert.deepEqual(await canvasOutline(), { A: ['X', 'Y'], B: [] });
+  });
+
+  it('does not come back as a new file in the sync after that', async (t) => {
+    const w = await world(t);
+    await apply(w, prune);
+    await apply(w, POLICIES.sync());
+    assert.deepEqual(files(w), ['01-a/01-x.md']);
+  });
+
+  it('holds back its old module, which the report explains', async (t) => {
+    const w = await world(t, { ...TREE, '02-b/02-z.md': linkFile('Z', 'z') });
+    const report = await apply(w, prune);
+    const orphan = report.orphans.canvas.find((o) => o.kind === 'module');
+    assert.match(orphan.reason, /^left alone: .*02-b\/01-y\.md.*"A"/);
+    assert.deepEqual(await canvasOutline(), { A: ['X', 'Y'], B: ['Z'] });
+    assert.deepEqual(await planned(w, prune), []);
+  });
+
+  it('holds back its old module as well when it is in one of two others', () => {
+    // The page is placed twice, and the row has no module item id to say which.
+    const at = (canvasModuleId, moduleItemId, name) => ({
+      canvasModuleId,
+      name,
+      position: 1,
+      items: [
+        {
+          moduleItemId,
+          canvasType: 'page',
+          rawType: 'Page',
+          canvasId: 21,
+          pageUrl: 'y',
+          title: 'Y',
+          canvasHash: 'y',
+          recognised: true,
+        },
+      ],
+    });
+    const report = plan({
+      base: {
+        modules: {
+          '02-b': {
+            canvas_module_id: 200,
+            name: 'B',
+            position: 2,
+            item_order: ['02-b/01-y.md'],
+            items: {
+              '02-b/01-y.md': {
+                canvas_type: 'page',
+                canvas_id: 21,
+                page_url: 'y',
+                local_hash: 'y',
+                canvas_hash: 'y',
+              },
+            },
+          },
+        },
+      },
+      local: { modules: [] },
+      canvas: {
+        modules: [
+          at(100, 51, 'A'),
+          { canvasModuleId: 200, name: 'B', position: 2, items: [] },
+          at(300, 53, 'C'),
+        ],
+      },
+      policy: prune,
+    });
+    assert.deepEqual(lines(report.actions), []);
+    assert.equal(report.decisions[0].kind, 'ambiguous-placement');
+    const orphan = report.orphans.canvas.find((o) => o.kind === 'module');
+    assert.match(orphan.reason, /in module "A", "C", and/);
+  });
+
+  it('is settled by a delete on Canvas, and the module goes in the next prune', async (t) => {
+    const w = await world(t);
+    await apply(w, prune);
+    const a = await moduleNamed('A');
+    await canvasModules.deleteModuleItem(COURSE_ID, a.id, a.items[1].id);
+    await apply(w, prune);
+    assert.deepEqual(await canvasOutline(), { A: ['X'] });
+    assert.deepEqual(await planned(w, POLICIES.sync()), []);
+  });
+
+  it('is settled by the file in the folder of the module it went to', async (t) => {
+    const w = await world(t);
+    await apply(w, prune);
+    write(w, '01-a/02-y.md', linkFile('Y', 'y'));
+    await apply(w, prune);
+    assert.deepEqual(await canvasOutline(), { A: ['X', 'Y'] });
+    assert.deepEqual(await planned(w, POLICIES.sync()), []);
+  });
+});

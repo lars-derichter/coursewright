@@ -688,7 +688,11 @@ A module folder stays too while an item of it is still on Canvas. When a
 colleague drags the items of a module into another one and deletes the empty
 module, `--prune-local` leaves your folder where it is, and the report names the
 items, the module they are in now and the command that moves the files after
-them, `npx coursewright movetomodule-item`.
+them, `npx coursewright movetomodule-item`. And when you delete a folder of
+which a colleague had moved an item to another module in Canvas,
+`--prune-canvas` leaves the old module until you have decided about that item:
+put its file back into the folder of the module it is in now, or delete the item
+in Canvas.
 
 Nor does a prune take a module that holds something the other side has never
 had. Add a file to a folder whose module a colleague has deleted in Canvas, and
