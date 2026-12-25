@@ -34,7 +34,9 @@ function isLeftOut(file, courseDir, visibility) {
  * nothing about. Without the list, a page linking to one that had just been
  * unpublished kept its cached link and stopped the next build on a broken
  * link, and a page linking to one that had just been published stayed without
- * its link until something else cleared the cache.
+ * its link until something else cleared the cache. That file is in
+ * `.docusaurus/`, which nobody publishes; lib/site/preset.js keeps the options
+ * out of the site itself.
  *
  * @param {string} courseDir
  * @param {{hidesItem: Function}} [visibility] - From

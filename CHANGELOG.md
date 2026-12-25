@@ -286,6 +286,14 @@ migration, which `npx coursewright migrate` carries out and
   and with it a deploy stop on it. One that leads out of `course/` also fails
   the build of the website. Such a link or image was dead on the website and on
   Canvas before. Run `npm run check` after the update and fix what it names.
+- **For a course with theme components of its own:** `useDocusaurusContext()` no
+  longer gives a component the `presets`, `plugins`, `themes` and
+  `staticDirectories` of the site's configuration: `siteConfig.plugins` is
+  `undefined` there. Docusaurus writes all it gives a component into the
+  JavaScript every visitor loads, and those four named the pages the site hides
+  and the folders of the machine that built it. A component that read one of
+  them reads what it needs from `customFields` instead, which is public. See
+  [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 
 ### New
 
@@ -745,6 +753,13 @@ migration, which `npx coursewright migrate` carries out and
   new file in its place, and everything else the old one said was lost, the
   publish state included. It also keeps the file's indentation and line endings
   now, and a list on the line Prettier has it on.
+- The built site no longer names what it hides. The JavaScript every visitor
+  loads held the path of each unpublished page and file, taken from the site's
+  configuration, from Docusaurus's own list of drafts and from
+  `unpublished_files` in `_category_.json`, and the folders of the machine that
+  built it. Their content was never in it. Publish your site again to replace
+  the one that is online. See
+  [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 
 ### For Work on Coursewright Itself
 

@@ -97,7 +97,19 @@ so the build does not stop on a page that is not there. A link to an unpublished
 file that is an item of its own, one dropped into a module, goes the same way,
 and the file stays out of the build with it: on Canvas that link leads to a file
 students cannot open. Exports leave the item out by the same rule. A module or a
-subsection with nothing left to show has no entry in the sidebar.
+subsection with nothing left to show has no entry in the sidebar. Nothing in the
+built site names what it leaves out, except what your published pages say about
+it themselves: the words of a link to it stay.
+
+That holds for the configuration the package ships and for a
+`docusaurus.config.js` of your own that starts from `createConfig`. Docusaurus
+writes a site's configuration into the JavaScript every visitor loads, and
+Coursewright's preset keeps the options of the plugins and the list of
+unpublished pages out of it. What you add under `themeConfig` or `customFields`
+is public, so put nothing private there, and a navbar item that leads to an
+unpublished page names that page to every visitor. A configuration that does not
+start from `createConfig` gets none of this: every plugin option, the folders
+they name and the list of unpublished pages are then in the site.
 
 What counts as unpublished depends on whether the course uses Canvas:
 

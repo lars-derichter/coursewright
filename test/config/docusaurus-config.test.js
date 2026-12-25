@@ -499,9 +499,79 @@ describe('createConfig for a project apart from the package', () => {
 });
 
 describe('docusaurus.config.js preset', () => {
-  it('names the classic preset by path, so a project config need not resolve it', () => {
+  it('names its preset by path, so a project config need not resolve it', () => {
     const [preset] = loadConfig().presets[0];
-    assert.equal(preset, require.resolve('@docusaurus/preset-classic'));
+    assert.equal(preset, require.resolve('../../lib/site/preset'));
     assert.ok(path.isAbsolute(preset));
+  });
+
+  it('is the classic preset, over a configuration that writes out no build setting', () => {
+    const preset = require('../../lib/site/preset');
+    const { presets, ...rest } = loadConfig();
+    const siteConfig = {
+      ...rest,
+      future: { v4: {}, faster: {} },
+      presets,
+      plugins: [['mine', { folder: STARTER }]],
+      themes: [],
+      customFields: { mine: 1 },
+    };
+    const { plugins, themes } = preset({ siteConfig }, presets[0][1]);
+    const docs = plugins.find((entry) => entry[1] === presets[0][1].docs);
+    assert.equal(
+      docs[0].validateOptions,
+      require('@docusaurus/plugin-content-docs').validateOptions,
+    );
+    assert.equal(themes[0][1], presets[0][1].theme);
+
+    const written = JSON.parse(JSON.stringify(siteConfig));
+    for (const key of ['presets', 'plugins', 'themes', 'staticDirectories']) {
+      assert.equal(key in written, false, key);
+      assert.ok(
+        Array.isArray(siteConfig[key]),
+        `${key} is there to build with`,
+      );
+    }
+    assert.equal(written.title, siteConfig.title);
+    assert.deepEqual(written.themeConfig.docs, siteConfig.themeConfig.docs);
+    assert.deepEqual(written.customFields, { mine: 1 });
+  });
+
+  // Docusaurus stops the build on a navbar item for a page it does not know,
+  // and leaves one for a draft out: it has to know that one is a draft.
+  it('keeps the id of a draft only where the navbar names it', async (t) => {
+    const docs = require('@docusaurus/plugin-content-docs');
+    const written = [];
+    const versions = [{ name: 'current', draftIds: ['a/named', 'a/hidden'] }];
+    t.mock.method(docs, 'default', async () => ({
+      name: 'docs',
+      contentLoaded: ({ actions }) =>
+        actions.setGlobalData({ path: '/', versions }),
+    }));
+    const { presets, ...rest } = loadConfig();
+    const siteConfig = {
+      ...rest,
+      future: { v4: {}, faster: {} },
+      themeConfig: {
+        ...rest.themeConfig,
+        navbar: { items: [{ type: 'doc', docId: 'a/named' }] },
+      },
+    };
+    const context = { siteConfig };
+    const { plugins } = require('../../lib/site/preset')(
+      context,
+      presets[0][1],
+    );
+    const [plugin, options] = plugins.find(
+      (entry) => entry[1] === presets[0][1].docs,
+    );
+    const instance = await plugin(context, options);
+    assert.equal(instance.name, 'docs');
+    await instance.contentLoaded({
+      actions: { setGlobalData: (data) => written.push(data) },
+    });
+    assert.deepEqual(written, [
+      { path: '/', versions: [{ name: 'current', draftIds: ['a/named'] }] },
+    ]);
   });
 });

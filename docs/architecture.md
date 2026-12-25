@@ -1057,13 +1057,29 @@ production build leaves out and the preview shows under a banner.
 production build, reference-style links included, so the build does not stop on
 a link to a page that is not there. `createConfig` hands it the list of
 unpublished pages; the list is then among the options Docusaurus keys every
-compiled page on, so publishing or unpublishing a page recompiles the pages that
-link to it. A second list names the unpublished files that are items of their
-own, a binary dropped into a module: Docusaurus builds such a file into the site
-for a link to it alone, so that link becomes its words too. A file under
-`_files/` has no publish state and is on the site with any page that shows it.
-The same hook refuses a frontmatter block that names a language (`---js`) before
-Docusaurus parses it.
+compiled page on (in `.docusaurus/`, which is not published), so publishing or
+unpublishing a page recompiles the pages that link to it. A second list names
+the unpublished files that are items of their own, a binary dropped into a
+module: Docusaurus builds such a file into the site for a link to it alone, so
+that link becomes its words too. A file under `_files/` has no publish state and
+is on the site with any page that shows it. The same hook refuses a frontmatter
+block that names a language (`---js`) before Docusaurus parses it.
+
+**What the site's JavaScript names**: Docusaurus writes the site's configuration
+into the bundle every visitor loads, plugin options included, and with it the
+ids of all drafts and the `customProps` of each `_category_.json`. Between them
+these would name every page and file the site hides, and the folders of the
+machine that built it. So the preset is `lib/site/preset.js`, the classic preset
+with `presets`, `plugins`, `themes` and `staticDirectories` left out of what is
+written and the draft ids left out of the docs plugin's data, and
+`sidebarItemsGenerator` in `create-config.js` drops `unpublished_files` from the
+sidebar. What does reach the bundle is the rest of the configuration (title,
+tagline, addresses, locale, markdown settings, the theme's settings and an
+author's `customFields`), the version numbers of Docusaurus and its plugins, and
+the published pages. `test/site/bundle-secrets.test.js` builds a small project
+and searches all of `build/`. A plugin option that must stay private is
+therefore safe in a config built on `createConfig`; `themeConfig` and
+`customFields` are public.
 
 What is unpublished is one rule for the site and the exports, `createVisibility`
 in `lib/project/visibility.js`. It reads the publish state from the files: the

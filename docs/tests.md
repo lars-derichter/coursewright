@@ -185,6 +185,11 @@ per construct per output, and a construct an output lacks is a `todo` test named
 by its finding. The export half skips, saying so, where pandoc is missing.
 `test/fixtures/` holds that page and no tests.
 
+`test/site/bundle-secrets.test.js` is the one test in `npm test` that builds a
+site with Docusaurus, which takes it about 20 seconds: a small project with an
+unpublished page, file and module, after which it searches every file under
+`build/` for their names and for the folders of the machine.
+
 Coverage spans the config layer (`lib/config/`), the conversion layer
 (`lib/convert/`), the export layer (`lib/export/`), the reconcile engine
 (`lib/sync/`), the Canvas HTTP client and helpers (`lib/canvas/`), CLI command
