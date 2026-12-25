@@ -862,6 +862,35 @@ describe('npx coursewright export -f md with a subfolder page', () => {
     ]);
   });
 
+  it('refuses a page whose frontmatter does not parse, by its name', () => {
+    // The scanner warns about such a file and goes on, so the export is the
+    // first to read it for real. It used to end in the parser's stack trace,
+    // which named no file.
+    fs.writeFileSync(
+      path.join(dir, 'course', '02-b', '01-other.md'),
+      '---\ntitle: "Other\n---\n\nOther body.\n',
+    );
+    const out = path.join(dir, 'out.md');
+    const run = spawnSync(
+      process.execPath,
+      [CLI, 'export', '-f', 'md', '-o', out],
+      {
+        cwd: dir,
+        env: { ...process.env, CW_PROJECT_ROOT: dir },
+        input: '',
+        encoding: 'utf8',
+        timeout: 30000,
+      },
+    );
+    assert.equal(run.status, 1);
+    assert.match(
+      run.stderr + run.stdout,
+      /course\/02-b\/01-other\.md: the frontmatter is not valid YAML \(unexpected end of the stream/,
+    );
+    assert.doesNotMatch(run.stderr, /YAMLException|\n\s+at /);
+    assert.equal(fs.existsSync(out), false);
+  });
+
   it('leaves a page marked published: false out of the markdown export', () => {
     fs.writeFileSync(
       path.join(dir, 'course', '02-b', '02-hidden.md'),

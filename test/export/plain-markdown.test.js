@@ -141,6 +141,22 @@ describe('unlinkLocalLinks', () => {
 });
 
 describe('preprocessPlainItem', () => {
+  it('refuses an item whose frontmatter does not parse, by its name', () => {
+    assert.throws(
+      () =>
+        preprocessPlainItem(
+          '---\ntitle: "Open\n---\n\nBody.\n',
+          { relativePath: '01-a/02-open.md' },
+          {},
+        ),
+      (err) =>
+        err.name === 'FrontmatterYamlError' &&
+        /^course\/01-a\/02-open\.md: the frontmatter is not valid YAML \(unexpected end of the stream[^\n]*\)\. /.test(
+          err.message,
+        ),
+    );
+  });
+
   const item = page('01-a/01-one.md', 'One');
 
   it('strips the frontmatter', () => {

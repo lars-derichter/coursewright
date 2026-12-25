@@ -8,6 +8,7 @@ const {
   serializeFrontmatter,
   setFrontmatterKey,
 } = require('../../lib/convert/frontmatter');
+const { RefusalError } = require('../../lib/errors');
 
 describe('parseFrontmatter', () => {
   it('parses YAML frontmatter and body content', () => {
@@ -55,6 +56,43 @@ describe('parseFrontmatter', () => {
       'online_text_entry',
     ]);
     assert.equal(data.published, true);
+  });
+});
+
+describe('parseFrontmatter on a text it has read before', () => {
+  it('refuses what does not parse every time', () => {
+    const broken = '---\ntitle: "Open\n---\n\nBody\n';
+    for (let i = 0; i < 3; i++) {
+      assert.throws(() => parseFrontmatter(broken), /double quoted/);
+    }
+  });
+
+  it('refuses it by name as a refusal when the file is named', () => {
+    const broken = '---\ntitle: "Open\n---\n\nBody\n';
+    for (let i = 0; i < 2; i++) {
+      assert.throws(
+        () => parseFrontmatter(broken, 'course/01-a/02-open.md'),
+        (err) =>
+          err instanceof RefusalError &&
+          err.name === 'FrontmatterYamlError' &&
+          /^course\/01-a\/02-open\.md: the frontmatter is not valid YAML \(unexpected end of the stream within a double quoted scalar at line 3, column 1\)\. Correct the block/.test(
+            err.message,
+          ) &&
+          !err.message.includes('\n'),
+      );
+    }
+    // Without a name the parser's own error, for a caller that names the file.
+    assert.throws(
+      () => parseFrontmatter(broken),
+      (err) =>
+        !(err instanceof RefusalError) && /double quoted/.test(err.message),
+    );
+  });
+
+  it('gives each caller an object of its own', () => {
+    const text = '---\ntitle: Mine\n---\n\nBody\n';
+    parseFrontmatter(text).data.title = 'Changed';
+    assert.equal(parseFrontmatter(text).data.title, 'Mine');
   });
 });
 

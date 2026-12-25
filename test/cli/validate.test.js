@@ -1,5 +1,6 @@
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -1124,5 +1125,34 @@ describe('validateModules — external_url is a web address', () => {
     const errors = errorsFor('javascript:alert(1)', 'external_tool');
     assert.equal(errors.length, 1);
     assert.match(errors[0], /is not a web address/);
+  });
+});
+
+describe('npx coursewright validate', () => {
+  it('fails on frontmatter that does not parse', () => {
+    // As the command runs it: the scan has read the file before the check does.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-cli-'));
+    try {
+      const module = path.join(dir, 'course', '01-intro');
+      fs.mkdirSync(module, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'course.config.yml'), 'title: Test\n');
+      fs.writeFileSync(
+        path.join(module, '01-page.md'),
+        '---\ntitle: "Open\n---\n\nBody\n',
+      );
+      const run = spawnSync(
+        process.execPath,
+        [path.resolve(__dirname, '../../cli/index.js'), 'validate'],
+        {
+          cwd: dir,
+          encoding: 'utf8',
+          env: { ...process.env, CW_PROJECT_ROOT: dir },
+        },
+      );
+      assert.equal(run.status, 1, run.stderr);
+      assert.match(run.stdout, /01-page\.md: invalid frontmatter YAML/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

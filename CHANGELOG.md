@@ -636,6 +636,11 @@ migration, which `npx coursewright migrate` carries out and
   that. That goes for the new module a folder renamed outside the Coursewright
   commands becomes on Canvas as well: it is published when the old one was.
 
+- `npx coursewright validate` reports frontmatter that is not valid YAML again.
+  A file whose frontmatter does not parse was read as one without any the second
+  time a command looked at it, so `validate` passed it, and a sync could take it
+  for a page that says nothing about itself.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

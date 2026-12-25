@@ -6,6 +6,7 @@ const {
   shiftHeadings,
   rewriteImagePaths,
   rewriteCrossLinks,
+  preprocessItem,
 } = require('../../lib/export/preprocess');
 
 describe('alertsToDivs', () => {
@@ -326,5 +327,36 @@ describe('rewriteCrossLinks', () => {
     const ctx = { includedPaths: new Set(), anchorFor };
     const input = '[web](https://x.com) and [file](./_files/a.zip)';
     assert.equal(rewriteCrossLinks(input, '01-mod/01-page.md', ctx), input);
+  });
+});
+
+describe('preprocessItem', () => {
+  const item = { relativePath: '01-a/02-open.md' };
+  const ctx = { courseDir: '/course', includedPaths: new Set() };
+
+  it('gives the body without its frontmatter', () => {
+    assert.equal(
+      preprocessItem('---\ntitle: Open\n---\n\nBody.\n', item, ctx),
+      'Body.',
+    );
+  });
+
+  it('refuses an item whose frontmatter does not parse, by its name', () => {
+    assert.throws(
+      () => preprocessItem('---\ntitle: "Open\n---\n\nBody.\n', item, ctx),
+      (err) =>
+        err.name === 'FrontmatterYamlError' &&
+        /^course\/01-a\/02-open\.md: the frontmatter is not valid YAML \(unexpected end of the stream[^\n]*\)\. /.test(
+          err.message,
+        ),
+    );
+    assert.throws(
+      () => preprocessItem('---js\n{}\n---\n\nBody.\n', item, ctx),
+      (err) =>
+        err.name === 'RefusalError' &&
+        /^course\/01-a\/02-open\.md: the frontmatter block opens with "---js"/.test(
+          err.message,
+        ),
+    );
   });
 });
