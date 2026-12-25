@@ -283,7 +283,8 @@ about a published page that links to or shows a file an unpublished file item
 wraps, and names the two. They are
 [one file on Canvas](frontmatter.md#published-or-not), so students cannot open
 it from the page either. The same goes for a published page that shows, as an
-image, an unpublished file without a wrapper.
+image, an unpublished file without a wrapper, or a file in an unpublished
+module: the website and the exports leave the image out.
 
 ## Modules
 

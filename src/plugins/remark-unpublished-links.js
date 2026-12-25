@@ -74,19 +74,19 @@ function unpublishedPages(courseDir, visibility = createVisibility()) {
  * unpublished module. Sorted paths relative to `courseDir`, with forward
  * slashes.
  *
- * Docusaurus builds such a file into the site only when a page links to it. On
- * Canvas that link leads to the file's own item, which students cannot open
- * while it is unpublished, so here the link goes too. A file under `_files/` is
- * no item and has no publish state: it is published through whatever page
- * shows it, on Canvas as here.
+ * Docusaurus builds such a file into the site only when a page links to it or
+ * shows it. On Canvas that link leads to the file's own item, which students
+ * cannot open while it is unpublished, so here the link goes too, and so does
+ * the image. A file under `_files/` is no item and has no publish state: it is
+ * published through whatever page shows it, on Canvas as here.
  *
  * @param {string} courseDir
- * @param {{hidesItem: Function}} visibility - From lib/project/visibility.js.
+ * @param {{hidesFile: Function}} visibility - From lib/project/visibility.js.
  * @returns {string[]}
  */
 function unpublishedFiles(courseDir, visibility) {
   const found = [];
-  const walk = (dir, inModule) => {
+  const walk = (dir) => {
     let entries;
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -97,15 +97,14 @@ function unpublishedFiles(courseDir, visibility) {
       if (isInternal(entry.name)) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        walk(full, true);
+        walk(full);
         continue;
       }
-      if (!inModule || /\.mdx?$/i.test(entry.name)) continue;
       const item = path.relative(courseDir, full).split(path.sep).join('/');
-      if (visibility.hidesItem(item, {})) found.push(item);
+      if (visibility.hidesFile(item)) found.push(item);
     }
   };
-  walk(courseDir, false);
+  walk(courseDir);
   return found.sort();
 }
 
@@ -125,10 +124,11 @@ function unpublishedFiles(courseDir, visibility) {
  * since Docusaurus resolves a definition as it does a link.
  *
  * A link to an unpublished file that is an item of its own goes the same way,
- * and with it the file, which the build takes along for its link alone. An
- * image is left as it is. On Canvas it is the same file as the item and is
- * hidden with it, so `validate` warns about the page that shows one
- * (`closedFiles` in cli/validate-published.js).
+ * and with it the file, which the build takes along for its link alone. Such a
+ * file shown as an image leaves its alt text: on Canvas the image is the same
+ * file as the item and closed with it. `validate` warns about the page that
+ * shows one (`closedFiles` in cli/validate-published.js), since a page misses
+ * an image where it still has the words of a link.
  *
  * @param {{ courseDir?: string, unpublished?: string[], unpublishedFiles?:
  *   string[] }} [options] - `courseDir` is the tree a page lives in;
@@ -136,7 +136,7 @@ function unpublishedFiles(courseDir, visibility) {
  *   `unpublished` is the answer of `unpublishedPages`, when the caller has
  *   it; without it each linked page is read when a link to it is met, as in
  *   a course without Canvas. `unpublishedFiles` is the answer of
- *   `unpublishedFiles`; without it no link to a file changes.
+ *   `unpublishedFiles`; without it no link to a file and no image changes.
  */
 function remarkUnpublishedLinks(options = {}) {
   const { courseDir } = options;
@@ -162,7 +162,7 @@ function remarkUnpublishedLinks(options = {}) {
     if (!isDraft({ frontMatter: { draft: true } })) return;
     const sourceDir = path.dirname(vfile.path);
 
-    /** Whether `rawUrl` is a relative link to an unpublished page or file. */
+    /** Whether `rawUrl` is a relative path to an unpublished page or file. */
     const leadsToUnpublished = (rawUrl) => {
       if (typeof rawUrl !== 'string') return false;
       const url = rawUrl.trim();
@@ -191,24 +191,26 @@ function remarkUnpublishedLinks(options = {}) {
     };
     collect(tree);
 
-    const walk = (node) => {
-      if (!Array.isArray(node.children)) return;
-      node.children = node.children.flatMap((child) => {
-        if (child.type === 'definition' && dropped.has(child.identifier)) {
-          return [];
-        }
-        const unlinked =
-          (child.type === 'link' && leadsToUnpublished(child.url)) ||
-          (child.type === 'linkReference' && dropped.has(child.identifier));
-        if (unlinked) {
-          child.children.forEach(walk);
-          return child.children;
-        }
-        walk(child);
-        return [child];
-      });
+    /** What is left of a node: itself, the words of a link, or nothing. */
+    const left = (node) => {
+      const named = dropped.has(node.identifier);
+      if (node.type === 'definition' && named) return [];
+      if (
+        (node.type === 'image' && leadsToUnpublished(node.url)) ||
+        (node.type === 'imageReference' && named)
+      ) {
+        const { alt, position } = node;
+        return alt ? [{ type: 'text', value: alt, position }] : [];
+      }
+      if (Array.isArray(node.children)) {
+        node.children = node.children.flatMap(left);
+      }
+      const unlinked =
+        (node.type === 'link' && leadsToUnpublished(node.url)) ||
+        (node.type === 'linkReference' && named);
+      return unlinked ? node.children : [node];
     };
-    walk(tree);
+    left(tree);
   };
 }
 

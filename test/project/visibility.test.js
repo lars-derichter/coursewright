@@ -143,6 +143,17 @@ describe('a course whose publish state was taken from Canvas', () => {
     assert.equal(hidesItem('01-a/05-page.mdx', NO), true);
   });
 
+  it('has a file hidden when it is an item of its own, and no other', () => {
+    const { hidesFile } = visibility();
+    assert.equal(hidesFile('01-a/02-b.zip'), true);
+    assert.equal(hidesFile('01-a/04-other.zip'), false);
+    assert.equal(hidesFile('02-b/02-b.zip'), true);
+    // A page shows it, and it has no publish state of its own.
+    assert.equal(hidesFile('02-b/_files/shown.png'), false);
+    assert.equal(hidesFile('02-b/05-page.mdx'), false);
+    assert.equal(hidesFile('loose.zip'), false);
+  });
+
   it('leaves out everything in an unpublished module', () => {
     const { hidesItem, hidesModule } = visibility();
     assert.equal(hidesModule('02-b'), true);

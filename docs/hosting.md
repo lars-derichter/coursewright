@@ -96,10 +96,11 @@ it. A published page that links to it keeps the link's words and loses the link,
 so the build does not stop on a page that is not there. A link to an unpublished
 file that is an item of its own, one dropped into a module, goes the same way,
 and the file stays out of the build with it: on Canvas that link leads to a file
-students cannot open. Exports leave the item out by the same rule. A module or a
-subsection with nothing left to show has no entry in the sidebar. Nothing in the
-built site names what it leaves out, except what your published pages say about
-it themselves: the words of a link to it stay.
+students cannot open. An image that is such a file leaves its alt text. Exports
+leave the item out by the same rule. A module or a subsection with nothing left
+to show has no entry in the sidebar. Nothing in the built site names what it
+leaves out, except what your published pages say about it themselves: the words
+of a link to it stay.
 
 That holds for the configuration the package ships and for a
 `docusaurus.config.js` of your own that starts from `createConfig`. Docusaurus

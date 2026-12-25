@@ -143,11 +143,12 @@ const WITH_BODY = new Set(['page', 'assignment', 'discussion']);
  * A file dropped into a folder without a wrapper is a file item itself, and
  * unpublished when its folder lists it under `unpublished_files`. A link to it
  * is a link to that item, which the website drops as it drops one to an
- * unpublished page. An image is not: the website shows it, and on Canvas it is
- * the one locked file, so that gets a warning of its own.
+ * unpublished page. An image goes with it, and leaves a gap in the page rather
+ * than words without a link, so that gets a warning of its own. So does an image
+ * out of an unpublished module, which only Canvas shows.
  */
 function closedFiles(modules, courseDir, projectRoot) {
-  const { hidesItem } = createVisibility({
+  const { hidesFile, hidesItem } = createVisibility({
     projectDir: projectRoot,
     courseDir,
   });
@@ -158,9 +159,7 @@ function closedFiles(modules, courseDir, projectRoot) {
     const { canvasType, relativePath } = item;
     if (canvasType !== 'file' && !WITH_BODY.has(canvasType)) continue;
     if (!relativePath?.endsWith('.md')) {
-      if (relativePath && listedUnpublished(courseDir, relativePath)) {
-        dropped.add(relativePath);
-      }
+      if (relativePath && hidesFile(relativePath)) dropped.add(relativePath);
       continue;
     }
     let raw;
@@ -199,13 +198,19 @@ function closedFiles(modules, courseDir, projectRoot) {
       }),
     ...extractFileReferences(raw, relativePath, { images: true })
       .filter((ref) => dropped.has(ref))
-      .map(
-        (ref) =>
-          `${relativePath}: shows ${ref}, an unpublished file that is an ` +
-          'item itself. The image and the item are one file on Canvas, so ' +
-          'students do not see it on this page either, while the website ' +
-          `shows it. Publish it (\`npx coursewright publish ${ref}\`), or ` +
-          'show a copy of it from a `_files/` folder, which is no item.',
+      .map((ref) =>
+        listedUnpublished(courseDir, ref)
+          ? `${relativePath}: shows ${ref}, an unpublished file that is an ` +
+            'item itself. The image and the item are one file on Canvas, so ' +
+            'students do not see it on this page either, and the website and ' +
+            'the exports leave it out. Publish it (`npx coursewright publish ' +
+            `${ref}\`), or show a copy of it from a \`_files/\` folder, which ` +
+            'is no item.'
+          : `${relativePath}: shows ${ref}, an item of an unpublished ` +
+            'module. The website and the exports leave the image out with ' +
+            'the module, while students see it on this page on Canvas. ' +
+            'Publish the module, or show a copy of the file from a `_files/` ' +
+            'folder, which is no item.',
       ),
   ]);
 }

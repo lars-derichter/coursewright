@@ -15,7 +15,8 @@ const {
  * stopped the build as broken, and an image was never taken along. The answers
  * are Docusaurus's to give (the route of a page, the address of a bundled
  * file), and the plugins here have their say about a link too: one out of
- * `course/` stops the build, one to an unpublished page loses its link. So the
+ * `course/` stops the build, one to an unpublished page loses its link, an image
+ * that is an unpublished file is left out. So the
  * first half of this puts each address in the page a second time, as a markdown
  * link or image of its own in a carrier at the end, before any of them runs.
  * The second half, once the HTML of the page is parsed, takes the carriers out
@@ -203,8 +204,14 @@ function rehypeHtmlAddresses() {
       const address = isJsx
         ? textAttribute(node, attribute)
         : node.properties[attribute];
-      const answer = answers.get(keyOf(element, address));
-      if (!answer) return [node];
+      const key = keyOf(element, address);
+      if (!answers.has(key)) return [node];
+      const answer = answers.get(key);
+      // An image a plugin took away leaves its alt text.
+      if (!answer) {
+        const alt = isJsx ? textAttribute(node, 'alt') : node.properties.alt;
+        return alt ? [{ type: 'text', value: alt }] : [];
+      }
       if (JSX.has(answer.type)) return [bundled(node, answer, element)];
       // A link a plugin took away leaves its words.
       if (answer.type !== 'element') return node.children;

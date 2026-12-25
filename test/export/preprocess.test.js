@@ -85,6 +85,48 @@ describe('shiftHeadings', () => {
 describe('rewriteImagePaths', () => {
   const courseDir = '/course';
 
+  it('leaves the alt text of an image that is an unpublished file', () => {
+    const images = new Map();
+    const hiddenImages = new Set();
+    const out = rewriteImagePaths(
+      'See ![the map](../02-more/01-map.png "Map"), ![](../02-more/01-map.png) and ![b](02-b.png).',
+      '01-mod/01-page.md',
+      courseDir,
+      images,
+      {
+        hidesFile: (file) => file === '02-more/01-map.png',
+        hiddenImages,
+      },
+    );
+    assert.equal(out, 'See the map,  and ![b](<course/01-mod/02-b.png>).');
+    assert.deepEqual([...images.keys()], ['course/01-mod/02-b.png']);
+    assert.deepEqual([...hiddenImages], ['02-more/01-map.png']);
+  });
+
+  it('leaves the alt text of an `<img>` that is an unpublished file', () => {
+    const images = new Map();
+    images.leftOut = [];
+    const hiddenImages = new Set();
+    const out = rewriteHtmlImages(
+      '<img src="../02-more/01-map.png" alt="the map"> and <img src="02-b.png" alt="b">',
+      '01-mod/01-page.md',
+      courseDir,
+      images,
+      {
+        hidesFile: (file) => file === '02-more/01-map.png',
+        hiddenImages,
+      },
+    );
+    assert.equal(
+      out,
+      '<img alt="the map"> and <img src="course/01-mod/02-b.png" alt="b">',
+    );
+    assert.deepEqual([...images.keys()], ['course/01-mod/02-b.png']);
+    assert.deepEqual([...hiddenImages], ['02-more/01-map.png']);
+    // It has a line of its own, and is not one left out for its path.
+    assert.deepEqual(images.leftOut, []);
+  });
+
   it('rewrites a relative image path to one from the project', () => {
     const out = rewriteImagePaths(
       '![alt](./_files/img.svg)',

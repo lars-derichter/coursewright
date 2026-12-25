@@ -81,7 +81,8 @@ says `published: false`, and in a course that uses Canvas also one without
 [the same rule as the website](hosting.md#what-the-site-publishes). The export
 says which items it left out, and stops when nothing else is left. A link to
 such an item from a page that is in the export becomes plain text, as a link to
-any page outside the document does.
+any page outside the document does. An image that is such an item, a file
+dropped into a module, leaves its alt text, and the export names it.
 
 Output lands in `exports/` (gitignored). A whole-course export takes its title,
 and its filename, from `title` in `course.config.yml`

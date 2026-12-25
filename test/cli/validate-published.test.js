@@ -232,8 +232,8 @@ describe('a published page that shows an unpublished file without a wrapper', ()
   const about = (from) =>
     `${from}: shows 01-intro/02-diagram.png, an unpublished file that is an ` +
     'item itself. The image and the item are one file on Canvas, so students ' +
-    'do not see it on this page either, while the website shows it. Publish ' +
-    'it (`npx coursewright publish 01-intro/02-diagram.png`), or show a copy ' +
+    'do not see it on this page either, and the website and the exports leave ' +
+    'it out. Publish it (`npx coursewright publish 01-intro/02-diagram.png`), or show a copy ' +
     'of it from a `_files/` folder, which is no item.';
 
   it('is a warning for an image, in markdown and in HTML', () => {
@@ -264,7 +264,7 @@ describe('a published page that shows an unpublished file without a wrapper', ()
     }
   });
 
-  it('is none for a file an unpublished module hides, which is not locked', () => {
+  it('is another for a file an unpublished module hides, which Canvas shows', () => {
     const files = {
       'course/01-intro/_category_.json': folder([]),
       'course/02-more/_category_.json':
@@ -272,7 +272,13 @@ describe('a published page that shows an unpublished file without a wrapper', ()
       'course/02-more/01-figure.png': 'png',
       'course/01-intro/01-page.md': page('![Figure](../02-more/01-figure.png)'),
     };
-    assert.deepEqual(warn({}, course('', files)), []);
+    assert.deepEqual(warn({}, course('', files)), [
+      '01-intro/01-page.md: shows 02-more/01-figure.png, an item of an ' +
+        'unpublished module. The website and the exports leave the image out ' +
+        'with the module, while students see it on this page on Canvas. ' +
+        'Publish the module, or show a copy of the file from a `_files/` ' +
+        'folder, which is no item.',
+    ]);
   });
 
   it('is none in a course without Canvas', () => {

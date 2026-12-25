@@ -1229,9 +1229,11 @@ compiled page on (in `.docusaurus/`, which is not published), so publishing or
 unpublishing a page recompiles the pages that link to it. A second list names
 the unpublished files that are items of their own, a binary dropped into a
 module: Docusaurus builds such a file into the site for a link to it alone, so
-that link becomes its words too. A file under `_files/` has no publish state and
-is on the site with any page that shows it. The same hook refuses a frontmatter
-block that names a language (`---js`) before Docusaurus parses it.
+that link becomes its words too, and an image that is such a file becomes its
+alt text. The exports ask the same `hidesFile` in `lib/project/visibility.js`
+about each image (`rewriteImagePaths`). A file under `_files/` has no publish
+state and is on the site with any page that shows it. The same hook refuses a
+frontmatter block that names a language (`---js`) before Docusaurus parses it.
 
 **What the site's JavaScript names**: Docusaurus writes the site's configuration
 into the bundle every visitor loads, plugin options included, and with it the

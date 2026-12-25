@@ -899,9 +899,12 @@ async function exportCmd(paths = [], options = {}) {
 
   const { linkMap, courseId } = buildLinkContext();
   const images = new PageImages();
+  const hiddenImages = new Set();
   const combined = buildCombinedMarkdown(mode.groups, meta, {
     courseDir: COURSE_DIR,
     images,
+    hidesFile: index.visibility.hidesFile,
+    hiddenImages,
     includedPaths: collectIncludedPaths(mode.groups),
     linkMap,
     courseId,
@@ -910,6 +913,13 @@ async function exportCmd(paths = [], options = {}) {
   });
   for (const line of images.leftOutLines(pageTitles(mode.groups))) {
     log.warn(`[export] ${line}`);
+  }
+
+  if (hiddenImages.size > 0) {
+    log.warn(
+      '[export] Left out of the pages that show them, for being unpublished: ' +
+        [...hiddenImages].join(', '),
+    );
   }
 
   const slug = mode.defaultSlug;

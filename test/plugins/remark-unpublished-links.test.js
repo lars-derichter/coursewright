@@ -149,7 +149,7 @@ describe('remark-unpublished-links', () => {
     );
   });
 
-  it('turns a link to an unpublished file into its words, and no image', () => {
+  it('turns a link to an unpublished file into its words', () => {
     const listed = { unpublishedFiles: ['01-a/05-key.zip', '02-b/01-key.pdf'] };
     const types = (markdown, env = 'production') =>
       run(markdown, env, listed).map((node) => node.type);
@@ -161,7 +161,6 @@ describe('remark-unpublished-links', () => {
     assert.deepEqual(types('[open](04-open.zip)'), ['link']);
     assert.deepEqual(types('[key](../02-b/05-key.zip)'), ['link']);
     assert.deepEqual(types('[key](https://example.com/05-key.zip)'), ['link']);
-    assert.deepEqual(types('![key](05-key.zip)'), ['image']);
     assert.deepEqual(
       run('[key](05-key.zip)', 'production').map((node) => node.type),
       ['link'],
@@ -178,6 +177,37 @@ describe('remark-unpublished-links', () => {
       ['paragraph'],
     );
     assert.equal(tree.children[0].children[0].type, 'text');
+  });
+
+  it('turns an image that is an unpublished file into its alt text', () => {
+    const listed = { unpublishedFiles: ['01-a/05-map.png'] };
+    const nodes = (markdown, env = 'production') =>
+      run(markdown, env, listed).map(({ type, value }) => value ?? type);
+    assert.deepEqual(nodes('See ![the map](05-map.png "Map").'), [
+      'See ',
+      'the map',
+      '.',
+    ]);
+    assert.deepEqual(nodes('See ![](05-map.png).'), ['See ', '.']);
+    assert.deepEqual(nodes('[![the map](05-map.png)](05-map.png)'), [
+      'the map',
+    ]);
+    assert.deepEqual(nodes('![open](04-open.png)'), ['image']);
+    assert.deepEqual(nodes('![the map](05-map.png)', 'development'), ['image']);
+
+    const tree = transform(
+      '![the map][map] and ![map]\n\n[map]: 05-map.png\n',
+      'production',
+      listed,
+    );
+    assert.deepEqual(
+      tree.children.map((node) => node.type),
+      ['paragraph'],
+    );
+    assert.deepEqual(
+      tree.children[0].children.map(({ value }) => value),
+      ['the map', ' and ', 'map'],
+    );
   });
 
   it('lists the unpublished files that are items of their own', (t) => {

@@ -103,12 +103,15 @@ migration, which `npx coursewright migrate` carries out and
   state for both. An unpublished subsection hides its heading on Canvas and
   nothing on the website. A link from a published page to an unpublished file in
   a module keeps its words and loses the link, as a link to an unpublished page
-  does, and the file is not built into the website. What the files mark as
-  unpublished stays out in every course, a module that says `published: false`
-  with everything in it, so the pages Canvas hid are not back on the website
-  while `.canvas-sync.json` is gone, as after `reset-sync-state`. A module made
-  since the last sync, without the key, is left out as well once every module on
-  Canvas has had its turn. See
+  does, and the file is not built into the website. A page that shows such a
+  file as an image loses the image, on the website and in the exports, and keeps
+  its alt text; so does one that shows a file of an unpublished module. In a
+  course that uses Canvas `npx coursewright validate` warns about each such
+  page. What the files mark as unpublished stays out in every course, a module
+  that says `published: false` with everything in it, so the pages Canvas hid
+  are not back on the website while `.canvas-sync.json` is gone, as after
+  `reset-sync-state`. A module made since the last sync, without the key, is
+  left out as well once every module on Canvas has had its turn. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 - **For every course:** an item marked `published: false` is no longer on the
   website or in an export. The production build leaves the page out, sidebar and

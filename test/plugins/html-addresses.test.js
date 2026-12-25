@@ -32,6 +32,11 @@ before(() => {
   write('course/01-a/02-two.md', '---\ntitle: Two\n---\n');
   write('course/01-a/03-hidden.md', '---\ntitle: H\npublished: false\n---\n');
   write('course/01-a/_files/pixel.png', PIXEL);
+  write(
+    'course/01-a/_category_.json',
+    '{"customProps":{"unpublished_files":["04-map.png"]}}',
+  );
+  write('course/01-a/04-map.png', PIXEL);
   write('course/01-a/_files/demo.html', '<p>demo</p>');
   write('evaluations/key.pdf', 'key');
   process.env.NODE_ENV = 'production';
@@ -107,6 +112,14 @@ describe('a link or an image written as HTML, on the site', () => {
       page,
       /title="T"[^>]*require\(.*\.\/_files(?:\/|\\+)demo\.html/,
     );
+  });
+
+  it('is left out as an image that is an unpublished file, for its alt text', async () => {
+    const page = await compile(
+      '<div>A <img src="04-map.png" alt="map"> and <img src="./04-map.png">.</div>',
+    );
+    assert.doesNotMatch(page, /04-map|_components\.img|cwHtmlAddress/);
+    assert.match(page, /"map"/);
   });
 
   it('is what the other plugins make of a link', async () => {
