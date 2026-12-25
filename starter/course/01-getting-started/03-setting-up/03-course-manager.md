@@ -1,6 +1,7 @@
 ---
 title: ⚙️ The Course Manager
 canvas_type: page
+published: true
 ---
 
 The Course Manager extension puts your course in VS Code’s sidebar, so every

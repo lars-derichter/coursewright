@@ -152,14 +152,19 @@ describe('a module with a recorded publish state', () => {
     assert.deepEqual(course.canvas.writes(), []);
   });
 
-  it('says what was recorded while the file has no key', async (t) => {
+  it('is unpublished once the key is gone from the file', async (t) => {
     const course = await publishCourse(t, { recorded });
     course.say(INTRO, null);
     course.say(MORE, null);
+    const output = await course.run('sync');
+    assertModuleWrites(course, [[INTRO, false]]);
+    assert.equal(course.module(INTRO).published, false);
+    assert.equal(course.key(INTRO), undefined);
+    assert.ok(output.includes(`  - ${INTRO}\n`));
+
     course.publishModule(MORE, true);
     await course.run('sync');
     assert.deepEqual(course.canvas.writes(), []);
-    assert.equal(course.key(INTRO), undefined);
     assert.equal(course.key(MORE), true);
   });
 });

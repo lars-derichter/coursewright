@@ -1,4 +1,7 @@
 {
   "label": "Publishing",
-  "position": 8
+  "position": 8,
+  "customProps": {
+    "published": true
+  }
 }

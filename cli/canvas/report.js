@@ -313,6 +313,56 @@ function reorderLanded(entry, run) {
   return run.landed.has(`${type}|${entry.folder}`);
 }
 
+/** How many files without a `published` key are named rather than counted. */
+const NAMED_AT_MOST = 10;
+
+/**
+ * The files a run sent to Canvas unpublished for want of a `published` key: a
+ * count, their names where there are few, and the command that adds the key. A
+ * first push of a course written before the key is mostly this.
+ */
+function keyMissingLines(actions, run) {
+  if (actions.length === 0) return [];
+  const modules = actions.filter((action) => action.itemPath === undefined);
+  const items = actions.length - modules.length;
+  const what = [
+    ...(modules.length > 0 ? [plural(modules.length, 'module')] : []),
+    ...(items > 0 ? [plural(items, 'item')] : []),
+  ].join(' and ');
+  return [
+    `  ${what} ${run.executed ? 'went' : 'would go'} unpublished, so ` +
+      `students do not see ${actions.length === 1 ? 'it' : 'them'}.`,
+    ...(actions.length <= NAMED_AT_MOST
+      ? actions.map((action) => `  - ${action.itemPath ?? action.folder}`)
+      : []),
+    '  `npx coursewright publish <path>` marks one published, and `npx ' +
+      'coursewright publish --all` everything in the course, also what says ' +
+      '`published: false`. The next push or sync carries it to Canvas.',
+  ];
+}
+
+/**
+ * What `status` adds below the report: every module and item that is
+ * unpublished, once a sync has run.
+ *
+ * @param {object[]} unpublished - `unpublished` of the plan.
+ * @returns {string[]} Lines, or none when everything is published.
+ */
+function unpublishedLines(unpublished) {
+  if (unpublished.length === 0) return [];
+  return [
+    '',
+    `Unpublished (${unpublished.length}, hidden from students)`,
+    ...unpublished.map((entry) =>
+      entry.itemPath == null && entry.kind === 'item'
+        ? `  - "${entry.title}", on Canvas only`
+        : entry.kind === 'module'
+          ? `  - ${entry.moduleFolder}: the module, with everything in it`
+          : `  - ${entry.itemPath}`,
+    ),
+  ];
+}
+
 /**
  * Render a plan as the run's closing report — the same sections in the same
  * order for every command that owns a plan, each omitted when it is empty.
@@ -341,6 +391,8 @@ function reorderLanded(entry, run) {
  *   `--prune-local`.
  * @param {string}  [options.baseUrl]     - For linking Canvas objects.
  * @param {string|number} [options.courseId]
+ * @param {boolean} [options.sendsToCanvas] - False for a run that only writes
+ *   here.
  * @param {boolean} [options.verbose]     - List the path of each local create
  *   under its count.
  * @returns {string[]} Lines, ready to print one per call.
@@ -440,6 +492,18 @@ function buildReport(report, options = {}) {
         'sides. `npx coursewright sync` or `npx coursewright pull` writes ' +
         "Canvas's state into the files.",
     ]);
+  }
+
+  // A `status` writes to neither side, so what it holds back is what a sync
+  // would do. A pull holds these back too, and sends nothing to Canvas.
+  if (options.sendsToCanvas !== false) {
+    const silent = (
+      run.executed ? written : [...written, ...(report.withheld || [])]
+    ).filter((action) => action.keyMissing);
+    section(
+      'Unpublished on Canvas (no `published` key here)',
+      keyMissingLines(silent, run),
+    );
   }
 
   // --- Adopted -------------------------------------------------------------
@@ -779,4 +843,5 @@ module.exports = {
   // `cli/canvas/run.js` prints the same timestamps in the questions it asks about a
   // conflict as the report prints in its answer, so both read them off this.
   stamp,
+  unpublishedLines,
 };

@@ -1,6 +1,7 @@
 ---
 title: 📘 Alerts
 canvas_type: page
+published: true
 ---
 
 Alerts are coloured callout boxes that help important information stand out on

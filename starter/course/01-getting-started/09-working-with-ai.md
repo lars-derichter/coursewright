@@ -1,6 +1,7 @@
 ---
 title: 📘 Working With an AI Assistant
 canvas_type: page
+published: true
 ---
 
 Writing a course is a lot of small, repetitive jobs: drafting pages, keeping

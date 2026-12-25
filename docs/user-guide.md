@@ -92,8 +92,9 @@ course/
   `_files/`
 - Names starting with `.` (`.DS_Store` and its kin) are skipped the same way, so
   a folder Finder has opened gains no phantom file item
-- `published: true` or `published: false` says whether an item is published on
-  Canvas, for every type
+- `published: true` says that an item is published on Canvas, for every type;
+  one that says `false` or nothing is unpublished. The commands that make an
+  item or a module write it for you
 - A markdown file's type lives in its frontmatter: `canvas_type` marks it as a
   page (the default), assignment, discussion, external link, quiz reference or
   file item. The website renders every type as a page; Canvas gets the matching
@@ -248,7 +249,8 @@ sources/
 
 **Coursewright: New Module** sits in the Course Manager panel's title bar. It
 asks for a name and adds the module after the last one, writing the folder with
-the right numeric prefix and a `_category_.json` inside it. To put it somewhere
+the right numeric prefix and a `_category_.json` inside it, which marks the
+module as [published](frontmatter.md#published-or-not). To put it somewhere
 else, move it afterwards.
 
 Reorder a module by dragging it onto another module in the tree, or right-click
@@ -281,7 +283,8 @@ run with an error rather than hanging, so a script has to pass the flags. See
 Right-click a module or a subsection and choose **Coursewright: New Item**. It
 asks which of six types it is and a name; an assignment also asks for its
 points, an external URL for its address, and a file item opens a file picker.
-The new item lands at the end, so reorder it afterwards if it belongs elsewhere.
+The new item says `published: true` and lands at the end, so reorder it
+afterwards if it belongs elsewhere.
 
 Reorder an item by dragging it up or down inside its module, or right-click and
 choose **Coursewright: Move Item**. Move it to a different module, or one of
@@ -648,6 +651,12 @@ on the line and Canvas follow each other, whichever you change; see
 both sides, and lists the ones that differ under **Publish state left as it
 is**. Run `npx coursewright sync` or `npx coursewright pull` once to settle
 them.
+
+A course whose items are not on Canvas yet has nothing to take over. What
+carries no `published` key goes up unpublished, and the run says how many that
+were. When everything is meant for students, run
+`npx coursewright publish --all` before the first push, or after it and push
+again.
 
 ### Who Wins When Both Sides Moved
 

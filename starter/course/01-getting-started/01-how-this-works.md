@@ -1,6 +1,7 @@
 ---
 title: 📘 How This Works
 canvas_type: page
+published: true
 ---
 
 You are looking at a course built with Coursewright. Every page in this module

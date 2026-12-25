@@ -1,6 +1,7 @@
 ---
 title: 📘 Git Workflow
 canvas_type: page
+published: true
 ---
 
 By now you have Git installed, a GitHub account, and a local copy of your course

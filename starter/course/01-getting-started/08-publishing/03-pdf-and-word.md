@@ -2,6 +2,7 @@
 title: 📘 A PDF or Word Handout
 canvas_type: page
 export: true
+published: true
 ---
 
 Sometimes the course has to leave the screen: an exam on paper, a handout for

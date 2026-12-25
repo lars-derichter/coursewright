@@ -1,6 +1,7 @@
 ---
 title: ⚙️ What You Need
 canvas_type: page
+published: true
 ---
 
 Coursewright lives on GitHub, at

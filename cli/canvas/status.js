@@ -40,6 +40,7 @@ const { runCommand } = require('./run');
 const STATUS = {
   tag: 'status',
   source: null,
+  listsUnpublished: true,
   agreed: 'Nothing to do: course/ and the Canvas course agree.',
   // Whose plan this is, and who did not carry it out. Without it, "Left alone"
   // over a list of writes reads as sync's verdict rather than as status's.

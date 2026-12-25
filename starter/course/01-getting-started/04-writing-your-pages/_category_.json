@@ -1,4 +1,7 @@
 {
   "label": "Writing Your Pages",
-  "position": 4
+  "position": 4,
+  "customProps": {
+    "published": true
+  }
 }

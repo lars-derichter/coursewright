@@ -74,6 +74,7 @@ async function createModuleFolder(modules, name, position) {
   const category = {
     label: name,
     position,
+    customProps: { published: true },
   };
   fs.writeFileSync(
     path.join(folderPath, '_category_.json'),

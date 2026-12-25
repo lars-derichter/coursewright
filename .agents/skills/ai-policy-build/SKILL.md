@@ -79,9 +79,10 @@ three starting points.
 
 5. **Write the page** in the outline approved in step 4: replace the stub in
    place, same filename, so the prompt pages' links hold; without a stub, create
-   `01-<slug>.md` in the AI module. Student-facing register. A student page
-   carries no reference list; the framework line with its link is all it says
-   about the source. The rules are the ones confirmed in step 3, nothing more.
+   `01-<slug>.md` in the AI module, with `published: true` in its frontmatter.
+   Student-facing register. A student page carries no reference list; the
+   framework line with its link is all it says about the source. The rules are
+   the ones confirmed in step 3, nothing more.
 
 6. **Checks**: `npx coursewright check-links`, which reports every relative link
    and image whose target does not exist. Without the CLI, say in the report

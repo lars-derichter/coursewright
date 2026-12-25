@@ -1,6 +1,7 @@
 ---
 title: 📘 Folder Layout
 canvas_type: page
+published: true
 ---
 
 All your course content lives in the `course/` folder. How you organise files

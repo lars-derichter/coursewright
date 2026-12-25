@@ -89,10 +89,11 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
 
 6. **Markdown pages.** Student-facing register per `context/writing-style.md`
    (voice, punctuation, page-title emoji, callouts). Frontmatter per
-   `<docs>/frontmatter.md`: homework becomes `canvas_type: assignment`; mirror
-   the worked example's homework page or ask for the values once. A page opens
-   with its frontmatter and nothing else above its first `##`: the `title` is
-   the page heading in every output, so never write a `#` line in the body.
+   `<docs>/frontmatter.md`: every page says `published: true`, because a page
+   without the key is unpublished; homework becomes `canvas_type: assignment`;
+   mirror the worked example's homework page or ask for the values once. A page
+   opens with its frontmatter and nothing else above its first `##`: the `title`
+   is the page heading in every output, so never write a `#` line in the body.
    Conventions and formatting mirror the worked examples and
    `course-context.md`; content comes from the plan alone. Use the canonical
    glossary's base terms: a term's listed synonyms may be named once at first
@@ -114,9 +115,10 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
      right, bold lead-in per concept, a short commented example where it helps.
      Repeating the content pages is intended. No material beyond the lesson.
    - **Glossary** (only if the course generates one): a stub with frontmatter
-     only (title from the glossary config, `canvas_type: page`) and an empty
-     body; step 7 fills it. Add any term the lesson introduces to the canonical
-     glossary file first (ask the author if unsure it belongs).
+     only (title from the glossary config, `canvas_type: page`,
+     `published: true`) and an empty body; step 7 fills it. Add any term the
+     lesson introduces to the canonical glossary file first (ask the author if
+     unsure it belongs).
    - **Homework**: what to make, how to start, rules, how to hand in.
 
 7. **Generate the glossary page** (only if the course has one):
@@ -129,9 +131,10 @@ with one sentence if the source is not a `.md` under `sources/lessons/`.
    as still to be generated, with `npx coursewright build-glossary -m <NN-slug>`
    as the command to run once the CLI is installed.
 
-8. **`_category_.json`**: a `label` and a `position` matching the `NN` prefix,
-   pretty-printed the way Prettier leaves it (one key per line, one trailing
-   newline), like the existing modules'.
+8. **`_category_.json`**: a `label`, a `position` matching the `NN` prefix and
+   `"customProps": { "published": true }`, pretty-printed the way Prettier
+   leaves it (one key per line, one trailing newline), like the existing
+   modules'.
 
 9. **Style pass.** Re-check every page against the student-facing rules of
    `context/writing-style.md` and the module conventions of `course-context.md`,

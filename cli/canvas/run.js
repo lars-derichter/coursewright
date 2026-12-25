@@ -28,6 +28,7 @@ const {
   plural,
   printErrors,
   stamp,
+  unpublishedLines,
 } = require('./report');
 const { docPath } = require('../project-root');
 const log = require('../logger');
@@ -85,6 +86,8 @@ const log = require('../logger');
  *   message for a course Canvas would not hand over; without it the error goes
  *   to `cli/index.js`.
  * @property {string} [heading] - A line above the report.
+ * @property {boolean} [listsUnpublished] - Whether it lists what is
+ *   unpublished, below the report.
  */
 
 const NEEDS_COURSE =
@@ -636,6 +639,7 @@ async function runCommand(command, options = {}) {
     pruneLocalUnconfirmed: wanted.local ? unconfirmed : undefined,
     baseUrl: state.canvas_base_url,
     courseId,
+    sendsToCanvas: write.canvas || !write.local,
     verbose: log.isVerbose(),
   });
   if (lines.length > 0) {
@@ -647,6 +651,9 @@ async function runCommand(command, options = {}) {
     log.info(`[${tag}] Nothing was applied. See the errors below.`);
   } else {
     log.info(`[${tag}] ${command.agreed}`);
+  }
+  if (command.listsUnpublished) {
+    for (const line of unpublishedLines(report.unpublished)) log.info(line);
   }
   // `--quiet` printed none of that, and what is under "Skipped" or "Refused"
   // fails the run below: the reason goes out with the exit code.

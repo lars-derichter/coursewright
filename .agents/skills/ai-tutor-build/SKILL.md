@@ -88,7 +88,10 @@ free text. Empty means: propose defaults.
    the prefix, pretty-printed the way Prettier leaves it, like the existing
    modules'. A `00-` module takes `"position": 0`, which Docusaurus honours, and
    its folder is made by hand because `npx coursewright new-module` refuses
-   position 0.
+   position 0. The module, the study-packs subsection and every page are written
+   published, per "Published or Not" in `<docs>/frontmatter.md`:
+   `"customProps": { "published": true }` in a `_category_.json`,
+   `published: true` in the frontmatter of a page.
 
 5. **Policy stub page** (only when none exists), under the filename proposed in
    step 3: a short student-facing page saying that the rules for AI use in this

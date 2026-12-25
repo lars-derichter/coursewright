@@ -1,6 +1,7 @@
 ---
 title: 📘 Content Types
 canvas_type: page
+published: true
 ---
 
 A `canvas_type` field at the top of a markdown file, in the frontmatter, says

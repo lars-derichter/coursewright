@@ -1,6 +1,7 @@
 ---
 title: 📘 Managing Modules and Items
 canvas_type: page
+published: true
 ---
 
 As your course grows you add pages, shuffle them around, and clean up what you

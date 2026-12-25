@@ -112,8 +112,8 @@ export lives next to it, and the compact pack ships with the course.
 
 8. **Wrapper**, when none exists: a file item per the File Item section of
    `<docs>/frontmatter.md`, in the study-packs subsection, with
-   `canvas_type: file`, `file_ref: ../_files/<pack>.md` and a colon-free title
-   with the 📦 emoji in the course language (a colon, as in
+   `canvas_type: file`, `file_ref: ../_files/<pack>.md`, `published: true` and a
+   colon-free title with the 📦 emoji in the course language (a colon, as in
    `📦 Study Pack: Getting Started`, needs YAML quoting). A `.md` file item
    works in the preview and on Canvas, because the wrapper emits a `@site/` URL
    that Docusaurus bundles as an asset; a plain link to a pack in a page body

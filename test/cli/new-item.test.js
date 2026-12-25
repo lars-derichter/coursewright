@@ -6,6 +6,12 @@ const os = require('os');
 const path = require('path');
 const matter = require('gray-matter');
 
+const { scanCourse } = require('../../lib/convert/course-scanner');
+const {
+  publishables,
+  publishedKey,
+} = require('../../lib/project/publishables');
+
 const { _readPoints: readPoints } = require('../../cli/new-item');
 const { POINTS_CASES, EMPTY_POINTS } = require('../helpers/points-cases');
 const { seedPrettierConfig } = require('../helpers/prettier-config');
@@ -486,7 +492,10 @@ describe('npx coursewright new-item, the bytes it leaves on disk', () => {
       path.join(dir, 'course', '01-intro', '01-notes.md'),
       'utf8',
     );
-    assert.equal(raw, '---\ntitle: Notes\ncanvas_type: page\n---\n');
+    assert.equal(
+      raw,
+      '---\ntitle: Notes\ncanvas_type: page\npublished: true\n---\n',
+    );
   });
 });
 
@@ -526,7 +535,7 @@ describe('npx coursewright new-item --type discussion', () => {
     assert.equal(file.data.canvas_type, 'discussion');
   });
 
-  it('writes the two keys and nothing under them', () => {
+  it('writes the three keys and nothing under them', () => {
     // A page's scaffold and a discussion's are the same shape on purpose:
     // `discussion_type`, `require_initial_post` and the two dates are optional
     // in Canvas, and a value nobody chose written into a new file reads exactly
@@ -538,7 +547,11 @@ describe('npx coursewright new-item --type discussion', () => {
 
     const { file } = discussion(dir);
 
-    assert.deepEqual(Object.keys(file.data), ['title', 'canvas_type']);
+    assert.deepEqual(Object.keys(file.data), [
+      'title',
+      'canvas_type',
+      'published',
+    ]);
     assert.equal(file.data.title, 'Week 3 Reading');
     assert.equal(file.content, '');
   });
@@ -611,5 +624,41 @@ describe('npx coursewright new-item --type url', () => {
       ),
     );
     assert.equal(data.external_url, 'https://example.com/docs');
+  });
+});
+
+describe('what npx coursewright new-item makes', () => {
+  it('is published, whatever the type', () => {
+    const dir = project();
+    const course = path.join(dir, 'course');
+    fs.writeFileSync(path.join(dir, 'slides.txt'), 'slides');
+    const types = [
+      ['page', '--name', 'Page'],
+      ['assignment', '--name', 'Task'],
+      ['discussion', '--name', 'Talk'],
+      ['url', '--name', 'Link', '--url', 'https://example.org'],
+      ['subsection', '--name', 'Part'],
+      ['file', '--file', path.join(dir, 'slides.txt')],
+    ];
+    for (const [type, ...args] of types) {
+      const run = newItem(dir, [
+        ...['--module', '01-intro', '--type', type],
+        ...args,
+      ]);
+      assert.equal(run.status, 0, run.stderr);
+    }
+
+    const made = publishables(scanCourse(course)).slice(1);
+    assert.equal(made.length, types.length);
+    for (const entry of made) {
+      assert.equal(publishedKey(course, entry), true, entry.key);
+    }
+    assert.equal(
+      fs.readFileSync(
+        path.join(course, '01-intro', '05-part', '_category_.json'),
+        'utf8',
+      ),
+      '{\n  "label": "Part",\n  "position": 5,\n  "customProps": {\n    "published": true\n  }\n}\n',
+    );
   });
 });

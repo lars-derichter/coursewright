@@ -134,6 +134,12 @@ from scratch. Preview what will happen first with **Coursewright: Push to Canvas
 npx coursewright push --dry-run
 ```
 
+What was [published](frontmatter.md#published-or-not) last year goes up
+published, module by module and item by item. To open the course to students in
+stages, unpublish the later modules before you push
+(`npx coursewright unpublish course/04-functions`), and publish each when its
+week comes.
+
 ## 7. Verify
 
 Confirm everything synced correctly: **Coursewright: Status** in the panel's `…`

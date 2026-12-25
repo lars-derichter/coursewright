@@ -1,6 +1,7 @@
 ---
 title: ⚠️ Before You Publish to Canvas
 canvas_type: page
+published: true
 ---
 
 Publishing is the one part of this tool that can lose work, so it gets its own

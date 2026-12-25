@@ -342,6 +342,10 @@ function fakeCanvasModules({
     dropItem(itemId) {
       remove(holderOf(itemId), itemId);
     },
+    /** Delete every module, as in a course nothing was put in yet. */
+    dropModules() {
+      store.clear();
+    },
     /** Drag an item to another position in its module. */
     moveItem(itemId, position) {
       const home = holderOf(itemId);

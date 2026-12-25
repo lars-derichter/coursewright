@@ -1,6 +1,7 @@
 ---
 title: 📘 Three Ways to Publish
 canvas_type: page
+published: true
 ---
 
 The files you have been writing publish three ways, and you pick the route your

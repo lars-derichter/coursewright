@@ -1,6 +1,7 @@
 ---
 title: 📘 Canvas Syncing
 canvas_type: page
+published: true
 ---
 
 Push your content to Canvas, pull edits back into your files, or do both in one

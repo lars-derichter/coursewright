@@ -1,6 +1,7 @@
 ---
 title: 📘 The Course Website
 canvas_type: page
+published: true
 ---
 
 The preview you have been reading all along is already a website. Publishing it

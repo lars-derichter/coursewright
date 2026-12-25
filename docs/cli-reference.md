@@ -225,7 +225,9 @@ npx coursewright status [options]
 | -------------------------- | ------------------------------------------------------------------------ |
 | `-m, --module <module...>` | Only report on these modules: a folder name, a number, a range or a list |
 
-`status` reads Canvas on every run: there is no offline mode.
+`status` reads Canvas on every run: there is no offline mode. Below the report
+it lists every module and item that is
+[unpublished](frontmatter.md#published-or-not).
 
 ### `validate`
 
@@ -235,13 +237,18 @@ Check course content for errors before pushing.
 npx coursewright validate
 ```
 
-No flags beyond `-h`.
+No flags beyond `-h`. An error makes it exit non-zero, a warning does not. In a
+course that uses Canvas it warns about each module, subsection and item without
+a [`published` key](frontmatter.md#published-or-not), which is unpublished.
+Those whose publish state no sync has taken from Canvas yet are one line
+together, which says to run `npx coursewright sync`.
 
 ## Modules
 
 ### `new-module`
 
-Create a new course module folder with `_category_.json`.
+Create a new course module folder with `_category_.json`, marked as
+[published](frontmatter.md#published-or-not).
 
 ```bash
 npx coursewright new-module [options]
@@ -318,7 +325,7 @@ The line is never printed otherwise, and never for a run that failed.
 ### `new-item`
 
 Create a new item (page, assignment, discussion, url, subsection, file) in a
-module.
+module, marked as [published](frontmatter.md#published-or-not).
 
 ```bash
 npx coursewright new-item [options]

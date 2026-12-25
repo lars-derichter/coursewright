@@ -591,8 +591,10 @@ file follows by that one key (`publish-local-item`), Canvas by one request
 (`publish-canvas-item`): a `PUT` of `module_item[published]`, which takes the
 page, the assignment, the discussion or the file behind the item along, and is
 one endpoint for every type, a link and a text header included. A file that does
-not have the key is read as saying what was recorded. `push`, `pull` and
-`status` hold back the half that is not theirs, as they do for content.
+not have the key says unpublished (`publishedHere`), so taking the line out
+unpublishes; one whose frontmatter does not parse says nothing, and is left
+alone. `push`, `pull` and `status` hold back the half that is not theirs, as
+they do for content.
 
 `published` is in no fingerprint. `hashItemText` leaves the line out of a file's
 `local_hash`, and `canvasFingerprint` does not read the field, so a publish on

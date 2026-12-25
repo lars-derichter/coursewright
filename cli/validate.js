@@ -13,6 +13,7 @@ const { unknownHtmlTags } = require('../lib/convert/raw-html');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { hashBinaryFile } = require('../lib/project/hash');
+const { publishWarnings } = require('./validate-published');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
 const { cleanTarget, decodeLinkPath, splitFragment } = require('./check-links');
@@ -591,6 +592,7 @@ async function validate() {
   console.log(`[validate] Checking ${modules.length} module(s)...\n`);
 
   const { errors, warnings } = validateModules(modules, COURSE_DIR);
+  warnings.push(...publishWarnings(modules, COURSE_DIR, PROJECT_ROOT));
 
   // Report results
   if (warnings.length > 0) {

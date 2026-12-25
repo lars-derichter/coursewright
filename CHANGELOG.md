@@ -71,6 +71,25 @@ migration, which `npx coursewright migrate` carries out and
   Move what a link out of `course/` points at under `course/_files/` or the
   module's `_files/`, or drop the link. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
+- **For a course that syncs with Canvas:** a module or an item without
+  `published: true` is unpublished. A file you make by hand without the key goes
+  to Canvas hidden, a file item included, which Canvas used to publish on
+  upload; and taking the line out of a file that has it unpublishes the item
+  with the next `sync` or `push`. In a course that has synced before, run
+  `npx coursewright sync` or `npx coursewright pull` once and commit what it
+  writes: every file gets the state it has on Canvas, and nothing there changes.
+  For pages that are not on Canvas yet, run `npx coursewright publish <path>`,
+  or `npx coursewright publish --all` when the whole course is meant for
+  students. A script of your own that writes pages or modules has to write the
+  key, `published: true` in frontmatter and
+  `"customProps": { "published": true }` in a `_category_.json`. The commands,
+  the Course Manager and the skills write it for you.
+  `npx coursewright validate` warns about each module and item without the key,
+  in one line for a course whose publish state no sync has taken from Canvas
+  yet; `npx coursewright status` lists what is unpublished; and a push says how
+  many items it sent up hidden for want of the key. A course that does not use
+  Canvas needs no key. See
+  [Published or Not](docs/frontmatter.md#published-or-not).
 - **For every course:** an item marked `published: false` is no longer on the
   website or in an export. The production build leaves the page out, sidebar and
   sitemap included, while the preview still shows it under a draft banner; a

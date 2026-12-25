@@ -13,6 +13,7 @@ const {
   setFolderPublished,
 } = require('../lib/project/category-file');
 const { awaitsCanvasState } = require('../lib/project/publish-state');
+const { publishables } = require('../lib/project/publishables');
 const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
 const { toPosixPath } = require('../lib/paths/posix');
 
@@ -23,32 +24,11 @@ const { toPosixPath } = require('../lib/paths/posix');
  * Canvas. The Course Manager's Publish and Unpublish run them.
  */
 
-/**
- * Everything in the course that has a publish state, by its path under
- * `course/`, in course order.
- *
- * @returns {Map<string, {key: string, kind: 'folder'|'markdown'|'file'}>}
- */
-function publishables() {
-  const found = new Map();
-  const add = (key, kind) => found.set(key, { key, kind });
-  const addItem = (item) => {
-    const key = toPosixPath(item.relativePath);
-    add(key, key.endsWith('.md') ? 'markdown' : 'file');
-  };
-  for (const mod of scanCourse(COURSE_DIR)) {
-    add(mod.folderName, 'folder');
-    for (const entry of mod.items) {
-      if (entry.type !== 'subheader') {
-        addItem(entry);
-        continue;
-      }
-      add(`${mod.folderName}/${entry.folderName}`, 'folder');
-      entry.items.forEach(addItem);
-    }
-  }
-  return found;
-}
+/** Everything with a publish state, by its path under `course/`. */
+const byPath = () =>
+  new Map(
+    publishables(scanCourse(COURSE_DIR)).map((entry) => [entry.key, entry]),
+  );
 
 /**
  * What a path names. It is read from where the command was started, which can
@@ -82,7 +62,7 @@ function resolveTarget(given, everything) {
 
 /** The things to mark, each once, in course order. */
 function selectTargets(paths, { all }) {
-  const everything = publishables();
+  const everything = byPath();
   if (paths.length === 0) {
     if (!all) {
       throw new RefusalError(

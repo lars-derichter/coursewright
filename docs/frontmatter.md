@@ -90,9 +90,16 @@ Three things have no frontmatter to put it in, and keep it in the
   in the list as well. Until you do, the run warns, and pushes the file as an
   unpublished one.
 
-A missing `published` line says nothing: the item stays as it was at the last
-sync, and a new one gets the state Canvas gives it, which is unpublished for
-everything but a file. The same goes for a module.
+Without the key an item or a module is unpublished. A new one goes to Canvas
+hidden, and taking the line out of a file that said `published: true`
+unpublishes it with the next `sync` or `push`. `npx coursewright new-item` and
+`new-module` write `published: true`, and so do the Course Manager and the
+skills. A file or a folder you make by hand needs the line. In a course that
+uses Canvas, `npx coursewright validate` names each one without it,
+`npx coursewright status` lists everything that is unpublished, and a push says
+how many it sent up hidden for want of the key. A course that does not use
+Canvas needs no key: every page is on the website and in the exports unless it
+says `published: false`.
 
 [`npx coursewright publish` and `unpublish`](cli-reference.md#publish-and-unpublish)
 set the key for you, for one item, a folder with everything in it, or the whole
@@ -107,6 +114,7 @@ submissions. The run says so under **Skipped** and leaves it published.
 ---
 title: Getting Started
 canvas_type: page
+published: true
 ---
 ```
 
@@ -214,6 +222,7 @@ the emptied key was asking for.
 title: "Test 1: Loops and Conditions"
 canvas_type: quiz
 quiz_ref: evaluations/2526/test-1/test-1.zip
+published: true
 ---
 ```
 

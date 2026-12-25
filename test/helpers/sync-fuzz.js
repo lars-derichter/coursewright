@@ -1520,6 +1520,7 @@ const PUBLISH_KEYS = [
   'recordPublished',
   'leavePublished',
   'takePublished',
+  'keyMissing',
 ];
 const isPublishAction = (action) =>
   /^publish-|^record-publish-state$/.test(action.type);
@@ -1557,7 +1558,7 @@ function contentOf(report) {
           Object.entries(action).filter(([key]) => !PUBLISH_KEYS.includes(key)),
         ),
       );
-  const { unsettled: _unsettled, ...rest } = report;
+  const { unsettled: _unsettled, unpublished: _unpublished, ...rest } = report;
   return stable({
     ...rest,
     actions: strip(report.actions),

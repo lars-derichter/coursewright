@@ -97,10 +97,10 @@ scope as part of Phase A, after reading `context/course-context.md`.
    `course/` holds a reference file for it, and `npx coursewright new-item` has
    no quiz type, so ask whether the author wants one and in which module, then
    write it by hand: `course/<NN-module>/<NN-slug>.md`, frontmatter only, with
-   `title` exactly the quiz title, `canvas_type: quiz`, and `quiz_ref` the zip's
-   path **from the repository root**. The body stays empty; the questions live
-   in the package and in Canvas. Fields and their rules: the Quiz section of
-   `<docs>/frontmatter.md`.
+   `title` exactly the quiz title, `canvas_type: quiz`, `published: true`, and
+   `quiz_ref` the zip's path **from the repository root**. The body stays empty;
+   the questions live in the package and in Canvas. Fields and their rules: the
+   Quiz section of `<docs>/frontmatter.md`.
 
    Name the order this imposes: import the package first. Push places the item
    but never creates a quiz, so pushing before the import refuses the item with

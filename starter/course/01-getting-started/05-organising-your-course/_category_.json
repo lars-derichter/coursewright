@@ -1,4 +1,7 @@
 {
   "label": "Organising Your Course",
-  "position": 5
+  "position": 5,
+  "customProps": {
+    "published": true
+  }
 }

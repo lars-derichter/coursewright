@@ -25,6 +25,18 @@ afterEach(() => {
   process.exitCode = 0;
 });
 
+/** Answer yes to every question a command asks. */
+function answerYes(t) {
+  t.mock.method(readline, 'createInterface', () => ({
+    question: (_text, answer) => answer('y'),
+    on() {},
+    once() {},
+    off() {},
+    removeListener() {},
+    close() {},
+  }));
+}
+
 /** Every other item and a module, as Canvas has them. */
 const HIDDEN = Object.fromEntries(
   [MORE, ...EVERY_ITEM.filter((_, index) => index % 2 === 0)].map((key) => [
@@ -244,14 +256,7 @@ describe('a pair without a recorded publish state', () => {
     const course = await publishCourse(t, { tree, canvas });
     course.setState({ ...course.state(), modules: {} });
     const before = course.files();
-    t.mock.method(readline, 'createInterface', () => ({
-      question: (_text, answer) => answer('y'),
-      on() {},
-      once() {},
-      off() {},
-      removeListener() {},
-      close() {},
-    }));
+    answerYes(t);
     await course.run('push');
     assert.deepEqual(course.files(), before);
     for (const itemPath of EVERY_ITEM) {
@@ -454,15 +459,51 @@ describe('a pair with a recorded publish state', () => {
     assert.deepEqual(course.canvas.writes(), []);
   });
 
-  it('says what was recorded while the file has no key', async (t) => {
+  for (const command of ['sync', 'push']) {
+    it(`is unpublished by a ${command} once the key is gone from the file`, async (t) => {
+      const course = await publishCourse(t, {
+        recorded: { [ITEMS.assignment]: false },
+      });
+      const gone = [ITEMS.page, ITEMS.link, ITEMS.wrapped, ITEMS.header];
+      for (const itemPath of [...gone, ITEMS.assignment]) {
+        course.say(itemPath, null);
+      }
+      const files = course.files();
+      const output = await course.run(command);
+      assert.equal(course.canvas.writes().length, gone.length);
+      for (const itemPath of gone) {
+        assert.equal(course.published(itemPath), false, itemPath);
+        assert.equal(course.row(itemPath).published, false, itemPath);
+        assert.ok(output.includes(`  - ${itemPath}\n`), itemPath);
+      }
+      assert.match(output, /no `published` key/);
+      assert.deepEqual(course.files(), files);
+
+      await course.run(command);
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
+
+  it('is left alone while the frontmatter does not parse', async (t) => {
     const course = await publishCourse(t, { recorded: {} });
+    course.write(
+      ITEMS.page,
+      course.read(ITEMS.page).replace('title: Page', 'title: "Page'),
+    );
+    await course.run('sync');
+    assert.equal(course.published(ITEMS.page), true);
+    assert.equal(course.row(ITEMS.page).published, true);
+  });
+
+  it('comes back as a key when Canvas publishes a file without one', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: { [ITEMS.page]: false },
+    });
     course.say(ITEMS.page, null);
-    course.say(ITEMS.link, null);
-    course.publish(ITEMS.link, false);
+    course.publish(ITEMS.page, true);
     await course.run('sync');
     assert.deepEqual(course.canvas.writes(), []);
-    assert.doesNotMatch(course.read(ITEMS.page), /published/);
-    assert.match(course.read(ITEMS.link), /published: false/);
+    assert.match(course.read(ITEMS.page), /published: true/);
   });
 
   for (const conflict of ['canvas', 'local', 'newest']) {
@@ -735,6 +776,39 @@ describe('a pair with a recorded publish state', () => {
       .filter((call) => call.method === 'POST');
     assert.equal(post.body.assignment.published, true);
   });
+
+  for (const [command, options] of [
+    ['pull', {}],
+    ['sync', { conflict: 'canvas' }],
+  ]) {
+    for (const recorded of [true, false]) {
+      const state = recorded ? 'published' : 'unpublished';
+      it(`stays ${state} in a file whose frontmatter did not parse when a ${command} writes it again`, async (t) => {
+        // Nothing of such a block is carried over to the file Canvas's
+        // version is written into. Without the key it would say unpublished
+        // from the next run on, and that run would unpublish the page.
+        const course = await publishCourse(t, {
+          recorded: { [ITEMS.page]: recorded },
+        });
+        course.write(
+          ITEMS.page,
+          course.read(ITEMS.page).replace('title: Page', 'title: "Page'),
+        );
+        course.canvas.editPage('page-103', { body: '<p>Read that.</p>' });
+        await course.run(command, options);
+        assert.match(
+          course.read(ITEMS.page),
+          new RegExp(`published: ${recorded}\\n[^]*Read that\\.`),
+        );
+
+        const output = await course.run('sync');
+        assert.match(output, /already in sync/);
+        assert.equal(course.published(ITEMS.page), recorded);
+        assert.equal(course.row(ITEMS.page).published, recorded);
+        assert.equal(course.canvas.count('PUT', /\/items\//), 0);
+      });
+    }
+  }
 });
 
 describe('an item a push makes', () => {
@@ -783,14 +857,19 @@ describe('an item a push makes', () => {
   };
 
   for (const command of ['push', 'sync']) {
-    for (const published of [true, false]) {
-      it(`goes ${published ? '' : 'un'}published in a ${command}, for every type`, async (t) => {
-        const course = await withNew(t, published);
-        await course.run(command);
+    for (const said of [true, false, null]) {
+      const state = said === null ? 'without a key goes un' : said ? '' : 'un';
+      it(`${said === null ? '' : 'goes '}${state}published in a ${command}, for every type`, async (t) => {
+        const course = await withNew(t, said);
+        const output = await course.run(command);
         for (const itemPath of paths) {
+          // A file without a wrapper is published unless its folder names it.
+          const published = said ?? itemPath === `${INTRO}/${NEW.dropped[0]}`;
           assert.equal(course.published(itemPath), published, itemPath);
           assert.equal(course.row(itemPath).published, published, itemPath);
         }
+        if (said === null) assert.match(output, /8 items went unpublished/);
+        else assert.doesNotMatch(output, /no `published` key/);
         await course.run(command);
         assert.deepEqual(course.canvas.writes(), []);
       });
@@ -829,6 +908,113 @@ describe('an item a push makes', () => {
         assert.equal(course.row(reference).published, false);
         assert.match(course.read(reference), /published: false/);
       }
+    }
+  });
+});
+
+describe('what a command says of what is unpublished', () => {
+  const listed = (output) =>
+    output
+      .split('\n')
+      .slice(output.split('\n').findIndex((l) => l.startsWith('Unpublished (')))
+      .slice(1);
+
+  it('is listed by a status, by name and in course order', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: { [ITEMS.page]: false, [ITEMS.dropped]: false },
+      // Published there since, unpublished here since.
+      canvas: { [ITEMS.dropped]: false, [MORE]: false },
+      here: { [ITEMS.link]: false },
+    });
+    course.write('02-more/02-new.md', '---\ntitle: New\n---\n\nNew.\n');
+    const output = await course.run('status');
+    assert.deepEqual(listed(output), [
+      `  - ${ITEMS.link}`,
+      `  - ${ITEMS.dropped}`,
+      `  - ${MORE}: the module, with everything in it`,
+      '  - 02-more/02-new.md',
+    ]);
+    // What it lists is what a sync leaves.
+    await course.run('sync');
+    for (const itemPath of EVERY_ITEM) {
+      assert.equal(
+        course.published(itemPath),
+        ![ITEMS.link, ITEMS.dropped].includes(itemPath),
+        itemPath,
+      );
+    }
+    assert.equal(course.modulePublished(MORE), false);
+  });
+
+  it('is what Canvas has, for a course without a recorded state', async (t) => {
+    const course = await publishCourse(t, { canvas: HIDDEN });
+    assert.deepEqual(
+      listed(await course.run('status')).map((line) =>
+        line.replace(/^ {2}- ([^:]*).*$/, '$1'),
+      ),
+      [...EVERY_ITEM.filter((key) => HIDDEN[key] === false), MORE].sort(
+        (a, b) => (a === MORE ? '02' : a).localeCompare(b === MORE ? '02' : b),
+      ),
+    );
+  });
+
+  it('is said in a course that agrees with Canvas too', async (t) => {
+    const hidden = { [ITEMS.page]: false };
+    const course = await publishCourse(t, { recorded: hidden });
+    const output = await course.run('status');
+    assert.match(output, /Nothing to do/);
+    assert.deepEqual(listed(output), [`  - ${ITEMS.page}`]);
+    const all = await publishCourse(t, { recorded: {} });
+    assert.doesNotMatch(await all.run('status'), /Unpublished/);
+  });
+
+  it('is counted at a first push, with the command that marks it all', async (t) => {
+    const course = await publishCourse(t);
+    course.canvas.dropModules();
+    answerYes(t);
+    course.setState({ ...course.state(), modules: {}, files: {} });
+    const said =
+      /2 modules and 9 items (would go|went) unpublished[^]*publish --all/;
+    for (const [command, options] of [
+      ['status', {}],
+      ['push', { dryRun: true }],
+      ['push', {}],
+    ]) {
+      const output = await course.run(command, options);
+      assert.match(output, said, command);
+      assert.doesNotMatch(output, new RegExp(`- ${ITEMS.page}\n.*publish <`));
+    }
+    assert.equal(course.published(ITEMS.page), false);
+    assert.equal(course.published(ITEMS.dropped), true);
+    assert.equal(course.modulePublished(INTRO), false);
+  });
+
+  it('says it of one item in the singular', async (t) => {
+    const course = await publishCourse(t, { recorded: {} });
+    course.write('01-intro/20-new.md', '---\ntitle: New\n---\n\nNew.\n');
+    const output = await course.run('push');
+    assert.match(
+      output,
+      /\n {2}1 item went unpublished, so students do not see it\.\n/,
+    );
+    assert.match(output, /\n {2}Canvas: 1 item created\n/);
+
+    course.write('01-intro/21-new.md', '---\ntitle: Newer\n---\n\nNew.\n');
+    course.write('01-intro/22-new.md', '---\ntitle: Newest\n---\n\nNew.\n');
+    assert.match(
+      await course.run('push'),
+      /\n {2}2 items went unpublished, so students do not see them\.\n/,
+    );
+  });
+
+  it('does not say of a pull that it sent something', async (t) => {
+    const course = await publishCourse(t, { recorded: {} });
+    course.write('01-intro/20-new.md', '---\ntitle: New\n---\n\nNew.\n');
+    for (const dryRun of [true, false]) {
+      assert.doesNotMatch(
+        await course.run('pull', { dryRun }),
+        /no `published` key here/,
+      );
     }
   });
 });

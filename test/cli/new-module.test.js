@@ -369,3 +369,20 @@ describe('what a sync makes of the modules new-module shifted', () => {
     assert.equal(process.exitCode, 0);
   });
 });
+
+describe('the module npx coursewright new-module makes', () => {
+  it('is published', () => {
+    const dir = project();
+    const run = newModule(dir, ['--name', 'Extra', '--position', '9']);
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(
+      JSON.parse(
+        fs.readFileSync(
+          path.join(dir, 'course', '09-extra', '_category_.json'),
+          'utf8',
+        ),
+      ),
+      { label: 'Extra', position: 9, customProps: { published: true } },
+    );
+  });
+});

@@ -48,7 +48,7 @@ replaced exactly the files those checks read, so they had to stay out of the
 `npm test` a course ran. A course made from the starter has no `test/` folder
 and runs none of the tests here, which left the split nothing to protect.
 
-Nine files are in there. `setup-integrity.test.js` holds the wizard's
+Ten files are in there. `setup-integrity.test.js` holds the wizard's
 pristine-detection checks: it is what catches `starter/context/writing-style.md`
 drifting from `templates/writing-style-en.md`, which would make
 `npx coursewright setup` refuse to install a template into a fresh project.
@@ -79,7 +79,9 @@ and holds the starter to them. `api-docs.test.js` holds the public API to
 [The Package's API](customisation.md#the-packages-api) and
 [The Course Tree](customisation.md#the-course-tree), both ways: every entry
 point, every member a custom command's `api` holds and every field `scanCourse`
-returns is named there, and nothing the code lacks.
+returns is named there, and nothing the code lacks. `starter-published.test.js`
+holds every module, subsection and item of `starter/course/` to a
+`published: true`, because the tutorial would otherwise reach Canvas hidden.
 
 A new test that reads one of those files, rather than exercising code, goes
 here.

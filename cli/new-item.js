@@ -200,7 +200,11 @@ async function createEntry(
     fs.mkdirSync(subPath, { recursive: true });
     fs.writeFileSync(
       path.join(subPath, '_category_.json'),
-      JSON.stringify({ label: name, position }, null, 2) + '\n',
+      JSON.stringify(
+        { label: name, position, customProps: { published: true } },
+        null,
+        2,
+      ) + '\n',
       'utf8',
     );
     return createdName;
@@ -225,6 +229,8 @@ async function createEntry(
   } else {
     frontmatterData.canvas_type = 'page';
   }
+  // A file without the key is unpublished, and who makes a page wants it seen.
+  frontmatterData.published = true;
 
   const createdName = `${pad(position)}-${toSlug(name)}.md`;
   // The frontmatter, and nothing under it. The title is the page heading in

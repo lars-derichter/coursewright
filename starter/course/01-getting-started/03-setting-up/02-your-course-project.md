@@ -1,6 +1,7 @@
 ---
 title: ⚙️ Your Course Project
 canvas_type: page
+published: true
 ---
 
 A new course starts from the **Coursewright starter**, a **template**: you make

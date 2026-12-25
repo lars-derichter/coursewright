@@ -1,6 +1,7 @@
 ---
 title: 📘 Markdown Basics
 canvas_type: page
+published: true
 ---
 
 All course content is written in **Markdown**, a simple way to format text that
