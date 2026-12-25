@@ -235,6 +235,40 @@ describe('new bytes for a file a page embeds and a file item wraps', () => {
  * What the module item is made again for: a file item that goes to another file
  * on Canvas, since the file a module item is on cannot be changed.
  */
+describe('a renamed binary that a page embeds and a file item wraps', () => {
+  const NEW = '01-start/_files/new.docx';
+  for (const [order, tree, embeds] of [
+    ['the page first', PAGE_FIRST, BEFORE],
+    ['the file item first', ITEM_FIRST, AFTER],
+  ]) {
+    for (const published of [true, false]) {
+      const state = published ? 'published' : 'unpublished';
+      it(`goes up once, ${order}, ${state}`, async (t) => {
+        const course = filesCourse(t, {
+          ...tree,
+          [ITEM]: wrapper({ published }),
+        });
+        await course.run('push');
+        course.remove(DOCX);
+        course.write(NEW, 'v1');
+        course.write(embeds, page('Basics', '_files/new.docx'));
+        course.write(ITEM, wrapper({ ref: '_files/new.docx', published }));
+        await course.run('push');
+
+        assert.equal(process.exitCode, 0);
+        assert.equal(course.canvas.uploads.length, 1, 'the bytes go up once');
+        const { row } = look(course);
+        assert.equal(course.state().files[NEW].canvas_file_id, row.canvas_id);
+        assert.equal(course.canvas.file(row.canvas_id).published, published);
+        assert.equal(row.published, published);
+        assert.deepEqual(course.shown('basics'), ['v1']);
+        await course.run('push');
+        assert.deepEqual(course.canvas.writes(), [], 'and the push settles');
+      });
+    }
+  }
+});
+
 describe('a module item that is made again', () => {
   const OTHER = '01-start/_files/handout.docx';
 
