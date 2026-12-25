@@ -458,6 +458,24 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     );
   });
 
+  it(
+    'keeps one with a tab in its name',
+    { skip: process.platform === 'win32' && 'no file name there holds one' },
+    () => {
+      fs.writeFileSync(
+        path.join(files, 'a\tb.png'),
+        Buffer.from(PIXEL, 'base64'),
+      );
+      for (const written of [
+        '![Tab](_files/a%09b.png)',
+        '![Tab][t]\n\n[t]: _files/a%09b.png',
+        '<img src="_files/a%09b.png" alt="Tab">',
+      ]) {
+        assert.match(typst(written), /image\("[^"]*\/a[^"]*b\.png"/, written);
+      }
+    },
+  );
+
   it('keeps one that a reference names, in each of its forms', () => {
     const forms = ['![Alt][Pic]', '![pic][]', '![pic]', '> ![Alt][pic]'];
     for (const form of forms) {

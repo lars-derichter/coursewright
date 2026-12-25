@@ -1,6 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
+const { PageImages } = require('../../lib/export/page-images');
 const {
   alertsToDivs,
   shiftHeadings,
@@ -166,6 +167,22 @@ describe('rewriteImagePaths', () => {
       courseDir,
     );
     assert.equal(out, '![alt](<course/01-mod/_files/100%25 done.png>)');
+  });
+
+  it('writes a tab as %09, which pandoc would make spaces of', () => {
+    for (const written of ['_files/a%09b.png', '<_files/a\tb.png>']) {
+      const images = new PageImages();
+      assert.equal(
+        rewriteImagePaths(
+          `![alt](${written})`,
+          '01-mod/01-page.md',
+          courseDir,
+          images,
+        ),
+        `![alt](<${images.mark}course/01-mod/_files/a%09b.png>)`,
+      );
+      assert.deepEqual([...images.keys()], ['course/01-mod/_files/a\tb.png']);
+    }
   });
 
   it('keeps the alt text, brackets and all', () => {
