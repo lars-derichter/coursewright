@@ -410,6 +410,21 @@ local function no_format(kind, contents)
   )
 end
 
+-- The most an image from the web may weigh, in MB. Pandoc has no limit of its
+-- own to set, so this one comes after the fetch: it keeps the picture out of the
+-- document, and not the download from the machine.
+local MAX_FETCHED = 20
+
+-- Why a fetch failed, from what pandoc says of it. It gives a server some thirty
+-- seconds to begin an answer, which no option of pandoc's changes, and one that
+-- has begun as long as it takes.
+local function no_answer(message)
+  local status = message:match("statusCode = (%d+)")
+  if status then return "The server answered " .. status .. "." end
+  if message:match("%f[%a]%a+Timeout%s*$") then return "The server did not answer in time." end
+  return "It could not be fetched."
+end
+
 -- What an address on the web or a `data:` one holds, asked for here, once, and
 -- handed to the writer as the image it is. Left to the writer, an address that
 -- gave no answer got some twenty lines of pandoc's about the request, and one
@@ -419,8 +434,12 @@ end
 local function fetched(el)
   local found, mime, contents = pcall(pandoc.mediabag.fetch, el.src)
   if not found or not contents then
-    local status = tostring(mime):match("statusCode = (%d+)")
-    report(el.src, status and ("The server answered " .. status .. ".") or "It could not be fetched.")
+    report(el.src, no_answer(tostring(mime)))
+    return el.caption
+  end
+  if #contents > MAX_FETCHED * 1000000 and not el.src:lower():match("^data:") then
+    report(el.src, ("It is %.1f MB, and an export takes one of %d MB at most."):format(
+      math.ceil(#contents / 100000) / 10, MAX_FETCHED))
     return el.caption
   end
   local kind = type_of(contents)

@@ -189,6 +189,25 @@ This is the format the [`/study-pack-build`](ai-assistants.md#students-and-ai)
 skill exports as the raw study pack, which it then condenses into the file
 students attach to a chatbot together with a course prompt.
 
+## Images from the Web
+
+A PDF or Word export fetches an image at an `https://` address while it runs,
+and leaves out one it cannot use: the alt text stays, one line names the page,
+the address and the reason, and the export goes on. Two limits hold.
+
+- **Size:** 20 MB per image. It is checked once the image is there, since
+  pandoc, which does the fetching, has no limit to set. So a larger one stays
+  out of the document but is downloaded all the same.
+- **Time:** about 30 seconds for a server to begin its answer. That limit is
+  pandoc's own, and the exporter cannot make it shorter or longer. There is none
+  for the rest of the download: a server that begins at once and then sends
+  slowly holds the export up for as long as it takes. Stop such an export with
+  Ctrl+C.
+
+An image in the `_files/` folder of a module needs no web and has neither limit.
+[Limitations](limitations.md#the-website-and-the-exports-have-less-small-print)
+says which addresses and formats an export takes.
+
 ## Changing the Look
 
 `course.config.yml` picks the layout with `export.style` and the colours with

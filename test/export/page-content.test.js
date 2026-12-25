@@ -672,6 +672,38 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     }
   });
 
+  it('leaves out one from the web that is over 20 MB, and goes on', () => {
+    // Stands in for the host: pandoc asks for no address it has already.
+    const filter = path.join(root, 'large.lua');
+    fs.writeFileSync(
+      filter,
+      `function Pandoc()
+  local png = "\\x89PNG\\r\\n\\x1A\\n"
+  local function put(name, size)
+    pandoc.mediabag.insert("https://example.org/" .. name, "image/png", png .. ("0"):rep(size - #png))
+  end
+  put("over.png", 20000001)
+  put("at.png", 20000000)
+end
+`,
+    );
+    const images = new PageImages();
+    const { result, messages } = runPandocOn(
+      combined(
+        'A ![Over](https://example.org/over.png) and ![At](https://example.org/at.png) b.',
+        { courseDir, images },
+      ),
+      'pdf',
+      images,
+      `filters: [${JSON.stringify(filter.split(path.sep).join('/'))}]\n`,
+    );
+    assert.deepEqual(messages.split(/\r?\n/).filter(Boolean), [
+      '[export] Left out an image of the page "A Page": https://example.org/over.png. ' +
+        'It is 20.1 MB, and an export takes one of 20 MB at most.',
+    ]);
+    assert.match(plain(result), /A Over and #box\(image\("[^"]*"[^)]*\)\) b\./);
+  });
+
   it('leaves one out of a PDF in a format Typst cannot read, and names it', () => {
     const TAKES = {
       pdf: 'a PDF takes a PNG, a JPEG, a GIF, a WebP or an SVG.',

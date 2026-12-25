@@ -94,6 +94,8 @@ Their short list, in full:
   than an image, a page of HTML for instance: one line, and the export goes on.
   What the export shows is a PNG, a JPEG, a GIF, a WebP or an SVG, and in a Word
   document a BMP or a TIFF as well, by what the file holds and not by its name.
+  An image over 20 MB is left out as well, and so is one whose server gives no
+  answer in time: see [Images from the Web](exporting.md#images-from-the-web).
   Pandoc follows a redirect, also one that leads to an `http://` address, and an
   export has no way to keep it from that. The website and Canvas give a reader's
   browser every address as it is.
