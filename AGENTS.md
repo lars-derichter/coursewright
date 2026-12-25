@@ -292,6 +292,10 @@ is the reference.
 - `export-styles/`: shipped PDF/DOCX styles, one folder per style, plus the
   shared pandoc pipeline files (`filter.lua`, `defaults.yml`, `sample.md`).
 - `src/css/themes/`: shipped colour themes, one CSS file each.
+- `schemas/course.config.schema.json`: what `course.config.yml` may hold, the
+  one description of it. `lib/config/config-schema.js` reads it for the CLI and
+  the starter's first line points an editor at it, so a new setting goes there
+  first; its path is one courses write down, so it does not move.
 - `src/plugins/`: the remark plugins the preview needs (alerts, link and file
   cards, `.html` links, links and images written as HTML), and the two that
   guard a build: `remark-course-boundary.js` fails it on a link or an image that

@@ -28,14 +28,17 @@ All three layers read `course.config.yml` at the project root through
 `lib/config/course-config.js`, which resolves the course title and tagline, and
 the course language plus optional per-label overrides against the built-in label
 sets in `lib/config/labels.js`. A missing file means English, and an unset title
-falls back to that language's `export.course_title` label. The CLI loads it for
-push (alert titles), pull (the untitled fallback), export (metadata labels,
-document language, default titles) and the glossary builder; the site
-configuration (`lib/site/create-config.js`, which
-`lib/site/docusaurus.config.js` calls for a project without a configuration of
-its own, and which a project's own reaches as `coursewright/docusaurus`) loads
-it for the site title and navbar, the tagline, the site locale and the remark
-plugin labels.
+falls back to that language's `export.course_title` label. What the file may
+hold is `schemas/course.config.schema.json`, for an editor and for the CLI
+alike: `lib/config/config-schema.js` reads a config against it and hands back
+the settings that fit and a sentence about each that does not, so a key or a
+closed value is added there and nowhere else. The CLI loads it for push (alert
+titles), pull (the untitled fallback), export (metadata labels, document
+language, default titles) and the glossary builder; the site configuration
+(`lib/site/create-config.js`, which `lib/site/docusaurus.config.js` calls for a
+project without a configuration of its own, and which a project's own reaches as
+`coursewright/docusaurus`) loads it for the site title and navbar, the tagline,
+the site locale and the remark plugin labels.
 
 ## Sync State
 

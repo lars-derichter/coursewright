@@ -27,6 +27,7 @@
     "src/",
     "static/",
     "export-styles/",
+    "schemas/",
     "templates/",
     "docs/",
     ".agents/skills/",

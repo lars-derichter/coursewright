@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=node_modules/coursewright/schemas/course.config.schema.json
 # Per-course settings: name, language, look, and label overrides.
 # This file is yours: no update of Coursewright touches it.
 

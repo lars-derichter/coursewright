@@ -359,10 +359,10 @@ The line has up to three parts, in this order:
   licence's deed. It takes an SPDX identifier: `CC-BY-4.0`, `CC-BY-SA-4.0`,
   `CC-BY-NC-4.0`, `CC-BY-NC-SA-4.0`, `CC-BY-ND-4.0`, `CC-BY-NC-ND-4.0` or
   `CC0-1.0`. Left out or set to `none`, there is no button; an identifier not on
-  that list is ignored with a warning. The button loads from the Creative
-  Commons press-kit mirror, `mirrors.creativecommons.org`, so a visitor's
-  browser fetches it from there; Coursewright ships no copy. Offline, the
-  preview shows the button's alternative text instead.
+  that list is [an error](#mistakes-in-the-settings). The button loads from the
+  Creative Commons press-kit mirror, `mirrors.creativecommons.org`, so a
+  visitor's browser fetches it from there; Coursewright ships no copy. Offline,
+  the preview shows the button's alternative text instead.
   [THIRD-PARTY.md](../THIRD-PARTY.md) records the trademark terms.
 - **`credit`** is the "Made with Coursewright" link to the Coursewright project.
   It is on unless you set it to `false`.
@@ -428,8 +428,9 @@ covers what a pull writes, not what you type, and braces only: inside a table or
 a `<details>` block that comes back as HTML, MDX still reads an asterisk or an
 underscore as markup, and a code block in such a table loses its indentation on
 the website. The key is optional and `false` by default; a value other than
-`true` or `false` is ignored with a warning. Run `npx coursewright clear` after
-you change it, since the site's cache keeps pages compiled the old way.
+`true` or `false` is [an error](#mistakes-in-the-settings). Run
+`npx coursewright clear` after you change it, since the site's cache keeps pages
+compiled the old way.
 
 ## Pre-Ship Checks
 
@@ -454,11 +455,47 @@ here when you keep markdown students read elsewhere. `extra` lists subcommands
 `npx coursewright`, so a command your course registered itself (see
 [Custom Commands](#custom-commands)) is gated by the same command and the same
 hook. An entry the CLI does not know fails the run, which is the point: a typo
-here should not pass as green. `check` itself is no extra check: the entry is
-ignored with a warning, and a `check` that a command of your own starts for the
-same course stops with a message and fails. Both keys are optional, and a value
-of the wrong shape is ignored with a warning naming it. The
+here should not pass as green. `check` itself is no extra check and is refused
+as an entry, and a `check` that a command of your own starts for the same course
+stops with a message and fails. Both keys are optional. The
 [CLI reference](cli-reference.md#checks) has the two commands and their flags.
+
+## Mistakes in the Settings
+
+`npx coursewright validate`, and so `check`, the pre-push hook and the deploy
+workflow, fails on a key in `course.config.yml` that Coursewright does not know
+and on a value it cannot use, and names the key and what was probably meant:
+
+```text
+Errors (2):
+  ✗ course.config.yml: unknown key "titel". Did you mean "title"?
+  ✗ course.config.yml: "language": "fr" is not one of: en, nl.
+```
+
+Every other command leaves such a setting out, goes on with the default and
+warns. A key without a value counts as not set, and so does one that is
+commented out.
+
+Some values are yours to fill in, and are checked no further than that they are
+text: the course name, the tagline, the footer notice, and the wording of a
+label under `labels:`. The names of the labels are not: a label Coursewright
+does not have is an error. `theme` and `export.style` take a name or a path, and
+`check` fails when that leads nowhere. A file under `commands:` that cannot be
+used is a warning, as [Custom Commands](#custom-commands) says, and an entry of
+`checks.extra` is checked by running it. Coursewright has no key for settings of
+your own: keep what a script of yours needs in a file of its own.
+
+VS Code can say the same while you type, and complete the keys. That takes the
+[YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml)
+by Red Hat and this first line in `course.config.yml`, which a new course has:
+
+```yaml
+# yaml-language-server: $schema=node_modules/coursewright/schemas/course.config.schema.json
+```
+
+The file it names is a [JSON Schema](https://json-schema.org/) that comes with
+the installed version of Coursewright, so it knows the settings of that version.
+Any editor that reads JSON Schemas can use it.
 
 ## Custom Commands
 
@@ -502,9 +539,9 @@ warning, and `--verbose` adds the stack of an error the file threw.
 
 Typing a command that no file registered, while one was skipped, is refused with
 those same causes in place of a bare "unknown command". A wrong shape for
-`commands:` itself (a single string rather than a list) is ignored with a
-warning naming it, as for `checks:`, and explained the same way when you type a
-command that is not there.
+`commands:` itself (a single string rather than a list) is
+[an error in `check`](#mistakes-in-the-settings) and a warning everywhere else,
+and explained the same way when you type a command that is not there.
 
 A skipped file is a warning, so make the commands that matter fail loudly: put a
 custom command under `checks.extra` and `npx coursewright check` and the

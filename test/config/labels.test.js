@@ -5,7 +5,6 @@ const {
   DEFAULT_LANGUAGE,
   LABEL_SETS,
   getLabels,
-  validateOverrides,
 } = require('../../lib/config/labels');
 
 describe('LABEL_SETS', () => {
@@ -98,32 +97,5 @@ describe('getLabels', () => {
     assert.equal(LABEL_SETS.nl.alerts.note, 'Info');
     assert.equal(LABEL_SETS.nl.alerts.tip, 'Tip');
     assert.notEqual(labels.alerts, LABEL_SETS.nl.alerts);
-  });
-});
-
-describe('validateOverrides', () => {
-  it('accepts valid overrides and empty input', () => {
-    assert.deepEqual(validateOverrides(), []);
-    assert.deepEqual(validateOverrides({ alerts: { note: 'X' } }), []);
-  });
-
-  it('reports unknown groups and keys', () => {
-    const problems = validateOverrides({
-      nonsense: { foo: 'bar' },
-      alerts: { foo: 'bar' },
-    });
-    assert.equal(problems.length, 2);
-    assert.match(problems[0], /unknown label group "nonsense"/);
-    assert.match(problems[1], /unknown label "alerts\.foo"/);
-  });
-
-  it('reports non-string values and non-mapping groups', () => {
-    const problems = validateOverrides({
-      alerts: { note: 42 },
-      cards: 'nope',
-    });
-    assert.equal(problems.length, 2);
-    assert.match(problems[0], /"alerts\.note" must be a string/);
-    assert.match(problems[1], /group "cards" must be a mapping/);
   });
 });

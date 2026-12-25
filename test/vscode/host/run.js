@@ -118,7 +118,7 @@ const LEGACY_PROJECT_DIR = path.join(os.tmpdir(), 'cw-smoke-legacy');
 const THIN_USER_DATA_DIR = path.join(os.tmpdir(), 'cw-smoke-user-data-thin');
 
 /** What of this checkout the thin project's engine is made of. */
-const ENGINE_COPIES = ['cli', 'lib', 'src', 'package.json'];
+const ENGINE_COPIES = ['cli', 'lib', 'schemas', 'src', 'package.json'];
 
 /** The course the 1.x layout carries: the tutorial, from starter/. */
 const LEGACY_COPIES = ['course', 'course.config.yml'];

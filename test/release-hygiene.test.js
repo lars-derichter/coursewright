@@ -255,6 +255,7 @@ const PACKAGE_ONLY_FOLDERS = [
   'docs',
   'export-styles',
   'lib',
+  'schemas',
   'src',
   'templates',
 ];
@@ -306,6 +307,7 @@ describe('the npm package', () => {
       'src/',
       'static/',
       'export-styles/',
+      'schemas/',
       'templates/',
       'docs/',
       '.agents/skills/',

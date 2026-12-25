@@ -208,7 +208,7 @@ describe('the CLI outside a project', () => {
       path.join(pkg, 'package.json'),
     );
     try {
-      for (const dir of ['cli', 'lib', 'node_modules']) {
+      for (const dir of ['cli', 'lib', 'node_modules', 'schemas']) {
         fs.symlinkSync(path.join(REPO, dir), path.join(pkg, dir), 'junction');
       }
     } catch {

@@ -1,0 +1,309 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "course.config.yml",
+  "description": "The settings of a Coursewright course. Every key is optional.",
+  "type": ["object", "null"],
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "description": "The name of the course: the website, its navbar and the cover of a full-course export.",
+      "type": ["string", "number", "null"],
+      "pattern": "\\S"
+    },
+    "tagline": {
+      "description": "A one-line descriptor, such as programme, year and semester. Printed on export covers.",
+      "type": ["string", "number", "null"]
+    },
+    "favicon": {
+      "description": "The website's icon, as a path inside this project's static/ folder.",
+      "type": ["string", "number", "null"],
+      "examples": ["img/my-course.png"]
+    },
+    "language": {
+      "description": "The language of every generated student-facing label.",
+      "default": "en",
+      "anyOf": [
+        {
+          "enum": ["en", "nl"]
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^\\s*(?:[Ee][Nn]|[Nn][Ll])\\s*$"
+        }
+      ]
+    },
+    "labels": {
+      "description": "Your own wording for single labels. What you leave out keeps the wording of `language`.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "alerts": {
+          "description": "The titles of the callouts.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "note": {
+              "type": ["string", "null"],
+              "default": "Note"
+            },
+            "tip": {
+              "type": ["string", "null"],
+              "default": "Tip"
+            },
+            "important": {
+              "type": ["string", "null"],
+              "default": "Important"
+            },
+            "warning": {
+              "type": ["string", "null"],
+              "default": "Warning"
+            },
+            "caution": {
+              "type": ["string", "null"],
+              "default": "Caution"
+            },
+            "check": {
+              "type": ["string", "null"],
+              "default": "Check"
+            }
+          }
+        },
+        "cards": {
+          "description": "The labels of link, file, quiz and tool cards.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "external_url": {
+              "type": ["string", "null"],
+              "default": "External link"
+            },
+            "file": {
+              "type": ["string", "null"],
+              "default": "File"
+            },
+            "quiz": {
+              "type": ["string", "null"],
+              "default": "Quiz"
+            },
+            "external_tool": {
+              "type": ["string", "null"],
+              "default": "External tool"
+            }
+          }
+        },
+        "reference": {
+          "description": "The text on an item that is managed in Canvas.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "notice": {
+              "type": ["string", "null"],
+              "default": "This item is managed in Canvas. Open it there to view or edit it. These course files only record where it appears in the module."
+            },
+            "open": {
+              "type": ["string", "null"],
+              "default": "Open in Canvas"
+            }
+          }
+        },
+        "export": {
+          "description": "The labels in PDF, Word and markdown exports.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "attachment": {
+              "type": ["string", "null"],
+              "default": "Attachment:"
+            },
+            "online": {
+              "type": ["string", "null"],
+              "default": "Online:"
+            },
+            "course_title": {
+              "type": ["string", "null"],
+              "default": "Course"
+            },
+            "selection_title": {
+              "type": ["string", "null"],
+              "default": "Selection"
+            }
+          }
+        },
+        "pull": {
+          "description": "What a pull calls an item that has no title in Canvas.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "untitled": {
+              "type": ["string", "null"],
+              "default": "Untitled"
+            }
+          }
+        },
+        "glossary": {
+          "description": "The glossary pages.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": ["string", "null"],
+              "default": "📘 Glossary"
+            },
+            "intro": {
+              "type": ["string", "null"],
+              "default": "This is the glossary as it stands after lesson {lesson}. It grows as the course progresses: each module shows the full list up to that point, in alphabetical order."
+            },
+            "operators": {
+              "type": ["string", "null"],
+              "default": "Operators"
+            },
+            "terms": {
+              "type": ["string", "null"],
+              "default": "Terms"
+            }
+          }
+        },
+        "site": {
+          "description": "The line under every page of the website. `{coursewright}` and `{license}` become the links.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "credit": {
+              "type": ["string", "null"],
+              "default": "Made with {coursewright}"
+            },
+            "license": {
+              "type": ["string", "null"],
+              "default": "Licensed under {license}"
+            }
+          }
+        }
+      }
+    },
+    "theme": {
+      "description": "Colour and site typography: the name of a built-in theme, or a path to a CSS file of your own.",
+      "type": ["string", "number", "null"],
+      "default": "github",
+      "pattern": "\\S"
+    },
+    "export": {
+      "description": "PDF and Word exports.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "style": {
+          "description": "Typography, margins and cover: the name of a built-in style, or a path to a folder of your own.",
+          "type": ["string", "number", "null"],
+          "default": "generic",
+          "pattern": "\\S"
+        },
+        "number_headings": {
+          "description": "Put 1, 1.1, 1.1.1 in front of every heading.",
+          "type": ["boolean", "null"],
+          "default": false
+        }
+      }
+    },
+    "checks": {
+      "description": "What `npx coursewright check` runs.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "links": {
+          "description": "The link check.",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "roots": {
+              "description": "The folders scanned for broken relative links.",
+              "type": ["array", "null"],
+              "items": {
+                "type": ["string", "number"],
+                "pattern": "\\S"
+              },
+              "minItems": 1,
+              "default": ["course"]
+            }
+          }
+        },
+        "extra": {
+          "description": "Commands to run after the built-in checks, each as you type it after `npx coursewright`.",
+          "type": ["array", "null"],
+          "items": {
+            "type": ["string", "number"],
+            "pattern": "\\S",
+            "not": {
+              "pattern": "^\\s*(?:(?:npx|npm|yarn|pnpm|run|run-script|coursewright|-\\S*)\\s+)*check(?:\\s|$)"
+            },
+            "errorMessage": "expected a command as you type it after `npx coursewright`, and not `check` itself: that is the command that runs this list, so it would start itself again without end"
+          }
+        }
+      }
+    },
+    "commands": {
+      "description": "JavaScript files of your own that add commands, relative to this folder.",
+      "type": ["array", "null"],
+      "items": {
+        "type": ["string", "number"],
+        "pattern": "\\S"
+      }
+    },
+    "footer": {
+      "description": "The footer of the website.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "description": "One line of markdown. `{year}` is the current year; an empty string shows no notice.",
+          "type": ["string", "number", "null"],
+          "default": "Copyright © {year}"
+        },
+        "license": {
+          "description": "A Creative Commons licence button, or `none`.",
+          "default": "none",
+          "anyOf": [
+            {
+              "enum": [
+                "CC-BY-4.0",
+                "CC-BY-SA-4.0",
+                "CC-BY-NC-4.0",
+                "CC-BY-NC-SA-4.0",
+                "CC-BY-ND-4.0",
+                "CC-BY-NC-ND-4.0",
+                "CC0-1.0",
+                "none"
+              ]
+            },
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\s*(?:[Cc][Cc]-[Bb][Yy]-4\\.0|[Cc][Cc]-[Bb][Yy]-[Ss][Aa]-4\\.0|[Cc][Cc]-[Bb][Yy]-[Nn][Cc]-4\\.0|[Cc][Cc]-[Bb][Yy]-[Nn][Cc]-[Ss][Aa]-4\\.0|[Cc][Cc]-[Bb][Yy]-[Nn][Dd]-4\\.0|[Cc][Cc]-[Bb][Yy]-[Nn][Cc]-[Nn][Dd]-4\\.0|[Cc][Cc]0-1\\.0|[Nn][Oo][Nn][Ee])\\s*$"
+            }
+          ]
+        },
+        "credit": {
+          "description": "Show the \"Made with Coursewright\" link.",
+          "type": ["boolean", "null"],
+          "default": true
+        }
+      }
+    },
+    "markdown": {
+      "description": "How the website reads your pages.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "mdx": {
+          "description": "Read every .md page as MDX, as Coursewright 1.x did.",
+          "type": ["boolean", "null"],
+          "default": false
+        }
+      }
+    }
+  }
+}

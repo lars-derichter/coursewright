@@ -247,6 +247,10 @@ included. `sync`, `push`, `pull`, `status`, `build`, `preview`, `export` and
 write anything. See
 ["the frontmatter is not valid YAML"](troubleshooting.md#the-frontmatter-is-not-valid-yaml).
 
+The same goes for `course.config.yml`: a key Coursewright does not know, or a
+value it cannot use, is an error with the path of the key. See
+[Mistakes in the Settings](customisation.md#mistakes-in-the-settings).
+
 In a course that uses Canvas it warns about each module, subsection and item
 without a [`published` key](frontmatter.md#published-or-not), which is
 unpublished. Those whose publish state no sync has taken from Canvas yet are one

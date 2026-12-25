@@ -12,7 +12,11 @@ const {
   extractFileReferences,
   maskCodeRegions,
 } = require('../lib/convert/link-resolver');
-const { loadCourseConfig } = require('../lib/config/course-config');
+const {
+  configProblems,
+  loadCourseConfig,
+  silenceConfigWarnings,
+} = require('../lib/config/course-config');
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
@@ -604,12 +608,17 @@ async function validate() {
     process.exit(1);
   }
 
+  // Errors here, so the warnings every other command gives stay out.
+  const wrongSettings = configProblems(PROJECT_ROOT);
+  silenceConfigWarnings();
+
   // The check names an unreadable file itself, as an error.
   const modules = scanCourse(COURSE_DIR, { onUnreadable: () => {} });
 
   console.log(`[validate] Checking ${modules.length} module(s)...\n`);
 
   const { errors, warnings } = validateModules(modules, COURSE_DIR);
+  errors.unshift(...wrongSettings);
   warnings.push(...publishWarnings(modules, COURSE_DIR, PROJECT_ROOT));
 
   // Report results

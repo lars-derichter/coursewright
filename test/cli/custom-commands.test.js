@@ -285,7 +285,7 @@ describe('custom commands from course.config.yml', () => {
     assert.match(typed.stderr, /Unknown command "hello"/);
     assert.match(
       typed.stderr,
-      /"commands" in course\.config\.yml: expected a list/,
+      /course\.config\.yml: "commands": expected a list/,
     );
     // Nothing extra on a command that never reads the config.
     const run = course(['paths']);
@@ -334,12 +334,15 @@ describe('custom commands from course.config.yml', () => {
     // A command that reads the file still reports it.
     const run = course(['check']);
     assert.notEqual(run.status, 0);
-    assert.match(run.stderr, /Cannot parse course\.config\.yml/);
+    assert.match(run.stderr, /course\.config\.yml:\d+: this is not valid YAML/);
     // And a command nothing registered is refused with the same cause.
     const typed = course(['hello']);
     assert.equal(typed.status, 1);
     assert.match(typed.stderr, /Unknown command "hello"/);
-    assert.match(typed.stderr, /Cannot parse course\.config\.yml/);
+    assert.match(
+      typed.stderr,
+      /course\.config\.yml:\d+: this is not valid YAML/,
+    );
   });
 
   describe('the project lock', () => {

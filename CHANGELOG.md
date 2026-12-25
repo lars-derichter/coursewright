@@ -322,6 +322,15 @@ migration, which `npx coursewright migrate` carries out and
   alone. One that opens the file `src` names finds none in a Word export: ask
   pandoc for the image instead, `pandoc.mediabag.fetch(el.src)`, which gives it
   in both. See [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
+- **For every course:** `npx coursewright check` and `validate` now fail on a
+  mistake in `course.config.yml`: a key Coursewright does not know, a value of
+  the wrong type, or one outside a fixed list, such as a language there are no
+  labels for. They used to warn and pass, so a course that has lived with such a
+  warning fails its next `check`, and with it the pre-push hook, the course
+  checks and the deploy. The message names the key and what was probably meant
+  (`unknown key "titel". Did you mean "title"?`): correct the line or delete it.
+  Every other command warns and goes on, as before. See
+  [Mistakes in the Settings](docs/customisation.md#mistakes-in-the-settings).
 
 ### New
 
@@ -432,6 +441,12 @@ migration, which `npx coursewright migrate` carries out and
   about a published page that shows, as an image, a file without a wrapper that
   its folder lists under `unpublished_files`. See
   [Published or Not](docs/frontmatter.md#published-or-not).
+- VS Code checks `course.config.yml` while you type and completes its keys, with
+  the YAML extension by Red Hat and one line at the top of the file. A new
+  course has the line; an existing one adds it by hand:
+  `# yaml-language-server: $schema=node_modules/coursewright/schemas/course.config.schema.json`.
+  See
+  [Mistakes in the Settings](docs/customisation.md#mistakes-in-the-settings).
 
 ### Changed
 
@@ -932,9 +947,13 @@ migration, which `npx coursewright migrate` carries out and
   after its type, `04-page.md`, with the title in its frontmatter.
 - `check` under `checks.extra` in `course.config.yml` no longer starts itself
   over and over until the computer runs out of memory. `check`,
-  `npx coursewright check` and `npm run check` are ignored there with a warning,
-  and a `check` that one of your own commands starts for the same course stops,
-  names the entry that led to it, and fails the run.
+  `npx coursewright check` and `npm run check` are refused as an entry, and a
+  `check` that one of your own commands starts for the same course stops, names
+  the entry that led to it, and fails the run.
+- A `course.config.yml` that is not valid YAML stops a command with one line
+  that names the line of the mistake, where it ended in a stack trace. `check`
+  names each problem in the file once, where it repeated them for every check it
+  ran.
 
 ### For Work on Coursewright Itself
 

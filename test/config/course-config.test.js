@@ -60,6 +60,20 @@ describe('loadCourseConfig', () => {
     assert.equal(config.language, 'en');
   });
 
+  it('reads a file of comments alone as an empty one', () => {
+    // Every setting commented out: YAML has no document in it at all, which
+    // js-yaml's `load` throws on.
+    for (const content of [
+      '# title: Loops\n',
+      '\n# a\n\n# b\n',
+      '\uFEFF# a\r\n',
+    ]) {
+      const { config, warnings } = load(content);
+      assert.equal(config.language, 'en', JSON.stringify(content));
+      assert.deepEqual(warnings, []);
+    }
+  });
+
   it('loads the nl set for language: nl', () => {
     writeConfig('language: nl\n');
     const config = loadCourseConfig(tmpDir);
@@ -89,7 +103,10 @@ describe('loadCourseConfig', () => {
     assert.equal(config.language, 'en');
     assert.equal(config.labels.cards.file, 'Dossier');
     assert.equal(warnMock.mock.callCount(), 1);
-    assert.match(warnMock.mock.calls[0].arguments[0], /Unknown language "xx"/);
+    assert.match(
+      warnMock.mock.calls[0].arguments[0],
+      /"language": "xx" is not one of: en, nl\./,
+    );
   });
 
   it('warns about unknown label keys and ignores them', () => {
@@ -99,7 +116,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 1);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /unknown label "alerts\.typo"/,
+      /unknown key "labels\.alerts\.typo"/,
     );
   });
 
@@ -128,7 +145,7 @@ describe('loadCourseConfig', () => {
     writeConfig('title: ""\n');
     assert.equal(loadCourseConfig(tmpDir).title, 'Course');
     assert.equal(warnMock.mock.callCount(), 1);
-    assert.match(warnMock.mock.calls[0].arguments[0], /Ignoring empty "title"/);
+    assert.match(warnMock.mock.calls[0].arguments[0], /"title": it is empty\./);
   });
 
   it('warns and falls back for a non-scalar title', () => {
@@ -137,7 +154,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 1);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring "title".*expected a string/,
+      /"title": expected text\./,
     );
   });
 
@@ -175,9 +192,7 @@ describe('loadCourseConfig', () => {
     assert.equal(loadCourseConfig(tmpDir).markdown.mdx, false);
     const messages = warnMock.mock.calls.map((call) => call.arguments[0]);
     assert.ok(
-      messages.some((m) =>
-        /Ignoring "markdown\.mdx".*expected true or false/.test(m),
-      ),
+      messages.some((m) => /"markdown\.mdx": expected true or false/.test(m)),
       messages.join('\n'),
     );
     assert.ok(
@@ -190,7 +205,7 @@ describe('loadCourseConfig', () => {
     assert.equal(loadCourseConfig(tmpDir).markdown.mdx, false);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring "markdown".*expected a mapping/,
+      /"markdown": expected a mapping/,
     );
   });
 
@@ -208,7 +223,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 1);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring "export\.number_headings".*expected true or false/,
+      /"export\.number_headings": expected true or false/,
     );
   });
 
@@ -261,7 +276,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 1);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring "checks".*expected a mapping/,
+      /"checks": expected a mapping/,
     );
   });
 
@@ -270,7 +285,7 @@ describe('loadCourseConfig', () => {
     assert.deepEqual(loadCourseConfig(tmpDir).checks.links.roots, ['course']);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring "checks\.links\.roots".*expected a list/,
+      /"checks\.links\.roots": expected a list/,
     );
     _clearCache();
     writeConfig(['checks:', '  links:', '    roots: []', ''].join('\n'));
@@ -278,7 +293,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 2);
     assert.match(
       warnMock.mock.calls[1].arguments[0],
-      /Ignoring empty "checks\.links\.roots"/,
+      /"checks\.links\.roots": the list is empty\./,
     );
   });
 
@@ -297,7 +312,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 2);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring an entry of "checks\.extra"/,
+      /"checks\.extra", entry 2: expected text\./,
     );
   });
 
@@ -322,7 +337,7 @@ describe('loadCourseConfig', () => {
       assert.equal(warnings.length, 1, entry);
       assert.match(
         warnings[0],
-        /Ignoring "[^"]*check[^"]*" under "checks\.extra" in course\.config\.yml: it is the command that runs this list, so it would start itself again without end\. Remove the line\./,
+        /"checks\.extra", entry 1: "[^"]*check[^"]*" is the command that runs this list, so it would start itself again without end\. Remove the line\./,
       );
     }
   });
@@ -385,7 +400,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 1);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring "commands" in course\.config\.yml: expected a list/,
+      /Ignored in course\.config\.yml: "commands": expected a list\./,
     );
   });
 
@@ -425,7 +440,10 @@ describe('loadCourseConfig', () => {
 
     it('throws on a file that does not parse, as loadCourseConfig does', () => {
       writeConfig('title: [unclosed\n');
-      assert.throws(() => readCommandFiles(tmpDir), /Cannot parse/);
+      assert.throws(
+        () => readCommandFiles(tmpDir),
+        /course\.config\.yml:\d+: this is not valid YAML/,
+      );
     });
   });
 
@@ -480,7 +498,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 1);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring "footer\.license" in course\.config\.yml: unknown licence "CC-BY-3\.0"/,
+      /"footer\.license": "CC-BY-3\.0" is not one of: .*\. Did you mean "CC-BY-4\.0"\?/,
     );
   });
 
@@ -490,7 +508,7 @@ describe('loadCourseConfig', () => {
     assert.equal(warnMock.mock.callCount(), 1);
     assert.match(
       warnMock.mock.calls[0].arguments[0],
-      /Ignoring "footer\.credit".*expected true or false/,
+      /"footer\.credit": expected true or false/,
     );
   });
 
@@ -502,22 +520,25 @@ describe('loadCourseConfig', () => {
     assert.equal(loadCourseConfig(tmpDir).footer.text, 'Copyright © {year}');
     const messages = warnMock.mock.calls.map((call) => call.arguments[0]);
     assert.equal(messages.length, 3);
-    assert.match(messages[0], /Ignoring "footer".*expected a mapping/);
-    assert.match(messages[1], /unknown key "footer\.colour"/);
-    assert.match(messages[2], /Ignoring "footer\.text".*expected a string/);
+    assert.match(messages[0], /"footer": expected a mapping/);
+    assert.match(messages[1], /"footer\.text": expected text\./);
+    assert.match(messages[2], /unknown key "footer\.colour"/);
   });
 
   it('throws on malformed YAML', () => {
     writeConfig('language: [unclosed\n');
     assert.throws(
       () => loadCourseConfig(tmpDir),
-      /Cannot parse course\.config\.yml/,
+      /course\.config\.yml:\d+: this is not valid YAML/,
     );
   });
 
   it('throws on a non-mapping root', () => {
     writeConfig('- just\n- a\n- list\n');
-    assert.throws(() => loadCourseConfig(tmpDir), /must be a YAML mapping/);
+    assert.throws(
+      () => loadCourseConfig(tmpDir),
+      /course\.config\.yml holds no settings/,
+    );
   });
 
   it('caches per root until _clearCache', () => {

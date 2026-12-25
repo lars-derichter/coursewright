@@ -6,7 +6,10 @@ const log = require('./logger');
 const pkg = require('../package.json');
 const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { environmentWithoutProjectEnv } = require('./project-env');
-const { loadCourseConfig } = require('../lib/config/course-config');
+const {
+  loadCourseConfig,
+  silenceConfigWarnings,
+} = require('../lib/config/course-config');
 const { loadTheme } = require('../lib/config/theme');
 const { resolveStyle } = require('../lib/export/style-resolver');
 const { DEFAULT_GLOSSARY_PATH } = require('./build-glossary');
@@ -96,6 +99,8 @@ async function checkCommand() {
     process.exit(1);
   }
   const failed = [];
+  // `validate` fails on every wrong setting, so nothing else here names one.
+  silenceConfigWarnings();
 
   for (const check of resolveChecks()) {
     if (check.skipped) {

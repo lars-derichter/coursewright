@@ -137,6 +137,81 @@ describe('check: the theme and the export style', () => {
   });
 });
 
+describe('check: course.config.yml', () => {
+  const CLI = path.resolve(__dirname, '..', '..', 'cli', 'index.js');
+
+  /** A course with this config, and what `command` says about it. */
+  function run(command, config) {
+    const root = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'check-config-')),
+    );
+    try {
+      fs.writeFileSync(path.join(root, 'course.config.yml'), config);
+      fs.mkdirSync(path.join(root, 'course', '01-intro'), { recursive: true });
+      fs.writeFileSync(
+        path.join(root, 'course', '01-intro', '01-welcome.md'),
+        '---\ntitle: Welcome\n---\n\nHello.\n',
+      );
+      const result = spawnSync(process.execPath, [CLI, command], {
+        cwd: root,
+        env: { ...process.env, CW_PROJECT_ROOT: root },
+        encoding: 'utf8',
+        timeout: 120000,
+      });
+      return { status: result.status, output: result.stdout + result.stderr };
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  const WRONG =
+    'titel: Loops\nlanguage: fr\nexport:\n  stile: generic\nchecks:\n  extra: [check]\n';
+  const PROBLEMS = [
+    'course.config.yml: unknown key "titel". Did you mean "title"?',
+    'course.config.yml: "language": "fr" is not one of: en, nl.',
+    'course.config.yml: unknown key "export.stile". Did you mean "export.style"?',
+    'course.config.yml: "checks.extra", entry 1: "check" is the command that runs this list, so it would start itself again without end. Remove the line.',
+  ];
+
+  for (const command of ['check', 'validate']) {
+    it(`fails ${command} on each wrong setting, and names it once`, () => {
+      const { status, output } = run(command, WRONG);
+      assert.equal(status, 1, output);
+      for (const problem of PROBLEMS) {
+        assert.equal(
+          output.split(problem).length - 1,
+          1,
+          `${problem}\n${output}`,
+        );
+      }
+      assert.doesNotMatch(output, /Ignoring/);
+      if (command === 'check') {
+        assert.match(output, /\[check\] FAILED: validate\n/);
+      }
+    });
+
+    it(`stops ${command} on a config that is not valid YAML`, () => {
+      const { status, output } = run(command, 'title: "Loops\ntheme: github\n');
+      assert.equal(status, 1, output);
+      assert.equal(
+        output.match(/course\.config\.yml:1: this is not valid YAML \(/g)
+          .length,
+        1,
+        output,
+      );
+      assert.doesNotMatch(output, /\n\s+at /);
+    });
+  }
+
+  it('passes a config with every setting right', () => {
+    const { status, output } = run(
+      'check',
+      'title: Loops\nlanguage: nl\nlabels:\n  alerts:\n    note: Weetje\nfooter:\n',
+    );
+    assert.equal(status, 0, output);
+  });
+});
+
 describe('check: a check that starts check again', () => {
   const CLI = path.resolve(__dirname, '..', '..', 'cli', 'index.js');
   let roots = [];

@@ -470,6 +470,30 @@ async function main() {
     succeeds(course(['check']), 'course check');
   });
 
+  await step('the settings and the schema an editor reads them with', () => {
+    const file = path.join(PROJECT, 'course.config.yml');
+    const config = fs.readFileSync(file, 'utf8');
+    const [, target] =
+      /^# yaml-language-server: \$schema=(\S+)$/m.exec(config) || [];
+    expect(target, 'the starter points no editor at a schema');
+    const schema = JSON.parse(
+      fs.readFileSync(path.join(PROJECT, target), 'utf8'),
+    );
+    expect(schema.properties?.title, `${target} describes no title`);
+    fs.writeFileSync(file, `${config}\ntitel: Loops\n`);
+    try {
+      const wrong = course(['validate']);
+      expect(wrong.status === 1, 'validate passed an unknown key', wrong);
+      expect(
+        /unknown key "titel"\. Did you mean "title"\?/.test(wrong.stdout),
+        'validate does not name the unknown key',
+        wrong,
+      );
+    } finally {
+      fs.writeFileSync(file, config);
+    }
+  });
+
   await step('build', () => {
     succeeds(course(['build']), 'course build');
     expect(
