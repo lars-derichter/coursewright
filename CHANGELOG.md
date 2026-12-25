@@ -966,6 +966,15 @@ migration, which `npx coursewright migrate` carries out and
   run. A `pull` changes nothing on Canvas, so it names the file under "Locked on
   Canvas" for you to publish by hand. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- Two file items for the same file that differ in `published` no longer take
+  turns. They are one file on Canvas, open or closed for both, so the item that
+  a push wrote last decided, and the next `sync` wrote its state into the other
+  one: an unpublished file item could be opened to students that way and be
+  marked published here. Now unpublished wins. The file stays closed, the `sync`
+  writes `published: false` into the other item in the same run, and the report
+  names the two. `npx coursewright validate` warns about such a pair in a course
+  that uses Canvas. To open the file, publish every file item on it. See
+  [Published or Not](docs/frontmatter.md#published-or-not).
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a

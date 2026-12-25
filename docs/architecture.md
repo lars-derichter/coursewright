@@ -681,6 +681,17 @@ runner refuses the run before its first request (`refuseUnreadable` in
 run leaves alone. `push`, `pull` and `status` hold back the half that is not
 theirs, as they do for content.
 
+Two file items can be for one binary, which is one file on Canvas with one lock.
+When the plan would end with one of them published and another not, unpublished
+wins (`settleSharedFiles` in `lib/sync/plan.js`): the file is closed with one
+request, and `published: false` goes into the files of the others in the same
+run. Without that rule the item written last decided, and the next run read its
+state as a change somebody had made to the others in Canvas, so an unpublished
+file item could be opened and marked published here for its place in the module
+alone. The pass runs once the modules are planned, over the actions of both
+sides, and lists each such item in the report. A `push` keeps the file closed,
+writes nothing here and says so again on every run, until the files agree.
+
 `published` is in no fingerprint. `hashItemText` leaves the line out of a file's
 `local_hash`, and `canvasFingerprint` does not read the field, so a publish on
 either side is no content change, starts no conversion of a body and leaves

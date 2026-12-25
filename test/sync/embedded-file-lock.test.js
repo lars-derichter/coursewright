@@ -820,15 +820,16 @@ describe('an unpublished file item that sends bytes Canvas already has', () => {
       assert.ok(!written(course).some((line) => /^PUT .*\/items\//.test(line)));
     });
 
-    it('opens it last, with the publish of an item that says so', async (t) => {
+    it('keeps it closed for an item that says it is published', async (t) => {
+      // The other one says it is not, and the two share one lock.
       const { course, id } = await joins(t, true);
-      const { module_item_id: itemId, published } = rowOf(course);
-      assert.match(
-        written(course).at(-1),
-        new RegExp(`^PUT .*/items/${itemId}$`),
-      );
-      assert.ok(isOpen(course, id));
-      assert.equal(published, true);
+      assert.ok(!isOpen(course, id));
+      assert.ok(!written(course).some((line) => /^PUT .*\/items\//.test(line)));
+
+      await course.run('sync');
+      assert.match(course.read(ITEM), /^published: false$/m);
+      assert.equal(rowOf(course).published, false);
+      assert.ok(!isOpen(course, id));
     });
   });
 });

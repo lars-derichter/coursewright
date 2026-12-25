@@ -273,6 +273,23 @@ function orphanNotes(orphan, run) {
   return notes.length > 0 ? ` (${notes.join('; ')})` : '';
 }
 
+/** The file items that are closed because another one on their file is. */
+function sharedFileLines(entries) {
+  if (entries.length === 0) return [];
+  return [
+    ...entries.map(
+      ({ itemPath, with: other, binaryPath }) =>
+        `  - ${itemPath}: ${other} says \`published: false\`` +
+        `${binaryPath ? `, and both are for ${binaryPath}` : ''}`,
+    ),
+    '  A file on Canvas is open or closed for every file item on it, so ' +
+      'students can open it from none of them, and a sync writes ' +
+      '`published: false` into the others. To open the file, publish every ' +
+      'file item on it. To open it in one place only, give that item a copy ' +
+      'of the file under another name.',
+  ];
+}
+
 /** The files a run unlocked, and why it did. */
 function unlockedLines(refs) {
   if (refs.length === 0) return [];
@@ -565,6 +582,11 @@ function buildReport(report, options = {}) {
         "Canvas's state into the files.",
     ]);
   }
+
+  section(
+    'Closed with another file item on the same file',
+    sharedFileLines(report.sharedFiles || []),
+  );
 
   // A `status` writes to neither side, so what it holds back is what a sync
   // would do. A pull holds these back too, and sends nothing to Canvas.

@@ -1589,7 +1589,12 @@ function contentOf(report) {
           Object.entries(action).filter(([key]) => !PUBLISH_KEYS.includes(key)),
         ),
       );
-  const { unsettled: _unsettled, unpublished: _unpublished, ...rest } = report;
+  const {
+    unsettled: _unsettled,
+    unpublished: _unpublished,
+    sharedFiles: _sharedFiles,
+    ...rest
+  } = report;
   return stable({
     ...rest,
     actions: strip(report.actions),

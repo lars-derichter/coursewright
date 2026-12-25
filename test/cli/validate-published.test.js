@@ -279,3 +279,82 @@ describe('a published page that shows an unpublished file without a wrapper', ()
     assert.deepEqual(warn(null, course('![Diagram](02-diagram.png)')), []);
   });
 });
+
+describe('two file items on one file that differ in their publish state', () => {
+  const wrapper = (published, ref = '_files/exam.pdf') =>
+    `---\ntitle: Exam\ncanvas_type: file\nfile_ref: ${ref}\n` +
+    `published: ${published}\n---\n`;
+  const category = '{ "customProps": { "published": true } }';
+  const course = (files) => ({
+    'course/01-intro/_category_.json': category,
+    'course/01-intro/_files/exam.pdf': 'pdf',
+    'course/01-intro/01-exam.md': wrapper(true),
+    'course/02-more/_category_.json': category,
+    'course/02-more/01-again.md': wrapper(false, '../01-intro/_files/exam.pdf'),
+    ...files,
+  });
+
+  it('is one warning for the file, which names both', () => {
+    assert.deepEqual(warn({}, course()), [
+      '01-intro/_files/exam.pdf: 01-intro/01-exam.md is published and ' +
+        '02-more/01-again.md is not, and all of them are for this one file. ' +
+        'On Canvas a file is open or closed for every file item on it, so ' +
+        'students can open it from none of them, and the next sync ' +
+        'unpublishes the others here as well. Publish all of them, or give ' +
+        'one a copy of the file under another name.',
+    ]);
+    const third = {
+      'course/02-more/02-third.md': wrapper(
+        true,
+        '../01-intro/_files/exam.pdf',
+      ),
+    };
+    const said = warn({}, course(third));
+    assert.equal(said.length, 1);
+    assert.match(said[0], /01-exam\.md, 02-more\/02-third\.md are published/);
+  });
+
+  it('is one for a file without a wrapper that a wrapper names too', () => {
+    const files = {
+      'course/01-intro/_category_.json':
+        '{ "customProps": { "published": true, "unpublished_files": ["03-key.pdf"] } }',
+      'course/01-intro/03-key.pdf': 'pdf',
+      'course/01-intro/01-exam.md': wrapper(true, '03-key.pdf'),
+    };
+    const said = warn({}, course(files));
+    assert.equal(said.length, 1);
+    assert.match(
+      said[0],
+      /^01-intro\/03-key\.pdf: 01-intro\/01-exam\.md is published and 01-intro\/03-key\.pdf is not/,
+    );
+  });
+
+  it('is none where they agree, are for two files, or no Canvas is used', () => {
+    const again = 'course/02-more/01-again.md';
+    const agreed = {
+      [again]: wrapper(true, '../01-intro/_files/exam.pdf'),
+    };
+    const apart = {
+      [again]: wrapper(false, '_files/exam.pdf'),
+      'course/02-more/_files/exam.pdf': 'pdf',
+    };
+    assert.deepEqual(warn(null, course()), []);
+    assert.deepEqual(warn({}, course(agreed)), []);
+    assert.deepEqual(warn({}, course(apart)), []);
+  });
+
+  it('is none while the state of one is still to come from Canvas', () => {
+    const modules = {
+      '02-more': {
+        canvas_module_id: 2,
+        published: true,
+        items: {
+          '02-more/01-again.md': { canvas_type: 'file', canvas_id: 7 },
+        },
+      },
+    };
+    const said = warn(modules, course());
+    assert.equal(said.length, 1);
+    assert.match(said[0], /was not taken from there yet/);
+  });
+});

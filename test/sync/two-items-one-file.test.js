@@ -1,0 +1,218 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+
+/**
+ * Two file items here can name one binary. That is one file on Canvas, with one
+ * lock, so it is open or closed for both. Where they differ, unpublished wins,
+ * and the run that finds it settles both sides.
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const DOCX = '01-start/_files/course.docx';
+const FIRST = '01-start/01-word.md';
+const SECOND = '01-start/02-again.md';
+const ELSEWHERE = '02-next/01-again.md';
+
+const wrapper = (title, published, ref = '_files/course.docx') =>
+  `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: ${ref}\n` +
+  `published: ${published}\n---\n`;
+const category = (label, position, props = {}) =>
+  `${JSON.stringify({ label, position, customProps: { published: true, ...props } })}\n`;
+const tree = (first, second) => ({
+  '01-start/_category_.json': category('Start', 1),
+  [FIRST]: wrapper('Word', first),
+  [SECOND]: wrapper('Again', second),
+  [DOCX]: 'v1',
+});
+const across = (first, second) => ({
+  '01-start/_category_.json': category('Start', 1),
+  [FIRST]: wrapper('Word', first),
+  [DOCX]: 'v1',
+  '02-next/_category_.json': category('Next', 2),
+  [ELSEWHERE]: wrapper('Again', second, '../01-start/_files/course.docx'),
+});
+
+const rowOf = (course, item) =>
+  course.state().modules[item.split('/')[0]].items[item];
+const isOpen = (course) =>
+  course.canvas.file(rowOf(course, FIRST).canvas_id).published !== false;
+const says = (course, item) => /^published: true$/m.test(course.read(item));
+/** The writes of the last run that said something about the lock. */
+const lockWrites = (course) =>
+  course.canvas
+    .writes()
+    .filter(
+      ({ body }) =>
+        body?.locked !== undefined ||
+        body?.module_item?.published !== undefined,
+    )
+    .map(({ body }) => body.locked ?? !body.module_item.published);
+
+const SECTION = 'Closed with another file item on the same file';
+
+async function closedForBoth(course, second = SECOND) {
+  assert.ok(!isOpen(course), 'students cannot open the file');
+  assert.equal(says(course, FIRST), false);
+  assert.equal(says(course, second), false);
+  assert.equal(rowOf(course, FIRST).published, false);
+  assert.equal(rowOf(course, second).published, false);
+  assert.equal(process.exitCode, 0);
+  const status = await course.run('status');
+  assert.match(status, /Nothing to do/);
+  assert.doesNotMatch(status, new RegExp(SECTION));
+  await course.run('sync');
+  assert.deepEqual(course.canvas.writes(), []);
+}
+
+describe('two file items on one file, one of them unpublished', () => {
+  for (const [first, second] of [
+    [true, false],
+    [false, true],
+  ]) {
+    const order = first ? 'after the published one' : 'before it';
+    it(`are both closed by the sync that makes them, the unpublished one ${order}`, async (t) => {
+      const course = filesCourse(t, tree(first, second));
+      const out = await course.run('sync');
+      assert.ok(out.includes(SECTION));
+      const [open, closed] = first ? [FIRST, SECOND] : [SECOND, FIRST];
+      assert.ok(out.includes(`- ${open}: ${closed} says`), out);
+      assert.deepEqual(lockWrites(course), [true], 'never opened again');
+      await closedForBoth(course);
+    });
+
+    it(`stay closed through a push, the unpublished one ${order}`, async (t) => {
+      const course = filesCourse(t, tree(first, second));
+      const out = await course.run('push');
+      assert.ok(out.includes(SECTION));
+      assert.ok(!isOpen(course));
+      assert.deepEqual(lockWrites(course), [true]);
+      for (let run = 0; run < 2; run += 1) {
+        assert.ok((await course.run('push')).includes(SECTION));
+        assert.deepEqual(course.canvas.writes(), []);
+        assert.ok(!isOpen(course));
+      }
+      // The push wrote no file here, and the sync settles them.
+      assert.equal(says(course, FIRST), first);
+      assert.equal(says(course, SECOND), second);
+      await course.run('sync');
+      assert.deepEqual(lockWrites(course), []);
+      await closedForBoth(course);
+    });
+  }
+
+  it('are closed with one request when one of two open ones is unpublished', async (t) => {
+    const course = filesCourse(t, tree(true, true));
+    await course.run('push');
+    assert.ok(isOpen(course));
+    course.write(SECOND, wrapper('Again', false));
+    await course.run('sync');
+    assert.deepEqual(lockWrites(course), [true]);
+    await closedForBoth(course);
+  });
+
+  it('stay closed when only one of two closed ones is published', async (t) => {
+    for (const command of ['sync', 'push']) {
+      const course = filesCourse(t, tree(false, false));
+      await course.run('push');
+      course.write(SECOND, wrapper('Again', true));
+      const out = await course.run(command);
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.ok(!isOpen(course));
+      assert.match(out, /publish every file item on it/);
+      if (command === 'sync') await closedForBoth(course);
+    }
+  });
+
+  it('are opened when both are published', async (t) => {
+    const course = filesCourse(t, tree(false, false));
+    await course.run('push');
+    course.write(FIRST, wrapper('Word', true));
+    course.write(SECOND, wrapper('Again', true));
+    const out = await course.run('sync');
+    assert.ok(isOpen(course));
+    assert.ok(!out.includes(SECTION));
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('follow Canvas together when somebody opened or closed the file there', async (t) => {
+    for (const published of [true, false]) {
+      const course = filesCourse(t, tree(!published, !published));
+      await course.run('push');
+      course.canvas.file(rowOf(course, FIRST).canvas_id).published = published;
+      const out = await course.run('sync');
+      assert.equal(isOpen(course), published);
+      assert.equal(says(course, FIRST), published);
+      assert.equal(says(course, SECOND), published);
+      assert.ok(!out.includes(SECTION));
+    }
+  });
+
+  it('are closed with new contents as well', async (t) => {
+    const course = filesCourse(t, tree(true, true));
+    await course.run('push');
+    course.write(DOCX, 'v2');
+    course.write(SECOND, wrapper('Again', false));
+    await course.run('sync');
+    assert.deepEqual(lockWrites(course), [true]);
+    await closedForBoth(course);
+  });
+
+  it('are closed in two modules, by a run for one of them too', async (t) => {
+    const course = filesCourse(t, across(false, true));
+    await course.run('sync');
+    await closedForBoth(course, ELSEWHERE);
+
+    course.write(
+      ELSEWHERE,
+      wrapper('Again', true, '../01-start/_files/course.docx'),
+    );
+    await course.run('sync', { module: '02-next' });
+    assert.deepEqual(course.canvas.writes(), []);
+    await closedForBoth(course, ELSEWHERE);
+  });
+
+  it('are closed when one of them is the file itself, without a wrapper', async (t) => {
+    const bare = '01-start/02-course.docx';
+    const course = filesCourse(t, {
+      '01-start/_category_.json': category('Start', 1, {
+        unpublished_files: ['02-course.docx'],
+      }),
+      [FIRST]: wrapper('Word', true, '02-course.docx'),
+      [bare]: 'v1',
+    });
+    await course.run('sync');
+    assert.ok(!isOpen(course));
+    assert.equal(says(course, FIRST), false);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('are named by a status, which changes neither', async (t) => {
+    const course = filesCourse(t, tree(false, false));
+    await course.run('push');
+    course.write(SECOND, wrapper('Again', true));
+    const out = await course.run('status');
+    assert.ok(out.includes(SECTION));
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.equal(says(course, SECOND), true);
+  });
+
+  it('take the state of Canvas in a pull', async (t) => {
+    const course = filesCourse(t, tree(true, true));
+    await course.run('push');
+    course.write(SECOND, wrapper('Again', false));
+    const out = await course.run('pull');
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.ok(isOpen(course));
+    assert.equal(says(course, FIRST), true);
+    assert.ok(!out.includes(SECTION));
+  });
+});

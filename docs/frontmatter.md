@@ -116,6 +116,13 @@ locked file, because publishing the item and unlocking the file are one thing on
 Canvas. Unpublishing the page that shows a file hides the link and leaves the
 file open.
 
+Two file items for the same file are one file on Canvas too, open or closed for
+both. When one says `published: true` and the other does not, unpublished wins:
+students can open the file from neither, a `sync` writes `published: false` into
+the other one, and the report names the pair. To open the file, publish both. To
+open it in one place only, give that item a copy of the file under another name.
+`npx coursewright validate` warns about such a pair.
+
 Without the key an item or a module is unpublished. A new one goes to Canvas
 hidden, and taking the line out of a file that said `published: true`
 unpublishes it with the next `sync` or `push`. `npx coursewright new-item` and

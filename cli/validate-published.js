@@ -24,7 +24,8 @@ const { createVisibility } = require('../lib/project/visibility');
  * writes the key, so that is one line for the course.
  *
  * And a published page that shows the file of an unpublished file item
- * (`closedFiles`).
+ * (`closedFiles`), and two file items on one file that differ
+ * (`splitFiles`).
  *
  * @param {Array<object>} modules - From scanCourse().
  * @param {string} courseDir - Absolute path to the scanned course directory.
@@ -62,7 +63,68 @@ function publishWarnings(modules, courseDir, projectRoot) {
         'it into the files.',
     );
   }
-  return [...warnings, ...closedFiles(modules, courseDir, projectRoot)];
+  return [
+    ...warnings,
+    ...splitFiles(modules, courseDir, syncFile),
+    ...closedFiles(modules, courseDir, projectRoot),
+  ];
+}
+
+/**
+ * A warning for each file that a published and an unpublished file item are for.
+ * It is one file on Canvas, with one lock, and a sync has it closed for both.
+ *
+ * What a sync has not taken from Canvas yet says nothing here either.
+ */
+function splitFiles(modules, courseDir, syncFile) {
+  const byFile = new Map();
+  for (const item of modules.flatMap((mod) => flattenItems(mod.items))) {
+    const { canvasType, relativePath } = item;
+    if (canvasType !== 'file' || !relativePath) continue;
+    if (awaitsCanvasState(syncFile, relativePath)) continue;
+    let ref = relativePath;
+    let published;
+    if (relativePath.endsWith('.md')) {
+      const data = frontmatterAt(path.join(courseDir, relativePath));
+      if (typeof data?.file_ref !== 'string') continue;
+      ref = wrappedFile(relativePath, data);
+      published = publishedValue(data) === true;
+    } else {
+      published = !listedUnpublished(courseDir, relativePath);
+    }
+    const on = byFile.get(ref) ?? { open: [], closed: [] };
+    on[published ? 'open' : 'closed'].push(relativePath);
+    byFile.set(ref, on);
+  }
+  return [...byFile]
+    .filter(([, { open, closed }]) => open.length > 0 && closed.length > 0)
+    .map(
+      ([ref, { open, closed }]) =>
+        `${ref}: ${open.join(', ')} ${open.length === 1 ? 'is' : 'are'} ` +
+        `published and ${closed.join(', ')} ` +
+        `${closed.length === 1 ? 'is' : 'are'} not, and all of them are for ` +
+        'this one file. On Canvas a file is open or closed for every file ' +
+        'item on it, so students can open it from none of them, and the next ' +
+        'sync unpublishes the others here as well. Publish all of them, or ' +
+        'give one a copy of the file under another name.',
+    );
+}
+
+/** The frontmatter of a file, or null: `validate` names one it cannot read. */
+function frontmatterAt(file) {
+  try {
+    return parseFrontmatter(fs.readFileSync(file, 'utf8')).data;
+  } catch {
+    return null;
+  }
+}
+
+/** The file a wrapper is for, by its path under `course/`. */
+function wrappedFile(relativePath, data) {
+  return path.posix.join(
+    path.posix.dirname(relativePath),
+    toPosixPath(data.file_ref),
+  );
 }
 
 /** The types whose body goes to Canvas, with the files it links to and shows. */
@@ -117,10 +179,7 @@ function closedFiles(modules, courseDir, projectRoot) {
     }
     if (!hidden || publishedValue(data) === true) continue;
     if (typeof data.file_ref !== 'string') continue;
-    const ref = path.posix.join(
-      path.posix.dirname(relativePath),
-      toPosixPath(data.file_ref),
-    );
+    const ref = wrappedFile(relativePath, data);
     if (!wrappers.has(ref)) wrappers.set(ref, relativePath);
   }
 

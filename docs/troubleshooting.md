@@ -425,6 +425,18 @@ longer knows of the item.
 If students should have the file, open **Files** in the Canvas course and
 publish it there. If it is closed on purpose, nothing is needed.
 
+### "Closed with Another File Item on the Same File" in the Report
+
+Two file items here are for the same file, and one of them is unpublished. A
+file on Canvas is open or closed for every file item on it, so the published one
+is closed as well. A `sync` writes `published: false` into it. A `push` writes
+no file here, so it keeps the file closed and says this on every run until the
+two agree.
+
+To let students open the file, say `published: true` in every file item on it.
+To open it in one place and keep it closed in another, give one of the items a
+copy of the file under another name.
+
 ### Missing Content After Pull
 
 - Every module item type comes down: pages, assignments, discussions, files,

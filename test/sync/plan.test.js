@@ -5357,6 +5357,7 @@ describe('plan: a whole course at once', () => {
       collision: null,
       withheld: [],
       unpublished: [],
+      sharedFiles: [],
       unsettled: [],
     };
 
