@@ -1040,6 +1040,13 @@ migration, which `npx coursewright migrate` carries out and
   pre-push hook, no longer calls a glossary page out of date because it has
   Windows line endings (CRLF) or a byte order mark. A page that is rebuilt keeps
   them.
+- `npx coursewright validate`, and `check` with it, looks up a link or an image
+  whose address starts with `/` or `@site/` where the website does: in your
+  project's `static/` folder, or in `course/`. Each was reported as a missing
+  file before, which stopped the deploy of a course with nothing wrong in it.
+  One that no build finds is still an error, now with the place it was looked
+  for. One that is found gets a warning, because such an address works on the
+  website only, and not on Canvas or in an export.
 
 ### For Work on Coursewright Itself
 

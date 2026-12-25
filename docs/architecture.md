@@ -1153,10 +1153,11 @@ the build on a link, an image or a reference definition whose target resolves
 outside `course/`, with the file and the line, and asks `assetStatus` in
 `lib/paths/contain.js` as `validate` does. An `@site/` path may also name a file
 in the project's `static/` folder, which is published whole; a path from the
-site's root may not climb out of it. Only markdown nodes are read, which a
-relative `<a href>` or `<img src>` in HTML is by then as well: any other
-attribute in HTML, whose file no build takes along, and an `import` in an MDX
-page are not checked.
+site's root may not climb out of it. Both forms are read in
+`lib/paths/site-address.js`, which `validate` asks too, so a check and a build
+agree on them. Only markdown nodes are read, which a relative `<a href>` or
+`<img src>` in HTML is by then as well: any other attribute in HTML, whose file
+no build takes along, and an `import` in an MDX page are not checked.
 
 **Unpublished items**: the `markdown.parseFrontMatter` hook in
 `create-config.js` makes an unpublished page a Docusaurus draft, which a

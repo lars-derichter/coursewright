@@ -20,6 +20,10 @@ const {
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
+const {
+  isSiteAddress,
+  siteAddressProblem,
+} = require('../lib/paths/site-address');
 const { hashBinaryFile } = require('../lib/project/hash');
 const { publishWarnings } = require('./validate-published');
 const { COURSE_DIR } = require('./module-utils');
@@ -324,13 +328,36 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       // Check internal links. Mask code blocks and inline code first so
       // example links in documentation snippets don't count as broken.
       const scannable = maskCodeRegions(raw);
-      const linkRegex = /\[([^\]]*)\]\(([^)]+)\)/g;
+      const linkRegex = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
       const hrefs = [];
+      const siteAddresses = new Map();
       let match;
       while ((match = linkRegex.exec(scannable)) !== null) {
         // The destination as check-links reads it: angle brackets off (with
         // the spaces they allow kept), a title dropped.
-        hrefs.push(cleanTarget(match[2]));
+        const href = cleanTarget(match[3]);
+        if (isSiteAddress(href)) siteAddresses.set(href, match[1] === '!');
+        else hrefs.push(href);
+      }
+      // An address from the root of the site, or through `@site/`: what the
+      // build finds is right, and works on the website alone.
+      const onSite = [];
+      for (const [href, image] of siteAddresses) {
+        const problem =
+          decodeLinkPath(splitFragment(href).filePath) === null
+            ? `malformed link "${href}" (a % escape that does not decode)`
+            : siteAddressProblem(href, {
+                image,
+                courseDir,
+                projectDir: projectRoot,
+              });
+        if (problem) errors.push(`${item.relativePath}: ${problem}`);
+        else if (splitFragment(href).filePath !== '/') onSite.push(href);
+      }
+      if (onSite.length > 0) {
+        warnings.push(
+          `${item.relativePath}: an address that starts with / or @site/ works on the website only (${onSite.join(', ')}). Canvas and an export need the path from this page: put the file in a _files/ folder of the course, or name the page's own file, if this page goes there.`,
+        );
       }
       for (const { element, address } of htmlAddresses(scannable)) {
         if (element === 'a' && isRelativeAddress(address)) hrefs.push(address);
@@ -373,7 +400,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
 
       // Check file references exist on disk
       try {
-        const refs = extractFileReferences(raw, item.relativePath);
+        const refs = extractFileReferences(raw, item.relativePath, {
+          siteAddresses: false,
+        });
         for (const ref of refs) {
           const status = assetStatus(courseDir, path.resolve(courseDir, ref));
           if (status === 'outside') {

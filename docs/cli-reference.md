@@ -264,7 +264,14 @@ included. `sync`, `push`, `pull`, `status`, `build`, `preview`, `export` and
 write anything. See
 ["the frontmatter is not valid YAML"](troubleshooting.md#the-frontmatter-is-not-valid-yaml).
 
-The same goes for `course.config.yml`: a key Coursewright does not know, or a
+A link or an image whose address starts with `/` is looked up where the website
+finds it: a file in your project's `static/` folder, or a markdown file in
+`course/`. One that starts with `@site/` is a path from the project folder, into
+`course/` or `static/`. What the build does not find is an error, and what it
+does find a warning, because such an address works on the website only: Canvas
+and an export need the path from the page.
+
+`course.config.yml` is checked as well: a key Coursewright does not know, or a
 value it cannot use, is an error with the path of the key. See
 [Mistakes in the Settings](customisation.md#mistakes-in-the-settings).
 
