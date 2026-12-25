@@ -958,6 +958,13 @@ migration, which `npx coursewright migrate` carries out and
   the file open until the next one. The module item is now made once the file is
   closed, and when Canvas will not close it the item fails and no module item is
   made. The run takes no request more.
+- A file that a page shows is also unlocked when somebody deleted its
+  unpublished file item, or the module of that item, in Canvas. The `push` or
+  `sync` that then drops the item from the sync state unlocks the file, as one
+  that removes the item itself does. It used to stay closed through every later
+  run. A `pull` changes nothing on Canvas, so it names the file under "Locked on
+  Canvas" for you to publish by hand. See
+  [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a

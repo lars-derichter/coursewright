@@ -416,6 +416,12 @@ names it and fails nothing. New contents stay locked as well. When the run sends
 the contents Canvas already has, Canvas unlocks the file, and the run locks it
 again in the next request.
 
+After a `pull` the report can say that an unpublished file item had the file
+locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,
+and a pull changes nothing on Canvas. A `push` or a `sync` in its place would
+have unlocked the file. After the pull no run does, because the sync state no
+longer knows of the item.
+
 If students should have the file, open **Files** in the Canvas course and
 publish it there. If it is closed on purpose, nothing is needed.
 

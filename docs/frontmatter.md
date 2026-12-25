@@ -107,12 +107,13 @@ the link stays and leads to a file students cannot open. An unpublished file
 without a wrapper is such an item itself: a link to it is a link to the item,
 and a page that shows it as an image gets the same warning, because the website
 shows the image and Canvas does not. The `push` or `sync` that removes the last
-file item on a file opens it again, when a page students can see shows it, and
-says so. Any other lock stays: a file you locked in the Files area of the course
-is still locked after a run that changed its contents, and that run names it
-under "Locked on Canvas". A new file item that says `published: true` does open
-a locked file, because publishing the item and unlocking the file are one thing
-on Canvas. Unpublishing the page that shows a file hides the link and leaves the
+file item on a file, or finds that somebody deleted it in Canvas and drops it,
+opens the file again, when a page students can see shows it, and says so. Any
+other lock stays: a file you locked in the Files area of the course is still
+locked after a run that changed its contents, and that run names it under
+"Locked on Canvas". A new file item that says `published: true` does open a
+locked file, because publishing the item and unlocking the file are one thing on
+Canvas. Unpublishing the page that shows a file hides the link and leaves the
 file open.
 
 Without the key an item or a module is unpublished. A new one goes to Canvas

@@ -278,11 +278,11 @@ function unlockedLines(refs) {
   if (refs.length === 0) return [];
   const why =
     refs.length === 1
-      ? 'An unpublished file item had it locked on Canvas, and this run took ' +
-        'that item off the file. Canvas keeps the lock then, so the run ' +
-        'unlocked the file, and students can open it now.'
-      : 'An unpublished file item had each of them locked on Canvas, and this ' +
-        'run took those items off the files. Canvas keeps the lock then, so ' +
+      ? 'An unpublished file item had it locked on Canvas, and that item is ' +
+        'off the file now. Canvas keeps the lock then, so the run unlocked ' +
+        'the file, and students can open it now.'
+      : 'An unpublished file item had each of them locked on Canvas, and ' +
+        'those items are off the files now. Canvas keeps the lock then, so ' +
         'the run unlocked the files, and students can open them now.';
   return [
     ...refs.map((ref) => `  - ${ref}`),
@@ -294,22 +294,34 @@ function unlockedLines(refs) {
 /**
  * The files a page shows that were locked before a run and still are, with the
  * pages. The run may have locked one again itself, after an upload opened it.
- * No failure: somebody may have locked each on purpose.
+ * No failure: somebody may have locked each on purpose. A pull names the ones
+ * whose unpublished file item is gone (`itemGone`), which a push would unlock.
  */
 function leftLockedLines(files) {
+  return [
+    ...leftLockedGroup(files.filter(({ itemGone }) => !itemGone)),
+    ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
+  ];
+}
+
+function leftLockedGroup(files) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
   const there =
     one && files[0].pages.length === 1 ? 'that page' : 'those pages';
+  const why = files[0].itemGone
+    ? `An unpublished file item had ${it} locked. That item is gone, Canvas ` +
+      'keeps the lock, and a pull changes nothing on Canvas. No later run ' +
+      'knows that the lock was that of the item. '
+    : `${one ? 'It was' : 'They were'} locked before this run, which left ` +
+      `${it} locked: somebody may have locked ${it} in Canvas on purpose. `;
   return [
     ...files.map(
       ({ ref, fileId, pages }) =>
         `  - ${ref} (Canvas file ${fileId}), on ${pages.join(', ')}`,
     ),
-    `  Students cannot open ${it} from ${there}. ` +
-      `${one ? 'It was' : 'They were'} locked before this run, which left ` +
-      `${it} locked: somebody may have locked ${it} in Canvas on purpose. ` +
+    `  Students cannot open ${it} from ${there}. ${why}` +
       `If students should have ${it}, publish ${it} in the Files area of the ` +
       'course.',
   ];
@@ -434,8 +446,8 @@ function unpublishedLines(unpublished) {
  *   files `applyPlan` left where a delete was planned, with what kept each.
  * @param {string[]} [options.unlocked] - The embedded files `applyPlan`
  *   unlocked on Canvas, by path.
- * @param {Array<{ref: string, fileId: number, pages: string[]}>}
- *   [options.leftLocked] - The locked ones a page shows that it left alone.
+ * @param {Array<{ref: string, fileId: number, pages: string[],
+ *   itemGone?: boolean}>} [options.leftLocked] - The locked ones a page shows that it left alone.
  * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
  *   and the run still prunes: false after a prune that was not confirmed.
  * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.

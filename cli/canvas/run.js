@@ -664,6 +664,7 @@ async function runCommand(command, options = {}) {
       namedFiles: local.embedded.canvasFiles,
       shownBy: shownToStudents(local, courseDir),
       allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
+      writesCanvas: write.canvas,
       save: (next) => saveState(next, syncFile),
       log,
     });
