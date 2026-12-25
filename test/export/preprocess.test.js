@@ -5,6 +5,7 @@ const { PageImages } = require('../../lib/export/page-images');
 const {
   alertsToDivs,
   shiftHeadings,
+  rewriteHtmlImages,
   rewriteImagePaths,
   rewriteCrossLinks,
   scopeNotes,
@@ -302,6 +303,30 @@ describe('rewriteImagePaths', () => {
       ),
       'See the plan here.',
     );
+  });
+
+  it('notes each image it leaves out, by page and by address as written', () => {
+    const images = new PageImages();
+    const page = '01-mod/01-page.md';
+    rewriteImagePaths(
+      '![a](/abs.png) ![b](../../plan.png "T") ![c](<file:///x y.png>) ' +
+        '![d](_files/in.png) ![e](https://e.org/a.png) `![f](/code.png)`',
+      page,
+      courseDir,
+      images,
+    );
+    rewriteHtmlImages(
+      '<img src="/tag.png" alt="g"> <img src="_files/in.png"> <img alt="none">',
+      page,
+      courseDir,
+      images,
+    );
+    assert.deepEqual(images.leftOut, [
+      { page, address: '/abs.png' },
+      { page, address: '../../plan.png' },
+      { page, address: 'file:///x y.png' },
+      { page, address: '/tag.png' },
+    ]);
   });
 
   it('does not rewrite images inside code', () => {

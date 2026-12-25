@@ -45,9 +45,9 @@ or a pull request. No raw Typst, OpenXML or TeX in a page reaches a writer: a
 block marked `{=typst}` prints as code. A local image is embedded when a page
 links it by a relative path that stays in `course/`, inline or through a
 reference definition on one line; one given by an absolute path or a `file:`
-address, or that leads out of `course/`, is left out and its alt text stays. A
-remote image is fetched from an `https://` address only, by the machine of
-whoever exports;
+address, or that leads out of `course/`, is left out and its alt text stays, and
+the export says so in a line that names the page and the address. A remote image
+is fetched from an `https://` address only, by the machine of whoever exports;
 [Limitations](limitations.md#the-website-and-the-exports-have-less-small-print)
 says what happens to any other. The combined markdown has an image by its path
 in the project behind a mark that is new with every export, so a page cannot

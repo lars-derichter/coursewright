@@ -74,3 +74,35 @@ describe('PageImages.withoutShares', () => {
     },
   );
 });
+
+describe('PageImages.leftOutLines', () => {
+  it('says one line for each image a page names and the export leaves out', () => {
+    const images = new PageImages();
+    images.leftOut.push(
+      { page: '01-a/01-page.md', address: '/etc/hosts' },
+      { page: '01-a/02-other.md', address: '../../plan\u001b[2J\u009b.png' },
+    );
+    const reason =
+      'It is not a file of the course the page links by a relative path.';
+    assert.deepEqual(
+      images.leftOutLines(new Map([['01-a/01-page.md', 'A “Page”\u0007']])),
+      [
+        `Left out an image of the page "A “Page”": /etc/hosts. ${reason}`,
+        // A page nobody gave a title for goes by its file.
+        `Left out an image of the page "course/01-a/02-other.md": ../../plan[2J.png. ${reason}`,
+      ],
+    );
+    assert.deepEqual(new PageImages().leftOutLines(new Map()), []);
+  });
+
+  it('keeps what was left out when the list is copied for a share', () => {
+    const images = new PageImages([['course/a.png', '//server/share/a.png']]);
+    images.leftOut.push({ page: 'p.md', address: '/x.png' });
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-left-out-'));
+    try {
+      assert.deepEqual(images.withoutShares(folder).leftOut, images.leftOut);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});

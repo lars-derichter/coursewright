@@ -198,6 +198,16 @@ function groupConsecutive(entries) {
   return groups;
 }
 
+/** The title of every item in the groups, by its posix relativePath. */
+function pageTitles(groups) {
+  return new Map(
+    groups
+      .flatMap((group) => flattenItems(group.items))
+      .filter((node) => node.type === 'item')
+      .map((node) => [toPosixPath(node.relativePath), node.title]),
+  );
+}
+
 /** Collect the posix relativePaths of every markdown item in the groups. */
 function collectIncludedPaths(groups) {
   const set = new Set();
@@ -898,6 +908,9 @@ async function exportCmd(paths = [], options = {}) {
     labels,
     onlineLabel: labels.export.online,
   });
+  for (const line of images.leftOutLines(pageTitles(mode.groups))) {
+    log.warn(`[export] ${line}`);
+  }
 
   const slug = mode.defaultSlug;
   let output;

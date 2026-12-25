@@ -590,6 +590,10 @@ migration, which `npx coursewright migrate` carries out and
   `to: html` there, a Word export wrote HTML into a file named `.docx` and
   reported it as written, and a PDF export stopped; with `output-file:` the
   document went to that file and the export failed looking for it.
+- A PDF or Word export says which image it leaves out, and of which page, when
+  the page names it by an absolute path, a `file:` address or a path that leads
+  out of `course/`. The alt text took the image's place without a word, where an
+  image left out for any other reason had its line.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web
