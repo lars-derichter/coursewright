@@ -1252,6 +1252,9 @@ migration, which `npx coursewright migrate` carries out and
   `npm run test:pack`, now run in CI: the test workflow fetches the 1.x release
   tags. Where the environment sets `CI`, both fail without the tag instead of
   skipping; a local clone without tags still skips them.
+- The export job of the test workflow installs `rsvg-convert` on Linux, so the
+  test of an image that has the name pandoc gives its rendering of an SVG runs
+  in CI. It skips without the program, and no CI machine had it.
 
 ## 1.10.0 (2026-12-09)
 

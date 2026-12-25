@@ -242,12 +242,15 @@ jobs:
           tar -xJf typst.tar.xz -C bin --strip-components=1 typst-x86_64-unknown-linux-musl/typst
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      # pdftotext and pdfimages, which the checks read the PDF with.
-      - name: Install poppler
+      # pdftotext and pdfimages, which the checks read the PDF with, and
+      # rsvg-convert, with which pandoc renders an SVG for a Word document: the
+      # test of an image beside its own rendering in test/export/page-content.test.js
+      # skips without it, and ran on no machine but a developer's.
+      - name: Install poppler and librsvg
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils
+          sudo apt-get install -y --no-install-recommends poppler-utils librsvg2-bin
 
       # The same versions, from the same release pages, with the checksums of
       # the Windows archives. Poppler publishes no Windows build of its own;
