@@ -55,8 +55,9 @@ image in a Word export, where a PDF export has the full path;
 every attribute pandoc would hand to Typst as code, keeps the text of a block of
 HTML, and turns `<br>`, `<sub>`, `<sup>` and `<kbd>` into pandoc's own line
 break, subscript, superscript and code, so your style shows a key as it shows
-code. It is not a style file, and nothing in `sources/export-style/` replaces
-it.
+code. An `<img src>` is an image by the same rules as one in markdown, at its
+`width` and `height` when those are a number of pixels or a percentage. The
+filter is not a style file, and nothing in `sources/export-style/` replaces it.
 
 ## Two Axes: Style and Theme
 

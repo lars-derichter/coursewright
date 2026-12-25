@@ -265,7 +265,7 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
   it('lets no other HTML reach a writer', () => {
     const body =
       'A <mark>marked</mark> <span style="color:red">red</span> ' +
-      '<a href="x" onclick="y()">link</a> <img src="/etc/x.png"> end.\n\n' +
+      '<a href="x" onclick="y()">link</a> <img src="/etc/x.png" onerror="z()"> end.\n\n' +
       '<kbd>#read("/etc/hosts")</kbd> <sub>#read("/etc/hosts")</sub>';
     const typst = render(body);
     assert.match(typst, /A marked red link\s+end\./);
@@ -445,6 +445,17 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     // The list has two lines for an image, so the break would make the part
     // before it a name for the part after it.
     'one a line break in another path names': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]:\n  course/01-mod/_files/x`,
+    'an <img> with an absolute path': `Text <img src="${secret}" alt="Alt"> on.`,
+    'an <img> with a path with ..': `Text <img alt='Alt' src='../../secret.png'> on.`,
+    'an <img> with an encoded path with ..': `Text <img alt=Alt src=%2e%2e/%2e%2e/secret.png> on.`,
+    'an <img> with a file: address': `Text <img src="file://${encoded}" alt="Alt"/> on.`,
+    'an <img> through a symlink': `Text <img src="_files/linked/secret.png" alt="Alt"> on.`,
+    'an <img> with a line break in its path': `Text <img src="_files/x%0A${secret}" alt="Alt"> on.\n\n![][s]\n\n[s]:\n  <${secret}>`,
+    'an <img> with an entity for a line break': `Text <img src="_files/x&#10;${secret}" alt="Alt"> on.`,
+    'an <img> in a block of HTML': `<p align="center">\n  <img src="${secret}" alt="Alt">\n</p>`,
+    'an <img> that is a block': `<img src="../../secret.png" alt="Alt">`,
+    'an <img> with the path the exporter writes for another': `${INSIDE}\n\nText <img src="/${WRITTEN}" alt="Alt"> on.`,
+    'an <img> in code the exporter takes for text': `\`\`\n<img src="${secret}" alt="Alt">\n\`\``,
     'an image in the alt text of another': `![Alt ![x](<${secret}>)](<${secret}>)`,
   })) {
     it(`leaves out ${name}, and keeps its alt text`, () => {
@@ -456,6 +467,67 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
       assert.match(out, /Alt/);
     });
   }
+
+  describe('written as <img>', () => {
+    const PLAIN = 'image\\("[^"]*/course/01-mod/_files/plain\\.png"';
+
+    it('keeps one in a line of text, with its size and title', () => {
+      const out = typst(
+        'Text <img src="_files/plain.png" alt="A &quot;b&quot; [c]" width="30"> and ' +
+          "<IMG\n title='T' height=50% src=./_files/plain.png /> on.\n\n[c]: /c",
+      );
+      assert.match(
+        out,
+        new RegExp(
+          `Text\\s+#box\\(${PLAIN}, width: 0\\.3125in, alt: "A \\\\"b\\\\" \\[c\\]"`,
+        ),
+      );
+      assert.match(out, new RegExp(`${PLAIN}, height: 50(?:\\.0)?%\\)`));
+    });
+
+    it('keeps one that is a block or stands in one, as a figure', () => {
+      for (const body of [
+        '<img src="_files/plain.png" alt="A *b* > c">',
+        '<p align="center">\n  <img alt="A *b* > c" src="_files/plain.png">\n</p>',
+      ]) {
+        const out = typst(body);
+        assert.match(
+          out,
+          new RegExp(`#figure\\(${PLAIN}, alt: "A \\*b\\* > c"`),
+        );
+        assert.match(plain(out), /caption: \[ A \*b\* > c \]/);
+      }
+    });
+
+    it('keeps the size of one in a block, and only a size', () => {
+      const out = typst(
+        '<div><img src="_files/plain.png" width="50%" height="1pt); #x("></div>',
+      );
+      assert.match(out, new RegExp(`${PLAIN}, width: 50(?:\\.0)?%\\)`));
+      assert.doesNotMatch(out, /#x|1pt/);
+    });
+
+    it('keeps one in the cell of a table and in a kept table', () => {
+      const image = '<img src="_files/plain.png" alt="">';
+      assert.match(typst(`| A |\n| - |\n| ${image} |`), new RegExp(PLAIN));
+      assert.match(
+        typst(`<table>\n<tr><td>${image}</td><td>B</td></tr>\n</table>`),
+        new RegExp(`${PLAIN}[\\s\\S]*\\nB\\n`),
+      );
+    });
+
+    it('is no image in code, in a comment or behind a backslash', () => {
+      const tag = '<img src="_files/plain.png" alt="Alt">';
+      const out = typst(
+        `\`${tag}\`\n\n\`\`\`html\n${tag}\n\`\`\`\n\n<!-- ${tag} -->\n\n\\${tag}`,
+      );
+      assert.doesNotMatch(out, /image\(/);
+      assert.equal(
+        out.split('<img src="_files/plain.png" alt="Alt">').length,
+        3,
+      );
+    });
+  });
 
   it('looks under the folder of the page for the path the exporter writes', () => {
     for (const body of [
@@ -532,6 +604,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
           '> [!NOTE]\n> ![In an alert](_files/drawing.svg)',
           '[![In a link](_files/same.png)](https://example.org)',
           '![Not there](_files/missing.png)',
+          'As a tag <img src="_files/same.png" width="20"> in a line.',
           `![Outside](<${secret}>) and ![by reference][s]\n\n[s]: <${secret}>`,
         ].join('\n\n'),
       }),
@@ -550,6 +623,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
         'course/01-mod/_files/in 100% é.png',
         'course/01-mod/_files/same.png',
         'course/01-mod/_files/drawing.svg',
+        'course/01-mod/_files/same.png',
         'course/01-mod/_files/same.png',
         'course/02-mod/01-sub/_files/same.png',
         'course/02-mod/01-sub/_files/same.png',
@@ -599,7 +673,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
 
     it('is the file it names, with one of the same name elsewhere', () => {
       const embedded = pictures(renderWord(everyKind));
-      assert.equal(embedded.length, 8);
+      assert.equal(embedded.length, 9);
       for (const { name, files: own } of embedded) {
         const file = path.join(root, ...name.split('/'));
         assert.deepEqual(own.at(-1), fs.readFileSync(file), name);

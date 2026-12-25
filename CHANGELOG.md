@@ -303,9 +303,10 @@ migration, which `npx coursewright migrate` carries out and
   such as `{width=50%}` after an image, and a raw block marked `{=typst}` or
   `{=openxml}`. Look for those in your pages if you wrote them for the export:
   write a note as `[^1]` with its text below, give an image the size it should
-  print at, and leave Typst to the `template.typ` of a style of your own. Quotes
-  come out as you typed them rather than curled, and `--` and `...` stay as they
-  are. See [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
+  print at or write it as `<img src="_files/a.png" width="300">`, and leave
+  Typst to the `template.typ` of a style of your own. Quotes come out as you
+  typed them rather than curled, and `--` and `...` stay as they are. See
+  [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
 - **For a course with an export style of its own:** Typst reads only the files
   that lie directly in the style's folder or in `sources/export-style/`, each by
@@ -519,6 +520,11 @@ migration, which `npx coursewright migrate` carries out and
   `[text](other.md "Title")`, is followed as well.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
+- An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word
+  export, at the width or height it gives in pixels or as a percentage. It used
+  to be left out without a word. The rules are those for an image in markdown: a
+  file of the course by a relative path, or else its alt text. An export of a
+  page that has such images is longer than it was.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

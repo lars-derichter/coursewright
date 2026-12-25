@@ -26,6 +26,8 @@
 --   HTML, so each becomes pandoc's own element for it, which the style then
 --   shows as it shows any other; every other tag is dropped and its text stays.
 --   Here rather than in filter.lua, so a course with a copy of that has it too.
+-- * `<img>`, in a line of text or in a block of HTML, becomes pandoc's image,
+--   with the width and height it gives, and is then held to the list as any.
 
 -- The attributes lib/export/assemble.js writes, by the class of its div.
 local OWN_ATTRIBUTES = {
@@ -116,11 +118,67 @@ local function visible_html(html)
   return text
 end
 
+-- What `&…;` stands for in a `<pre>` or in an attribute. Any other is left as typed.
+local ENTITIES = { lt = "<", gt = ">", amp = "&", quot = '"', apos = "'", nbsp = " " }
+
+local function entity(name)
+  local number = name:match("^#(%d+)$") or name:match("^#[xX](%x+)$")
+  if not number then return ENTITIES[name] end
+  local code = tonumber(number, name:match("^#%d") and 10 or 16)
+  if code and code > 0 and code < 0xD800 then return utf8.char(code) end
+end
+
+-- Text as pandoc has it, in words and spaces.
+local function words(text)
+  local inlines = pandoc.Inlines({})
+  for word in text:gmatch("%S+") do
+    if #inlines > 0 then inlines:insert(pandoc.Space()) end
+    inlines:insert(pandoc.Str(word))
+  end
+  return inlines
+end
+
+-- A size as `width` and `height` give one: a number of pixels, or a percentage.
+-- Nothing else goes on, since a writer may paste it into its source.
+local function size_of(value)
+  local number, unit = value:match("^(%d+)(%%?)$")
+  if number then return number .. (unit == "%" and unit or "px") end
+end
+
+-- The image an `<img>` stands for. `rewriteHtmlImages` in ./preprocess.js has
+-- written the tag: each attribute in double quotes, escaped, and no `src` where
+-- the image is not to be embedded.
+local function html_image(tag)
+  local function attribute(name)
+    return (tag:match("%s" .. name .. '="([^"]*)"') or ""):gsub("&(#?%w+);", entity)
+  end
+  local size = {}
+  for _, name in ipairs({ "width", "height" }) do
+    size[name] = size_of(attribute(name))
+  end
+  return pandoc.Image(
+    words(attribute("alt")),
+    attribute("src"),
+    attribute("title"),
+    pandoc.Attr("", {}, size)
+  )
+end
+
+local IMAGE_IN_BLOCK = "html_image:"
+
 -- The text in visible HTML, one paragraph per block-level element, with the
--- tags in KEPT still in it, bare.
+-- tags in KEPT still in it, bare, and each image as one of markdown whose
+-- address is its number in the second answer. In markdown, so that one by itself
+-- is the figure it is outside a block of HTML.
 local function html_text(html)
+  local images = {}
   local text = html:gsub("</?%a[%w-]*[^<>]*>", function(tag)
     local name, closes = tag_of(tag)
+    if name == "img" then
+      table.insert(images, html_image(tag))
+      local alt = pandoc.utils.stringify(images[#images].caption):gsub("%p", "\\%0")
+      return "![" .. alt .. "](" .. IMAGE_IN_BLOCK .. #images .. ")"
+    end
     if KEPT[name] then return (closes and "</" or "<") .. name .. ">" end
     return INLINE[name] and "" or "\n\n"
   end)
@@ -128,7 +186,7 @@ local function html_text(html)
   text = ("\n" .. text):gsub("\n[ \t]+", "\n")
   -- A tag alone on its line opens a block of HTML that takes in the lines under
   -- it, and with them their text. Joined to the next line it is part of a text.
-  return (text:gsub("(\n</?%a+>)[ \t]*\n(%S)", "%1 %2"))
+  return text:gsub("(\n</?%a+>)[ \t]*\n(%S)", "%1 %2"), images
 end
 
 local function read_text(text)
@@ -241,10 +299,22 @@ local function exported_name(src)
   return approved_images[name] and name
 end
 
+-- An image without its attributes but the size `html_image` gives one.
+local function only_size(el)
+  local size = {}
+  for _, name in ipairs({ "width", "height" }) do
+    local value = el.attributes[name] or ""
+    if value:match("^%d+px$") or value:match("^%d+%%$") then size[name] = value end
+  end
+  el.attributes = size
+  return el
+end
+
 local function image(el)
-  if approved_images == nil or is_on_the_web(el.src) then return no_attributes(el) end
+  if el.src == "" then return el.caption end
+  if approved_images == nil or is_on_the_web(el.src) then return only_size(el) end
   local name = exported_name(el.src)
-  if name then return embedded(no_attributes(el), name) end
+  if name then return embedded(only_size(el), name) end
   io.stderr:write(
     "[export] Left out an image that is not a file of the course the page " ..
       "links by a relative path: " .. el.src .. "\n"
@@ -264,16 +334,6 @@ local GUARD = {
   Table = no_attributes,
 }
 
--- What `&…;` stands for in a `<pre>`. Any other is left as typed.
-local ENTITIES = { lt = "<", gt = ">", amp = "&", quot = '"', apos = "'", nbsp = " " }
-
-local function entity(name)
-  local number = name:match("^#(%d+)$") or name:match("^#[xX](%x+)$")
-  if not number then return ENTITIES[name] end
-  local code = tonumber(number, name:match("^#%d") and 10 or 16)
-  if code and code > 0 and code < 0xD800 then return utf8.char(code) end
-end
-
 -- A `<pre>` is code to every reader of the page, its lines and spaces
 -- included: the tags in it go, and the rest is the text as the browser shows it.
 local function preformatted(html)
@@ -287,9 +347,13 @@ local function preformatted(html)
 end
 
 local function html_prose(html)
-  return read_text(html_text(html)):walk({
+  local text, images = html_text(html)
+  return read_text(text):walk({
     -- What still reads as HTML after its tags are gone has no text to give.
     RawBlock = function() return {} end,
+    Image = function(el)
+      return images[tonumber(el.src:match("^" .. IMAGE_IN_BLOCK .. "(%d+)$"))]
+    end,
   })
 end
 
@@ -365,7 +429,9 @@ local function inline_html(inlines)
     else
       local name, closes = tag_of(el.text)
       local last = ELEMENTS[name] and not closes and closing(inlines, i, name)
-      if last then
+      if name == "img" then
+        out:insert(html_image(el.text))
+      elseif last then
         local content = pandoc.Inlines({})
         for j = i + 1, last - 1 do content:insert(inlines[j]) end
         content = inline_html(content)
