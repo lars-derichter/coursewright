@@ -545,9 +545,12 @@ describe('bytes Canvas already has, sent again for a page', () => {
   });
 
   it('are locked again when the row of the file is lost', async (t) => {
+    // And the row of the file item cannot say that Canvas has these bytes.
     for (const command of ['push', 'sync']) {
       const { course, id } = await pushed(t, SHARED);
-      course.setState({ ...course.state(), files: {} });
+      const state = { ...course.state(), files: {} };
+      delete state.modules['01-start'].items[ITEM].canvas_updated_at;
+      course.setState(state);
       await course.run(command);
       assert.equal(embedded(course).canvas_file_id, id);
       assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
@@ -757,6 +760,129 @@ describe('bytes Canvas already has, sent again for a page', () => {
     assert.match(course.read(ITEM), /published: false/);
     assert.equal(process.exitCode, 0);
   });
+});
+
+describe('a page that comes to link the binary of a file item', () => {
+  /** The file item alone, pushed. The binary has no row under `files` then. */
+  const itemAlone = async (t, published = false) => {
+    const course = filesCourse(t, {
+      ...START,
+      [BASICS]: page('Basics', 'No link.'),
+      [ITEM]: wrapper({ published }),
+    });
+    await course.run('push');
+    assert.deepEqual(course.state().files, {});
+    const row = () => course.state().modules['01-start'].items[ITEM];
+    return { course, id: row().canvas_id, row };
+  };
+  const link = (course) => course.write(BASICS, START[BASICS]);
+
+  it('takes the file that item is on, without an upload', async (t) => {
+    // `p4f-g4-1-push` of the live check: the bytes went up again, which opened
+    // the file, and the next request locked it.
+    for (const command of ['push', 'sync']) {
+      for (const published of [false, true]) {
+        const { course, id, row } = await itemAlone(t, published);
+        const before = row();
+        link(course);
+        const out = await course.run(command);
+        assert.deepEqual(written(course), [
+          'PUT /api/v1/courses/4242/pages/7000',
+        ]);
+        // Once by the gather and once for where an upload would go, as before.
+        assert.equal(
+          course.canvas.count('GET', new RegExp(`/files/${id}$`)),
+          2,
+        );
+        assert.equal(embedded(course).canvas_file_id, id);
+        assert.deepEqual(course.shown('basics'), ['v1']);
+        assert.equal(isOpen(course), published);
+        assert.deepEqual(row(), before);
+        const named =
+          /course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md; 01-start\/02-word\.md closes it/;
+        if (published) assert.doesNotMatch(out, named);
+        else assert.match(out, named);
+        assert.match(await course.run('status'), /Nothing to do/);
+      }
+    }
+  });
+
+  it('takes it when the file item sent new bytes earlier in the run', async (t) => {
+    const first = '01-start/00-word.md';
+    const course = filesCourse(t, {
+      ...START,
+      [BASICS]: page('Basics', 'No link.'),
+      [first]: wrapper(),
+    });
+    await course.run('push');
+    course.write(DOCX, 'v2');
+    link(course);
+    await course.run('push');
+    assert.equal(course.canvas.uploads.length, 1);
+    assert.deepEqual(filePuts(course), []);
+    assert.deepEqual(course.shown('basics'), ['v2']);
+    assert.ok(!isOpen(course));
+  });
+
+  for (const [what, change] of [
+    [
+      'the file is gone from Canvas',
+      (course, id) => course.canvas.dropFile(id),
+    ],
+    [
+      'the file holds other bytes, sent in Canvas',
+      (course, id) => {
+        const { folder, name } = course.canvas.file(id);
+        const by = course.canvas.addFile({
+          folder,
+          name,
+          bytes: 'theirs',
+          published: false,
+        });
+        course.canvas.replaceFile(id, by.id);
+      },
+    ],
+    [
+      'the same bytes went up again in Canvas',
+      (course, id) => {
+        course.canvas.file(id).modified_at = '2026-10-01T10:00:00Z';
+      },
+    ],
+    ['the bytes changed here', (course) => course.write(DOCX, 'v2')],
+    [
+      'the item is for another binary by now',
+      (course) => {
+        course.write('01-start/_files/b.docx', 'b');
+        course.write(ITEM, wrapper({ ref: '_files/b.docx' }));
+      },
+    ],
+  ]) {
+    it(`uploads, and leaves no file open longer, when ${what}`, async (t) => {
+      const { course, id } = await itemAlone(t);
+      change(course, id);
+      link(course);
+      await course.run('push');
+      assert.ok(
+        course.canvas.uploads.some(({ name }) => name === 'course.docx'),
+      );
+      const sha = course.read(DOCX);
+      assert.deepEqual(course.shown('basics'), [sha]);
+      const requests = written(course);
+      for (const { id: sent, open } of course.canvas.uploads) {
+        if (!open || isOpen(course, sent)) continue;
+        const lock = `PUT /api/v1/files/${sent} {"locked":true}`;
+        assert.ok(
+          requests.some(
+            (each, i) => each === lock && requests[i - 1] === 'POST /upload',
+          ),
+        );
+      }
+      const { published, canvas_id: now } =
+        course.state().modules['01-start'].items[ITEM];
+      assert.equal(published, false);
+      if (course.canvas.file(now)) assert.ok(!isOpen(course, now));
+    });
+  }
 });
 
 describe('a file somebody locked in Canvas, under a page students can see', () => {

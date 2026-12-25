@@ -1191,6 +1191,11 @@ migration, which `npx coursewright migrate` carries out and
   that sent the file: students could open it until the file item had its turn,
   for 3.7 seconds in a measured push. The page now locks the file right after
   that upload too.
+- A page that links the file of a file item for the first time no longer uploads
+  it again. Canvas had the file already, and the second upload opened it to
+  students until the next request, also when the file item is unpublished. The
+  page now takes the file as it is, which saves two or three requests. It still
+  uploads when the file changed here or on Canvas since the last sync.
 - A file that a page shows is also unlocked when somebody deleted its
   unpublished file item, or the module of that item, in Canvas. The `push` or
   `sync` that then drops the item from the sync state unlocks the file, as one

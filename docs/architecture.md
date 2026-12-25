@@ -278,14 +278,22 @@ row, not the plan, which file that is (`fileIdFor`), finds that this run already
 sent these bytes there (`sentAlready`) and uploads nothing. A second upload
 would be no harmless repeat. The same bytes sent again keep the id of the file,
 but Canvas moves its `modified_at`, which reads as a change somebody made to the
-file item, and unlocks the file, which publishes an unpublished file item. A
-module item is made again only when its file item goes to another file: the
-binary has another name, the wrapper names another one, or the old file is
-another row's as well. A module item's file cannot be changed. The new item is
-made in the module the old one is in at that moment (`homeModuleOf`): an update
-comes before a move, so a file item on its way to another module is still in the
-one it came from. What follows in the same run, a move, a reorder or a change of
-the publish state, then goes to the new item (`replacedItems`).
+file item, and unlocks the file, which publishes an unpublished file item. The
+same goes for a page that comes to link the binary of a file item from an
+earlier run, for which `state.files` has no row: the page takes the file the
+item is on (`heldByAnItem`), without an upload. The row of the item proves the
+bytes on both sides. Its `local_hash` holds the hash of the binary, so the bytes
+here are the ones it sent when the hash still comes out the same, and the
+`modified_at` of the file on Canvas, which was read for where an upload would
+go, is the one in the row unless something else went up there since. Where one
+of the two differs the page uploads. A module item is made again only when its
+file item goes to another file: the binary has another name, the wrapper names
+another one, or the old file is another row's as well. A module item's file
+cannot be changed. The new item is made in the module the old one is in at that
+moment (`homeModuleOf`): an update comes before a move, so a file item on its
+way to another module is still in the one it came from. What follows in the same
+run, a move, a reorder or a change of the publish state, then goes to the new
+item (`replacedItems`).
 
 A file that moves here therefore stays in its old folder on Canvas until
 something else needs that place. Before an upload that is no replacement, the

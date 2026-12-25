@@ -4,6 +4,7 @@ const path = require('path');
 
 const { filesCourse } = require('../helpers/files-course');
 const { rng } = require('../helpers/sync-fuzz');
+const { hashText } = require('../../lib/project/hash');
 
 /**
  * Invariants of the lock of a file, on random courses.
@@ -18,6 +19,8 @@ const { rng } = require('../helpers/sync-fuzz');
  *   run and none is after it. A pull opens none.
  * - A file an upload opened and the run leaves closed was locked in the request
  *   after the upload, whoever sent it.
+ * - The file recorded for a binary that a page embeds holds its bytes, once a
+ *   run says they are there.
  * - A dry run writes nothing, and names as "Would unlock" only what the run
  *   after it unlocks.
  * - After a sync of the whole course, the file items on one file have one
@@ -208,6 +211,23 @@ function closedLate(course) {
     .map(({ name }) => name);
 }
 
+/** The binaries whose row says that Canvas has them, and it has others. */
+function otherBytes(course) {
+  const { files } = course.state();
+  return BINARIES.filter((ref) => {
+    if (!files[ref]) return false;
+    let here;
+    try {
+      here = course.read(ref);
+    } catch {
+      return false;
+    }
+    const { canvas_file_id: id, sha256 } = files[ref];
+    const there = course.canvas.file(id)?.bytes.toString();
+    return sha256 === hashText(here) && there !== undefined && there !== here;
+  });
+}
+
 /** Run a command, after its dry run, and check what it did to the files. */
 async function runAndCheck(course, command, options) {
   const isOpen = (file) => file.published !== false;
@@ -232,6 +252,7 @@ async function runAndCheck(course, command, options) {
   const output = await course.run(command, options);
   const failed = process.exitCode !== 0;
   if (!failed) assert.deepEqual(closedLate(course), [], 'locked late');
+  if (!failed) assert.deepEqual(otherBytes(course), [], 'other bytes');
   const files = filesOnCanvas(course);
   for (const place of closed) {
     const file = files.get(place);
