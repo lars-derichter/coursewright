@@ -310,6 +310,14 @@ where a mistyped name only failed. The output names the folder it deleted.
 Nothing leaves your machine, so a commit is what brings it back; see
 [What Git Backs Up](backups.md#what-git-backs-up-and-what-it-does-not).
 
+A folder is named after the module: lowercase, with hyphens, and with an
+accented letter as its base letter, so `--name "Één inleiding"` makes
+`02-een-inleiding/`. `new-module` and `rename-module` refuse a name without a
+letter from a to z or a digit, which leaves nothing for the folder; give another
+name and write the one you want as `label` in the module's `_category_.json`.
+The item commands name a file the same way, and there the title is `title` in
+the frontmatter.
+
 None of the module commands touch Canvas; the object stays there, reported as
 `Orphaned on Canvas`, until a prune removes it.
 

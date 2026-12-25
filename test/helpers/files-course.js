@@ -31,8 +31,10 @@ const CLEAN = {
  *
  * @param {object} t - The test context, which cleans the folder up.
  * @param {object} tree - Paths under `course/` to contents.
+ * @param {object} [onCanvas] - What the Canvas course holds from the start, as
+ *   `fakeCanvasCourse` takes it.
  */
-function filesCourse(t, tree) {
+function filesCourse(t, tree, onCanvas = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-files-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const courseDir = path.join(dir, 'course');
@@ -41,6 +43,7 @@ function filesCourse(t, tree) {
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, contents);
   };
+  fs.mkdirSync(courseDir);
   for (const [relative, contents] of Object.entries(tree)) {
     write(relative, contents);
   }
@@ -64,7 +67,11 @@ function filesCourse(t, tree) {
   });
 
   const canvas = fakeCanvasCourse({
-    files: [{ id: 900, folder: 'icons', name: 'note.svg', bytes: '<svg/>' }],
+    ...onCanvas,
+    files: [
+      { id: 900, folder: 'icons', name: 'note.svg', bytes: '<svg/>' },
+      ...(onCanvas.files || []),
+    ],
   });
   const sinks = silence();
 
@@ -73,6 +80,10 @@ function filesCourse(t, tree) {
     write,
     remove: (relative) =>
       fs.rmSync(path.join(courseDir, relative), { recursive: true }),
+    move: (from, to) =>
+      fs.renameSync(path.join(courseDir, from), path.join(courseDir, to)),
+    /** The module folders, in order. */
+    folders: () => fs.readdirSync(courseDir).sort(),
     read: (relative) => fs.readFileSync(path.join(courseDir, relative), 'utf8'),
     state,
     setState,

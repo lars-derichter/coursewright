@@ -1,23 +1,27 @@
 const path = require('path');
 
 const { toSlug, truncateSlug } = require('./module-utils');
+const { slugify } = require('../lib/convert/slug');
 
 /**
  * Create a numbered folder name from a module name and position.
  * "Introduction" at position 1 -> "01-introduction"
+ *
+ * `fallback` is for a title from Canvas that no name can be made of, such as
+ * one in another script: a pull has nobody to ask for a better one, so it names
+ * the folder after what it is. The title itself is kept inside.
  */
-function toFolderName(name, position) {
+function toFolderName(name, position, fallback = '') {
   const prefix = String(position).padStart(2, '0');
-  return `${prefix}-${toSlug(name)}`;
+  return `${prefix}-${toSlug(name) || fallback}`;
 }
 
 /**
  * Create a numbered file name from an item title and position.
  * "Welcome" at position 1 -> "01-welcome.md"
  */
-function toFileName(title, position) {
-  const prefix = String(position).padStart(2, '0');
-  return `${prefix}-${toSlug(title)}.md`;
+function toFileName(title, position, fallback = '') {
+  return `${toFolderName(title, position, fallback)}.md`;
 }
 
 /**
@@ -30,12 +34,17 @@ function toFileName(title, position) {
  * application, which is a worse outcome than a long name. `path.extname`
  * decides where the stem ends, so a dotfile — which it reports as having no
  * extension — is capped whole.
+ *
+ * `fallback` stands in for a name that has nothing left in front of its first
+ * dot, as one in another script: `.pdf` is a hidden file, and `..` would not
+ * even stay in its folder. A name that began with a dot keeps it.
  */
-function toFileSlug(name) {
-  const slug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9.]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+function toFileSlug(name, fallback = '') {
+  const slug = slugify(name, { keep: '.' });
+  if (fallback) {
+    if (!/[a-z0-9]/.test(slug)) return fallback;
+    if (slug.startsWith('.') && !name.startsWith('.')) return fallback + slug;
+  }
   const ext = path.extname(slug);
   const stem = ext ? slug.slice(0, -ext.length) : slug;
   return truncateSlug(stem) + ext;

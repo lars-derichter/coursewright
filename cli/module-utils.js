@@ -4,6 +4,7 @@ const readline = require('readline');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { RefusalError } = require('../lib/errors');
+const { slugify } = require('../lib/convert/slug');
 const {
   CATEGORY_FILE,
   updateCategory,
@@ -527,12 +528,34 @@ function truncateSlug(slug) {
  * "My New Module" -> "my-new-module"
  */
 function toSlug(name) {
-  return truncateSlug(
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, ''),
+  return truncateSlug(slugify(name));
+}
+
+/**
+ * Why no file or folder can be named after `name`, or null when one can. A
+ * question asks again with it, and `slugOrRefuse` stops a run that has nobody
+ * to ask.
+ */
+function unusableName(name) {
+  if (toSlug(name)) return null;
+  return (
+    `"${name}" gives no name for a file or a folder: that takes at least one ` +
+    'letter from a to z or digit, with or without an accent. Use such a name ' +
+    'here, and write the title you want in the file afterwards (`title:` of a ' +
+    'page, `label` in the `_category_.json` of a module or a subsection).'
   );
+}
+
+/**
+ * The slug of a title somebody gave a command. Called before the command
+ * writes anything, because `04-.md` is a file with no name.
+ *
+ * @throws {RefusalError} When the title makes no name.
+ */
+function slugOrRefuse(name, command) {
+  const problem = unusableName(name);
+  if (problem) throw new RefusalError(`[${command}] Error: ${problem}`);
+  return toSlug(name);
 }
 
 /**
@@ -585,6 +608,8 @@ module.exports = {
   MAX_SLUG_LENGTH,
   truncateSlug,
   toSlug,
+  unusableName,
+  slugOrRefuse,
   renameModule,
   createRL,
   printModules,

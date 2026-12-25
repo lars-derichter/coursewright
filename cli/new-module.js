@@ -5,7 +5,8 @@ const {
   prompt,
   getExistingModules,
   pad,
-  toSlug,
+  slugOrRefuse,
+  unusableName,
   renameModule,
   createRL,
   printModules,
@@ -57,6 +58,9 @@ async function renumberModulesUp(modules, fromPosition) {
  * Core creation shared by interactive and flag-driven paths.
  */
 async function createModuleFolder(modules, name, position) {
+  // First, so that a name no folder can have renumbers nothing.
+  const slug = slugOrRefuse(name, 'new-module');
+
   // Renumber if there's a conflict
   const conflicting = modules.some((m) => m.prefix >= position);
   let renamed = [];
@@ -65,7 +69,6 @@ async function createModuleFolder(modules, name, position) {
   }
 
   // Create the new module folder and _category_.json
-  const slug = toSlug(name);
   const folderName = `${pad(position)}-${slug}`;
   const folderPath = path.join(COURSE_DIR, folderName);
 
@@ -121,8 +124,9 @@ async function newModule(options = {}) {
   let name;
   while (true) {
     name = await prompt(rl, 'Module name');
-    if (name) break;
-    console.log('  Module name is required. Please try again.');
+    const problem = name ? unusableName(name) : 'Module name is required.';
+    if (!problem) break;
+    console.log(`  ${problem} Please try again.`);
   }
 
   const nextAvailable =

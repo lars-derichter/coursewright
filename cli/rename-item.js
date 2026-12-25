@@ -3,7 +3,7 @@ const path = require('path');
 const {
   prompt,
   pad,
-  toSlug,
+  slugOrRefuse,
   createRL,
   setCategory,
 } = require('./module-utils');
@@ -32,6 +32,7 @@ const {
  * with.
  */
 async function renameEntry(targetDir, entryName, newName) {
+  const newSlug = slugOrRefuse(newName, 'rename-item');
   const oldPath = path.join(targetDir, entryName);
   const isDirectory = fs.statSync(oldPath).isDirectory();
   const prefixMatch = entryName.match(/^(\d+)/);
@@ -39,7 +40,6 @@ async function renameEntry(targetDir, entryName, newName) {
 
   if (isDirectory) {
     // Subsection: rename folder and update _category_.json
-    const newSlug = toSlug(newName);
     const newFolderName = `${pad(prefix)}-${newSlug}`;
     const newPath = path.join(targetDir, newFolderName);
 
@@ -57,7 +57,6 @@ async function renameEntry(targetDir, entryName, newName) {
 
   // File: rename and update frontmatter title if markdown
   const ext = path.extname(entryName);
-  const newSlug = toSlug(newName);
   const newFileName = `${pad(prefix)}-${newSlug}${ext}`;
   const newPath = path.join(targetDir, newFileName);
 

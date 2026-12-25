@@ -84,7 +84,12 @@ course/
       01-nested-page.md      # Indented module item
 ```
 
-- Filenames are lowercase, hyphenated, prefixed with 00-99 for ordering
+- Filenames are lowercase, hyphenated, prefixed with 00-99 for ordering. The
+  commands and a pull make them from the title: an accented letter keeps its
+  base letter (`Oefening één` is `oefening-een`), and `ß`, `æ` and the like
+  become `ss` and `ae`. A command refuses a title without a letter from a to z
+  or a digit; a pull names such an item after its type, `02-page.md`, and keeps
+  the title in the frontmatter
 - Files and folders prefixed with `_` are internal: the scanner never reads one
   as a module item. Sync and pull still write two of them, so they are not a
   private corner of the tree: the Canvas module name goes into

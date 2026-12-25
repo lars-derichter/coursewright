@@ -908,6 +908,16 @@ migration, which `npx coursewright migrate` carries out and
   built it. Their content was never in it. Publish your site again to replace
   the one that is online. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
+- An accented letter in a title keeps its base letter in the file or folder
+  name. `npx coursewright new-item -n "Oefening één"` makes
+  `03-oefening-een.md`, where it used to make `03-oefening-n.md`, and `ß`, `æ`,
+  `ø`, `œ` and `ł` are written `ss`, `ae`, `o`, `oe` and `l`. That holds for
+  `new-item`, `new-module`, `rename-item`, `rename-module`, `split-item`, a pull
+  and the name of an export alike. No existing file is renamed by it; rename an
+  item to its own title when you want the better name. A title without any
+  letter from a to z or digit, one in another script or an emoji, used to give a
+  file called `04-.md`: the commands refuse it now, and a pull names the file
+  after its type, `04-page.md`, with the title in its frontmatter.
 
 ### For Work on Coursewright Itself
 

@@ -742,10 +742,11 @@ to merge against even in principle.
   has no `file_ref` to keep, so its binary lands there too.
 - **A pull writes a binary path only for the Canvas file that owns it.** The
   name a pull chooses is the Canvas file's name made lowercase and hyphenated,
-  so `Study Guide.pdf` and `study-guide.pdf` want the same path. The path
-  belongs to the file that has it already, by a row in `.canvas-sync.json`, a
-  file item that names it, or an earlier download in the same run, and the other
-  file goes beside it as `study-guide-<id>.pdf`, with the page or wrapper
+  accents taken off (`file-<id>` when it has no letter from a to z and no
+  digit), so `Study Guide.pdf` and `study-guide.pdf` want the same path. The
+  path belongs to the file that has it already, by a row in `.canvas-sync.json`,
+  a file item that names it, or an earlier download in the same run, and the
+  other file goes beside it as `study-guide-<id>.pdf`, with the page or wrapper
   pointing there. A file at that path that nothing in the state explains, an
   image of your own, say, is never written over: when its bytes are Canvas's it
   is reused, and otherwise the Canvas file goes beside it the same way. One

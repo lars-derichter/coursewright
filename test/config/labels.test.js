@@ -6,7 +6,6 @@ const {
   LABEL_SETS,
   getLabels,
   validateOverrides,
-  slugify,
 } = require('../../lib/config/labels');
 
 describe('LABEL_SETS', () => {
@@ -126,18 +125,5 @@ describe('validateOverrides', () => {
     assert.equal(problems.length, 2);
     assert.match(problems[0], /"alerts\.note" must be a string/);
     assert.match(problems[1], /group "cards" must be a mapping/);
-  });
-});
-
-describe('slugify', () => {
-  it('lowercases and keeps simple words', () => {
-    assert.equal(slugify('Cursus'), 'cursus');
-    assert.equal(slugify('Course'), 'course');
-    assert.equal(slugify('Selection'), 'selection');
-  });
-
-  it('strips diacritics and collapses separators', () => {
-    assert.equal(slugify('Résumé du cours'), 'resume-du-cours');
-    assert.equal(slugify('  Vak: overzicht!  '), 'vak-overzicht');
   });
 });

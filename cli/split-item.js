@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { prompt, pad, toSlug, createRL } = require('./module-utils');
+const { prompt, pad, slugOrRefuse, createRL } = require('./module-utils');
 const {
   getItems,
   printItems,
@@ -43,6 +43,8 @@ function _frontmatterLineCount(rawContent) {
  * @param {string} targetDir - Directory containing the file.
  */
 async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
+  // Before the first half is written over the file.
+  const slug = slugOrRefuse(newTitle, 'split-item');
   const raw = fs.readFileSync(filePath, 'utf8');
   const parsed = parseFrontmatter(raw, filePath);
 
@@ -101,7 +103,6 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     // new path is a new item and nothing here has to be cleared to make that
     // true.
     const newFrontmatter = { ...parsed.data, title: newTitle };
-    const slug = toSlug(newTitle);
     const newFileName = `${pad(newPosition)}-${slug}.md`;
     const newFilePath = path.join(targetDir, newFileName);
     const secondResult = serializeFrontmatter(

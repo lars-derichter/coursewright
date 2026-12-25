@@ -3,7 +3,8 @@ const path = require('path');
 const {
   prompt,
   pad,
-  toSlug,
+  slugOrRefuse,
+  unusableName,
   createRL,
   COURSE_DIR,
   courseFolders,
@@ -180,6 +181,9 @@ async function createEntry(
   type,
   { name, position, url, points, filePath },
 ) {
+  // First, so that a title no name can be made of renumbers nothing.
+  const slug = type === 'file' ? null : slugOrRefuse(name, 'new-item');
+
   const items = getItems(targetDir);
   if (items.some((i) => i.prefix >= position)) {
     await applyRenames([
@@ -195,7 +199,7 @@ async function createEntry(
   }
 
   if (type === 'subsection') {
-    const createdName = `${pad(position)}-${toSlug(name)}`;
+    const createdName = `${pad(position)}-${slug}`;
     const subPath = path.join(targetDir, createdName);
     fs.mkdirSync(subPath, { recursive: true });
     fs.writeFileSync(
@@ -232,7 +236,7 @@ async function createEntry(
   // A file without the key is unpublished, and who makes a page wants it seen.
   frontmatterData.published = true;
 
-  const createdName = `${pad(position)}-${toSlug(name)}.md`;
+  const createdName = `${pad(position)}-${slug}.md`;
   // The frontmatter, and nothing under it. The title is the page heading in
   // every output: Canvas renders its own page name above the body, Docusaurus
   // synthesises an H1 from the title, and both exporters write it as the
@@ -396,8 +400,9 @@ async function newItem(options = {}) {
         rl,
         type === 'subsection' ? 'Subsection name' : 'Item name',
       );
-      if (name) break;
-      console.log('  Name is required. Please try again.');
+      const problem = name ? unusableName(name) : 'Name is required.';
+      if (!problem) break;
+      console.log(`  ${problem} Please try again.`);
     }
 
     if (type === 'assignment') {

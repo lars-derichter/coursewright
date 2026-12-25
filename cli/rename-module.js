@@ -6,7 +6,7 @@ const {
   getExistingModules,
   resolveOneModule,
   pad,
-  toSlug,
+  slugOrRefuse,
   createRL,
   printModules,
   setCategory,
@@ -70,7 +70,7 @@ async function renameModule(options = {}) {
     }
   }
 
-  const newSlug = toSlug(newName);
+  const newSlug = slugOrRefuse(newName, 'rename-module');
   const newFolderName = `${pad(sourceModule.prefix)}-${newSlug}`;
   const oldFolder = path.join(COURSE_DIR, sourceModule.folderName);
   const newFolder = path.join(COURSE_DIR, newFolderName);
