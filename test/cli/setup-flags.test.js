@@ -287,3 +287,67 @@ describe('setup and the rest of course.config.yml', () => {
     });
   }
 });
+
+/**
+ * Every answer is settled before the first file is written (defect k of the
+ * review of phase 6): a run that cannot finish leaves the project as it was.
+ */
+describe('setup --yes writes everything or nothing', () => {
+  /** `setup --yes` with everything there is to write, which is refused. */
+  function refuses(root, message, ...args) {
+    const before = snapshot(root);
+    const { status, output } = setup(root, '--yes', ...WRITES, ...args);
+    assert.equal(status, 1, output);
+    assert.match(output, message);
+    assert.doesNotMatch(output, /Wrote|Removed|\n\s+at /);
+    assert.deepEqual(snapshot(root), before);
+  }
+
+  it('for a config that cannot take an answer', () => {
+    const root = project();
+    fs.writeFileSync(
+      path.join(root, 'course.config.yml'),
+      'title: Loops\nfooter: { credit: false }\n',
+    );
+    refuses(root, /footer\.text: Mine/, '--footer', 'Mine');
+  });
+
+  it('for a folder where a file has to go', () => {
+    const root = project();
+    fs.mkdirSync(path.join(root, 'context', 'course-context.md'), {
+      recursive: true,
+    });
+    refuses(root, /nothing was written[^]*course-context\.md is a folder/);
+  });
+
+  it('for a file or a folder it may not write', (t) => {
+    if (process.platform === 'win32' || process.getuid() === 0) {
+      t.skip('needs file permissions that hold');
+      return;
+    }
+    const root = project();
+    const config = path.join(root, 'course.config.yml');
+    const course = path.join(root, 'course');
+    fs.chmodSync(config, 0o444);
+    fs.chmodSync(course, 0o555);
+    try {
+      refuses(
+        root,
+        /course\/index\.md[^]*course\.config\.yml[^]*01-getting-started/,
+        ...['--title', 'X'],
+      );
+    } finally {
+      fs.chmodSync(course, 0o755);
+    }
+  });
+
+  it('and does write everything when it can', () => {
+    const root = project();
+    const { status, output } = setup(root, '--yes', ...WRITES, '--title', 'X');
+    assert.equal(status, 0, output);
+    for (const file of ['README.md', 'course/index.md']) {
+      assert.ok(fs.existsSync(path.join(root, file)), file);
+    }
+    assert.ok(!fs.existsSync(path.join(root, 'course', '01-getting-started')));
+  });
+});

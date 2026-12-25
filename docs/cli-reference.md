@@ -87,7 +87,8 @@ In `course.config.yml` it changes the line of each answer that differs from what
 the file says, and nothing else: comments, quotes, line endings and the settings
 you left out stay as they are. A setting that is not on a line of its own, such
 as `export: { style: generic }`, is yours to change: the command names it and
-exits non-zero without touching the file.
+exits non-zero. No file is written before every answer is in and every file can
+take it, so a run that stops leaves the project as it was.
 
 `--footer` and `--license` set the two footer entries
 [The Site Footer](customisation.md#the-site-footer) describes. `--footer none`,

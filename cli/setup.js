@@ -28,6 +28,7 @@ const {
   loadCourseConfig,
   _clearCache,
 } = require('../lib/config/course-config');
+const { toPosixPath } = require('../lib/paths/posix');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { LICENSES, findLicense } = require('../lib/config/footer');
 const { readTheme } = require('../lib/config/theme');
@@ -540,10 +541,14 @@ function shippedVariants(kind, variants) {
 }
 
 /**
- * Copy a template over its destination, unless that would overwrite the
- * author's own work without saying so. Returns true when the file was written.
+ * Settle whether a template goes over its destination, which it does not when
+ * that would overwrite the author's own work without saying so. Nothing is
+ * written here: every answer is known before the first file changes.
+ *
+ * @returns {Promise<Array<{src: string, dest: string}>>} The copy to make, or
+ *   none.
  */
-async function installTemplate(rl, options) {
+async function planTemplate(rl, options) {
   const { template, dest, label, pristine, interactive } = options;
   const src = path.join(TEMPLATES_DIR, template);
   const rel = path.relative(PROJECT_ROOT, dest);
@@ -552,26 +557,56 @@ async function installTemplate(rl, options) {
     log.warn(
       `[setup] Template ${template} is missing, so ${rel} was left alone.`,
     );
-    return false;
+    return [];
   }
 
   if (!pristine) {
     if (!interactive) {
       log.warn(`[setup] ${rel} has your own edits, so it was left alone.`);
-      return false;
+      return [];
     }
     const overwrite = await confirm(
       rl,
       `${rel} has your own edits. Replace it with the ${label} template?`,
       false,
     );
-    if (!overwrite) return false;
+    if (!overwrite) return [];
   }
+  return [{ src, dest }];
+}
 
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.copyFileSync(src, dest);
-  log.info(`[setup] Wrote ${rel}`);
-  return true;
+/** Make the copies `planTemplate` settled. */
+function installTemplates(copies) {
+  for (const { src, dest } of copies) {
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(src, dest);
+    log.info(`[setup] Wrote ${path.relative(PROJECT_ROOT, dest)}`);
+  }
+}
+
+/**
+ * Why a file cannot be written, or null when it can: it is a folder, or it, or
+ * the folder it goes into, is not the author's to change.
+ */
+function writeProblem(file) {
+  const rel = toPosixPath(path.relative(PROJECT_ROOT, file));
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  if (stat?.isDirectory()) return `${rel} is a folder, not a file.`;
+  let target = file;
+  while (!fs.existsSync(target)) target = path.dirname(target);
+  return mayChange(target)
+    ? null
+    : `${rel} cannot be written: you have no permission to change it.`;
+}
+
+/** Whether the author may write to a file, or in a folder. */
+function mayChange(target) {
+  try {
+    fs.accessSync(target, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -712,6 +747,7 @@ async function setup(options = {}) {
     const readmePristine =
       isToolingReadme(readmeContent) ||
       isPristine(readmeContent, shippedVariants('readme', ['en', 'nl']));
+    const copies = [];
     const wantReadme =
       wantReadmeFlag !== undefined
         ? wantReadmeFlag
@@ -723,13 +759,15 @@ async function setup(options = {}) {
             )
           : false;
     if (wantReadme) {
-      await installTemplate(rl, {
-        template: templateFor('readme', language),
-        dest: README_FILE,
-        label: 'course README',
-        pristine: readmePristine,
-        interactive,
-      });
+      copies.push(
+        ...(await planTemplate(rl, {
+          template: templateFor('readme', language),
+          dest: README_FILE,
+          label: 'course README',
+          pristine: readmePristine,
+          interactive,
+        })),
+      );
     }
 
     // 4b. The course home page. The Coursewright repository's copy sells the
@@ -750,13 +788,15 @@ async function setup(options = {}) {
             )
           : false;
     if (wantIndex) {
-      await installTemplate(rl, {
-        template: templateFor('course-index', language),
-        dest: COURSE_INDEX_FILE,
-        label: 'course home',
-        pristine: indexPristine,
-        interactive,
-      });
+      copies.push(
+        ...(await planTemplate(rl, {
+          template: templateFor('course-index', language),
+          dest: COURSE_INDEX_FILE,
+          label: 'course home',
+          pristine: indexPristine,
+          interactive,
+        })),
+      );
     }
 
     // 5. The course context — what the course is, for the lesson skills and for
@@ -777,13 +817,15 @@ async function setup(options = {}) {
             )
           : false;
     if (wantContext) {
-      await installTemplate(rl, {
-        template: templateFor('course-context', language),
-        dest: COURSE_CONTEXT_FILE,
-        label: 'course context',
-        pristine: contextPristine,
-        interactive,
-      });
+      copies.push(
+        ...(await planTemplate(rl, {
+          template: templateFor('course-context', language),
+          dest: COURSE_CONTEXT_FILE,
+          label: 'course context',
+          pristine: contextPristine,
+          interactive,
+        })),
+      );
     }
 
     // 6. The writing style guide.
@@ -812,13 +854,15 @@ async function setup(options = {}) {
         : null;
     }
     if (writingStyle) {
-      await installTemplate(rl, {
-        template: templateFor('writing-style', writingStyle),
-        dest: WRITING_STYLE_FILE,
-        label: 'writing style',
-        pristine: stylePristine,
-        interactive,
-      });
+      copies.push(
+        ...(await planTemplate(rl, {
+          template: templateFor('writing-style', writingStyle),
+          dest: WRITING_STYLE_FILE,
+          label: 'writing style',
+          pristine: stylePristine,
+          interactive,
+        })),
+      );
     }
 
     // 7. Colour theme.
@@ -889,7 +933,7 @@ async function setup(options = {}) {
     if (unwritable.length > 0) {
       throw new RefusalError(
         [
-          '[setup] Error: course.config.yml was left as it is. Setup changes ' +
+          '[setup] Error: nothing was written. In course.config.yml setup changes ' +
             'one line per answer, and what is there now is not written on a ' +
             'line of its own. Open the file and set this yourself, then run ' +
             'setup again for the rest:',
@@ -898,6 +942,30 @@ async function setup(options = {}) {
       );
     }
     const updated = rewriteCourseConfig(source, answers);
+    const blocked = [
+      ...copies.map(({ dest }) => dest),
+      ...(updated !== source ? [CONFIG_FILE] : []),
+    ]
+      .map(writeProblem)
+      .filter(Boolean);
+    if (
+      removeTutorialFlag &&
+      fs.existsSync(TUTORIAL_MODULE) &&
+      ![TUTORIAL_MODULE, path.dirname(TUTORIAL_MODULE)].every(mayChange)
+    ) {
+      blocked.push(
+        'course/01-getting-started/ cannot be removed: you have no ' +
+          'permission to change it.',
+      );
+    }
+    if (blocked.length > 0) {
+      throw new RefusalError(
+        ['[setup] Error: nothing was written.', ...blocked].join('\n  '),
+      );
+    }
+
+    // Every answer is in, and every file can take it.
+    installTemplates(copies);
     if (updated !== source) {
       fs.writeFileSync(CONFIG_FILE, updated, 'utf8');
       log.info(`\n[setup] Wrote ${path.relative(PROJECT_ROOT, CONFIG_FILE)}`);
