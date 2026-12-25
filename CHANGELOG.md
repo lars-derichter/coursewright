@@ -960,6 +960,17 @@ migration, which `npx coursewright migrate` carries out and
   on the list are refused, each named with what the flag takes. It wrote them
   into `course.config.yml` as they came, and the mistake showed later, in a
   build, an export or a push.
+- Renaming an item or a module onto a name that is taken is refused, with both
+  files left as they were. With two items on one number, renaming one to the
+  other's name used to replace the other without a word. `rename-item`,
+  `move-item`, `movetomodule-item`, `delete-item`, `split-item` and
+  `merge-items` also refuse a path that is not an item of the course: they
+  renamed, and `merge-items` deleted, a file in `sources/` as readily as one in
+  `course/`. A new name written as a path, such as `../02-more/notes`, is
+  refused as well; a title with a slash in it, such as `TCP/IP`, is fine.
+- `move-item` and `move-module` move the item or the module you name when
+  another one has the same number, and renumber that other one too. They moved
+  whichever came first in the folder, and could write one file over another.
 
 ### For Work on Coursewright Itself
 

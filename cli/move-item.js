@@ -1,4 +1,3 @@
-const fs = require('fs');
 const path = require('path');
 const { prompt, createRL } = require('./module-utils');
 const {
@@ -6,6 +5,7 @@ const {
   printItems,
   selectModule,
   selectTargetDir,
+  resolveItemPath,
 } = require('./item-utils');
 const { reorder } = require('./renumber');
 const { applyRenames } = require('./course-changes');
@@ -28,11 +28,7 @@ function reportMove(dir, entryName, renames) {
 async function moveItem(options = {}) {
   // Non-interactive mode (VS Code): --path and --position provided
   if (options.path && options.position) {
-    const itemPath = path.resolve(options.path);
-    if (!fs.existsSync(itemPath)) {
-      console.error(`[move-item] Error: Not found: ${itemPath}`);
-      process.exit(1);
-    }
+    const itemPath = resolveItemPath(options.path, 'move-item');
     const targetDir = path.dirname(itemPath);
     const items = getItems(targetDir);
     const entryName = path.basename(itemPath);
@@ -54,12 +50,7 @@ async function moveItem(options = {}) {
       );
       process.exit(1);
     }
-    const renames = reorder(
-      targetDir,
-      items,
-      sourceItem.prefix,
-      targetPosition,
-    );
+    const renames = reorder(targetDir, items, sourceItem.name, targetPosition);
     await applyRenames([{ fromDir: targetDir, renames }]);
     if (renames.length > 0) {
       console.log('[move-item] Reordered items:');
@@ -122,7 +113,7 @@ async function moveItem(options = {}) {
     return;
   }
 
-  const renames = reorder(targetDir, items, sourceItem.prefix, targetPosition);
+  const renames = reorder(targetDir, items, sourceItem.name, targetPosition);
   await applyRenames([{ fromDir: targetDir, renames }]);
 
   if (renames.length > 0) {

@@ -413,7 +413,7 @@ describe('helpers: reorderPosition drives reorder() onto the drop slot', () => {
     const position = reorderPosition(fs.readdirSync(tmpDir), targetName);
     const items = getItems(tmpDir);
     const source = items.find((i) => i.name === draggedName);
-    reorder(tmpDir, items, source.prefix, position);
+    reorder(tmpDir, items, source.name, position);
   }
 
   it('down-move: the dragged item takes the target slot, no off-by-one', () => {

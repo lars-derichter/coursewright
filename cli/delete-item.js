@@ -1,11 +1,12 @@
 const fs = require('fs');
 const path = require('path');
-const { prompt, createRL, COURSE_DIR } = require('./module-utils');
+const { prompt, createRL } = require('./module-utils');
 const {
   getItems,
   printItems,
   selectModule,
   selectTargetDir,
+  resolveItemPath,
 } = require('./item-utils');
 const { renumberSequential } = require('./renumber');
 const { applyRenames } = require('./course-changes');
@@ -57,15 +58,6 @@ async function deleteEntry(targetDir, entryName) {
   }
 }
 
-/**
- * Derive the module folder name from an absolute path inside course/.
- */
-function moduleFolderOf(absPath) {
-  const rel = path.relative(COURSE_DIR, absPath);
-  if (rel.startsWith('..')) return null;
-  return rel.split(path.sep)[0];
-}
-
 async function deleteItem(options = {}) {
   // Non-interactive mode (VS Code): --path provided; requires --yes since
   // there is no prompt to confirm.
@@ -76,18 +68,7 @@ async function deleteItem(options = {}) {
       );
       process.exit(1);
     }
-    const itemPath = path.resolve(options.path);
-    if (!fs.existsSync(itemPath)) {
-      console.error(`[delete-item] Error: Not found: ${itemPath}`);
-      process.exit(1);
-    }
-    const folderName = moduleFolderOf(itemPath);
-    if (!folderName) {
-      console.error(
-        '[delete-item] Error: Path is not inside the course/ directory.',
-      );
-      process.exit(1);
-    }
+    const itemPath = resolveItemPath(options.path, 'delete-item');
     await deleteEntry(path.dirname(itemPath), path.basename(itemPath));
     return;
   }

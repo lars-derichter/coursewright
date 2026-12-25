@@ -101,7 +101,7 @@ async function moveModule(options = {}) {
   const renames = reorder(
     COURSE_DIR,
     entries,
-    sourceModule.prefix,
+    sourceModule.folderName,
     targetPosition,
   );
   await applyRenames([{ fromDir: COURSE_DIR, renames }]);

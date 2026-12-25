@@ -6,6 +6,7 @@ const {
   printItems,
   selectModule,
   selectTargetDir,
+  resolveItemPath,
 } = require('./item-utils');
 const { renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
@@ -121,12 +122,7 @@ async function splitItem(options) {
 
   // Non-interactive mode (VS Code): --file and --line provided
   if (opts.file && opts.line) {
-    const filePath = path.resolve(opts.file);
-
-    if (!fs.existsSync(filePath)) {
-      console.error(`[split-item] Error: File not found: ${filePath}`);
-      process.exit(1);
-    }
+    const filePath = resolveItemPath(opts.file, 'split-item');
     if (path.extname(filePath) !== '.md') {
       console.error('[split-item] Error: File must be a markdown (.md) file.');
       process.exit(1);

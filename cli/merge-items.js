@@ -6,6 +6,7 @@ const {
   printItems,
   selectModule,
   selectTargetDir,
+  resolveItemPath,
 } = require('./item-utils');
 const { renumberSequential } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
@@ -139,21 +140,9 @@ async function mergeItems(options) {
       );
       process.exit(1);
     }
-    const sourcePath = path.resolve(opts.source);
-    const targetPath = path.resolve(opts.target);
+    const sourcePath = resolveItemPath(opts.source, 'merge-items');
+    const targetPath = resolveItemPath(opts.target, 'merge-items');
 
-    if (!fs.existsSync(sourcePath)) {
-      console.error(
-        `[merge-items] Error: Source file not found: ${sourcePath}`,
-      );
-      process.exit(1);
-    }
-    if (!fs.existsSync(targetPath)) {
-      console.error(
-        `[merge-items] Error: Target file not found: ${targetPath}`,
-      );
-      process.exit(1);
-    }
     if (sourcePath === targetPath) {
       console.error(
         '[merge-items] Error: Source and target must be different files.',

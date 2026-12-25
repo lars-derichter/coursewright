@@ -6,6 +6,8 @@ const {
   getExistingModules,
   resolveOneModule,
   pad,
+  refusePathAsName,
+  refuseTakenName,
   slugOrRefuse,
   createRL,
   printModules,
@@ -70,10 +72,17 @@ async function renameModule(options = {}) {
     }
   }
 
+  refusePathAsName(newName, 'rename-module');
   const newSlug = slugOrRefuse(newName, 'rename-module');
   const newFolderName = `${pad(sourceModule.prefix)}-${newSlug}`;
   const oldFolder = path.join(COURSE_DIR, sourceModule.folderName);
   const newFolder = path.join(COURSE_DIR, newFolderName);
+  refuseTakenName(
+    COURSE_DIR,
+    sourceModule.folderName,
+    newFolderName,
+    'rename-module',
+  );
 
   // Rename folder
   if (newFolderName !== sourceModule.folderName) {

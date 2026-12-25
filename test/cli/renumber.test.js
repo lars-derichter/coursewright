@@ -211,7 +211,7 @@ describe('reorder', () => {
     createEntries(tmpDir, entries);
 
     // Move item at position 1 to position 3
-    const renames = reorder(tmpDir, buildItems(entries), 1, 3);
+    const renames = reorder(tmpDir, buildItems(entries), '01-intro.md', 3);
 
     const files = listEntries(tmpDir);
     assert.deepStrictEqual(files, [
@@ -231,7 +231,7 @@ describe('reorder', () => {
     createEntries(tmpDir, entries);
 
     // Move item at position 3 to position 1
-    const renames = reorder(tmpDir, buildItems(entries), 3, 1);
+    const renames = reorder(tmpDir, buildItems(entries), '03-usage.md', 1);
 
     const files = listEntries(tmpDir);
     assert.deepStrictEqual(files, [
@@ -250,7 +250,7 @@ describe('reorder', () => {
     ];
     createEntries(tmpDir, entries);
 
-    const renames = reorder(tmpDir, buildItems(entries), 2, 2);
+    const renames = reorder(tmpDir, buildItems(entries), '02-setup.md', 2);
 
     const files = listEntries(tmpDir);
     assert.deepStrictEqual(files, [
@@ -273,7 +273,7 @@ describe('reorder', () => {
     ];
 
     // Move the last subsection to the front.
-    reorder(tmpDir, items, 3, 1);
+    reorder(tmpDir, items, '03-gamma', 1);
 
     assert.deepStrictEqual(listEntries(tmpDir), [
       '01-gamma',

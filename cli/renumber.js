@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pad, setCategory } = require('./module-utils');
+const { RefusalError } = require('../lib/errors');
 
 /**
  * Update the position field in a _category_.json file inside a directory entry.
@@ -67,6 +68,20 @@ function renumberUp(dirPath, items, fromPosition) {
     .filter((i) => i.prefix >= fromPosition)
     .sort((a, b) => b.prefix - a.prefix); // rename highest first to avoid collisions
 
+  // Highest first keeps every name free but one: `1-a.md` and `01-a.md` have
+  // the same number, and would both become `02-a.md`.
+  const taking = new Map();
+  for (const { name, prefix } of toRenumber) {
+    const newName = name.replace(/^\d+/, pad(prefix + 1));
+    if (taking.has(newName)) {
+      throw new RefusalError(
+        `Error: ${taking.get(newName)} and ${name} would both become ` +
+          `${newName}. Rename one of the two first.`,
+      );
+    }
+    taking.set(newName, name);
+  }
+
   const renames = [];
   for (const item of toRenumber) {
     const newName = item.name.replace(/^\d+/, pad(item.prefix + 1));
@@ -88,13 +103,15 @@ function renumberUp(dirPath, items, fromPosition) {
  *
  * @param {string} dirPath - Directory containing the entries.
  * @param {Array} entries - Sorted array of { prefix, name, isDirectory, folderName? }.
- * @param {number} sourcePrefix - Current prefix of the entry to move.
+ * @param {string} sourceName - The entry to move, by name: two entries can have
+ *   one number, and every entry has to be renumbered, so none is left where
+ *   another lands.
  * @param {number} targetPosition - 1-based target position.
  * @returns {Array<{from: string, to: string}>} Array of renames performed.
  */
-function reorder(dirPath, entries, sourcePrefix, targetPosition) {
-  const source = entries.find((e) => e.prefix === sourcePrefix);
-  const remaining = entries.filter((e) => e.prefix !== sourcePrefix);
+function reorder(dirPath, entries, sourceName, targetPosition) {
+  const source = entries.find((e) => e.name === sourceName);
+  const remaining = entries.filter((e) => e !== source);
   remaining.splice(targetPosition - 1, 0, source);
 
   const tempPrefix = '__reorder_temp_';

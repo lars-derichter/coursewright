@@ -5,6 +5,7 @@ const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { RefusalError } = require('../lib/errors');
 const { slugify } = require('../lib/convert/slug');
+const { toPosixPath } = require('../lib/paths/posix');
 const {
   CATEGORY_FILE,
   updateCategory,
@@ -592,6 +593,58 @@ function printModules(modules) {
   console.log();
 }
 
+/**
+ * Refuse a new name written as a path. A name is a title, and the folder it
+ * stays in is not part of it: `../02-more/notes` would become a page called
+ * that, in the folder it was in. A slash between words is part of a title
+ * (`TCP/IP`), so only what no title starts with, or what this course names its
+ * files like, reads as a path.
+ *
+ * @throws {RefusalError}
+ */
+function refusePathAsName(name, command) {
+  const parts = String(name).trim().split(/[\\/]/);
+  const isPath =
+    /^(?:[/~]|[a-z]:)/i.test(parts.join('/')) ||
+    parts.some((part) => part === '.' || part === '..') ||
+    parts.some((part) => /^\d\d-/.test(part)) ||
+    /\.md$/i.test(parts.at(-1));
+  if (parts.length < 2 || !isPath) return;
+  throw new RefusalError(
+    `[${command}] Error: The name "${name}" reads as a path, and a rename ` +
+      'changes the name alone. Give the new title only. To put an item in ' +
+      'another module or subsection, use `npx coursewright movetomodule-item`.',
+  );
+}
+
+/**
+ * Refuse a new name that another file or folder in `dir` already has. A rename
+ * onto a file replaces it without a word, and onto a folder it fails halfway.
+ *
+ * Names are compared as a Mac and Windows compare them, without regard to
+ * capitals: `05-Lists.md` and `05-lists.md` are one file there, and two of them
+ * in a course made on Linux could not be checked out. The entry itself does not
+ * count, so a name can be given its own spelling.
+ *
+ * @param {string} dir - The folder both names are in.
+ * @param {string} from - The entry's name now.
+ * @param {string} to - The name it is about to take.
+ * @throws {RefusalError}
+ */
+function refuseTakenName(dir, from, to, command) {
+  const same = (name) => name.normalize('NFC').toLowerCase();
+  const taken = fs
+    .readdirSync(dir)
+    .find((name) => name !== from && same(name) === same(to));
+  if (!taken) return;
+  const where = toPosixPath(path.relative(PROJECT_ROOT, dir));
+  throw new RefusalError(
+    `[${command}] Error: ${taken} already exists in ${where}, so ${from} ` +
+      'cannot take that name. Choose another name, or renumber one of the two ' +
+      'first.',
+  );
+}
+
 module.exports = {
   COURSE_DIR,
   EOF,
@@ -610,6 +663,8 @@ module.exports = {
   toSlug,
   unusableName,
   slugOrRefuse,
+  refusePathAsName,
+  refuseTakenName,
   renameModule,
   createRL,
   printModules,

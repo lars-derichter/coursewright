@@ -3,6 +3,8 @@ const path = require('path');
 const {
   prompt,
   pad,
+  refusePathAsName,
+  refuseTakenName,
   slugOrRefuse,
   createRL,
   setCategory,
@@ -12,6 +14,7 @@ const {
   printItems,
   selectModule,
   selectTargetDir,
+  resolveItemPath,
 } = require('./item-utils');
 const { applyRenames } = require('./course-changes');
 const { reportResult } = require('./result');
@@ -32,6 +35,7 @@ const {
  * with.
  */
 async function renameEntry(targetDir, entryName, newName) {
+  refusePathAsName(newName, 'rename-item');
   const newSlug = slugOrRefuse(newName, 'rename-item');
   const oldPath = path.join(targetDir, entryName);
   const isDirectory = fs.statSync(oldPath).isDirectory();
@@ -42,6 +46,7 @@ async function renameEntry(targetDir, entryName, newName) {
     // Subsection: rename folder and update _category_.json
     const newFolderName = `${pad(prefix)}-${newSlug}`;
     const newPath = path.join(targetDir, newFolderName);
+    refuseTakenName(targetDir, entryName, newFolderName, 'rename-item');
 
     if (newFolderName !== entryName) {
       fs.renameSync(oldPath, newPath);
@@ -59,6 +64,7 @@ async function renameEntry(targetDir, entryName, newName) {
   const ext = path.extname(entryName);
   const newFileName = `${pad(prefix)}-${newSlug}${ext}`;
   const newPath = path.join(targetDir, newFileName);
+  refuseTakenName(targetDir, entryName, newFileName, 'rename-item');
 
   if (ext === '.md') {
     // Update frontmatter title
@@ -81,11 +87,7 @@ async function renameEntry(targetDir, entryName, newName) {
 async function renameItem(options = {}) {
   // Non-interactive mode (VS Code): --path and --name provided
   if (options.path && options.name) {
-    const itemPath = path.resolve(options.path);
-    if (!fs.existsSync(itemPath)) {
-      console.error(`[rename-item] Error: Not found: ${itemPath}`);
-      process.exit(1);
-    }
+    const itemPath = resolveItemPath(options.path, 'rename-item');
     const targetDir = path.dirname(itemPath);
     const oldEntryName = path.basename(itemPath);
     const newEntryName = await renameEntry(

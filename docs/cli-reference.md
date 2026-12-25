@@ -350,6 +350,12 @@ paths relative to the project root and written with forward slashes, such as
 `{"renamed":{"from":…,"to":…}}` and both moves `{"moved":{"from":…,"to":…}}`.
 The line is never printed otherwise, and never for a run that failed.
 
+A path these commands take, as `--path`, `--file`, `--source` or `--target`, has
+to name an item: a page, another file or a subsection inside a module folder. A
+file outside `course/`, the course home page, a module and an internal file such
+as `_category_.json` are refused, and so is a file that a link inside `course/`
+leads out of it.
+
 ### `new-item`
 
 Create a new item (page, assignment, discussion, url, subsection, file) in a
@@ -417,6 +423,14 @@ npx coursewright rename-item [options]
 | ------------------- | --------------------------------------------------------------- |
 | `--path <path>`     | Path to the item (with `--name`, skips the interactive prompts) |
 | `-n, --name <name>` | New item name                                                   |
+
+A name another file or folder beside it already has is refused, and nothing is
+renamed. Capitals make no difference there, because `05-Lists.md` and
+`05-lists.md` are one file on a Mac and on Windows; a file can still be given
+its own name in another spelling. The name is a title: a slash between words is
+part of it (`TCP/IP`), and a name written as a path (`../02-more/notes`) is
+refused, since a rename never moves a file. `rename-module` keeps to the same
+rules.
 
 ### `delete-item`
 

@@ -9,6 +9,8 @@ const {
 } = require('./module-utils');
 
 const { isInternal } = require('../lib/convert/course-scanner');
+const { RefusalError } = require('../lib/errors');
+const { isInside, realPathOf } = require('../lib/paths/contain');
 
 const SKIP_FILES = new Set(['_category_.json']);
 
@@ -172,6 +174,62 @@ async function selectTargetDir(rl, modulePath) {
   process.exit(1);
 }
 
+/**
+ * An existing path as the disk spells it, below `course/`. On a Mac and on
+ * Windows `01-Intro/02-LOOPS.md` opens `02-loops.md`, and the names a command
+ * works with are compared with those in the folder and in the sync state. The
+ * entry itself is looked up in its folder rather than resolved, so a link stays
+ * the link it is.
+ */
+function asOnDisk(itemPath) {
+  const typed = path.basename(itemPath);
+  const names = fs.readdirSync(path.dirname(itemPath));
+  const name = names.includes(typed)
+    ? typed
+    : names.find((entry) => entry.toLowerCase() === typed.toLowerCase());
+  const dir = path.relative(
+    realPathOf(COURSE_DIR),
+    realPathOf(path.dirname(itemPath)),
+  );
+  return path.resolve(COURSE_DIR, dir, name || typed);
+}
+
+/**
+ * The item a path on the command line names, as an absolute path.
+ *
+ * An item is a file or a folder inside a module folder. A path is text, so it
+ * can also name a file in `sources/`, the course home page, a module, or a file
+ * behind a link that leads out of `course/`; renaming or deleting one of those
+ * as an item would put it under a course number, or remove it.
+ *
+ * @param {string} given - As typed, relative to the working directory.
+ * @param {string} command - The tag for the message.
+ * @returns {string}
+ * @throws {RefusalError} When there is nothing there, or no item.
+ */
+function resolveItemPath(given, command) {
+  const typed = path.resolve(given);
+  if (!fs.existsSync(typed)) {
+    throw new RefusalError(`[${command}] Error: Not found: ${typed}`);
+  }
+  const itemPath = asOnDisk(typed);
+  const parts = path.relative(COURSE_DIR, itemPath).split(path.sep);
+  if (isInside(COURSE_DIR, itemPath) && !parts.some(isInternal)) {
+    if (parts.length > 1) return itemPath;
+    if (fs.statSync(itemPath).isDirectory()) {
+      throw new RefusalError(
+        `[${command}] Error: ${given} is a module, and this command takes an ` +
+          'item. Modules have commands of their own: `npx coursewright ' +
+          'rename-module`, `move-module` and `delete-module`.',
+      );
+    }
+  }
+  throw new RefusalError(
+    `[${command}] Error: ${given} is not an item of this course. Name a page, ` +
+      'another file or a subsection inside a module folder under course/.',
+  );
+}
+
 module.exports = {
   getItems,
   getSubsections,
@@ -179,4 +237,5 @@ module.exports = {
   detectModule,
   selectModule,
   selectTargetDir,
+  resolveItemPath,
 };

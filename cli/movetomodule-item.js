@@ -16,6 +16,7 @@ const {
   printItems,
   selectModule,
   selectTargetDir,
+  resolveItemPath,
 } = require('./item-utils');
 const {
   renumberSequential,
@@ -197,11 +198,7 @@ function reportAssets(assets, carried, rewritten) {
 async function moveToModule(options = {}) {
   // Non-interactive mode (VS Code): --path and --to-module provided
   if (options.path && options.toModule) {
-    const itemPath = path.resolve(options.path);
-    if (!fs.existsSync(itemPath)) {
-      console.error(`[movetomodule] Error: Not found: ${itemPath}`);
-      process.exit(1);
-    }
+    const itemPath = resolveItemPath(options.path, 'movetomodule');
     let destDir;
     try {
       destDir = path.join(
