@@ -1,0 +1,312 @@
+const { describe, it, mock, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+
+const { filesCourse } = require('../helpers/files-course');
+const { rng } = require('../helpers/sync-fuzz');
+
+/**
+ * Invariants of the lock of a file, on random courses.
+ *
+ * Three binaries, which pages embed and file items wrap in every combination,
+ * go through a push or a sync, and then through four rounds of edits here and
+ * in Canvas with a command after each. A seed is the whole scenario, so a
+ * failure names the seed and the steps that reproduce it.
+ *
+ * - No run opens a file on Canvas unless a file item on it says
+ *   `published: true` here, or an unpublished file item was on it before the
+ *   run and none is after it. A pull opens none.
+ * - A dry run writes nothing, and names as "Would unlock" only what the run
+ *   after it unlocks.
+ * - After a sync of the whole course, the file items on one file have one
+ *   publish state, which is that of the file.
+ */
+const RANGE = 40;
+
+/** Seeds outside the range under which the engine once opened a file. */
+const WITNESSES = [431, 575, 632, 776];
+
+const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
+
+const BINARIES = [
+  '01-start/_files/a.docx',
+  '01-start/_files/b.docx',
+  '02-next/_files/c.docx',
+];
+const PAGES = [
+  '01-start/01-basics.md',
+  '01-start/04-late.md',
+  '02-next/01-more.md',
+];
+const WRAPPERS = [
+  '01-start/00-first.md',
+  '01-start/02-word.md',
+  '02-next/02-word.md',
+];
+const COMMANDS = ['push', 'push', 'sync', 'sync', 'pull'];
+
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+/** What a file item here says, or null when its file is gone. */
+function publishedIn(course, itemPath) {
+  try {
+    return /^published: true$/m.test(course.read(itemPath));
+  } catch {
+    return null;
+  }
+}
+
+/** The files of a course, from what the scenario says is in it. */
+function treeOf({ hasNext, bytes, pages, wrappers }) {
+  const holds = (itemPath) => hasNext || !itemPath.startsWith('02-next');
+  const link = (from, to) => path.posix.relative(path.posix.dirname(from), to);
+  const tree = {};
+  for (const [folder, position] of [
+    ['01-start', 1],
+    ['02-next', 2],
+  ]) {
+    if (!holds(folder)) continue;
+    const category = {
+      label: folder,
+      position,
+      customProps: { published: true },
+    };
+    tree[`${folder}/_category_.json`] = JSON.stringify(category);
+  }
+  for (const ref of BINARIES.filter(holds)) tree[ref] = bytes[ref];
+  for (const [page, { published, refs }] of Object.entries(pages)) {
+    if (!holds(page)) continue;
+    const links = refs.filter(holds).map((ref) => `[x](${link(page, ref)})`);
+    tree[page] =
+      `---\ntitle: ${page}\npublished: ${published}\n---\n\n` +
+      `Text ${links.join(' ')}\n`;
+  }
+  for (const [wrapper, { published, ref }] of Object.entries(wrappers)) {
+    if (!holds(wrapper) || !holds(ref)) continue;
+    tree[wrapper] =
+      `---\ntitle: ${wrapper}\ncanvas_type: file\n` +
+      `file_ref: ${link(wrapper, ref)}\npublished: ${published}\n---\n`;
+  }
+  return tree;
+}
+
+function firstWorld(r) {
+  const world = { hasNext: true, bytes: {}, pages: {}, wrappers: {} };
+  // Some of the binaries hold the same bytes.
+  for (const ref of BINARIES) world.bytes[ref] = r.chance(0.5) ? 'v1' : ref;
+  for (const page of PAGES) {
+    world.pages[page] = {
+      published: r.chance(0.75),
+      refs: BINARIES.filter(() => r.chance(0.5)),
+    };
+  }
+  for (const wrapper of WRAPPERS) {
+    if (!r.chance(0.6)) continue;
+    world.wrappers[wrapper] = {
+      published: r.chance(0.4),
+      ref: r.pick(BINARIES),
+    };
+  }
+  return world;
+}
+
+/** The rows of the file items, as `[path, row]`. */
+const fileRows = (course) =>
+  Object.values(course.state().modules)
+    .flatMap(({ items }) => Object.entries(items || {}))
+    .filter(([, row]) => row.canvas_type === 'file');
+
+/** The files of the course on Canvas, by their place there. */
+function filesOnCanvas(course) {
+  const files = new Map();
+  // The fake hands out its ids from 7000 on.
+  for (let id = 7000; id < 7100; id += 1) {
+    const file = course.canvas.file(id);
+    if (file) files.set(`${file.folder}/${file.name}`, file);
+  }
+  return files;
+}
+
+/** One edit, here or in Canvas. Says what it did when it was in Canvas. */
+function edit(r, world, course) {
+  const page = r.pick(PAGES);
+  const wrapper = r.pick(WRAPPERS);
+  const ref = r.pick(BINARIES);
+  const said = world.wrappers[wrapper];
+  const kinds = {
+    bytes: () => void (world.bytes[ref] = `v${1 + r.int(3)}`),
+    unlink: () =>
+      void (world.pages[page].refs = BINARIES.filter(() => r.chance(0.5))),
+    hidePage: () => void (world.pages[page].published = r.chance(0.5)),
+    wrap: () =>
+      void (world.wrappers[wrapper] = { published: r.chance(0.4), ref }),
+    publish: () => void (said && (said.published = !said.published)),
+    retarget: () => void (said && (said.ref = ref)),
+    remove: () => void delete world.wrappers[wrapper],
+    module: () => void (world.hasNext = !world.hasNext),
+    lockInCanvas: () => {
+      const files = [...filesOnCanvas(course).values()];
+      const file = files.length > 0 ? r.pick(files) : null;
+      if (!file) return undefined;
+      file.published = r.chance(0.3);
+      return `${file.name} ${file.published ? 'opened' : 'locked'} in Canvas`;
+    },
+    dropInCanvas: () => {
+      const rows = fileRows(course);
+      const listed = rows.filter(([, row]) => isListed(course, row));
+      if (listed.length === 0) return undefined;
+      const [itemPath, row] = r.pick(listed);
+      course.canvas.dropItem(row.module_item_id);
+      return `${itemPath} deleted in Canvas`;
+    },
+  };
+  return kinds[r.pick(Object.keys(kinds))]();
+}
+
+function isListed(course, row) {
+  return Object.values(course.state().modules).some(
+    ({ canvas_module_id: moduleId }) => {
+      try {
+        return course.canvas
+          .items(moduleId)
+          .some((item) => String(item.id) === String(row.module_item_id));
+      } catch {
+        // A module that is gone from Canvas has no items.
+        return false;
+      }
+    },
+  );
+}
+
+/** The paths under one title of a report. */
+function listedUnder(title, output) {
+  const lines = output.split('\n');
+  const start = lines.findIndex((line) => line.startsWith(title));
+  const rest = start < 0 ? [] : lines.slice(start + 1);
+  const end = rest.findIndex((line) => !line.startsWith('  - '));
+  return rest.slice(0, end < 0 ? undefined : end).map((line) => line.slice(4));
+}
+
+/** Run a command, after its dry run, and check what it did to the files. */
+async function runAndCheck(course, command, options) {
+  const isOpen = (file) => file.published !== false;
+  let announced = [];
+  if (command !== 'pull') {
+    const dry = await course.run(command, { ...options, dryRun: true });
+    assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
+    announced = listedUnder('Would unlock on Canvas', dry);
+  }
+  const closed = [...filesOnCanvas(course)]
+    .filter(([, file]) => !isOpen(file))
+    .map(([place]) => place);
+  const closing = new Set(
+    fileRows(course)
+      .filter(([, row]) => row.published === false)
+      .map(([, row]) => course.canvas.file(row.canvas_id))
+      .filter(Boolean)
+      .map((file) => `${file.folder}/${file.name}`),
+  );
+
+  process.exitCode = 0;
+  const output = await course.run(command, options);
+  const failed = process.exitCode !== 0;
+  const files = filesOnCanvas(course);
+  for (const place of closed) {
+    const file = files.get(place);
+    if (!file || !isOpen(file)) continue;
+    const says = fileRows(course).some(
+      ([itemPath, row]) =>
+        String(row.canvas_id) === String(file.id) &&
+        publishedIn(course, itemPath),
+    );
+    assert.ok(
+      command !== 'pull' && (says || closing.has(place)),
+      `${place} was opened, and nothing here said so`,
+    );
+    if (says) continue;
+    // Opened for the item the run took off it, so no such item is still there.
+    const stays = fileRows(course)
+      .filter(
+        ([itemPath, row]) =>
+          String(row.canvas_id) === String(file.id) &&
+          isListed(course, row) &&
+          publishedIn(course, itemPath) === false,
+      )
+      .map(([itemPath]) => itemPath);
+    assert.deepEqual(
+      stays,
+      [],
+      `${place} was opened under an unpublished file item`,
+    );
+  }
+  const unlocked = listedUnder('Unlocked on Canvas', output);
+  for (const ref of announced) {
+    assert.ok(unlocked.includes(ref), `${ref} was announced and not unlocked`);
+  }
+
+  if (command !== 'sync' || options.module || failed) return;
+  for (const [itemPath, row] of fileRows(course)) {
+    // A file item gone on one side has a row until a prune.
+    if (!isListed(course, row)) continue;
+    const said = publishedIn(course, itemPath);
+    if (said === null) continue;
+    const open = isOpen(course.canvas.file(row.canvas_id));
+    assert.equal(row.published, open, `the lock and the row of ${itemPath}`);
+    assert.equal(said, open, `the lock and the file ${itemPath}`);
+  }
+}
+
+async function runSeed(t, seed) {
+  const r = rng(seed);
+  const world = firstWorld(r);
+  let tree = treeOf(world);
+  const course = filesCourse(t, tree);
+  const steps = [];
+  try {
+    steps.push(JSON.stringify(world), 'first run');
+    await runAndCheck(course, r.pick(['push', 'sync']), {});
+    for (let round = 0; round < 4; round += 1) {
+      // What a run wrote into the files stays, unless an edit changes it.
+      for (const [wrapper, said] of Object.entries(world.wrappers)) {
+        if (!(wrapper in tree)) continue;
+        said.published = publishedIn(course, wrapper) ?? said.published;
+      }
+      for (let edits = 1 + r.int(2); edits > 0; edits -= 1) {
+        const inCanvas = edit(r, world, course);
+        if (inCanvas) steps.push(inCanvas);
+      }
+      const next = treeOf(world);
+      for (const file of Object.keys(tree)) {
+        if (!(file in next)) course.remove(file);
+      }
+      for (const [file, text] of Object.entries(next)) course.write(file, text);
+      tree = next;
+
+      const command = r.pick(COMMANDS);
+      const options = {};
+      if (command !== 'pull' && r.chance(0.6)) options.pruneCanvas = true;
+      if (r.chance(0.2)) options.module = '01-start';
+      steps.push(
+        JSON.stringify(world),
+        `${command} ${JSON.stringify(options)}`,
+      );
+      await runAndCheck(course, command, options);
+    }
+  } catch (err) {
+    throw new Error(`seed ${seed}: ${err.message}\n${steps.join('\n')}`, {
+      cause: err,
+    });
+  }
+}
+
+describe('the locks of the files of a random course', () => {
+  it('hold for every seed', async (t) => {
+    for (const seed of SEEDS) {
+      await runSeed(t, seed);
+      mock.restoreAll();
+    }
+  });
+});

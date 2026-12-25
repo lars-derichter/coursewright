@@ -1873,6 +1873,7 @@ module.exports = {
   linkFile,
   planAnswered,
   prepareWorld,
+  rng,
   runCommand,
   runSeed,
   snapshotCanvas,

@@ -155,14 +155,14 @@ type and a publish state on both sides; `first-sync.js`, a script rather than a
 helper, described below; `resaved-course.js`, a synced course whose bodies are
 recordings of a save in Canvas's editor; `files-course.js`, a course folder with
 an empty Canvas course beside it; `sync-fuzz.js`, the random courses of the
-planner's invariant test; and `line-ending-twins.js`, three copies of the
-starter that differ in their line endings alone (LF, CRLF, and CRLF with a byte
-order mark), which `test/line-endings.test.js` holds to the same answers.
-`test/vscode/host/` holds no `*.test.js` either, because nothing in it runs
-under `node --test`: it is the extension-host smoke test, whose files are a
-launcher, the cases that run inside VS Code, and an empty extension manifest.
-`test/export/smoke/` is the same kind of thing for the
-[export smoke test](#the-export-smoke-test): one script, run by
+planner's invariant test and the random numbers of both; and
+`line-ending-twins.js`, three copies of the starter that differ in their line
+endings alone (LF, CRLF, and CRLF with a byte order mark), which
+`test/line-endings.test.js` holds to the same answers. `test/vscode/host/` holds
+no `*.test.js` either, because nothing in it runs under `node --test`: it is the
+extension-host smoke test, whose files are a launcher, the cases that run inside
+VS Code, and an empty extension manifest. `test/export/smoke/` is the same kind
+of thing for the [export smoke test](#the-export-smoke-test): one script, run by
 `npm run test:export`, and `test/pack/` for [the pack test](#the-pack-test), run
 by `npm run test:pack`. And `test/source-hygiene.test.js` and
 `test/release-hygiene.test.js` sit at the root because each covers the whole
@@ -242,6 +242,14 @@ each runs and fails without failing the suite. `node:test` says nothing when a
 one of them passes, or stops before the assertion that states its finding. The
 fix of a defect therefore turns its test into an ordinary one and removes its
 predicate in the same commit.
+
+`test/sync/file-lock-fuzz.test.js` does the same for the lock of a file. Three
+binaries that pages embed and file items wrap go through a run and then four
+rounds of edits here and in Canvas, each with a `push`, a `sync` or a `pull`.
+After each it checks that the run opened no file on Canvas without a file item
+that says `published: true`, or an unpublished one that had it closed and is on
+it no longer, that the dry run before it announced only what it unlocked, and
+that after a `sync` the file items on one file have the state of that file.
 
 ## Manual End-to-End Checks
 
