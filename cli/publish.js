@@ -30,6 +30,13 @@ const byPath = () =>
     publishables(scanCourse(COURSE_DIR)).map((entry) => [entry.key, entry]),
   );
 
+/** A path under `course/` with forward slashes, or null for one outside it. */
+function courseKey(absolute) {
+  const key = toPosixPath(path.relative(COURSE_DIR, absolute));
+  const outside = key === '..' || key.startsWith('../') || path.isAbsolute(key);
+  return outside ? null : key;
+}
+
 /**
  * What a path names. It is read from where the command was started, which can
  * be inside a module folder, and else from `course/`, the way `validate` and
@@ -41,8 +48,12 @@ function resolveTarget(given, everything) {
     .map((from) => path.resolve(from, given));
   const absolute = candidates.find((candidate) => fs.existsSync(candidate));
   if (!absolute) throw new RefusalError(`Not found: ${given}`);
-  const key = toPosixPath(path.relative(COURSE_DIR, absolute));
-  if (key === '..' || key.startsWith('../') || path.isAbsolute(key)) {
+  // The project's own path is a real one, and an absolute path can lead there
+  // through a link: a project folder VS Code opened by one.
+  const real = () =>
+    path.join(fs.realpathSync(path.dirname(absolute)), path.basename(absolute));
+  const key = courseKey(absolute) ?? courseKey(real());
+  if (key === null) {
     throw new RefusalError(`${given} is outside course/.`);
   }
   if (key === '') {

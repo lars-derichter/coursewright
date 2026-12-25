@@ -136,6 +136,30 @@ describe('publish and unpublish', () => {
     assert.match(text, /npx coursewright sync/);
   });
 
+  it('take an absolute path that leads into the project through a link', () => {
+    // How the Course Manager gives one, in a project folder opened by a link.
+    const dir = fs.realpathSync(project());
+    const links = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-publish-link-'));
+    const link = path.join(links, 'course-link');
+    try {
+      fs.symlinkSync(dir, link, 'junction');
+      for (const [root, state] of [
+        [dir, 'publish'],
+        [link, 'unpublish'],
+      ]) {
+        const before = files(dir);
+        const page = path.join(root, 'course', '01-intro', '01-page.md');
+        const { status, text } = run(dir, [state, '--', page]);
+        assert.equal(status, 0, text);
+        assert.deepEqual(Object.keys(changes(dir, before)), [
+          '01-intro/01-page.md',
+        ]);
+      }
+    } finally {
+      fs.rmSync(links, { recursive: true, force: true });
+    }
+  });
+
   it('take several paths, and say which had the state already', () => {
     const dir = project();
     const before = files(dir);
