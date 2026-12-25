@@ -1026,6 +1026,15 @@ migration, which `npx coursewright migrate` carries out and
   second copy in another folder and a new module item, and left the old file
   behind with nothing on it. See
   [Where a File Goes on Canvas](docs/architecture.md#where-a-file-goes-on-canvas).
+- `sync --prune-canvas` and `push --prune-canvas` no longer delete a file that a
+  page on Canvas still shows after the run, when no page here links it any more:
+  a colleague put the link back in Canvas, or the page is on Canvas only. The
+  `sync` brought the page down and deleted its file in the same run, so the page
+  on Canvas had a dead link until a later run uploaded the file again. `status`
+  and a dry run no longer list such a file as one nothing embeds. Only the
+  pages, assignments and discussions that changed on Canvas since the last sync
+  are read for this. See
+  [Prune Semantics](docs/architecture.md#prune-semantics).
 - `pull --prune-local` and `sync --prune-local` no longer delete a module folder
   that holds a file no sync reads: one in a folder nested too deep, or one you
   keep out of every output with a name such as `_draft-notes.md`. The folder
