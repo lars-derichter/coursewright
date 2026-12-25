@@ -233,8 +233,15 @@ students where the course shows them its Files page.
 A file Canvas already holds is replaced in the folder it is in, wherever that is
 (`uploadTarget`). It is read before the upload, which costs one request per
 changed file, and a link somebody made to it in Canvas keeps working. It gets a
-folder of its own when it is not this file's alone: another row holds the same
-id, or the recorded id answers with another file.
+folder of its own when it is not this file's alone, because another row holds
+the same id. A recorded id can answer with another file: one that somebody
+uploaded over it in the Files area, or a run that this sync state does not know
+of. Canvas has then moved the module item of the file item to that file, so
+where the list of the module names it (`listedFileId`), it is the same file
+under a new id. The upload goes over it, and every row on the old id takes the
+new one. Without a module item to say so it is another file, and stays; and so
+is one under another name than the binary has here, which a file item that went
+to another binary leaves with what somebody put in it.
 
 New bytes for a file that a page embeds and a file item wraps go up once in a
 run and end as one file. Whichever of the two is written first uploads them,

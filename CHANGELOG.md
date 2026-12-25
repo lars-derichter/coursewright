@@ -958,6 +958,12 @@ migration, which `npx coursewright migrate` carries out and
   the file open until the next one. The module item is now made once the file is
   closed, and when Canvas will not close it the item fails and no module item is
   made. The run takes no request more.
+- A push of a file item goes over the file its module item is on, when somebody
+  replaced that file in the Files area of the course since the last sync. For a
+  file that an earlier version had put in the module's folder, the push made a
+  second copy in another folder and a new module item, and left the old file
+  behind with nothing on it. See
+  [Where a File Goes on Canvas](docs/architecture.md#where-a-file-goes-on-canvas).
 - `pull --prune-local` and `sync --prune-local` no longer delete a module folder
   that holds a file no sync reads: one in a folder nested too deep, or one you
   keep out of every output with a name such as `_draft-notes.md`. The folder

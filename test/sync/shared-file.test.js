@@ -526,3 +526,155 @@ describe('the file once only the file item uses it', () => {
     assert.ok(course.canvas.file(id));
   });
 });
+
+/**
+ * Somebody replaced the file in the Files area, or the sync state is one from
+ * before an upload. The row names an id that answers with another file, and the
+ * module item, which Canvas moved to that file, says that it is the one.
+ */
+describe('a file whose row names one that was replaced on Canvas', () => {
+  /** Replace the file of the item in Canvas, as an upload there does. */
+  function replacedInCanvas(course, published) {
+    const { row } = look(course);
+    const old = course.canvas.file(row.canvas_id);
+    const theirs = course.canvas.addFile({
+      folder: old.folder,
+      name: old.name,
+      bytes: 'theirs',
+      published,
+    });
+    course.canvas.replaceFile(old.id, theirs.id);
+    course.canvas.repointFile(old.id, theirs.id);
+    return theirs.id;
+  }
+  const filesTouched = (course) =>
+    course.canvas
+      .writes()
+      .map(
+        ({ method, url }) =>
+          `${method} ${new URL(url).pathname.replace('/api/v1', '')}`,
+      );
+  const ALONE = {
+    [INTRO]: category('Start', 1),
+    [ITEM]: wrapper(),
+    [DOCX]: 'v1',
+  };
+
+  for (const [shape, tree] of [
+    ['alone', ALONE],
+    ['with a page first', PAGE_FIRST],
+    ['with a page after it', ITEM_FIRST],
+  ]) {
+    for (const [folder, settle] of [
+      ['01-start/_files', () => {}],
+      ['01-start', asOlderRelease],
+    ]) {
+      it(`goes up over the new one in ${folder}, ${shape}`, async (t) => {
+        const course = filesCourse(t, tree);
+        await course.run('push');
+        settle(course);
+        const before = look(course);
+        const theirs = replacedInCanvas(course, true);
+        course.write(DOCX, 'v2');
+        await course.run('push');
+        const after = look(course);
+
+        assert.equal(process.exitCode, 0);
+        assert.equal(course.canvas.uploads.length, 1);
+        assert.deepEqual(after.copies, [`${folder}/course.docx`]);
+        assert.deepEqual(itemWrites(course), []);
+        assert.equal(after.row.module_item_id, before.row.module_item_id);
+        assert.notEqual(after.row.canvas_id, theirs, 'other bytes, another id');
+        const live = after.items.find(({ type }) => type === 'File');
+        assert.equal(live.content_id, after.row.canvas_id);
+        assert.equal(
+          course.canvas.file(after.row.canvas_id).bytes.toString(),
+          'v2',
+        );
+        if (after.embedded) {
+          assert.equal(after.embedded.canvas_file_id, after.row.canvas_id);
+          assert.deepEqual(course.shown('basics'), ['v2']);
+        }
+        assert.match(await course.run('status'), /Nothing to do/);
+      });
+    }
+  }
+
+  it('stays locked under an unpublished file item', async (t) => {
+    const course = filesCourse(t, {
+      ...ALONE,
+      [ITEM]: wrapper({ published: false }),
+    });
+    await course.run('push');
+    asOlderRelease(course);
+    const theirs = replacedInCanvas(course, false);
+    // What somebody uploaded is what is here, so Canvas keeps the id.
+    course.write(DOCX, 'theirs');
+    await course.run('push');
+    const { row, copies } = look(course);
+    assert.deepEqual(filesTouched(course), [
+      'POST /courses/4242/files',
+      'POST /upload',
+      `PUT /files/${theirs}`,
+    ]);
+    assert.deepEqual(copies, ['01-start/course.docx']);
+    assert.equal(row.canvas_id, theirs);
+    assert.equal(row.published, false);
+    assert.equal(course.canvas.file(theirs).published, false);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('goes up over it under a sync state from before an upload', async (t) => {
+    const course = filesCourse(t, PAGE_FIRST);
+    await course.run('push');
+    asOlderRelease(course);
+    const old = course.state();
+    course.write(DOCX, 'v2');
+    await course.run('push');
+    const before = look(course);
+    course.setState(old);
+    await course.run('push');
+    const after = look(course);
+    assert.deepEqual(after.copies, ['01-start/course.docx']);
+    assert.equal(after.row.canvas_id, before.row.canvas_id);
+    assert.equal(after.embedded.canvas_file_id, before.row.canvas_id);
+    assert.equal(after.row.module_item_id, before.row.module_item_id);
+    assert.deepEqual(itemWrites(course), []);
+    // The page reads as changed on Canvas, by the push the state forgot.
+    await course.run('sync');
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('stays when the wrapper names another file, with what somebody put in it', async (t) => {
+    const course = filesCourse(t, ALONE);
+    await course.run('push');
+    asOlderRelease(course);
+    const theirs = replacedInCanvas(course, true);
+    course.remove(DOCX);
+    course.write('01-start/_files/handout.docx', 'handout');
+    course.write(ITEM, wrapper({ ref: '_files/handout.docx' }));
+    await course.run('push');
+    assert.equal(course.canvas.file(theirs).bytes.toString(), 'theirs');
+    assert.equal(
+      course.canvas.file(look(course).row.canvas_id).bytes.toString(),
+      'handout',
+    );
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('is asked for by its own id when the recorded one is gone', async (t) => {
+    const course = filesCourse(t, ALONE);
+    await course.run('push');
+    asOlderRelease(course);
+    const { row } = look(course);
+    const state = course.state();
+    state.modules['01-start'].items[ITEM].canvas_id = 6999;
+    course.setState(state);
+    course.write(DOCX, 'v2');
+    await course.run('push');
+    const after = look(course);
+    assert.deepEqual(after.copies, ['01-start/course.docx']);
+    assert.equal(after.row.module_item_id, row.module_item_id);
+    assert.deepEqual(itemWrites(course), []);
+  });
+});

@@ -1606,6 +1606,9 @@ describe('rows that name a file an upload replaced', () => {
       log: { info() {}, warn() {}, error() {}, verbose() {} },
       invalidate() {},
       uploads: new Map(),
+      canvasContent: new Map(),
+      goneItems: new Set(),
+      replacedFiles: new Set(),
     };
   }
 
