@@ -216,3 +216,91 @@ describe('two file items on one file, one of them unpublished', () => {
     assert.ok(!out.includes(SECTION));
   });
 });
+
+describe('a file item that leaves the file of another one', () => {
+  const OTHER = '01-start/_files/other.docx';
+  const LAST = '01-start/_files/last.docx';
+  /** Two file items on one file that somebody closed, and two more files. */
+  const closed = async (t) => {
+    const course = filesCourse(t, {
+      ...tree(false, false),
+      [OTHER]: 'other',
+      [LAST]: 'last',
+    });
+    await course.run('push');
+    return course;
+  };
+
+  it('is not closed with an item that leaves that file as well', async (t) => {
+    const course = await closed(t);
+    course.write(FIRST, wrapper('Word', true, '_files/other.docx'));
+    course.write(SECOND, wrapper('Again', false, '_files/last.docx'));
+    const out = await course.run('sync');
+
+    assert.ok(!out.includes(SECTION), out);
+    assert.ok(isOpen(course), 'its own file says published');
+    assert.equal(says(course, FIRST), true);
+    assert.equal(says(course, SECOND), false);
+  });
+
+  it('is not closed with the item that stays there', async (t) => {
+    const course = await closed(t);
+    course.write(FIRST, wrapper('Word', true, '_files/other.docx'));
+    const out = await course.run('sync');
+
+    assert.ok(!out.includes(SECTION), out);
+    assert.ok(isOpen(course));
+    assert.equal(says(course, FIRST), true);
+  });
+
+  it('is closed with the one whose file it goes to', async (t) => {
+    const course = filesCourse(t, {
+      ...tree(true, false),
+      [SECOND]: wrapper('Again', false, '_files/other.docx'),
+      [OTHER]: 'other',
+    });
+    await course.run('push');
+    course.write(FIRST, wrapper('Word', true, '_files/other.docx'));
+    const out = await course.run('sync');
+    assert.ok(out.includes(SECTION));
+    assert.equal(says(course, FIRST), false);
+  });
+
+  it('is closed with one that Canvas unpublished, which is said of Canvas', async (t) => {
+    // Somebody locked the file of a published file item, which then goes to
+    // the file of another one. A push takes the state Canvas has along, and
+    // writes no file here: the item still says published.
+    const course = filesCourse(t, {
+      ...tree(true, true),
+      [SECOND]: wrapper('Again', true, '_files/other.docx'),
+      [OTHER]: 'other',
+    });
+    await course.run('push');
+    course.canvas.file(rowOf(course, SECOND).canvas_id).published = false;
+    course.write(SECOND, wrapper('Again', true));
+    const out = await course.run('push');
+
+    assert.ok(out.includes(SECTION), out);
+    assert.match(
+      out,
+      /01-word\.md: 01-start\/02-again\.md is unpublished on Canvas/,
+    );
+    assert.doesNotMatch(out, /02-again\.md says `published: false`/);
+    assert.equal(says(course, SECOND), true);
+  });
+
+  it('closes nothing here in a pull, which leaves it where it is', async (t) => {
+    // Canvas still has the two on files of their own, and a pull takes that.
+    const course = filesCourse(t, {
+      ...tree(true, false),
+      [SECOND]: wrapper('Again', false, '_files/other.docx'),
+      [OTHER]: 'other',
+    });
+    await course.run('push');
+    course.write(SECOND, wrapper('Again', false));
+    const out = await course.run('pull');
+    assert.ok(!out.includes(SECTION), out);
+    assert.equal(says(course, FIRST), true);
+    assert.equal(rowOf(course, FIRST).published, true);
+  });
+});

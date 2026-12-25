@@ -278,8 +278,9 @@ function sharedFileLines(entries) {
   if (entries.length === 0) return [];
   return [
     ...entries.map(
-      ({ itemPath, with: other, binaryPath }) =>
-        `  - ${itemPath}: ${other} says \`published: false\`` +
+      ({ itemPath, with: other, closedOnCanvas, binaryPath }) =>
+        `  - ${itemPath}: ${other} ` +
+        `${closedOnCanvas ? 'is unpublished on Canvas' : 'says `published: false`'}` +
         `${binaryPath ? `, and both are for ${binaryPath}` : ''}`,
     ),
     '  A file on Canvas is open or closed for every file item on it, so ' +

@@ -979,8 +979,9 @@ migration, which `npx coursewright migrate` carries out and
   marked published here. Now unpublished wins. The file stays closed, the `sync`
   writes `published: false` into the other item in the same run, and the report
   names the two. `npx coursewright validate` warns about such a pair in a course
-  that uses Canvas. To open the file, publish every file item on it. See
-  [Published or Not](docs/frontmatter.md#published-or-not).
+  that uses Canvas. To open the file, publish every file item on it. An item
+  whose `file_ref` names another file since the last sync counts for that one.
+  See [Published or Not](docs/frontmatter.md#published-or-not).
 - A file that somebody locked in the Files area of the course stays locked when
   a page sends it for the first time, or for the first time after
   `reset-sync-state`. The upload replaced the locked file and opened it to
