@@ -324,6 +324,43 @@ describe('buildPlainMarkdown', () => {
     items: [page('01-a/01-one.md', 'One', 'Body one.')],
   };
 
+  it('gives a footnote that two pages both define a label of its own in each', () => {
+    const groups = [
+      {
+        moduleTitle: 'Module A',
+        moduleFolder: '01-a',
+        items: [
+          page(
+            '01-a/01-one.md',
+            'One',
+            'First.[^1] And.[^own]\n\n[^1]: Note of one.\n[^own]: Only here.',
+          ),
+          page(
+            '01-a/02-two.md',
+            'Two',
+            'Second.[^1]\n\n```\n[^1]: code\n```\n\n[^1]: Note of two.',
+          ),
+          page('01-a/03-three.md', 'Three', 'No note of its own [^1].'),
+        ],
+      },
+    ];
+    // Joined into one file, the second `[^1]` named the note of the first page.
+    assert.equal(
+      buildPlainMarkdown(groups, { regime: 'flat' }, {}),
+      '# One\n\nFirst.[^01-a/01-one.md:1] And.[^own]\n\n' +
+        '[^01-a/01-one.md:1]: Note of one.\n[^own]: Only here.\n\n' +
+        '# Two\n\nSecond.[^01-a/02-two.md:1]\n\n```\n[^1]: code\n```\n\n' +
+        '[^01-a/02-two.md:1]: Note of two.\n\n' +
+        '# Three\n\nNo note of its own [^1].\n',
+    );
+    // A label only one page defines stays as the author wrote it.
+    const alone = [{ ...groups[0], items: groups[0].items.slice(0, 1) }];
+    assert.match(
+      buildPlainMarkdown(alone, { regime: 'flat' }, {}),
+      /First\.\[\^1\] And\.\[\^own\]/,
+    );
+  });
+
   it('flat regime: items are H1, no module heading, no header', () => {
     const md = buildPlainMarkdown([groupA], { regime: 'flat' }, ctx);
     assert.equal(md, '# One\n\nBody one.\n');

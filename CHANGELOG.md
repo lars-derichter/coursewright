@@ -605,6 +605,10 @@ migration, which `npx coursewright migrate` carries out and
   `![Chart](_files/q&amp;a.png)` or `[next](02-next&#46;md)`, is followed in a
   PDF or Word export as it is on the website. The image was left out, and the
   link led to a markdown file.
+- A markdown export of several pages gives a footnote that two of them both
+  define, `[^1]` in each, a label of its own per page,
+  `[^01-intro/02-setup.md:1]`. Joined into one file, every page had the note of
+  the first one. A label that only one page defines stays as you wrote it.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web
