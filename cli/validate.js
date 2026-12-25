@@ -20,6 +20,7 @@ const {
 } = require('../lib/config/course-config');
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
 const { isWebUrl } = require('../lib/convert/web-url');
+const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const {
   isSiteAddress,
@@ -29,7 +30,7 @@ const { hashBinaryFile } = require('../lib/project/hash');
 const { publishWarnings } = require('./validate-published');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
-const { cleanTarget, decodeLinkPath, splitFragment } = require('./check-links');
+const { cleanTarget, decodeLinkPath } = require('./check-links');
 const {
   htmlAddresses,
   isRelativeAddress,
@@ -117,6 +118,14 @@ const VALID_CANVAS_TYPES = new Set([
   'file',
 ]);
 
+/** Whether an address has a `%` escape in its path that does not decode. */
+const isMalformed = (address) =>
+  decodeLinkPath(address.split(/[?#]/)[0]) === null;
+
+const malformedMessage = (address) =>
+  `malformed link "${address}" (a % escape that does not decode; write the ` +
+  'sign % itself as %25)';
+
 /**
  * What is wrong with the links and the images of a page, an `.mdx` page of the
  * website alike.
@@ -139,6 +148,7 @@ function addressProblems(
   { scannable, pages, sitePages, courseDir, projectRoot },
 ) {
   const errors = [];
+  const itemDir = path.posix.dirname(relativePath);
   const linkRegex = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
   const hrefs = [];
   const siteAddresses = new Map();
@@ -154,47 +164,34 @@ function addressProblems(
   // build finds is right, and works on the website alone.
   const onSite = [];
   for (const [href, image] of siteAddresses) {
-    const problem =
-      decodeLinkPath(splitFragment(href).filePath) === null
-        ? `malformed link "${href}" (a % escape that does not decode)`
-        : siteAddressProblem(href, {
-            image,
-            courseDir,
-            projectDir: projectRoot,
-          });
+    const problem = isMalformed(href)
+      ? malformedMessage(href)
+      : siteAddressProblem(href, {
+          image,
+          courseDir,
+          projectDir: projectRoot,
+        });
     if (problem) errors.push(`${relativePath}: ${problem}`);
-    else if (splitFragment(href).filePath !== '/') onSite.push(href);
+    else if (pathOf(href) !== '/') onSite.push(href);
   }
-  for (const { element, address } of htmlAddresses(scannable)) {
-    if (element === 'a' && isRelativeAddress(address)) hrefs.push(address);
+  for (const { address } of htmlAddresses(scannable)) {
+    if (isRelativeAddress(address)) hrefs.push(address);
   }
   const toSitePages = new Set();
+  const malformed = new Set();
   for (const href of hrefs) {
-    if (
-      href.startsWith('http://') ||
-      href.startsWith('https://') ||
-      href.startsWith('#') ||
-      href.startsWith('//')
-    ) {
+    if (NOT_LOCAL.test(href)) continue;
+    // As the site build reads it: the query and the fragment off, and `%20` a
+    // space. The build fails on an escape that does not decode, without naming
+    // the page.
+    const pathPart = pathOf(href);
+    const resolved = path.posix.normalize(path.posix.join(itemDir, pathPart));
+    if (isMalformed(href)) {
+      malformed.add(resolved);
+      errors.push(`${relativePath}: ${malformedMessage(href)}`);
       continue;
     }
-    // The fragment comes off before the .md test, or `page.md#section`
-    // was never checked at all.
-    const { filePath: pathPart } = splitFragment(href);
     if (!/\.mdx?$/.test(pathPart)) continue;
-
-    // `%20` names a space on disk, as the site and check-links read it.
-    const decoded = decodeLinkPath(pathPart);
-    if (decoded === null) {
-      errors.push(
-        `${relativePath}: malformed link "${href}" (a % escape that does not decode)`,
-      );
-      continue;
-    }
-
-    // Resolve relative to the item's directory
-    const itemDir = path.posix.dirname(relativePath);
-    const resolved = path.posix.normalize(path.posix.join(itemDir, decoded));
 
     if (sitePages.has(resolved)) {
       toSitePages.add(href);
@@ -214,7 +211,7 @@ function addressProblems(
       const status = assetStatus(courseDir, path.resolve(courseDir, ref));
       if (status === 'outside') {
         errors.push(`${relativePath}: referenced file ${outsideMessage(ref)}`);
-      } else if (status === 'missing') {
+      } else if (status === 'missing' && !malformed.has(ref)) {
         errors.push(`${relativePath}: referenced file not found: ${ref}`);
       }
     }
@@ -506,8 +503,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         // inline reference that does: the site build refuses both
         // (src/plugins/remark-course-boundary.js).
         if (dest && !/^([a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(dest)) {
-          const { filePath: destPath } = splitFragment(dest);
-          const decoded = decodeLinkPath(destPath) || destPath;
+          const decoded = pathOf(dest);
           const target = path.resolve(path.dirname(filePath), decoded);
           if (
             decoded &&

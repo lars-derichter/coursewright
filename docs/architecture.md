@@ -975,8 +975,18 @@ Bidirectional link resolution happens in `lib/convert/link-resolver.js`:
 - Resolves via: reverse map from canvas_id to relative path
 - Output: `../02-setup/01-install.md#requirements`
 
-Fragment identifiers (`#section`) are preserved in both directions. External
-URLs, fragment-only links, and non-`.md` links pass through unchanged.
+Fragment identifiers (`#section`) are preserved in both directions, a file's
+`#page=3` included. A query is dropped: on the site it means something to the
+site, and Canvas writes its own behind an address. External URLs and
+fragment-only links pass through unchanged.
+
+`pathOf` in `lib/paths/address.js` says which path an address names, and
+everything that resolves one asks it, the site's plugin, `validate` and the
+exports included: the query and the fragment off, `%20` a space, as the site
+build reads it. An escape that does not decode is left as it is, and `validate`
+reports it, because the build stops on one. `addressOf` is the way back, for the
+address a pull writes. A `file_ref` is a path and no address, so nothing in it
+is decoded.
 
 The address a link goes up as depends on the kind of item it names
 (`canvasItemUrl`):

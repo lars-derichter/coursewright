@@ -502,6 +502,15 @@ migration, which `npx coursewright migrate` carries out and
   first change. `new-item --subsection` takes the name of a subsection of the
   module and no other path. See
   [The Folder Structure Is a Contract](docs/limitations.md#the-folder-structure-is-a-contract).
+- A link or an image whose address holds an escape or a query, such as
+  `_files/my%20plan.pdf` or `_files/plan.pdf?download=1`, is the file it names
+  everywhere, as it is on the website. `validate` and `check-links` reported it
+  as missing, a push did not upload it, and an export left the image out. A link
+  to a place in a file (`_files/plan.pdf#page=3`) reached Canvas as a dead
+  relative path and now leads to the file. A page already on Canvas gets this
+  when it next changes. `validate` also reports a `%` that belongs to no escape
+  in the address of any file, since the website build stops on one: write it as
+  `%25`. See [Images and Files](docs/markdown.md#images-and-files).
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a

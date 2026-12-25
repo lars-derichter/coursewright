@@ -5,6 +5,7 @@ const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { htmlAddresses } = require('../lib/convert/html-addresses');
+const { pathOf } = require('../lib/paths/address');
 const { linkDestination } = require('../lib/convert/link-resolver');
 
 // The plain filesystem check beside `validate`. Validate knows the course tree
@@ -94,7 +95,7 @@ function extractLinks(content) {
     // In HTML a path without an extension is a route of the website, which
     // works there and names nothing on disk.
     for (const { address } of htmlAddresses(cleaned)) {
-      if (path.extname(splitFragment(address).filePath)) {
+      if (path.extname(pathOf(address))) {
         links.push({ target: address, line: i + 1 });
       }
     }
@@ -173,7 +174,8 @@ function checkLinks(options = {}) {
         if (classify(target) !== 'relative') continue;
         linksChecked += 1;
 
-        const { filePath } = splitFragment(target);
+        // A query is for the website, which looks for the file without it.
+        const filePath = splitFragment(target).filePath.split('?')[0];
         // A pure fragment (`#anchor`) has no path to resolve.
         if (!filePath) continue;
 

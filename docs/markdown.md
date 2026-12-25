@@ -83,8 +83,9 @@ These links work in every output:
 - **Pull from Canvas**: Canvas internal URLs are converted back to relative
   markdown paths.
 
-Only `.md` links are transformed. External URLs, fragment-only links
-(`#heading`), and non-markdown file links are left unchanged.
+Only links to a page are transformed here. External URLs and fragment-only links
+(`#heading`) are left unchanged, and a link to another file is the subject of
+the next section.
 
 ## Images and Files
 
@@ -120,6 +121,12 @@ These references work in every output:
   page still renders Canvas's copy rather than pointing at a local file that was
   never fetched. See
   [`(git-dirty)` under Skipped](troubleshooting.md#git-dirty-under-skipped).
+
+Write a space in an address as `%20` (`_files/my%20plan.pdf`) and a `%` as
+`%25`. What follows a `?` is for the website: `_files/plan.pdf?download=1` names
+`plan.pdf`, and on Canvas and in an export the link leads there without it. The
+place behind a `#`, as in `_files/plan.pdf#page=3`, goes to Canvas along with
+the link.
 
 An image can also be its own module item instead of part of a page: a file-item
 wrapper with `file_ref` (see [Frontmatter](frontmatter.md#file-item)) renders

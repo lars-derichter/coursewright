@@ -1,11 +1,8 @@
 const path = require('path');
 
+const { NOT_LOCAL, pathOf } = require('../../lib/paths/address');
 const { outsideMessage } = require('../../lib/paths/contain');
-const {
-  NOT_LOCAL,
-  leavesTheSite,
-  pathOf,
-} = require('../../lib/paths/site-address');
+const { leavesTheSite } = require('../../lib/paths/site-address');
 
 /** The node types that carry a URL Docusaurus may bundle a file from. */
 const LINK_TYPES = new Set(['link', 'image', 'definition']);
