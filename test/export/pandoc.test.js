@@ -305,6 +305,7 @@ describe(
     const seen = path.join(root, 'seen.txt');
     for (const dir of [bin, temp, style]) fs.mkdirSync(dir);
     fs.writeFileSync(path.join(style, 'logo.png'), 'LOGO');
+    fs.writeFileSync(path.join(style, 'template.typ'), 'TEMPLATE');
     // Two files of the style's own, under the names the exporter's have.
     fs.writeFileSync(path.join(style, 'variables.yaml'), 'THEIR VARIABLES\n');
     fs.writeFileSync(path.join(style, 'page-images.txt'), 'THEIR IMAGES\n');
@@ -315,6 +316,7 @@ describe(
         '{ pwd; echo "--files"; ls; echo "--theirs"; cat variables.yaml page-images.txt; ' +
           'echo "--images"; cat .coursewright/page-images.txt; echo; ' +
           'echo "--variables"; cat .coursewright/variables.yaml; echo; ' +
+          'for f in .coursewright/*.typ; do [ ! -e "$f" ] || { echo "--template"; cat "$f"; echo; }; done; ' +
           'echo "--logo"; cat logo.png; echo; echo "--arguments"; echo "$@"; ' +
           '} > "$CW_TEST_SEEN"',
         'case "$CW_TEST_DOES" in',
@@ -340,6 +342,9 @@ describe(
         output: 'out.pdf',
         format: 'pdf',
         logo: ${JSON.stringify(path.join(style, 'logo.png'))},
+        template: process.env.CW_TEST_DOES === 'share'
+          ? ${JSON.stringify(`/${path.join(style, 'template.typ')}`)}
+          : ${JSON.stringify(path.join(style, 'template.typ'))},
         styleFiles: new Map(
           ['logo.png', 'variables.yaml', 'page-images.txt'].map((name) => [
             name,
@@ -350,6 +355,9 @@ describe(
         images: new PageImages([
           ['course/a.png', '/p/course/a.png'],
           ['course/b c.png', '/p/course/b c.png'],
+          ...(process.env.CW_TEST_DOES === 'share'
+            ? [['course/shared.png', ${JSON.stringify(`/${path.join(style, 'logo.png')}`)}]]
+            : []),
           ...(process.env.CW_TEST_DOES === 'image'
             ? [['course/é.png', ${JSON.stringify(path.join(style, 'logo.png'))}]]
             : []),
@@ -446,6 +454,20 @@ describe(
         out,
         /^rejected: pandoc exited with code 43\. Typst cannot use the image course\/é\.png: no image\./,
       );
+    });
+
+    it('hands on copies of what is on a network share', async () => {
+      const { out } = await run('share');
+      assert.equal(out.trim(), 'resolved');
+      const text = fs.readFileSync(seen, 'utf8');
+      const listed = text.match(/^course\/shared\.png\n(.*)$/m)[1];
+      const [, template] = text.match(/ --template (.*?) -V /);
+      // Never `//…`, which pandoc fetches from a server of that name.
+      for (const file of [listed, template]) {
+        assert.match(file, /^\/[^/].*\/\.coursewright\//);
+      }
+      assert.match(text, /^--template\nTEMPLATE$/m);
+      assert.deepEqual(fs.readdirSync(temp), []);
     });
 
     for (const signal of ['SIGINT', 'SIGTERM']) {

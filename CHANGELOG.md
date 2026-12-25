@@ -543,6 +543,10 @@ migration, which `npx coursewright migrate` carries out and
 - A Word export shows an image whose file name has no extension. It went into
   the document as `rId9.so`, a type Word has no picture for; the exporter now
   tells the type by the contents, as a browser and the PDF export do.
+- A course on a network share (`\\server\share\…` on Windows) can be exported.
+  Pandoc takes a path that starts with two slashes for a web address: it asked
+  the server for the template of the export style over http, and for every image
+  after that. The exporter hands it copies in its temporary folder.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web
