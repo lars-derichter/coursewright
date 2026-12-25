@@ -498,8 +498,10 @@ not use Canvas: the `coursewright.canvasInUse` context key gates the sync
 commands, their dry runs, the two resets and Publish Everything in the palette,
 Sync, Push, Pull and Status in the view's title menu, and the Canvas entries on
 rows, and while it is false the title menu offers Init. Publish and Unpublish
-are gated on module and subsection rows only: a page can say `published: false`
-in any course. What the tree marks as unpublished is `unpublishedNotes` in
+are gated on a subsection row only: a page or a module that says
+`published: false` is off the website in any course, and a subsection hides
+nothing outside Canvas. Their two forms for a folder with everything in it are
+gated on every row. What the tree marks as unpublished is `unpublishedNotes` in
 `helpers.js`, and `test/vscode/publish-state.test.js` holds it to the CLI's
 answer, `lib/project/visibility.js`. `registerCanvasCommands` in
 `commands/canvas.js` sets it at activation and on every change to `.env` or

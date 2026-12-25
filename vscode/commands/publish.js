@@ -58,16 +58,25 @@ function registerPublishCommands({ register, workspaceRoot }) {
     );
     if (rows.length === 0) return null;
     if (!canvasInUse(workspaceRoot)) {
-      // Items only: a page or a file marked as unpublished stays off the
-      // website there, and the entries for a folder are not in its menu, so
-      // one can only arrive here in a selection.
-      rows = rows.filter((r) => r.filePath);
-      if (rows.length === 0) {
+      // All but a subsection: a page, a file or a module marked as unpublished
+      // stays off the website there, and a subsection is a heading on Canvas
+      // and nothing else. The entries are not in its menu, so one can only
+      // arrive here in a selection, and whoever selected it is told that it
+      // was left out: its items stay where they are.
+      const taken = rows.filter((r) => r.contextValue !== 'subheader');
+      const left = rows.length - taken.length;
+      if (taken.length === 0) {
         vscode.window.showInformationMessage(
-          'Coursewright: In a course that does not use Canvas a module or a subsection is not published or unpublished from its row. `npx coursewright unpublish` with the folder of a module keeps it off the website.',
+          'Coursewright: In a course that does not use Canvas unpublishing a subsection hides nothing. Unpublish its items, or the module.',
         );
         return null;
       }
+      if (left > 0) {
+        vscode.window.showInformationMessage(
+          `Coursewright: Left ${left} subsection${left === 1 ? '' : 's'} out. In a course that does not use Canvas a subsection hides nothing: publish or unpublish its items, or the module.`,
+        );
+      }
+      rows = taken;
     }
     if (!engineKnowsThem()) return null;
 

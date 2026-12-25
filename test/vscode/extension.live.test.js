@@ -699,7 +699,14 @@ describe('VS Code extension: activated, and run', () => {
   describe('Publish and Unpublish', () => {
     const at = (...names) => path.join(workspace, 'course', ...names);
     const page = (name) => ({ filePath: at('01-a', name) });
-    const module = () => ({ folderPath: at('01-a') });
+    const module = () => ({
+      folderPath: at('01-a'),
+      contextValue: 'module',
+    });
+    const subsection = () => ({
+      folderPath: at('01-a', '03-sub'),
+      contextValue: 'subheader',
+    });
     const ran = () => spawns.map((spawn) => spawn.args.slice(1));
     const engine = () => path.join(workspace, 'cli', 'publish.js');
 
@@ -755,24 +762,41 @@ describe('VS Code extension: activated, and run', () => {
       ]);
     });
 
-    it('takes items and no folder in a course without Canvas', async () => {
-      // What the website leaves out there: a page or a file marked as
-      // unpublished. A folder has no entry in its menu, and comes along in a
-      // selection only.
+    it('takes all but a subsection in a course without Canvas', async () => {
+      // What the website leaves out there: a page, a file or a module marked
+      // as unpublished. A subsection has no entry in its menu, and comes along
+      // in a selection only.
       fs.rmSync(path.join(workspace, '.canvas-sync.json'));
-      const rows = [page('01-x.md'), page('02-y.zip'), module()];
+      const rows = [page('01-x.md'), page('02-y.zip'), subsection(), module()];
       await registered['coursewright.unpublishItem'](rows[0], rows);
       await registered['coursewright.unpublishItem'](rows[1]);
-      assert.deepEqual(ran(), [
-        ['unpublish', '--', at('01-a', '01-x.md'), at('01-a', '02-y.zip')],
-        ['unpublish', '--', at('01-a', '02-y.zip')],
-      ]);
-      assert.deepEqual(of('info'), []);
       await registered['coursewright.unpublishItem'](module(), [module()]);
-      assert.equal(ran().length, 2);
+      await registered['coursewright.publishItem'](module());
+      assert.deepEqual(ran(), [
+        [
+          'unpublish',
+          '--',
+          at('01-a', '01-x.md'),
+          at('01-a', '02-y.zip'),
+          at('01-a'),
+        ],
+        ['unpublish', '--', at('01-a', '02-y.zip')],
+        ['unpublish', '--', at('01-a')],
+        ['publish', '--', at('01-a')],
+      ]);
+      // Told once, for the selection that held one: its items stay on the
+      // website, which is not what unpublishing it on Canvas does.
+      assert.deepEqual(
+        of('info').map(({ text }) => text),
+        [
+          'Coursewright: Left 1 subsection out. In a course that does not use Canvas a subsection hides nothing: publish or unpublish its items, or the module.',
+        ],
+      );
+      await registered['coursewright.unpublishItem'](subsection());
+      assert.equal(ran().length, 4);
       assert.match(
-        of('info')[0].text,
-        /not published or unpublished from its row/,
+        of('info')[1].text,
+        /unpublishing a subsection hides nothing/,
       );
     });
 

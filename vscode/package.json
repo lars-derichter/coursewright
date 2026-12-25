@@ -554,22 +554,22 @@
         },
         {
           "command": "coursewright.publishItem",
-          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|quiz|external_url|external_tool|file)$/",
+          "when": "view == coursewright.tree && viewItem =~ /^(module|page|assignment|discussion|quiz|external_url|external_tool|file)$/",
           "group": "1_publish@1"
         },
         {
           "command": "coursewright.publishItem",
-          "when": "view == coursewright.tree && viewItem =~ /^(module|subheader)$/ && coursewright.canvasInUse",
+          "when": "view == coursewright.tree && viewItem == subheader && coursewright.canvasInUse",
           "group": "1_publish@1"
         },
         {
           "command": "coursewright.unpublishItem",
-          "when": "view == coursewright.tree && viewItem =~ /^(page|assignment|discussion|quiz|external_url|external_tool|file)$/",
+          "when": "view == coursewright.tree && viewItem =~ /^(module|page|assignment|discussion|quiz|external_url|external_tool|file)$/",
           "group": "1_publish@2"
         },
         {
           "command": "coursewright.unpublishItem",
-          "when": "view == coursewright.tree && viewItem =~ /^(module|subheader)$/ && coursewright.canvasInUse",
+          "when": "view == coursewright.tree && viewItem == subheader && coursewright.canvasInUse",
           "group": "1_publish@2"
         },
         {

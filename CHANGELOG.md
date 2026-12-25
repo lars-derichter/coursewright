@@ -391,7 +391,9 @@ migration, which `npx coursewright migrate` carries out and
   with Everything in It** take the items along, and **Coursewright: Publish
   Everything...** in the palette marks the whole course. A row is marked by the
   rule the website goes by, so in a course that has not synced since the update
-  a page without the key is not. See
+  a page without the key is not. In a course that does not use Canvas a module
+  and an item have **Publish** and **Unpublish** as well, and a subsection has
+  no entry, because it hides nothing there. See
   [Published and Unpublished Rows](docs/vscode.md#published-and-unpublished-rows).
 
 ### Changed

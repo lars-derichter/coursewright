@@ -3134,9 +3134,9 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
     ]);
   });
 
-  it('offers Publish and Unpublish on pages always, on folders with Canvas', () => {
-    // Without Canvas a page that says `published: false` is off the website,
-    // and a folder has no publish state.
+  it('offers Publish and Unpublish on all but a subsection without Canvas', () => {
+    // Without Canvas a page or a module that says `published: false` is off
+    // the website, and a subsection that says it hides nothing.
     const rows = menus['view/item/context'];
     const offered = (id, row, canvas) =>
       rows.some(
@@ -3155,10 +3155,17 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
       'coursewright.publishItem',
       'coursewright.unpublishItem',
     ]) {
-      for (const row of items) assert.ok(offered(id, row, false), row);
-      for (const row of ['module', 'subheader']) {
-        assert.ok(offered(id, row, true), `${id} on a ${row}`);
-        assert.ok(!offered(id, row, false), `${id} on a ${row}, no Canvas`);
+      for (const row of ['module', ...items]) {
+        assert.ok(offered(id, row, false), `${id} on a ${row}, no Canvas`);
+      }
+      assert.ok(offered(id, 'subheader', true), `${id} on a subsection`);
+      assert.ok(!offered(id, 'subheader', false), `${id} on one, no Canvas`);
+      // Two entries that both answer for a row would show it twice.
+      for (const row of ['module', 'subheader', ...items]) {
+        const entries = rows.filter(
+          (e) => e.command === id && admits(e.when, row),
+        );
+        assert.equal(entries.length, 1, `${id} once on a ${row}`);
       }
     }
     const folderEntries = (id) =>
@@ -3167,6 +3174,7 @@ describe('VS Code extension: Canvas commands in a course without Canvas', () => 
       'module',
       'subheader',
     ]);
+    assert.ok(!offered('coursewright.publishFolder', 'module', false));
     // An unpublished module already hides all that is in it.
     assert.deepEqual(folderEntries('coursewright.unpublishFolder'), [
       'subheader',

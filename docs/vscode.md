@@ -40,11 +40,12 @@ sync commands, their dry runs, **Coursewright: Push Module to Canvas...**,
 **Coursewright: Publish Everything...** or the two resets; the view's dropdown
 offers **Coursewright: Init (Canvas Setup)** in place of Sync, Push, Pull and
 Status; no row shows a Canvas button, and a module's right-click menu has no
-Canvas entries; a module and a subsection cannot be published or unpublished
-from their rows; and the delete and merge confirmations leave out their sentence
-about Canvas. **Coursewright: Init (Canvas Setup)** is in the palette
-throughout. The extension watches both files, so the commands appear as soon as
-Init has written them, without a reload.
+Canvas entries; a subsection cannot be published or unpublished from its row,
+and a module not together with everything in it, while a subsection in a
+selection of rows is left out with a message saying so; and the delete and merge
+confirmations leave out their sentence about Canvas. **Coursewright: Init
+(Canvas Setup)** is in the palette throughout. The extension watches both files,
+so the commands appear as soon as Init has written them, without a reload.
 
 ## Installation
 
@@ -177,8 +178,9 @@ the mark is on what the files say is unpublished: a page that says
 `published: false`, a file its folder lists, and a module whose
 `_category_.json` says it. The one row the website does not go by is a
 subsection, which is marked in a course that uses Canvas because its heading is
-hidden there. A page and a file can be changed from their rows; for a module run
-`npx coursewright publish` or `unpublish` with its folder. The marks and the
+hidden there. That is also why **Publish** and **Unpublish** are on a subsection
+in such a course only, and on every other row in any course; the two forms for a
+folder with everything in it need a course that uses Canvas. The marks and the
 entries need a Coursewright with `publish`, later than 2.0.0-beta.1; with an
 older one only the pages that say `published: false` are marked, and the entries
 say what to update.
