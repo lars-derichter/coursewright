@@ -426,11 +426,17 @@ describe('createConfig for a project apart from the package', () => {
         optionsOf(require('../../src/plugins/remark-html-links')).courseDir,
         path.join(dir, 'course'),
       );
-      const boundary = options.docs.beforeDefaultRemarkPlugins[0];
+      const {
+        rehypeHtmlAddresses,
+        remarkHtmlAddresses,
+      } = require('../../src/plugins/html-addresses');
+      const [addresses, boundary] = options.docs.beforeDefaultRemarkPlugins;
+      assert.equal(addresses[0], remarkHtmlAddresses);
+      assert.deepEqual(options.docs.rehypePlugins, [rehypeHtmlAddresses]);
       assert.equal(
         boundary[0],
         require('../../src/plugins/remark-course-boundary'),
-        'the boundary plugin runs first',
+        'the boundary plugin runs before anything can bundle a file',
       );
       assert.equal(boundary[1].courseDir, path.join(dir, 'course'));
     });

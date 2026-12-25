@@ -17,19 +17,22 @@ const { publishWarnings } = require('./validate-published');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
 const { cleanTarget, decodeLinkPath, splitFragment } = require('./check-links');
+const {
+  htmlAddresses,
+  isRelativeAddress,
+} = require('../lib/convert/html-addresses');
 
-// A file reference written as an HTML tag rather than in markdown syntax:
-// `src` on the tags that embed something, `href` on `<a>`, `data` on
-// `<object>`, and only when the value names a `_files/` path. Every one of
-// these fails the same way, so they are checked as one cross product of tags
-// and attributes rather than pair by pair: the pairs it over-accepts
-// (`<a src=>`, `<img data=>`) are either invalid HTML nobody writes or the same
-// dead relative path under another name, and the message prints back the pair
-// it actually found.
+// A file reference written as an HTML tag that a push does not follow: `src` on
+// the tags that play or frame something and `data` on `<object>`, and only when
+// the value names a `_files/` path. `<img src>` and `<a href>` are not among
+// them: those go up like an image and a link in markdown. The tags and the
+// attributes are checked as one cross product rather than pair by pair: a pair
+// it over-accepts (`<video data=>`) is the same dead relative path under another
+// name, and the message prints back the pair it actually found.
 //
 // Two attributes stay out on purpose. `srcset` holds a list of candidates with
-// descriptors, which fits neither the single-path value test below nor the
-// `![alt](path)` the message suggests, and `poster` is a second path on a tag
+// descriptors, which does not fit the single-path value test below, and
+// `poster` is a second path on a tag
 // whose own `src` is the file being embedded. Both are as dead on Canvas as
 // everything here; docs/limitations.md says so.
 //
@@ -37,7 +40,7 @@ const { cleanTarget, decodeLinkPath, splitFragment } = require('./check-links');
 // result is a warning about a shape, not a rewrite. Unquoted attribute values
 // are not matched; nothing in this project writes them.
 const RAW_HTML_FILE_REF =
-  /<(img|a|video|audio|source|iframe|embed|object)\b[^>]*?\s(src|href|data)\s*=\s*(["'])([^"']*_files\/[^"']*)\3/gi;
+  /<(video|audio|source|iframe|embed|object)\b[^>]*?\s(src|data)\s*=\s*(["'])([^"']*_files\/[^"']*)\3/gi;
 
 // The label of a link reference definition, read back off the token's own raw
 // text so the warning can quote the author's spelling. Marked normalises the
@@ -315,11 +318,17 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       // example links in documentation snippets don't count as broken.
       const scannable = maskCodeRegions(raw);
       const linkRegex = /\[([^\]]*)\]\(([^)]+)\)/g;
+      const hrefs = [];
       let match;
       while ((match = linkRegex.exec(scannable)) !== null) {
         // The destination as check-links reads it: angle brackets off (with
         // the spaces they allow kept), a title dropped.
-        const href = cleanTarget(match[2]);
+        hrefs.push(cleanTarget(match[2]));
+      }
+      for (const { element, address } of htmlAddresses(scannable)) {
+        if (element === 'a' && isRelativeAddress(address)) hrefs.push(address);
+      }
+      for (const href of hrefs) {
         if (
           href.startsWith('http://') ||
           href.startsWith('https://') ||
@@ -374,10 +383,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         // extractFileReferences may fail on unusual content
       }
 
-      // Check for file references written as raw HTML. Push only uploads and
-      // rewrites what extractFileReferences finds, and that is markdown syntax
-      // only, so an HTML tag reaches Canvas with the relative path intact and
-      // nothing behind it. The same masked copy is used, so an example inside a
+      // Check for file references in an HTML tag a push does not follow. It
+      // uploads and rewrites what extractFileReferences finds, and a player or
+      // a frame is not among that, so the tag reaches Canvas with the relative
+      // path intact and nothing behind it. The same masked copy is used, so an example inside a
       // fence or a code span does not count.
       const seenRawRefs = new Set();
       RAW_HTML_FILE_REF.lastIndex = 0;
@@ -392,13 +401,11 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         if (seenRawRefs.has(key)) continue;
         seenRawRefs.add(key);
 
-        // Markdown has no embed syntax, so everything that is not an image is
-        // pointed at a plain link: that is the shape push uploads and repoints,
-        // and Canvas gives an uploaded media file a player of its own.
-        const suggestion =
-          tag.toLowerCase() === 'img' ? `![alt](${href})` : `[text](${href})`;
+        // Markdown has no embed syntax, so a plain link is what is suggested:
+        // that is the shape push uploads and repoints, and Canvas gives an
+        // uploaded media file a player of its own.
         warnings.push(
-          `${item.relativePath}: raw HTML <${tag.toLowerCase()} ${attr.toLowerCase()}="${href}"> will not sync. Push uploads and rewrites inline markdown references only, so this one reaches Canvas as a dead relative path. Write it as ${suggestion} instead.`,
+          `${item.relativePath}: raw HTML <${tag.toLowerCase()} ${attr.toLowerCase()}="${href}"> will not sync. Push uploads and rewrites links and images only, so this one reaches Canvas as a dead relative path. Write it as [text](${href}) instead.`,
         );
       }
 

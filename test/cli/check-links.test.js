@@ -26,6 +26,16 @@ describe('extractLinks', () => {
     ]);
   });
 
+  it('finds those written as HTML, and no route of the website', () => {
+    const md =
+      '<a href="./02-two.md#a">two</a> <img src="_files/a.png">\n\n' +
+      '<a href="../other-page">route</a> `<a href="gone.md">`\n';
+    assert.deepEqual(extractLinks(md), [
+      { target: './02-two.md#a', line: 1 },
+      { target: '_files/a.png', line: 1 },
+    ]);
+  });
+
   it('ignores links inside fenced code blocks', () => {
     const md = 'a\n```\n[not a link](./nope.md)\n```\n[real](./yes.md)\n';
     const links = extractLinks(md);

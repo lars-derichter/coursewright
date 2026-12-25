@@ -877,6 +877,12 @@ neither rename nor relink.
 - Custom renderer produces inline-styled alert HTML with Canvas-hosted SVG
   icons. The icon is decorative and carries an empty `alt`: the alert's title
   says the same thing in words, right beside it
+- An `<a href>` and an `<img src>` written as HTML are resolved like a link and
+  an image in markdown. `lib/convert/html-addresses.js` finds the two in text,
+  and everything that reads the links of a page asks it: the push, the uploads
+  and the sweep of unused files (`extractFileReferences`), a rename,
+  `npx coursewright validate` and `check-links`. The rest of the tag stays as it
+  is written
 - Custom table renderers style a pipe table inline, from the theme's
   `--cw-border` and `--cw-surface-subtle`: collapsed borders, a border and
   padding on every cell, a filled header row with a heavier rule under it, and a
@@ -930,16 +936,23 @@ neither rename nor relink.
   in a link, or `data:` holding a recording, a still or captions in a player
   (`isCopiedAddress`), which Canvas keeps as well. The Canvas file an embed
   plays is not downloaded (`COPIED_HTML` in the same file): the page keeps the
-  address, so a copy would be a file nothing references
-- A table no pipe table can hold, one with a list, a heading, a rule or a
-  quotation in a cell, is written as HTML by the same rules (`tableHtml`), a row
-  to a line. Every attribute those rules let through stays: `colspan`,
-  `rowspan`, `scope`, `headers` and `id`, the alignment, and also `style`,
-  `border` and `width`. The next push sends the table as it is written here, so
-  what a pull left out would be gone from Canvas. A course that reads `.md` as
-  MDX loses the `style`, except for the alignment of a cell, which becomes
-  `align`. A line break in a `<pre>` is written as `&#10;`, since a blank line
-  would end the table
+  address, so a copy would be a file nothing references. An `<a href>` and an
+  `<img src>` in the HTML it keeps are resolved as a link and an image in
+  markdown are, by the same resolvers, and an image is downloaded. The filter
+  comes first, so only an address it lets through is asked about, and the answer
+  has to pass it too. One that names nothing here keeps its address on Canvas
+- A table no pipe table can hold, one with a list, a heading, a rule, a code
+  block or a quotation in a cell, is written as HTML by the same rules
+  (`tableHtml`), a row to a line. Every attribute those rules let through stays:
+  `colspan`, `rowspan`, `scope`, `headers` and `id`, the alignment, and also
+  `style`, `border` and `width`. The next push sends the table as it is written
+  here, so what a pull left out would be gone from Canvas. A course that reads
+  `.md` as MDX loses the `style`, except for the alignment of a cell, which
+  becomes `align`. A line break in a `<pre>` is written as `&#10;`, since a
+  blank line would end the table. MDX reads what is inside a kept element as
+  markdown once more, which nothing here escapes for: an asterisk in a cell
+  starts emphasis on the site, and the lines of a `<pre>` in a kept table lose
+  their indentation there. Canvas and a page read as GFM show both as they are.
 - Text is escaped where the site would read it as something else: an opening `<`
   always, and every `{` and `}` in a course that reads `.md` as MDX
   (`markdown.mdx: true`), where a brace starts a JavaScript expression. Code
@@ -1010,6 +1023,18 @@ absolute, `@site/`, anchor-only (`.html#…`) and non-existent targets are left
 alone, and so is the Canvas sync path: the source markdown keeps its plain
 relative link.
 
+**Links and images written as HTML**: Docusaurus resolves those of markdown
+alone. A relative `<a href="02-two.md">`, as a pull writes it in a table it
+keeps, would stop the build as a broken link, and an `<img src>` would name a
+file that is not in it. `html-addresses.js` holds two plugins for that. The
+first runs before all others and adds each such address to the page as a
+markdown link or image, so that Docusaurus and the plugins here treat it as one;
+the second runs once the HTML is parsed, takes those out again and writes the
+result into the tag. It handles a relative path to a markdown file or to a file
+that exists; any other address may be a route of the site and stays. The PDF and
+DOCX exports are not affected: pandoc drops the tags, and of a block of HTML,
+such as a table kept as HTML or a `<summary>`, the text as well.
+
 Two more plugins guard what a build publishes, and both run before the four
 above.
 
@@ -1020,8 +1045,10 @@ the build on a link, an image or a reference definition whose target resolves
 outside `course/`, with the file and the line, and asks `assetStatus` in
 `lib/paths/contain.js` as `validate` does. An `@site/` path may also name a file
 in the project's `static/` folder, which is published whole; a path from the
-site's root may not climb out of it. Only markdown nodes are read: an `import`
-in an MDX page is not checked.
+site's root may not climb out of it. Only markdown nodes are read, which a
+relative `<a href>` or `<img src>` in HTML is by then as well: any other
+attribute in HTML, whose file no build takes along, and an `import` in an MDX
+page are not checked.
 
 **Unpublished items**: the `markdown.parseFrontMatter` hook in
 `create-config.js` makes an unpublished page a Docusaurus draft, which a

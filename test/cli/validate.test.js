@@ -536,30 +536,41 @@ describe('validateModules — raw HTML file references', () => {
     writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
   }
 
-  it('warns about an image written as a raw HTML tag', () => {
-    writePage('<img src="_files/diagram.png" alt="Diagram">');
+  it('takes an image and a link written as HTML for what they are', () => {
+    writePage(
+      '<img src="_files/diagram.png" alt="Diagram">\n\n' +
+        '<a href="_files/handout.pdf">Handout</a> <a href="00-refs.md#a">Refs</a>',
+    );
 
     const { errors, warnings } = run();
     assert.deepEqual(errors, []);
-    assert.equal(warnings.length, 1);
-    assert.match(
-      warnings[0],
-      /^01-module\/01-page\.md: raw HTML <img src="_files\/diagram\.png"> will not sync\./,
-    );
-    assert.match(warnings[0], /!\[alt\]\(_files\/diagram\.png\)/);
+    assert.deepEqual(warnings, []);
   });
 
-  it('warns about a link written as a raw HTML tag', () => {
-    writePage('<a href="_files/handout.pdf">Handout</a>');
+  it('names the ones that lead nowhere', () => {
+    writePage(
+      '<img src="_files/gone.png">\n\n<a href="../../sources/key.pdf">Key</a> ' +
+        '<a href="09-gone.md">Gone</a> <a href="/route.md">Route</a>',
+    );
+
+    const { errors } = run();
+    assert.equal(errors.length, 3, errors.join('\n'));
+    assert.match(errors[0], /broken link to "09-gone\.md"/);
+    assert.match(errors[1], /not found: 01-module\/_files\/gone\.png/);
+    assert.match(errors[2], /sources\/key\.pdf/);
+  });
+
+  it('warns about a player written as a raw HTML tag', () => {
+    writePage('<video src="_files/clip.mp4"></video>');
 
     const { errors, warnings } = run();
     assert.deepEqual(errors, []);
     assert.equal(warnings.length, 1);
     assert.match(
       warnings[0],
-      /^01-module\/01-page\.md: raw HTML <a href="_files\/handout\.pdf"> will not sync\./,
+      /^01-module\/01-page\.md: raw HTML <video src="_files\/clip\.mp4"> will not sync\./,
     );
-    assert.match(warnings[0], /\[text\]\(_files\/handout\.pdf\)/);
+    assert.match(warnings[0], /\[text\]\(_files\/clip\.mp4\)/);
   });
 
   it('says nothing about the same references in markdown syntax', () => {
@@ -574,8 +585,8 @@ describe('validateModules — raw HTML file references', () => {
 
   it('ignores a raw HTML example inside a fence or a code span', () => {
     writePage(
-      '```html\n<img src="_files/diagram.png">\n```\n\n' +
-        'Avoid `<a href="_files/handout.pdf">Handout</a>` in a page.\n',
+      '```html\n<video src="_files/diagram.png">\n<img src="_files/gone.png">\n```\n\n' +
+        'Avoid `<a href="_files/gone.pdf">Handout</a>` in a page.\n',
     );
 
     const { errors, warnings } = run();
@@ -585,14 +596,14 @@ describe('validateModules — raw HTML file references', () => {
 
   it('reports each distinct raw HTML reference once', () => {
     writePage(
-      '<img src="_files/diagram.png">\n\n<img src="_files/diagram.png">\n\n' +
-        "<a href='_files/handout.pdf'>Handout</a>\n",
+      '<embed src="_files/diagram.png">\n\n<embed src="_files/diagram.png">\n\n' +
+        "<object data='_files/handout.pdf'></object>\n",
     );
 
     const { warnings } = run();
     assert.equal(warnings.length, 2);
-    assert.match(warnings[0], /<img src="_files\/diagram\.png">/);
-    assert.match(warnings[1], /<a href="_files\/handout\.pdf">/);
+    assert.match(warnings[0], /<embed src="_files\/diagram\.png">/);
+    assert.match(warnings[1], /<object data="_files\/handout\.pdf">/);
   });
 
   it('leaves an absolute URL that happens to contain _files/ alone', () => {
@@ -613,13 +624,13 @@ describe('validateModules — raw HTML file references', () => {
   it('keeps the raw HTML warning out of the exit-code path', () => {
     // Warnings never fail validate; only errors do. This one is a warning
     // because the page still renders locally and pushes without crashing.
-    writePage('<img src="_files/diagram.png">');
+    writePage('<embed src="_files/diagram.png">');
 
     const { errors } = run();
     assert.deepEqual(errors, []);
   });
 
-  it('warns about the embed tags, not just img and a', () => {
+  it('warns about every tag that plays or frames a file', () => {
     writePage(
       '<video src="_files/clip.mp4" controls></video>\n\n' +
         '<audio src="_files/track.mp3"></audio>\n\n' +
@@ -950,13 +961,13 @@ describe('validateModules — the _files folders', () => {
     assert.deepEqual(warnings, []);
   });
 
-  it('counts a raw HTML mention, and leaves that to its own warning', () => {
-    // The raw-HTML tag already gets a warning of its own; the basename
-    // fallback keeps the same file from also being reported as an orphan.
+  it('counts a player written as HTML, and leaves that to its own warning', () => {
+    // The tag already gets a warning of its own; the basename fallback keeps
+    // the same file from also being reported as an orphan.
     write('01-module/_files/diagram.png', 'binary');
     write(
       '01-module/01-page.md',
-      '---\ntitle: Page\n---\n\n<img src="_files/diagram.png" alt="D">\n',
+      '---\ntitle: Page\n---\n\n<embed src="_files/diagram.png">\n',
     );
 
     const { warnings } = run();

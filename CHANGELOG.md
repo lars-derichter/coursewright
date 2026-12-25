@@ -280,6 +280,12 @@ migration, which `npx coursewright migrate` carries out and
   `npm test` over files it had replaced, and a course made from the starter has
   no `test/` at all. See
   [Tests](docs/tests.md#checks-on-this-repositorys-own-files).
+- **For a course with links or images written as HTML:** `validate` and
+  `check-links` now follow an `<a href>` and an `<img src>` with a relative
+  path, and report one whose target is not there as an error, so `npm run check`
+  and with it a deploy stop on it. One that leads out of `course/` also fails
+  the build of the website. Such a link or image was dead on the website and on
+  Canvas before. Run `npm run check` after the update and fix what it names.
 
 ### New
 
@@ -633,6 +639,18 @@ migration, which `npx coursewright migrate` carries out and
   with a code block in a cell is kept as HTML too: it became a pipe table with
   the code on one line, and every pull wrote the page differently. See
   [Content Conversion](docs/architecture.md#content-conversion).
+- A link or an image written as HTML, `<a href>` or `<img src>`, works like one
+  in markdown. In the HTML a pull keeps, such as a `<summary>` or a table with a
+  list in a cell, a link to another page of the course kept its address on
+  Canvas, which stopped the build of the website as a broken link; it now comes
+  here as a path and goes back as an address, and an image in it is downloaded.
+  The same goes for one you write yourself: a push uploads the file and resolves
+  the address, the website shows the image, a rename is followed, and `validate`
+  and `check-links` report one that leads nowhere (see Breaking Changes). A page
+  that shows a file of the course this way and was already on Canvas is pushed
+  once by the next `sync` or `push`. `validate` no longer warns about these two
+  tags, only about players and frames. See
+  [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
 - `push --prune-canvas` and `sync --prune-canvas` no longer delete a file from
   Canvas that a page here shows by its Canvas address, such as
   `/courses/42/files/7/preview`. A pull leaves such an address in HTML it keeps,

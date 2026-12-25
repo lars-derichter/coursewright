@@ -4,6 +4,7 @@ const path = require('path');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
+const { htmlAddresses } = require('../lib/convert/html-addresses');
 const { linkDestination } = require('../lib/convert/link-resolver');
 
 // The plain filesystem check beside `validate`. Validate knows the course tree
@@ -52,8 +53,8 @@ function decodeLinkPath(filePath) {
 }
 
 /**
- * Extract every markdown link and image target from a document, with 1-based
- * line numbers. Fenced code blocks and inline code are ignored so code samples
+ * Extract every link and image target from a document, in markdown or as an
+ * `<a href>` or `<img src>` on one line, with 1-based line numbers. Fenced code blocks and inline code are ignored so code samples
  * never register as links.
  *
  * @param {string} content - Raw markdown.
@@ -89,6 +90,13 @@ function extractLinks(content) {
     while ((m = linkRe.exec(cleaned)) !== null) {
       const target = cleanTarget(m[1]);
       if (target) links.push({ target, line: i + 1 });
+    }
+    // In HTML a path without an extension is a route of the website, which
+    // works there and names nothing on disk.
+    for (const { address } of htmlAddresses(cleaned)) {
+      if (path.extname(splitFragment(address).filePath)) {
+        links.push({ target: address, line: i + 1 });
+      }
     }
   }
 
@@ -136,7 +144,7 @@ function findMarkdownFiles(dir) {
 }
 
 /**
- * Check every relative markdown/image link under the given roots and return the
+ * Check every relative link and image under the given roots and return the
  * broken ones. Pure over the filesystem: no writes, no process.exit.
  *
  * @param {object} [options]

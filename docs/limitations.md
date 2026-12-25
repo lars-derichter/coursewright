@@ -516,14 +516,15 @@ expects.
 
 The commands that rename or move an item rewrite the links to it
 ([Links Follow a Rename](user-guide.md#links-follow-a-rename)). Renames made
-elsewhere and three kinds of link fall outside that:
+elsewhere and a few kinds of link fall outside that:
 
 - **Renames made elsewhere.** A file renamed in the VS Code Explorer, in Finder,
   with `git mv` or by a merge from a colleague is not seen until the next sync,
   and the sync re-keys its row without touching a link. `npx coursewright check`
   lists the links it broke.
-- **Raw HTML.** An `<a href>` or `<img src>` written as HTML in a page is not
-  followed; only markdown links, images and reference definitions are.
+- **Other HTML.** An `<a href>` and an `<img src>` written as HTML are followed
+  like a link and an image in markdown. An address in any other tag or
+  attribute, the `src` of a `<video>` or a `srcset`, is not.
 - **An href with a parenthesis in it.** `[notes](week(1).md)` is not matched, so
   it is not rewritten. Wrapping the href in angle brackets,
   `[notes](<week(1).md>)`, makes it followable.
@@ -534,11 +535,12 @@ elsewhere and three kinds of link fall outside that:
 
 Moving an item into another module carries along the binaries only it uses
 ([Links Follow a Rename](user-guide.md#links-follow-a-rename)), and "only it" is
-decided from the same markdown links. A binary another page reaches only through
-raw HTML therefore counts as unused: it moves, and that page's `<img src>`
-breaks. On Canvas a carried binary stays in the old module's folder in Files,
-because the sync keeps the Canvas file rather than uploading it again; pages
-reach it by id, so nothing breaks, but anyone browsing Files sees it there.
+decided from the same links. A binary another page reaches only through another
+tag, a `<video>` say, therefore counts as unused: it moves, and that page's
+player breaks. On Canvas a carried binary stays in the old module's folder in
+Files, because the sync keeps the Canvas file rather than uploading it again;
+pages reach it by id, so nothing breaks, but anyone browsing Files sees it
+there.
 
 A pull leaves a link on any host other than the configured Canvas instance as it
 is, even when its path matches an item of this course, because on that host the
@@ -677,18 +679,16 @@ to merge against even in principle.
   The same goes for an image's alt text and a link's title. What this rules out
   is an address meant to carry the six characters `&amp;` as text, because every
   cycle resolves one level of it: `&amp;amp;` becomes `&amp;` becomes `&`.
-- **A file referenced from raw HTML is neither uploaded nor rewritten.** An
-  `<img src="_files/diagram.png">`, `<a href="_files/handout.pdf">` or
-  `<video src="_files/clip.mp4">` written as an HTML tag in your markdown
-  reaches Canvas exactly as you typed it, pointing at a relative path that does
-  not exist there. Only inline markdown references
-  (`![alt](_files/diagram.png)`, `[text](_files/handout.pdf)`) are uploaded and
-  repointed at the Canvas file. Write the reference in markdown syntax;
-  `npx coursewright validate` warns about the attribute each embedding tag names
-  its file with: `src` on `img`, `video`, `audio`, `source`, `iframe` and
-  `embed`, `href` on `a`, and `data` on `object`. A path written in another
-  attribute (`srcset`, `poster`) or on a `<track>` tag is just as dead on Canvas
-  and is not warned about.
+- **A file a player or a frame names in HTML is neither uploaded nor
+  rewritten.** A `<video src="_files/clip.mp4">` in your markdown reaches Canvas
+  exactly as you typed it, pointing at a relative path that does not exist
+  there. An `<img src="_files/diagram.png">` and an
+  `<a href="_files/handout.pdf">` do go up, like an image and a link in
+  markdown. Write a link to the file instead; `npx coursewright validate` warns
+  about the attribute each of the other tags names its file with: `src` on
+  `video`, `audio`, `source`, `iframe` and `embed`, and `data` on `object`. A
+  path written in another attribute (`srcset`, `poster`) or on a `<track>` tag
+  is just as dead on Canvas and is not warned about.
 - **A file referenced through a link definition is not uploaded either.**
   `![diagram][d]` with `[d]: _files/diagram.png` further down the page renders
   locally, but push reads inline destinations only, so the file is never
