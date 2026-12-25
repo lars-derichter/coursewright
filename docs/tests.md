@@ -202,9 +202,11 @@ a filesystem. Tests that exercise filesystem behaviour (`course-scanner`,
 `merge-items`, `split-item`, `renumber`, `pull-command`) create a temporary
 directory with fixture files and clean it up afterwards. The export tests stay
 CI-safe by never spawning pandoc or Typst: `preflight` takes an injectable exec,
-and the rest operate on strings. The one exception, `filter-tables.test.js`,
-runs the shipped Lua filter through pandoc and skips when there is none;
-`test/gfm-fixture.test.js` does the same for its export half.
+and the rest operate on strings. The exceptions run pandoc with the reader and
+the filters an export uses, through `test/helpers/pandoc.js`, and skip when
+there is none: `filter-tables.test.js`, `page-content.test.js` (what a page's
+own text becomes, and every way it could try to hand code or a file to pandoc
+and Typst) and the export half of `test/gfm-fixture.test.js`.
 
 `node test/helpers/first-sync.js <project>` shows what a first `sync` and a
 first `pull` would do to a real course, without a request. It copies the
@@ -566,10 +568,11 @@ and no test in this project notices.
 ## The Export Smoke Test
 
 `npm run test:export` runs `test/export/smoke/run.js`: it exports the whole
-course to PDF and to DOCX with the real pandoc and Typst, and checks what comes
-out. Nothing else does. The unit tests in `test/export/` stop at the markdown
-pandoc is handed, so an export that wrote an empty file, dropped every image or
-flattened every heading would pass `npm test`.
+course to PDF, DOCX and markdown with the real pandoc and Typst, and checks what
+comes out. Nothing else does. The unit tests in `test/export/` stop at the
+markdown pandoc is handed or at what pandoc writes for one page, so an export
+that wrote an empty file, dropped every image or flattened every heading would
+pass `npm test`.
 
 The export runs in a throwaway copy of the project, in a temporary directory,
 pointed at through `CW_PROJECT_ROOT`; `starter/course/` and `starter/exports/`
@@ -589,6 +592,10 @@ repository, and gives each a size nothing else in the course has. The checks:
   tutorial headings are checked only while `starter/course/01-getting-started/`
   is there, so the script also passes in a course project that has removed the
   tutorial.
+- **GitHub Flavored Markdown**: a second fixture page with an `@Override`, a `$`
+  in prose, a table, a task list, a footnote, strikethrough and a raw Typst
+  block that reads a file. Each has to come out as the text it is, in the PDF
+  and the DOCX, and unchanged in the markdown.
 
 Locally it needs pandoc and Typst, installed as
 [What You Need](exporting.md#what-you-need) describes, plus `unzip` and
@@ -600,7 +607,7 @@ npm run test:export
 ```
 
 The script names whatever is missing before it exports anything. Give it a
-directory to keep the two exports for a look:
+directory to keep the three exports for a look:
 
 ```bash
 node test/export/smoke/run.js exports/smoke
@@ -612,8 +619,8 @@ an exact version, each checked against the SHA-256 GitHub publishes for it, so a
 run gives the same answer on the same commit whatever the runner image has moved
 to. The versions are the ones the exports were last checked with by hand; moving
 one means moving its checksum in the same edit. The job also runs
-`filter-tables.test.js` and `gfm-fixture.test.js`, whose pandoc parts the `test`
-job skips for want of pandoc.
+`filter-tables.test.js`, `page-content.test.js` and `gfm-fixture.test.js`, whose
+pandoc parts the `test` job skips for want of pandoc.
 
 ## The Pack Test
 

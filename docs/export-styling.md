@@ -27,6 +27,23 @@ DOCX through pandoc's Word writer using `reference.docx`. A single Lua filter
 translates the exporter's fenced divs (alerts, link cards, attachments, page
 breaks) into the right thing for each renderer.
 
+### How a Page Is Read
+
+Pandoc reads a page as GitHub Flavored Markdown, as the website and Canvas do,
+and not as pandoc's own markdown. So `@Override` and `$5` are text, a list may
+follow a line of text directly, and what only pandoc knows shows as typed: maths
+between dollar signs, citations, definition lists, `~sub~` and `^super^`, and
+attributes in braces. Quotes stay straight and `--` stays two hyphens, as on the
+website. The reader is `PAGE_READER` in `lib/export/pandoc.js`, which names
+every extension it uses and why.
+
+A page is not trusted with the tools behind it, because it can come from a pull
+or a pull request. No raw Typst, OpenXML or TeX in a page reaches a writer: a
+block marked `{=typst}` prints as code. Before your style's `filter.lua`, every
+export runs `lib/export/page-content.lua`, which takes away every attribute
+pandoc would hand to Typst as code and keeps the text of a block of HTML. It is
+not a style file, and nothing in `sources/export-style/` replaces it.
+
 ## Two Axes: Style and Theme
 
 What an export looks like is decided by two settings in `course.config.yml`, on

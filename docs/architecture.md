@@ -1032,8 +1032,9 @@ markdown link or image, so that Docusaurus and the plugins here treat it as one;
 the second runs once the HTML is parsed, takes those out again and writes the
 result into the tag. It handles a relative path to a markdown file or to a file
 that exists; any other address may be a route of the site and stays. The PDF and
-DOCX exports are not affected: pandoc drops the tags, and of a block of HTML,
-such as a table kept as HTML or a `<summary>`, the text as well.
+DOCX exports are not affected: they drop the tags, and of a block of HTML, such
+as a table kept as HTML or a `<summary>`, `lib/export/page-content.lua` keeps
+the text.
 
 Two more plugins guard what a build publishes, and both run before the four
 above.

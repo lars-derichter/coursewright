@@ -1,0 +1,270 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { buildCombinedMarkdown } = require('../../lib/export/assemble');
+const { NO_PANDOC, renderMarkdown } = require('../helpers/pandoc');
+
+/**
+ * What a page's own text becomes in the two documents pandoc writes, through
+ * the reader and the filters an export uses. The page is assembled as an
+ * export assembles it, so the exporter's own markup is in it too.
+ */
+
+/** One page as an export renders it: Typst source, or OpenXML. */
+function render(body, format = 'pdf', ctx = {}) {
+  const item = {
+    type: 'item',
+    canvasType: 'page',
+    relativePath: '01-mod/01-page.md',
+    file: '01-page.md',
+    title: 'A Page',
+    frontmatter: {},
+    rawMd: `---\ntitle: A Page\n---\n\n${body}\n`,
+    indent: 0,
+  };
+  return renderMarkdown(
+    buildCombinedMarkdown(
+      [{ moduleTitle: 'Mod', moduleFolder: '01-mod', items: [item] }],
+      { regime: 'flat', title: 'Doc' },
+      {
+        courseDir: path.join(os.tmpdir(), 'cw-no-course'),
+        includedPaths: new Set(),
+        ...ctx,
+      },
+    ),
+    format,
+  );
+}
+
+/** Typst source as the text it prints: escapes undone, whitespace folded. */
+const plain = (typst) => typst.replace(/\\(.)/g, '$1').replace(/\s+/g, ' ');
+
+/** The text of an OpenXML body, whitespace folded. */
+const wordText = (xml) =>
+  xml
+    .replace(/<\/w:p>/g, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ');
+
+describe('a page read for export', { skip: NO_PANDOC }, () => {
+  it('keeps an @word as text, not a citation', () => {
+    const typst = render('Put @Override above the method.');
+    assert.match(plain(typst), /Put @Override above the method\./);
+    assert.doesNotMatch(typst, /#cite/);
+  });
+
+  it('keeps dollar signs as money, not maths', () => {
+    const body = 'Between $5 and $10, or $x$ and $$y$$.';
+    assert.match(plain(render(body)), /Between \$5 and \$10, or \$x\$/);
+    const xml = render(body, 'docx');
+    assert.match(wordText(xml), /Between \$5 and \$10, or \$x\$ and \$\$y\$\$/);
+    assert.doesNotMatch(xml, /<m:oMath/);
+  });
+
+  it('reads a list directly under a line of text', () => {
+    assert.match(render('Two things:\n- one\n- two'), /^- one\n- two$/m);
+  });
+
+  it('keeps ~x~, ^x^, :smile:, --flag and straight quotes as typed', () => {
+    const text = plain(render('A ^x^ and :smile: with --flag and "a".'));
+    assert.match(text, /A \^x\^ and :smile: with --flag and "a"\./);
+  });
+
+  it('keeps braces after a word, a code span or an image as text', () => {
+    assert.match(
+      plain(render('A **word**{.x} and `code`{=typst}.')),
+      /word\]\{\.x\} and `code`\{=typst\}\./,
+    );
+  });
+
+  it('names the language of a code block as Typst takes one', () => {
+    // Typst reads a name after the backticks and prints what is left of the
+    // word as the first line of the code: `++` for c++, `{1,3}` for js{1,3}.
+    for (const [info, language] of [
+      ['java', 'java'],
+      ['c++', 'cpp'],
+      ['C++', 'cpp'],
+      ['c#', 'cs'],
+      ['f#', 'fsharp'],
+      ['objective-c', 'objective-c'],
+      ['js{1,3}', 'js'],
+      ['js title="a.js"', 'js'],
+      ['asp.net', 'asp'],
+      ['3d', ''],
+      ['{=typst}', ''],
+    ]) {
+      const fence = '`'.repeat(3);
+      const typst = render(`${fence}${info}\nint code;\n${fence}`);
+      assert.ok(
+        typst.includes(`\n${fence}${language}\nint code;\n${fence}\n`),
+        `${info}: ${typst}`,
+      );
+    }
+  });
+
+  describe('two pages of one export', () => {
+    const page = (name, title, body) => ({
+      type: 'item',
+      canvasType: 'page',
+      relativePath: `01-mod/${name}`,
+      file: name,
+      title,
+      frontmatter: {},
+      rawMd: `---\ntitle: ${title}\n---\n\n${body}\n`,
+      indent: 0,
+    });
+    /** Each page has a note `[^1]` and a reference `[docs]` of its own. */
+    const body = (letter) =>
+      `Claim ${letter}.[^1] See [the docs][docs], [docs] and [Docs][].\n\n` +
+      `[^1]: Note ${letter}.\n\n[docs]: https://example.com/${letter}`;
+    const renderBoth = (format) =>
+      renderMarkdown(
+        buildCombinedMarkdown(
+          [
+            {
+              moduleTitle: 'Mod',
+              moduleFolder: '01-mod',
+              items: [
+                page('01-a.md', 'Page A', body('A')),
+                page('02-b.md', 'Page B', body('B')),
+              ],
+            },
+          ],
+          { regime: 'flat', title: 'Doc' },
+          {
+            courseDir: path.join(os.tmpdir(), 'cw-no-course'),
+            includedPaths: new Set(),
+          },
+        ),
+        format,
+      );
+
+    it('keep their own footnotes and link references, in the PDF', () => {
+      const typst = renderBoth('pdf');
+      assert.match(typst, /Claim A\.#footnote\[Note A\.\]/);
+      assert.match(typst, /Claim B\.#footnote\[Note B\.\]/);
+      const links = [...typst.matchAll(/#link\("([^"]+)"\)\[([^\]]+)\]/g)].map(
+        ([, url, text]) => `${text.replace(/\s+/g, ' ')} ${url}`,
+      );
+      assert.deepEqual(
+        links,
+        ['A', 'B'].flatMap((letter) =>
+          ['the docs', 'docs', 'Docs'].map(
+            (text) => `${text} https://example.com/${letter}`,
+          ),
+        ),
+      );
+    });
+
+    it('keep their own footnotes and link references, in the Word document', () => {
+      const xml = renderBoth('docx');
+      const targets = [...xml.matchAll(/<w:hyperlink r:id="([^"]+)"/g)].map(
+        ([, id]) => id,
+      );
+      assert.equal(targets.length, 6);
+      // Three links to one address, then three to another.
+      assert.equal(new Set(targets.slice(0, 3)).size, 1);
+      assert.equal(new Set(targets.slice(3)).size, 1);
+      assert.notEqual(targets[0], targets[3]);
+      // Two notes, each referenced once.
+      const notes = [...xml.matchAll(/<w:footnoteReference w:id="(\d+)"/g)];
+      assert.equal(new Set(notes.map(([, id]) => id)).size, 2);
+    });
+  });
+
+  it('takes an {#id} off a heading, as the website does', () => {
+    const typst = render('## Rules {#my-rules}\n\nText.');
+    assert.match(typst, /= Rules\n<my-rules>/);
+    assert.match(typst, /^= A Page\n<sec-01-mod-01-page>/m);
+  });
+
+  it('keeps the text of a block of HTML', () => {
+    const typst = plain(
+      render(
+        '<table>\n<tr><td><p>One <b>two</b></p></td>\n<td>Three</td></tr>\n' +
+          '</table>\n\n<div align="center">\nCentred\n</div>',
+      ),
+    );
+    assert.match(typst, /One two Three Centred/);
+  });
+
+  it('drops a comment, a script and a style with what they hold', () => {
+    const typst = render(
+      'A.\n\n<!-- a note\n\nto myself -->\n\n<script>\nlet secret;\n</script>\n\n' +
+        '<div>\n<style>p { color: red }</style>\n<!-- hidden -->shown\n</div>',
+    );
+    assert.doesNotMatch(typst, /myself|secret|color|hidden/);
+    assert.match(typst, /shown/);
+  });
+
+  it('writes a link out of the export as text with a footnote', () => {
+    const ctx = {
+      linkMap: new Map([
+        ['01-mod/02-x.md', { canvasType: 'page', canvasId: 'x-slug' }],
+      ]),
+      courseId: 42,
+    };
+    assert.match(
+      plain(render('See [the page](02-x.md).', 'pdf', ctx)),
+      /See the page#footnote\[Online: \/courses\/42\/pages\/x-slug\]\./,
+    );
+  });
+});
+
+describe(
+  'a page cannot hand code or a file to the writers',
+  { skip: NO_PANDOC },
+  () => {
+    // A file outside the project, whose text must never show.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-outside-'));
+    const secret = path.join(dir, 'secret.txt').split(path.sep).join('/');
+    fs.writeFileSync(secret, 'LEAKED');
+    process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+
+    const read = `read("${secret}")`;
+    const entity = read.replace(/"/g, '&quot;');
+    const attempts = {
+      'a raw Typst block': `\`\`\`{=typst}\n#${read}\n\`\`\``,
+      'a raw Typst span': `\`#${read}\`{=typst}`,
+      'a raw OpenXML block': '```{=openxml}\n<w:p><w:r/></w:p>\n```',
+      'a Typst property on a div': `::: {.alert .note typst:fill="${entity}"}\nBody\n:::`,
+      'a Typst text property on a div': `::: {typst:text:fill="${entity}"}\nBody\n:::`,
+      'a Typst property on HTML': `<div typst:fill='${read}'>\n\nBody\n\n</div>`,
+      'Typst code in the text': `#${read} and #include "${secret}"`,
+      'Typst code in a link': `[a](<x"\\)#${read}>)`,
+      'Typst code in the attributes of a link card': `::: {.link-card title="a&quot;)#${entity}" url="b"}\n:::`,
+      'raw TeX': `\\input{${secret}}\n\n\\include{${secret}}`,
+      'a metadata block in the page': `Text.\n\n---\nheader-includes: '#${read}'\ntemplate: ${secret}\n---\n\nMore.`,
+    };
+
+    for (const [name, body] of Object.entries(attempts)) {
+      it(`${name}, in the PDF`, () => {
+        const typst = render(body);
+        assert.doesNotMatch(typst, /LEAKED/);
+        // Whatever is left of the call sits in a string, in raw text or
+        // behind an escape, where Typst does not run it.
+        const code = typst
+          .replace(/^(`{3,})[\s\S]*?^\1$/gm, '')
+          .replace(/`[^`]*`/g, '')
+          .replace(/"(?:\\.|[^"\\])*"/g, '""')
+          .replace(/\\./g, '');
+        assert.doesNotMatch(code, /#?\b(?:read|include)\b\s*\(?""/);
+        assert.doesNotMatch(code, /#(?:read|include)/);
+        assert.doesNotMatch(code, /fill:/);
+      });
+
+      it(`${name}, in the Word document`, () => {
+        const xml = render(body, 'docx');
+        assert.doesNotMatch(xml, /LEAKED/);
+        assert.doesNotMatch(xml, /<w:p><w:r\/><\/w:p>/);
+      });
+    }
+  },
+);

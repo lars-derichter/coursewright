@@ -6,6 +6,7 @@ const {
   shiftHeadings,
   rewriteImagePaths,
   rewriteCrossLinks,
+  scopeLabels,
   preprocessItem,
 } = require('../../lib/export/preprocess');
 
@@ -280,7 +281,10 @@ describe('rewriteCrossLinks', () => {
       courseId: 42,
     };
     const out = rewriteCrossLinks('[X](99-x.md)', '01-mod/01-page.md', ctx);
-    assert.equal(out, 'X^[Online: /courses/42/pages/x-slug]');
+    assert.equal(
+      out,
+      'X[^online:/courses/42/pages/x-slug]\n\n[^online:/courses/42/pages/x-slug]: Online: /courses/42/pages/x-slug',
+    );
   });
 
   it('footnotes a discussion target with its discussion_topics URL', () => {
@@ -293,7 +297,10 @@ describe('rewriteCrossLinks', () => {
       courseId: 42,
     };
     const out = rewriteCrossLinks('[X](99-x.md)', '01-mod/01-page.md', ctx);
-    assert.equal(out, 'X^[Online: /courses/42/discussion_topics/77]');
+    assert.equal(
+      out,
+      'X[^online:/courses/42/discussion_topics/77]\n\n[^online:/courses/42/discussion_topics/77]: Online: /courses/42/discussion_topics/77',
+    );
   });
 
   it('footnotes an assignment target with its assignments URL', () => {
@@ -306,7 +313,10 @@ describe('rewriteCrossLinks', () => {
       courseId: 42,
     };
     const out = rewriteCrossLinks('[X](99-x.md)', '01-mod/01-page.md', ctx);
-    assert.equal(out, 'X^[Online: /courses/42/assignments/300]');
+    assert.equal(
+      out,
+      'X[^online:/courses/42/assignments/300]\n\n[^online:/courses/42/assignments/300]: Online: /courses/42/assignments/300',
+    );
   });
 
   it('uses ctx.onlineLabel as the footnote prefix', () => {
@@ -320,13 +330,120 @@ describe('rewriteCrossLinks', () => {
       onlineLabel: 'Zie online:',
     };
     const out = rewriteCrossLinks('[X](99-x.md)', '01-mod/01-page.md', ctx);
-    assert.equal(out, 'X^[Zie online: /courses/42/pages/x-slug]');
+    assert.equal(
+      out,
+      'X[^online:/courses/42/pages/x-slug]\n\n[^online:/courses/42/pages/x-slug]: Zie online: /courses/42/pages/x-slug',
+    );
   });
 
   it('leaves external and non-md links untouched', () => {
     const ctx = { includedPaths: new Set(), anchorFor };
     const input = '[web](https://x.com) and [file](./_files/a.zip)';
     assert.equal(rewriteCrossLinks(input, '01-mod/01-page.md', ctx), input);
+  });
+});
+
+describe('scopeLabels', () => {
+  const scoped = (md) => scopeLabels(md, '01-a/02 open.md');
+
+  it('leaves a page without a definition as it is', () => {
+    const md =
+      'A [^1] and [docs] and [text][docs] and ![pic][p].\n\n- [x] done';
+    assert.equal(scoped(md), md);
+  });
+
+  it('renames a footnote, in the text and at its definition', () => {
+    assert.equal(
+      scoped(
+        'One.[^1] Two.[^Long-Name]\n\n[^1]: First.\n    More.\n\n[^long-name]: Second.',
+      ),
+      'One.[^01-a/02%20open.md:1] Two.[^01-a/02%20open.md:long-name]\n\n' +
+        '[^01-a/02%20open.md:1]: First.\n    More.\n\n' +
+        '[^01-a/02%20open.md:long-name]: Second.',
+    );
+  });
+
+  it('leaves a footnote marker the page does not define', () => {
+    assert.equal(
+      scoped('One.[^1] Two.[^2]\n\n[^1]: First.'),
+      'One.[^01-a/02%20open.md:1] Two.[^2]\n\n[^01-a/02%20open.md:1]: First.',
+    );
+  });
+
+  it('points every form of a reference at a definition of its own', () => {
+    assert.equal(
+      scoped(
+        'A [full text][Docs], a [docs][], a [docs] and an ![image][pic]:\n' +
+          'and [text over\ntwo lines][docs].\n\n' +
+          '[docs]: https://example.com/docs "Title"\n' +
+          '[PIC]: <_files/a b.png>',
+      ),
+      'A [full text][01-a/02%20open.md:docs], a [docs][01-a/02%20open.md:docs], ' +
+        'a [docs][01-a/02%20open.md:docs] and an ![image][01-a/02%20open.md:pic]:\n' +
+        'and [text over\ntwo lines][01-a/02%20open.md:docs].\n\n' +
+        '[docs]: https://example.com/docs "Title"\n' +
+        '[01-a/02%20open.md:docs]: https://example.com/docs "Title"\n' +
+        '[PIC]: <_files/a b.png>\n' +
+        '[01-a/02%20open.md:pic]: <_files/a b.png>',
+    );
+  });
+
+  it('leaves code, an inline link, an escaped bracket and a task alone', () => {
+    const body =
+      'See `[docs]`, [docs](https://example.com), \\[docs] and [other][].\n\n' +
+      '```\n[docs]\n[^1]\n```\n\n- [x] done\n- [ ] open\n\n';
+    const definitions =
+      '[docs]: https://example.com/docs\n[x]: https://example.com/x';
+    assert.equal(
+      scoped(body + definitions),
+      body +
+        '[docs]: https://example.com/docs\n' +
+        '[01-a/02%20open.md:docs]: https://example.com/docs\n' +
+        '[x]: https://example.com/x\n' +
+        '[01-a/02%20open.md:x]: https://example.com/x',
+    );
+  });
+
+  it('leaves a reference it cannot read to the definition as written', () => {
+    // Brackets in the text: the original definition is still there for it.
+    const md =
+      'See [the [inner] text][docs].\n\n[docs]: https://example.com/docs';
+    assert.equal(
+      scoped(md),
+      `${md}\n[01-a/02%20open.md:docs]: https://example.com/docs`,
+    );
+  });
+
+  it('keeps a code span in the text of a reference', () => {
+    assert.equal(
+      scoped(
+        'See [the `a]b` page][docs] and [`docs`].\n\n[docs]: /d\n[`docs`]: /c',
+      ),
+      'See [the `a]b` page][01-a/02%20open.md:docs] and ' +
+        '[`docs`][01-a/02%20open.md:`docs`].\n\n' +
+        '[docs]: /d\n[01-a/02%20open.md:docs]: /d\n' +
+        '[`docs`]: /c\n[01-a/02%20open.md:`docs`]: /c',
+    );
+  });
+
+  it('leaves a definition in a quote, which it does not read, whole', () => {
+    const md =
+      '> [docs]: https://example.com/first\n\n[docs]: https://example.com/2';
+    assert.equal(
+      scoped(md),
+      `${md}\n[01-a/02%20open.md:docs]: https://example.com/2`,
+    );
+  });
+
+  it('takes no line for a definition that markdown does not', () => {
+    for (const md of [
+      'See [Note].\n\n[Note]: this is important',
+      'See [docs].\n\nA line of text\n[docs]: https://example.com/docs',
+      'See [docs].\n\n[docs]: https://example.com/a(b',
+      'See [docs].\n\n    [docs]: https://example.com/docs',
+    ]) {
+      assert.equal(scoped(md), md);
+    }
   });
 });
 

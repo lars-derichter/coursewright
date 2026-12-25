@@ -25,7 +25,9 @@ is a good introduction.
 - **Footnotes are site and export only.** GitHub renders a footnote (`[^1]` and
   its `[^1]: note` line), and so do the website and the exports. On Canvas the
   marker and the note still arrive as plain text, and `validate` says so for
-  every page that has one.
+  every page that has one. A label belongs to its page: two pages of one export
+  may both have a `[^1]`, or both a `[docs]: …` line for a reference-style link,
+  and each prints its own.
 
 One page with every construct above, `test/fixtures/every-gfm-construct.md` in
 the Coursewright repository, is rendered through all three outputs by a test,
@@ -34,9 +36,6 @@ these gaps, each still to be fixed:
 
 - An alert marker in lower case (`> [!tip]`) is an alert in the exports only;
   the website and Canvas show it as a quote. Write the marker in capitals.
-- A bare web address is a link on the website and on Canvas, and plain text in a
-  PDF or Word export. Write `<https://example.com>` or `[text](url)` for one
-  that has to be a link everywhere.
 - A tag such as `<sub>` or `<kbd>` keeps its text in an export and loses its
   markup, so H<sub>2</sub>O prints as H2O.
 - A `<br>` is dropped from an export, so the two lines it separates run

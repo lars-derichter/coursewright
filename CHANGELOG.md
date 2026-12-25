@@ -295,6 +295,18 @@ migration, which `npx coursewright migrate` carries out and
   them reads what it needs from `customFields` instead, which is public. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 
+- **For a course that exports to PDF or Word:** a page is read as GitHub
+  Flavored Markdown there too, where pandoc's own markdown used to apply. What
+  only pandoc knew now shows as typed, as it always did on the website: maths
+  between dollar signs, a citation, a definition list, a grid table, a `Table:`
+  caption, `~sub~` and `^super^`, an inline note (`^[…]`), attributes in braces
+  such as `{width=50%}` after an image, and a raw block marked `{=typst}` or
+  `{=openxml}`. Look for those in your pages if you wrote them for the export:
+  write a note as `[^1]` with its text below, give an image the size it should
+  print at, and leave Typst to the `template.typ` of a style of your own. Quotes
+  come out as you typed them rather than curled, and `--` and `...` stay as they
+  are. See [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
+
 ### New
 
 - Coursewright is an npm package. The package carries the CLI, the site
@@ -398,6 +410,17 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- PDF and Word exports read a page as the website does. `@Override`, `@Test` or
+  `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
+  into maths, a list directly under a line of text is a list, and a bare web
+  address is a link. A raw Typst block in a page can no longer read a file on
+  your computer into the PDF; it prints as code. A code block marked `c#`, or
+  with more than a language after its backticks, such as `js{1,3}`, no longer
+  prints `#` or `js{1,3}` above its code in a PDF.
+- A PDF or Word export of several pages gives each page its own footnotes and
+  reference-style links. Where two pages each had a `[^1]`, or each a
+  `[docs]: …` line, every page used to print the note and the address of one of
+  them.
 - On Windows, the guard on uncommitted work holds in a project opened by a short
   folder name, such as `C:\Users\RUNNER~1\course`. Git gives the repository its
   long name, so the guard compared two spellings of one folder, found no file of
@@ -776,11 +799,13 @@ migration, which `npx coursewright migrate` carries out and
   call, with one assertion per construct per output. A construct an output lacks
   is a `todo` test named by its finding: footnotes on Canvas (S-14), lowercase
   alert markers on the website and Canvas (C-22), a `<script>` in what a push
-  sends (S-32), a bare web address in the export (X-01), and a `<br>` and the
-  markup of `<sub>` in the export, which no finding covers yet. That the website
-  serves a `<script>` as the author wrote it is held as an ordinary test. The
-  export half skips, saying so, without pandoc; the `export` job in CI runs it.
-  `docs/markdown.md` and `docs/limitations.md` list the gaps.
+  sends (S-32), and a `<br>` and the markup of `<sub>` in the export, which no
+  finding covers yet. That the website serves a `<script>` as the author wrote
+  it is held as an ordinary test. The export half skips, saying so, without
+  pandoc; the `export` job in CI runs it, with
+  `test/export/page-content.test.js`, which holds what a page's own text can and
+  cannot do in an export. `docs/markdown.md` and `docs/limitations.md` list the
+  gaps.
 - Every release commit bumps `vscode/package.json` with
   `npm --prefix vscode version` and renames `## Unreleased` in
   `vscode/CHANGELOG.md`, and `npm test` fails when the extension's version

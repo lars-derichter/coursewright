@@ -1,0 +1,75 @@
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { buildPandocArgs } = require('../../lib/export/pandoc');
+const { readZip } = require('./zip');
+
+/**
+ * Pandoc as an export runs it, for the unit tests that need the real reader
+ * and the real filters. They skip where pandoc is missing, which in CI is the
+ * `test` job; the `export` job installs pandoc and runs their files by name.
+ */
+
+const STYLES = path.join(__dirname, '..', '..', 'export-styles');
+
+function hasPandoc() {
+  try {
+    execFileSync('pandoc', ['--version'], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** For a suite's `skip` option: false, or why it is skipped. */
+const NO_PANDOC =
+  !hasPandoc() &&
+  'pandoc is not installed; install it, or see the export job in CI';
+
+/**
+ * Combined markdown through pandoc with the arguments an export builds: the
+ * Typst source a PDF is compiled from, without a template and without running
+ * Typst, or the `word/document.xml` of the DOCX.
+ *
+ * @param {string} markdown - What `buildCombinedMarkdown` gives.
+ * @param {'pdf'|'docx'} [format]
+ * @returns {string}
+ */
+function renderMarkdown(markdown, format = 'pdf') {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pandoc-'));
+  try {
+    const input = path.join(dir, 'page.md');
+    const output = path.join(dir, `page.${format}`);
+    fs.writeFileSync(input, markdown);
+    const args = buildPandocArgs({
+      input,
+      output,
+      format,
+      filter: path.join(STYLES, 'filter.lua'),
+      defaultsFile: path.join(STYLES, 'defaults.yml'),
+    });
+    if (format === 'docx') {
+      execFileSync('pandoc', args);
+      const entries = readZip(fs.readFileSync(output));
+      return entries.get('word/document.xml').toString('utf8');
+    }
+    const typst = [];
+    for (let i = 0; i < args.length; i += 1) {
+      if (args[i] === '-o') {
+        typst.push('-o', '-');
+        i += 1;
+      } else if (args[i] === '--pdf-engine') {
+        i += 1;
+      } else if (args[i] !== '--standalone') {
+        typst.push(args[i]);
+      }
+    }
+    return execFileSync('pandoc', typst, { encoding: 'utf8', cwd: dir });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+module.exports = { NO_PANDOC, renderMarkdown };

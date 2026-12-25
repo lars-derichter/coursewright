@@ -1,12 +1,12 @@
 const { describe, it, before } = require('node:test');
 const assert = require('node:assert/strict');
-const { execFileSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
 const { knownDefects, precondition } = require('./helpers/known-defect');
+const { NO_PANDOC, renderMarkdown } = require('./helpers/pandoc');
 
 /**
  * One page with every GitHub Flavored Markdown construct a course uses,
@@ -29,8 +29,7 @@ const { knownDefects, precondition } = require('./helpers/known-defect');
  *   through pandoc with the arguments `buildPandocArgs` gives a PDF export and
  *   the shipped filter and defaults, written as the Typst source the PDF is
  *   compiled from. The assertions are on that Typst, the construct as the
- *   document gets it, and not on how pandoc's reader parsed it, so a change of
- *   reader keeps them. Skipped, saying so, where pandoc is not installed; the
+ *   document gets it, and not on how pandoc's reader parsed it. Skipped, saying so, where pandoc is not installed; the
  *   `export` job in CI has it and runs this file.
  */
 
@@ -141,19 +140,9 @@ function renderCanvas() {
   });
 }
 
-function hasPandoc() {
-  try {
-    execFileSync('pandoc', ['--version'], { stdio: 'ignore' });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** The page as the PDF export writes it, in Typst, before Typst compiles it. */
 function renderExport() {
   const { buildCombinedMarkdown } = require('../lib/export/assemble');
-  const { buildPandocArgs } = require('../lib/export/pandoc');
   const { parseFrontmatter } = require('../lib/convert/frontmatter');
 
   const rawMd = fs.readFileSync(FIXTURE, 'utf8');
@@ -176,38 +165,7 @@ function renderExport() {
     },
   );
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-gfm-export-'));
-  try {
-    const input = path.join(dir, 'page.md');
-    fs.writeFileSync(input, markdown);
-    const args = buildPandocArgs({
-      input,
-      output: path.join(dir, 'page.pdf'),
-      format: 'pdf',
-      filter: path.join(ROOT, 'export-styles', 'filter.lua'),
-      defaultsFile: path.join(ROOT, 'export-styles', 'defaults.yml'),
-    });
-    // The same reader, writer, filter and defaults, with the Typst source on
-    // stdout instead of a PDF: no engine, no template, no output file.
-    const typstArgs = [];
-    for (let i = 0; i < args.length; i += 1) {
-      if (args[i] === '-o') {
-        typstArgs.push('-o', '-');
-        i += 1;
-      } else if (args[i] === '--pdf-engine') {
-        i += 1;
-      } else if (args[i] !== '--standalone') {
-        typstArgs.push(args[i]);
-      }
-    }
-    precondition(
-      typstArgs.join(' ').includes('-t typst'),
-      'a PDF export writes Typst',
-    );
-    return execFileSync('pandoc', typstArgs, { encoding: 'utf8' });
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  return renderMarkdown(markdown);
 }
 
 /** The text of an element, whitespace collapsed. */
@@ -490,9 +448,7 @@ describe('the GFM fixture on Canvas', () => {
 describe(
   'the GFM fixture in the PDF export',
   {
-    skip:
-      !hasPandoc() &&
-      'pandoc is not installed, so the export of the GFM fixture is not checked; install pandoc, or see the export job in CI',
+    skip: NO_PANDOC,
   },
   () => {
     let typst;
@@ -500,8 +456,6 @@ describe(
       typst = renderExport();
     });
     declare(TYPST_CHECKS, () => typst, {
-      'a bare URL as a link':
-        "X-01: pandoc's markdown reader leaves a bare URL as text",
       'raw HTML that GFM allows, kept as markup':
         'NEW: the export drops the tags of <sub> and keeps the text',
       '<br>, a line break inside a paragraph':

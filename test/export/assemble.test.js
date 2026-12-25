@@ -430,7 +430,7 @@ describe('buildCombinedMarkdown', () => {
           },
         },
       );
-      assert.match(tool, /title="The \\"tool\\""/);
+      assert.match(tool, /title="The &quot;tool&quot;"/);
     });
   });
 

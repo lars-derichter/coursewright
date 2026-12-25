@@ -5,8 +5,8 @@ const path = require('path');
 const zlib = require('zlib');
 
 /**
- * Exports the course to PDF and to DOCX with the real pandoc and Typst, and
- * checks that what comes out is a document at all.
+ * Exports the course to PDF, DOCX and markdown with the real pandoc and Typst,
+ * and checks that what comes out is a document at all.
  *
  * `npm run test:export`, and deliberately not `npm test`: it needs pandoc,
  * Typst, poppler's `pdftotext` and `pdfimages`, and `unzip` on the PATH, and
@@ -27,10 +27,11 @@ const zlib = require('zlib');
  * images are embedded (an image XObject of their size in the PDF, a PNG of
  * their size under `word/media/` in the DOCX), and the heading structure (the
  * module, page and section titles in the PDF's text; a Heading1, Heading2 and
- * Heading3 paragraph carrying them in the DOCX, beside the tutorial's own).
+ * Heading3 paragraph carrying them in the DOCX, beside the tutorial's own), and
+ * what a page of GitHub Flavored Markdown says in each of the three.
  *
  * Usage: `node test/export/smoke/run.js [output-dir]`. With a directory, the
- * two exports are left there to look at; without one they go to a temporary
+ * three exports are left there to look at; without one they go to a temporary
  * directory that is removed afterwards.
  */
 
@@ -85,6 +86,36 @@ Linked with an escaped space:
 Linked inside angle brackets:
 
 ![Second picture](<_files/my pictures/second picture.png>)
+`;
+
+const GFM_TITLE = 'A Page in GitHub Flavored Markdown';
+
+/**
+ * What pandoc's own markdown read differently from the website and Canvas:
+ * `@Override` was a citation that stopped the PDF, a `$` started maths, and a
+ * raw Typst block ran as code. The raw block reads a file that exists, so that
+ * a run of it would show in the PDF rather than stop the export.
+ */
+const GFM_PAGE = `---
+title: ${GFM_TITLE}
+---
+
+Put @Override above the method. The licence costs $5 a month or $50 a year.
+
+| Item   | Price |
+| ------ | ----: |
+| Banana |   $20 |
+
+- [x] Ticked box
+- [ ] Open box
+
+A claim with a note.[^smoke] This is ~~struck out~~ text.
+
+[^smoke]: The text of the note.
+
+\`\`\`{=typst}
+#read("/etc/hosts")
+\`\`\`
 `;
 
 let failures = 0;
@@ -186,6 +217,7 @@ function buildProject(dir) {
     `${JSON.stringify({ label: MODULE_TITLE }, null, 2)}\n`,
   );
   fs.writeFileSync(path.join(moduleDir, '01-a-page-with-images.md'), PAGE);
+  fs.writeFileSync(path.join(moduleDir, '02-a-gfm-page.md'), GFM_PAGE);
   for (const image of IMAGES) {
     fs.writeFileSync(
       path.join(pictures, image.file),
@@ -236,9 +268,26 @@ function checkPdf(file) {
   ]) {
     check(text.includes(heading), `text contains the heading "${heading}"`);
   }
+  checkGfmText(text.replace(/\s+/g, ' '), 'text');
 }
 
-/** Every paragraph in a document.xml as its style and its text. */
+/** What the GFM page's constructs read as in a rendered document. */
+function checkGfmText(text, where) {
+  for (const [what, words] of [
+    ['an @word', 'Put @Override above the method.'],
+    ['dollar signs', 'costs $5 a month or $50 a year.'],
+    ['a table', 'Banana $20'],
+    ['a ticked task', '☒ Ticked box'],
+    ['an open task', '☐ Open box'],
+    ['struck text', 'This is struck out text.'],
+    ['a footnote', 'The text of the note.'],
+    ['a raw Typst block as code', '#read("/etc/hosts")'],
+  ]) {
+    check(text.includes(words), `${where} contains ${what}: "${words}"`);
+  }
+}
+
+/** Every paragraph in a document.xml: its style, its list and its text. */
 function paragraphs(xml) {
   const out = [];
   for (const [, body] of xml.matchAll(/<w:p[ >]([\s\S]*?)<\/w:p>/g)) {
@@ -246,9 +295,21 @@ function paragraphs(xml) {
     const text = [...body.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)]
       .map((m) => m[1])
       .join('');
-    out.push({ style: style ? style[1] : null, text });
+    const list = /<w:numId w:val="([^"]+)"/.exec(body);
+    out.push({ style: style?.[1] ?? null, list: list?.[1] ?? null, text });
   }
   return out;
+}
+
+/** The bullet a list's first level prints, from numbering.xml. */
+function bulletOf(numbering, list) {
+  const num = new RegExp(
+    `<w:num w:numId="${list}"[^>]*>\\s*<w:abstractNumId w:val="([^"]+)"`,
+  ).exec(numbering);
+  const abstract = new RegExp(
+    `<w:abstractNum w:abstractNumId="${num?.[1]}"[\\s\\S]*?<w:lvlText w:val="([^"]*)"`,
+  ).exec(numbering);
+  return abstract?.[1] ?? null;
 }
 
 function checkDocx(file) {
@@ -282,6 +343,38 @@ function checkDocx(file) {
     const style = `Heading${i + 1}`;
     check(styled(style, heading), `${style} "${heading}"`);
   });
+
+  // A task's box is the bullet of its list, and a note has a part of its own.
+  const xml = run('unzip', ['-p', file, 'word/document.xml']);
+  const numbering = run('unzip', ['-p', file, 'word/numbering.xml']);
+  const notes = run('unzip', ['-p', file, 'word/footnotes.xml']);
+  const texts = [...paragraphs(xml), ...paragraphs(notes)].map(
+    ({ list, text }) => {
+      const bullet = list && bulletOf(numbering, list);
+      return bullet === '☒' || bullet === '☐' ? `${bullet} ${text}` : text;
+    },
+  );
+  checkGfmText(
+    texts
+      .join(' ')
+      .replace(/&quot;/g, '"')
+      .replace(/\s+/g, ' '),
+    'the document',
+  );
+  check(
+    /<w:strike ?\/>(?:(?!<\/w:r>).)*struck out/s.test(xml),
+    'strikes "struck out" through',
+  );
+  check(!/<m:oMath/.test(xml), 'holds no maths');
+}
+
+/** The markdown export hands the page on as it is, GFM being what it is. */
+function checkMarkdown(file) {
+  process.stdout.write(`\nMarkdown: ${file}\n`);
+  const text = fs.readFileSync(file, 'utf8');
+  const [, body] = GFM_PAGE.split(/^---\n\n/m);
+  check(text.includes(body.trim()), 'holds the GFM page unchanged');
+  check(text.includes(`## ${GFM_TITLE}\n`), `heads it "## ${GFM_TITLE}"`);
 }
 
 function main() {
@@ -295,10 +388,13 @@ function main() {
     fs.mkdirSync(outDir, { recursive: true });
     const pdf = path.join(outDir, 'course.pdf');
     const docx = path.join(outDir, 'course.docx');
+    const md = path.join(outDir, 'course.md');
     exportCourse(project, 'pdf', pdf);
     exportCourse(project, 'docx', docx);
+    exportCourse(project, 'md', md);
     checkPdf(pdf);
     checkDocx(docx);
+    checkMarkdown(md);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
