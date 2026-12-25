@@ -715,7 +715,7 @@ describe('a pair with a recorded publish state', () => {
     await course.run('sync');
     assert.equal(process.exitCode, 1);
     assert.equal(course.published(ITEMS.wrapped), false);
-    assert.equal(course.row(ITEMS.wrapped).published, true);
+    assert.equal(course.row(ITEMS.wrapped).published, false);
 
     process.exitCode = 0;
     await course.run('sync');

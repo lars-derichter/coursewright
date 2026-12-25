@@ -974,6 +974,9 @@ migration, which `npx coursewright migrate` carries out and
   under "Locked on Canvas". It only counted the items it updated, and only
   `npx coursewright validate` said that students could not open the file. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- An upload that fails no longer leaves an unpublished file item marked as
+  published in `.canvas-sync.json` while its file is still locked on Canvas. A
+  later run put it right, but the wrong state could be committed in between.
 - `sync --prune-canvas` no longer says "nothing to remove from course/", a side
   it was not asked to prune, and neither does `sync --prune-local` of Canvas. A
   `sync` with one of the two flags says when there was nothing to prune there,

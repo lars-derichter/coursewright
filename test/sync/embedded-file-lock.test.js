@@ -1678,6 +1678,38 @@ describe('new contents for a file that an unpublished file item closes', () => {
   });
 });
 
+describe('an unpublished file item whose upload fails', () => {
+  const row = (course) => course.state().modules['01-start'].items[ITEM];
+  // The page sends the file for both, or the file item sends it for itself.
+  const TREES = [SHARED, { ...SHARED, [BASICS]: page('Basics', 'No link.') }];
+
+  async function isFinished(course, command) {
+    process.exitCode = 0;
+    await course.run(command);
+    assert.equal(process.exitCode, 0);
+    assert.ok(!isOpen(course, row(course).canvas_id));
+    assert.equal(row(course).published, false);
+    assert.match(course.read(ITEM), /^published: false$/m);
+    assert.match(await course.run('status'), /Nothing to do/);
+  }
+
+  it('is still recorded as unpublished when its file is locked', async (t) => {
+    for (const tree of TREES) {
+      for (const command of ['push', 'sync']) {
+        const course = filesCourse(t, tree);
+        await course.run('push');
+        course.write(DOCX, 'v2');
+        course.canvas.failNext('POST', /\/files$/);
+        await course.run(command);
+        assert.equal(process.exitCode, 1);
+        assert.ok(!isOpen(course, row(course).canvas_id));
+        assert.equal(row(course).published, false);
+        await isFinished(course, command);
+      }
+    }
+  });
+});
+
 describe('a sync that prunes one side', () => {
   it('says nothing of the other', async (t) => {
     const { course } = await pushed(t, SHARED);
