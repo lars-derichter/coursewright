@@ -601,6 +601,10 @@ migration, which `npx coursewright migrate` carries out and
 - A Word export says which SVG links another image by a path on your computer,
   `<image href="/Users/you/photo.png">`. Word keeps the SVG as it is, so the
   document carries that path, and it used to do so without a word.
+- An image or a page link whose address spells a character as an entity,
+  `![Chart](_files/q&amp;a.png)` or `[next](02-next&#46;md)`, is followed in a
+  PDF or Word export as it is on the website. The image was left out, and the
+  link led to a markdown file.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

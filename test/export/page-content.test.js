@@ -729,11 +729,18 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     ]);
   });
 
-  it('writes no mark of the exporter in the line', () => {
-    // An entity in the address, which the exporter reads and pandoc does not.
-    const [line, ...more] = said('![a](_files/pl&#97;in.png)', 'pdf');
-    assert.deepEqual(more, []);
-    assert.doesNotMatch(line, /export-[0-9a-f]{16}/);
+  it('embeds one whose address spells a character as an entity', () => {
+    fs.writeFileSync(path.join(files, 'q&a.png'), Buffer.from(PIXEL, 'base64'));
+    // But for the definition over two lines, which the exporter does not read.
+    const read = (body) => !body.includes('[a]:\n');
+    for (const body of [
+      '![a](_files/pl&#97;in.png)',
+      ...written('_files/q&amp;a.png').filter(read),
+      ...written('_files/q&#38;a.png').filter(read),
+    ]) {
+      assert.deepEqual(said(body, 'pdf'), [], body);
+      assert.match(typst(body), /image\("[^"]*\/(?:plain|q&a)\.png"/, body);
+    }
   });
 
   it('keeps the alt text of one that cannot be fetched', () => {

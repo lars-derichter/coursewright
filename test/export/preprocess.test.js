@@ -305,6 +305,33 @@ describe('rewriteImagePaths', () => {
     );
   });
 
+  it('reads an entity in an address or a title as the character it is', () => {
+    const images = new PageImages();
+    const out = rewriteImagePaths(
+      '![a](_files/q&amp;a.png "Q&amp;A &#40;1&#x29;") ![b](_files/b&#46;png) ' +
+        // Escaped, the entity is the text of the name.
+        '![c](<_files/c\\&amp;d.png>)',
+      '01-mod/01-page.md',
+      courseDir,
+      images,
+    );
+    assert.deepEqual(
+      [...images.keys()],
+      [
+        'course/01-mod/_files/q&a.png',
+        'course/01-mod/_files/b.png',
+        'course/01-mod/_files/c&amp;d.png',
+      ],
+    );
+    // And writes none that pandoc would read as one in its turn.
+    assert.equal(
+      out.replaceAll(images.mark, ''),
+      '![a](<course/01-mod/_files/q%26a.png> "Q&amp;A (1)") ' +
+        '![b](<course/01-mod/_files/b.png>) ' +
+        '![c](<course/01-mod/_files/c%26amp;d.png>)',
+    );
+  });
+
   it('notes each image it leaves out, by page and by address as written', () => {
     const images = new PageImages();
     const page = '01-mod/01-page.md';
@@ -405,6 +432,18 @@ describe('rewriteCrossLinks', () => {
         target,
       );
     }
+  });
+
+  it('reads an entity in the address as the character it is', () => {
+    const ctx = { includedPaths: new Set(['01-mod/02-other.md']), anchorFor };
+    assert.equal(
+      rewriteCrossLinks(
+        '[a](02-other&#46;md) [b](02&#45;other.md "T")',
+        '01-mod/01-page.md',
+        ctx,
+      ),
+      '[a](#item-01-mod-02-other-md) [b](#item-01-mod-02-other-md)',
+    );
   });
 
   it('reads a text with brackets or an image in it', () => {
