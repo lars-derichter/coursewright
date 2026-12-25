@@ -616,6 +616,15 @@ to merge against even in principle.
   so. Push and pull never reach any of it, because pinning a direction has
   already answered that question. See
   [The reconcile engine](architecture.md#the-reconcile-engine).
+- **Publishing in Canvas can decide a conflict.** Publishing or unpublishing a
+  page or an assignment in Canvas moves its `updated_at`, and nothing Canvas
+  reports tells that apart from an edit. So when its text was changed on both
+  sides, `newest`, the default of `sync`, can let Canvas's copy win because
+  somebody published it after your edit, however old the edit in Canvas is. A
+  discussion has no such time in Canvas's answers, and a conflict over one goes
+  to your copy. `npx coursewright status` names an item changed on both sides
+  before anything is written; `--conflict local` or `--conflict ask` leaves the
+  choice to you.
 - **A change on Canvas that markdown cannot hold is not seen as one.** Canvas's
   editor rewrites the HTML of a page on every save, so a run compares the
   markdown a pull would write rather than the HTML. A page opened and saved
