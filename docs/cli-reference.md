@@ -257,6 +257,10 @@ npx coursewright validate
 
 No flags beyond `-h`. An error makes it exit non-zero, a warning does not.
 
+A `.env` that git tracks is an error, because a push would publish your Canvas
+API token. Only git is asked, and nothing in the file is read or printed. See
+["Git Tracks .env"](troubleshooting.md#git-does-not-ignore-env-or-git-tracks-env).
+
 A page whose frontmatter cannot be read is an error, with the file, the line and
 the correction where it can tell one. It looks at every `.md` and `.mdx` file
 under `course/` for that, `index.md` and a page nested too deep to be an item

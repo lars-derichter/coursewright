@@ -203,7 +203,8 @@ creates a `.env` file with your API URL, token, and course ID.
 ### "Git Does Not Ignore .env" or "Git Tracks .env"
 
 `init` asks git what would happen to `.env` before it asks you for a token, and
-stops when the next commit would take it along.
+stops when the next commit would take it along. `validate`, and with it `check`
+and the pre-push hook, fails on a `.env` that git tracks.
 
 - **Git does not ignore it**: the line `.env` is missing from `.gitignore`, in a
   course made without the starter or after an edit. Add it, or let

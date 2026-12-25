@@ -30,6 +30,7 @@ const {
   needsRootSite,
   siteAddressProblem,
 } = require('../lib/paths/site-address');
+const { envIsTracked } = require('../lib/project/env-in-git');
 const { hashBinaryFile } = require('../lib/project/hash');
 const { publishWarnings } = require('./validate-published');
 const { COURSE_DIR } = require('./module-utils');
@@ -742,6 +743,14 @@ function filesFolderWarnings(courseDir) {
   return warnings;
 }
 
+/** The error for a `.env` git holds. It says nothing about what is in it. */
+const TRACKED_ENV =
+  '.env: git tracks this file, so a push publishes your Canvas API token. ' +
+  'Run `git rm --cached .env`, which leaves the file on your computer, put ' +
+  '`.env` on a line of its own in .gitignore if it is not there yet, and ' +
+  'commit both. A token that was ever committed stays in the history: delete ' +
+  'it in Canvas and create a new one.';
+
 async function validate() {
   if (!fs.existsSync(COURSE_DIR)) {
     console.error('[validate] No course/ directory found.');
@@ -759,6 +768,7 @@ async function validate() {
 
   const { errors, warnings } = validateModules(modules, COURSE_DIR);
   errors.unshift(...wrongSettings);
+  if (envIsTracked(PROJECT_ROOT)) errors.unshift(TRACKED_ENV);
   warnings.push(...publishWarnings(modules, COURSE_DIR, PROJECT_ROOT));
 
   // Report results

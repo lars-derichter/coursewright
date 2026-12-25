@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
 const { isDeepStrictEqual } = require('util');
 const dotenv = require('dotenv');
 
@@ -14,6 +13,7 @@ const {
   getCourse,
 } = require('../../lib/canvas/courses');
 const { canvasProblem } = require('../../lib/canvas/problems');
+const { envIsIgnored, envIsTracked } = require('../../lib/project/env-in-git');
 const { normaliseBaseUrl } = require('../../lib/project/sync-file');
 const { RefusalError } = require('../../lib/errors');
 const { eolOf } = require('../../lib/text-form');
@@ -484,12 +484,10 @@ function writeEnvFile(content, file = ENV_FILE) {
  * @returns {'ignored'|'tracked'|'exposed'|'unknown'}
  */
 function envFileInGit(root = PROJECT_ROOT) {
-  const git = (...args) =>
-    spawnSync('git', args, { cwd: root, stdio: 'ignore' }).status;
-  if (git('ls-files', '--error-unmatch', '--', '.env') === 0) return 'tracked';
-  const status = git('check-ignore', '--quiet', '--', '.env');
-  if (status === 0) return 'ignored';
-  return status === 1 ? 'exposed' : 'unknown';
+  if (envIsTracked(root)) return 'tracked';
+  const ignored = envIsIgnored(root);
+  if (ignored === null) return 'unknown';
+  return ignored ? 'ignored' : 'exposed';
 }
 
 /** Stop before the token is asked for when git would commit it. */
