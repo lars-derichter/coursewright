@@ -954,6 +954,12 @@ migration, which `npx coursewright migrate` carries out and
   that names the line of the mistake, where it ended in a stack trace. `check`
   names each problem in the file once, where it repeated them for every check it
   ran.
+- `npx coursewright setup` checks its flags before it writes anything, with
+  `--yes` and without: a language there are no labels for, an empty title, a
+  theme or an export style that does not exist, and a writing style that is not
+  on the list are refused, each named with what the flag takes. It wrote them
+  into `course.config.yml` as they came, and the mistake showed later, in a
+  build, an export or a push.
 
 ### For Work on Coursewright Itself
 

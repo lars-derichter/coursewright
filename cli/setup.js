@@ -29,6 +29,9 @@ const {
 } = require('../lib/config/course-config');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { LICENSES, findLicense } = require('../lib/config/footer');
+const { readTheme } = require('../lib/config/theme');
+const { RefusalError } = require('../lib/errors');
+const { resolveStyle } = require('../lib/export/style-resolver');
 
 const CONFIG_FILE = path.join(PROJECT_ROOT, 'course.config.yml');
 const TEMPLATES_DIR = path.join(PACKAGE_ROOT, 'templates');
@@ -498,19 +501,78 @@ async function installTemplate(rl, options) {
 // The command
 // ---------------------------------------------------------------------------
 
+/** A `copy`/`keep` flag as a boolean, undefined when it was not passed, so the
+ *  wizard asks. */
+function wantsCopy(value) {
+  return value === undefined ? undefined : value === 'copy';
+}
+
 /**
- * Turn a `copy`/`keep` flag into a boolean, leaving it undefined when the flag
- * was not passed so the caller falls back to asking.
+ * What is wrong with the flags, one sentence each: every value is held to what
+ * the wizard takes as an answer to the same question, and all of them before
+ * anything is written. A flag nobody passed is right.
+ *
+ * @param {object} options - As commander parsed them.
+ * @returns {string[]}
  */
-function wantsCopy(value, kind) {
-  if (value === undefined) return undefined;
-  if (value === 'copy') return true;
-  if (value === 'keep') return false;
-  log.error(`[setup] Error: --${kind} takes "copy" or "keep", not "${value}".`);
-  process.exit(1);
+function flagProblems(options) {
+  const problems = [];
+  const oneOf = (flag, value, ids) => {
+    if (value === undefined || ids.includes(value)) return;
+    problems.push(`${flag} takes one of ${ids.join(', ')}, not "${value}".`);
+  };
+  const line = (flag, value) => {
+    if (value === undefined || !/[\r\n]/.test(value)) return;
+    problems.push(`${flag} takes one line of text.`);
+  };
+  const resolves = (flag, value, resolve) => {
+    if (value === undefined) return;
+    if (!value.trim()) {
+      problems.push(`${flag} is empty.`);
+      return;
+    }
+    try {
+      resolve(value);
+    } catch (err) {
+      problems.push(`${flag}: ${err.message}`);
+    }
+  };
+  const ids = (choices) => choices.map((choice) => choice.id);
+
+  // Any case, as in course.config.yml.
+  oneOf('--language', options.language?.trim().toLowerCase(), ids(LANGUAGES));
+  if (options.title !== undefined && !options.title.trim()) {
+    problems.push('--title is empty: a course needs a name.');
+  }
+  line('--title', options.title);
+  line('--tagline', options.tagline);
+  resolves('--theme', options.theme, (name) => readTheme(name, PROJECT_ROOT));
+  resolves('--export-style', options.exportStyle, (style) =>
+    resolveStyle({ style }),
+  );
+  line('--footer', options.footer);
+  if (options.license !== undefined && !canonicalLicense(options.license)) {
+    oneOf('--license', options.license, ids(LICENSE_CHOICES));
+  }
+  oneOf('--writing-style', options.writingStyle, [
+    ...ids(WRITING_STYLES),
+    'keep',
+  ]);
+  oneOf('--readme', options.readme, ['copy', 'keep']);
+  oneOf('--course-home', options.courseHome, ['copy', 'keep']);
+  oneOf('--course-context', options.courseContext, ['copy', 'keep']);
+  oneOf('--tutorial', options.tutorial, ['keep', 'remove']);
+  return problems;
 }
 
 async function setup(options = {}) {
+  const problems = flagProblems(options);
+  if (problems.length > 0) {
+    throw new RefusalError(
+      ['[setup] Error: nothing was written.', ...problems].join('\n  '),
+    );
+  }
+
   const interactive = !options.yes && Boolean(process.stdin.isTTY);
   const rl = interactive ? createRL() : null;
 
@@ -520,32 +582,18 @@ async function setup(options = {}) {
     process.exit(1);
   }
 
-  const wantReadmeFlag = wantsCopy(options.readme, 'readme');
-  const wantIndexFlag = wantsCopy(options.courseHome, 'course-home');
-  const wantContextFlag = wantsCopy(options.courseContext, 'course-context');
+  const languageFlag = options.language?.trim().toLowerCase();
+  const wantReadmeFlag = wantsCopy(options.readme);
+  const wantIndexFlag = wantsCopy(options.courseHome);
+  const wantContextFlag = wantsCopy(options.courseContext);
   const styleFlag =
     options.writingStyle === 'keep' ? null : options.writingStyle;
-  let removeTutorialFlag;
-  if (options.tutorial !== undefined) {
-    if (options.tutorial !== 'remove' && options.tutorial !== 'keep') {
-      log.error(
-        `[setup] Error: --tutorial takes "keep" or "remove", not "${options.tutorial}".`,
-      );
-      process.exit(1);
-    }
-    removeTutorialFlag = options.tutorial === 'remove';
-  }
-  let licenseFlag;
-  if (options.license !== undefined) {
-    licenseFlag = canonicalLicense(options.license);
-    if (!licenseFlag) {
-      const ids = LICENSE_CHOICES.map((choice) => choice.id).join(', ');
-      log.error(
-        `[setup] Error: --license takes one of ${ids}, not "${options.license}".`,
-      );
-      process.exit(1);
-    }
-  }
+  const removeTutorialFlag =
+    options.tutorial === undefined ? undefined : options.tutorial === 'remove';
+  const licenseFlag =
+    options.license === undefined
+      ? undefined
+      : canonicalLicense(options.license);
 
   const current = loadCourseConfig();
 
@@ -562,9 +610,9 @@ async function setup(options = {}) {
           rl,
           'Language of the course, for every generated student-facing label:',
           LANGUAGES,
-          options.language || current.language,
+          languageFlag || current.language,
         )
-      : options.language || current.language;
+      : languageFlag || current.language;
 
     // 2. Course name.
     const title = interactive

@@ -98,6 +98,12 @@ only what the author asks for.
    under `--yes`; leave a flag out and whatever `course.config.yml` already
    holds stands.
 
+   The command checks every flag before it writes anything. When it stops with
+   `nothing was written`, it lists each flag it cannot use and what the flag
+   takes: correct those with the author and run it again. `--theme` and
+   `--export-style` take a name from `<themes>` and `<exportStyles>`, or the
+   path of a theme file or a style folder that exists in the project.
+
    Report what it wrote and what it left alone. If it refused a destination, do
    not work around it by writing the file yourself. Tell the author and ask.
 

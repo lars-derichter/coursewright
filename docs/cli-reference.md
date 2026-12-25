@@ -75,11 +75,13 @@ npx coursewright setup [options]
 Run with no flags for the interactive wizard. `-y` is what makes it scriptable:
 it never prompts, and a question without a flag takes the answer that changes
 nothing. A setting in `course.config.yml` keeps its current value, no template
-is installed, the tutorial module stays, and Canvas is not connected. A flag
-with a value it does not accept stops the run with an error: a `copy|keep` flag
-given anything else, `--tutorial` given anything but `keep` or `remove`, or an
-unknown `--license`. Without a terminal to prompt in, the command behaves as if
-`-y` were given.
+is installed, the tutorial module stays, and Canvas is not connected. A flag is
+held to what the wizard takes as an answer, before anything is written: a
+language Coursewright has labels for, a title that is not empty, a theme and an
+export style that exist, a licence and a writing style from their lists, and one
+line for a text. The command then stops, names every flag it cannot use and
+leaves the project as it was. Without a terminal to prompt in, the command
+behaves as if `-y` were given.
 
 `--footer` and `--license` set the two footer entries
 [The Site Footer](customisation.md#the-site-footer) describes. `--footer none`,

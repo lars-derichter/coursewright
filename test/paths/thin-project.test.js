@@ -116,6 +116,17 @@ describe('a thin project, driven through CW_PROJECT_ROOT', () => {
   });
 
   it('runs setup from the package templates', () => {
+    // Taken only when they are there and can be read.
+    fs.mkdirSync(path.join(dir, 'sources'), { recursive: true });
+    fs.copyFileSync(
+      path.join(REPO, 'src', 'css', 'themes', 'github.css'),
+      path.join(dir, 'sources', 'my-theme.css'),
+    );
+    fs.cpSync(
+      path.join(REPO, 'export-styles', 'generic'),
+      path.join(dir, 'sources', 'my-style'),
+      { recursive: true },
+    );
     const run = course(
       'setup',
       '--yes',
