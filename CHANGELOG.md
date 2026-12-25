@@ -364,6 +364,38 @@ migration, which `npx coursewright migrate` carries out and
   published and how many students it has, and starts only when you type the
   name. `--dry-run` is as it was. See
   [reset-canvas](docs/advanced-commands.md#reset-canvas).
+- **For a course with a `.env` that git tracks:** `npx coursewright validate`
+  fails on it, and so do `check`, the pre-push hook and the deploy workflow: a
+  push would publish your Canvas API token. Run `git rm --cached .env`, which
+  leaves the file on your computer, put `.env` on a line of its own in
+  `.gitignore` and commit both. A token that was ever committed stays in the
+  history: delete it in Canvas and create a new one. Nothing in the file is read
+  or printed.
+- **For a course written on macOS or Windows:** `npx coursewright validate`, and
+  `check` with it, compares the capitals of an address with those of the file:
+  `_files/Photo.JPG` for `_files/photo.jpg` is an error that names both
+  spellings. macOS and Windows open such a file, so a course passed every check
+  on the author's computer and the deploy, which runs on Linux, stopped or left
+  the image out. The same goes for an address in `static/`, a link to a page, a
+  `file_ref` and a `quiz_ref`. Run `npm run check` after the update and write
+  each address it names as the file is named.
+- **For a course with a link from the root of the website in an HTML tag or
+  behind a reference:** `<a href="/plan.pdf">` and `[r]: /plan.pdf` are errors
+  in `npx coursewright validate`, and so in `check`, with the form that works,
+  `[text](/plan.pdf)`: the website build stops on such a link even when the file
+  is in `static/`. A route of the website written that way, such as
+  `<a href="/intro/welcome">`, is an error as it is in a markdown link: link to
+  the page's file. An image written that way gets a warning, since it shows only
+  on a website at the root of its address.
+- **For a course whose `theme` or `export.style` is a path out of the project:**
+  such a path, through a link as well, is refused by name, in
+  `course.config.yml` and in the answers of `npx coursewright setup`, and stops
+  `check`, the website build, an export and a sync. It worked on the computer it
+  was written on and failed where the website is built, and `setup` read
+  whatever file it was given. Copy the file or the folder into `sources/` and
+  name that path. `npx coursewright export --style` still takes a style from
+  anywhere. See
+  [A Theme and Style from a Folder](docs/customisation.md#a-theme-and-style-from-a-folder).
 
 ### New
 
@@ -525,12 +557,6 @@ migration, which `npx coursewright migrate` carries out and
   `01-intro/img/logo.png` was not found, or upload a file of the module that
   happened to have that path. See
   [Images and Files](docs/markdown.md#images-and-files).
-- `npx coursewright validate`, and `check` with it, compares the capitals of an
-  address with those of the file: `_files/Photo.JPG` for `_files/photo.jpg` is
-  an error that names both spellings. macOS and Windows open such a file, so a
-  course passed every check on the author's computer and the deploy, which runs
-  on Linux, stopped or left the image out. The same goes for an address in
-  `static/`, a link to a page, a `file_ref` and a `quiz_ref`.
 - `npx coursewright new-item --type file`, and a file dropped on the Course
   Manager, gives the copy a name like that of every other item: `Has Space.PDF`
   becomes `13-has-space.pdf` and no longer `13-Has Space.PDF`. A file you put in
@@ -542,12 +568,6 @@ migration, which `npx coursewright migrate` carries out and
 - `npx coursewright init` changes only its own three lines in an existing
   `.env`. It wrote the file anew, which dropped every other variable and every
   comment in it, with no copy in git to get them back from.
-- A path for `theme` or `export.style` that leads out of the project, through a
-  link as well, is refused by name, in `course.config.yml` and in the answers of
-  `npx coursewright setup`. It worked on the computer it was written on and
-  failed where the website is built, and `setup` read whatever file it was
-  given. Copy the file into `sources/`. `npx coursewright export --style` still
-  takes a style from anywhere.
 - `npx coursewright split-item`, `merge-items` and `rename-item` leave the
   frontmatter as you wrote it: comments, the order of the keys and quotes, in
   the form Prettier gives the page. Each wrote the block anew, which dropped
@@ -566,9 +586,6 @@ migration, which `npx coursewright migrate` carries out and
 - `npx coursewright build-glossary` and `check` read a `glossary.yml` with every
   line commented out as an empty one, and say that it has no `terms` list. They
   stopped with a message of the YAML parser.
-- `npx coursewright validate` fails on a `.env` that git tracks, and so do
-  `check`, the pre-push hook and the deploy workflow: a push would publish your
-  Canvas API token. The message has the command that takes the file out of git.
 - A link in an export to a page with an accent in its file or folder name lands
   on that page. The accented letters were left out of the name of the place it
   points at, so `café.md` and `cafè.md` shared one.
@@ -1332,11 +1349,7 @@ migration, which `npx coursewright migrate` carries out and
   file before, which stopped the deploy of a course with nothing wrong in it.
   One that no build finds is still an error, now with the place it was looked
   for. One that is found gets a warning, because such an address works on the
-  website only, and not on Canvas or in an export. The same address in an HTML
-  tag (`<a href="/plan.pdf">`) or behind a reference (`[r]: /plan.pdf`) is an
-  error, with the form that works: the website build stops on such a link even
-  when the file is there. An image written that way gets a warning, since it
-  shows only on a website at the root of its address.
+  website only, and not on Canvas or in an export.
 
 ### For Work on Coursewright Itself
 
