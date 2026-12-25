@@ -500,14 +500,14 @@ Sync, Push, Pull and Status in the view's title menu, and the Canvas entries on
 rows, and while it is false the title menu offers Init. Publish and Unpublish
 are gated on module and subsection rows only: a page can say `published: false`
 in any course. What the tree marks as unpublished is `unpublishedNotes` in
-`helpers.js`, and `test/vscode/publish-state.test.js` holds what it reads to the
-CLI's answer. `registerCanvasCommands` in `commands/canvas.js` sets it at
-activation and on every change to `.env` or `.canvas-sync.json`, from
-`canvasInUse` in `helpers.js`, a copy of the CLI's rule in
-`lib/project/canvas-in-use.js` that `test/vscode/helpers.test.js` holds to it.
-**Open External Link** opens only what `isWebUrl` in `helpers.js` accepts, a
-copy of `lib/convert/web-url.js` held to it the same way; `validate`, the site,
-the exports and the push apply the original.
+`helpers.js`, and `test/vscode/publish-state.test.js` holds it to the CLI's
+answer, `lib/project/visibility.js`. `registerCanvasCommands` in
+`commands/canvas.js` sets it at activation and on every change to `.env` or
+`.canvas-sync.json`, from `canvasInUse` in `helpers.js`, a copy of the CLI's
+rule in `lib/project/canvas-in-use.js` that `test/vscode/helpers.test.js` holds
+to it. **Open External Link** opens only what `isWebUrl` in `helpers.js`
+accepts, a copy of `lib/convert/web-url.js` held to it the same way; `validate`,
+the site, the exports and the push apply the original.
 
 `extension.js` is activation wiring only. Every command handler but the tree
 refresh lives in `commands/`; `CourseTreeProvider.js` builds the tree; the three
@@ -517,7 +517,9 @@ with the workspace checks in `workspace.js`, the settings in `settings.js` and
 the vscode-free parts in `helpers.js`. `legacy-settings.js` reads the old
 `courseManager.*` setting names until 2.2: upgrade code, registered by one line
 in `extension.js` and required nowhere else
-(`test/vscode/legacy-settings.test.js`).
+(`test/vscode/legacy-settings.test.js`). `legacy-publish-fallback.js` is the
+same for the publish state, a copy of the engine's file of that name
+(`test/project/legacy-publish-fallback.test.js`); the two go together.
 
 The extension's version in `vscode/package.json` is the engine's, bumped in
 every release commit, and `test/release-hygiene.test.js` fails when the two

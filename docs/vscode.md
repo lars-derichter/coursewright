@@ -166,17 +166,22 @@ files. Canvas follows with the next sync or push. **Coursewright: Publish
 Everything...**, in the palette, marks the whole course after a confirmation,
 which is what a course whose files say nothing yet needs before its first push.
 
-What counts as unpublished is what the sync goes by. In a course that uses
-Canvas that is also a module or an item without the key, unless its publish
-state was never taken from Canvas: such a row carries no mark until the first
-`sync` has written the key. In a course that does not use Canvas the mark is on
-what the files say is unpublished, which is what the website and the exports
-leave out there: a page that says `published: false`, a file its folder lists,
-and a module whose `_category_.json` says it. A page and a file can be changed
-from their rows; for a module run `npx coursewright publish` or `unpublish` with
-its folder. The marks and the entries need a Coursewright with `publish`, later
-than 2.0.0-beta.1; with an older one only the pages that say `published: false`
-are marked, and the entries say what to update.
+The mark is on what
+[the website leaves out](hosting.md#what-the-site-publishes), by the same rule.
+In a course that uses Canvas that is also a module or an item without the key,
+once a sync has taken the publish state from Canvas. Until then a row without
+the key carries no mark, a new page included, because the website still shows
+it; the push that creates that page on Canvas does leave it unpublished there.
+In a course that does not use Canvas, or that has no `.canvas-sync.json` yet,
+the mark is on what the files say is unpublished: a page that says
+`published: false`, a file its folder lists, and a module whose
+`_category_.json` says it. The one row the website does not go by is a
+subsection, which is marked in a course that uses Canvas because its heading is
+hidden there. A page and a file can be changed from their rows; for a module run
+`npx coursewright publish` or `unpublish` with its folder. The marks and the
+entries need a Coursewright with `publish`, later than 2.0.0-beta.1; with an
+older one only the pages that say `published: false` are marked, and the entries
+say what to update.
 
 ### Inline Actions
 

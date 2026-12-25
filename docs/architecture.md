@@ -1093,12 +1093,14 @@ sync had marked. A `published` recorded for a module or an item says that its
 state was taken from Canvas. Until then a missing key says nothing and the rule
 is that of a course without Canvas. That exception is upgrade code,
 `lib/project/legacy-publish-fallback.js`, which one line in `visibility.js`
-registers and which goes from 2.2.0 on. An item the sync state does not know
-goes by its module, which is what makes a run with `-m` settle one module and
-leave the others. A module it does not know goes by the course: it is new, and
-so unpublished, once every module on Canvas has its state recorded. A sync file
-that is there and cannot be read counts as nothing taken yet, and what the files
-mark as unpublished stays hidden.
+registers and which goes from 2.2.0 on. The Course Manager's tree goes by the
+same rule, `unpublishedNotes` in `vscode/helpers.js`, with a copy of that file
+beside it. An item the sync state does not know goes by its module, which is
+what makes a run with `-m` settle one module and leave the others. A module it
+does not know goes by the course: it is new, and so unpublished, once every
+module on Canvas has its state recorded. A sync file that is there and cannot be
+read counts as nothing taken yet, and what the files mark as unpublished stays
+hidden.
 
 ## Error Recovery
 

@@ -23,6 +23,10 @@ const { registerPublishCommands } = require('./commands/publish');
 function activate(context) {
   // Upgrade code, removable from 2.2.0 on: the old setting names.
   require('./settings').registerSettingFallback(require('./legacy-settings'));
+  // The same: a course that has not taken its publish state from Canvas.
+  require('./helpers').registerPublishFallback(
+    require('./legacy-publish-fallback'),
+  );
   const workspaceRoot = getWorkspaceRoot();
   const outputChannel = vscode.window.createOutputChannel('Coursewright');
   context.subscriptions.push(outputChannel);

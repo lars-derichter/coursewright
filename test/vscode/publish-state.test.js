@@ -1,4 +1,11 @@
-const { afterEach, beforeEach, describe, it } = require('node:test');
+const {
+  after,
+  afterEach,
+  before,
+  beforeEach,
+  describe,
+  it,
+} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
@@ -9,11 +16,13 @@ const cli = {
   ...require('../../lib/project/publish-state'),
   ...require('../../lib/project/sync-file'),
 };
+const { parseFrontmatter } = require('../../lib/convert/frontmatter');
+const { createVisibility } = require('../../lib/project/visibility');
 const {
-  awaitsCanvasState,
   hasPublishCommands,
   publishedKey,
-  readSyncState,
+  registerPublishFallback,
+  unpublishedNotes,
 } = require('../../vscode/helpers');
 
 /**
@@ -115,50 +124,6 @@ describe('the extension reads the publish state as the CLI does', () => {
     }
   });
 
-  it('and knows as well when Canvas still has the last word', () => {
-    const row = (published) => ({
-      canvas_type: 'page',
-      canvas_id: 'a',
-      ...(published === undefined ? {} : { published }),
-    });
-    write(
-      '.canvas-sync.json',
-      JSON.stringify({
-        schema_version: 4,
-        course_id: 42,
-        modules: {
-          '01-synced': {
-            canvas_module_id: 1,
-            published: true,
-            items: {
-              '01-synced/01-a.md': row(false),
-              '01-synced/02-b.md': row(),
-            },
-          },
-          '02-older': { canvas_module_id: 2, items: {} },
-          '03-local': { items: {} },
-        },
-      }),
-    );
-    const lenient = cli.readSyncFile(cli.syncFilePath(dir));
-    assert.ok(lenient, 'the CLI reads this sync state');
-    const waiting = [
-      '01-synced',
-      '01-synced/01-a.md',
-      '01-synced/02-b.md',
-      '01-synced/03-new.md',
-      '02-older',
-      '03-local',
-      '04-new',
-    ].filter((key) => {
-      const expected = cli.awaitsCanvasState(lenient, key);
-      assert.equal(awaitsCanvasState(readSyncState(dir), key), expected, key);
-      return expected;
-    });
-    assert.deepEqual(waiting, ['01-synced/02-b.md', '02-older']);
-    assert.equal(awaitsCanvasState(null, '01-synced'), false);
-  });
-
   it('and asks this very engine whether it has the commands', () => {
     // The module it looks for beside `cli/index.js` is a file name, which a
     // rename of that module would leave behind.
@@ -168,4 +133,165 @@ describe('the extension reads the publish state as the CLI does', () => {
     assert.equal(hasPublishCommands(dir), false, 'an engine from before them');
     assert.equal(hasPublishCommands(path.join(dir, 'cli')), false, 'no engine');
   });
+});
+
+describe('the tree marks what the website leaves out, and nothing else', () => {
+  /** What a row says about itself, as a folder or a page spells it. */
+  const SAYS = { yes: true, no: false, unsaid: undefined };
+
+  // Whatever `activate()` registers as upgrade code, read from it and not
+  // named here: when that module and its line go, from 2.2.0 on, this goes on
+  // holding the tree to the CLI, whose answer changes with its own module.
+  let unregister = [];
+  before(() => {
+    const activation = fs.readFileSync(
+      path.join(__dirname, '../../vscode/extension.js'),
+      'utf8',
+    );
+    unregister = [
+      ...activation.matchAll(
+        /registerPublishFallback\(\s*require\('\.\/([\w-]+)'\),?\s*\)/g,
+      ),
+    ].map(([, name]) =>
+      registerPublishFallback(require(`../../vscode/${name}`)),
+    );
+  });
+  after(() => unregister.forEach((undo) => undo()));
+
+  const MODULES = ['yes', 'no', 'unsaid', 'unreadable'].map(
+    (says, index) => `0${index + 1}-${says}`,
+  );
+
+  /** The same rows in every module: pages, files and a subsection's page. */
+  const rowsOf = (module) => [
+    ...Object.keys(SAYS).map((says) => [`${module}/01-${says}.md`, 'markdown']),
+    [`${module}/02-listed.zip`, 'file'],
+    [`${module}/03-other.zip`, 'file'],
+    [`${module}/04-sub/01-unsaid.md`, 'markdown'],
+    [`${module}/04-sub/02-listed.zip`, 'file'],
+  ];
+
+  beforeEach(() => {
+    write('cli/index.js', '');
+    write('cli/publish.js', '');
+    const lists = { unpublished_files: ['02-listed.zip'] };
+    for (const module of MODULES) {
+      const says = SAYS[module.slice(3)];
+      write(
+        `course/${module}/_category_.json`,
+        module.endsWith('unreadable')
+          ? '{oops'
+          : JSON.stringify({ customProps: { published: says, ...lists } }),
+      );
+      write(
+        `course/${module}/04-sub/_category_.json`,
+        JSON.stringify({ customProps: lists }),
+      );
+      for (const [name, kind] of rowsOf(module)) {
+        const page = SAYS[path.basename(name, '.md').slice(3)];
+        write(
+          `course/${name}`,
+          kind === 'file'
+            ? ''
+            : `---\ntitle: A\n${page === undefined ? '' : `published: ${page}\n`}---\n`,
+        );
+      }
+    }
+  });
+
+  /** One module of a sync state; `states` holds what was recorded. */
+  const synced = (module, published, states = {}) => ({
+    canvas_module_id: 1,
+    ...(published === undefined ? {} : { published }),
+    items: Object.fromEntries(
+      Object.entries(states).map(([name, state]) => [
+        `${module}/${name}`,
+        {
+          canvas_type: 'page',
+          canvas_id: name,
+          ...(state === null ? {} : { published: state }),
+        },
+      ]),
+    ),
+  });
+  const file = (modules, more = {}) =>
+    JSON.stringify({
+      schema_version: cli.SCHEMA_VERSION,
+      course_id: 42,
+      modules,
+      ...more,
+    });
+  const older = { '01-unsaid.md': null, '04-sub/01-unsaid.md': null };
+  const every = (published, states) =>
+    Object.fromEntries(
+      MODULES.map((module) => [module, synced(module, published, states)]),
+    );
+
+  const settled = every(true, { '01-unsaid.md': false });
+  const SYNC_FILES = {
+    none: null,
+    'one that cannot be read': '<<<<<<< HEAD',
+    'one that holds no object': '[]',
+    'one of a newer schema': file(settled, {
+      schema_version: cli.SCHEMA_VERSION + 1,
+    }),
+    'one of a schema nothing reads': file(settled, { schema_version: 1 }),
+    'one without a schema': file(settled, { schema_version: undefined }),
+    'one without a module': file({}),
+    'one without recorded states': file(every(undefined, older)),
+    'one with every state': file(settled),
+    'one whose pages have none': file(every(true, older)),
+    'one settled in part by -m': file({
+      ...every(undefined, older),
+      '03-unsaid': synced('03-unsaid', true, { '01-unsaid.md': true }),
+    }),
+    'one that knows a single module, with its state': file({
+      '01-yes': synced('01-yes', true),
+    }),
+    'one that knows a single module, without': file({
+      '01-yes': synced('01-yes', undefined),
+    }),
+    'one with a module that is not on Canvas yet': file({
+      '01-yes': synced('01-yes', true),
+      '03-unsaid': { items: {} },
+    }),
+    'one with a module that is no object': file({ '03-unsaid': 'x' }),
+    'one that has an item under two modules': file({
+      '01-yes': synced('01-yes', true, { '01-unsaid.md': null }),
+      '03-unsaid': synced('01-yes', true, { '01-unsaid.md': false }),
+    }),
+  };
+
+  for (const [label, text] of Object.entries(SYNC_FILES)) {
+    for (const env of ['', 'CANVAS_COURSE_ID=42\n']) {
+      const course = env ? ', in a course that names its Canvas' : '';
+      it(`with a sync file: ${label}${course}`, () => {
+        if (text !== null) write('.canvas-sync.json', text);
+        if (env) write('.env', env);
+        const courseDir = path.join(dir, 'course');
+        const { hidesItem, hidesModule } = createVisibility({
+          projectDir: dir,
+          courseDir,
+        });
+        const note = unpublishedNotes(dir);
+        const marked = (name, kind) =>
+          note(path.join(courseDir, name), kind) !== null;
+
+        for (const module of MODULES) {
+          const hidden = hidesModule(module);
+          assert.equal(marked(module, 'folder'), hidden, module);
+          for (const [name, kind] of rowsOf(module)) {
+            const source = fs.readFileSync(path.join(courseDir, name), 'utf8');
+            const data = kind === 'file' ? {} : parseFrontmatter(source).data;
+            // A row's mark is its own: in a module that is hidden the site
+            // leaves out everything, and the tree marks what it would leave
+            // out if the module were not.
+            const mark = marked(name, kind);
+            if (hidden) assert.equal(hidesItem(name, data), true, name);
+            else assert.equal(mark, hidesItem(name, data), name);
+          }
+        }
+      });
+    }
+  }
 });

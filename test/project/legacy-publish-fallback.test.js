@@ -152,7 +152,19 @@ describe('what waits for Canvas', () => {
 });
 
 describe('the module of upgrade code', () => {
-  it('is required on one line of one file', () => {
+  it('has a copy in the extension that says the same', () => {
+    // The extension loads nothing outside its own folder. What each makes of a
+    // course is held to the other in test/vscode/publish-state.test.js.
+    const bodyOf = (file) =>
+      fs
+        .readFileSync(path.join(ROOT, file), 'utf8')
+        .replace(/^\/\*\*[\s\S]*?\*\/\n/, '');
+    const engine = bodyOf('lib/project/legacy-publish-fallback.js');
+    assert.match(engine, /^module\.exports = function waitsForCanvas/);
+    assert.equal(bodyOf('vscode/legacy-publish-fallback.js'), engine);
+  });
+
+  it('is required on one line of one file, there and here', () => {
     const using = ['cli', 'lib', 'src', 'scripts', 'vscode']
       .flatMap((folder) => sources(path.join(ROOT, folder)))
       .flatMap((file) =>
@@ -164,6 +176,7 @@ describe('the module of upgrade code', () => {
       );
     assert.deepEqual(using, [
       ['visibility.js', "WAITS.push(require('./legacy-publish-fallback'));"],
+      ['extension.js', "    require('./legacy-publish-fallback'),"],
     ]);
   });
 });

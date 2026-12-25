@@ -389,7 +389,9 @@ migration, which `npx coursewright migrate` carries out and
   its right-click menu has **Publish** and **Unpublish**, for a selection of
   rows too. **Publish with Everything in It** and, on a subsection, **Unpublish
   with Everything in It** take the items along, and **Coursewright: Publish
-  Everything...** in the palette marks the whole course. See
+  Everything...** in the palette marks the whole course. A row is marked by the
+  rule the website goes by, so in a course that has not synced since the update
+  a page without the key is not. See
   [Published and Unpublished Rows](docs/vscode.md#published-and-unpublished-rows).
 
 ### Changed

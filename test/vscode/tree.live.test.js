@@ -242,7 +242,7 @@ describe('VS Code extension: the tree, read', () => {
     });
 
     it('is on all that is unpublished in a course that uses Canvas', () => {
-      write('.canvas-sync.json', '{"modules": {}}');
+      write('.canvas-sync.json', '{"schema_version": 4, "modules": {}}');
       assert.deepEqual(marked(), [
         '01-shown/02-no.md',
         '01-shown/03-unsaid.md',
@@ -270,6 +270,7 @@ describe('VS Code extension: the tree, read', () => {
       write(
         '.canvas-sync.json',
         JSON.stringify({
+          schema_version: 4,
           modules: {
             '01-shown': {
               canvas_module_id: 1,
@@ -280,7 +281,13 @@ describe('VS Code extension: the tree, read', () => {
           },
         }),
       );
+      // Upgrade code: from 2.2.0 on this test goes with the file.
+      const unregister =
+        require('../../vscode/helpers').registerPublishFallback(
+          require('../../vscode/legacy-publish-fallback'),
+        );
       const names = marked();
+      unregister();
       assert.ok(!names.includes('01-shown/03-unsaid.md'));
       assert.ok(!names.includes('03-unsaid'));
       assert.ok(names.includes('01-shown/02-no.md'), 'one that says so is');

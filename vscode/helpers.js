@@ -822,27 +822,50 @@ function getCanvasId(workspaceRoot, filePath) {
   return null;
 }
 
+/** The schema of `.canvas-sync.json` this reads. The CLI's `SCHEMA_VERSION`. */
+const SYNC_SCHEMA = 4;
+
+/** A value that can hold rows or fields: a plain object, not an array. */
+function isRecord(value) {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
 /**
- * Whether Canvas still has the last word on the publish state of something: the
- * sync state knows it and has not recorded whether it is published, so the next
- * sync writes what Canvas has into the files. A copy of `awaitsCanvasState` in
- * lib/project/publish-state.js.
+ * The modules and the items of `.canvas-sync.json`, each by its key, or null
+ * when the file says nothing the website could use. A copy of the part of
+ * `readSyncFile` in lib/project/sync-file.js the publish state needs, held to
+ * it by publish-state.test.js. That reader brings an older schema up to date,
+ * and there is none it can bring up yet.
  *
- * @param {object|null} state - Parsed `.canvas-sync.json`.
- * @param {string} key - A module's folder, or an item's path under `course/`.
+ * @param {string} workspaceRoot
+ * @returns {{modules: Map<string, object>, items: Map<string, object>}|null}
  */
-function awaitsCanvasState(state, key) {
-  const modules = (state && state.modules) || {};
-  if (!key.includes('/')) {
-    return (
-      moduleCanvasId(state, key) !== null &&
-      typeof modules[key].published !== 'boolean'
+function readSyncRows(workspaceRoot) {
+  const data = readSyncState(workspaceRoot);
+  if (!isRecord(data) || data.schema_version !== SYNC_SCHEMA) return null;
+  const records = (value) =>
+    Object.entries(isRecord(value) ? value : {}).filter(([, row]) =>
+      isRecord(row),
     );
-  }
-  const row = Object.values(modules)
-    .map((module) => (module.items || {})[key])
-    .find(Boolean);
-  return Boolean(row) && typeof row.published !== 'boolean';
+  const modules = new Map(records(data.modules));
+  const items = new Map(
+    [...modules.values()].flatMap((module) => records(module.items)),
+  );
+  return { modules, items };
+}
+
+/**
+ * Rules that say a `published` key that is not there means nothing yet, given
+ * what `readSyncRows` returns, a module's folder and an item's path or null.
+ * `WAITS` in lib/project/visibility.js; registered at activation
+ * (`extension.js`), because this file requires nothing outside Node.
+ */
+const waits = [];
+
+/** Add such a rule. Returns a function that takes it out again. */
+function registerPublishFallback(rule) {
+  waits.push(rule);
+  return () => waits.splice(waits.indexOf(rule), 1);
 }
 
 /**
@@ -860,12 +883,17 @@ function hasPublishCommands(workspaceRoot) {
  * Why a row is marked as unpublished, for its tooltip, or null for a row
  * without the mark.
  *
- * In a course that uses Canvas a key that is not there means unpublished, as it
- * does to the sync, unless Canvas still has the last word. In any other course
- * only what the files mark is kept from anybody: a page that says
+ * The mark is on what the website and the exports leave out, by the rule of
+ * `createVisibility` in lib/project/visibility.js, which publish-state.test.js
+ * holds this to. What the files mark counts in every course: a page that says
  * `published: false`, a module whose `_category_.json` says it and a file its
- * folder lists, which the website and the exports leave out everywhere. An
- * engine from before `publish` leaves out the page alone.
+ * folder lists. Once the course has a `.canvas-sync.json` a key that is not
+ * there means unpublished too, unless a rule in `waits` says it means nothing
+ * yet. Two things differ from the website. The mark is a row's own, so an item
+ * says nothing of the module it is in. And a subsection, which the website
+ * never leaves out, is marked in a course that uses Canvas, where its heading
+ * is hidden. An engine from before `publish` leaves out the page that says so
+ * and nothing else.
  *
  * @param {string} workspaceRoot
  * @returns {(absPath: string, kind: string) => string|null} Made once per
@@ -874,32 +902,39 @@ function hasPublishCommands(workspaceRoot) {
 function unpublishedNotes(workspaceRoot) {
   const engine = hasPublishCommands(workspaceRoot);
   const canvas = engine && canvasInUse(workspaceRoot);
-  const state = canvas ? readSyncState(workspaceRoot) : null;
+  const synced =
+    canvas && fs.existsSync(path.join(workspaceRoot, '.canvas-sync.json'));
+  const state = synced ? readSyncRows(workspaceRoot) : null;
   return (absPath, kind) => {
-    const published = publishedKey(absPath, kind);
+    if (kind !== 'markdown' && !engine) return null;
     const key = (courseRelative(workspaceRoot, absPath) || '')
       .split(path.sep)
       .join('/');
-    if (!canvas) {
-      if (published !== false || (kind !== 'markdown' && !engine)) return null;
-      if (kind !== 'folder') {
-        return 'Unpublished: left out of the website and the exports';
-      }
-      // A subsection is a heading on Canvas and nothing anywhere else.
-      return key.includes('/')
-        ? null
+    const folder = key.split('/')[0];
+    const isModule = key === folder;
+    let published = publishedKey(absPath, kind);
+    // A module whose `_category_.json` nobody can read has not said anything.
+    if (isModule && published === undefined) published = null;
+    if (published === null && synced) {
+      const item = isModule ? null : key;
+      if (!waits.some((rule) => rule(state, folder, item))) published = false;
+    }
+    if (published !== false) return null;
+
+    if (isModule) {
+      return canvas
+        ? 'Unpublished: hidden from students with everything in it, on Canvas, on the website and in the exports'
         : 'Unpublished: left out of the website and the exports, with everything in it';
     }
-    const unpublished =
-      published === false ||
-      (published === null && !awaitsCanvasState(state, key));
-    if (!unpublished) return null;
-    if (kind !== 'folder') {
-      return 'Unpublished: hidden from students on Canvas, on the website and in the exports';
+    if (kind === 'folder') {
+      // A subsection is a heading on Canvas and nothing anywhere else.
+      return canvas
+        ? 'Unpublished: Canvas hides this heading, and still shows the items under it'
+        : null;
     }
-    return key.includes('/')
-      ? 'Unpublished: Canvas hides this heading, and still shows the items under it'
-      : 'Unpublished: hidden from students with everything in it, on Canvas, on the website and in the exports';
+    return canvas
+      ? 'Unpublished: hidden from students on Canvas, on the website and in the exports'
+      : 'Unpublished: left out of the website and the exports';
   };
 }
 
@@ -2600,8 +2635,8 @@ module.exports = {
   readCategoryLabel,
   readFrontmatter,
   publishedKey,
-  awaitsCanvasState,
   hasPublishCommands,
+  registerPublishFallback,
   unpublishedNotes,
   fileItemTitle,
   itemDisplayName,

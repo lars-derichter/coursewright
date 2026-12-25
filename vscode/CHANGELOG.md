@@ -31,9 +31,11 @@ that range.
   subsection and all it holds, **Unpublish with Everything in It** a subsection
   and its items, and **Coursewright: Publish Everything...** in the palette the
   whole course, after a confirmation. They change your files, and Canvas follows
-  with the next sync or push. In a course that does not use Canvas only pages
-  have these entries. Needs a Coursewright later than 2.0.0-beta.1; with an
-  older one the entries say so.
+  with the next sync or push. An item or a module is marked when the website
+  leaves it out, so a page that does not say anything about it carries no mark
+  until a sync has taken the publish state from Canvas. In a course that does
+  not use Canvas only pages have these entries. Needs a Coursewright later than
+  2.0.0-beta.1; with an older one the entries say so.
 - A course that does not use Canvas no longer sees the Canvas commands. Until
   the project holds a `.canvas-sync.json`, or `.env` sets one of
   `CANVAS_API_URL`, `CANVAS_API_TOKEN` and `CANVAS_COURSE_ID`, the palette hides
