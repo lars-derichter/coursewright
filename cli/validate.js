@@ -2,7 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const { Lexer } = require('marked');
 
-const { scanCourse, flattenItems } = require('../lib/convert/course-scanner');
+const {
+  scanCourse,
+  findUnreadable,
+  flattenItems,
+} = require('../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const {
   extractFileReferences,
@@ -116,6 +120,8 @@ const VALID_CANVAS_TYPES = new Set([
 function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   const errors = [];
   const warnings = [];
+  // The items whose frontmatter the loop below already reported as unreadable.
+  const unreadable = new Set();
   // A course that reads `.md` as MDX writes components as tags (`<Tabs>`),
   // and its build stops by itself on a tag that is none, so the warning about
   // a tag no HTML element has would name every component and add nothing.
@@ -172,11 +178,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       try {
         ({ data, content: body } = parseFrontmatter(raw));
       } catch (err) {
-        errors.push(
-          err.name === 'FrontmatterLanguageError'
-            ? `${item.relativePath}: ${err.message}`
-            : `${item.relativePath}: invalid frontmatter YAML: ${err.message}`,
-        );
+        errors.push(err.describe(item.relativePath));
+        unreadable.add(item.relativePath);
         continue;
       }
 
@@ -465,6 +468,13 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     }
   }
 
+  // What the site reads and the loop above did not: course/index.md, a page in
+  // a folder nested too deep for a sync, and an .mdx file, which is a page to
+  // the site and a file to upload to the scanner.
+  for (const { file, error } of findUnreadable(courseDir)) {
+    if (!unreadable.has(file)) errors.push(error.describe(file));
+  }
+
   for (const warning of filesFolderWarnings(courseDir)) {
     warnings.push(warning);
   }
@@ -594,7 +604,8 @@ async function validate() {
     process.exit(1);
   }
 
-  const modules = scanCourse(COURSE_DIR);
+  // The check names an unreadable file itself, as an error.
+  const modules = scanCourse(COURSE_DIR, { onUnreadable: () => {} });
 
   console.log(`[validate] Checking ${modules.length} module(s)...\n`);
 

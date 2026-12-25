@@ -47,6 +47,26 @@ than reporting a success it never had. A destructive question behaves the other
 way round on purpose: `reset-canvas`, a prune and `pull --force` all read
 silence as "no" and cancel.
 
+### "the frontmatter is not valid YAML"
+
+The block between the two `---` lines at the top of a page has a mistake in it,
+so nothing in it can be read: not the title, not whether the page is published.
+The message names the file, the line and, where it can tell, the fix:
+
+```text
+✗ 02-loops/01-while.md:2: the frontmatter is not valid YAML (incomplete explicit mapping pair; a key node is missed; or followed by a non-tabulated empty line). Put the value of `title` in quotes: `title: "Loops: a first look"`.
+```
+
+A colon followed by a space inside a value is the usual cause, then a quotation
+mark that is opened and not closed, and a missing closing `---`. A block without
+a single `key: value` line, such as `title:Loops` without the space, gets a
+message of its own: "the frontmatter holds no `key: value` line".
+
+Until it is fixed, `validate` and `check` fail on the file, and `sync`, `push`,
+`pull`, `status`, `build`, `preview` and the exports stop before they do
+anything, naming every such file at once. A sync limited to other modules with
+`-m` goes on and warns. Correct the line, then run `npx coursewright validate`.
+
 ### `npm install` Reports Vulnerabilities
 
 `npm install` ends with a count of vulnerabilities, some of them marked

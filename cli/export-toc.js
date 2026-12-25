@@ -4,6 +4,7 @@ const path = require('path');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR, resolveModuleSelectors } = require('./module-utils');
+const { unreadableRefusal } = require('../lib/convert/frontmatter');
 const { scanCourse } = require('../lib/convert/course-scanner');
 const { generateToc } = require('../lib/export/toc');
 const { loadCourseConfig } = require('../lib/config/course-config');
@@ -16,7 +17,10 @@ const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
  * `npx coursewright export --toc <file>`.
  */
 async function exportTocCmd(options = {}) {
-  let modules = scanCourse(COURSE_DIR);
+  const unreadable = [];
+  let modules = scanCourse(COURSE_DIR, {
+    onUnreadable: (problem) => unreadable.push(problem),
+  });
   if (options.module) {
     let folders;
     try {
@@ -30,6 +34,11 @@ async function exportTocCmd(options = {}) {
     }
     modules = modules.filter((m) => folders.includes(m.folderName));
   }
+  // The list carries titles, and `--flagged` goes by a key.
+  const listed = unreadable.filter(({ file }) =>
+    modules.some((m) => file.startsWith(`${m.folderName}/`)),
+  );
+  if (listed.length > 0) throw unreadableRefusal(listed);
 
   const { title, tagline } = loadCourseConfig();
   const body = generateToc(modules, {

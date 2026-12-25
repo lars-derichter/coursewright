@@ -893,9 +893,21 @@ migration, which `npx coursewright migrate` carries out and
 - `npx coursewright validate` reports frontmatter that is not valid YAML again.
   A file whose frontmatter does not parse was read as one without any the second
   time a command looked at it, so `validate` passed it, and a sync could take it
-  for a page that says nothing about itself. An export, and renaming, splitting
-  or merging an item, now stop on such a file with a line that names it, where
-  they went on with a block they had not read.
+  for a page that says nothing about itself. The message now names the line and
+  the correction where it can tell one, a value with a colon in it that needs
+  quotes for instance, and `validate` also looks at `course/index.md`, at pages
+  nested too deep to be an item, and at a block without a single `key: value`
+  line, such as `title:Loops`.
+
+  Every command that needs the frontmatter stops on such a file, names it and
+  changes nothing: `sync`, `push`, `pull` and `status` before their first write,
+  `build`, `preview` and the exports before they start, and renaming, moving,
+  splitting or merging an item before it touches a file. They went on with a
+  block they had not read: a pull wrote Canvas's version over the file, and
+  `export --flagged` left the page out without saying so. A sync of other
+  modules with `-m` goes on with a warning. See
+  ["the frontmatter is not valid YAML"](docs/troubleshooting.md#the-frontmatter-is-not-valid-yaml).
+
 - Renaming, moving or renumbering a module or a subsection leaves a
   `_category_.json` it cannot read as it is, with a warning. It used to put a
   new file in its place, and everything else the old one said was lost, the

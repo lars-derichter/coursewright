@@ -75,17 +75,62 @@ describe('parseFrontmatter on a text it has read before', () => {
         (err) =>
           err instanceof RefusalError &&
           err.name === 'FrontmatterYamlError' &&
-          /^course\/01-a\/02-open\.md: the frontmatter is not valid YAML \(unexpected end of the stream within a double quoted scalar at line 3, column 1\)\. Correct the block/.test(
+          /^course\/01-a\/02-open\.md:2: the frontmatter is not valid YAML \(unexpected end of the stream within a double quoted scalar\)\. The quotes around the value of `title` do not close/.test(
             err.message,
           ) &&
           !err.message.includes('\n'),
       );
     }
-    // Without a name the parser's own error, for a caller that names the file.
+    // Without a name the same message, for a caller that names the file.
     assert.throws(
       () => parseFrontmatter(broken),
-      (err) =>
-        !(err instanceof RefusalError) && /double quoted/.test(err.message),
+      (err) => {
+        assert.match(err.message, /^line 2: the frontmatter is not valid/);
+        assert.equal(err.describe('a.md'), `a.md:2: ${err.detail}`);
+        return true;
+      },
+    );
+  });
+
+  // The line an author has to look at, and what to do there. YAML itself
+  // notices an unclosed quote at the end of the block.
+  const BLOCKS = [
+    ['a colon', 'published: true\ntitle: A: b', 3, 'title: "A: b"'],
+    ['a colon at the end', 'title: Read this:', 2, 'title: "Read this:"'],
+    ['a quote left open', 'title: "Page\npublished: true', 2, 'do not close'],
+    ['a quote inside', "title: 'It's fine'", 2, 'one stands inside'],
+    ['an at sign', 'title: @home', 2, 'title: "@home"'],
+    ['a star', 'title: *star', 2, 'title: "*star"'],
+    ['the same key twice', 'title: A\ntitle: B', 3, 'Correct the block'],
+    ['a merge', '<<<<<<< HEAD\ntitle: A\n=======', 2, 'marks of a merge'],
+    ['no space', 'title:Loops', 2, 'a space after the colon'],
+    ['a list', '- one\n- two', 2, 'no `key: value` line'],
+  ];
+  for (const [name, block, line, advice] of BLOCKS) {
+    for (const [endings, newline, mark] of [
+      ['LF', '\n', ''],
+      ['CRLF with a byte order mark', '\r\n', '\uFEFF'],
+    ]) {
+      it(`points at ${name} (${endings})`, () => {
+        const text =
+          mark + `---\n${block}\n---\n\nBody\n`.replaceAll('\n', newline);
+        assert.throws(
+          () => parseFrontmatter(text, 'a.md'),
+          (err) => {
+            assert.ok(err.message.startsWith(`a.md:${line}: `), err.message);
+            assert.ok(err.message.includes(advice), err.message);
+            assert.ok(!/[\r\n]/.test(err.message));
+            return true;
+          },
+        );
+      });
+    }
+  }
+
+  it('says that a block has no end', () => {
+    assert.throws(
+      () => parseFrontmatter('---\ntitle: X\n\nSome prose\n\nMore: prose\n'),
+      /The block has no closing `---` line/,
     );
   });
 

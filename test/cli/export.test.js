@@ -881,9 +881,7 @@ describe('npx coursewright export -f md with a subfolder page', () => {
   });
 
   it('refuses a page whose frontmatter does not parse, by its name', () => {
-    // The scanner warns about such a file and goes on, so the export is the
-    // first to read it for real. It used to end in the parser's stack trace,
-    // which named no file.
+    // It used to end in the parser's stack trace, which named no file.
     fs.writeFileSync(
       path.join(dir, 'course', '02-b', '01-other.md'),
       '---\ntitle: "Other\n---\n\nOther body.\n',
@@ -903,7 +901,7 @@ describe('npx coursewright export -f md with a subfolder page', () => {
     assert.equal(run.status, 1);
     assert.match(
       run.stderr + run.stdout,
-      /course\/02-b\/01-other\.md: the frontmatter is not valid YAML \(unexpected end of the stream/,
+      /course\/02-b\/01-other\.md:2: the frontmatter is not valid YAML \(unexpected end of the stream/,
     );
     assert.doesNotMatch(run.stderr, /YAMLException|\n\s+at /);
     assert.equal(fs.existsSync(out), false);

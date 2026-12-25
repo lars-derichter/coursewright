@@ -5,6 +5,8 @@ const { spawn } = require('child_process');
 const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { environmentWithoutProjectEnv } = require('./project-env');
 const { loadTheme } = require('../lib/config/theme');
+const { findUnreadable } = require('../lib/convert/course-scanner');
+const { unreadableRefusal } = require('../lib/convert/frontmatter');
 
 /**
  * `npx coursewright preview`, `build`, `serve` and `clear`: the Docusaurus binary,
@@ -105,6 +107,19 @@ function refuseMissingTheme(subcommand, extra) {
   if (usesPackagedConfig(subcommand, extra)) loadTheme();
 }
 
+/**
+ * Refuse frontmatter that cannot be read before Docusaurus starts, for the same
+ * reason: it stops on the first such file, under a message of its own and two
+ * stack traces. The packaged config's `parseFrontMatter` hook gives this
+ * message for a file that breaks while the preview runs.
+ */
+function refuseUnreadable() {
+  const courseDir = path.join(PROJECT_ROOT, 'course');
+  if (!fs.existsSync(courseDir)) return;
+  const unreadable = findUnreadable(courseDir);
+  if (unreadable.length > 0) throw unreadableRefusal(unreadable);
+}
+
 /** The signals passed on to Docusaurus rather than ending this process. */
 const FORWARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
@@ -150,12 +165,14 @@ function passThrough(command) {
 async function previewCommand(...actionArgs) {
   const extra = passThrough(actionArgs[actionArgs.length - 1]);
   refuseMissingTheme('start', extra);
+  refuseUnreadable();
   await runDocusaurus('start', extra);
 }
 
 async function buildCommand(...actionArgs) {
   const extra = passThrough(actionArgs[actionArgs.length - 1]);
   refuseMissingTheme('build', extra);
+  refuseUnreadable();
   await runDocusaurus('build', extra);
 }
 

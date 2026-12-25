@@ -237,15 +237,25 @@ Check course content for errors before pushing.
 npx coursewright validate
 ```
 
-No flags beyond `-h`. An error makes it exit non-zero, a warning does not. In a
-course that uses Canvas it warns about each module, subsection and item without
-a [`published` key](frontmatter.md#published-or-not), which is unpublished.
-Those whose publish state no sync has taken from Canvas yet are one line
-together, which says to run `npx coursewright sync`. There it also warns about a
-published page that links to or shows a file an unpublished file item wraps, and
-names the two. They are [one file on Canvas](frontmatter.md#published-or-not),
-so students cannot open it from the page either. The same goes for a published
-page that shows, as an image, an unpublished file without a wrapper.
+No flags beyond `-h`. An error makes it exit non-zero, a warning does not.
+
+A page whose frontmatter cannot be read is an error, with the file, the line and
+the correction where it can tell one. It looks at every `.md` and `.mdx` file
+under `course/` for that, `index.md` and a page nested too deep to be an item
+included. `sync`, `push`, `pull`, `status`, `build`, `preview`, `export` and
+`export-toc` stop on such a file with the same message, before they send or
+write anything. See
+["the frontmatter is not valid YAML"](troubleshooting.md#the-frontmatter-is-not-valid-yaml).
+
+In a course that uses Canvas it warns about each module, subsection and item
+without a [`published` key](frontmatter.md#published-or-not), which is
+unpublished. Those whose publish state no sync has taken from Canvas yet are one
+line together, which says to run `npx coursewright sync`. There it also warns
+about a published page that links to or shows a file an unpublished file item
+wraps, and names the two. They are
+[one file on Canvas](frontmatter.md#published-or-not), so students cannot open
+it from the page either. The same goes for a published page that shows, as an
+image, an unpublished file without a wrapper.
 
 ## Modules
 

@@ -5,7 +5,11 @@ const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR } = require('./module-utils');
 const { scanCourse } = require('../lib/convert/course-scanner');
-const { setFrontmatterKey } = require('../lib/convert/frontmatter');
+const {
+  FrontmatterError,
+  parseFrontmatter,
+  setFrontmatterKey,
+} = require('../lib/convert/frontmatter');
 const { RefusalError } = require('../lib/errors');
 const { canvasInUse } = require('../lib/project/canvas-in-use');
 const {
@@ -27,7 +31,10 @@ const { toPosixPath } = require('../lib/paths/posix');
 /** Everything with a publish state, by its path under `course/`. */
 const byPath = () =>
   new Map(
-    publishables(scanCourse(COURSE_DIR)).map((entry) => [entry.key, entry]),
+    // A file that cannot be read is named when it is to be marked (`mark`).
+    publishables(scanCourse(COURSE_DIR, { onUnreadable: () => {} })).map(
+      (entry) => [entry.key, entry],
+    ),
   );
 
 /** A path under `course/` with forward slashes, or null for one outside it. */
@@ -109,6 +116,7 @@ function mark({ key, kind }, published) {
     );
   }
   const text = fs.readFileSync(absolute, 'utf8');
+  parseFrontmatter(text);
   const changed = setFrontmatterKey(text, 'published', published);
   if (changed === null) {
     throw new Error(
@@ -132,7 +140,11 @@ function run(command, paths, options) {
       if (mark(target, published)) changed.push(target);
     } catch (err) {
       failed.push(target);
-      log.error(`[${command}] ${target.key}: ${err.message}`);
+      const why =
+        err instanceof FrontmatterError
+          ? err.describe(target.key)
+          : `${target.key}: ${err.message}`;
+      log.error(`[${command}] ${why}`);
     }
   }
 

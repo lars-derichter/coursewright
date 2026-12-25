@@ -20,6 +20,7 @@ const { loadCourseConfig } = require('../lib/config/course-config');
 const { loadTheme, themeVariables } = require('../lib/config/theme');
 const { getLabels } = require('../lib/config/labels');
 const { slugify } = require('../lib/convert/slug');
+const { unreadableRefusal } = require('../lib/convert/frontmatter');
 const { toPosixPath } = require('../lib/paths/posix');
 const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
 const { createVisibility } = require('../lib/project/visibility');
@@ -108,7 +109,8 @@ function buildLinkContext({ file = syncFilePath(PROJECT_ROOT) } = {}) {
  * what of them is left out for being unpublished.
  */
 function indexCourse() {
-  const modules = scanCourse(COURSE_DIR);
+  // What cannot be read stops the export of a selection that holds it.
+  const modules = scanCourse(COURSE_DIR, { onUnreadable: () => {} });
   const byPath = new Map();
   for (const mod of modules) {
     for (const node of flattenItems(mod.items)) {
@@ -253,7 +255,7 @@ function exportSlug(title, labels) {
  */
 function resolveMode(paths, options, index, labels = getLabels(), course = {}) {
   return withoutUnpublished(
-    resolveSelection(paths, options, index, labels, course),
+    refuseUnreadable(resolveSelection(paths, options, index, labels, course)),
     index.visibility ?? createVisibility(),
   );
 }
@@ -324,6 +326,29 @@ function withoutUnpublished(mode, visibility) {
   return { ...mode, groups };
 }
 
+/**
+ * A selection of which every page could be read, or the refusal that names the
+ * others. Before `withoutUnpublished`, because a page in a course that uses
+ * Canvas is unpublished when nothing in it says otherwise, and one that could
+ * not be read would leave the export without a word.
+ */
+function refuseUnreadable(mode) {
+  const unreadable = mode.groups
+    .flatMap((group) => flattenItems(group.items))
+    .filter((node) => node.unreadable)
+    .map((node) => ({ file: node.relativePath, error: node.unreadable }));
+  if (unreadable.length > 0) throw unreadableRefusal(unreadable);
+  return mode;
+}
+
+/**
+ * Whether `--flagged` takes an item. One that could not be read is taken, for
+ * `refuseUnreadable` to stop on: it may have the flag.
+ */
+function isFlagged(item) {
+  return Boolean(item.unreadable) || item.frontmatter?.export === true;
+}
+
 function resolveSelection(
   paths,
   options,
@@ -336,9 +361,7 @@ function resolveSelection(
   // The tagline describes the course, so it only subtitles a document actually
   // titled after the course. A module export gets the course name instead.
   const courseSubtitle = course.tagline || undefined;
-  const flagged = (entry) =>
-    !options.flagged ||
-    (entry.item.frontmatter && entry.item.frontmatter.export === true);
+  const flagged = (entry) => !options.flagged || isFlagged(entry.item);
 
   // --toc <file>: export exactly the items listed in a TOC file, in order.
   if (options.toc) {
@@ -348,7 +371,7 @@ function resolveSelection(
     } catch {
       throw new Error(`Could not read TOC file: ${options.toc}`);
     }
-    const { meta, paths: tocPaths } = parseToc(text);
+    const { meta, paths: tocPaths } = parseToc(text, options.toc);
     const { valid, missing } = validateTocPaths(tocPaths, byPath);
     // A stale line is an error, not a skip: a handout or a study pack missing
     // a page it was meant to hold is worse than no file, and a warning above a
@@ -414,12 +437,7 @@ function resolveSelection(
         let items = mod.items;
         if (options.flagged) {
           items = flattenItems(items)
-            .filter(
-              (n) =>
-                n.type === 'item' &&
-                n.frontmatter &&
-                n.frontmatter.export === true,
-            )
+            .filter((n) => n.type === 'item' && isFlagged(n))
             .map(atItemLevel);
         }
         return {
@@ -504,9 +522,7 @@ function resolveSelection(
   // Nothing specified -> full course (optionally filtered by --flagged).
   let entries = [...byPath.values()];
   if (options.flagged) {
-    entries = entries.filter(
-      (e) => e.item.frontmatter && e.item.frontmatter.export === true,
-    );
+    entries = entries.filter((e) => isFlagged(e.item));
   }
   if (entries.length === 0) {
     throw new Error(

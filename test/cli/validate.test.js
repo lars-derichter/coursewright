@@ -1161,7 +1161,10 @@ describe('npx coursewright validate', () => {
         },
       );
       assert.equal(run.status, 1, run.stderr);
-      assert.match(run.stdout, /01-page\.md: invalid frontmatter YAML/);
+      assert.match(
+        run.stdout,
+        /01-page\.md:2: the frontmatter is not valid YAML/,
+      );
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

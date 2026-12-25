@@ -495,14 +495,14 @@ describe('preprocessItem', () => {
       () => preprocessItem('---\ntitle: "Open\n---\n\nBody.\n', item, ctx),
       (err) =>
         err.name === 'FrontmatterYamlError' &&
-        /^course\/01-a\/02-open\.md: the frontmatter is not valid YAML \(unexpected end of the stream[^\n]*\)\. /.test(
+        /^course\/01-a\/02-open\.md:2: the frontmatter is not valid YAML \(unexpected end of the stream[^\n]*\)\. /.test(
           err.message,
         ),
     );
     assert.throws(
       () => preprocessItem('---js\n{}\n---\n\nBody.\n', item, ctx),
       (err) =>
-        err.name === 'RefusalError' &&
+        err.name === 'FrontmatterLanguageError' &&
         /^course\/01-a\/02-open\.md: the frontmatter block opens with "---js"/.test(
           err.message,
         ),

@@ -484,17 +484,6 @@ describe('a pair with a recorded publish state', () => {
     });
   }
 
-  it('is left alone while the frontmatter does not parse', async (t) => {
-    const course = await publishCourse(t, { recorded: {} });
-    course.write(
-      ITEMS.page,
-      course.read(ITEMS.page).replace('title: Page', 'title: "Page'),
-    );
-    await course.run('sync');
-    assert.equal(course.published(ITEMS.page), true);
-    assert.equal(course.row(ITEMS.page).published, true);
-  });
-
   it('comes back as a key when Canvas publishes a file without one', async (t) => {
     const course = await publishCourse(t, {
       recorded: { [ITEMS.page]: false },
@@ -776,39 +765,6 @@ describe('a pair with a recorded publish state', () => {
       .filter((call) => call.method === 'POST');
     assert.equal(post.body.assignment.published, true);
   });
-
-  for (const [command, options] of [
-    ['pull', {}],
-    ['sync', { conflict: 'canvas' }],
-  ]) {
-    for (const recorded of [true, false]) {
-      const state = recorded ? 'published' : 'unpublished';
-      it(`stays ${state} in a file whose frontmatter did not parse when a ${command} writes it again`, async (t) => {
-        // Nothing of such a block is carried over to the file Canvas's
-        // version is written into. Without the key it would say unpublished
-        // from the next run on, and that run would unpublish the page.
-        const course = await publishCourse(t, {
-          recorded: { [ITEMS.page]: recorded },
-        });
-        course.write(
-          ITEMS.page,
-          course.read(ITEMS.page).replace('title: Page', 'title: "Page'),
-        );
-        course.canvas.editPage('page-103', { body: '<p>Read that.</p>' });
-        await course.run(command, options);
-        assert.match(
-          course.read(ITEMS.page),
-          new RegExp(`published: ${recorded}\\n[^]*Read that\\.`),
-        );
-
-        const output = await course.run('sync');
-        assert.match(output, /already in sync/);
-        assert.equal(course.published(ITEMS.page), recorded);
-        assert.equal(course.row(ITEMS.page).published, recorded);
-        assert.equal(course.canvas.count('PUT', /\/items\//), 0);
-      });
-    }
-  }
 });
 
 describe('an item a push makes', () => {

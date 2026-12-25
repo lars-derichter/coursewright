@@ -656,9 +656,11 @@ file follows by that one key (`publish-local-item`), Canvas by one request
 page, the assignment, the discussion or the file behind the item along, and is
 one endpoint for every type, a link and a text header included. A file that does
 not have the key says unpublished (`publishedHere`), so taking the line out
-unpublishes; one whose frontmatter does not parse says nothing, and is left
-alone. `push`, `pull` and `status` hold back the half that is not theirs, as
-they do for content.
+unpublishes. One whose frontmatter does not parse never gets this far: the
+runner refuses the run before its first request (`refuseUnreadable` in
+`cli/canvas/run.js`), or, with `-m`, warns about it when it is in a module the
+run leaves alone. `push`, `pull` and `status` hold back the half that is not
+theirs, as they do for content.
 
 `published` is in no fingerprint. `hashItemText` leaves the line out of a file's
 `local_hash`, and `canvasFingerprint` does not read the field, so a publish on

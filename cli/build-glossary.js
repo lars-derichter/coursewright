@@ -271,7 +271,7 @@ async function buildGlossary(options = {}) {
 
       const filePath = path.join(moduleDir, pageFile);
       const raw = fs.readFileSync(filePath, 'utf8');
-      const { data } = parseFrontmatter(raw);
+      const { data } = parseFrontmatter(raw, `course/${folder}/${pageFile}`);
 
       const lesson = resolveLesson(folder, data, config);
       if (lesson === null) {

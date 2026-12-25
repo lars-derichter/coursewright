@@ -8,6 +8,7 @@ const {
 } = require('../../lib/sync/gather');
 const { loadState, saveState } = require('../../lib/sync/state');
 const { loadTheme } = require('../../lib/config/theme');
+const { unreadableRefusal } = require('../../lib/convert/frontmatter');
 const { RefusalError } = require('../../lib/errors');
 const {
   COURSE_DIR,
@@ -114,6 +115,34 @@ function requireTheme() {
   } catch (err) {
     if (err instanceof RefusalError) throw err;
     throw new RefusalError(err.message);
+  }
+}
+
+/**
+ * Refuse a file whose frontmatter cannot be read, for every command: what type
+ * the item has, what it is called and whether students may see it are in that
+ * block. Read as a page that says nothing about itself, an assignment would be
+ * a page, a file item would name no file, and a pull would write over what the
+ * author has to correct.
+ *
+ * A file in a module the run leaves alone is a warning.
+ *
+ * @param {object} local - `gatherLocal`'s answer.
+ * @param {string[]|null} modules - The folders the run is narrowed to.
+ */
+function refuseUnreadable(local, modules, { tag }) {
+  const inScope = ({ file }) =>
+    !modules?.length || modules.includes(file.split('/')[0]);
+  const unreadable = local.unreadable || [];
+  const refused = unreadable.filter(inScope);
+  if (refused.length > 0) {
+    throw new RefusalError(
+      `[${tag}] Nothing was sent to Canvas or written here. ` +
+        unreadableRefusal(refused).message,
+    );
+  }
+  for (const { file, error } of unreadable) {
+    log.warn(`[${tag}] ${error.describe(`course/${file}`)}`);
   }
 }
 
@@ -487,6 +516,8 @@ async function runCommand(command, options = {}) {
     base: state,
   });
   for (const warning of local.warnings) log.warn(`[${tag}] ${warning}`);
+  // With `-m`, once it is resolved, in `mayRun` below.
+  if (!options.module) refuseUnreadable(local, null, command);
 
   // What a command that copies from the local side can be stopped by is known
   // by now, so it is checked before a request is made.
@@ -504,6 +535,7 @@ async function runCommand(command, options = {}) {
       return false;
     }
     modules = scoped.modules;
+    if (options.module) refuseUnreadable(local, modules, command);
     return true;
   };
   if (source === 'local' && !mayRun({ local, state })) return;

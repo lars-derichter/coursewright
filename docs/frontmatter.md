@@ -9,6 +9,13 @@ by the website build, naming the file: the parser Coursewright and Docusaurus
 share would run a `---js` block as JavaScript, so no block with a language tag
 is read at all.
 
+A block that is not valid YAML, or that holds no `key: value` line at all, is an
+error in `npx coursewright validate`, and the sync commands, the website and the
+exports stop on it: a page is never read as if it had no frontmatter because its
+frontmatter has a mistake in it. A page without a block, or with an empty one,
+is fine. See
+["the frontmatter is not valid YAML"](troubleshooting.md#the-frontmatter-is-not-valid-yaml).
+
 Four types hold their content here: a page, an assignment and a discussion are
 written in the markdown body, and a file item wraps a binary. Three do not: a
 quiz and an external tool are references to something that lives in Canvas, and
