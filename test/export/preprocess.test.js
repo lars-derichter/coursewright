@@ -93,6 +93,21 @@ describe('rewriteImagePaths', () => {
     assert.equal(out, '![alt](<course/01-mod/_files/img.svg>)');
   });
 
+  it('leaves a link behind an escaped exclamation mark as the link it is', () => {
+    // `\!` is a `!` in the text, and the brackets after it link a file.
+    const link = 'Download \\![the archive](_files/code.zip) here.';
+    assert.equal(rewriteImagePaths(link, '01-mod/01-page.md', courseDir), link);
+    // Two backslashes are one in the text, and the image is one again.
+    assert.equal(
+      rewriteImagePaths(
+        '\\\\![alt](_files/a.png)',
+        '01-mod/01-page.md',
+        courseDir,
+      ),
+      '\\\\![alt](<course/01-mod/_files/a.png>)',
+    );
+  });
+
   it('writes nothing of the folder the project is in', () => {
     // What the markdown holds can end up in the document.
     const out = rewriteImagePaths(

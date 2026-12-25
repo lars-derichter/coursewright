@@ -578,6 +578,10 @@ migration, which `npx coursewright migrate` carries out and
   stay a link to a markdown file. A link or an image with a parenthesis in its
   address or its title, `[text](other.md (Title))` or `![Alt](a(b).png)`, no
   longer leaves a `)` behind in a markdown export.
+- `\![the archive](_files/code.zip)`, a link behind an exclamation mark that the
+  backslash makes text, is a link in a PDF or Word export as it is on the
+  website. The export took it for an image, and wrote the path of the file in
+  the project where the link was.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

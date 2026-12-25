@@ -1142,7 +1142,7 @@ describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
     '> ![in a quote](_files/plain.png)',
     '> ```',
     '',
-    // A link, which the exporter takes for the image it is without the `\`.
+    // A link, which the exporter took for the image it is without the `\`.
     'A link \\![to a file](_files/plain.png) too.',
   ].join('\n');
 
