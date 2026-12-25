@@ -27,6 +27,24 @@ const NO_RSVG =
   Boolean(spawnSync('rsvg-convert', ['--version']).error) &&
   'rsvg-convert is not installed';
 
+/**
+ * Whether pandoc writes the alt text of an image into Typst, which it does
+ * from 3.9.0.1 on. The oldest pandoc the exports take is before that, and a
+ * test that let the alt text be there or not would pass without it on every
+ * newer one as well.
+ */
+const WRITES_ALT = (() => {
+  const { stdout } = spawnSync('pandoc', ['--version'], { encoding: 'utf8' });
+  const version = /^pandoc\S* ([\d.]+)/.exec(stdout ?? '')?.[1] ?? '0';
+  const [mine, first] = [version, '3.9.0.1'].map((v) =>
+    v.split('.').map(Number),
+  );
+  for (let i = 0; i < first.length; i += 1) {
+    if ((mine[i] ?? 0) !== first[i]) return (mine[i] ?? 0) > first[i];
+  }
+  return true;
+})();
+
 /** One page as the exporter hands it to pandoc. */
 function combined(body, ctx = {}) {
   const item = {
@@ -537,7 +555,8 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     for (const form of forms) {
       const out = typst(`${form}\n\n[pic]: _files/plain.png "Title"`);
       assert.match(out, /image\("[^"]*\/plain\.png"/, form);
-      assert.match(out, /alt: "(?:Alt|pic)"/, form);
+      if (WRITES_ALT) assert.match(out, /alt: "(?:Alt|pic)"/, form);
+      assert.match(out, /caption: \[\s*(?:Alt|pic)\s*\]/, form);
     }
   });
 
@@ -559,9 +578,15 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     return messages.split(/\r?\n/).filter(Boolean);
   };
 
+  /**
+   * An image of a `data:` url in Typst: `image(bytes(…))`, and before pandoc
+   * 3.9.0.1 an `image.decode(…)`. A PDF export writes either to a file first.
+   */
+  const DATA_IMAGE = /image(?:\.decode)?\(/;
+
   it('keeps one in a data: url', () => {
     for (const body of written(`data:image/png;base64,${PIXEL}`)) {
-      assert.match(typst(body), /image\(/, body);
+      assert.match(typst(body), DATA_IMAGE, body);
       assert.deepEqual(said(body, 'pdf'), [], body);
     }
   });
@@ -612,7 +637,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
             body,
           );
         }
-        assert.doesNotMatch(typst(body), /image\(/, body);
+        assert.doesNotMatch(typst(body), DATA_IMAGE, body);
         assert.match(typst(body), /Alt/, body);
       }
     }
@@ -917,6 +942,8 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
 
   describe('written as <img>', () => {
     const PLAIN = 'image\\("[^"]*/course/01-mod/_files/plain\\.png"';
+    /** The alt text in Typst, where pandoc writes one. */
+    const alt = (text) => (WRITES_ALT ? `, alt: "${text}"` : '');
 
     it('keeps one in a line of text, with its size and title', () => {
       const out = typst(
@@ -926,7 +953,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
       assert.match(
         out,
         new RegExp(
-          `Text\\s+#box\\(${PLAIN}, width: 0\\.3125in, alt: "A \\\\"b\\\\" \\[c\\]"`,
+          `Text\\s+#box\\(${PLAIN}, width: 0\\.3125in${alt('A \\\\"b\\\\" \\[c\\]')}\\)`,
         ),
       );
       assert.match(out, new RegExp(`${PLAIN}, height: 50(?:\\.0)?%\\)`));
@@ -940,7 +967,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
         const out = typst(body);
         assert.match(
           out,
-          new RegExp(`#figure\\(${PLAIN}, alt: "A \\*b\\* > c"`),
+          new RegExp(`#figure\\(${PLAIN}${alt('A \\*b\\* > c')}\\)`),
         );
         assert.match(plain(out), /caption: \[ A \*b\* > c \]/);
       }

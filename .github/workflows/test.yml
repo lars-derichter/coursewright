@@ -207,12 +207,28 @@ jobs:
   export:
     # Gated for the reason `test` gives: it tests the tooling, not a course.
     if: endsWith(github.repository, '/coursewright')
+    name: export (${{ matrix.os }}, pandoc ${{ matrix.pandoc }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
+      # Each pandoc beside the checksum of its archive for that system. 3.14 is
+      # the version the exports were last checked with by hand. 3.8.3 is the
+      # last release of 3.8, the oldest pandoc an export accepts (`MIN_PANDOC`
+      # in lib/export/preflight.js), and nothing else checks that it still
+      # does. Linux only, as for the Node floor in `test`: what differs between
+      # two versions of pandoc is what it writes, not the platform.
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            pandoc: "3.14"
+            pandoc-sha256: c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8
+          - os: windows-latest
+            pandoc: "3.14"
+            pandoc-sha256: 0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b
+          - os: ubuntu-latest
+            pandoc: "3.8.3"
+            pandoc-sha256: c224fab89f827d3623380ecb7c1078c163c769c849a14ac27e8d3bfbb914c9b4
     steps:
       - uses: actions/checkout@v4
         with:
@@ -226,13 +242,12 @@ jobs:
       # GitHub publishes for that asset on the release page. Ubuntu packages
       # no Typst at all and a pandoc years behind, and a run that passes today
       # should pass on the same commit next month, whatever the runner image
-      # has moved to. These are the versions the exports were last checked
-      # with by hand; moving either one means moving its checksum with it.
+      # has moved to. Moving a version means moving its checksum with it.
       - name: Install pandoc and Typst
         if: runner.os == 'Linux'
         env:
-          PANDOC_VERSION: "3.14"
-          PANDOC_SHA256: c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8
+          PANDOC_VERSION: ${{ matrix.pandoc }}
+          PANDOC_SHA256: ${{ matrix.pandoc-sha256 }}
           TYPST_VERSION: "0.15.1"
           TYPST_SHA256: a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
         run: |
@@ -265,8 +280,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          PANDOC_VERSION: "3.14"
-          PANDOC_SHA256: 0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b
+          PANDOC_VERSION: ${{ matrix.pandoc }}
+          PANDOC_SHA256: ${{ matrix.pandoc-sha256 }}
           TYPST_VERSION: "0.15.1"
           TYPST_SHA256: 19ce3551153c2fe7ee9fa2f95208310c8f4d3209fedb699e0333faf8913f6736
           POPPLER_VERSION: "26.09.0"

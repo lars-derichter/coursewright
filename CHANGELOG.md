@@ -1946,6 +1946,9 @@ migration, which `npx coursewright migrate` carries out and
   `markdownTokens` in `lib/convert/markdown-tokens.js` gives the tokens, and
   what asks a page something takes them. On a course of 310 pages that halves
   the time it takes.
+- The export job of the test workflow has a third leg, on Linux with pandoc
+  3.8.3: 3.8 is the oldest pandoc an export accepts, and nothing ran on it. See
+  [The Export Smoke Test](docs/tests.md#the-export-smoke-test).
 
 ## 1.10.0 (2026-12-09)
 

@@ -48,7 +48,7 @@ replaced exactly the files those checks read, so they had to stay out of the
 `npm test` a course ran. A course made from the starter has no `test/` folder
 and runs none of the tests here, which left the split nothing to protect.
 
-Ten files are in there. `setup-integrity.test.js` holds the wizard's
+Eleven files are in there. `setup-integrity.test.js` holds the wizard's
 pristine-detection checks: it is what catches `starter/context/writing-style.md`
 drifting from `templates/writing-style-en.md`, which would make
 `npx coursewright setup` refuse to install a template into a fresh project.
@@ -79,9 +79,12 @@ and holds the starter to them. `api-docs.test.js` holds the public API to
 [The Package's API](customisation.md#the-packages-api) and
 [The Course Tree](customisation.md#the-course-tree), both ways: every entry
 point, every member a custom command's `api` holds and every field `scanCourse`
-returns is named there, and nothing the code lacks. `starter-published.test.js`
-holds every module, subsection and item of `starter/course/` to a
-`published: true`, because the tutorial would otherwise reach Canvas hidden.
+returns is named there, and nothing the code lacks. `export-job.test.js` holds
+the `export` job of `test.yml` to a leg on the oldest pandoc an export accepts,
+and to running every test file that skips without pandoc.
+`starter-published.test.js` holds every module, subsection and item of
+`starter/course/` to a `published: true`, because the tutorial would otherwise
+reach Canvas hidden.
 
 A new test that reads one of those files, rather than exercising code, goes
 here.
@@ -701,17 +704,25 @@ directory to keep the exports for a look:
 node test/export/smoke/run.js exports/smoke
 ```
 
-In CI it is the `export` job in `test.yml`, on Linux and on Windows and gated to
-this repository like the others. Windows is there because an export hands paths
-from one program to the next, and a drive letter or a backslash goes wrong only
-on a system that has them. The job installs pandoc and Typst as release binaries
-at an exact version, each checked against its SHA-256, so a run gives the same
-answer on the same commit whatever the runner image has moved to. Poppler is
-Ubuntu's package on Linux, and on Windows the build winget installs, pinned the
-same way. The versions are the ones the exports were last checked with by hand;
-moving one means moving its checksum in the same edit. The job also runs
+In CI it is the `export` job in `test.yml`, on Linux and on Windows, and once
+more on Linux with pandoc 3.8.3, gated to this repository like the others.
+Windows is there because an export hands paths from one program to the next, and
+a drive letter or a backslash goes wrong only on a system that has them. The job
+installs pandoc and Typst as release binaries at an exact version, each checked
+against its SHA-256, so a run gives the same answer on the same commit whatever
+the runner image has moved to. Poppler is Ubuntu's package on Linux, and on
+Windows the build winget installs, pinned the same way. Apart from 3.8.3 the
+versions are the ones the exports were last checked with by hand; moving one
+means moving its checksum in the same edit. The job also runs
 `filter-tables.test.js`, `page-content.test.js` and `gfm-fixture.test.js`, whose
 pandoc parts the `test` job skips for want of pandoc.
+
+The leg on 3.8.3 is the only check of the oldest pandoc an export accepts, 3.8:
+`MIN_PANDOC` in `lib/export/preflight.js` refuses an older one, and 3.8.3 is the
+last release of 3.8. A test that reads the Typst or the Word file pandoc writes
+has to hold on both versions; 3.8 writes no alt text into the Typst, for one. If
+the leg fails over something an export cannot do without, the floor moves, and
+`export-job.test.js` keeps a leg on whatever it is then.
 
 ## The Pack Test
 
