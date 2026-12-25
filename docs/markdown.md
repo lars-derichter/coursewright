@@ -128,6 +128,13 @@ Write a space in an address as `%20` (`_files/my%20plan.pdf`) and a `%` as
 place behind a `#`, as in `_files/plan.pdf#page=3`, goes to Canvas along with
 the link.
 
+An address from the root of the website (`/img/logo.png`, for a file in the
+project's `static/` folder) or through `@site/` works on the website alone. A
+push never sends the file: the page goes to Canvas with the address as you wrote
+it, which shows no image there and opens nothing, and the push names the page
+and the addresses. For a page that goes to Canvas, put the file in a `_files/`
+folder.
+
 An image can also be its own module item instead of part of a page: a file-item
 wrapper with `file_ref` (see [Frontmatter](frontmatter.md#file-item)) renders
 the image above its download card in the preview.

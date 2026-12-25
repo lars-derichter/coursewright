@@ -518,6 +518,13 @@ migration, which `npx coursewright migrate` carries out and
   mail address. `validate` names a `file:` link for what it is, a file on your
   own computer that nobody else can open. See
   [Internal Links](docs/markdown.md#internal-links).
+- A push names an address from the root of the website, such as `/img/logo.png`,
+  as you wrote it, once for each page, and says what Canvas makes of it: the
+  image does not show and the link leads nowhere, because the file is in
+  `static/` and a push sends `course/` only. It used to say that
+  `01-intro/img/logo.png` was not found, or upload a file of the module that
+  happened to have that path. See
+  [Images and Files](docs/markdown.md#images-and-files).
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a

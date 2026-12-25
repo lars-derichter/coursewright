@@ -19,6 +19,7 @@ const {
   silenceConfigWarnings,
 } = require('../lib/config/course-config');
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
+const { siteLinksIn } = require('../lib/convert/site-links');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
@@ -94,30 +95,6 @@ function referenceDefinitions(body) {
   return defs;
 }
 
-/**
- * Every link and image in a markdown body that takes its address from a
- * definition: `[text][r]`, `[r][]` and `[r]`. Marked keeps the text of the link
- * as `raw`, which ends in a bracket for these alone.
- *
- * @param {string} body - Markdown with the frontmatter already stripped.
- * @returns {Array<{address: string, image: boolean}>}
- */
-function referencedAddresses(body) {
-  const found = [];
-  const walk = (tokens) => {
-    for (const token of tokens || []) {
-      if (/^(link|image)$/.test(token.type) && token.raw.endsWith(']')) {
-        found.push({ address: token.href, image: token.type === 'image' });
-      }
-      walk(token.tokens);
-      walk(token.items);
-      if (token.type === 'table') [token.header, ...token.rows].forEach(walk);
-    }
-  };
-  walk(Lexer.lex(body));
-  return found;
-}
-
 // A GFM footnote definition, `[^label]: text`, at the start of a line with at
 // most three spaces before it. The definition is what makes `[^label]` a
 // footnote at all; without one the marker is plain text in every output.
@@ -176,48 +153,27 @@ function addressProblems(
 ) {
   const errors = [];
   const itemDir = path.posix.dirname(relativePath);
-  const linkRegex = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
+  const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
   const hrefs = [];
-  const siteAddresses = [];
   let match;
   while ((match = linkRegex.exec(scannable)) !== null) {
     // The destination as check-links reads it: angle brackets off (with
     // the spaces they allow kept), a title dropped.
-    const href = cleanTarget(match[3]);
-    if (isSiteAddress(href)) {
-      siteAddresses.push({ href, image: match[1] === '!', form: 'inline' });
-    } else {
-      hrefs.push(href);
-    }
+    const href = cleanTarget(match[1]);
+    if (!isSiteAddress(href)) hrefs.push(href);
   }
-  for (const { element, address, tag } of htmlAddresses(scannable)) {
-    if (!isSiteAddress(address)) {
-      hrefs.push(address);
-      continue;
-    }
-    const newTab = /\starget\s*=\s*["']?(?!_self\b)[^\s"'>]/i.test(tag);
-    const form = mdx ? 'jsx' : newTab ? 'new-tab' : 'html';
-    siteAddresses.push({ href: address, image: element === 'img', form });
-  }
-  try {
-    const body = parseFrontmatter(raw).content;
-    for (const { address, image } of referencedAddresses(body)) {
-      if (!isSiteAddress(address)) continue;
-      siteAddresses.push({ href: address, image, form: 'reference' });
-    }
-  } catch {
-    // Lexing may fail on unusual content, and frontmatter that does not parse
-    // is reported by the caller.
+  for (const { address } of htmlAddresses(scannable)) {
+    if (!isSiteAddress(address)) hrefs.push(address);
   }
   // An address from the root of the site, or through `@site/`: what the
   // build finds is right, and works on the website alone.
   const onSite = new Set();
   const atRoot = new Set();
   const siteErrors = new Set();
-  for (const { href, image, form } of siteAddresses) {
-    const problem = isMalformed(href)
-      ? malformedMessage(href)
-      : siteAddressProblem(href, {
+  for (const { address, image, form } of siteLinksIn(raw, { mdx })) {
+    const problem = isMalformed(address)
+      ? malformedMessage(address)
+      : siteAddressProblem(address, {
           image,
           form,
           courseDir,
@@ -225,9 +181,9 @@ function addressProblems(
         });
     if (problem) {
       siteErrors.add(`${relativePath}: ${problem}`);
-    } else if (pathOf(href) !== '/') {
-      onSite.add(href);
-      if (needsRootSite(href, { image, form })) atRoot.add(href);
+    } else if (pathOf(address) !== '/') {
+      onSite.add(address);
+      if (needsRootSite(address, { image, form })) atRoot.add(address);
     }
   }
   errors.push(...siteErrors);
@@ -263,9 +219,7 @@ function addressProblems(
 
   // Check file references exist on disk
   try {
-    const refs = extractFileReferences(raw, relativePath, {
-      siteAddresses: false,
-    });
+    const refs = extractFileReferences(raw, relativePath);
     for (const ref of refs) {
       const status = assetStatus(courseDir, path.resolve(courseDir, ref));
       if (status === 'outside') {
