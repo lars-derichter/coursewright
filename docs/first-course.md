@@ -295,9 +295,9 @@ public site at `https://YOUR-USERNAME.github.io/your-project-name/`.
 
 ### A PDF or Word Handout
 
-A Word export needs only pandoc, a free tool with a double-click installer on
-every platform; a PDF export also needs Typst, which is more work to install.
-[Exporting](exporting.md#what-you-need) has both, per platform.
+A Word export needs only pandoc (3.8 or later), a free tool with a double-click
+installer on every platform; a PDF export also needs Typst, which is more work
+to install. [Exporting](exporting.md#what-you-need) has both, per platform.
 
 Then right-click your module in the tree and choose **Coursewright: Export
 Module to PDF/DOCX...**, and pick PDF or Word. The styled file lands in

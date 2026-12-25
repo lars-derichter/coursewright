@@ -10,8 +10,8 @@ For prerequisites and everyday usage, see the [exporting guide](exporting.md).
 
 ## The Pipeline
 
-One export is a single [pandoc](https://pandoc.org/) run over one combined
-markdown string that the exporter assembles from the selected items:
+One export is a single [pandoc](https://pandoc.org/) run (3.8 or later) over one
+combined markdown string that the exporter assembles from the selected items:
 
 ```
 course/*.md ─▶ preprocess (alerts→divs, heading shift, link/image rewrite)

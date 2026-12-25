@@ -129,6 +129,22 @@ covers the rarer deploy failures.
 
 ## Exports
 
+### "pandoc 3.1.3 is too old"
+
+An export needs pandoc 3.8 or later, and Ubuntu 24.04 packages 3.1.3. Download
+the `.deb` for your machine (`amd64` or `arm64`) from pandoc's
+[releases on GitHub](https://github.com/jgm/pandoc/releases) and install it over
+the one you have:
+
+```bash
+sudo apt install ./pandoc-*.deb
+```
+
+On macOS and Windows, run the current installer from
+[pandoc.org](https://pandoc.org/installing.html), or update pandoc with the
+package manager you installed it with. `pandoc --version` says which one a
+terminal finds.
+
 ### "unknown font family"
 
 Typst warns and falls back to the next font in the style's list; the export
@@ -172,9 +188,9 @@ the same typeface a Windows machine does; `npx coursewright export --verbose`
 prints the directories it searched. Without Office, headings fall through to the
 next font in the style's list.
 
-[Export styling](export-styling.md) explains the pipeline behind all five, and
-its [DOCX degradations](export-styling.md#docx-degradations) section lists what
-Word output gives up by design.
+[Export styling](export-styling.md) explains the pipeline behind all of these,
+and its [DOCX degradations](export-styling.md#docx-degradations) section lists
+what Word output gives up by design.
 
 ## Canvas Connection Errors
 

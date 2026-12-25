@@ -625,15 +625,15 @@ repository, and gives each a size nothing else in the course has. The checks:
   `<sup>` and `<kbd>`, and a raw Typst block that reads a file. Each has to come
   out as the text it is, in the PDF and the DOCX, and unchanged in the markdown.
 
-It needs pandoc and Typst, installed as
+It needs pandoc 3.8 or later and Typst, installed as
 [What You Need](exporting.md#what-you-need) describes, plus `pdftotext`,
 `pdfimages` and `pdffonts` from poppler, and nothing else:
 
-| System            | What to install                                                             |
-| ----------------- | --------------------------------------------------------------------------- |
-| macOS             | `brew install pandoc typst poppler`                                         |
-| Windows           | `winget install JohnMacFarlane.Pandoc Typst.Typst oschwartz10612.Poppler`   |
-| Debian and Ubuntu | `sudo apt install poppler-utils`; pandoc and Typst from their release pages |
+| System            | What to install                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| macOS             | `brew install pandoc typst poppler`                                                                                         |
+| Windows           | `winget install JohnMacFarlane.Pandoc Typst.Typst oschwartz10612.Poppler`                                                   |
+| Debian and Ubuntu | `sudo apt install poppler-utils`; pandoc (Ubuntu 24.04 packages 3.1.3, which is too old) and Typst from their release pages |
 
 On Windows, open a new terminal afterwards, so the PATH holds the three. A
 `pdftotext` that is not poppler's, such as the one from Xpdf, does not count.

@@ -54,8 +54,9 @@ for how to keep it locally without publishing it.
 ### Optional: Pandoc and Typst
 
 Only needed to export course materials to PDF or Word, and a Word export needs
-pandoc alone. The [exporting guide](exporting.md#what-you-need) covers
-installing both, per platform.
+pandoc alone, in version 3.8 or later. The
+[exporting guide](exporting.md#what-you-need) covers installing both, per
+platform.
 
 ## Course Structure
 

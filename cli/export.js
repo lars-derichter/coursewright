@@ -799,7 +799,6 @@ async function exportCmd(paths = [], options = {}) {
     format,
     variables,
     numberSections: config.export.number_headings,
-    pandocVersion: versions.pandoc,
   };
 
   // --sample: render the shipped kitchen-sink document. The sample is shared by
@@ -930,7 +929,7 @@ async function exportCmd(paths = [], options = {}) {
  *
  * @param {object} opts - The style, the theme and the `--var` values, and what
  *   runPandoc takes: input, output, format, resourcePath, tocDepth,
- *   numberSections, pandocVersion, images.
+ *   numberSections, images.
  */
 async function run({ style, theme, variables, ...opts }) {
   await runPandoc({

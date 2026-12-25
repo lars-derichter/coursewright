@@ -14,7 +14,9 @@ DOCX export needs only [pandoc](https://pandoc.org/); PDF export also needs
 needs either, so you can skip this until your first export. The markdown format
 (`-f md`) needs neither.
 
-Pandoc ships a real installer on every platform, downloaded from
+Pandoc has to be 3.8 or later; an export refuses an older one, and
+`pandoc --version` says which you have. It ships a real installer on every
+platform, downloaded from
 [pandoc.org/installing.html](https://pandoc.org/installing.html):
 
 - **macOS:** a `.pkg`. Two are offered, and the choice matters: `arm64` for
@@ -23,8 +25,10 @@ Pandoc ships a real installer on every platform, downloaded from
   "Intel" is Intel.
 - **Windows:** a `.msi`, which installs pandoc and adds it to the PATH.
 - **Linux:** a `.deb` for Debian and Ubuntu (amd64 and arm64), opened by the
-  graphical app installer on double-click. There is no `.rpm`; on Fedora the
-  package is `pandoc-cli`.
+  graphical app installer on double-click. Take it from pandoc's
+  [releases on GitHub](https://github.com/jgm/pandoc/releases) and not from
+  `apt`: Ubuntu 24.04 packages 3.1.3, which is too old. There is no `.rpm`; on
+  Fedora the package is `pandoc-cli`.
 
 Typst ships no installer, on any platform: every release is an archive, never a
 `.pkg`, `.msi` or `.deb`. It has to come from a package manager instead:

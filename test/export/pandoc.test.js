@@ -44,21 +44,6 @@ describe('buildPandocArgs', () => {
     assert.ok(!buildPandocArgs(base).some((arg) => arg.startsWith('logo=')));
   });
 
-  it('extracts the images itself for a pandoc that leaves that to Typst', () => {
-    const extracts = (pandocVersion, format = 'pdf') =>
-      buildPandocArgs({
-        ...base,
-        format,
-        output: `out.${format}`,
-        pandocVersion,
-      }).includes('--extract-media');
-    assert.deepEqual(
-      ['3.1', '3.7', '3.8', '3.14', '4.0', undefined].map((v) => extracts(v)),
-      [true, true, false, false, false, false],
-    );
-    assert.equal(extracts('3.1', 'docx'), false);
-  });
-
   it('runs the page guard before the filter of the style', () => {
     const args = buildPandocArgs({ ...base, imageList: '/work/list.txt' });
     const filters = args.filter((_, i) => args[i - 1] === '--lua-filter');

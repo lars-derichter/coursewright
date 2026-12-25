@@ -309,6 +309,12 @@ migration, which `npx coursewright migrate` carries out and
   and `--` and `...` stay as they are. See
   [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
+- **For a course that exports to PDF or Word with a pandoc older than 3.8:** the
+  export now refuses it, where it took 3.1 before. Ubuntu 24.04 packages 3.1.3.
+  Run `pandoc --version`, and install a current one from
+  [pandoc.org](https://pandoc.org/installing.html), on Ubuntu and Debian the
+  `.deb` from its [releases](https://github.com/jgm/pandoc/releases), when it is
+  older. The markdown export needs no pandoc.
 - **For a course with an export style of its own:** Typst reads only the files
   that lie directly in the style's folder or in `sources/export-style/`, each by
   its name alone. A `template.typ` you copied from a shipped style needs no
