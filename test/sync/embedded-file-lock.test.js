@@ -527,6 +527,23 @@ describe('bytes Canvas already has, sent again for a page', () => {
     await settles(course, NEXT_ITEM);
   });
 
+  it('leave the row of the file item with the date Canvas gives', async (t) => {
+    for (const published of [false, true]) {
+      const { course, id } = await pushed(t, {
+        ...SHARED,
+        [ITEM]: wrapper({ published }),
+      });
+      const row = () => course.state().modules['01-start'].items[ITEM];
+      const before = row().canvas_updated_at;
+      assert.equal(before, course.canvas.file(id).modified_at);
+      forgetBytes(course);
+      await course.run('push');
+      assert.equal(embedded(course).canvas_file_id, id);
+      assert.notEqual(course.canvas.file(id).modified_at, before);
+      assert.equal(row().canvas_updated_at, course.canvas.file(id).modified_at);
+    }
+  });
+
   it('are locked again when the row of the file is lost', async (t) => {
     for (const command of ['push', 'sync']) {
       const { course, id } = await pushed(t, SHARED);
