@@ -511,6 +511,13 @@ migration, which `npx coursewright migrate` carries out and
   when it next changes. `validate` also reports a `%` that belongs to no escape
   in the address of any file, since the website build stops on one: write it as
   `%25`. See [Images and Files](docs/markdown.md#images-and-files).
+- An address with a scheme, such as `tel:+3214000000`, `sms:` or
+  `pathname:///demo.html`, is no file of the course to any command. `validate`
+  stopped on one with "referenced file not found", a push warned about it, and a
+  markdown export took the link away; it now keeps a `tel:` link as it keeps a
+  mail address. `validate` names a `file:` link for what it is, a file on your
+  own computer that nobody else can open. See
+  [Internal Links](docs/markdown.md#internal-links).
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a

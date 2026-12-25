@@ -975,6 +975,11 @@ Bidirectional link resolution happens in `lib/convert/link-resolver.js`:
 - Resolves via: reverse map from canvas_id to relative path
 - Output: `../02-setup/01-install.md#requirements`
 
+`NOT_LOCAL` in `lib/paths/address.js` is the one rule for what names no file of
+the course: an address with a scheme or a host, and a bare anchor. The link
+resolver, the scan for embedded files, `validate`, `check-links`, a rename and
+the exports ask it before they look for a file.
+
 Fragment identifiers (`#section`) are preserved in both directions, a file's
 `#page=3` included. A query is dropped: on the site it means something to the
 site, and Canvas writes its own behind an address. External URLs and

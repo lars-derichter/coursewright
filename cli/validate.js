@@ -175,11 +175,16 @@ function addressProblems(
     else if (pathOf(href) !== '/') onSite.push(href);
   }
   for (const { address } of htmlAddresses(scannable)) {
-    if (isRelativeAddress(address)) hrefs.push(address);
+    if (!isSiteAddress(address)) hrefs.push(address);
   }
   const toSitePages = new Set();
   const malformed = new Set();
   for (const href of hrefs) {
+    if (/^file:/i.test(href)) {
+      errors.push(
+        `${relativePath}: link to "${href}", a file on your own computer, which nobody else can open. Put a copy in a _files/ folder of the course and link to that.`,
+      );
+    }
     if (NOT_LOCAL.test(href)) continue;
     // As the site build reads it: the query and the fragment off, and `%20` a
     // space. The build fails on an escape that does not decode, without naming
@@ -467,7 +472,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         const [, tag, attr, , href] = rawMatch;
         // An absolute or protocol URL that happens to contain "_files/" points
         // somewhere real; only a relative path is the broken case.
-        if (/^(https?:\/\/|\/\/|\/|data:|mailto:)/i.test(href)) continue;
+        if (!isRelativeAddress(href)) continue;
 
         const key = `${tag.toLowerCase()} ${attr.toLowerCase()} ${href}`;
         if (seenRawRefs.has(key)) continue;
@@ -502,7 +507,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         // A definition that leads out of course/ is the same error as an
         // inline reference that does: the site build refuses both
         // (src/plugins/remark-course-boundary.js).
-        if (dest && !/^([a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(dest)) {
+        if (isRelativeAddress(dest)) {
           const decoded = pathOf(dest);
           const target = path.resolve(path.dirname(filePath), decoded);
           if (
@@ -518,7 +523,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         }
         if (!dest.includes('_files/')) continue;
         // Same skip as above: only a relative path is the broken case.
-        if (/^(https?:\/\/|\/\/|\/|data:|mailto:)/i.test(dest)) continue;
+        if (!isRelativeAddress(dest)) continue;
 
         const labelMatch = DEFINITION_LABEL.exec(def.raw);
         const label = (labelMatch ? labelMatch[1] : def.tag)

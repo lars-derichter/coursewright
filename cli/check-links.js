@@ -5,7 +5,7 @@ const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { htmlAddresses } = require('../lib/convert/html-addresses');
-const { pathOf } = require('../lib/paths/address');
+const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { linkDestination } = require('../lib/convert/link-resolver');
 
 // The plain filesystem check beside `validate`. Validate knows the course tree
@@ -113,7 +113,7 @@ function extractLinks(content) {
 function classify(target) {
   if (/^#/.test(target)) return 'anchor';
   if (/^(https?:)?\/\//i.test(target)) return 'external';
-  if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return 'mail'; // mailto:, tel:, etc.
+  if (NOT_LOCAL.test(target)) return 'mail'; // mailto:, tel:, etc.
   if (target.startsWith('/') || target.startsWith('@site/')) return 'absolute';
   return 'relative';
 }

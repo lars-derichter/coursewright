@@ -639,9 +639,9 @@ is the plain filesystem check beside it. It reads every `.md` and `.mdx` file
 under each root, `course/index.md`, `course/LICENSE.md` and folders nested
 deeper than a module takes included, and asks of each relative link only whether
 the target exists. Links in code blocks and inline code are ignored, and
-external URLs, `mailto:` and site-absolute paths are left alone. Exits non-zero
-when any link is broken. See [pre-ship checks](customisation.md#pre-ship-checks)
-for the config key.
+addresses with a scheme (`https:`, `mailto:`, `tel:`) and site-absolute paths
+are left alone. Exits non-zero when any link is broken. See
+[pre-ship checks](customisation.md#pre-ship-checks) for the config key.
 
 ### `hooks install`
 

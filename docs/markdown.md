@@ -83,9 +83,9 @@ These links work in every output:
 - **Pull from Canvas**: Canvas internal URLs are converted back to relative
   markdown paths.
 
-Only links to a page are transformed here. External URLs and fragment-only links
-(`#heading`) are left unchanged, and a link to another file is the subject of
-the next section.
+Only links to a page are transformed here. Fragment-only links (`#heading`) and
+every address with a scheme or a host (`https:`, `mailto:`, `tel:`) are left
+unchanged, and a link to another file is the subject of the next section.
 
 ## Images and Files
 
