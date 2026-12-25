@@ -186,24 +186,56 @@ stops when the next commit would take it along.
   token, delete that token in Canvas and create a new one: the old commit still
   has it.
 
-### "fetch failed" or Network Timeout
+### "There Is No Server at", "Refused the Connection" or "Did Not Answer in Time"
 
-- Verify your Canvas instance is reachable in a browser.
-- Check that `CANVAS_API_URL` in `.env` is the bare domain (e.g.
-  `https://your-school.instructure.com`), without `/api/v1` or any other path
-  after it; the CLI appends `/api/v1` itself.
-- If behind a VPN or firewall, ensure it allows outbound HTTPS to your Canvas
-  instance.
+Nothing at the address in `.env` answered. The message names the host it tried.
 
-### 401 Unauthorized
+- Open that address in a browser. If Canvas does not load there either, the
+  problem is Canvas or your connection, and waiting is the remedy.
+- Read the address for a typing mistake. `CANVAS_API_URL` is the bare domain
+  (e.g. `https://school.instructure.com`), without `/api/v1` or any other path
+  after it. `npx coursewright init` stores another one and tries it first.
+- Behind a VPN or a firewall, ask whether it allows outbound HTTPS to your
+  Canvas instance. "The certificate of … was not accepted" usually has the same
+  cause: something on the network reads secure connections.
 
-Your API token is invalid or expired. Generate a new token in Canvas under
-**Account > Settings > New Access Token** and update `.env`.
+### "Answered, but Not as Canvas Does"
 
-### 403 Forbidden
+A web page came back where Canvas's API sends data. Either the address is not
+the one you use Canvas at, or the network you are on wants you to sign in first,
+as guest networks in schools and hotels do. Open the address in a browser to see
+which.
 
-Your token lacks permissions for the target course. Verify you have a Teacher or
-Admin role in the Canvas course.
+### "Refused the Token"
+
+Canvas does not know the token: it is mistyped, expired or deleted (status 401).
+Create a new one in Canvas under **Account > Settings > New Access Token** and
+run `npx coursewright init` to store it. Press Enter at the other questions to
+keep what they were.
+
+### "Does Not Let This Token Into Course" and "Has No Course"
+
+The token works, but not for this course.
+
+- **Does not let this token into the course** (status 403): the account the
+  token belongs to is in the course without the rights to edit it, or not in it
+  at all. Verify it has a Teacher, Designer or Admin role in the Canvas course.
+- **Has no course** (status 404): there is no course with that number, or this
+  account cannot see it. Compare `CANVAS_COURSE_ID` in `.env` with the number
+  behind `/courses/` in the address of the course.
+
+### "This Token Sent It Too Many Requests"
+
+Canvas limits how much one token may ask in a short time. Coursewright slows
+down by itself and tries four times before it gives up. Wait a few minutes and
+run the command again: what was pushed is recorded and is not pushed twice.
+
+### Seeing the Request and the Full Answer
+
+Every message above stands for one failed request. Put `--verbose` in front of
+the command (`npx coursewright --verbose status`) to see which one it was, with
+the answer Canvas gave, for a bug report or for your Canvas administrator. The
+token is in neither.
 
 ### "No Modules Found"
 

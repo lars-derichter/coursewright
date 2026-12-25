@@ -10,6 +10,7 @@ const { loadState, saveState } = require('../../lib/sync/state');
 const { loadTheme } = require('../../lib/config/theme');
 const { unreadableRefusal } = require('../../lib/convert/frontmatter');
 const { RefusalError } = require('../../lib/errors');
+const { canvasProblem } = require('../../lib/canvas/problems');
 const {
   COURSE_DIR,
   createRL,
@@ -567,7 +568,9 @@ async function runCommand(command, options = {}) {
       recordHashes: writes && !options.module,
     });
   } catch (err) {
-    if (!command.unreadable) throw err;
+    // One Canvas or the network caused has a message of its own, for every
+    // command the same (`cli/canvas/explain.js`).
+    if (!command.unreadable || canvasProblem(err)) throw err;
     return fail(command.unreadable(courseId, err));
   }
   for (const warning of canvas.warnings) log.warn(`[${tag}] ${warning}`);

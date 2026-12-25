@@ -1214,6 +1214,12 @@ hidden.
   never on a 5xx, network error, or timeout, because those leave it unknown
   whether Canvas processed the request and a duplicate page or assignment is
   worse than a clean failure.
+- **What the author reads**: a failure that ends a command, or one action of a
+  run, is put into words in one place, `lib/canvas/problems.js`: what happened,
+  and what to do next. `explained` in `cli/canvas/explain.js` wraps every Canvas
+  command, so an error no command caught still ends in those words. The request,
+  Canvas's answer and the stack show with `--verbose`. The client takes the
+  token out of an answer before it goes into an error.
 - **Rate limiting**: pauses 1 second when `x-rate-limit-remaining` drops
   below 50.
 - **File transfers**: the bytes of an upload or a download stream between disk

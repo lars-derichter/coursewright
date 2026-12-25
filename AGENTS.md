@@ -313,9 +313,11 @@ is the reference.
   machine kept out of the site's JavaScript: anything else Docusaurus writes
   there (`themeConfig`, `customFields`) is public.
 - `lib/canvas/`: the Canvas REST client (`client.js`: pagination, rate limiting,
-  retry) and one module per resource: `modules`, `pages`, `assignments`,
-  `discussions` and `files` with full CRUD, `courses`, `quizzes` and
-  `external-tools` read-only by design, `icons` for the alert icons a theme
+  retry), what a failed request means to the author (`problems.js`, the one
+  place those sentences are written; `cli/canvas/explain.js` puts them at the
+  end of every Canvas command) and one module per resource: `modules`, `pages`,
+  `assignments`, `discussions` and `files` with full CRUD, `courses`, `quizzes`
+  and `external-tools` read-only by design, `icons` for the alert icons a theme
   uploads.
 - `lib/convert/`: markdown to Canvas HTML and back, link resolution, and
   `course-scanner.js`, which reads the `course/` tree for every command, plus

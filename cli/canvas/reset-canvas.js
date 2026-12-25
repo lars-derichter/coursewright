@@ -11,6 +11,7 @@ const {
 } = require('../../lib/canvas/assignments');
 const { listFiles, deleteFile } = require('../../lib/canvas/files');
 const { instanceOrigin } = require('../../lib/canvas/client');
+const { shortReason } = require('../../lib/canvas/problems');
 const {
   courseState,
   describeCourse,
@@ -306,7 +307,7 @@ async function resetCanvas(options = {}) {
       await deleteModule(courseId, mod.id);
       log.verbose(`  Deleted module: ${mod.name} (id=${mod.id})`);
     } catch (err) {
-      log.error(`  Failed to delete module ${mod.id}: ${err.message}`);
+      log.error(`  Failed to delete module ${mod.id}: ${shortReason(err)}`);
       errors.push(`module ${mod.id}`);
     }
   }
@@ -318,7 +319,7 @@ async function resetCanvas(options = {}) {
       await deletePage(courseId, page.url);
       log.verbose(`  Deleted page: ${page.title}`);
     } catch (err) {
-      log.error(`  Failed to delete page "${page.title}": ${err.message}`);
+      log.error(`  Failed to delete page "${page.title}": ${shortReason(err)}`);
       errors.push(`page "${page.title}"`);
     }
   }
@@ -343,7 +344,7 @@ async function resetCanvas(options = {}) {
       log.verbose(`  Deleted assignment: ${assignment.name}`);
     } catch (err) {
       log.error(
-        `  Failed to delete assignment "${assignment.name}": ${err.message}`,
+        `  Failed to delete assignment "${assignment.name}": ${shortReason(err)}`,
       );
       errors.push(`assignment "${assignment.name}"`);
     }
@@ -357,7 +358,7 @@ async function resetCanvas(options = {}) {
       log.verbose(`  Deleted file: ${file.display_name}`);
     } catch (err) {
       log.error(
-        `  Failed to delete file "${file.display_name}": ${err.message}`,
+        `  Failed to delete file "${file.display_name}": ${shortReason(err)}`,
       );
       errors.push(`file "${file.display_name}"`);
     }

@@ -998,6 +998,17 @@ migration, which `npx coursewright migrate` carries out and
 - `npx coursewright init` stops before it asks for the token when git would
   commit `.env`, because no ignore rule covers the file or because git already
   tracks it, and says what to add or run. It used to print a reminder.
+- `sync`, `push`, `pull`, `status` and `reset-canvas` say what a Canvas error
+  means and what to do next, in one line, where most used to end in a stack
+  trace. A refused token, a course the token may not enter or cannot find, too
+  many requests, a fault on Canvas's side, a host that does not exist, refuses
+  or does not answer, a certificate that is not accepted and an address that is
+  not a Canvas each have their own message, and `init` uses the same ones. When
+  it happens halfway a run, each item says what went wrong and the remedy
+  follows once. A missing `CANVAS_API_URL` or `CANVAS_API_TOKEN` is one line
+  too. `--verbose` adds the request, Canvas's answer and the stack, never the
+  token. Exit codes are as they were. See
+  [Canvas Connection Errors](docs/troubleshooting.md#canvas-connection-errors).
 
 ### For Work on Coursewright Itself
 

@@ -818,7 +818,8 @@ function buildReport(report, options = {}) {
  * applied, see the errors below" rather than "everything is already in sync".
  *
  * @param {object[]} errors    - `applyPlan`'s `outcome.errors`, each `{action,
- *   error}`. An empty list prints nothing at all.
+ *   error, next}`, where `next` is what to do about an error Canvas or the
+ *   network caused. An empty list prints nothing at all.
  * @param {object} options
  * @param {string} options.tag - The calling command's log tag.
  */
@@ -831,6 +832,11 @@ function printErrors(errors, { tag }) {
       // so it falls back to its own name rather than printing "undefined".
       `  - ${failure.action.itemPath || failure.action.folder || failure.action.type}: ${failure.error}`,
     );
+  }
+  // What to do about it once, and not under each of forty items that met the
+  // same refused token.
+  for (const next of new Set(errors.map((failure) => failure.next))) {
+    if (next) log.error(`[${tag}] ${next}`);
   }
 }
 

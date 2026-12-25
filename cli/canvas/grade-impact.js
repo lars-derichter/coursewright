@@ -6,6 +6,7 @@ const {
   listAssignments,
   hasStudentSubmissions,
 } = require('../../lib/canvas/assignments');
+const { shortReason } = require('../../lib/canvas/problems');
 const { assignmentStrategy } = require('../../lib/sync/canvas-write');
 const log = require('../logger');
 
@@ -223,7 +224,7 @@ async function warnGradeImpact(
   } catch (err) {
     log.warn(
       `\n[${tag}] WARNING: could not check the assignments for student ` +
-        `submissions, so this run may change grades without saying so: ${err.message}`,
+        `submissions, so this run may change grades without saying so: ${shortReason(err)}`,
     );
     return null;
   }

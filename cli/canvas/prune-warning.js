@@ -1,3 +1,4 @@
+const { shortReason } = require('../../lib/canvas/problems');
 const { getSubmissionStates } = require('../../lib/canvas/assignments');
 const {
   getDiscussion,
@@ -104,7 +105,7 @@ async function annotateSubmissions(
     } catch (err) {
       log.warn(
         `${prefix}Could not check discussion ${action.canvasId} ` +
-          `(${action.itemPath}) for grades: ${err.message}`,
+          `(${action.itemPath}) for grades: ${shortReason(err)}`,
       );
       action.hasSubmissions = null;
       continue;
@@ -136,7 +137,7 @@ async function annotateSubmissions(
   } catch (err) {
     log.warn(
       `${prefix}Could not check the assignments for student submissions: ` +
-        err.message,
+        shortReason(err),
     );
     for (const action of assignments) action.hasSubmissions = null;
     for (const action of gradedDiscussions.keys()) action.hasSubmissions = null;

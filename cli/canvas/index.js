@@ -12,6 +12,7 @@ const { isCustomCommand } = require('../custom-commands');
 const { PROJECT_FOUND } = require('../project-root');
 const { RefusalError } = require('../../lib/errors');
 const { canvasInUse } = require('../../lib/project/canvas-in-use');
+const { explained } = require('./explain');
 const { guardCourseMatch } = require('./sync-state-guard');
 const { syncStateListener } = require('./sync-renames');
 
@@ -130,7 +131,7 @@ function register(program, api) {
     .command('init')
     .helpGroup(HELP_GROUP)
     .description('Interactive setup for Canvas API credentials and sync file')
-    .action(require('./init'));
+    .action(explained('init', require('./init')));
 
   program
     .command('sync', hidden)
@@ -158,7 +159,7 @@ function register(program, api) {
       '-y, --yes',
       'Never ask: confirm a prune, and skip every other question',
     )
-    .action(require('./sync'));
+    .action(explained('sync', require('./sync')));
 
   program
     .command('push', hidden)
@@ -180,7 +181,7 @@ function register(program, api) {
     // Registered only so the old spelling gets a pointer at the new one; push
     // refuses it. Commander suggests nothing for it on its own.
     .option('--prune', 'Renamed to --prune-canvas')
-    .action(require('./push'));
+    .action(explained('push', require('./push')));
 
   program
     .command('pull', hidden)
@@ -196,7 +197,7 @@ function register(program, api) {
       'Delete local files and folders that no longer exist in Canvas',
     )
     .option('-f, --force', 'Write over local files git holds no copy of')
-    .action(require('./pull'));
+    .action(explained('pull', require('./pull')));
 
   program
     .command('status', hidden)
@@ -206,7 +207,7 @@ function register(program, api) {
       '-m, --module <module...>',
       'Only report on these modules: a folder name, a number (03), a range (03-05) or a list (03,05)',
     )
-    .action(require('./status'));
+    .action(explained('status', require('./status')));
 
   program
     .command('reset-sync-state', hidden)
@@ -214,7 +215,7 @@ function register(program, api) {
     .description(
       'Delete .canvas-sync.json, so the course forgets every Canvas id it holds',
     )
-    .action(require('./reset-sync-state'));
+    .action(explained('reset-sync-state', require('./reset-sync-state')));
 
   program
     .command('reset-canvas', hidden)
@@ -227,7 +228,7 @@ function register(program, api) {
       '--confirm-course <course>',
       'Delete without asking, if this is the name or the ID of the course',
     )
-    .action(require('./reset-canvas'));
+    .action(explained('reset-canvas', require('./reset-canvas')));
 
   if (quiet) program.addHelpText('after', `\n${NOT_CONNECTED}`);
 
