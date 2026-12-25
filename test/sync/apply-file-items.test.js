@@ -1605,6 +1605,7 @@ describe('rows that name a file an upload replaced', () => {
       courseId: COURSE_ID,
       log: { info() {}, warn() {}, error() {}, verbose() {} },
       invalidate() {},
+      uploads: new Map(),
     };
   }
 

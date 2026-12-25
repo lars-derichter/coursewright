@@ -14,9 +14,10 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  * - A write to a page or an assignment stores what it is sent and moves
  *   `updated_at`; the page list carries no body.
  * - A file is one per folder and name, and an upload names its folder by path
- *   or by id. The same bytes uploaded again keep its
- *   id; other bytes give it a new one, the old id answers with the
- *   replacement from then on, and the module items on it name the new one.
+ *   or by id. The same bytes uploaded again keep its id, move `modified_at`
+ *   and `updated_at`, and unlock it, whatever locked it. Other bytes give it a
+ *   new id, the old id answers with the replacement from then on, and the
+ *   module items on it name the new one.
  * - A file moves to another folder, or takes another name, under its own id and
  *   with its lock. To a name the folder holds it does so only when the request
  *   says how (409 otherwise), and `rename` gives it a name that is free. Such a
@@ -116,7 +117,14 @@ function fakeCanvasCourse({
     const held = [...fileStore.values()].find(
       (file) => file.folder === folder && file.name === name,
     );
-    if (held && digest(held.bytes) === digest(bytes)) return held;
+    if (held && digest(held.bytes) === digest(bytes)) {
+      // The same bytes again: the id stays, both dates move and the file
+      // comes back unlocked (measured on 25 December 2026).
+      held.modified_at = now();
+      held.updated_at = held.modified_at;
+      held.published = true;
+      return held;
+    }
     // A first upload is unlocked, and a replacement takes over the lock of
     // the file it replaces (measured on 25 December 2026).
     const file = addFile({

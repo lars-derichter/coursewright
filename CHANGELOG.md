@@ -701,6 +701,20 @@ migration, which `npx coursewright migrate` carries out and
   image from then on. The next `push` or `sync` now first moves the older file
   to the folder it is in here. See
   [Where a File Goes on Canvas](docs/architecture.md#where-a-file-goes-on-canvas).
+- A file that a page links and a file item also wraps, as the tutorial does with
+  its Word export, stays one file on Canvas when you change it, and its contents
+  go up once. The file item keeps its place in the module and its id, so links
+  to it and a completion requirement set on it in Canvas hold, and an
+  unpublished one is hidden from students throughout the push. A push used to
+  send the contents once for the page and once for the file item. Where the page
+  came second, the file item read as changed on Canvas in the next run, and
+  Canvas unlocks a file that gets the same contents again, which would have
+  published an unpublished file item. When a file item does have to be made
+  again on Canvas, because it now wraps another file, `push --reorder` puts the
+  new one in its place in the same run. It used to warn that the item was gone.
+  A file item that `movetomodule-item` took to another module and that you
+  changed before the push is no longer in that module twice afterwards. See
+  [Where a File Goes on Canvas](docs/architecture.md#where-a-file-goes-on-canvas).
 - A text file that syncs as a file, such as an SVG, a `.csv` or an HTML page, is
   no longer uploaded again because only its line endings changed. A Windows
   checkout without the `.gitattributes` rule, or a tool that saves with CRLF,

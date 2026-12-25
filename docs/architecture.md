@@ -233,6 +233,23 @@ changed file, and a link somebody made to it in Canvas keeps working. It gets a
 folder of its own when it is not this file's alone: another row holds the same
 id, or the recorded id answers with another file.
 
+New bytes for a file that a page embeds and a file item wraps go up once in a
+run and end as one file. Whichever of the two is written first uploads them,
+which replaces the file and moves both rows to the replacement
+(`repointReplacedFile`), as Canvas moves the module item. The second asks its
+row, not the plan, which file that is (`fileIdFor`), finds that this run already
+sent these bytes there (`sentAlready`) and uploads nothing. A second upload
+would be no harmless repeat. The same bytes sent again keep the id of the file,
+but Canvas moves its `modified_at`, which reads as a change somebody made to the
+file item, and unlocks the file, which publishes an unpublished file item. A
+module item is made again only when its file item goes to another file: the
+binary has another name, the wrapper names another one, or the old file is
+another row's as well. A module item's file cannot be changed. The new item is
+made in the module the old one is in at that moment (`homeModuleOf`): an update
+comes before a move, so a file item on its way to another module is still in the
+one it came from. What follows in the same run, a move, a reorder or a change of
+the publish state, then goes to the new item (`replacedItems`).
+
 A file that moves here therefore stays in its old folder on Canvas until
 something else needs that place. Before an upload that is no replacement, the
 sync state says whether a file of another path may have the same name there, and

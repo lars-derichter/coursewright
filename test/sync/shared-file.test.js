@@ -1,0 +1,394 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+const { createModuleItem } = require('../../lib/canvas/modules');
+const { renamePath } = require('../../lib/sync/state');
+
+/**
+ * One file here that a page embeds and a file item wraps, which is one file on
+ * Canvas: the row under `files` and the row of the item name the same id. The
+ * tutorial has it, in its export to Word.
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const DOCX = '01-start/_files/course.docx';
+const BEFORE = '01-start/01-basics.md';
+const ITEM = '01-start/02-word.md';
+const AFTER = '01-start/03-more.md';
+const LINKING = '01-start/04-overview.md';
+const INTRO = '01-start/_category_.json';
+
+const page = (title, ref) =>
+  `---\ntitle: ${title}\npublished: true\n---\n\n[The course](${ref}).\n`;
+const wrapper = ({
+  title = 'Word',
+  ref = '_files/course.docx',
+  published = true,
+} = {}) =>
+  `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: ${ref}\n` +
+  `published: ${published}\n---\n`;
+const category = (label, position) =>
+  `${JSON.stringify({ label, position, customProps: { published: true } }, null, 2)}\n`;
+
+const embedding = page('Basics', '_files/course.docx');
+const PAGE_FIRST = {
+  [INTRO]: category('Start', 1),
+  [BEFORE]: embedding,
+  [ITEM]: wrapper(),
+  [DOCX]: 'v1',
+};
+const ITEM_FIRST = {
+  [INTRO]: category('Start', 1),
+  [ITEM]: wrapper(),
+  [AFTER]: embedding,
+  [DOCX]: 'v1',
+};
+
+/** The rows and the Canvas objects these tests are about. */
+function look(course, item = ITEM) {
+  const { files, modules } = course.state();
+  const { canvas_module_id: moduleId, items } = modules['01-start'];
+  return {
+    moduleId,
+    row: items[item],
+    embedded: files[DOCX],
+    items: course.canvas.items(moduleId),
+    copies: course.canvas
+      .fileList()
+      .filter((name) => name.endsWith('/course.docx')),
+  };
+}
+
+/** The writes a run sent to a module's items. */
+const itemWrites = (course) =>
+  course.canvas
+    .writes()
+    .filter(({ url }) => /\/modules\/\d+\/items/.test(url))
+    .map(({ method, url }) => `${method} ${new URL(url).pathname}`);
+
+/**
+ * Every request from now on after which one of the uploads is a file students
+ * can open.
+ */
+function watchForOpenFiles(course) {
+  const open = [];
+  const inner = global.fetch;
+  mock.method(global, 'fetch', async (url, opts = {}) => {
+    const response = await inner(url, opts);
+    for (const { folder, name, id } of course.canvas.uploads) {
+      if (course.canvas.file(id)?.published !== false) {
+        open.push(`${opts.method || 'GET'} ${url}: ${folder}/${name}`);
+      }
+    }
+    return response;
+  });
+  return open;
+}
+
+/** The state a release up to 2.0.0-beta.1 left: the file in the module's folder. */
+function asOlderRelease(course) {
+  const state = course.state();
+  course.canvas.moveFile(look(course).row.canvas_id, '01-start');
+  for (const embedded of Object.values(state.files)) {
+    delete embedded.canvas_folder_id;
+  }
+  course.setState(state);
+}
+
+describe('new bytes for a file a page embeds and a file item wraps', () => {
+  for (const [order, tree] of [
+    ['the page first', PAGE_FIRST],
+    ['the file item first', ITEM_FIRST],
+  ]) {
+    for (const [folder, settle] of [
+      ['01-start/_files', () => {}],
+      ['01-start', asOlderRelease],
+    ]) {
+      it(`go to the one file on Canvas in ${folder}, ${order}`, async (t) => {
+        const course = filesCourse(t, tree);
+        await course.run('push');
+        settle(course);
+        const before = look(course);
+        assert.equal(before.row.canvas_id, before.embedded.canvas_file_id);
+
+        course.write(DOCX, 'v2');
+        await course.run('push');
+        const after = look(course);
+
+        assert.equal(process.exitCode, 0);
+        assert.deepEqual(after.copies, [`${folder}/course.docx`]);
+        assert.equal(course.canvas.uploads.length, 1, 'the bytes go up once');
+        assert.deepEqual(itemWrites(course), []);
+        assert.equal(after.row.module_item_id, before.row.module_item_id);
+        assert.equal(after.row.canvas_id, after.embedded.canvas_file_id);
+        assert.equal(
+          course.canvas.file(after.row.canvas_id).bytes.toString(),
+          'v2',
+        );
+
+        await course.run('push');
+        assert.deepEqual(course.canvas.writes(), [], 'and the push settles');
+        // A second upload would have moved the dates of the file, which reads
+        // as a change somebody made to the file item on Canvas.
+        assert.match(await course.run('status'), /Nothing to do/);
+      });
+
+      it(`are never open in ${folder} while the item is unpublished, ${order}`, async (t) => {
+        const course = filesCourse(t, tree);
+        await course.run('push');
+        settle(course);
+        course.write(ITEM, wrapper({ published: false }));
+        await course.run('push');
+        const before = look(course);
+        assert.equal(
+          course.canvas.file(before.row.canvas_id).published,
+          false,
+          'locked, which is how a file is unpublished',
+        );
+
+        course.write(DOCX, 'v2');
+        const open = watchForOpenFiles(course);
+        await course.run('push');
+        const after = look(course);
+
+        assert.deepEqual(open, []);
+        assert.deepEqual(
+          course.canvas.uploads.map((upload) => upload.folder),
+          [folder],
+        );
+        assert.deepEqual(after.copies, [`${folder}/course.docx`]);
+        assert.equal(after.row.module_item_id, before.row.module_item_id);
+        assert.equal(after.row.published, false);
+        assert.equal(course.canvas.file(after.row.canvas_id).published, false);
+
+        await course.run('sync');
+        assert.match(course.read(ITEM), /^published: false$/m);
+      });
+    }
+
+    it(`go up once in a first push, ${order}`, async (t) => {
+      const course = filesCourse(t, {
+        ...tree,
+        [ITEM]: wrapper({ published: false }),
+      });
+      await course.run('push');
+      const { row, embedded, copies } = look(course);
+
+      assert.equal(process.exitCode, 0);
+      assert.equal(course.canvas.uploads.length, 1);
+      assert.deepEqual(copies, ['01-start/_files/course.docx']);
+      assert.equal(row.canvas_id, embedded.canvas_file_id);
+      assert.equal(course.canvas.file(row.canvas_id).published, false);
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  it('go to one file in a push that restores a whole module', async (t) => {
+    // The shape of the live check: a page that links the wrapper, everything
+    // unpublished in Canvas, and then a push of a tree in which every file is
+    // another one.
+    const overview = page('Overview', '02-word.md');
+    const course = filesCourse(t, { ...PAGE_FIRST, [LINKING]: overview });
+    await course.run('push');
+    asOlderRelease(course);
+    const { moduleId } = look(course);
+    for (const item of course.canvas.items(moduleId)) {
+      course.canvas.publishItem(item.id, false);
+    }
+    course.canvas.publishModule(moduleId, false);
+    await course.run('sync');
+    assert.match(course.read(ITEM), /^published: false$/m);
+    const before = look(course);
+
+    course.write(INTRO, category('Start', 1));
+    course.write(BEFORE, `${embedding}\nAgain.\n`);
+    course.write(ITEM, wrapper());
+    course.write(LINKING, `${overview}\nAgain.\n`);
+    course.write(DOCX, 'v2');
+    await course.run('push');
+    const after = look(course);
+
+    assert.equal(process.exitCode, 0);
+    assert.deepEqual(after.copies, ['01-start/course.docx']);
+    assert.equal(after.row.module_item_id, before.row.module_item_id);
+    assert.equal(after.row.canvas_id, after.embedded.canvas_file_id);
+    assert.ok(after.items.every((item) => item.published));
+    assert.equal(course.canvas.file(after.row.canvas_id).published, true);
+    assert.deepEqual(course.shown('basics'), ['v2']);
+    assert.deepEqual(course.shown('overview'), ['v2']);
+
+    await course.run('sync');
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.equal(course.read(LINKING), `${overview}\nAgain.\n`);
+  });
+});
+
+/**
+ * What the module item is made again for: a file item that goes to another file
+ * on Canvas, since the file a module item is on cannot be changed.
+ */
+describe('a module item that is made again', () => {
+  const OTHER = '01-start/_files/handout.docx';
+
+  it('is for a file item that wraps another file now, and leaves the page its own', async (t) => {
+    const course = filesCourse(t, PAGE_FIRST);
+    await course.run('push');
+    const before = look(course);
+
+    course.write(OTHER, 'handout');
+    course.write(ITEM, wrapper({ ref: '_files/handout.docx' }));
+    await course.run('push');
+    const after = look(course);
+
+    assert.equal(process.exitCode, 0);
+    assert.notEqual(after.row.module_item_id, before.row.module_item_id);
+    assert.equal(
+      course.canvas.file(after.row.canvas_id).bytes.toString(),
+      'handout',
+    );
+    assert.deepEqual(course.shown('basics'), ['v1']);
+    assert.deepEqual(course.canvas.titles(after.moduleId), ['Basics', 'Word']);
+  });
+
+  it('is for one of two file items on one Canvas file, once their files differ', async (t) => {
+    // Two paths an older release put in one folder under one name.
+    const LABS = '01-start/05-labs/01-word.md';
+    const LAB_FILE = '01-start/05-labs/_files/course.docx';
+    const course = filesCourse(t, {
+      [INTRO]: category('Start', 1),
+      [ITEM]: wrapper(),
+      [DOCX]: 'v1',
+      '01-start/05-labs/_category_.json': category('Labs', 5),
+      [LABS]: wrapper({ title: 'Lab' }),
+      [LAB_FILE]: 'v1',
+    });
+    await course.run('push');
+    const state = course.state();
+    const { items } = state.modules['01-start'];
+    course.canvas.replaceFile(items[LABS].canvas_id, items[ITEM].canvas_id);
+    course.canvas.repointItem(
+      items[LABS].module_item_id,
+      items[ITEM].canvas_id,
+    );
+    items[LABS].canvas_id = items[ITEM].canvas_id;
+    course.setState(state);
+
+    course.write(LAB_FILE, 'lab');
+    await course.run('push');
+    const first = look(course).row;
+    const lab = look(course, LABS).row;
+
+    assert.equal(first.module_item_id, items[ITEM].module_item_id);
+    assert.equal(first.canvas_id, items[ITEM].canvas_id);
+    assert.equal(course.canvas.file(first.canvas_id).bytes.toString(), 'v1');
+    assert.notEqual(lab.module_item_id, items[LABS].module_item_id);
+    assert.equal(course.canvas.file(lab.canvas_id).bytes.toString(), 'lab');
+  });
+
+  /** A file item moved to another module, as `movetomodule-item` leaves it. */
+  async function movedToNext(t, { file, ref }) {
+    const MOVED = '02-next/02-word.md';
+    const course = filesCourse(t, {
+      [INTRO]: category('Start', 1),
+      [BEFORE]: wrapper({ ref: '../_files/course.docx' }),
+      [AFTER]: '---\ntitle: More\npublished: true\n---\n\nMore.\n',
+      '_files/course.docx': 'v1',
+      '02-next/_category_.json': category('Next', 2),
+      '02-next/01-page.md': '---\ntitle: Next\npublished: true\n---\n\nNext.\n',
+    });
+    await course.run('push');
+    const state = course.state();
+    const before = state.modules['01-start'].items[BEFORE];
+    renamePath(state, BEFORE, MOVED);
+    course.setState(state);
+    course.remove(BEFORE);
+    course.write(file, 'v2');
+    course.write(MOVED, wrapper({ ref }));
+
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0, out);
+    assert.doesNotMatch(out, /is gone from Canvas/);
+    const [from, to] = Object.values(course.state().modules).map(
+      ({ canvas_module_id: id }) => course.canvas.titles(id),
+    );
+    assert.deepEqual(from, ['More']);
+    assert.deepEqual(to, ['Next', 'Word']);
+    const after = course.state().modules['02-next'].items[MOVED];
+    assert.equal(course.canvas.file(after.canvas_id).bytes.toString(), 'v2');
+    assert.match(await course.run('status'), /Nothing to do/);
+    return { before, after };
+  }
+
+  it('is not for new bytes of a file item on its way to another module', async (t) => {
+    // The update comes before the move, while the item is still in the module
+    // it came from. Asked for in the other one, Canvas answers 404.
+    const { before, after } = await movedToNext(t, {
+      file: '_files/course.docx',
+      ref: '../_files/course.docx',
+    });
+    assert.equal(after.module_item_id, before.module_item_id);
+  });
+
+  it('is moved along when the file item also wraps another file', async (t) => {
+    const { before, after } = await movedToNext(t, {
+      file: '_files/handout.docx',
+      ref: '../_files/handout.docx',
+    });
+    assert.notEqual(after.module_item_id, before.module_item_id);
+  });
+
+  it('by hand in Canvas is the one a publish goes to', async (t) => {
+    const course = filesCourse(t, {
+      ...PAGE_FIRST,
+      [ITEM]: wrapper({ published: false }),
+    });
+    await course.run('push');
+    const { moduleId, row } = look(course);
+    course.canvas.dropItem(row.module_item_id);
+    const made = await createModuleItem(4242, moduleId, {
+      title: 'Word',
+      type: 'File',
+      contentId: row.canvas_id,
+    });
+    course.canvas.publishItem(made.id, false);
+
+    course.write(ITEM, wrapper());
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0, out);
+    assert.deepEqual(itemWrites(course), [
+      `PUT /api/v1/courses/4242/modules/${moduleId}/items/${made.id}`,
+    ]);
+    assert.equal(course.canvas.file(row.canvas_id).published, true);
+  });
+
+  it('is the one a new order of the module places', async (t) => {
+    const course = filesCourse(t, {
+      ...PAGE_FIRST,
+      [AFTER]: page('More', '01-basics.md'),
+    });
+    await course.run('push');
+    const { moduleId } = look(course);
+
+    course.write(OTHER, 'handout');
+    course.write(ITEM, wrapper({ ref: '_files/handout.docx' }));
+    // In Canvas the item was dragged to the end, and the push puts it back.
+    course.canvas.moveItem(look(course).row.module_item_id, 9);
+    const out = await course.run('push', { reorder: true });
+
+    assert.equal(process.exitCode, 0, out);
+    assert.doesNotMatch(out, /is gone from Canvas/);
+    assert.deepEqual(course.canvas.titles(moduleId), [
+      'Basics',
+      'Word',
+      'More',
+    ]);
+  });
+});
