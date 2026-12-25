@@ -713,16 +713,45 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
       }
     });
 
-    it('has a content type for an image without an extension', () => {
-      // Pandoc knows no type for such a file and says so with an empty one,
-      // which is no type a part of a Word document may have.
-      fs.writeFileSync(path.join(files, 'photo'), Buffer.from(PIXEL, 'base64'));
-      const { parts, names } = renderWord([
-        item('01-mod/01-page.md', { rawMd: '![No extension](_files/photo)' }),
+    it('has the type of its contents for an image without an extension', () => {
+      // Pandoc takes the type from the extension. Without one it had
+      // `application/octet-stream` and the name `rId9.so`.
+      const kinds = [
+        ['png', 'image/png', Buffer.from(PIXEL, 'base64')],
+        ['jpg', 'image/jpeg', Buffer.from('ffd8ffe000104a46494600', 'hex')],
+        ['gif', 'image/gif', Buffer.from(`GIF89a${'\0'.repeat(8)}`)],
+        ['bmp', 'image/bmp', Buffer.from(`BM${'\0'.repeat(60)}`)],
+        ['tiff', 'image/tiff', Buffer.from('49492a0008000000', 'hex')],
+        ['webp', 'image/webp', Buffer.from('RIFF\0\0\0\0WEBPVP8 ')],
+        ['svg', 'image/svg+xml', Buffer.from(`<?xml version="1.0"?>\n${SVG}`)],
+      ];
+      for (const [extension, type, contents] of kinds) {
+        const file = path.join(files, `photo-of-${extension}`);
+        fs.writeFileSync(file, contents);
+        const { parts, names } = renderWord([
+          item('01-mod/01-page.md', {
+            rawMd: `![No extension](_files/photo-of-${extension})`,
+          }),
+        ]);
+        assert.deepEqual(names, [`course/01-mod/_files/photo-of-${extension}`]);
+        const [name] = [...parts].find(([, data]) => data.equals(contents));
+        assert.match(name, /^word\/media\//);
+        assert.equal(path.extname(name), `.${extension}`);
+        const types = parts.get('[Content_Types].xml').toString('utf8');
+        assert.ok(
+          types.includes(`PartName="/${name}" ContentType="${type}"`) ||
+            types.includes(`Extension="${extension}" ContentType="${type}"`),
+          `${name}: ${types}`,
+        );
+      }
+    });
+
+    it('keeps a file of no kind it knows', () => {
+      fs.writeFileSync(path.join(files, 'riddle'), 'What am I?');
+      const { parts } = renderWord([
+        item('01-mod/01-page.md', { rawMd: '![Riddle](_files/riddle)' }),
       ]);
-      assert.deepEqual(names, ['course/01-mod/_files/photo']);
       const types = parts.get('[Content_Types].xml').toString('utf8');
-      assert.match(types, /PartName="\/word\/media\/[^"]+" ContentType="[^"]/);
       assert.doesNotMatch(types, /ContentType=""/);
     });
 

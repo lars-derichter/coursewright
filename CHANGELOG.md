@@ -540,6 +540,9 @@ migration, which `npx coursewright migrate` carries out and
   a PDF nor the website shows such an image. It has to be embedded in the SVG.
 - PDF and Word exports embed an image whose file name has a tab in it. It was
   left out, and the warning showed the name with spaces.
+- A Word export shows an image whose file name has no extension. It went into
+  the document as `rId9.so`, a type Word has no picture for; the exporter now
+  tells the type by the contents, as a browser and the PDF export do.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

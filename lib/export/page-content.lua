@@ -269,6 +269,24 @@ local function word_name(name)
   return free
 end
 
+-- The type of an image by how its bytes begin.
+local function type_of(contents)
+  for _, kind in ipairs({
+    { "^\x89PNG\r\n\x1A\n", "image/png" },
+    { "^\xFF\xD8\xFF", "image/jpeg" },
+    { "^GIF8", "image/gif" },
+    { "^RIFF....WEBP", "image/webp" },
+    { "^BM", "image/bmp" },
+    { "^II%*\0", "image/tiff" },
+    { "^MM\0%*", "image/tiff" },
+  }) do
+    if contents:match(kind[1]) then return kind[2] end
+  end
+  if contents:match("^[%s\xEF\xBB\xBF]*<") and contents:sub(1, 4096):match("<svg[%s>]") then
+    return "image/svg+xml"
+  end
+end
+
 -- Pandoc's Word writer puts the address of an image in the document, beside its
 -- alt text, and the path of a file starts with the author's own folders. So a
 -- Word export gets the file under the path the page's markdown has for it. A
@@ -282,11 +300,13 @@ local function embedded(el, name)
     -- A file that is not there keeps its path, for the warning pandoc gives as
     -- it writes the alt text in the image's place.
     if found and contents then
-      -- A file without an extension comes with an empty type. Given none,
-      -- pandoc finds one itself, as it does for a file it reads on its own; the
-      -- empty one would go into the document as the type of the picture.
+      -- Pandoc has the type from the extension, and an empty one for a file
+      -- without. The picture then went into the document as a program library,
+      -- `rId9.so`, which Word has nothing to show for. Given none, pandoc
+      -- finds a type itself; the empty one is no type a document may hold.
+      if mime == "" then mime = type_of(contents) end
       el.src = word_name(name)
-      pandoc.mediabag.insert(el.src, mime ~= "" and mime or nil, contents)
+      pandoc.mediabag.insert(el.src, mime, contents)
     end
   end
   return el
