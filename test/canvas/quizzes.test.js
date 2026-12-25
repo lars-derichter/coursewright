@@ -44,7 +44,7 @@ describe('listQuizzes', () => {
     assert.equal(calls[0].method, 'GET');
     assert.equal(
       calls[0].url,
-      'https://canvas.example.com/api/v1/courses/42/quizzes',
+      'https://canvas.example.com/api/v1/courses/42/quizzes?per_page=100',
     );
     assert.deepEqual(result, [{ id: 12, title: 'Test 1' }]);
   });

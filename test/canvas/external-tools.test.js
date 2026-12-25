@@ -59,7 +59,7 @@ describe('listExternalTools', () => {
     assert.equal(calls[0].method, 'GET');
     assert.equal(
       calls[0].url,
-      'https://canvas.example.com/api/v1/courses/42/external_tools?include_parents=true',
+      'https://canvas.example.com/api/v1/courses/42/external_tools?include_parents=true&per_page=100',
     );
   });
 });

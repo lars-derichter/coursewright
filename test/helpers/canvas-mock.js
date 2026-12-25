@@ -37,6 +37,44 @@ function fakeResponse(body, { status = 200, headers = {} } = {}) {
 }
 
 /**
+ * One page of a list, as Canvas answers it: ten entries unless the request says
+ * how many (a hundred for discussion topics), never more than a hundred, and a
+ * `Link` header that names the other pages with the size Canvas used. Recorded
+ * on the sandbox on 11 December 2026 (`a2-p3-pagination`), and for the files of
+ * a course again on 25 December 2026 (`p4f-g6-push`).
+ *
+ * @param {object[]} rows - The whole list.
+ * @param {string} url - The address that was asked for.
+ */
+function fakeList(rows, url) {
+  const asked = new URL(url);
+  const usual = asked.pathname.endsWith('/discussion_topics') ? 100 : 10;
+  const size = Math.min(
+    Number(asked.searchParams.get('per_page')) || usual,
+    100,
+  );
+  const page = Number(asked.searchParams.get('page')) || 1;
+  const last = Math.max(1, Math.ceil(rows.length / size));
+  const link = (number, rel) => {
+    const target = new URL(url);
+    target.searchParams.set('page', number);
+    target.searchParams.set('per_page', size);
+    return `<${target.href}>; rel="${rel}"`;
+  };
+  return fakeResponse(rows.slice((page - 1) * size, page * size), {
+    headers: {
+      link: [
+        link(page, 'current'),
+        ...(page < last ? [link(page + 1, 'next')] : []),
+        ...(page > 1 ? [link(page - 1, 'prev')] : []),
+        link(1, 'first'),
+        link(last, 'last'),
+      ].join(','),
+    },
+  });
+}
+
+/**
  * A recorded request body: the parsed JSON, or the raw value when it is not
  * JSON at all.
  *
@@ -110,4 +148,4 @@ function silence() {
   };
 }
 
-module.exports = { fakeResponse, mockCanvas, silence };
+module.exports = { fakeList, fakeResponse, mockCanvas, silence };

@@ -1,6 +1,6 @@
 const { createHash } = require('node:crypto');
 
-const { fakeResponse } = require('./canvas-mock');
+const { fakeList, fakeResponse } = require('./canvas-mock');
 const { fakeCanvasModules } = require('./canvas-modules-fake');
 
 /**
@@ -13,6 +13,7 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *
  * - A write to a page or an assignment stores what it is sent and moves
  *   `updated_at`; the page list carries no body.
+ * - A list comes a page at a time (`fakeList`).
  * - A file is one per folder and name, and an upload names its folder by path
  *   or by id. The same bytes uploaded again keep its id, move `modified_at`
  *   and `updated_at`, and unlock it, whatever locked it. Other bytes give it a
@@ -262,7 +263,7 @@ function fakeCanvasCourse({
       });
     }
     if (kind === 'files' && method === 'GET' && id === undefined) {
-      return fakeResponse([...fileStore.values()].map(fileJson));
+      return fakeList([...fileStore.values()].map(fileJson), url);
     }
     if (kind === 'files' && method === 'POST') {
       const query = new URLSearchParams({
@@ -279,8 +280,9 @@ function fakeCanvasCourse({
     }
     if (kind === 'pages') {
       if (id === undefined && method === 'GET') {
-        return fakeResponse(
+        return fakeList(
           [...pageStore.values()].map(({ body: _body, ...rest }) => rest),
+          url,
         );
       }
       if (id === undefined && method === 'POST') {
@@ -306,7 +308,7 @@ function fakeCanvasCourse({
     }
     if (kind === 'assignments') {
       if (id === undefined && method === 'GET') {
-        const list = fakeResponse([...assignmentStore.values()]);
+        const list = fakeList([...assignmentStore.values()], url);
         assignmentStore.delete(droppedAssignment);
         return list;
       }
@@ -327,15 +329,15 @@ function fakeCanvasCourse({
       }
       return fakeResponse(row);
     }
-    if (kind === 'quizzes' && method === 'GET') return fakeResponse(quizzes);
+    if (kind === 'quizzes' && method === 'GET') return fakeList(quizzes, url);
     if (kind === 'external_tools' && method === 'GET') {
-      return fakeResponse(
-        id === 'sessionless_launch' ? { url: searchParams.get('url') } : [],
-      );
+      return id === 'sessionless_launch'
+        ? fakeResponse({ url: searchParams.get('url') })
+        : fakeList([], url);
     }
     if (kind === 'discussion_topics') {
       if (id === undefined && method === 'GET') {
-        return fakeResponse([...discussionStore.values()]);
+        return fakeList([...discussionStore.values()], url);
       }
       if (id === undefined && method === 'POST') {
         const created = {

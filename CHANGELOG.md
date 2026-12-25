@@ -1240,10 +1240,11 @@ migration, which `npx coursewright migrate` carries out and
   a page sends it for the first time, or for the first time after
   `reset-sync-state`. The upload replaced the locked file and opened it to
   students when the contents were the same, without a word. The run now reads
-  the list of the course's files before it sends such a file, which is one
-  request more, locks the file again and names it under "Locked on Canvas". When
-  Canvas will not give that list, the file is not sent and its page fails with
-  the reason; the next run sends both.
+  the list of the course's files before it sends such a file, one request for
+  every hundred files in the course, and looks up the folder when a locked file
+  of that name is in the list. It locks the file again and names it under
+  "Locked on Canvas". When Canvas will not give that list, the file is not sent
+  and its page fails with the reason; the next run sends both.
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a
@@ -1462,6 +1463,9 @@ migration, which `npx coursewright migrate` carries out and
   without frontmatter gets its `title` behind the mark and no longer in front of
   it, which put the mark in the text. The Course Manager reads these files the
   same way.
+- `sync`, `push`, `pull` and `status` read the lists of a Canvas course a
+  hundred entries at a time, the most Canvas gives, where they took the ten it
+  gives by default. A module of 27 items takes one request instead of three.
 - `rename-item` and `merge-items` keep the line endings and the byte order mark
   of the page they change, as every command now does that changes a file you
   write yourself. A page a pull writes has LF line endings and no mark.

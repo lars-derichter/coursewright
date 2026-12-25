@@ -56,7 +56,7 @@ describe('discussion requests', () => {
     assert.equal(calls[0].method, 'GET');
     assert.equal(
       calls[0].url,
-      'https://canvas.example.com/api/v1/courses/42/discussion_topics',
+      'https://canvas.example.com/api/v1/courses/42/discussion_topics?per_page=100',
     );
   });
 

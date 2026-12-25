@@ -1,6 +1,6 @@
 const { mock } = require('node:test');
 
-const { fakeResponse } = require('./canvas-mock');
+const { fakeList, fakeResponse } = require('./canvas-mock');
 
 /**
  * A stateful stand-in for Canvas modules and their items, for the tests where
@@ -18,7 +18,7 @@ const { fakeResponse } = require('./canvas-mock');
  * - **A delete leaves a gap.** Canvas soft-deletes a module item and never
  *   renumbers the rest, so items at 1, 2, 3 read 1, 3 once the second is gone.
  * - **A list returns the items in position order**, each carrying its
- *   `position`.
+ *   `position`, a page at a time (`fakeList`).
  * - **A deleted module takes its items with it.**
  * - **An update finds the item by its id**, whichever existing module the
  *   path names: a live Canvas answered 200 to a PUT addressed to a module the
@@ -280,6 +280,7 @@ function fakeCanvasModules({
     }
     try {
       const handled = answer(method, new URL(url).pathname, body || {});
+      if (Array.isArray(handled)) return fakeList(handled, url);
       if (handled !== null) return fakeResponse(handled);
     } catch (err) {
       if (err.status === undefined) throw err;
