@@ -104,3 +104,178 @@ describe('the publish state in validate', () => {
     );
   });
 });
+
+describe('a published page on the file of an unpublished file item', () => {
+  const OPEN = '{ "customProps": { "published": true } }';
+  const page = (body, published = true) =>
+    `---\ntitle: Page\npublished: ${published}\n---\n\n${body}\n`;
+  const wrapper = (published, ref = '../_files/notes.docx') =>
+    `---\ntitle: Notes\ncanvas_type: file\nfile_ref: ${ref}\n` +
+    `published: ${published}\n---\n`;
+  const course = (files) => ({
+    'course/_files/notes.docx': 'notes',
+    'course/01-intro/_category_.json': OPEN,
+    'course/01-intro/01-page.md': page('[Notes](../_files/notes.docx)'),
+    'course/02-more/_category_.json': OPEN,
+    'course/02-more/01-notes.md': wrapper(false),
+    ...files,
+  });
+  const about = (from, wraps = '02-more/01-notes.md') =>
+    `${from}: links to or shows _files/notes.docx, which the unpublished ` +
+    `file item ${wraps} wraps. The two are one file on Canvas, so students ` +
+    'cannot open it from this page either, while the website gives it to ' +
+    `every visitor. Publish ${wraps}, or link to that item instead of to the ` +
+    'file: then the website leaves the link out, and on Canvas the file ' +
+    'stays closed.';
+
+  it('is a warning that names the two', () => {
+    assert.deepEqual(warn({}, course()), [about('01-intro/01-page.md')]);
+  });
+
+  it('is one for an image, an HTML link and an assignment as well', () => {
+    const files = {
+      'course/01-intro/01-page.md': page('![Notes](../_files/notes.docx)'),
+      'course/01-intro/02-html.md': page(
+        '<a href="../_files/notes.docx">Notes</a>',
+      ),
+      'course/01-intro/03-task.md': page(
+        '[Notes](../_files/notes.docx) [Again](../_files/notes.docx)',
+      ).replace('title: Page', 'title: Task\ncanvas_type: assignment'),
+    };
+    assert.deepEqual(warn({}, course(files)), [
+      about('01-intro/01-page.md'),
+      about('01-intro/02-html.md'),
+      about('01-intro/03-task.md'),
+    ]);
+  });
+
+  it('is none for a course without Canvas', () => {
+    assert.deepEqual(warn(null, course()), []);
+  });
+
+  it('is none once the item is published, or the page is not', () => {
+    for (const files of [
+      { 'course/02-more/01-notes.md': wrapper(true) },
+      {
+        'course/01-intro/01-page.md': page(
+          '[Notes](../_files/notes.docx)',
+          false,
+        ),
+      },
+      {
+        'course/01-intro/_category_.json':
+          '{ "customProps": { "published": false } }',
+      },
+    ]) {
+      assert.deepEqual(warn({}, course(files)), []);
+    }
+  });
+
+  it('is none for a page that links to the item', () => {
+    const files = {
+      'course/01-intro/01-page.md': page('[Notes](../02-more/01-notes.md)'),
+    };
+    assert.deepEqual(warn({}, course(files)), []);
+  });
+
+  it('is none for a published item in an unpublished module', () => {
+    // The module hides the item and leaves its own state, which is the lock.
+    const files = {
+      'course/02-more/_category_.json':
+        '{ "customProps": { "published": false } }',
+      'course/02-more/01-notes.md': wrapper(true),
+    };
+    assert.deepEqual(warn({}, course(files)), []);
+  });
+
+  it('is none while the state of the item is still to come from Canvas', () => {
+    const files = {
+      'course/02-more/01-notes.md': wrapper(false).replace(
+        'published: false\n',
+        '',
+      ),
+    };
+    const modules = {
+      '02-more': {
+        canvas_module_id: 1,
+        published: true,
+        items: {
+          '02-more/01-notes.md': { canvas_type: 'file', canvas_id: 2 },
+        },
+      },
+    };
+    const said = warn(modules, course(files));
+    assert.equal(said.length, 1, said.join('\n'));
+    assert.match(said[0], /was not taken from there yet/);
+  });
+
+  it('is none in the tutorial, as a course that uses Canvas', () => {
+    const starter = path.join(__dirname, '..', '..', 'starter', 'course');
+    fs.cpSync(starter, path.join(dir, 'course'), { recursive: true });
+    assert.deepEqual(warn({}, {}), []);
+  });
+});
+
+describe('a published page that shows an unpublished file without a wrapper', () => {
+  const page = (body, published = true) =>
+    `---\ntitle: Page\npublished: ${published}\n---\n\n${body}\n`;
+  const folder = (unpublished) =>
+    JSON.stringify({
+      customProps: { published: true, unpublished_files: unpublished },
+    });
+  const course = (body, files = {}) => ({
+    'course/01-intro/_category_.json': folder(['02-diagram.png']),
+    'course/01-intro/01-page.md': page(body),
+    'course/01-intro/02-diagram.png': 'png',
+    ...files,
+  });
+  const about = (from) =>
+    `${from}: shows 01-intro/02-diagram.png, an unpublished file that is an ` +
+    'item itself. The image and the item are one file on Canvas, so students ' +
+    'do not see it on this page either, while the website shows it. Publish ' +
+    'it (`npx coursewright publish 01-intro/02-diagram.png`), or show a copy ' +
+    'of it from a `_files/` folder, which is no item.';
+
+  it('is a warning for an image, in markdown and in HTML', () => {
+    const files = {
+      'course/01-intro/03-html.md': page('<img src="02-diagram.png" alt="">'),
+    };
+    assert.deepEqual(warn({}, course('![Diagram](02-diagram.png)', files)), [
+      about('01-intro/01-page.md'),
+      about('01-intro/03-html.md'),
+    ]);
+  });
+
+  it('is none for a link, which the website drops as Canvas closes it', () => {
+    assert.deepEqual(warn({}, course('[Diagram](02-diagram.png)')), []);
+  });
+
+  it('is none once the file is published, or the page is not', () => {
+    for (const files of [
+      { 'course/01-intro/_category_.json': folder([]) },
+      {
+        'course/01-intro/01-page.md': page('![Diagram](02-diagram.png)', false),
+      },
+    ]) {
+      assert.deepEqual(
+        warn({}, course('![Diagram](02-diagram.png)', files)),
+        [],
+      );
+    }
+  });
+
+  it('is none for a file an unpublished module hides, which is not locked', () => {
+    const files = {
+      'course/01-intro/_category_.json': folder([]),
+      'course/02-more/_category_.json':
+        '{ "customProps": { "published": false } }',
+      'course/02-more/01-figure.png': 'png',
+      'course/01-intro/01-page.md': page('![Figure](../02-more/01-figure.png)'),
+    };
+    assert.deepEqual(warn({}, course('', files)), []);
+  });
+
+  it('is none in a course without Canvas', () => {
+    assert.deepEqual(warn(null, course('![Diagram](02-diagram.png)')), []);
+  });
+});

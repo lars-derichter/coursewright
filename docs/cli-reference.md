@@ -241,7 +241,11 @@ No flags beyond `-h`. An error makes it exit non-zero, a warning does not. In a
 course that uses Canvas it warns about each module, subsection and item without
 a [`published` key](frontmatter.md#published-or-not), which is unpublished.
 Those whose publish state no sync has taken from Canvas yet are one line
-together, which says to run `npx coursewright sync`.
+together, which says to run `npx coursewright sync`. There it also warns about a
+published page that links to or shows a file an unpublished file item wraps, and
+names the two. They are [one file on Canvas](frontmatter.md#published-or-not),
+so students cannot open it from the page either. The same goes for a published
+page that shows, as an image, an unpublished file without a wrapper.
 
 ## Modules
 

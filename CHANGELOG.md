@@ -423,6 +423,15 @@ migration, which `npx coursewright migrate` carries out and
   and an item have **Publish** and **Unpublish** as well, and a subsection has
   no entry, because it hides nothing there. See
   [Published and Unpublished Rows](docs/vscode.md#published-and-unpublished-rows).
+- `npx coursewright validate`, and `npx coursewright check` with it, warns in a
+  course that uses Canvas when a published page links to or shows a file that an
+  unpublished file item wraps. The two are one file on Canvas, so students
+  cannot open it from the page, while the website gives it to every visitor. The
+  warning names the page, the file and the item, and says what to do: publish
+  the item, or link to the item instead of to the file. It warns the same way
+  about a published page that shows, as an image, a file without a wrapper that
+  its folder lists under `unpublished_files`. See
+  [Published or Not](docs/frontmatter.md#published-or-not).
 
 ### Changed
 

@@ -1,11 +1,19 @@
 const fs = require('fs');
 const path = require('path');
 
+const { flattenItems } = require('../lib/convert/course-scanner');
+const { parseFrontmatter } = require('../lib/convert/frontmatter');
+const { extractFileReferences } = require('../lib/convert/link-resolver');
+const { toPosixPath } = require('../lib/paths/posix');
 const { canvasInUse } = require('../lib/project/canvas-in-use');
 const { readPublishState } = require('../lib/project/category-file');
 const { publishables, publishedKey } = require('../lib/project/publishables');
-const { awaitsCanvasState } = require('../lib/project/publish-state');
+const {
+  awaitsCanvasState,
+  publishedValue,
+} = require('../lib/project/publish-state');
 const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
+const { createVisibility } = require('../lib/project/visibility');
 
 /**
  * What `validate` says about the publish state of a course that uses Canvas: a
@@ -14,6 +22,9 @@ const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
  *
  * What a sync has not taken from Canvas yet is no fault of a file. The next one
  * writes the key, so that is one line for the course.
+ *
+ * And a published page that shows the file of an unpublished file item
+ * (`closedFiles`).
  *
  * @param {Array<object>} modules - From scanCourse().
  * @param {string} courseDir - Absolute path to the scanned course directory.
@@ -51,7 +62,103 @@ function publishWarnings(modules, courseDir, projectRoot) {
         'it into the files.',
     );
   }
-  return warnings;
+  return [...warnings, ...closedFiles(modules, courseDir, projectRoot)];
+}
+
+/** The types whose body goes to Canvas, with the files it links to and shows. */
+const WITH_BODY = new Set(['page', 'assignment', 'discussion']);
+
+/**
+ * A warning for each published page that links to or shows a file an
+ * unpublished file item wraps. The two are one file on Canvas, with one lock,
+ * which is the publish state of the item: the page is there for students and
+ * its file is not. The website has no such lock and builds the file in for the
+ * page.
+ *
+ * An item that says `published: true` in a module that is unpublished is left
+ * out: Canvas hides it with the module, and its file is not locked.
+ *
+ * A file dropped into a folder without a wrapper is a file item itself, and
+ * unpublished when its folder lists it under `unpublished_files`. A link to it
+ * is a link to that item, which the website drops as it drops one to an
+ * unpublished page. An image is not: the website shows it, and on Canvas it is
+ * the one locked file, so that gets a warning of its own.
+ */
+function closedFiles(modules, courseDir, projectRoot) {
+  const { hidesItem } = createVisibility({
+    projectDir: projectRoot,
+    courseDir,
+  });
+  const wrappers = new Map();
+  const dropped = new Set();
+  const pages = [];
+  for (const item of modules.flatMap((mod) => flattenItems(mod.items))) {
+    const { canvasType, relativePath } = item;
+    if (canvasType !== 'file' && !WITH_BODY.has(canvasType)) continue;
+    if (!relativePath?.endsWith('.md')) {
+      if (relativePath && listedUnpublished(courseDir, relativePath)) {
+        dropped.add(relativePath);
+      }
+      continue;
+    }
+    let raw;
+    let data;
+    try {
+      raw = fs.readFileSync(path.join(courseDir, relativePath), 'utf8');
+      ({ data } = parseFrontmatter(raw));
+    } catch {
+      // `validate` names a file it cannot read as an error of its own.
+      continue;
+    }
+    const hidden = hidesItem(relativePath, data);
+    if (canvasType !== 'file') {
+      if (!hidden) pages.push({ relativePath, raw });
+      continue;
+    }
+    if (!hidden || publishedValue(data) === true) continue;
+    if (typeof data.file_ref !== 'string') continue;
+    const ref = path.posix.join(
+      path.posix.dirname(relativePath),
+      toPosixPath(data.file_ref),
+    );
+    if (!wrappers.has(ref)) wrappers.set(ref, relativePath);
+  }
+
+  return pages.flatMap(({ relativePath, raw }) => [
+    ...extractFileReferences(raw, relativePath)
+      .filter((ref) => wrappers.has(ref))
+      .map((ref) => {
+        const wrapper = wrappers.get(ref);
+        return (
+          `${relativePath}: links to or shows ${ref}, which the unpublished ` +
+          `file item ${wrapper} wraps. The two are one file on Canvas, so ` +
+          'students cannot open it from this page either, while the website ' +
+          `gives it to every visitor. Publish ${wrapper}, or link to that ` +
+          'item instead of to the file: then the website leaves the link ' +
+          'out, and on Canvas the file stays closed.'
+        );
+      }),
+    ...extractFileReferences(raw, relativePath, { images: true })
+      .filter((ref) => dropped.has(ref))
+      .map(
+        (ref) =>
+          `${relativePath}: shows ${ref}, an unpublished file that is an ` +
+          'item itself. The image and the item are one file on Canvas, so ' +
+          'students do not see it on this page either, while the website ' +
+          `shows it. Publish it (\`npx coursewright publish ${ref}\`), or ` +
+          'show a copy of it from a `_files/` folder, which is no item.',
+      ),
+  ]);
+}
+
+/** Whether a folder lists a file in it under `unpublished_files`. */
+function listedUnpublished(courseDir, relativePath) {
+  const folder = path.join(courseDir, path.posix.dirname(relativePath));
+  return Boolean(
+    readPublishState(folder)?.unpublishedFiles.has(
+      path.posix.basename(relativePath),
+    ),
+  );
 }
 
 /** The names a folder lists as unpublished files and does not hold. */

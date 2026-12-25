@@ -126,7 +126,9 @@ function unpublishedFiles(courseDir, visibility) {
  *
  * A link to an unpublished file that is an item of its own goes the same way,
  * and with it the file, which the build takes along for its link alone. An
- * image is left as it is: Canvas shows one from a copy that is never hidden.
+ * image is left as it is. On Canvas it is the same file as the item and is
+ * hidden with it, so `validate` warns about the page that shows one
+ * (`closedFiles` in cli/validate-published.js).
  *
  * @param {{ courseDir?: string, unpublished?: string[], unpublishedFiles?:
  *   string[] }} [options] - `courseDir` is the tree a page lives in;

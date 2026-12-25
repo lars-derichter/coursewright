@@ -396,6 +396,19 @@ describe('extractFileReferences', () => {
     assert.deepEqual(refs, ['_shared/diagram.svg']);
   });
 
+  it('returns only what is shown as an image when asked to', () => {
+    const md =
+      '![One](./_files/one.png) [Two](./_files/two.pdf)\n\n' +
+      '<img src="_files/three.png"> <a href="_files/four.zip">Four</a>';
+    const refs = extractFileReferences(md, '01-intro/01-welcome.md', {
+      images: true,
+    });
+    assert.deepEqual(refs, [
+      '01-intro/_files/one.png',
+      '01-intro/_files/three.png',
+    ]);
+  });
+
   it('returns empty array for content without references', () => {
     const refs = extractFileReferences(
       'Just plain text.',

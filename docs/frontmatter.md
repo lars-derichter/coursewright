@@ -92,10 +92,21 @@ Three things have no frontmatter to put it in, and keep it in the
 
 An image or a file that a page embeds has no key of its own. When a file item
 wraps the same file, the two are one file on Canvas, and `published: false` on
-the item closes it for the page as well. Once no file item is on it any more,
-the next `push` or `sync` that deletes the item, or uploads the file again,
-opens it and says so. That goes for a file you locked by hand in the Files area
-too: to keep it from students, unpublish the page that shows it.
+the item closes it for the page as well, while the website gives the file to
+every visitor of the page. `npx coursewright validate` warns about each such
+page. Publish the item, or have the page link to the item rather than to the
+file: the website then leaves the link out and keeps the words, and on Canvas
+the link stays and leads to a file students cannot open. An unpublished file
+without a wrapper is such an item itself: a link to it is a link to the item,
+and a page that shows it as an image gets the same warning, because the website
+shows the image and Canvas does not. The `push` or `sync` that removes the last
+file item on a file opens it again, when a page students can see shows it, and
+says so. Any other lock stays: a file you locked in the Files area of the course
+is still locked after a run that changed its contents, and that run names it
+under "Locked on Canvas". A new file item that says `published: true` does open
+a locked file, because publishing the item and unlocking the file are one thing
+on Canvas. Unpublishing the page that shows a file hides the link and leaves the
+file open.
 
 Without the key an item or a module is unpublished. A new one goes to Canvas
 hidden, and taking the line out of a file that said `published: true`
