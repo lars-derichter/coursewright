@@ -747,6 +747,13 @@ migration, which `npx coursewright migrate` carries out and
   long name, so the guard compared two spellings of one folder, found no file of
   the course among what git listed, and took every file for committed: a `pull`
   or a `sync` could overwrite work that was in no commit.
+- A `push` or a `pull` that finds an item again by its type and title, after its
+  row was lost from the sync state or after `reset-sync-state`, records the
+  order of the module in the same run. The next run used to change
+  `.canvas-sync.json` once more, with nothing in its report to say why. A file
+  added to such a module in the same `push` also lands in its place on Canvas,
+  where it went to the top, and a `push` that reorders a module no longer leaves
+  that to the next run when one of its items is gone from Canvas.
 - `sync` and `status` no longer refuse a module as one "the sync state links
   nothing in" when the only synced file in it was moved to another module by
   hand and a new file was added in its place. The moved item is still in the

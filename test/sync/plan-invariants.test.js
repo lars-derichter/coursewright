@@ -49,7 +49,7 @@ const WITNESSES = [
   147, // S-48, fixed: a file Canvas never had, in a module deleted on Canvas
   238, // S-41: a header indented in Canvas
   253, // S-39, fixed: a header deleted in Canvas, the prune and the run after it
-  274, // S-44: a create in a module adopted in the same run
+  274, // S-44, fixed: a create in a module adopted in the same run
   279, // S-44: an item inserted into a folder with an unprefixed name
   282, // S-06, fixed: a module emptied into another and deleted in Canvas
   392, // S-59, fixed: a file nested too deep, in a module deleted on Canvas
@@ -242,27 +242,7 @@ const KNOWN = [
     },
   },
   {
-    // S-44, first case: a create in a module adopted in the same run finds no
-    // recorded predecessor and lands at the top, so the next push moves it.
-    // Recognised: the next run reorders on Canvas a module the applied run
-    // both adopted items in and created items in.
-    // Todo test: 'S-44: after reset-sync-state, a new subfolder lands in its slot in one push' in known-violations.test.js.
-    finding: 'S-44',
-    case: 'a create in a module adopted in the same run',
-    invariants: ['converges'],
-    matches(v) {
-      const action = v.extra.nextAction;
-      return (
-        action.type === 'reorder-canvas-module' &&
-        v.report.adopted.some((e) => e.moduleFolder === action.folder) &&
-        v.report.actions.some(
-          (a) => a.type === 'create-canvas-item' && a.folder === action.folder,
-        )
-      );
-    },
-  },
-  {
-    // S-44, second case: in a folder holding an entry with no numeric prefix,
+    // S-44, first case: in a folder holding an entry with no numeric prefix,
     // an item inserted in Canvas is appended rather than renumbered into its
     // slot, and the next run reads the difference as a Canvas reorder.
     // Recognised: the next run reorders locally a module the applied run
@@ -291,7 +271,7 @@ const KNOWN = [
     },
   },
   {
-    // S-44, third case: a subfolder renamed by hand while a file moves out of
+    // S-44, second case: a subfolder renamed by hand while a file moves out of
     // it leaves a row under a path that never existed, which the next run
     // drops. Recognised: the next run drops a row under the new name of a
     // header the applied run re-keyed.
@@ -312,7 +292,7 @@ const KNOWN = [
     },
   },
   {
-    // S-44, fourth case: a subfolder gone locally while Canvas adds an item
+    // S-44, third case: a subfolder gone locally while Canvas adds an item
     // under its header. `sync --prune-canvas` deletes the header and writes
     // the new item into a subfolder no header owns, and the next run creates
     // the header again; a pull writes the item into the deleted subfolder and
@@ -356,38 +336,6 @@ const KNOWN = [
           deletedHeader || rows.get(subfolder)?.canvas_type === 'sub_header'
         );
       });
-    },
-  },
-  {
-    // NEW (not in the review): a run that adopts items, or whose Canvas
-    // reorder stops at a row whose Canvas item is gone, ends without recording
-    // the module's order, so the next run, with nothing changed, rewrites the
-    // sync state. Recognised: the next run's `record-base-order` of a module
-    // the applied run adopted in, or reordered on Canvas while one of its rows
-    // had no Canvas item.
-    // Todo test: 'NEW: a push that adopts an item records the module order' in known-violations.test.js.
-    finding: 'NEW: module order left unrecorded',
-    invariants: ['converges'],
-    matches(v) {
-      const action = v.extra.nextAction;
-      if (action.type !== 'record-base-order') return false;
-      if (v.report.adopted.some((e) => e.moduleFolder === action.folder)) {
-        return true;
-      }
-      const live = canvasItems(v.inputs.canvas);
-      const orphaned = [...rowsOf(v.inputs.base)].some(
-        ([itemPath, row]) =>
-          folderOf(itemPath) === action.folder &&
-          row.module_item_id != null &&
-          !live.has(String(row.module_item_id)),
-      );
-      return (
-        orphaned &&
-        v.report.actions.some(
-          (a) =>
-            a.type === 'reorder-canvas-module' && a.folder === action.folder,
-        )
-      );
     },
   },
   {

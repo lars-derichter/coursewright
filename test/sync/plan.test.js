@@ -2407,6 +2407,43 @@ describe('plan: adoption', () => {
     });
   });
 
+  it('gives an adopted row its slot in the module, unless the order is frozen', () => {
+    const paths = [
+      `${FOLDER}/01-a.md`,
+      `${FOLDER}/02-b.md`,
+      `${FOLDER}/03-c.md`,
+    ];
+    const [a, b, c] = paths;
+    const input = (extra) => ({
+      base: { modules: { [FOLDER]: bMod([a, c]) } },
+      local: { modules: [lMod(FOLDER, paths)] },
+      canvas: { modules: [cMod(paths, extra)] },
+      policy: {
+        write: { canvas: true, local: false },
+        conflict: 'local',
+        adopt: 'local',
+      },
+    });
+    const adopting = (result) =>
+      result.actions.find((action) => action.adopted);
+
+    assert.deepEqual(adopting(plan(input())).predecessors, [a]);
+    const frozen = plan(
+      input({
+        extraItems: [
+          cItem(`${FOLDER}/09-x.md`, {
+            canvasType: null,
+            rawType: 'Wiki',
+            recognised: false,
+            position: 9,
+          }),
+        ],
+      }),
+    );
+    assert.equal(adopting(frozen).itemPath, b);
+    assert.equal(adopting(frozen).predecessors, undefined);
+  });
+
   it('marks the update as an adoption, which nothing else told apart', () => {
     // `planCanvasUpdate` and `adoptPair` emit the same type and, before this,
     // the same fields. The executor needs the difference for one thing:

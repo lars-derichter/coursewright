@@ -301,31 +301,33 @@ describe('known planner defects (todo until fixed)', () => {
     );
   });
 
-  // Predicate: 'S-44 (a create in a module adopted in the same run)' in
-  // plan-invariants.test.js.
-  knownDefect(
-    'S-44: after reset-sync-state, a new subfolder lands in its slot in one push',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-week/01-intro.md': linkFile('Intro', 'intro'),
-        '01-week/02-read.md': linkFile('Read', 'read'),
-        '01-week/03-wrap.md': linkFile('Wrap', 'wrap'),
-      });
-      world.state = emptyState();
-      fs.mkdirSync(path.join(world.courseDir, '01-week/04-labs'));
-      fs.writeFileSync(
-        path.join(world.courseDir, '01-week/04-labs/01-lab.md'),
-        linkFile('Lab', 'lab'),
-      );
+  it('S-44: after reset-sync-state, a new subfolder lands in its slot in one push', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/01-intro.md': linkFile('Intro', 'intro'),
+      '01-week/02-read.md': linkFile('Read', 'read'),
+      '01-week/03-wrap.md': linkFile('Wrap', 'wrap'),
+    });
+    world.state = emptyState();
+    fs.mkdirSync(path.join(world.courseDir, '01-week/04-labs'));
+    fs.writeFileSync(
+      path.join(world.courseDir, '01-week/04-labs/01-lab.md'),
+      linkFile('Lab', 'lab'),
+    );
 
-      await runCommand(world, POLICIES.push());
-      assert.deepEqual(
-        actionsOf(await planOf(world, POLICIES.push())),
-        [],
-        'the second push has nothing left to move',
-      );
-    },
-  );
+    await runCommand(world, POLICIES.push());
+    // Asked of Canvas as well: a module in another order there than the one
+    // recorded reads as reordered by somebody, which a push leaves alone.
+    assert.deepEqual(
+      (await canvasModuleNamed('Week')).items.map((item) => item.title),
+      ['Intro', 'Read', 'Wrap', 'Labs', 'Lab'],
+      'the subfolder is at the end of the module',
+    );
+    assert.deepEqual(
+      actionsOf(await planOf(world, POLICIES.push())),
+      [],
+      'the second push has nothing left to move',
+    );
+  });
 
   // Predicate: 'S-44 (an unprefixed name in the folder)' in
   // plan-invariants.test.js.
@@ -439,26 +441,74 @@ describe('known planner defects (todo until fixed)', () => {
     );
   });
 
-  // Predicate: 'NEW: module order left unrecorded' in plan-invariants.test.js.
-  knownDefect(
-    'NEW: a push that adopts an item records the module order',
-    async (t) => {
+  for (const command of ['push', 'pull']) {
+    it(`S-49: a ${command} that adopts an item records the module order`, async (t) => {
       const world = await syncedWorld(t, {
         '01-week/01-a.md': linkFile('A', 'a'),
         '01-week/02-b.md': linkFile('B', 'b'),
         '01-week/03-c.md': linkFile('C', 'c'),
       });
-      // The row of B is lost; the push adopts the pair by type and title.
+      // The row of B is lost; the run adopts the pair by type and title.
       dropRow(world, '01-week/02-b.md');
 
-      await runCommand(world, POLICIES.push());
+      await runCommand(world, POLICIES[command]());
       assert.deepEqual(
-        actionsOf(await planOf(world, POLICIES.push())),
-        [],
-        'the push after the adoption plans nothing',
+        world.state.modules['01-week'].item_order,
+        ['01-week/01-a.md', '01-week/02-b.md', '01-week/03-c.md'],
+        'B is recorded in its slot',
       );
-    },
-  );
+      assert.deepEqual(
+        actionsOf(await planOf(world, POLICIES[command]())),
+        [],
+        `the ${command} after the adoption plans nothing`,
+      );
+    });
+  }
+
+  it('S-49: a pull that adopts items records them around the one it creates', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/10-a.md': linkFile('A', 'a'),
+      '01-week/20-b.md': linkFile('B', 'b'),
+    });
+    world.state = emptyState();
+    const b = await canvasItemTitled('B');
+    await addLink(b.mod.id, 'New', { position: b.item.position, indent: 0 });
+
+    await runCommand(world, POLICIES.pull());
+    assert.deepEqual(world.state.modules['01-week'].item_order, [
+      '01-week/10-a.md',
+      '01-week/11-new.md',
+      '01-week/20-b.md',
+    ]);
+    assert.deepEqual(actionsOf(await planOf(world, POLICIES.pull())), []);
+  });
+
+  it('S-49: a push that puts the local order on Canvas records it past an item gone from Canvas', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/01-a.md': linkFile('A', 'a'),
+      '01-week/02-b.md': linkFile('B', 'b'),
+      '01-week/03-c.md': linkFile('C', 'c'),
+      '01-week/04-d.md': linkFile('D', 'd'),
+    });
+    // In Canvas, B is deleted; here, C and D change places.
+    const b = await canvasItemTitled('B');
+    await canvasModules.deleteModuleItem(COURSE_ID, b.mod.id, b.item.id);
+    const abs = (rel) => path.join(world.courseDir, rel);
+    fs.renameSync(abs('01-week/04-d.md'), abs('01-week/05-d.md'));
+    fs.renameSync(abs('01-week/03-c.md'), abs('01-week/06-c.md'));
+
+    await runCommand(world, POLICIES.push());
+    assert.deepEqual(
+      (await canvasModuleNamed('Week')).items.map((item) => item.title),
+      ['A', 'D', 'C'],
+      'Canvas has the local order',
+    );
+    assert.deepEqual(
+      actionsOf(await planOf(world, POLICIES.push())),
+      [],
+      'the next push plans nothing',
+    );
+  });
 
   it('S-50: sync --prune-canvas never deletes a Canvas module in the plan that pulls a new item out of it', async (t) => {
     const world = await syncedWorld(t, {

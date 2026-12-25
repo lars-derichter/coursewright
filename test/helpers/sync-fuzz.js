@@ -1223,6 +1223,7 @@ const INVARIANTS = {
   vanished: 'nothing disappears from either side that no delete named',
   executor: 'the executor carries out the plan without an error',
   converges: 'apply, then plan again, plans nothing',
+  sameOrder: 'a push that leaves no order open ends with one on both sides',
   publishUnrecorded:
     'a pair without a recorded publish state is never published or unpublished on Canvas',
   publishContent: 'the publish state changes nothing else a plan holds',
@@ -1721,6 +1722,45 @@ function checkApplied(fail, { report, policy, before, after, result }) {
   }
 }
 
+/**
+ * The order of each module after a push, on both sides, for the items both
+ * hold.
+ *
+ * `converges` cannot see this: a push leaves a module that Canvas alone
+ * reordered as it is, so one whose items the run itself put in the wrong place
+ * plans nothing either. A module the run says it left out of step does not
+ * count, nor does one it did not cover.
+ */
+function checkOrder(fail, { report, policy, nextInputs }) {
+  if (policy.write.local !== false) return;
+  const open = new Set(
+    report.ordering
+      .filter((entry) => !entry.applied)
+      .map((entry) => entry.folder),
+  );
+  for (const mod of nextInputs.local.modules) {
+    if (policy.modules && !policy.modules.includes(mod.folder)) continue;
+    if (open.has(mod.folder)) continue;
+    const base = nextInputs.base.modules[mod.folder];
+    const remote = nextInputs.canvas.modules.find(
+      (m) => base && String(m.canvasModuleId) === String(base.canvas_module_id),
+    );
+    if (!remote) continue;
+    const onCanvas = remote.items.map((item) => String(item.moduleItemId));
+    const here = [...mod.items]
+      .sort((a, b) => a.position - b.position)
+      .map((item) => String(base.items[item.itemPath]?.module_item_id))
+      .filter((id) => onCanvas.includes(id));
+    const there = [...remote.items]
+      .sort((a, b) => a.position - b.position)
+      .map((item) => String(item.moduleItemId))
+      .filter((id) => here.includes(id));
+    if (here.join() !== there.join()) {
+      fail('sameOrder', mod.folder, { folder: mod.folder, nextInputs });
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // One seed, every check
 // ---------------------------------------------------------------------------
@@ -1831,6 +1871,7 @@ async function runSeed(root, seed) {
     const nextInputs = await gather(world);
     const next = planAnswered(nextInputs, chosen.policy, chosen.answers);
     if (!next.report.collision) {
+      checkOrder(record, { report, policy: planned, nextInputs });
       // A subfolder that still holds the file of `leaveDeepFile` stays, says so
       // and is asked about again until its author has cleared it.
       const heldBack = new Set(
