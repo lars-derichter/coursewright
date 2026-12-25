@@ -966,6 +966,15 @@ migration, which `npx coursewright migrate` carries out and
   run. A `pull` changes nothing on Canvas, so it names the file under "Locked on
   Canvas" for you to publish by hand. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- A `push` or a `sync` that uploads a file an unpublished file item closes,
+  while a page students can see shows it, names the file, the page and the item
+  under "Locked on Canvas". It only counted the items it updated, and only
+  `npx coursewright validate` said that students could not open the file. See
+  [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- `sync --prune-canvas` no longer says "nothing to remove from course/", a side
+  it was not asked to prune, and neither does `sync --prune-local` of Canvas. A
+  `sync` with one of the two flags says when there was nothing to prune there,
+  as `push` and `pull` do.
 - A dry run of `push` or `sync`, and `status`, name the files that the run would
   open to students, under "Would unlock on Canvas". A dry run of a prune said "1
   item deleted" and nothing of the file behind it. And a run under `--quiet` now

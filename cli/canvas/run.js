@@ -328,7 +328,7 @@ async function askPending(report, { tag, interactive, asks }) {
 }
 
 /**
- * List what a prune is about to delete on each side the command writes to, name
+ * List what a prune is about to delete on each side its flags name, name
  * the student work behind the Canvas half of it, and ask.
  *
  * Read off the plan's delete actions rather than off the sync state, so what is
@@ -355,23 +355,25 @@ async function askPending(report, { tag, interactive, asks }) {
  */
 async function confirmPrune(command, report, context) {
   const { tag, prune } = command;
-  const { courseId, write, interactive, yes, dryRun, options } = context;
+  const { courseId, wanted, interactive, yes, dryRun, options } = context;
   const actions = report.actions || [];
   const removals = actions.filter(
     (action) =>
       action.type.startsWith('delete-') || action.type === 'unlink-canvas-item',
   );
-  // A command with one side to prune says there was nothing on it. `sync` has
-  // two, and a line for each would be two lines about nothing.
-  if (removals.length === 0 && write.canvas && write.local) return 'confirmed';
+  // A run that prunes one side says there was nothing on it. One that prunes
+  // both would have two lines about nothing.
+  if (removals.length === 0 && wanted.canvas && wanted.local) {
+    return 'confirmed';
+  }
 
-  const canvas = write.canvas
+  const canvas = wanted.canvas
     ? await describeCanvasPrune(courseId, actions, {
         tag,
         held: report.orphans.canvas.filter((orphan) => orphan.heldBy),
       })
     : { count: 0, unlinks: 0, risk: {} };
-  const local = write.local
+  const local = wanted.local
     ? describeLocalPrune(actions, { tag })
     : { count: 0 };
   const unlinks = canvas.unlinks;
@@ -628,7 +630,7 @@ async function runCommand(command, options = {}) {
   if (wanted.canvas || wanted.local) {
     const answer = await confirmPrune(command, report, {
       courseId,
-      write,
+      wanted,
       interactive,
       yes,
       dryRun,

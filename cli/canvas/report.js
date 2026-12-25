@@ -334,11 +334,39 @@ function unlockedLines(refs) {
  * pages. The run may have locked one again itself, after an upload opened it.
  * No failure: somebody may have locked each on purpose. A pull names the ones
  * whose unpublished file item is gone (`itemGone`), which a push would unlock.
+ * And the run that uploads a file names one that an unpublished file item here
+ * closes (`closedBy`).
  */
 function leftLockedLines(files) {
   return [
-    ...leftLockedGroup(files.filter(({ itemGone }) => !itemGone)),
+    ...leftLockedGroup(
+      files.filter(({ itemGone, closedBy }) => !itemGone && !closedBy),
+    ),
     ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
+    ...closedUploads(files.filter(({ closedBy }) => closedBy)),
+  ];
+}
+
+const thosePages = (files) =>
+  files.length === 1 && files[0].pages.length === 1
+    ? 'that page'
+    : 'those pages';
+
+/** The ones this run uploaded, closed by the author's own word. */
+function closedUploads(files) {
+  if (files.length === 0) return [];
+  const it = files.length === 1 ? 'it' : 'them';
+  return [
+    ...files.map(
+      ({ ref, fileId, pages, closedBy }) =>
+        `  - ${ref} (Canvas file ${fileId}), on ${pages.join(', ')}; ` +
+        `${closedBy} closes it`,
+    ),
+    `  Students cannot open ${it} from ${thosePages(files)}, new contents and ` +
+      'all. A file item that says `published: false` closes its file wherever ' +
+      `it is shown. If students should have ${it}, publish the file item: ` +
+      '`npx coursewright publish <path>`, then sync. If not, take the link off ' +
+      'the page.',
   ];
 }
 
@@ -346,8 +374,6 @@ function leftLockedGroup(files) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
-  const there =
-    one && files[0].pages.length === 1 ? 'that page' : 'those pages';
   const why = files[0].itemGone
     ? `An unpublished file item had ${it} locked. That item is gone, Canvas ` +
       'keeps the lock, and a pull changes nothing on Canvas. No later run ' +
@@ -359,7 +385,7 @@ function leftLockedGroup(files) {
       ({ ref, fileId, pages }) =>
         `  - ${ref} (Canvas file ${fileId}), on ${pages.join(', ')}`,
     ),
-    `  Students cannot open ${it} from ${there}. ${why}` +
+    `  Students cannot open ${it} from ${thosePages(files)}. ${why}` +
       `If students should have ${it}, publish ${it} in the Files area of the ` +
       'course.',
   ];

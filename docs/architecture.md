@@ -780,7 +780,9 @@ locked by mistake is seen and set right in Canvas in a minute, and one opened by
 mistake is not. Where a page students can see shows such a file and the answer
 to an upload says it is locked, the report names it under "Locked on Canvas",
 with the page. That is no failure and costs no request, so a locked file that no
-run uploads is not found.
+run uploads is not found. An upload of a file that an unpublished file item here
+closes is named there too, with the item (`nameClosedUploads`): the counts of
+the report read as contents that students have.
 
 The same bytes uploaded again do the opposite: Canvas keeps the id of the file
 and unlocks it, whatever locked it. Within one run a file goes up once

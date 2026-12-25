@@ -365,7 +365,7 @@ describe('an embedded file that stays locked', () => {
     assert.ok(!isOpen(course));
     assert.deepEqual(filePuts(course), []);
     assert.doesNotMatch(out, REPORT);
-    assert.doesNotMatch(out, /Locked on Canvas/, 'the author closed it');
+    assert.match(out, /01-start\/02-word\.md closes it/);
   });
 
   it('is one a second file item is on', async (t) => {
@@ -873,7 +873,8 @@ describe('a file item put on a locked file that a page embeds', () => {
       assert.equal(rowOf(course).published, false);
       assert.equal(rowOf(course).canvas_id, id);
       assert.match(out, /Canvas: 1 item created/);
-      assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas|Skipped/);
+      assert.match(out, /01-start\/02-word\.md closes it/);
+      assert.doesNotMatch(out, /Unlocked on Canvas|Skipped/);
       assert.equal(process.exitCode, 0);
 
       await settles(course);
@@ -1623,5 +1624,90 @@ describe('new bytes for a page whose file item went to another file', () => {
     assert.ok(!isOpen(course));
     assert.deepEqual(course.shown('basics'), ['v2']);
     assert.equal(course.canvas.file(id).bytes.toString(), 'v1');
+  });
+});
+
+describe('new contents for a file that an unpublished file item closes', () => {
+  const CLOSED =
+    /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md; 01-start\/02-word\.md closes it\n {2}Students cannot open it from that page, new contents and all\./;
+
+  it('are named by the run that uploads them, and by no later one', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course } = await pushed(t, SHARED);
+      course.write(DOCX, 'v2');
+      const out = await course.run(command);
+      assert.match(out, /2 items updated/);
+      assert.match(out, CLOSED);
+      assert.match(out, /publish <path>/);
+      assert.equal(process.exitCode, 0);
+      assert.doesNotMatch(await course.run(command), /Locked on Canvas/);
+    }
+  });
+
+  it('are named by the first push', async (t) => {
+    const course = filesCourse(t, SHARED);
+    assert.match(await course.run('push'), CLOSED);
+  });
+
+  it('are named by a run for the module of the file item alone', async (t) => {
+    const { course } = await pushed(t, ACROSS);
+    course.write(DOCX, 'v2');
+    const out = await course.run('push', { module: '02-next' });
+    assert.match(
+      out,
+      /Locked on Canvas[^\n]*\n.*02-next\/01-word\.md closes it/,
+    );
+  });
+
+  it('are not named when no page students can see shows the file', async (t) => {
+    const { course } = await pushed(t, {
+      ...SHARED,
+      [BASICS]: page('Basics', '[The course](_files/course.docx).', false),
+    });
+    course.write(DOCX, 'v2');
+    assert.doesNotMatch(await course.run('push'), /Locked on Canvas/);
+  });
+
+  it('are not named when the file item is published', async (t) => {
+    const { course } = await pushed(t, {
+      ...SHARED,
+      [ITEM]: wrapper({ published: true }),
+    });
+    course.write(DOCX, 'v2');
+    assert.doesNotMatch(await course.run('push'), /Locked on Canvas/);
+  });
+});
+
+describe('a sync that prunes one side', () => {
+  it('says nothing of the other', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    course.remove(ITEM);
+    const canvas = await course.run('sync', { pruneCanvas: true });
+    assert.match(canvas, /1 locally-deleted item to remove from Canvas/);
+    assert.doesNotMatch(canvas, /to remove from course\//);
+
+    const row = course.state().modules['01-start'].items[BASICS];
+    course.canvas.dropItem(row.module_item_id);
+    course.write('01-start/03-more.md', page('More', 'More.'));
+    const local = await course.run('sync', { pruneLocal: true });
+    assert.match(local, /1 file gone from Canvas, to delete here/);
+    assert.doesNotMatch(local, /to remove from Canvas/);
+  });
+
+  it('says that there was nothing on the one it was to prune', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    for (const [flag, said] of [
+      ['pruneCanvas', /nothing to remove from Canvas\./],
+      ['pruneLocal', /nothing to remove from course\/\./],
+    ]) {
+      const out = await course.run('sync', { [flag]: true });
+      assert.equal(out.match(/nothing to remove/g)?.length, 1, out);
+      assert.match(out, said);
+    }
+    const both = await course.run('sync', {
+      pruneCanvas: true,
+      pruneLocal: true,
+    });
+    assert.doesNotMatch(both, /nothing to remove/);
   });
 });

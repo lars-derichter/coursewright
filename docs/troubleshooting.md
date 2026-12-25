@@ -422,14 +422,22 @@ to it off the page.
 
 ### "Locked on Canvas" in the Report
 
-A page students can see links to or shows a file that is locked on Canvas, and
-no file item is on it. It was locked before the run, which left it locked. A
-sync takes such a lock off only when it removed the unpublished file item that
-had closed the file. Any other lock may be there on purpose, such as one on
-solutions that open on the day of the deadline, so the run that uploads the file
-names it and fails nothing. New contents stay locked as well. When the run sends
-the contents Canvas already has, Canvas unlocks the file, and the run locks it
-again in the next request.
+A page students can see links to or shows a file that is locked on Canvas, so
+they cannot open it from there. Under the file the report says why.
+
+When the line ends in the name of a file item that closes it, that item says
+`published: false` here, which closes the file for the page as well. The run
+that uploads the file says so, a first time or with new contents. Publish the
+item with `npx coursewright publish <path>` and sync, or take the link off the
+page.
+
+Otherwise no file item is on the file. It was locked before the run, which left
+it locked. A sync takes such a lock off only when it removed the unpublished
+file item that had closed the file. Any other lock may be there on purpose, such
+as one on solutions that open on the day of the deadline, so the run that
+uploads the file names it and fails nothing. New contents stay locked as well.
+When the run sends the contents Canvas already has, Canvas unlocks the file, and
+the run locks it again in the next request.
 
 After a `pull` the report can say that an unpublished file item had the file
 locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,
@@ -437,8 +445,9 @@ and a pull changes nothing on Canvas. A `push` or a `sync` in its place would
 have unlocked the file. After the pull no run does, because the sync state no
 longer knows of the item.
 
-If students should have the file, open **Files** in the Canvas course and
-publish it there. If it is closed on purpose, nothing is needed.
+If students should have a file that no file item is on, open **Files** in the
+Canvas course and publish it there. If it is closed on purpose, nothing is
+needed.
 
 ### "Closed with Another File Item on the Same File" in the Report
 
