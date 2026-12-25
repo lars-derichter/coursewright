@@ -26,6 +26,8 @@
 --   HTML, so each becomes pandoc's own element for it, which the style then
 --   shows as it shows any other; every other tag is dropped and its text stays.
 --   Here rather than in filter.lua, so a course with a copy of that has it too.
+-- * `~one~`, struck through in GitHub Flavored Markdown as `~~two~~` is, which
+--   is all pandoc's reader knows.
 -- * `<img>`, in a line of text or in a block of HTML, becomes pandoc's image,
 --   with the width and height it gives, and is then held to the list as any.
 
@@ -464,9 +466,115 @@ local function trim_breaks(el)
   return el
 end
 
+-- What stands on one side of a run of tildes, as the website's reader tells them
+-- apart: "space" for white space and the end of the text, "mark" for
+-- punctuation and for any other element, and nil for a letter or a digit.
+local function side(character)
+  if character == nil or character:match("^%s$") or character == "\u{A0}" then return "space" end
+  if character:match("^%p$") then return "mark" end
+  local code = utf8.codepoint(character)
+  -- Latin-1 signs, dashes and quotation marks, currency, arrows and symbols,
+  -- the marks of Chinese and Japanese. Not every one Unicode has.
+  if (code > 0xA0 and code < 0xC0 and code ~= 0xAA and code ~= 0xB5 and code ~= 0xBA)
+    or code == 0xD7 or code == 0xF7
+    or (code >= 0x2010 and code <= 0x206F) or (code >= 0x20A0 and code <= 0x20CF)
+    or (code >= 0x2190 and code <= 0x2BFF) or (code >= 0x3001 and code <= 0x3020)
+  then
+    return "mark"
+  end
+end
+
+local function side_of(el, last)
+  if el == nil or is_space(el) or el.t == "LineBreak" then return "space" end
+  if el.t ~= "Str" then return "mark" end
+  return side(el.text:match(last and "[^\128-\191][\128-\191]*$" or "^" .. utf8.charpattern))
+end
+
+-- `markTildes` in ./preprocess.js writes this behind a tilde that is text.
+local function is_text_mark(el)
+  return el ~= nil and el.t == "RawInline" and el.text == "<!---->"
+end
+
+-- It writes it in code as well where it does not know code for what it is, in a
+-- block that is indented or stands in a quote; there it would print.
+local function without_text_marks(el)
+  el.text = el.text:gsub("([~;])<!%-%-%-%->", "%1")
+  return el
+end
+
+-- Strike through what is between two single tildes. The rules are those of the
+-- website's reader: a tilde opens before a letter or an element, closes after
+-- one, and pairs with the nearest one open.
+local function strike(inlines)
+  -- The text in pieces, each tilde by itself in one of its own.
+  local pieces, tildes = pandoc.Inlines({}), {}
+  for i, el in ipairs(inlines) do
+    if el.t == "Str" and el.text:find("~", 1, true) then
+      local escaped = is_text_mark(inlines[i + 1])
+      for text, run in (el.text .. "~"):gmatch("([^~]*)(~+)") do
+        if text ~= "" then pieces:insert(pandoc.Str(text)) end
+        pieces:insert(pandoc.Str(run))
+        if run == "~" then tildes[#pieces] = true end
+      end
+      -- The run at the end has the tilde added above.
+      local rest = pieces[#pieces].text:sub(2)
+      pieces:remove()
+      tildes[#pieces + 1] = nil
+      if rest ~= "" then
+        pieces:insert(pandoc.Str(rest))
+        tildes[#pieces] = rest == "~" and not escaped or nil
+      end
+    else
+      pieces:insert(el)
+    end
+  end
+  if next(tildes) == nil then return nil end
+
+  local out, open, struck = pandoc.Inlines({}), {}, false
+  for i, el in ipairs(pieces) do
+    out:insert(el)
+    if tildes[i] then
+      local before, after = side_of(pieces[i - 1], true), side_of(pieces[i + 1], false)
+      local opens = after == nil or (after == "mark" and before ~= nil)
+      local closes = before == nil or (before == "mark" and after ~= nil)
+      if closes and #open > 0 then
+        local from = table.remove(open)
+        local content = pandoc.Inlines({})
+        for j = from + 1, #out - 1 do content:insert(out[j]) end
+        while #out >= from do out:remove() end
+        out:insert(pandoc.Strikeout(content))
+        struck = true
+      elseif opens then
+        table.insert(open, #out)
+      end
+    end
+  end
+  return struck and out or nil
+end
+
+-- Not in the title of a page, which is text, nor in an address that is a link
+-- by itself; and not in a block of HTML, which is no markdown yet.
+local function strike_single(doc)
+  doc.blocks = doc.blocks:walk({
+    traverse = "topdown",
+    Header = function(el)
+      local last = el.content[#el.content]
+      if last and last.t == "Str" and last.text:match("^{#sec%-") then return el, false end
+    end,
+    Link = function(el)
+      if pandoc.utils.stringify(el.content) == el.target then return el, false end
+    end,
+    Inlines = strike,
+    Code = without_text_marks,
+    CodeBlock = without_text_marks,
+  })
+  return doc
+end
+
 -- The list first, then the HTML, so that what comes out of it passes the guard as well.
 return {
   { Meta = capture_images },
+  { Pandoc = strike_single },
   { RawBlock = raw_block, RawInline = raw_inline },
   { Inlines = inline_html },
   { Para = trim_breaks, Plain = trim_breaks },

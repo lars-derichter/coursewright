@@ -63,6 +63,13 @@ const wordText = (xml) =>
     .replace(/\s+/g, ' ');
 
 describe('a page read for export', { skip: NO_PANDOC }, () => {
+  /** The runs of a Word paragraph's text that carry `property`. */
+  const runsWith = (xml, property) =>
+    [...xml.matchAll(/<w:r>(?:(?!<\/w:r>).)*<\/w:r>/gs)]
+      .map(([run]) => run)
+      .filter((run) => run.includes(property))
+      .map((run) => wordText(run).trim());
+
   it('keeps an @word as text, not a citation', () => {
     const typst = render('Put @Override above the method.');
     assert.match(plain(typst), /Put @Override above the method\./);
@@ -81,9 +88,55 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     assert.match(render('Two things:\n- one\n- two'), /^- one\n- two$/m);
   });
 
-  it('keeps ~x~, ^x^, :smile:, --flag and straight quotes as typed', () => {
+  it('keeps ^x^, :smile:, --flag and straight quotes as typed', () => {
     const text = plain(render('A ^x^ and :smile: with --flag and "a".'));
     assert.match(text, /A \^x\^ and :smile: with --flag and "a"\./);
+  });
+
+  it('strikes ~one~ through as it does ~~two~~, by the rules of the website', () => {
+    // What the website's own compiler makes of each, `[…]` for its <del>.
+    for (const [body, expected] of [
+      ['~one~ and ~~two~~', '[one] and [two]'],
+      ['a~b~c, H~2~O', 'a[b]c, H[2]O'],
+      ['"~x~" (~y~)', '"[x]" ([y])'],
+      ['~ no ~ 5~ and ~6', '~ no ~ 5~ and ~6'],
+      ['~a~~b~', '[a~~b]'],
+      ['~~a~b~~', '[a~b]'],
+      ['~two words\nand a line~', '[two words and a line]'],
+      ['~a ~b~ c~', '[a [b] c]'],
+      ['\\~e\\~ ~f\\~ g~ &#126;h~ &#x7E;i~', '~e~ [f~ g] ~h~ ~i~'],
+      ['`~c~` ~`c`~', '`~c~` [`c`]'],
+      ['[l~m](/x~y)~', 'l~m~'],
+      ['https://e.org/a~b~c', 'https://e.org/a~b~c'],
+      ['- ~a\n- b~', '- ~a - b~'],
+      ['- [x] ~a~', '- ☒ [a]'],
+    ]) {
+      const out = plain(render(body))
+        .split('<sec-01-mod-01-page>')[1]
+        .replace(/#link\("[^"]*"\)\[([^\]]*)\]/g, '$1')
+        .replace(/#link\("([^"]*)"\)/g, '$1')
+        .replace(/#strike\[/g, '[')
+        .trim();
+      assert.equal(out, expected, body);
+    }
+    const xml = render('A ~b *c*~ d', 'docx');
+    assert.deepEqual(runsWith(xml, '<w:strike'), ['b', '', 'c']);
+  });
+
+  it('leaves an escaped ~ in code as typed', () => {
+    const out = render(
+      'Text.\n\n    rm \\~/a &#126;b\n\n> ```\n> ls \\~/c\n> ```\n\nAnd `d\n\\~ e`.',
+    );
+    assert.match(out, /^rm \\~\/a &#126;b$/m);
+    assert.match(out, /^ls \\~\/c$/m);
+    assert.match(out, /`d\s+\\~ e`/);
+    assert.doesNotMatch(out, /<!--/);
+  });
+
+  it('leaves a ~ in a title and in a block of HTML, where it is text', () => {
+    const out = render('<p>\n~a~\n</p>', 'pdf', { title: 'From ~5 to~ 6 ~x~' });
+    assert.doesNotMatch(out, /#strike/);
+    assert.match(plain(out), /= From ~5 to~ 6 ~x~/);
   });
 
   it('keeps braces after a word, a code span or an image as text', () => {
@@ -203,13 +256,6 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     );
     assert.match(typst, /One two Three Centred/);
   });
-
-  /** The runs of a Word paragraph's text that carry `property`. */
-  const runsWith = (xml, property) =>
-    [...xml.matchAll(/<w:r>(?:(?!<\/w:r>).)*<\/w:r>/gs)]
-      .map(([run]) => run)
-      .filter((run) => run.includes(property))
-      .map((run) => wordText(run).trim());
 
   it('breaks a line at a <br>, in a table cell too', () => {
     const body = 'One<br>two <BR/>\nthree.\n\n| Cell |\n| ---- |\n| a<br />b |';

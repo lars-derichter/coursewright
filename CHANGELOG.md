@@ -299,13 +299,14 @@ migration, which `npx coursewright migrate` carries out and
   Flavored Markdown there too, where pandoc's own markdown used to apply. What
   only pandoc knew now shows as typed, as it always did on the website: maths
   between dollar signs, a citation, a definition list, a grid table, a `Table:`
-  caption, `~sub~` and `^super^`, an inline note (`^[…]`), attributes in braces
-  such as `{width=50%}` after an image, and a raw block marked `{=typst}` or
-  `{=openxml}`. Look for those in your pages if you wrote them for the export:
-  write a note as `[^1]` with its text below, give an image the size it should
-  print at or write it as `<img src="_files/a.png" width="300">`, and leave
-  Typst to the `template.typ` of a style of your own. Quotes come out as you
-  typed them rather than curled, and `--` and `...` stay as they are. See
+  caption, `^super^`, an inline note (`^[…]`), attributes in braces such as
+  `{width=50%}` after an image, and a raw block marked `{=typst}` or
+  `{=openxml}`. `~sub~` is struck through, as it is there. Look for those in
+  your pages if you wrote them for the export: write a note as `[^1]` with its
+  text below, give an image the size it should print at or write it as
+  `<img src="_files/a.png" width="300">`, and leave Typst to the `template.typ`
+  of a style of your own. Quotes come out as you typed them rather than curled,
+  and `--` and `...` stay as they are. See
   [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
 - **For a course with an export style of its own:** Typst reads only the files
@@ -526,6 +527,10 @@ migration, which `npx coursewright migrate` carries out and
   to be left out without a word. The rules are those for an image in markdown: a
   file of the course by a relative path, or else its alt text. An export of a
   page that has such images is longer than it was.
+- `~one~` is struck through in a PDF or Word export, as `~~two~~` is and as the
+  website and Canvas show it; it used to print with its tildes. That goes for
+  `H~2~O` too, which GitHub Flavored Markdown does not read as a subscript:
+  write `H<sub>2</sub>O`. A `\~` is a tilde.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web
