@@ -12,7 +12,6 @@ process.env.CANVAS_API_TOKEN = 'test-token-123';
 
 const {
   applyPlan,
-  _repointReplacedFile: repointReplacedFile,
   _uploadEmbeddedFiles: uploadEmbeddedFiles,
 } = require('../../lib/sync/apply');
 const {
@@ -147,6 +146,19 @@ function uploadRoutes(fileId, displayName, extra = {}) {
       body: { id: fileId, display_name: displayName, size: 9, ...extra },
     },
   ];
+}
+
+/** The file as it is read before an upload: its name and the folder it is in. */
+function heldFileRoute(displayName, { folderId = 5000 } = {}) {
+  return {
+    method: 'GET',
+    path: `/api/v1/files/${OLD_FILE_ID}`,
+    body: {
+      id: OLD_FILE_ID,
+      display_name: displayName,
+      folder_id: folderId,
+    },
+  };
 }
 
 /**
@@ -636,11 +648,12 @@ describe('an item this tool adopted rather than created', () => {
 });
 
 describe('an upload that renamed nothing deletes nothing', () => {
-  it('costs no lookup at all when the upload landed on the same file', async () => {
+  it('reads the file once when the upload landed on it', async () => {
     silence();
     const courseDir = tempCourse();
     const state = stateWithFileItem();
     const calls = mockCanvas([
+      heldFileRoute('handbook.pdf'),
       ...uploadRoutes(OLD_FILE_ID, 'handbook.pdf'),
       {
         method: 'PUT',
@@ -653,46 +666,61 @@ describe('an upload that renamed nothing deletes nothing', () => {
 
     assert.deepEqual(outcome.errors, []);
     assert.deepEqual(fileDeletes(calls), []);
-    assert.deepEqual(
-      fileReads(calls),
-      [],
-      'the same id proves there is no orphan, so nothing needs fetching',
+    assert.equal(
+      fileReads(calls).length,
+      1,
+      'for its folder, and never again to look for an orphan',
     );
   });
 
-  it('is not fooled by a Canvas id that changed under an unchanged name', async () => {
+  it('replaces a file its author moved in Canvas where it is now', async () => {
     silence();
-    // The reason the id comparison is only half the test. The author moved
-    // `handbook.pdf` to another Canvas folder by hand, so the upload found
-    // nothing of that name to replace, made a new file, and left the module
-    // item on theirs. That looks like a rename up to the moment the old file's
-    // name is read: it is still `handbook.pdf`, live and deliberate, and
-    // deleting it would be deleting the author's own binary.
+    // `handbook.pdf` was moved to another folder in the Files area by hand. The
+    // upload goes there too, so Canvas replaces it, and no copy is left behind
+    // that nothing here can tell from an orphan.
     const courseDir = tempCourse();
     const state = stateWithFileItem();
     const calls = mockCanvas([
+      heldFileRoute('handbook.pdf', { folderId: 5001 }),
       ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
-      ...recreateItemRoutes(),
+      liveItemRoute(NEW_FILE_ID),
+    ]);
+
+    const outcome = await run([updateAction()], {
+      courseDir,
+      state,
+      canvasContent: gatheredBeforeUpload(),
+    });
+
+    assert.deepEqual(outcome.errors, []);
+    const grant = calls.find((call) => call.method === 'POST');
+    assert.equal(grant.body.parent_folder_id, 5001);
+    assert.equal(grant.body.parent_folder_path, undefined);
+    assert.deepEqual(fileDeletes(calls), []);
+  });
+
+  it('never deletes the file an id came to answer with', async () => {
+    silence();
+    // Another file's upload replaced this one's before the run: the recorded
+    // id answers with that file, under a name of its own.
+    const courseDir = tempCourse();
+    const state = stateWithFileItem();
+    const calls = mockCanvas([
       {
         method: 'GET',
         path: `/api/v1/files/${OLD_FILE_ID}`,
-        body: {
-          id: OLD_FILE_ID,
-          display_name: 'handbook.pdf',
-          folder_id: 5001,
-        },
+        body: { id: 999, display_name: 'syllabus.pdf', folder_id: 5000 },
       },
+      ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
+      ...recreateItemRoutes(),
     ]);
 
     const outcome = await run([updateAction()], { courseDir, state });
 
     assert.deepEqual(outcome.errors, []);
-    assert.equal(fileReads(calls).length, 1, 'the name has to be checked');
-    assert.deepEqual(
-      fileDeletes(calls),
-      [],
-      'the same name means the old file is not an orphan of this upload',
-    );
+    const grant = calls.find((call) => call.method === 'POST');
+    assert.equal(grant.body.parent_folder_path, '01-intro/_files');
+    assert.deepEqual(fileDeletes(calls), []);
   });
 
   it('leaves a renamed-away file alone while something else still names it', async () => {
@@ -828,6 +856,7 @@ describe('an upload that comes back under a new file id', () => {
     const courseDir = tempCourse();
     const state = stateWithFileItem();
     const calls = mockCanvas([
+      heldFileRoute('handbook.pdf'),
       ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf', REPLACEMENT),
       liveItemRoute(NEW_FILE_ID),
     ]);
@@ -844,10 +873,10 @@ describe('an upload that comes back under a new file id', () => {
       [],
       'Canvas already repointed the item, so it is not this run’s to replace',
     );
-    assert.deepEqual(
-      fileReads(calls),
-      [],
-      'a replacement orphans nothing, so nothing needs reading',
+    assert.equal(
+      fileReads(calls).length,
+      1,
+      'a replacement orphans nothing, so nothing is read after the upload',
     );
     assert.deepEqual(fileDeletes(calls), []);
 
@@ -1635,11 +1664,7 @@ describe('rows that name a file an upload replaced', () => {
     };
     mockCanvas([
       ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf', REPLACEMENT),
-      {
-        method: 'GET',
-        path: `/api/v1/files/${OLD_FILE_ID}`,
-        body: REPLACEMENT,
-      },
+      heldFileRoute('handbook.pdf'),
       liveItemRoute(NEW_FILE_ID),
     ]);
 
@@ -1673,18 +1698,13 @@ describe('rows that name a file an upload replaced', () => {
     };
     mockCanvas([
       ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf', REPLACEMENT),
-      {
-        method: 'GET',
-        path: `/api/v1/files/${OLD_FILE_ID}`,
-        body: REPLACEMENT,
-      },
+      heldFileRoute('handbook.pdf'),
     ]);
 
     await uploadEmbeddedFiles(
       quietCtx(state, courseDir),
       '01-intro/02-welcome.md',
       '[Handbook](_files/handbook.pdf)\n',
-      '01-intro',
     );
 
     assert.equal(state.files[EMBED].canvas_file_id, NEW_FILE_ID);
@@ -1694,39 +1714,42 @@ describe('rows that name a file an upload replaced', () => {
     );
   });
 
-  it('leaves every row alone when the upload made a separate file', async () => {
-    silence();
-    // A renamed binary, or an old file moved to another folder by hand: the old
-    // id answers with itself, the old file is real, and the rows on it are right.
-    const state = stateWithFileItem();
-    mockCanvas([
-      {
-        method: 'GET',
-        path: `/api/v1/files/${OLD_FILE_ID}`,
-        body: { id: OLD_FILE_ID, display_name: 'syllabus.pdf' },
-      },
-    ]);
+  for (const [what, previous] of [
+    [
+      'the binary was renamed, and the old file is still there',
+      heldFileRoute('syllabus.pdf'),
+    ],
+    ['the old file cannot be read', null],
+  ]) {
+    it(`leaves the other rows alone when ${what}`, async () => {
+      silence();
+      const state = stateWithFileItem();
+      state.modules['01-intro'].items[COPY] = {
+        canvas_type: 'file',
+        canvas_id: OLD_FILE_ID,
+        module_item_id: 92,
+        title: 'Copy',
+      };
+      const courseDir = tempCourse();
+      fs.copyFileSync(
+        path.join(courseDir, WRAPPER),
+        path.join(courseDir, COPY),
+      );
+      mockCanvas([
+        ...(previous ? [previous] : []),
+        ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
+        ...recreateItemRoutes(),
+      ]);
 
-    await repointReplacedFile(quietCtx(state), OLD_FILE_ID, NEW_FILE_ID);
+      const outcome = await run([updateAction()], { courseDir, state });
 
-    assert.equal(
-      state.modules['01-intro'].items[WRAPPER].canvas_id,
-      OLD_FILE_ID,
-    );
-  });
-
-  it('leaves every row alone when the old file cannot be read', async () => {
-    silence();
-    const state = stateWithFileItem();
-    mockCanvas([]);
-
-    await repointReplacedFile(quietCtx(state), OLD_FILE_ID, NEW_FILE_ID);
-
-    assert.equal(
-      state.modules['01-intro'].items[WRAPPER].canvas_id,
-      OLD_FILE_ID,
-    );
-  });
+      assert.deepEqual(outcome.errors, []);
+      assert.equal(
+        state.modules['01-intro'].items[COPY].canvas_id,
+        OLD_FILE_ID,
+      );
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------

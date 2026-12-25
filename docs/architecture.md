@@ -109,6 +109,7 @@ so a file it cannot use costs a link and nothing more.
     "01-introduction/_files/diagram.png": {
       "canvas_file_id": 222,
       "canvas_url": "/courses/12345/files/222/preview",
+      "canvas_folder_id": 333,
       "sha256": "9f2c..."
     }
   }
@@ -153,10 +154,9 @@ Key properties:
 - **files**: one row per embedded binary (an image, a PDF) with its Canvas file
   id and URL and a SHA-256 of its content, so a changed file is re-uploaded and
   an unchanged one is not. A key normally opens with its module folder; one for
-  a shared binary under the root `course/_files/` carries no module segment, and
-  its upload goes into a Canvas `shared/` folder mirroring the tree under
-  `course/_files/`, taken from the file's own path so every push resolves the
-  same destination. A row vouches that the file lives in this course, so a pull
+  a shared binary under the root `course/_files/` carries no module segment.
+  [Where a File Goes on Canvas](#where-a-file-goes-on-canvas) says which folder
+  an upload names. A row vouches that the file lives in this course, so a pull
   that meets a file embedded from another course downloads the binary without
   writing one; the next push uploads the file into this course and records it
   then. A binary a page embeds with no row at all is read as a change to that
@@ -203,6 +203,33 @@ Key properties:
   rows. A fault is refused naming the row and the field. Missing fields and
   unknown ones pass, so a hand-written adoption row and a row a create recorded
   before placing its object both load.
+
+### Where a File Goes on Canvas
+
+Canvas keeps one file per folder and name. An upload under a name the folder
+holds replaces that file: the new one has a new id, and the old id answers with
+it from then on. So a file goes up into the folder it is in under `course/`
+(`canvasFolderFor` in `lib/sync/apply.js`), `03-week/01-theory/_files` for
+`course/03-week/01-theory/_files/diagram.png`, and a shared one into `shared/`
+with the tree under `course/_files/` below it. An embedded file and the binary
+of a file item follow the same rule, because a page and a file item can name one
+local file and then share one Canvas file. The Files area shows those folders to
+students where the course shows them its Files page.
+
+A file Canvas already holds is replaced in the folder it is in, wherever that is
+(`uploadTarget`). It is read before the upload, which costs one request per
+changed file, and a link somebody made to it in Canvas keeps working. It gets a
+folder of its own when it is not this file's alone: another row holds the same
+id, or the recorded id answers with another file.
+
+Up to 2.0.0-beta.1 the folder was the module's for every file in it, so two
+`_files/diagram.png` in two subfolders became one file on Canvas, and one of the
+two pages showed the other's image. A row of such a release has no
+`canvas_folder_id`. Until 2.2 the loader marks two such rows of one module with
+the same filename and different contents as changed
+(`lib/sync/legacy-file-folders.js`, upgrade code that one line in
+`lib/sync/state.js` registers), and the next push uploads those two and pushes
+the pages that embed them. Every other file stays where it is until it changes.
 
 ### Prune Semantics
 

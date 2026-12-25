@@ -1071,7 +1071,7 @@ describe('an embedded binary nothing points at any more', () => {
  */
 
 describe('the Canvas folder an embedded binary uploads into', () => {
-  it('mirrors a shared file under shared/, and keeps a module file in its module', async () => {
+  it('is the file’s own under course/, and under shared/ for a shared one', async () => {
     silence();
     const courseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-files-'));
     seedPrettierConfig(courseDir);
@@ -1190,7 +1190,7 @@ describe('the Canvas folder an embedded binary uploads into', () => {
     );
     assert.deepEqual(
       grants.map((call) => call.body.parent_folder_path),
-      ['01-intro', '/shared', '/shared/aias'],
+      ['01-intro/_files', '/shared', '/shared/aias'],
     );
 
     // And the rows are keyed by the paths the pages resolve, module-less for

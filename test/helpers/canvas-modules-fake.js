@@ -213,6 +213,12 @@ function fakeCanvasModules({
     items(moduleId) {
       return sorted(moduleOf(moduleId)).map((item) => ({ ...item }));
     },
+    /** Point an item at another object, as Canvas does when a file is replaced. */
+    repointItem(itemId, contentId) {
+      const { items } = holderOf(itemId);
+      items.find((item) => String(item.id) === String(itemId)).content_id =
+        contentId;
+    },
     /** The titles of one module's items, in position order. */
     titles(moduleId) {
       return sorted(moduleOf(moduleId)).map((item) => item.title);

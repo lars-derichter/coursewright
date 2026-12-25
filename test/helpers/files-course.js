@@ -1,0 +1,104 @@
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { silence } = require('./canvas-mock');
+const { fakeCanvasCourse } = require('./canvas-course-fake');
+const { ICON_FILES } = require('../../lib/convert/alert-icons');
+const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
+
+process.env.CANVAS_API_URL = 'https://canvas.example.com';
+process.env.CANVAS_API_TOKEN = 'test-token-123';
+process.env.CANVAS_COURSE_ID = '4242';
+
+const COMMANDS = {
+  sync: require('../../cli/canvas/sync'),
+  push: require('../../cli/canvas/push'),
+  pull: require('../../cli/canvas/pull'),
+  status: require('../../cli/canvas/status'),
+};
+const CLEAN = {
+  available: true,
+  paths: new Set(),
+  files: new Set(),
+  reason: null,
+};
+
+/**
+ * A course folder and an empty Canvas course beside it, for the tests about
+ * which Canvas file a page or a file item ends up with. `run` runs a command
+ * as the CLI does; `state` and `setState` reach the sync state between two runs.
+ *
+ * @param {object} t - The test context, which cleans the folder up.
+ * @param {object} tree - Paths under `course/` to contents.
+ */
+function filesCourse(t, tree) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-files-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const courseDir = path.join(dir, 'course');
+  const write = (relative, contents) => {
+    const full = path.join(courseDir, relative);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, contents);
+  };
+  for (const [relative, contents] of Object.entries(tree)) {
+    write(relative, contents);
+  }
+
+  const theme = themeFingerprint(loadTheme());
+  const syncFile = path.join(dir, '.canvas-sync.json');
+  const setState = (state) => fs.writeFileSync(syncFile, JSON.stringify(state));
+  const state = () => JSON.parse(fs.readFileSync(syncFile, 'utf8'));
+  setState({
+    schema_version: 4,
+    canvas_base_url: 'https://canvas.example.com',
+    course_id: 4242,
+    modules: {},
+    icons: Object.fromEntries(
+      Object.keys(ICON_FILES).map((type) => [
+        type,
+        { canvas_file_id: 900, preview_url: 'https://x/900', theme },
+      ]),
+    ),
+    files: {},
+  });
+
+  const canvas = fakeCanvasCourse({
+    files: [{ id: 900, folder: 'icons', name: 'note.svg', bytes: '<svg/>' }],
+  });
+  const sinks = silence();
+
+  return {
+    canvas,
+    write,
+    remove: (relative) =>
+      fs.rmSync(path.join(courseDir, relative), { recursive: true }),
+    read: (relative) => fs.readFileSync(path.join(courseDir, relative), 'utf8'),
+    state,
+    setState,
+    /** The bytes a page shows on Canvas, for each file it embeds. */
+    shown: (url) =>
+      [...canvas.page(url).body.matchAll(/\/files\/(\d+)/g)].map(([, id]) => {
+        const file = canvas.file(id);
+        return file ? file.bytes.toString() : null;
+      }),
+    async run(name, options = {}) {
+      canvas.reset();
+      canvas.uploads.splice(0);
+      for (const sink of Object.values(sinks)) sink.mock.resetCalls();
+      await COMMANDS[name]({
+        courseDir,
+        syncFile,
+        gitDirty: CLEAN,
+        interactive: false,
+        yes: true,
+        ...options,
+      });
+      return Object.values(sinks)
+        .flatMap((sink) => sink.mock.calls.map((c) => c.arguments.join(' ')))
+        .join('\n');
+    },
+  };
+}
+
+module.exports = { filesCourse };

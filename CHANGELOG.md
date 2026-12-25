@@ -500,6 +500,19 @@ migration, which `npx coursewright migrate` carries out and
   side. An edit that markdown cannot hold, such as a text colour, is no longer
   seen as a change. See
   [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
+- Two files with the same name in two subfolders of one module, two
+  `_files/diagram.png` for example, no longer overwrite each other on Canvas.
+  Every file of a module went into one Canvas folder, where the second upload
+  replaced the first, and the first page showed the wrong image from then on. A
+  file now goes into the folder on Canvas that it is in here:
+  `03-week/01-theory/_files` instead of `03-week`. A file Canvas already holds
+  stays where it is and is replaced there when it changes, so an update uploads
+  nothing again, except the embedded files that had overwritten each other: the
+  next `push` or `sync` uploads those and pushes their pages, and `status` lists
+  them before it. Two file items that had overwritten each other are not
+  repaired by themselves: before any `pull` brings the wrong file here, change
+  the title of the item that shows the wrong file on Canvas and `push` it. See
+  [Where a File Goes on Canvas](docs/architecture.md#where-a-file-goes-on-canvas).
 
 ### For Work on Coursewright Itself
 

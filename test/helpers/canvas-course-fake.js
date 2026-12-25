@@ -13,7 +13,8 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *
  * - A write to a page or an assignment stores what it is sent and moves
  *   `updated_at`; the page list carries no body.
- * - A file is one per folder and name. The same bytes uploaded again keep its
+ * - A file is one per folder and name, and an upload names its folder by path
+ *   or by id. The same bytes uploaded again keep its
  *   id; other bytes give it a new one, and the old id answers with the
  *   replacement from then on.
  *
@@ -40,13 +41,19 @@ function fakeCanvasCourse({
   );
   const fileStore = new Map();
   const replacedBy = new Map();
+  const folderIds = [];
+  const folderId = (folder) => {
+    const name = folder.replace(/^\/+/, '');
+    if (!folderIds.includes(name)) folderIds.push(name);
+    return 300 + folderIds.indexOf(name);
+  };
   const uploads = [];
   let failingPage = null;
 
   const addFile = ({ id = nextId++, folder, name, bytes }) => {
     const file = {
       id,
-      folder,
+      folder: folder.replace(/^\/+/, ''),
       name,
       bytes: Buffer.from(bytes),
       modified_at: now(),
@@ -63,6 +70,7 @@ function fakeCanvasCourse({
   };
   const fileJson = (file) => ({
     id: file.id,
+    folder_id: folderId(file.folder),
     display_name: file.name,
     filename: file.name,
     size: file.bytes.length,
@@ -121,7 +129,10 @@ function fakeCanvasCourse({
     const [, , , , kind, id] = parts;
     if (kind === 'files' && method === 'POST') {
       const query = new URLSearchParams({
-        folder: body.parent_folder_path || '',
+        folder:
+          body.parent_folder_id != null
+            ? folderIds[body.parent_folder_id - 300]
+            : (body.parent_folder_path || '').replace(/^\/+/, ''),
         name: body.name,
       });
       return fakeResponse({
@@ -178,8 +189,20 @@ function fakeCanvasCourse({
     ...fake,
     /** Every upload that arrived: the folder and name asked for, the id given. */
     uploads,
+    /** Every file in the course, as `folder/name`, sorted. */
+    fileList: () =>
+      [...fileStore.values()].map((f) => `${f.folder}/${f.name}`).sort(),
     /** The file an id answers with now, or undefined once it is deleted. */
     file: fileOf,
+    /** Move a file to another folder, as the Files area can. */
+    moveFile(id, folder) {
+      fileOf(id).folder = folder;
+    },
+    /** Have one id answer with another file, as after a replacing upload. */
+    replaceFile(id, by) {
+      fileStore.delete(String(id));
+      replacedBy.set(String(id), String(by));
+    },
     page: (url) => pageStore.get(url),
     assignment: (id) => assignmentStore.get(String(id)),
     /** Have the read of one page answer 403 from now on; null for none. */
