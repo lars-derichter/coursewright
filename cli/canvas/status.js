@@ -28,8 +28,9 @@ const { runCommand } = require('./run');
  * Zero for a course mid-edit, whatever is waiting in it: both sides holding
  * work is the normal state, and a report that fails the run for being
  * interesting is one nobody can put in a script. Non-zero for the two things
- * that are not that. One is status not answering at all: no course id, a course
- * it cannot read, a `-m` naming nothing. The other is a course a `sync` would
+ * that are not that. One is status not answering, or not in full: no course id,
+ * a course or a list of it Canvas will not give, a side that holds no module, a
+ * `-m` naming nothing. The other is a course a `sync` would
  * refuse rather than work through: a collision, or two Canvas modules deriving
  * one folder name. Neither clears by syncing, both need a person, and
  * `sync --dry-run` over either course exits non-zero too.

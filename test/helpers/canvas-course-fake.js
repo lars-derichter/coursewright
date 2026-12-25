@@ -49,6 +49,8 @@ function fakeCanvasCourse({
   };
   const uploads = [];
   let failingPage = null;
+  const failingLists = new Map();
+  const failingFiles = new Set();
 
   const addFile = ({ id = nextId++, folder, name, bytes }) => {
     const file = {
@@ -121,12 +123,22 @@ function fakeCanvasCourse({
     if (parts[2] === 'files') {
       const file = fileOf(parts[3]);
       if (!file) return gone();
+      if (failingFiles.has(`${method} ${file.id}`)) {
+        return fakeResponse({ message: 'not allowed' }, { status: 403 });
+      }
       if (method === 'DELETE') fileStore.delete(String(file.id));
       return fakeResponse(fileJson(file));
     }
 
     // api, v1, courses, :course, <kind>, [:id]
     const [, , , , kind, id] = parts;
+    if (id === undefined && method === 'GET' && failingLists.has(kind)) {
+      const left = failingLists.get(kind);
+      if (left === 0) {
+        return fakeResponse({ message: 'not allowed' }, { status: 403 });
+      }
+      failingLists.set(kind, left - 1);
+    }
     if (kind === 'files' && method === 'POST') {
       const query = new URLSearchParams({
         folder:
@@ -170,6 +182,11 @@ function fakeCanvasCourse({
       if (id === undefined && method === 'GET') {
         return fakeResponse([...assignmentStore.values()]);
       }
+      if (id === undefined && method === 'POST') {
+        const created = { id: nextId++, ...body.assignment, updated_at: now() };
+        assignmentStore.set(String(created.id), created);
+        return fakeResponse(created);
+      }
       const row = assignmentStore.get(id);
       if (!row) return gone();
       if (method === 'PUT') {
@@ -211,6 +228,10 @@ function fakeCanvasCourse({
     failPage(url) {
       failingPage = url;
     },
+    /** Have one list answer 403, once it has answered `after` more times. */
+    failList: (kind, { after = 0 } = {}) => failingLists.set(kind, after),
+    /** Have one kind of request for one file answer 403 from now on. */
+    failFile: (method, id) => failingFiles.add(`${method} ${id}`),
     /** A save made in Canvas: the fields change and `updated_at` moves. */
     editPage(url, fields = {}) {
       Object.assign(pageStore.get(url), fields, { updated_at: now() });

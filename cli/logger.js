@@ -27,6 +27,14 @@ function isVerbose() {
   return verboseMode;
 }
 
+/**
+ * Whether `--quiet` is on, for a caller whose report says why the run failed:
+ * the report is not printed then, and the reason still has to be.
+ */
+function isQuiet() {
+  return quietMode;
+}
+
 function info(...args) {
   if (!quietMode) {
     console.log(...args);
@@ -81,6 +89,7 @@ function refusal(...args) {
 
 module.exports = {
   configure,
+  isQuiet,
   isVerbose,
   info,
   verbose,

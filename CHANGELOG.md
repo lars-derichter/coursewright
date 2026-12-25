@@ -200,6 +200,18 @@ migration, which `npx coursewright migrate` carries out and
   before, and the report names what was left out. An element of that kind added
   on Canvas now counts as a change; a colour or a width still does not. See
   [Running without a Terminal](docs/user-guide.md#running-without-a-terminal).
+- `sync`, `push`, `pull` and `status` exit non-zero when they could not do what
+  they were asked, where these cases used to exit 0: Canvas would not list the
+  pages, assignments or discussions of the course; a prune had nobody to ask, so
+  nothing was pruned; `course/` or the Canvas course holds no module; Canvas
+  would not delete the file a renamed binary left behind, or would not say
+  whether an orphaned file is in use; a renumbered module's links could not be
+  updated. A script that runs a command with `--prune-canvas` or `--prune-local`
+  and without `-y` fails from now on whenever there is something to prune: drop
+  the flag, or use `sync -y`, the one command that takes it. The messages print
+  under `--quiet` too, and so does what a run lists under Skipped, which a quiet
+  run used to fail on without a word. See
+  [Running without a Terminal](docs/user-guide.md#running-without-a-terminal).
 - **For the VS Code extension:** its next release needs Coursewright 1.10.0 or
   later in the project, and warns in an older one that the project needs
   updating. See

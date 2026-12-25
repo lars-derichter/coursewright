@@ -163,8 +163,8 @@ Admin role in the Canvas course.
 ```
 
 One of the two sides holds no module, and the run stopped before planning
-anything, because every item the sync state tracks would read as deleted. The
-line names the side:
+anything, because every item the sync state tracks would read as deleted. It
+exits non-zero. The line names the side:
 
 - **"in course/ directory"**: the module folders are gone from `course/`, or the
   branch you are on never had them. Bring them back from git. `push` stops here

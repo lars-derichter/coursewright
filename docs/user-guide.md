@@ -623,9 +623,10 @@ whatever is waiting in it. A course a `sync` would refuse rather than work
 through exits 1: a module both sides hold with nothing linking them, two Canvas
 modules deriving one folder name, or a module Canvas would not show whole this
 run: its item list, or a page, a file, or the course's assignments or
-discussions while it holds one. So does a run that could not report at all, from
-a missing course id to a `-m` naming no module. A script can read a non-zero
-`status` as a course that needs a person before anything is synced.
+discussions while it holds one. So does a run that could not report in full or
+at all: a missing course id, a side that holds no module, a list Canvas would
+not give, a `-m` naming no module. A script can read a non-zero `status` as a
+course that needs a person before anything is synced.
 
 ### Who Wins When Both Sides Moved
 
@@ -696,7 +697,7 @@ kept it.
 
 An empty side is never read as an instruction. When `course/` holds no module,
 or the Canvas course holds none, while the sync state still tracks some, the run
-stops with one line and plans nothing: see
+stops, plans nothing and exits non-zero: see
 [No Modules Found](troubleshooting.md#no-modules-found).
 
 Read [Backing up a Canvas course](backups.md) before the first one. Deleting an
@@ -709,11 +710,11 @@ A scripted run (CI, a cron job, a command with its input redirected) cannot
 answer a question. What each flag does then is worth knowing before you put one
 in a script.
 
-- **A prune does not happen.** `sync` says so and carries on with the rest of
-  the run: `--yes` is what lets it delete without asking. `push` and `pull` have
-  no `--yes`, so `push --prune-canvas` and `pull --prune-local` cannot delete
-  anything in a script at all. A prune flag on `sync` together with `-y` is the
-  only scripted route to a prune.
+- **A prune does not happen.** The run says so, carries on with the rest and
+  exits non-zero. `--yes` is what lets `sync` delete without asking. `push` and
+  `pull` have no `--yes`, so `push --prune-canvas` and `pull --prune-local`
+  cannot delete anything in a script at all. A prune flag on `sync` together
+  with `-y` is the only scripted route to a prune.
 - **A conflict under `--conflict ask` is skipped**, listed with the remedy, and
   the run exits non-zero. Pin `--conflict local` or `--conflict canvas` instead.
 - **A module contested under the default `--order ask` is left as it is** on
@@ -735,6 +736,13 @@ in a script.
 
 `sync -y` behaves the same way in a terminal: it confirms the prune and skips
 the other questions rather than putting them to you.
+
+A run exits 0 only when it did what it was asked, so `push && deploy` deploys
+nothing after a push that did not finish. It exits non-zero after a write that
+failed, after anything under **Skipped**, when Canvas would not give a list the
+run needed (its pages, assignments or discussions), when a prune had nobody to
+ask, and when one side holds no module at all. Items under **Left alone** and
+orphans do not count, and neither does a prune you answer with no.
 
 ### The Sync State Is Part of the Commit
 

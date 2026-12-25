@@ -614,6 +614,14 @@ something. Three of them matter:
 A refusal costs that item or that module and nothing else. The run carries on
 with the rest, lists what it refused and why, and exits non-zero.
 
+The other runs that exit non-zero are those that could not do what they were
+asked: a side with no module in it (`reportEmptySide`), a prune with nobody to
+ask, and a course-wide list Canvas would not give, which `gatherCanvas` hands
+over as `failedLists`. `runCommand` in `cli/canvas/run.js` holds the rule. Under
+`--quiet` the report is not printed, so the runner sends what the report lists
+under "Skipped" and "Refused" to stderr (`failingSections` in
+`cli/canvas/report.js`): a run that fails on an entry there still says why.
+
 ## Link Resolution
 
 Bidirectional link resolution happens in `lib/convert/link-resolver.js`:

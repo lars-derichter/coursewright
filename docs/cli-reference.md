@@ -139,7 +139,7 @@ npx coursewright sync [options]
 reordered the same module; see
 [Who wins when both sides moved](user-guide.md#who-wins-when-both-sides-moved).
 A prune only runs unattended with `-y`; without it, `sync --prune-canvas` in a
-script skips the deletion and reports it, it does not fail.
+script skips the deletion, says so and exits non-zero.
 
 `-m` takes the same four forms as it does for [`export`](#export), here and on
 `push`, `pull` and `status`:
@@ -177,7 +177,7 @@ npx coursewright push [options]
 `--prune` is not a silent alias: `push --prune` exits with an error pointing at
 `--prune-canvas`, because push only ever writes to one side, and the old flag
 name no longer says which. `push` has no `-y`: it cannot run a prune unattended,
-so a scripted `push --prune-canvas` skips the deletion.
+so a scripted `push --prune-canvas` skips the deletion and exits non-zero.
 
 A plain push takes a module's order to Canvas only when the files are the side
 that was reordered. A module reordered in Canvas, or on both sides, it leaves as

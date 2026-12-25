@@ -24,6 +24,7 @@ const {
 const {
   buildReport,
   checkModuleFilter,
+  failingSections,
   plural,
   printErrors,
   stamp,
@@ -158,9 +159,9 @@ function emptySide(source, { local, canvas, state }) {
  * does not for one that could have copied from the other.
  */
 function reportEmptySide(side, { tag, source }) {
-  log.info(`[${tag}] ${EMPTY_SIDE[side]}`);
+  log.refusal(`[${tag}] ${EMPTY_SIDE[side]}`);
   if (source !== null) return;
-  log.info(
+  log.refusal(
     side === 'local'
       ? `[${tag}] The sync state tracks modules that were in it, so a sync ` +
           'would read every one of them as deleted here. Nothing was planned. ' +
@@ -344,7 +345,7 @@ async function confirmPrune(command, report, context) {
   if (deletes + unlinks === 0 || dryRun || yes) return 'confirmed';
 
   if (!interactive) {
-    log.warn(
+    log.refusal(
       `[${tag}] ${plural(deletes + unlinks, 'thing')} would be ` +
         `${pruneOutcome(deletes, unlinks)}, and this run cannot ask. Nothing ` +
         `was pruned; run it in a terminal${prune.unasked || ''}.`,
@@ -408,14 +409,18 @@ function scope(command, option, sides) {
 /**
  * Carry out one command.
  *
- * The exit code is the run's verdict. A refusal fails the run, which is this
- * tool's convention everywhere: an error, an entry under "Skipped", a collision,
- * a question that was cancelled. Orphans and the informational sections do not,
- * because a course mid-edit is a normal state. `status` keeps the same rule,
- * and only two kinds of skip can reach it, since every other one protects a
- * write it does not make: a Canvas module whose derived folder another module
- * has taken, and a module Canvas would not list. Both are true of the course
- * whoever asks, and a `sync` over it fails as well.
+ * The exit code is the run's verdict: non-zero for a run that could not do what
+ * it was asked, so that `push && deploy` does not deploy. A refusal is one,
+ * which is this tool's convention everywhere: an error, an entry under
+ * "Skipped", a collision, a question that was cancelled. So is a side with no
+ * module in it, a prune that had nobody to ask, and a list Canvas would not
+ * give. A prune answered with no is not: the author decided. Neither are
+ * orphans and the informational sections, because a course mid-edit is a normal
+ * state. `status` keeps the same rule, and only two kinds of skip can reach it,
+ * since every other one protects a write it does not make: a Canvas module
+ * whose derived folder another module has taken, and a module Canvas would not
+ * list. Both are true of the course whoever asks, and a `sync` over it fails as
+ * well.
  *
  * @param {Command} command
  * @param {object} options - Commander's flags, plus four injection points for
@@ -486,6 +491,7 @@ async function runCommand(command, options = {}) {
     const empty = emptySide(source, sides);
     if (empty) {
       reportEmptySide(empty, command);
+      fail();
       return false;
     }
     const scoped = scope(command, options.module, sides);
@@ -564,7 +570,11 @@ async function runCommand(command, options = {}) {
   // updates at all. After the questions rather than before them, because a
   // conflict the author gave to Canvas is a local edit that never reaches the
   // assignment.
-  if (write.canvas) await warnGradeImpact(courseId, report, { courseDir, tag });
+  const failedLists = [...(canvas.failedLists || [])];
+  if (write.canvas) {
+    const checked = await warnGradeImpact(courseId, report, { courseDir, tag });
+    if (checked === null) failedLists.push('assignments');
+  }
 
   // A prune that was not confirmed is planned again without its flags rather
   // than filtered out, so the report is built from a plan that never held the
@@ -638,13 +648,25 @@ async function runCommand(command, options = {}) {
   } else {
     log.info(`[${tag}] ${command.agreed}`);
   }
+  // `--quiet` printed none of that, and what is under "Skipped" or "Refused"
+  // fails the run below: the reason goes out with the exit code.
+  if (log.isQuiet()) {
+    for (const line of failingSections(lines)) log.refusal(line);
+  }
 
   printErrors(outcome.errors, { tag });
 
+  if (failedLists.length > 0) {
+    fail(
+      `Canvas would not list the ${[...new Set(failedLists)].join(' and the ')} ` +
+        'of the course, so this run did without. Run it again.',
+    );
+  }
   if (
     outcome.errors.length > 0 ||
     report.skipped.length > 0 ||
-    report.collision
+    report.collision ||
+    unconfirmed === 'cannot-ask'
   ) {
     fail();
   }

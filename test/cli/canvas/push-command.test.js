@@ -1670,8 +1670,11 @@ describe('npx coursewright push: the flags', () => {
     });
 
     assert.deepEqual(calls, [], 'an empty tree is never pushed');
-    assert.equal(process.exitCode, 0);
-    assert.match(printed(out), /No modules found/);
+    assert.equal(process.exitCode, 1);
+    assert.match(
+      out.warn.mock.calls.map((call) => call.arguments.join(' ')).join('\n'),
+      /No modules found/,
+    );
   });
 
   it('fails when no course id is configured', async () => {

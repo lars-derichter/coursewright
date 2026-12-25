@@ -1830,8 +1830,11 @@ describe('npx coursewright pull: the flags', () => {
       before,
       'an empty course deletes nothing',
     );
-    assert.equal(process.exitCode, 0);
-    assert.match(printed(out), /No modules found in Canvas course/);
+    assert.equal(process.exitCode, 1);
+    assert.match(
+      out.warn.mock.calls.map((call) => call.arguments.join(' ')).join('\n'),
+      /No modules found in Canvas course/,
+    );
   });
 
   it('fails when no course id is configured', async () => {

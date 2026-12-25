@@ -364,7 +364,7 @@ describe('warnGradeImpact', () => {
       },
     );
 
-    assert.deepEqual(lines, [], 'a failed lookup warns instead of throwing');
+    assert.equal(lines, null, 'a failed lookup says so instead of throwing');
     assert.equal(warned.mock.callCount(), 1);
     assert.match(warned.mock.calls[0].arguments[0], /could not check/);
     assert.match(warned.mock.calls[0].arguments[0], /403 Forbidden/);

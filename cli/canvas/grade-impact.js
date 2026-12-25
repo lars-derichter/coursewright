@@ -197,7 +197,8 @@ function collectUpdatedAssignments(report, { courseDir } = {}) {
  * three fields, so nothing needs fetching per assignment. A run that updates no
  * existing assignment makes no request at all.
  *
- * A lookup that fails costs the warning, never the run.
+ * A lookup that fails costs the warning and not the writes. The run still ends
+ * with a failure, because it did not do all it does before it changes a grade.
  *
  * @param {string|number} courseId
  * @param {object} report                       - What `plan()` returned.
@@ -205,7 +206,8 @@ function collectUpdatedAssignments(report, { courseDir } = {}) {
  * @param {string} options.courseDir            - Absolute path of `course/`.
  * @param {string} options.tag                  - The calling command's log tag.
  * @param {Function} [options.fetchAssignments] - Injection point for tests.
- * @returns {Promise<string[]>} The warning lines, already logged.
+ * @returns {Promise<string[]|null>} The warning lines, already logged, or null
+ *   when the list could not be read.
  */
 async function warnGradeImpact(
   courseId,
@@ -223,7 +225,7 @@ async function warnGradeImpact(
       `\n[${tag}] WARNING: could not check the assignments for student ` +
         `submissions, so this run may change grades without saying so: ${err.message}`,
     );
-    return [];
+    return null;
   }
 
   const byId = new Map();

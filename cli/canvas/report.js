@@ -684,9 +684,33 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
   return false;
 }
 
+/** The sections of the report that fail a run. */
+const FAILING_SECTIONS = new Set(['Skipped', 'Refused']);
+
+/**
+ * What of a report a run under `--quiet` still prints: the sections that fail
+ * it, out of the lines `buildReport` returned. The report is not printed there,
+ * and a run that skipped an item would exit non-zero without a word.
+ *
+ * @param {string[]} lines
+ * @returns {string[]} Each such section, title first, without the blank lines.
+ */
+function failingSections(lines) {
+  const kept = [];
+  let failing = false;
+  for (const line of lines) {
+    if (line === '') continue;
+    // A title starts at the margin; what is under it is indented.
+    if (!line.startsWith(' ')) failing = FAILING_SECTIONS.has(line);
+    if (failing) kept.push(line);
+  }
+  return kept;
+}
+
 module.exports = {
   buildReport,
   checkModuleFilter,
+  failingSections,
   plural,
   printErrors,
   // `cli/canvas/run.js` prints the same timestamps in the questions it asks about a

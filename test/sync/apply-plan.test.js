@@ -6096,6 +6096,11 @@ describe('a local reorder and the links into the files it renumbers', () => {
       warnings[0],
       /Renumbered 01-intro, but the links to its files could not be updated/,
     );
+    assert.deepEqual(
+      outcome.skipped.map(({ reason, moduleFolder }) => [reason, moduleFolder]),
+      [['links-not-updated', '01-intro']],
+      'which fails the run without failing the reorder',
+    );
   });
 });
 
