@@ -196,11 +196,19 @@ jobs:
   # either tool, so without this job an export that produced nothing at all
   # would pass CI. `test/export/smoke/run.js` holds the checks, and runs the
   # same way on a machine that has the tools; see docs/tests.md.
+  #
+  # Windows as well, because an export hands paths from one program to the next:
+  # until 2.0.0 every PDF with a cover logo failed there, on the backslashes in
+  # the logo's path, and nothing in this file could show it.
   export:
     # Gated for the reason `test` gives: it tests the tooling, not a course.
     if: endsWith(github.repository, '/coursewright')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -217,6 +225,7 @@ jobs:
       # has moved to. These are the versions the exports were last checked
       # with by hand; moving either one means moving its checksum with it.
       - name: Install pandoc and Typst
+        if: runner.os == 'Linux'
         env:
           PANDOC_VERSION: "3.14"
           PANDOC_SHA256: c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8
@@ -235,9 +244,42 @@ jobs:
 
       # pdftotext and pdfimages, which the checks read the PDF with.
       - name: Install poppler
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends poppler-utils
+
+      # The same versions, from the same release pages, with the checksums of
+      # the Windows archives. Poppler publishes no Windows build of its own;
+      # this is the one winget installs, which docs/tests.md names. The folders
+      # go in front of the PATH, where Git's own `pdftotext`, which is not
+      # poppler's, may be as well.
+      - name: Install pandoc, Typst and poppler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PANDOC_VERSION: "3.14"
+          PANDOC_SHA256: 0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b
+          TYPST_VERSION: "0.15.1"
+          TYPST_SHA256: 19ce3551153c2fe7ee9fa2f95208310c8f4d3209fedb699e0333faf8913f6736
+          POPPLER_VERSION: "26.09.0"
+          POPPLER_SHA256: 7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0
+        run: |
+          $ErrorActionPreference = "Stop"
+          function Install-Release($Url, $Sha256, $BinFolder) {
+            $archive = Join-Path $env:RUNNER_TEMP (Split-Path $Url -Leaf)
+            $folder = Join-Path $env:RUNNER_TEMP "export-tools"
+            Invoke-WebRequest -Uri $Url -OutFile $archive
+            $actual = (Get-FileHash $archive -Algorithm SHA256).Hash
+            if ($actual -ne $Sha256) { throw "$Url has SHA-256 $actual" }
+            Expand-Archive $archive -DestinationPath $folder -Force
+            $bin = Join-Path $folder $BinFolder
+            if (-not (Test-Path $bin)) { throw "$Url holds no $BinFolder" }
+            Add-Content -Path $env:GITHUB_PATH -Value (Resolve-Path $bin).Path
+          }
+          Install-Release "https://github.com/jgm/pandoc/releases/download/$env:PANDOC_VERSION/pandoc-$env:PANDOC_VERSION-windows-x86_64.zip" $env:PANDOC_SHA256 "pandoc-$env:PANDOC_VERSION"
+          Install-Release "https://github.com/typst/typst/releases/download/v$env:TYPST_VERSION/typst-x86_64-pc-windows-msvc.zip" $env:TYPST_SHA256 "typst-x86_64-pc-windows-msvc"
+          Install-Release "https://github.com/oschwartz10612/poppler-windows/releases/download/v$env:POPPLER_VERSION-0/Release-$env:POPPLER_VERSION-0.zip" $env:POPPLER_SHA256 "poppler-$env:POPPLER_VERSION/Library/bin"
 
       - run: npm run test:export
       # The unit tests that run pandoc with the shipped Lua filters, and skip in

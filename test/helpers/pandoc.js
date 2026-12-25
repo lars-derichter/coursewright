@@ -76,7 +76,8 @@ function renderMarkdown(markdown, format = 'pdf', images) {
         typst.push(args[i]);
       }
     }
-    return execFileSync('pandoc', typst, {
+    // On Windows pandoc writes CRLF to a pipe unless told otherwise.
+    return execFileSync('pandoc', [...typst, '--eol=lf'], {
       encoding: 'utf8',
       cwd: dir,
       stdio: QUIET,

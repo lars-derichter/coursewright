@@ -4,13 +4,15 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 
+const { readZip } = require('../../helpers/zip');
+
 /**
  * Exports the course to PDF, DOCX and markdown with the real pandoc and Typst,
  * and checks that what comes out is a document at all.
  *
  * `npm run test:export`, and deliberately not `npm test`: it needs pandoc,
- * Typst, poppler's `pdftotext` and `pdfimages`, and `unzip` on the PATH, and
- * `npm test` has to pass on a machine with none of them. The unit tests in
+ * Typst and poppler's `pdftotext` and `pdfimages` on the PATH, and `npm test`
+ * has to pass on a machine with none of them. The unit tests in
  * `test/export/` never spawn either tool, so this is the only check that the
  * pipeline as a whole still turns markdown into a PDF and a Word file.
  *
@@ -29,6 +31,11 @@ const zlib = require('zlib');
  * module, page and section titles in the PDF's text; a Heading1, Heading2 and
  * Heading3 paragraph carrying them in the DOCX, beside the tutorial's own), and
  * what a page of GitHub Flavored Markdown says in each of the three.
+ *
+ * Those three programs are all it needs, on Windows too: a DOCX is read with
+ * Node (test/helpers/zip.js), every program is started without a shell, with
+ * its arguments as a list, and nothing it reads back is matched on `\n` where
+ * a Windows program or a CRLF checkout could have put `\r\n`.
  *
  * Usage: `node test/export/smoke/run.js [output-dir]`. With a directory, the
  * exports are left there to look at; without one they go to a temporary
@@ -159,36 +166,38 @@ function check(ok, message) {
   if (!ok) failures += 1;
 }
 
-function run(cmd, args, options = {}) {
-  return cp.execFileSync(cmd, args, {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    ...options,
-  });
+/** What a program prints, as UTF-8 with `\n` line endings. */
+function run(cmd, args) {
+  return cp
+    .execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .replace(/\r\n/g, '\n');
 }
 
 /** Stop before exporting anything when a tool the checks need is missing. */
 function requireTools() {
+  // Git for Windows has had a `pdftotext` of its own, from Xpdf, whose options
+  // and output differ; poppler's names its makers in its version.
   const tools = [
-    ['pandoc', ['--version']],
-    ['typst', ['--version']],
-    ['pdftotext', ['-v']],
-    ['pdfimages', ['-v']],
-    ['unzip', ['-v']],
+    ['pandoc', ['--version'], /^pandoc/],
+    ['typst', ['--version'], /^typst/],
+    ['pdftotext', ['-v'], /poppler/i],
+    ['pdfimages', ['-v'], /poppler/i],
   ];
-  const missing = tools.filter(([cmd, args]) => {
-    try {
-      cp.execFileSync(cmd, args, { stdio: 'ignore' });
-      return false;
-    } catch (err) {
-      return err.code === 'ENOENT';
+  const missing = [];
+  for (const [cmd, args, own] of tools) {
+    const { error, stdout, stderr } = cp.spawnSync(cmd, args, {
+      encoding: 'utf8',
+    });
+    if (error) missing.push(cmd);
+    else if (!own.test(`${stdout}${stderr}`)) {
+      missing.push(`${cmd} (another program answers to that name)`);
     }
-  });
+  }
   if (missing.length) {
     process.stderr.write(
-      `test:export needs ${missing.map(([cmd]) => cmd).join(', ')} on the ` +
-        'PATH. pdftotext and pdfimages come with poppler (poppler-utils on ' +
-        'Debian and Ubuntu). See docs/tests.md.\n',
+      `test:export needs ${missing.join(', ')} on the PATH. pdftotext and ` +
+        'pdfimages are those of poppler. docs/tests.md says what to install ' +
+        'on each system.\n',
     );
     process.exit(1);
   }
@@ -276,16 +285,18 @@ function buildStyle(project) {
     );
   }
   const template = path.join(dir, 'template.typ');
+  const source = fs.readFileSync(template, 'utf8');
+  // A checkout may have CRLF line endings; the `$` of the pattern would miss.
+  const marker = /^\$body\$(?=\r?$)/m;
+  if (!marker.test(source)) throw new Error('template.typ has no $body$ line');
   fs.writeFileSync(
     template,
-    fs
-      .readFileSync(template, 'utf8')
-      .replace(/^\$body\$$/m, '#image("banner.png")\n\n$body$'),
+    source.replace(marker, () => '#image("banner.png")\n\n$body$'),
   );
 }
 
 function exportCourse(project, format, output, extra = []) {
-  run(
+  cp.execFileSync(
     process.execPath,
     [
       path.join(ROOT, 'cli', 'index.js'),
@@ -401,16 +412,16 @@ function bulletOf(numbering, list) {
 function checkDocx(file) {
   process.stdout.write(`\nDOCX: ${file}\n`);
   check(startsWith(file, [0x50, 0x4b, 0x03, 0x04]), 'is a zip archive');
-  const entries = run('unzip', ['-Z1', file]).split('\n').filter(Boolean);
+  const entries = readZip(fs.readFileSync(file));
+  const part = (name) => entries.get(name)?.toString('utf8') ?? '';
   check(
-    entries.includes('[Content_Types].xml') &&
-      entries.includes('word/document.xml'),
+    entries.has('[Content_Types].xml') && entries.has('word/document.xml'),
     'holds [Content_Types].xml and word/document.xml',
   );
 
-  const media = entries
-    .filter((e) => e.startsWith('word/media/'))
-    .map((e) => pngSize(cp.execFileSync('unzip', ['-p', file, e])))
+  const media = [...entries]
+    .filter(([name]) => name.startsWith('word/media/'))
+    .map(([, data]) => pngSize(data))
     .filter(Boolean);
   for (const image of IMAGES) {
     check(
@@ -426,7 +437,8 @@ function checkDocx(file) {
     'leaves out the image outside the project',
   );
 
-  const paras = paragraphs(run('unzip', ['-p', file, 'word/document.xml']));
+  const xml = part('word/document.xml');
+  const paras = paragraphs(xml);
   const styled = (style, text) =>
     paras.some((p) => p.style === style && p.text.includes(text));
   check(styled('Heading1', MODULE_TITLE), `Heading1 "${MODULE_TITLE}"`);
@@ -438,15 +450,12 @@ function checkDocx(file) {
   });
 
   // A task's box is the bullet of its list, and a note has a part of its own.
-  const xml = run('unzip', ['-p', file, 'word/document.xml']);
-  const numbering = run('unzip', ['-p', file, 'word/numbering.xml']);
-  const notes = run('unzip', ['-p', file, 'word/footnotes.xml']);
-  const texts = [...paragraphs(xml), ...paragraphs(notes)].map(
-    ({ list, text }) => {
-      const bullet = list && bulletOf(numbering, list);
-      return bullet === '☒' || bullet === '☐' ? `${bullet} ${text}` : text;
-    },
-  );
+  const numbering = part('word/numbering.xml');
+  const notes = paragraphs(part('word/footnotes.xml'));
+  const texts = [...paras, ...notes].map(({ list, text }) => {
+    const bullet = list && bulletOf(numbering, list);
+    return bullet === '☒' || bullet === '☐' ? `${bullet} ${text}` : text;
+  });
   checkGfmText(
     texts
       .join(' ')
@@ -498,7 +507,9 @@ function main() {
     checkDocx(docx);
     checkMarkdown(md);
   } finally {
-    fs.rmSync(work, { recursive: true, force: true });
+    // Windows holds on to a file for a moment after the program that had it
+    // open has ended.
+    fs.rmSync(work, { recursive: true, force: true, maxRetries: 5 });
   }
   process.stdout.write(
     failures

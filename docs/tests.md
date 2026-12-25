@@ -601,10 +601,18 @@ repository, and gives each a size nothing else in the course has. The checks:
   block that reads a file. Each has to come out as the text it is, in the PDF
   and the DOCX, and unchanged in the markdown.
 
-Locally it needs pandoc and Typst, installed as
-[What You Need](exporting.md#what-you-need) describes, plus `unzip` and
-poppler's `pdftotext` and `pdfimages` (`brew install poppler`, or
-`poppler-utils` on Debian and Ubuntu):
+It needs pandoc and Typst, installed as
+[What You Need](exporting.md#what-you-need) describes, plus `pdftotext` and
+`pdfimages` from poppler, and nothing else:
+
+| System            | What to install                                                             |
+| ----------------- | --------------------------------------------------------------------------- |
+| macOS             | `brew install pandoc typst poppler`                                         |
+| Windows           | `winget install JohnMacFarlane.Pandoc Typst.Typst oschwartz10612.Poppler`   |
+| Debian and Ubuntu | `sudo apt install poppler-utils`; pandoc and Typst from their release pages |
+
+On Windows, open a new terminal afterwards, so the PATH holds the three. A
+`pdftotext` that is not poppler's, such as the one from Xpdf, does not count.
 
 ```bash
 npm run test:export
@@ -617,12 +625,15 @@ directory to keep the exports for a look:
 node test/export/smoke/run.js exports/smoke
 ```
 
-In CI it is the `export` job in `test.yml`, on Linux only and gated to this
-repository like the others. It installs pandoc and Typst as release binaries at
-an exact version, each checked against the SHA-256 GitHub publishes for it, so a
-run gives the same answer on the same commit whatever the runner image has moved
-to. The versions are the ones the exports were last checked with by hand; moving
-one means moving its checksum in the same edit. The job also runs
+In CI it is the `export` job in `test.yml`, on Linux and on Windows and gated to
+this repository like the others. Windows is there because an export hands paths
+from one program to the next, and a drive letter or a backslash goes wrong only
+on a system that has them. The job installs pandoc and Typst as release binaries
+at an exact version, each checked against its SHA-256, so a run gives the same
+answer on the same commit whatever the runner image has moved to. Poppler is
+Ubuntu's package on Linux, and on Windows the build winget installs, pinned the
+same way. The versions are the ones the exports were last checked with by hand;
+moving one means moving its checksum in the same edit. The job also runs
 `filter-tables.test.js`, `page-content.test.js` and `gfm-fixture.test.js`, whose
 pandoc parts the `test` job skips for want of pandoc.
 

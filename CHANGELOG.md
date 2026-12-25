@@ -809,6 +809,12 @@ migration, which `npx coursewright migrate` carries out and
 - `sync`, `push`, `pull` and `status` run through one runner,
   `cli/canvas/run.js`. Each command file describes its command to it (a policy,
   its words, a question of its own) and no longer carries the sequence itself.
+- `npm run test:export` runs on Windows as well: it needs pandoc, Typst and
+  poppler and nothing else, `unzip` no longer among them, and the `export` job
+  in CI has a Windows leg beside the Linux one. It refuses a `pdftotext` that is
+  not poppler's, which would read the PDF another way.
+  [The Export Smoke Test](docs/tests.md#the-export-smoke-test) says what to
+  install on each system.
 - `test/gfm-fixture.test.js` renders one page with every GitHub Flavored
   Markdown construct, `test/fixtures/every-gfm-construct.md`, through the
   website's markdown pipeline, the Canvas converter and the export's pandoc
