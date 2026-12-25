@@ -24,6 +24,7 @@ const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const {
   isSiteAddress,
+  needsRootSite,
   siteAddressProblem,
 } = require('../lib/paths/site-address');
 const { hashBinaryFile } = require('../lib/project/hash');
@@ -93,6 +94,30 @@ function referenceDefinitions(body) {
   return defs;
 }
 
+/**
+ * Every link and image in a markdown body that takes its address from a
+ * definition: `[text][r]`, `[r][]` and `[r]`. Marked keeps the text of the link
+ * as `raw`, which ends in a bracket for these alone.
+ *
+ * @param {string} body - Markdown with the frontmatter already stripped.
+ * @returns {Array<{address: string, image: boolean}>}
+ */
+function referencedAddresses(body) {
+  const found = [];
+  const walk = (tokens) => {
+    for (const token of tokens || []) {
+      if (/^(link|image)$/.test(token.type) && token.raw.endsWith(']')) {
+        found.push({ address: token.href, image: token.type === 'image' });
+      }
+      walk(token.tokens);
+      walk(token.items);
+      if (token.type === 'table') [token.header, ...token.rows].forEach(walk);
+    }
+  };
+  walk(Lexer.lex(body));
+  return found;
+}
+
 // A GFM footnote definition, `[^label]: text`, at the start of a line with at
 // most three spaces before it. The definition is what makes `[^label]` a
 // footnote at all; without one the marker is plain text in every output.
@@ -138,45 +163,74 @@ const malformedMessage = (address) =>
  * @param {Set<string>} where.sitePages - Every `.mdx` page.
  * @param {string} where.courseDir
  * @param {string} where.projectRoot
- * @returns {{errors: string[], onSite: string[], toSitePages: string[]}} The
- *   addresses that work on the website alone: those that start from its root,
- *   and those of an `.mdx` page.
+ * @param {boolean} where.mdx - Whether the site reads the page as MDX.
+ * @returns {{errors: string[], onSite: string[], atRoot: string[],
+ *   toSitePages: string[]}} The addresses that work on the website alone: those
+ *   that start from its root, those of them that only work while the website is
+ *   at the root of its address, and those of an `.mdx` page.
  */
 function addressProblems(
   relativePath,
   raw,
-  { scannable, pages, sitePages, courseDir, projectRoot },
+  { scannable, pages, sitePages, courseDir, projectRoot, mdx },
 ) {
   const errors = [];
   const itemDir = path.posix.dirname(relativePath);
   const linkRegex = /(!?)\[([^\]]*)\]\(([^)]+)\)/g;
   const hrefs = [];
-  const siteAddresses = new Map();
+  const siteAddresses = [];
   let match;
   while ((match = linkRegex.exec(scannable)) !== null) {
     // The destination as check-links reads it: angle brackets off (with
     // the spaces they allow kept), a title dropped.
     const href = cleanTarget(match[3]);
-    if (isSiteAddress(href)) siteAddresses.set(href, match[1] === '!');
-    else hrefs.push(href);
+    if (isSiteAddress(href)) {
+      siteAddresses.push({ href, image: match[1] === '!', form: 'inline' });
+    } else {
+      hrefs.push(href);
+    }
+  }
+  for (const { element, address, tag } of htmlAddresses(scannable)) {
+    if (!isSiteAddress(address)) {
+      hrefs.push(address);
+      continue;
+    }
+    const newTab = /\starget\s*=\s*["']?(?!_self\b)[^\s"'>]/i.test(tag);
+    const form = mdx ? 'jsx' : newTab ? 'new-tab' : 'html';
+    siteAddresses.push({ href: address, image: element === 'img', form });
+  }
+  try {
+    const body = parseFrontmatter(raw).content;
+    for (const { address, image } of referencedAddresses(body)) {
+      if (!isSiteAddress(address)) continue;
+      siteAddresses.push({ href: address, image, form: 'reference' });
+    }
+  } catch {
+    // Lexing may fail on unusual content, and frontmatter that does not parse
+    // is reported by the caller.
   }
   // An address from the root of the site, or through `@site/`: what the
   // build finds is right, and works on the website alone.
-  const onSite = [];
-  for (const [href, image] of siteAddresses) {
+  const onSite = new Set();
+  const atRoot = new Set();
+  const siteErrors = new Set();
+  for (const { href, image, form } of siteAddresses) {
     const problem = isMalformed(href)
       ? malformedMessage(href)
       : siteAddressProblem(href, {
           image,
+          form,
           courseDir,
           projectDir: projectRoot,
         });
-    if (problem) errors.push(`${relativePath}: ${problem}`);
-    else if (pathOf(href) !== '/') onSite.push(href);
+    if (problem) {
+      siteErrors.add(`${relativePath}: ${problem}`);
+    } else if (pathOf(href) !== '/') {
+      onSite.add(href);
+      if (needsRootSite(href, { image, form })) atRoot.add(href);
+    }
   }
-  for (const { address } of htmlAddresses(scannable)) {
-    if (!isSiteAddress(address)) hrefs.push(address);
-  }
+  errors.push(...siteErrors);
   const toSitePages = new Set();
   const malformed = new Set();
   for (const href of hrefs) {
@@ -223,7 +277,20 @@ function addressProblems(
   } catch {
     // extractFileReferences may fail on unusual content
   }
-  return { errors, onSite, toSitePages: [...toSitePages] };
+  return {
+    errors,
+    onSite: [...onSite],
+    atRoot: [...atRoot],
+    toSitePages: [...toSitePages],
+  };
+}
+
+/** The warning about addresses that need a website at the root of its address. */
+function rootSiteWarnings(relativePath, atRoot) {
+  if (atRoot.length === 0) return [];
+  return [
+    `${relativePath}: an address in an HTML tag or a reference works only while the website is at the root of its address (${atRoot.join(', ')}), as on https://example.org/ and not on https://example.org/course/. Write it inline, as ![alt](${atRoot[0]}) or [text](${atRoot[0]}), and it works on both.`,
+  ];
 }
 
 /**
@@ -447,8 +514,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         sitePages,
         courseDir,
         projectRoot,
+        mdx: readsMdx,
       });
       errors.push(...found.errors);
+      warnings.push(...rootSiteWarnings(item.relativePath, found.atRoot));
       if (found.onSite.length > 0) {
         warnings.push(
           `${item.relativePath}: an address that starts with / or @site/ works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page: put the file in a _files/ folder of the course, or name the page's own file, if this page goes there.`,
@@ -549,15 +618,16 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       `${file}: an .mdx file is a page on the website only. It never goes to Canvas and is in no export; make it a .md file if it has to.`,
     );
     const raw = fs.readFileSync(path.resolve(courseDir, file), 'utf8');
-    errors.push(
-      ...addressProblems(file, raw, {
-        scannable: maskCodeRegions(raw),
-        pages: allPaths,
-        sitePages,
-        courseDir,
-        projectRoot,
-      }).errors,
-    );
+    const found = addressProblems(file, raw, {
+      scannable: maskCodeRegions(raw),
+      pages: allPaths,
+      sitePages,
+      courseDir,
+      projectRoot,
+      mdx: true,
+    });
+    errors.push(...found.errors);
+    warnings.push(...rootSiteWarnings(file, found.atRoot));
   }
 
   // What the site reads and the loops above did not: course/index.md, a page in

@@ -1278,7 +1278,11 @@ migration, which `npx coursewright migrate` carries out and
   file before, which stopped the deploy of a course with nothing wrong in it.
   One that no build finds is still an error, now with the place it was looked
   for. One that is found gets a warning, because such an address works on the
-  website only, and not on Canvas or in an export.
+  website only, and not on Canvas or in an export. The same address in an HTML
+  tag (`<a href="/plan.pdf">`) or behind a reference (`[r]: /plan.pdf`) is an
+  error, with the form that works: the website build stops on such a link even
+  when the file is there. An image written that way gets a warning, since it
+  shows only on a website at the root of its address.
 
 ### For Work on Coursewright Itself
 

@@ -29,7 +29,7 @@ const FILES = {
   'evaluations/key.pdf': 'pdf',
 };
 
-function validate(t, body) {
+function validate(t, body, { file: pageFile = '01-one.md', config } = {}) {
   const dir = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), 'cw-site-address-')),
   );
@@ -37,7 +37,8 @@ function validate(t, body) {
   const page = `---\ntitle: One\n---\n\n${body}\n`;
   for (const [name, text] of Object.entries({
     ...FILES,
-    'course/01-intro/01-one.md': page,
+    ...(config && { 'course.config.yml': config }),
+    [`course/01-intro/${pageFile}`]: page,
   })) {
     const file = path.join(dir, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -47,7 +48,8 @@ function validate(t, body) {
   const { errors, warnings } = validateModules(scanCourse(course), course, dir);
   return {
     errors,
-    warnings: warnings.filter((line) => /website only/.test(line)),
+    warnings: warnings.filter((line) => /works on the website only/.test(line)),
+    rootOnly: warnings.filter((line) => /root of its address/.test(line)),
   };
 }
 
@@ -143,6 +145,136 @@ describe('validateModules: an address from the root of the site', () => {
       /resolves outside course\//,
     ],
     ['an escape that does not decode', '[l](/50%.md)', /malformed/],
+  ]) {
+    it(`is an error for ${what}`, (t) => {
+      const { errors, warnings } = validate(t, body);
+      assert.equal(errors.length, 1, errors.join('\n'));
+      assert.match(errors[0], /^01-intro\/01-one\.md: /);
+      assert.match(errors[0], message);
+      assert.deepEqual(warnings, []);
+    });
+  }
+});
+
+/**
+ * The same address in an HTML tag and behind a reference (defect g of the
+ * review of phase 6). Docusaurus bundles neither: it stops the build on such a
+ * link to a file, and writes an image as it is. Read off builds with `/` and
+ * with `/cursus/` as the base address.
+ */
+describe('validateModules: a site address in HTML or in a reference', () => {
+  const reference = (address) => `[l][r]\n\n[r]: ${address}`;
+  const image = (address) => `![l][r]\n\n[r]: ${address}`;
+
+  for (const [what, body] of [
+    ['a page in a reference', reference('/01-intro/02-other.md')],
+    [
+      'a page through @site/ in a reference',
+      reference('@site/course/01-intro/02-other.md'),
+    ],
+    [
+      'a file in HTML that opens in a new tab',
+      '<a href="/plan.pdf" target="_blank">l</a>',
+    ],
+    [
+      'a web page in HTML that opens in a new tab',
+      "<a target='_blank' href='/demo.html'>l</a>",
+    ],
+  ]) {
+    it(`passes ${what}`, (t) => {
+      const { errors, warnings, rootOnly } = validate(t, body);
+      assert.deepEqual(errors, []);
+      assert.equal(warnings.length, 1);
+      assert.deepEqual(rootOnly, []);
+    });
+  }
+
+  it('says nothing about the home page, or a definition nothing uses', (t) => {
+    const { errors, warnings, rootOnly } = validate(
+      t,
+      `<a href="/">l</a>\n\n${reference('/')}\n\n[unused]: /none.pdf`,
+    );
+    assert.deepEqual([errors, warnings, rootOnly], [[], [], []]);
+  });
+
+  for (const [what, body, options] of [
+    ['an image in HTML', '<img src="/img/logo.png">'],
+    ['an image in a reference', image('/img/logo.png')],
+    [
+      'a link in the HTML of an .mdx page',
+      '<a href="/plan.pdf">l</a>',
+      { file: '01-one.mdx' },
+    ],
+    [
+      'a link in the HTML of a page read as MDX',
+      '<a href="/plan.pdf">l</a>',
+      { config: 'title: Test\nmarkdown:\n  mdx: true\n' },
+    ],
+  ]) {
+    it(`warns that ${what} needs a site at its root`, (t) => {
+      const { errors, rootOnly } = validate(t, body, options);
+      assert.deepEqual(errors, []);
+      assert.equal(rootOnly.length, 1);
+      assert.match(rootOnly[0], /^01-intro\/01-one\.mdx?: .*\(\/(img|plan)/);
+    });
+  }
+
+  for (const [what, body, message] of [
+    ['a file in HTML', '<a href="/plan.pdf">l</a>', /\[text\]\(\/plan\.pdf\)/],
+    [
+      'a file in HTML that stays in the tab',
+      '<a href="/plan.pdf" target="_self">l</a>',
+      /\[text\]\(\/plan\.pdf\)/,
+    ],
+    [
+      'a file in a reference',
+      reference('/plan.pdf'),
+      /\[text\]\(\/plan\.pdf\)/,
+    ],
+    [
+      'a file in a reference in a table',
+      `| a |\n| - |\n| [l][r] |\n\n[r]: /plan.pdf`,
+      /\[text\]\(\/plan\.pdf\)/,
+    ],
+    [
+      'a page in HTML',
+      '<a href="/01-intro/02-other.md">l</a>',
+      /\[text\]\(\/01-intro\/02-other\.md\)/,
+    ],
+    [
+      'a web page in HTML',
+      '<a href="/demo.html">l</a>',
+      /write \[text\]\(@site\/static\/demo\.html\)/,
+    ],
+    [
+      'a file without an extension in a reference',
+      reference('/LICENSE'),
+      /write \[text\]\(@site\/static\/LICENSE\)/,
+    ],
+    [
+      '@site/ in HTML',
+      '<a href="@site/static/plan.pdf">l</a>',
+      /\[text\]\(@site\/static\/plan\.pdf\)/,
+    ],
+    [
+      '@site/ in an image in HTML',
+      '<img src="@site/static/img/logo.png">',
+      /!\[alt\]\(@site\/static\/img\/logo\.png\)/,
+    ],
+    [
+      '@site/ in a reference',
+      reference('@site/static/plan.pdf'),
+      /\[text\]\(@site\/static\/plan\.pdf\)/,
+    ],
+    ['a file nothing has, in HTML', '<a href="/none.pdf">l</a>', /has no none/],
+    ['an image nothing has, in HTML', '<img src="/none.png">', /has no none/],
+    ['a page nothing has, in a reference', reference('/09.md'), /no page 09/],
+    ['a route in HTML', '<a href="/intro/other">l</a>', /the page's file/],
+    [
+      '@site/ outside the site, in HTML',
+      '<a href="@site/evaluations/key.pdf">l</a>',
+      /resolves outside course\//,
+    ],
   ]) {
     it(`is an error for ${what}`, (t) => {
       const { errors, warnings } = validate(t, body);

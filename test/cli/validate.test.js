@@ -554,10 +554,11 @@ describe('validateModules — raw HTML file references', () => {
     );
 
     const { errors } = run();
-    assert.equal(errors.length, 3, errors.join('\n'));
-    assert.match(errors[0], /broken link to "09-gone\.md"/);
-    assert.match(errors[1], /not found: 01-module\/_files\/gone\.png/);
-    assert.match(errors[2], /sources\/key\.pdf/);
+    assert.equal(errors.length, 4, errors.join('\n'));
+    assert.match(errors[0], /broken link to "\/route\.md"/);
+    assert.match(errors[1], /broken link to "09-gone\.md"/);
+    assert.match(errors[2], /not found: 01-module\/_files\/gone\.png/);
+    assert.match(errors[3], /sources\/key\.pdf/);
   });
 
   it('warns about a player written as a raw HTML tag', () => {
