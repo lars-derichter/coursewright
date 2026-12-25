@@ -7,6 +7,8 @@ const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR, resolveOneModule } = require('./module-utils');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { formatMarkdown } = require('../lib/convert/format-markdown');
+const { inFormOf } = require('../lib/text-form');
+const { hashText } = require('../lib/project/hash');
 const { LABEL_SETS } = require('../lib/config/labels');
 const { loadCourseConfig } = require('../lib/config/course-config');
 
@@ -292,13 +294,18 @@ async function buildGlossary(options = {}) {
       // reports the page stale for ever and a plain run rewrites it, only for
       // the next format to put it back. Formatting first makes "unchanged"
       // mean what it says. Prettier is idempotent, so the write below needs no
-      // second pass.
-      const output = await formatMarkdown(
-        filePath,
-        serializePage(data, renderBody(terms, lesson, config), config),
+      // second pass. The line endings and a byte order mark, which a Windows
+      // checkout or an editor chose, make no page out of date, and a rebuilt
+      // page keeps the ones it has.
+      const output = inFormOf(
+        raw,
+        await formatMarkdown(
+          filePath,
+          serializePage(data, renderBody(terms, lesson, config), config),
+        ),
       );
 
-      if (output === raw) {
+      if (hashText(output) === hashText(raw)) {
         unchanged += 1;
         log.verbose(`[build-glossary] unchanged: ${folder}/${pageFile}`);
         continue;

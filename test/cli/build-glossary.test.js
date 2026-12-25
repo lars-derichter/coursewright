@@ -238,6 +238,13 @@ describe('npx coursewright build-glossary from a subdirectory', () => {
     );
   }
 
+  function write(dir, text) {
+    fs.writeFileSync(
+      path.join(dir, 'course', '01-loops', '02-glossary.md'),
+      text,
+    );
+  }
+
   it('rebuilds the page from the project root when run inside a module', () => {
     const dir = project();
 
@@ -257,6 +264,33 @@ describe('npx coursewright build-glossary from a subdirectory', () => {
     assert.equal(checked.status, 0, checked.stderr);
     assert.match(checked.stdout, /All glossary pages are up to date/);
   });
+
+  // X-44 of the engine review: Prettier writes LF, so a page checked out with
+  // CRLF read as out of date for ever and `check` failed on it.
+  for (const [form, mark, eol] of [
+    ['CRLF line endings', '', '\r\n'],
+    ['a byte order mark', '\uFEFF', '\n'],
+    ['CRLF line endings behind a byte order mark', '\uFEFF', '\r\n'],
+  ]) {
+    it(`reads a current page with ${form} as current, and leaves it`, () => {
+      const dir = project();
+      run(dir, []);
+      const current = page(dir);
+      const saved = mark + current.replaceAll('\n', eol);
+      write(dir, saved);
+
+      const checked = run(dir, ['--check']);
+      assert.equal(checked.status, 0, checked.stderr);
+      assert.equal(run(dir, []).status, 0);
+      assert.equal(page(dir), saved);
+
+      // A term short, the page is stale, and is written in the form it had.
+      write(dir, saved.replace(/[^\r\n]+(\r?\n)*$/, ''));
+      assert.equal(run(dir, ['--check']).status, 1);
+      assert.equal(run(dir, []).status, 0);
+      assert.equal(page(dir), saved);
+    });
+  }
 
   it('fails --check on a stale page from inside a module', () => {
     const dir = project();

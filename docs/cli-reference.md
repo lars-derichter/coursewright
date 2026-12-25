@@ -564,8 +564,9 @@ npx coursewright build-glossary [options]
 | `-g, --glossary <path>` | Path to the glossary YAML file (default: `sources/reference-materials/glossary.yml`) |
 | `--check`               | Do not write; exit non-zero if any page is out of date                               |
 
-`--check` is the one built for CI or a pre-push hook. See the
-[lesson workflow](lesson-workflow.md) for the glossary file format.
+`--check` is the one built for CI or a pre-push hook. It compares what the page
+says: the line endings a Windows checkout gave it do not make it out of date.
+See the [lesson workflow](lesson-workflow.md) for the glossary file format.
 
 ## Checks
 

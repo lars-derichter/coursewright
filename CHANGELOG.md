@@ -1036,6 +1036,10 @@ migration, which `npx coursewright migrate` carries out and
 - `rename-item` and `merge-items` keep the line endings and the byte order mark
   of the page they change, as every command now does that changes a file you
   write yourself. A page a pull writes has LF line endings and no mark.
+- `npx coursewright build-glossary --check`, and with it `check` and the
+  pre-push hook, no longer calls a glossary page out of date because it has
+  Windows line endings (CRLF) or a byte order mark. A page that is rebuilt keeps
+  them.
 
 ### For Work on Coursewright Itself
 
