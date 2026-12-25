@@ -389,17 +389,58 @@ local function fetched(el)
   return el
 end
 
--- The path on a computer that an SVG links another image by, if it has one:
--- from the root of a disk, in the spelling of any system, or as `file:`.
-local function machine_path(svg)
-  for tag in svg:gmatch("<image%f[%s/>][^>]*>") do
-    for _, quote in ipairs({ '"', "'" }) do
-      local href = tag:match("href%s*=%s*" .. quote .. "([^" .. quote .. "]*)")
-      if href and (
-        href:match("^/[^/]") or href:match("^%a:[/\\]") or href:match("^\\\\")
-        or href:lower():match("^file:")
-      ) then
-        return href
+-- Whether a path from a file of the course, by its path in the project
+-- (`course/01-intro/_files/a.svg`), leads out of `course/`.
+local function leaves_course(address, name)
+  local _, depth = name:gsub("/", "")
+  depth = depth - 1
+  local target = address:gsub("[?#].*$", ""):gsub("%%(%x%x)", function(hex)
+    return string.char(tonumber(hex, 16))
+  end)
+  for part in target:gmatch("[^/\\]+") do
+    if part == ".." then
+      depth = depth - 1
+      if depth < 0 then return true end
+    elseif part ~= "." then
+      depth = depth + 1
+    end
+  end
+  return false
+end
+
+-- The first address in an SVG that is a path of the author's own, if it has
+-- one: from the root of a disk, a `file:` address, or a path that leads out of
+-- `course/`. `machinePath` in ../convert/svg-links.js asks the same for
+-- `validate` and says why; test/helpers/svg-links.js holds the two together.
+local function machine_path(svg, name)
+  svg = svg:gsub("<!%-%-.-%-%->", "")
+  local from = 1
+  while true do
+    local first, start, quote = svg:find("%shref%s*=%s*([\"'])", from)
+    local prefixed, other, mark = svg:find("%s[%w_.-]+:href%s*=%s*([\"'])", from)
+    if prefixed and (not first or prefixed < first) then
+      first, start, quote = prefixed, other, mark
+    end
+    local finish = first and svg:find(quote, start + 1, true)
+    if not finish then return nil end
+    from = finish
+    -- The tag it stands in, and not the text of the drawing.
+    local tag = svg:sub(math.max(1, first - 4096), first):match("^.*(<.*)$") or ""
+    local in_text = tag:gsub('"[^"]*"', ""):gsub("'[^']*'", ""):find(">", 1, true)
+    -- A picture the drawing holds is megabytes long, and is none of these.
+    local is_held = svg:sub(start + 1, start + 99):lower():match("^%s*data:")
+    if tag ~= "" and not in_text and not is_held then
+      local address = svg:sub(start + 1, finish - 1)
+        :gsub("&(#?%w+);", entity):match("^%s*(.-)%s*$")
+      local lower = address:lower()
+      local on_disk = lower:match("^%a:[/\\]") or lower:match("^\\") or lower:match("^file:")
+      local element = tag:match("^<[%w_.-]+:([%w_.-]+)") or tag:match("^<([%w_.-]+)")
+      -- An `<a>` is a link to click, where `/about` is a page of the website.
+      if on_disk then return address end
+      if element ~= "a" and not address:match("^#") and address ~= "" then
+        if address:match("^/[^/]") or address == "/" then return address end
+        local is_web = address:match("^//") or address:match("^%a[%w+.-]*:")
+        if not is_web and leaves_course(address, name) then return address end
       end
     end
   end
@@ -438,7 +479,7 @@ local function embedded(el, name)
       -- Word keeps the SVG as it is, and with it the name of whoever drew it,
       -- in a path that shows no picture on any other machine. A PDF export
       -- stops at such a drawing.
-      local linked = kind == "image/svg+xml" and machine_path(contents)
+      local linked = kind == "image/svg+xml" and machine_path(contents, name)
       if linked then
         say("The image " .. name .. where() .. " links to a file by a path on a computer, "
           .. linked .. ", and the Word document carries that path. "

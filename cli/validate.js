@@ -44,6 +44,7 @@ const { envIsTracked } = require('../lib/project/env-in-git');
 const { hashBinaryFile } = require('../lib/project/hash');
 const { createVisibility } = require('../lib/project/visibility');
 const { publishWarnings } = require('./validate-published');
+const { svgWarnings } = require('./validate-svg');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
 const { cleanTarget, decodeLinkPath } = require('./check-links');
@@ -1025,9 +1026,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     if (!unreadable.has(file)) unreadablePage(error, file);
   }
 
-  for (const warning of filesFolderWarnings(courseDir)) {
-    warnings.push(warning);
-  }
+  warnings.push(...filesFolderWarnings(courseDir), ...svgWarnings(courseDir));
 
   return { errors: report(errors), warnings: report(warnings) };
 }

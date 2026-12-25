@@ -794,6 +794,15 @@ migration, which `npx coursewright migrate` carries out and
 - A Word export says which SVG links another image by a path on your computer,
   `<image href="/Users/you/photo.png">`. Word keeps the SVG as it is, so the
   document carries that path, and it used to do so without a word.
+- `npx coursewright validate` warns about an SVG under `course/` that links to a
+  picture instead of holding it, once per file, with the address. A path on your
+  computer or one that leads out of `course/` comes first, because it goes along
+  to the website, to Canvas and into a Word export; the Word export's own line
+  now covers a path that leads out of `course/` too, and an `href` on any
+  element of the drawing. A picture by a relative path or a web address is a
+  warning as well: the website, Canvas and Word leave its place empty and a PDF
+  export stops at the drawing. A course with such a drawing gets a new warning,
+  and `validate` still passes.
 - An image or a page link whose address spells a character as an entity,
   `![Chart](_files/q&amp;a.png)` or `[next](02-next&#46;md)`, is followed in a
   PDF or Word export as it is on the website. The image was left out, and the

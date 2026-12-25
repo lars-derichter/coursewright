@@ -15,6 +15,7 @@ const {
   renderMarkdown,
   runPandocOn,
 } = require('../helpers/pandoc');
+const { CASES: drawings } = require('../helpers/svg-links');
 
 /**
  * What a page's own text becomes in the two documents pandoc writes, through
@@ -819,6 +820,36 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
       [...result.keys()].filter((name) => name.startsWith('word/media/')),
       [],
     );
+  });
+
+  it('finds the path of a machine in an SVG where `validate` finds one', () => {
+    drawings.forEach(({ svg }, n) =>
+      fs.writeFileSync(path.join(files, `case-${n}.svg`), svg),
+    );
+    const images = new PageImages();
+    const { messages } = runPandocOn(
+      combined(
+        drawings.map((_, n) => `![](_files/case-${n}.svg)`).join('\n\n'),
+        {
+          courseDir,
+          images,
+        },
+      ),
+      'docx',
+      images,
+    );
+    const said = messages
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('[export]'));
+    assert.deepEqual(
+      said.map((line) => /case-(\d+)\.svg/.exec(line)?.[1]),
+      drawings.flatMap(({ machine }, n) => (machine ? [String(n)] : [])),
+      messages,
+    );
+    for (const line of said) {
+      const { machine } = drawings[/case-(\d+)\.svg/.exec(line)[1]];
+      assert.ok(line.includes(` a path on a computer, ${machine}, and`), line);
+    }
   });
 
   it('says of an SVG in a Word document that it links by a path of a machine', () => {

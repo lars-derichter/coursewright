@@ -331,6 +331,11 @@ page in a module; what concerns Canvas and an export alone is not. They and an
 to Canvas. A page in a module that links to one of them gets a warning, since
 the link leads nowhere on Canvas.
 
+An `.svg` under `course/` that links to a picture instead of holding it is a
+warning, with the file and the address: the picture shows nowhere, and a path on
+your computer is published with the drawing. See
+[Limitations](limitations.md#the-website-and-the-exports-have-less-small-print).
+
 `course.config.yml` is checked as well: a key Coursewright does not know, or a
 value it cannot use, is an error with the path of the key. See
 [Mistakes in the Settings](customisation.md#mistakes-in-the-settings).

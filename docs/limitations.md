@@ -74,12 +74,17 @@ Their short list, in full:
   between two tags is cut the same way: what comes after its blank line is a
   paragraph and no longer code. The markdown export drops every comment whole.
 - **An image that an SVG only links to is shown nowhere.** A drawing can hold a
-  picture by its path, as `<image href="/Users/you/photo.png">`. The website
-  leaves its place empty, and a PDF export stops and names the drawing. Embed
-  the picture when you place it in the drawing, or save the drawing as a PNG.
-  The website, Canvas and a Word export take the SVG as it is, so a path in it
-  goes along, and with it the name of your folders. A Word export says so, in a
-  line that names the drawing and the path; the website and Canvas say nothing.
+  picture by its path, as `<image href="/Users/you/photo.png">`. The website,
+  Canvas and a Word export leave its place empty, and a PDF export stops and
+  names the drawing. That goes for a picture beside the SVG and for one at a web
+  address too. Embed the picture when you place it in the drawing, or save the
+  drawing as a PNG. The website, Canvas and a Word export take the SVG as it is,
+  so a path in it goes along, and with it the name of your folders.
+  `npx coursewright validate` names each such drawing and the address in it, and
+  a Word export says so again for a path on your computer. Neither looks at the
+  notes a drawing program leaves outside an `href`, such as the
+  `sodipodi:absref` and `inkscape:export-filename` of Inkscape: save as "Plain
+  SVG" there.
 - **An export takes a remote image from an `https://` address only.** Pandoc
   fetches it while it builds the PDF or the Word file, so the server sees a
   request from the machine of whoever exports. An image at `http://…`,

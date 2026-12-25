@@ -1003,6 +1003,66 @@ describe('validateModules — the _files folders', () => {
   });
 });
 
+describe('validateModules — what an SVG links to', () => {
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-svg-'));
+    moduleDir = path.join(tmpDir, '01-module');
+    writeItem(
+      '01-page.md',
+      '---\ntitle: Page\n---\n\n![Drawing](_files/drawing.svg)\n',
+    );
+  });
+
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  const drawing = (...addresses) =>
+    '<svg xmlns="http://www.w3.org/2000/svg">' +
+    addresses.map((address) => `<image href="${address}"/>`).join('') +
+    '</svg>';
+
+  it('warns about a path on the computer of whoever drew it', () => {
+    writeItem(
+      '_files/drawing.svg',
+      drawing('photo.png', '/Users/someone/photo.png', 'file:///b.png'),
+    );
+    assert.deepEqual(run(), {
+      errors: [],
+      warnings: [
+        '01-module/_files/drawing.svg: the drawing links to /Users/someone/photo.png, a path on your computer. What is there is shown nowhere, not on the website, on Canvas or in an export, and the path is published with the drawing. Embed the picture in the SVG, or save the drawing as a PNG.',
+      ],
+    });
+  });
+
+  it('warns about a path that leads out of course/', () => {
+    writeItem('_files/drawing.svg', drawing('../../../sources/photo.png'));
+    assert.deepEqual(run().warnings, [
+      '01-module/_files/drawing.svg: the drawing links to ../../../sources/photo.png, a path that leads out of course/. What is there is shown nowhere, not on the website, on Canvas or in an export, and the path is published with the drawing. Embed the picture in the SVG, or save the drawing as a PNG.',
+    ]);
+  });
+
+  it('warns about a linked picture that names no folder, because a PDF export stops there', () => {
+    writeItem('_files/photo.png', 'binary');
+    writeItem('02-photo.md', '---\ntitle: P\n---\n\n![P](_files/photo.png)\n');
+    for (const address of ['photo.png', 'https://example.org/photo.png']) {
+      writeItem('_files/drawing.svg', drawing(address));
+      assert.deepEqual(run().warnings, [
+        `01-module/_files/drawing.svg: the drawing links to the picture ${address} instead of holding it. The website, Canvas and a Word export leave its place empty, and a PDF export stops at the drawing. Embed the picture in the SVG, or save the drawing as a PNG.`,
+      ]);
+    }
+  });
+
+  it('looks at a drawing outside a _files folder, and not at a dotfile', () => {
+    writeItem('_files/drawing.svg', drawing('data:image/png;base64,AA=='));
+    writeItem('02-poster.SVG', drawing('/a.png'));
+    writeItem('.trash/old.svg', drawing('/a.png'));
+    const { warnings } = run();
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /^01-module\/02-poster\.SVG: .* \/a\.png, /);
+  });
+});
+
 describe('validateModules — quiz items', () => {
   let root;
   let courseDir;
