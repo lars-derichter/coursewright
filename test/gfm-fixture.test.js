@@ -368,11 +368,9 @@ const TYPST_CHECKS = {
     assert.match(typst, /H#sub\[2\]O/);
   },
   '<br>, a line break inside a paragraph'(typst) {
-    // Typst breaks a line with a backslash at its end, or `#linebreak()`.
-    assert.match(
-      typst,
-      /First line\s*(?:\\\s*\n|#linebreak\(\))\s*second line\./,
-    );
+    // Typst breaks a line at a backslash with whitespace after it, or at
+    // `#linebreak()`.
+    assert.match(typst, /First line\s*(?:\\\s|#linebreak\(\))\s*second line\./);
   },
   'an HTML comment, which no reader sees'(typst) {
     assert.match(typst, /Before the comment\.\s+After the comment\./);
@@ -455,11 +453,6 @@ describe(
     before(() => {
       typst = renderExport();
     });
-    declare(TYPST_CHECKS, () => typst, {
-      'raw HTML that GFM allows, kept as markup':
-        'NEW: the export drops the tags of <sub> and keeps the text',
-      '<br>, a line break inside a paragraph':
-        'NEW: the export drops <br> and joins the two lines',
-    });
+    declare(TYPST_CHECKS, () => typst, {});
   },
 );

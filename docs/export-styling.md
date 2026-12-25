@@ -45,8 +45,10 @@ links it by a relative path that stays in `course/`; one given by an absolute
 path or a `file:` address, or that leads out of `course/`, is left out and its
 alt text stays. Before your style's `filter.lua`, every export runs
 `lib/export/page-content.lua`, which takes away every attribute pandoc would
-hand to Typst as code and keeps the text of a block of HTML. It is not a style
-file, and nothing in `sources/export-style/` replaces it.
+hand to Typst as code, keeps the text of a block of HTML, and turns `<br>`,
+`<sub>`, `<sup>` and `<kbd>` into pandoc's own line break, subscript,
+superscript and code, so your style shows a key as it shows code. It is not a
+style file, and nothing in `sources/export-style/` replaces it.
 
 ## Two Axes: Style and Theme
 

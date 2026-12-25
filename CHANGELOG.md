@@ -434,6 +434,12 @@ migration, which `npx coursewright migrate` carries out and
   exports as any other page. In a module or course export its headings used to
   stay at the level of the page's own title, and an alert with text on its
   marker line came out as a quote.
+- PDF and Word exports keep `<br>`, `<sub>`, `<sup>` and `<kbd>`: a line break,
+  in a table cell too, a subscript, a superscript, and a key printed as code.
+  They used to print the text alone, so `one<br>two` ran together and
+  H<sub>2</sub>O came out as H2O.
+- A `<pre>` block in a page prints as code in a PDF or Word export, with its
+  lines and spaces as they are. It used to be left out, text and all.
 - PDF export works on Windows. Every PDF in a style with a cover logo, the
   default one included, stopped there with "path must not contain a backslash".
 - An export stopped with Ctrl+C clears up after itself and ends as a failed
@@ -836,11 +842,10 @@ migration, which `npx coursewright migrate` carries out and
   website's markdown pipeline, the Canvas converter and the export's pandoc
   call, with one assertion per construct per output. A construct an output lacks
   is a `todo` test named by its finding: footnotes on Canvas (S-14), lowercase
-  alert markers on the website and Canvas (C-22), a `<script>` in what a push
-  sends (S-32), and a `<br>` and the markup of `<sub>` in the export, which no
-  finding covers yet. That the website serves a `<script>` as the author wrote
-  it is held as an ordinary test. The export half skips, saying so, without
-  pandoc; the `export` job in CI runs it, with
+  alert markers on the website and Canvas (C-22) and a `<script>` in what a push
+  sends (S-32). The export has none left. That the website serves a `<script>`
+  as the author wrote it is held as an ordinary test. The export half skips,
+  saying so, without pandoc; the `export` job in CI runs it, with
   `test/export/page-content.test.js`, which holds what a page's own text can and
   cannot do in an export. `docs/markdown.md` and `docs/limitations.md` list the
   gaps.

@@ -609,9 +609,9 @@ repository, and gives each a size nothing else in the course has. The checks:
   level higher, where pandoc left to itself lists three: a section inside a
   section is in that PDF once, under its page.
 - **GitHub Flavored Markdown**: a second fixture page with an `@Override`, a `$`
-  in prose, a table, a task list, a footnote, strikethrough and a raw Typst
-  block that reads a file. Each has to come out as the text it is, in the PDF
-  and the DOCX, and unchanged in the markdown.
+  in prose, a table, a task list, a footnote, strikethrough, `<br>`, `<sub>`,
+  `<sup>` and `<kbd>`, and a raw Typst block that reads a file. Each has to come
+  out as the text it is, in the PDF and the DOCX, and unchanged in the markdown.
 
 It needs pandoc and Typst, installed as
 [What You Need](exporting.md#what-you-need) describes, plus `pdftotext`,

@@ -10,12 +10,15 @@ is a good introduction.
 ## What GFM Means in Practice
 
 - **HTML is HTML.** A tag GFM allows, such as `<br>`, `<kbd>` or `<details>`,
-  works on the site and on Canvas. A word between angle brackets is a tag too,
-  so `List<String>` written outside backticks loses `<String>` on the page, as
-  it does on GitHub. `npx coursewright validate` warns about a tag no HTML
-  element has, with the file and the line: put code in backticks. A course with
-  `markdown.mdx: true` gets no such warning, since a tag there can be a
-  component and the build stops on one that is not.
+  works on the site and on Canvas. A PDF or Word export keeps four of them:
+  `<br>` breaks the line, in a table cell too, `<sub>` and `<sup>` lower and
+  raise their text, and `<kbd>` prints as code. Of any other tag it prints the
+  text alone. A word between angle brackets is a tag too, so `List<String>`
+  written outside backticks loses `<String>` on the page, as it does on GitHub.
+  `npx coursewright validate` warns about a tag no HTML element has, with the
+  file and the line: put code in backticks. A course with `markdown.mdx: true`
+  gets no such warning, since a tag there can be a component and the build stops
+  on one that is not.
 - **Braces are text.** `{1+1}` shows as `{1+1}`. The website reads a `.md` page
   as markdown, not as [MDX](https://mdxjs.com/); a file named `.mdx` is MDX, and
   so is every page of a course that sets `markdown.mdx: true` (see
@@ -36,11 +39,6 @@ these gaps, each still to be fixed:
 
 - An alert marker in lower case (`> [!tip]`) is an alert in the exports only;
   the website and Canvas show it as a quote. Write the marker in capitals.
-- A tag such as `<sub>` or `<kbd>` keeps its text in an export and loses its
-  markup, so H<sub>2</sub>O prints as H2O.
-- A `<br>` is dropped from an export, so the two lines it separates run
-  together. End the first line with a backslash for a break all three outputs
-  keep.
 - A `<script>` element, which GitHub shows as text, is in what a push sends to
   Canvas as it is, and Canvas removes it when it saves the page.
 

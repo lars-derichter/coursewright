@@ -196,6 +196,79 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     assert.match(typst, /One two Three Centred/);
   });
 
+  /** The runs of a Word paragraph's text that carry `property`. */
+  const runsWith = (xml, property) =>
+    [...xml.matchAll(/<w:r>(?:(?!<\/w:r>).)*<\/w:r>/gs)]
+      .map(([run]) => run)
+      .filter((run) => run.includes(property))
+      .map((run) => wordText(run).trim());
+
+  it('breaks a line at a <br>, in a table cell too', () => {
+    const body = 'One<br>two <BR/>\nthree.\n\n| Cell |\n| ---- |\n| a<br />b |';
+    const typst = render(body);
+    assert.match(typst, /^One\s*\\\s*two\s*\\\s*three\.$/m);
+    assert.match(typst, /\[a\s*\\\s*b\]/);
+    const xml = render(body, 'docx');
+    assert.equal(xml.match(/<w:br ?\/>/g).length, 3);
+    // No space at the start of a line, which Word would print.
+    assert.doesNotMatch(xml, /<w:br ?\/>\s*<\/w:r>\s*<w:r>\s*<w:t[^>]*> /);
+  });
+
+  it('writes no break for a <br> at the end of a paragraph', () => {
+    assert.match(render('One<br>\n\nTwo'), /^One\n\nTwo$/m);
+    assert.doesNotMatch(render('One<br>\n\nTwo', 'docx'), /<w:br/);
+  });
+
+  it('writes <sub> and <sup> as such, with the markup in them', () => {
+    const body = 'H<sub>2</sub>O, x<sup class="p">*n*+1</sup>.';
+    assert.match(render(body), /H#sub\[2\]O, x#super\[#emph\[n\]\+1\]\./);
+    const xml = render(body, 'docx');
+    assert.deepEqual(runsWith(xml, 'w:val="subscript"'), ['2']);
+    assert.deepEqual(runsWith(xml, 'w:val="superscript"'), ['n', '+1']);
+  });
+
+  it('writes <kbd> as code', () => {
+    const body = 'Press <kbd>Ctrl</kbd>+<kbd><strong>C</strong></kbd>.';
+    assert.match(render(body), /Press `Ctrl`\+`C`\./);
+    assert.deepEqual(runsWith(render(body, 'docx'), 'VerbatimChar'), [
+      'Ctrl',
+      'C',
+    ]);
+  });
+
+  it('does the same inside a block of HTML', () => {
+    const typst = render(
+      '<table>\n<tr><td>H<sub>2</sub>O<br>\nwater</td>\n' +
+        '<td>\n<kbd>\nEsc</kbd>\n</td></tr>\n</table>\n\n' +
+        '<div>\n<br>\nstays\n</div>',
+    );
+    assert.match(typst, /^H#sub\[2\]O\s*\\\s*water$/m);
+    assert.match(typst, /^`Esc`$/m);
+    assert.match(typst, /^stays$/m);
+  });
+
+  it('drops a tag without its other half, and keeps the text', () => {
+    assert.match(
+      plain(render('A <sub>b, c</sup> d, </kbd>e.\n\n**<sub>f**</sub> g.')),
+      /A b, c d, e\. #strong\[f\] g\./,
+    );
+  });
+
+  it('lets no other HTML reach a writer', () => {
+    const body =
+      'A <mark>marked</mark> <span style="color:red">red</span> ' +
+      '<a href="x" onclick="y()">link</a> <img src="/etc/x.png"> end.\n\n' +
+      '<kbd>#read("/etc/hosts")</kbd> <sub>#read("/etc/hosts")</sub>';
+    const typst = render(body);
+    assert.match(typst, /A marked red link\s+end\./);
+    assert.match(typst, /`#read\("\/etc\/hosts"\)`/);
+    assert.match(typst, /#sub\[\\#read\(/);
+    assert.match(
+      wordText(render(body, 'docx')),
+      /A marked red link\s+end\.\s*#read\("\/etc\/hosts"\)/,
+    );
+  });
+
   it('drops a comment, a script and a style with what they hold', () => {
     const typst = render(
       'A.\n\n<!-- a note\n\nto myself -->\n\n<script>\nlet secret;\n</script>\n\n' +
@@ -203,6 +276,30 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     );
     assert.doesNotMatch(typst, /myself|secret|color|hidden/);
     assert.match(typst, /shown/);
+  });
+
+  it('prints a <pre> block as code, its lines and spaces kept', () => {
+    const body =
+      'A.\n\n<pre>\nfirst *line*\n  List&lt;String&gt; &amp;amp; <b>bold</b>\n\n' +
+      'after a blank line\n</pre>\n\n<pre></pre>\n\nB.';
+    const typst = render(body);
+    assert.match(
+      typst,
+      /```\nfirst \*line\*\n {2}List<String> &amp; bold\n\nafter a blank line\n```/,
+    );
+    assert.equal(typst.match(/```/g).length, 2, 'an empty one prints nothing');
+    const word = render(body, 'docx');
+    const code = word.match(/<w:p>(?:(?!<\/w:p>).)*SourceCode.*?<\/w:p>/s)?.[0];
+    assert.match(
+      wordText(code || ''),
+      /first \*line\*.*List<String> &amp; bold/,
+    );
+  });
+
+  it('reads a <pre> as text and never as markup', () => {
+    const read = '#read("/etc/hosts")';
+    const typst = render(`<pre>\`\`\`\n${read}\n\`\`\`\n</pre>`);
+    assert.match(typst, /^````\n```\n#read\("\/etc\/hosts"\)\n```\n````$/m);
   });
 
   it('writes a link out of the export as text with a footnote', () => {

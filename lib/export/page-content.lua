@@ -20,6 +20,10 @@
 -- * A block of HTML. It reaches no writer, and pandoc drops it with everything
 --   in it, so its text is put back: the summary of a `<details>`, the cells of
 --   a table kept as HTML.
+-- * `<br>`, `<sub>`, `<sup>` and `<kbd>` in a line of text. No writer takes
+--   HTML, so each becomes pandoc's own element for it, which the style then
+--   shows as it shows any other; every other tag is dropped and its text stays.
+--   Here rather than in filter.lua, so a course with a copy of that has it too.
 
 -- The attributes lib/export/assemble.js writes, by the class of its div.
 local OWN_ATTRIBUTES = {
@@ -73,7 +77,9 @@ local function header(el)
   return el
 end
 
--- Elements whose text no reader of the page sees, or that are not prose.
+-- Elements whose text no reader of the page sees, or that are not prose. A
+-- `<pre>` that is a block by itself is code, in `raw_block` below; this is one
+-- inside another block.
 local HIDDEN = { "script", "style", "template", "pre" }
 
 -- Tags that run along in a line of text. Every other tag ends a paragraph.
@@ -89,7 +95,17 @@ local function any_case(name)
   return (name:gsub("%a", function(c) return "[" .. c:upper() .. c .. "]" end))
 end
 
--- The text in a block of HTML, one paragraph per block-level element.
+-- The tags `inline_html` below has an element for.
+local KEPT = { br = true, sub = true, sup = true, kbd = true }
+
+-- The name of a tag, and whether it closes: "sub", false for `<SUB class="x">`.
+local function tag_of(html)
+  local slash, name = html:match("^<(/?)(%a[%w-]*)[^<>]*>$")
+  if name then return name:lower(), slash == "/" end
+end
+
+-- The text in a block of HTML, one paragraph per block-level element, with the
+-- tags in KEPT still in it, bare.
 local function html_text(html)
   local text = html:gsub("<!%-%-.-%-%->", ""):gsub("<!%-%-.*$", "")
   for _, name in ipairs(HIDDEN) do
@@ -98,11 +114,16 @@ local function html_text(html)
       :gsub("<" .. tag .. "%f[^%w].-</" .. tag .. "%s*>", "\n\n")
       :gsub("<" .. tag .. "%f[^%w].*$", "")
   end
-  text = text:gsub("</?(%a[%w-]*)[^<>]*>", function(name)
-    return INLINE[name:lower()] and "" or "\n\n"
+  text = text:gsub("</?%a[%w-]*[^<>]*>", function(tag)
+    local name, closes = tag_of(tag)
+    if KEPT[name] then return (closes and "</" or "<") .. name .. ">" end
+    return INLINE[name] and "" or "\n\n"
   end)
   -- Indentation is the HTML's own, and four spaces would make a code block.
-  return (("\n" .. text):gsub("\n[ \t]+", "\n"))
+  text = ("\n" .. text):gsub("\n[ \t]+", "\n")
+  -- A tag alone on its line opens a block of HTML that takes in the lines under
+  -- it, and with them their text. Joined to the next line it is part of a text.
+  return (text:gsub("(\n</?%a+>)[ \t]*\n(%S)", "%1 %2"))
 end
 
 local function read_text(text)
@@ -162,21 +183,123 @@ local GUARD = {
   Table = no_attributes,
 }
 
+-- What `&…;` stands for in a `<pre>`. Any other is left as typed.
+local ENTITIES = { lt = "<", gt = ">", amp = "&", quot = '"', apos = "'", nbsp = " " }
+
+local function entity(name)
+  local number = name:match("^#(%d+)$") or name:match("^#[xX](%x+)$")
+  if not number then return ENTITIES[name] end
+  local code = tonumber(number, name:match("^#%d") and 10 or 16)
+  if code and code > 0 and code < 0xD800 then return utf8.char(code) end
+end
+
+-- A `<pre>` is code to every reader of the page, its lines and spaces
+-- included: the tags in it go, and the rest is the text as the browser shows it.
+local function preformatted(html)
+  local code = html
+    :gsub("^<[^<>]*>\r?\n?", "")
+    :gsub("</[Pp][Rr][Ee]%s*>$", "")
+    :gsub("</?%a[%w-]*[^<>]*>", "")
+    :gsub("&(#?%w+);", entity)
+    :gsub("\r?\n$", "")
+  return code:match("%S") and pandoc.CodeBlock(code) or nil
+end
+
 local function raw_block(el)
   if el.format ~= "html" then return {} end
-  return read_text(html_text(el.text)):walk({
+  -- A block that opens with `<pre` runs to the line that closes it.
+  local pre, rest = el.text:match("^%s*(<[Pp][Rr][Ee]%f[^%w].-</[Pp][Rr][Ee]%s*>)(.*)$")
+  local blocks = pandoc.Blocks(pre and { preformatted(pre) } or {})
+  blocks:extend(read_text(html_text(rest or el.text)):walk({
     -- What still reads as HTML after its tags are gone has no text to give.
     RawBlock = function() return {} end,
-  })
+  }))
+  return blocks
 end
 
 local function raw_inline(el)
   if el.format ~= "html" then return {} end
 end
 
+local function is_space(el)
+  return el ~= nil and (el.t == "Space" or el.t == "SoftBreak")
+end
+
+local function trimmed(inlines)
+  while is_space(inlines[1]) do inlines:remove(1) end
+  while is_space(inlines[#inlines]) do inlines:remove() end
+  return inlines
+end
+
+local ELEMENTS = {
+  sub = pandoc.Subscript,
+  sup = pandoc.Superscript,
+  -- As code, which every style has a look for; Word has no other for a key.
+  kbd = function(content)
+    return pandoc.Code(pandoc.utils.stringify(trimmed(content)))
+  end,
+}
+
+-- Where the element opened at `first` closes, counting those of its own name
+-- inside it, or nil.
+local function closing(inlines, first, name)
+  local depth = 0
+  for i = first, #inlines do
+    local el = inlines[i]
+    if el.t == "RawInline" then
+      local other, closes = tag_of(el.text)
+      if other == name then
+        depth = depth + (closes and -1 or 1)
+        if depth == 0 then return i end
+      end
+    end
+  end
+end
+
+-- The HTML in a run of text. A tag without its other half is dropped like any
+-- tag that is not in KEPT.
+local function inline_html(inlines)
+  local out = pandoc.Inlines({})
+  local i = 1
+  while i <= #inlines do
+    local el = inlines[i]
+    if el.t ~= "RawInline" then
+      out:insert(el)
+    else
+      local name, closes = tag_of(el.text)
+      local last = ELEMENTS[name] and not closes and closing(inlines, i, name)
+      if last then
+        local content = pandoc.Inlines({})
+        for j = i + 1, last - 1 do content:insert(inlines[j]) end
+        content = inline_html(content)
+        if #content > 0 then out:insert(ELEMENTS[name](content)) end
+        i = last
+      elseif name == "br" and not closes then
+        -- Spaces around a break are nothing in HTML; Word would print them.
+        while is_space(out[#out]) do out:remove() end
+        out:insert(pandoc.LineBreak())
+        while is_space(inlines[i + 1]) do i = i + 1 end
+      end
+    end
+    i = i + 1
+  end
+  return out
+end
+
+-- A `<br>` that ends a paragraph or opens it breaks no line in a browser.
+local function trim_breaks(el)
+  local content = el.content
+  while content[1] and content[1].t == "LineBreak" do content:remove(1) end
+  while #content > 0 and content[#content].t == "LineBreak" do content:remove() end
+  el.content = content
+  return el
+end
+
 -- The list first, then the HTML, so that what comes out of it passes the guard as well.
 return {
   { Meta = capture_images },
   { RawBlock = raw_block, RawInline = raw_inline },
+  { Inlines = inline_html },
+  { Para = trim_breaks, Plain = trim_breaks },
   GUARD,
 }

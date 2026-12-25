@@ -57,8 +57,9 @@ Their short list, in full:
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are
   the largest gap: the website and the exports render them, Canvas gets the
   marker and the note as plain text, and `npx coursewright validate` warns about
-  each page that has one. A lowercase alert marker and, in an export, a `<br>`
-  and the markup of a tag like `<sub>` are the others, listed under
+  each page that has one. A lowercase alert marker is another, and in an export
+  so is the markup of every inline tag but `<br>`, `<sub>`, `<sup>` and `<kbd>`:
+  a `<mark>` prints as plain text. See
   [What GFM Means in Practice](markdown.md#what-gfm-means-in-practice).
 - **Word gives up a few things PDF keeps.** SVG images need an extra converter,
   Word's table of contents starts empty until refreshed, and fonts must be
@@ -663,13 +664,13 @@ to merge against even in principle.
   Embedded frames, videos and audio players, `<details>` blocks, `<sub>`,
   `<sup>`, `<kbd>`, `<mark>` and `<abbr>` are kept as HTML, and so is a table
   with a list, a heading, a code block or a quotation in a cell. A PDF or Word
-  export has no use for the tags of a block of HTML and keeps its text: such a
-  table comes out as one paragraph per cell, and the summary line of a
-  `<details>` block as a paragraph above its content. Other elements markdown
-  has no form for, such as a definition list, a preformatted block without code
-  in it, a merged table cell or a table of one cell, lose their tag and keep
-  their text. `sync` and `pull` name them and ask before they write over a file,
-  page by page, and a run without a terminal skips the page
+  export has no use for the block tags of HTML and keeps the text: such a table
+  comes out as one paragraph per cell, the summary line of a `<details>` block
+  as a paragraph above its content, and a `<pre>` block as code. Other elements
+  markdown has no form for, such as a definition list, a preformatted block
+  without code in it, a merged table cell or a table of one cell, lose their tag
+  and keep their text. `sync` and `pull` name them and ask before they write
+  over a file, page by page, and a run without a terminal skips the page
   ([Running without a Terminal](user-guide.md#running-without-a-terminal)). A
   page that is new here is written without asking, and the report names what was
   left out of it. How something looks goes without a word: colours, widths, the

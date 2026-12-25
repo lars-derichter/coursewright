@@ -171,6 +171,12 @@ A claim with a note.[^smoke] This is ~~struck out~~ text.
 
 [^smoke]: The text of the note.
 
+Press <kbd>Ctrl</kbd> for H<sub>2</sub>O in m<sup>3</sup>.
+
+| Two lines             |
+| --------------------- |
+| upper<br>lower        |
+
 \`\`\`{=typst}
 #read("/etc/hosts")
 \`\`\`
@@ -508,6 +514,8 @@ function checkGfmText(text, where) {
     ['an open task', '☐ Open box'],
     ['struck text', 'This is struck out text.'],
     ['a footnote', 'The text of the note.'],
+    ['a key, a subscript and a superscript', 'Press Ctrl for H2O in m3.'],
+    ['a line break in a table cell', 'upper lower'],
     ['a raw Typst block as code', '#read("/etc/hosts")'],
   ]) {
     check(text.includes(words), `${where} contains ${what}: "${words}"`);
@@ -519,8 +527,11 @@ function paragraphs(xml) {
   const out = [];
   for (const [, body] of xml.matchAll(/<w:p[ >]([\s\S]*?)<\/w:p>/g)) {
     const style = /<w:pStyle w:val="([^"]+)"/.exec(body);
-    const text = [...body.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)]
-      .map((m) => m[1])
+    // A line break as a space, as folding the PDF's text gives it.
+    const text = [
+      ...body.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:br ?\/>/g),
+    ]
+      .map((m) => m[1] ?? ' ')
       .join('');
     const list = /<w:numId w:val="([^"]+)"/.exec(body);
     out.push({ style: style?.[1] ?? null, list: list?.[1] ?? null, text });
