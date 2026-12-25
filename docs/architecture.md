@@ -760,11 +760,15 @@ lock, which the answer to the upload says (`locked`), so an unpublished file
 that is uploaded again takes no second request. The same bytes uploaded again
 unlock it, and the next request locks it again. One uploaded under another name
 is a new file to Canvas, and is locked before its new module item is made. So
-students can open a file that is to be unpublished for one request, unless a
-page earlier in the same run sent it: then it is open from that upload until the
-turn of its file item. A quiz is in Canvas before its reference is, with a state
-of its own, so placing one never publishes or unpublishes it: a `sync` writes
-the state the quiz has into the file.
+students can open a file that is to be unpublished for one request. That goes
+for a file that a page earlier in the same run sends as well: where the plan
+holds an unpublished file item for the binary, or the row of one says so,
+whoever uploads it locks it in the next request (`closedByAnItem`), and the turn
+of the file item finds the bytes there and the file locked. When Canvas refuses
+that lock the page fails, and the file item asks for it again in its own turn. A
+quiz is in Canvas before its reference is, with a state of its own, so placing
+one never publishes or unpublishes it: a `sync` writes the state the quiz has
+into the file.
 
 An embedded file has no `published` of its own, yet it can be locked: by an
 unpublished file item on the same Canvas file. The lock stays when that item is

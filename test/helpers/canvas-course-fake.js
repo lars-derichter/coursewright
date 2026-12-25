@@ -181,7 +181,7 @@ function fakeCanvasCourse({
       };
       const bytes = Buffer.from(await body.get('file').arrayBuffer());
       const file = store(grant, bytes);
-      uploads.push({ ...grant, id: file.id });
+      uploads.push({ ...grant, id: file.id, open: file.published !== false });
       return fakeResponse(fileJson(file));
     }
     if (parts[0] === 'download') {
@@ -380,7 +380,10 @@ function fakeCanvasCourse({
 
   return {
     ...fake,
-    /** Every upload that arrived: the folder and name asked for, the id given. */
+    /**
+     * Every upload that arrived: the folder and name asked for, the id given,
+     * and whether students could open the file from then on.
+     */
     uploads,
     /** Every file in the course, as `folder/name`, sorted. */
     fileList: () =>
@@ -433,6 +436,8 @@ function fakeCanvasCourse({
       fake.calls.filter(
         (call) => call.method === method && pattern.test(call.url),
       ).length,
+    /** Every request, in order, over every run so far or since `reset`. */
+    requests: () => [...fake.calls],
     writes: () => fake.calls.filter((call) => call.method !== 'GET'),
     reset: () => fake.calls.splice(0),
   };

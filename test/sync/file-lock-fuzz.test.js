@@ -16,6 +16,8 @@ const { rng } = require('../helpers/sync-fuzz');
  * - No run opens a file on Canvas unless a file item on it says
  *   `published: true` here, or an unpublished file item was on it before the
  *   run and none is after it. A pull opens none.
+ * - A file an upload opened and the run leaves closed was locked in the request
+ *   after the upload, whoever sent it.
  * - A dry run writes nothing, and names as "Would unlock" only what the run
  *   after it unlocks.
  * - After a sync of the whole course, the file items on one file have one
@@ -190,6 +192,22 @@ function listedUnder(title, output) {
   return rest.slice(0, end < 0 ? undefined : end).map((line) => line.slice(4));
 }
 
+/** The files an upload opened that the run closed later than it could. */
+function closedLate(course) {
+  const calls = course.canvas.requests();
+  const sent = calls.flatMap(({ url }, i) =>
+    new URL(url).pathname.endsWith('/upload') ? [i] : [],
+  );
+  return course.canvas.uploads
+    .filter(({ id, open }, i) => {
+      if (!open || course.canvas.file(id)?.published !== false) return false;
+      const { method, url, body } = calls[sent[i] + 1] ?? {};
+      const locks = method === 'PUT' && url?.endsWith(`/files/${id}`);
+      return !(locks && body.locked === true);
+    })
+    .map(({ name }) => name);
+}
+
 /** Run a command, after its dry run, and check what it did to the files. */
 async function runAndCheck(course, command, options) {
   const isOpen = (file) => file.published !== false;
@@ -213,6 +231,7 @@ async function runAndCheck(course, command, options) {
   process.exitCode = 0;
   const output = await course.run(command, options);
   const failed = process.exitCode !== 0;
+  if (!failed) assert.deepEqual(closedLate(course), [], 'locked late');
   const files = filesOnCanvas(course);
   for (const place of closed) {
     const file = files.get(place);

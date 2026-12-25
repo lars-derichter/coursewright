@@ -23,9 +23,11 @@ const DOCX = '01-start/_files/course.docx';
 const HANDOUT = '01-start/_files/handout.docx';
 const PAGE = '01-start/01-basics.md';
 const ITEM = '01-start/02-word.md';
+/** A page that goes before the file item, and is new when the item is. */
+const FIRST = '01-start/00-first.md';
 
-const page = (ref) =>
-  `---\ntitle: Basics\npublished: true\n---\n\n[The course](${ref}).\n`;
+const page = (ref, title = 'Basics') =>
+  `---\ntitle: ${title}\npublished: true\n---\n\n[The course](${ref}).\n`;
 const wrapper = (published, ref = '_files/course.docx') =>
   `---\ntitle: Word\ncanvas_type: file\nfile_ref: ${ref}\n` +
   `published: ${published}\n---\n`;
@@ -56,6 +58,23 @@ const written = (course) =>
 const itemsUrl = (course) =>
   `/modules/${course.state().modules['01-start'].canvas_module_id}/items`;
 const lock = (id) => `PUT /files/${id} {"locked":true}`;
+
+/**
+ * How many requests of the last run went between the upload of a file and its
+ * lock, or null when it was not locked: for as long, students can open it.
+ */
+function requestsUntilLocked(course, id) {
+  const calls = course.canvas.requests();
+  const at = calls.findIndex(
+    ({ method, url, body }) =>
+      method === 'PUT' && url.endsWith(`/files/${id}`) && body.locked === true,
+  );
+  if (at < 0) return null;
+  const upload = calls
+    .slice(0, at)
+    .findLastIndex(({ url }) => new URL(url).pathname.endsWith('/upload'));
+  return at - upload - 1;
+}
 
 /** The item is unpublished on both sides, and the next run agrees. */
 async function closedAndSettled(course, item = ITEM) {
@@ -164,25 +183,111 @@ describe('the file of an unpublished file item', () => {
     await closedAndSettled(course, item);
   });
 
-  it('is locked when a page before it sent the file already', async (t) => {
+  it('is locked straight after the upload of a page before it', async (t) => {
+    // The page and the file item are both new, and the page goes first
+    // (`p4f-g1c-push` of the live check).
+    for (const command of ['push', 'sync']) {
+      const course = filesCourse(t, EMPTY);
+      await course.run('push');
+      course.write(FIRST, page('_files/course.docx', 'First'));
+      course.write(ITEM, wrapper(false));
+      course.write(DOCX, 'v1');
+      await course.run(command);
+      const id = rowOf(course).canvas_id;
+      assert.equal(course.state().files[DOCX].canvas_file_id, id);
+      assert.deepEqual(written(course), [
+        'POST /files',
+        'POST /upload',
+        lock(id),
+        'POST /pages',
+        `POST ${itemsUrl(course)}`,
+        `POST ${itemsUrl(course)}`,
+      ]);
+      assert.equal(requestsUntilLocked(course, id), 0);
+      await closedAndSettled(course);
+    }
+  });
+
+  it('is locked by the page for a file item of a later module', async (t) => {
     const course = filesCourse(t, {
       ...ALONE,
+      [ITEM]: wrapper(true, '_files/course.docx'),
+      '02-next/_category_.json': category({}),
       [PAGE]: page('_files/course.docx'),
     });
+    course.remove(ITEM);
+    course.write('02-next/01-word.md', wrapper(false, `../${DOCX}`));
     await course.run('push');
-    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
-    const id = rowOf(course).canvas_id;
-    assert.equal(course.state().files[DOCX].canvas_file_id, id);
-    assert.deepEqual(written(course), [
-      'POST /modules',
-      `PUT /modules/${moduleId}`,
-      'POST /files',
-      'POST /upload',
-      'POST /pages',
-      `POST ${itemsUrl(course)}`,
-      lock(id),
-      `POST ${itemsUrl(course)}`,
-    ]);
+    const { canvas_file_id: id } = course.state().files[DOCX];
+    assert.equal(requestsUntilLocked(course, id), 0);
+    assert.equal(course.canvas.uploads.length, 1);
+    assert.ok(!isOpen(course, id));
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('is locked by the page when only its row says so', async (t) => {
+    // The file went from Canvas, and the run is not for the module of the item.
+    const course = filesCourse(t, {
+      ...EMPTY,
+      [DOCX]: 'v1',
+      '02-next/_category_.json': category({}),
+      '02-next/01-word.md': wrapper(false, `../${DOCX}`),
+    });
+    await course.run('push');
+    const row = course.state().modules['02-next'].items['02-next/01-word.md'];
+    course.canvas.dropFile(row.canvas_id);
+    course.write(PAGE, page('_files/course.docx'));
+    await course.run('push', { module: '01-start' });
+    const { canvas_file_id: id } = course.state().files[DOCX];
+    assert.notEqual(id, row.canvas_id);
+    assert.equal(requestsUntilLocked(course, id), 0);
+    assert.ok(!isOpen(course, id));
+  });
+
+  it('is left to its item when that one is to be published', async (t) => {
+    // The row still says unpublished; the file here says otherwise by now.
+    const course = filesCourse(t, ALONE);
+    await course.run('push');
+    course.canvas.dropFile(rowOf(course).canvas_id);
+    course.canvas.dropItem(rowOf(course).module_item_id);
+    course.write(ITEM, wrapper(true));
+    course.write(FIRST, page('_files/course.docx', 'First'));
+    await course.run('push');
+    const { canvas_file_id: id } = course.state().files[DOCX];
+    assert.equal(requestsUntilLocked(course, id), null);
+    assert.ok(isOpen(course, id));
+  });
+
+  it('stays open under a page when somebody opened it in Canvas', async (t) => {
+    // What was set in Canvas is for the next sync to weigh, not for an upload.
+    const course = filesCourse(t, {
+      ...ALONE,
+      [FIRST]: page('_files/course.docx', 'First'),
+    });
+    await course.run('push');
+    course.canvas.file(rowOf(course).canvas_id).published = true;
+    course.write(DOCX, 'v2');
+    await course.run('push');
+    const { canvas_file_id: id } = course.state().files[DOCX];
+    assert.equal(requestsUntilLocked(course, id), null);
+    assert.ok(isOpen(course, id));
+  });
+
+  it('is tried again by the item when Canvas refused the page', async (t) => {
+    const course = filesCourse(t, EMPTY);
+    await course.run('push');
+    course.write(FIRST, page('_files/course.docx', 'First'));
+    course.write(ITEM, wrapper(false));
+    course.write(DOCX, 'v1');
+    course.canvas.failNext('PUT', /\/files\/\d+$/);
+    const out = await course.run('push');
+    assert.match(out, /course\.docx is on Canvas as file \d+, and Canvas/);
+    assert.equal(process.exitCode, 1);
+    assert.equal(course.canvas.page('first'), undefined);
+    assert.ok(!isOpen(course, rowOf(course).canvas_id));
+
+    process.exitCode = 0;
+    await course.run('push');
     await closedAndSettled(course);
   });
 

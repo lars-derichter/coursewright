@@ -1186,7 +1186,11 @@ migration, which `npx coursewright migrate` carries out and
   module item, three or more requests later. A push that stopped in between left
   the file open until the next one. The module item is now made once the file is
   closed, and when Canvas will not close it the item fails and no module item is
-  made. The run takes no request more.
+  made. The run takes no request more. A new page that embeds the same file goes
+  up before its file item when it comes first in the module, and it was the page
+  that sent the file: students could open it until the file item had its turn,
+  for 3.7 seconds in a measured push. The page now locks the file right after
+  that upload too.
 - A file that a page shows is also unlocked when somebody deleted its
   unpublished file item, or the module of that item, in Canvas. The `push` or
   `sync` that then drops the item from the sync state unlocks the file, as one
