@@ -276,8 +276,21 @@ local function page_title(el)
   end
 end
 
--- One line, with no control character of the page's in it, C1 included, without
--- the exporter's mark, and with no more of a `data:` address than says what it is.
+-- One line to the author, with no control character of the page's in it, C1
+-- included. By their bytes: `%c` goes by the C library, which on macOS takes
+-- half of the bytes of `’`, `–` and `À` for control characters.
+local function say(line)
+  line = line:gsub("\xC2[\x80-\x9F]", ""):gsub("[\0-\31\127]", "")
+  io.stderr:write("[export] " .. line .. "\n")
+end
+
+-- The page a line is about, as it goes in one.
+local function where()
+  return current_page and ' of the page "' .. current_page .. '"' or ""
+end
+
+-- An image that is left out: without the exporter's mark, and with no more of
+-- a `data:` address than says what it is.
 local function report(src, reason)
   reason = reason
     or is_elsewhere(src) and "An export fetches one from an https:// address only."
@@ -286,12 +299,7 @@ local function report(src, reason)
   if address:lower():match("^data:") and #address > 60 then
     address = address:sub(1, 40) .. "…"
   end
-  local where = current_page and ' of the page "' .. current_page .. '"' or ""
-  local line = "Left out an image" .. where .. ": " .. address .. ". " .. reason
-  -- By their bytes. `%c` goes by the C library, which on macOS takes half of
-  -- the bytes of `’`, `–` and `À` for control characters.
-  line = line:gsub("\xC2[\x80-\x9F]", ""):gsub("[\0-\31\127]", "")
-  io.stderr:write("[export] " .. line .. "\n")
+  say("Left out an image" .. where() .. ": " .. address .. ". " .. reason)
 end
 
 -- The name an image goes by in a Word export: its path in the project. For a
@@ -381,6 +389,22 @@ local function fetched(el)
   return el
 end
 
+-- The path on a computer that an SVG links another image by, if it has one:
+-- from the root of a disk, in the spelling of any system, or as `file:`.
+local function machine_path(svg)
+  for tag in svg:gmatch("<image%f[%s/>][^>]*>") do
+    for _, quote in ipairs({ '"', "'" }) do
+      local href = tag:match("href%s*=%s*" .. quote .. "([^" .. quote .. "]*)")
+      if href and (
+        href:match("^/[^/]") or href:match("^%a:[/\\]") or href:match("^\\\\")
+        or href:lower():match("^file:")
+      ) then
+        return href
+      end
+    end
+  end
+end
+
 -- Pandoc's Word writer puts the address of an image in the document, beside its
 -- alt text, and the path of a file starts with the author's own folders. So a
 -- Word export gets the file under the path the page's markdown has for it. A
@@ -410,6 +434,15 @@ local function embedded(el, name)
         end
         -- And a PNG that is named `.jpg` goes in as the PNG it is.
         mime = kind
+      end
+      -- Word keeps the SVG as it is, and with it the name of whoever drew it,
+      -- in a path that shows no picture on any other machine. A PDF export
+      -- stops at such a drawing.
+      local linked = kind == "image/svg+xml" and machine_path(contents)
+      if linked then
+        say("The image " .. name .. where() .. " links to a file by a path on a computer, "
+          .. linked .. ", and the Word document carries that path. "
+          .. "Embed the picture in the SVG, or save the drawing as a PNG.")
       end
       el.src = word_name(name)
       pandoc.mediabag.insert(el.src, mime, contents)

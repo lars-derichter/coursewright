@@ -598,6 +598,9 @@ migration, which `npx coursewright migrate` carries out and
   one, `notes.png` with a text in it, and says which file and of which page.
   Word showed an empty frame for it. An image under the wrong extension, a PNG
   named `.jpg`, goes into the document as what it is.
+- A Word export says which SVG links another image by a path on your computer,
+  `<image href="/Users/you/photo.png">`. Word keeps the SVG as it is, so the
+  document carries that path, and it used to do so without a word.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

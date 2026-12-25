@@ -774,6 +774,53 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     );
   });
 
+  it('says of an SVG in a Word document that it links by a path of a machine', () => {
+    const svg = (href) =>
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
+      `width="9" height="9"><image width="9" height="9" ${href}/></svg>`;
+    const line = (href) => {
+      fs.writeFileSync(path.join(files, 'linking.svg'), svg(href));
+      const images = new PageImages();
+      const { result, messages } = runPandocOn(
+        combined('![Alt](_files/linking.svg)', { courseDir, images }),
+        'docx',
+        images,
+      );
+      // The drawing is in the document either way.
+      assert.ok(
+        [...result.keys()].some((name) => /^word\/media\/.*\.svg$/.test(name)),
+        href,
+      );
+      return messages
+        .split(/\r?\n/)
+        .filter((text) => text.startsWith('[export]'));
+    };
+    for (const href of [
+      'href="/Users/someone/Pictures/photo.png"',
+      "xlink:href='file:///Users/someone/photo.png'",
+      'href="C:\\Users\\someone\\photo.png"',
+    ]) {
+      const address = /=.(.*).$/.exec(href)[1];
+      assert.deepEqual(
+        line(href),
+        [
+          '[export] The image course/01-mod/_files/linking.svg of the page "A Page" ' +
+            `links to a file by a path on a computer, ${address}, and the Word ` +
+            'document carries that path. Embed the picture in the SVG, or save ' +
+            'the drawing as a PNG.',
+        ],
+        href,
+      );
+    }
+    for (const href of [
+      'href="photo.png"',
+      `href="data:image/png;base64,${PIXEL}"`,
+      'href="https://example.org/photo.png"',
+    ]) {
+      assert.deepEqual(line(href), [], href);
+    }
+  });
+
   it('names an image in a Word document by what it is, whatever its name says', () => {
     fs.writeFileSync(
       path.join(files, 'really-a-png.jpg'),
