@@ -12,6 +12,7 @@ const {
 } = require('./module-utils');
 const {
   getItems,
+  getSubsections,
   printItems,
   selectModule,
   selectTargetDir,
@@ -218,13 +219,24 @@ async function moveToModule(options = {}) {
       process.exit(1);
     }
     if (options.toSubsection) {
-      destDir = path.join(destDir, options.toSubsection);
-      if (!fs.existsSync(destDir) || !fs.statSync(destDir).isDirectory()) {
+      // By name among the subsections there are, and never as a path: an item
+      // in `_files/`, two folders deep or in another module is out of the
+      // course or out of the module it was sent to. A shell completes a folder
+      // name with a slash, so one at the end is let through.
+      const subsections = getSubsections(destDir);
+      const wanted = options.toSubsection.replace(/[\\/]+$/, '');
+      if (!subsections.includes(wanted)) {
+        const there =
+          subsections.length > 0
+            ? `has ${subsections.join(', ')}.`
+            : 'has none; leave out --to-subsection to move it to the root.';
         console.error(
-          `[movetomodule] Error: Destination subsection not found: ${options.toSubsection}`,
+          '[movetomodule] Error: Destination subsection not found: ' +
+            `${options.toSubsection}. ${path.basename(destDir)} ${there}`,
         );
         process.exit(1);
       }
+      destDir = path.join(destDir, wanted);
       // A folder in a subsection is one level deeper than a module takes: the
       // scan would skip it, and everything in it would read as deleted. The
       // Course Manager keeps to the same rule by never offering the choice.

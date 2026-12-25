@@ -363,6 +363,10 @@ npx coursewright movetomodule-item [options]
 | `--to-subsection <folder>` | Destination subsection folder name                                   |
 | `-p, --position <number>`  | Position in the destination (default: last)                          |
 
+`--to-subsection` takes the folder name of a subsection of the destination
+module. Anything else is refused with the names of the subsections there are: a
+path, `..`, or an internal folder such as `_files`.
+
 A subsection moves to the root of a module only, because subsections never nest.
 `--to-subsection` with one as the item to move is refused, and nothing changes.
 

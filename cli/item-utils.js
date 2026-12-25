@@ -8,6 +8,8 @@ const {
   printModules,
 } = require('./module-utils');
 
+const { isInternal } = require('../lib/convert/course-scanner');
+
 const SKIP_FILES = new Set(['_category_.json']);
 
 /**
@@ -32,6 +34,19 @@ function getItems(dirPath) {
 
   items.sort((a, b) => a.prefix - b.prefix);
   return items;
+}
+
+/**
+ * The subsections of a module, by folder name: its direct subfolders that the
+ * scanner reads as one (`scanCourse` in `lib/convert/course-scanner.js`), with
+ * or without a number. An internal folder such as `_files/` is none.
+ */
+function getSubsections(modulePath) {
+  return fs
+    .readdirSync(modulePath, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !isInternal(entry.name))
+    .map((entry) => entry.name)
+    .sort();
 }
 
 /**
@@ -159,6 +174,7 @@ async function selectTargetDir(rl, modulePath) {
 
 module.exports = {
   getItems,
+  getSubsections,
   printItems,
   detectModule,
   selectModule,

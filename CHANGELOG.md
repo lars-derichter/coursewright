@@ -576,6 +576,11 @@ migration, which `npx coursewright migrate` carries out and
   deleted its folder. The item stayed on Canvas and came back as a new file with
   the next `sync`. The report now asks what should happen to it, and keeps its
   old module on Canvas until that is settled.
+- `npx coursewright movetomodule-item --to-subsection` takes only a subsection
+  of the destination module, and names the ones there are when you give it
+  something else. It used to accept any folder: `_files`, a folder two levels
+  deep and `..` each put the item where the course no longer saw it, or in
+  another module.
 
 ### For Work on Coursewright Itself
 

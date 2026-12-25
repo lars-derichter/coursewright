@@ -317,6 +317,117 @@ describe('movetomodule-item in a temp project', () => {
     assert.deepStrictEqual([treeOf(dir), readSyncState(dir)], before);
   });
 
+  it('takes no other folder for a subsection, and names the ones there are', () => {
+    const dir = twoSubsections();
+    for (const folder of ['01-mod/_files', '01-mod/02-goal/deeper', 'other']) {
+      fs.mkdirSync(path.join(dir, 'course', folder), { recursive: true });
+    }
+    const before = [treeOf(dir), readSyncState(dir)];
+
+    for (const value of [
+      '_files',
+      '02-goal/deeper',
+      '..',
+      '../02-mod',
+      '.',
+      '01-a.md',
+      '03-none',
+    ]) {
+      const result = run(dir, [
+        '--path',
+        path.join('course', '02-mod', '01-c.md'),
+        '--to-module',
+        '01-mod',
+        '--to-subsection',
+        value,
+      ]);
+      assert.equal(result.status, 1, value);
+      assert.ok(
+        result.stderr.includes(
+          `Destination subsection not found: ${value}. 01-mod has 02-goal.`,
+        ),
+        result.stderr,
+      );
+      assert.deepStrictEqual([treeOf(dir), readSyncState(dir)], before, value);
+    }
+  });
+
+  it('says so when the module has no subsection at all', () => {
+    const dir = twoSubsections();
+    fs.rmSync(path.join(dir, 'course', '01-mod', '02-goal'), {
+      recursive: true,
+    });
+    const result = run(dir, [
+      '--path',
+      path.join('course', '02-mod', '01-c.md'),
+      '--to-module',
+      '01-mod',
+      '--to-subsection',
+      '02-goal',
+    ]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /not found: 02-goal\. 01-mod has none/);
+  });
+
+  it('takes a subsection without a number, or typed with a slash behind it', () => {
+    const dir = twoSubsections();
+    fs.mkdirSync(path.join(dir, 'course', '01-mod', 'extra'));
+    for (const [page, value] of [
+      ['01-c.md', 'extra'],
+      [path.join('02-part', '01-d.md'), '02-goal/'],
+    ]) {
+      const source = fs.existsSync(path.join(dir, 'course', '02-mod', page))
+        ? page
+        : page.replace('02-part', '01-part');
+      const result = run(dir, [
+        '--path',
+        path.join('course', '02-mod', source),
+        '--to-module',
+        '01-mod',
+        '--to-subsection',
+        value,
+      ]);
+      assert.equal(result.status, 0, result.stderr);
+    }
+    const entries = treeOf(dir).map((entry) => entry.split(path.sep).join('/'));
+    assert.ok(entries.includes('01-mod/extra/01-c.md'), entries.join());
+    assert.ok(entries.includes('01-mod/02-goal/02-d.md'), entries.join());
+  });
+
+  it('takes a subsection by its whole folder name, in the case it has', () => {
+    // On a file system that folds case `02-Goal` is a directory that exists,
+    // and the item went to a path the course does not have.
+    const dir = twoSubsections();
+    fs.mkdirSync(path.join(dir, 'course', '01-mod', '03-goal'));
+    const before = [treeOf(dir), readSyncState(dir)];
+    const to = (value) =>
+      run(dir, [
+        '--path',
+        path.join('course', '02-mod', '01-c.md'),
+        '--to-module',
+        '01-mod',
+        '--to-subsection',
+        value,
+      ]);
+
+    for (const value of ['02-Goal', 'goal', '2-goal']) {
+      const result = to(value);
+      assert.equal(result.status, 1, value);
+      assert.ok(
+        result.stderr.includes(
+          `not found: ${value}. 01-mod has 02-goal, 03-goal.`,
+        ),
+        result.stderr,
+      );
+      assert.deepStrictEqual([treeOf(dir), readSyncState(dir)], before, value);
+    }
+
+    // Two that differ in their number only are two subsections.
+    assert.equal(to('03-goal').status, 0);
+    const entries = treeOf(dir).map((entry) => entry.split(path.sep).join('/'));
+    assert.ok(entries.includes('01-mod/03-goal/01-c.md'), entries.join());
+  });
+
   it('still moves a page into a subsection', () => {
     const dir = twoSubsections();
     const result = run(dir, [
