@@ -37,6 +37,33 @@ describe('anchorFor', () => {
   it('is deterministic and strips the .md extension', () => {
     assert.equal(anchorFor('01-mod/02-page.md'), 'sec-01-mod-02-page');
   });
+
+  // Defect f of the review of phase 6.
+  it('keeps the base letter of an accented one', () => {
+    for (const [file, start] of [
+      ['01-één/02-café.md', 'sec-01-een-02-cafe-'],
+      ['01-Straße/01-œuvre.md', 'sec-01-strasse-01-oeuvre-'],
+    ]) {
+      assert.ok(anchorFor(file).startsWith(start), anchorFor(file));
+      assert.match(anchorFor(file), /^[a-z][a-z0-9-]*[a-z0-9]$/);
+    }
+  });
+
+  it('tells paths apart that differ in an accent alone', () => {
+    const paths = ['é', 'è', 'ê', 'e', ''].map((e) => `01-a/02-caf${e}.md`);
+    assert.equal(new Set(paths.map(anchorFor)).size, paths.length);
+  });
+
+  it('is never empty, and differs, for a name in another script', () => {
+    const anchors = ['日本語.md', '中文.md', '–.md'].map(anchorFor);
+    for (const anchor of anchors) assert.match(anchor, /^sec-[a-z0-9]/);
+    assert.equal(new Set(anchors).size, anchors.length);
+  });
+
+  it('is the same however the accent is encoded', () => {
+    const file = '01-a/02-café.md';
+    assert.equal(anchorFor(file.normalize('NFD')), anchorFor(file));
+  });
 });
 
 describe('buildMetaBlock', () => {

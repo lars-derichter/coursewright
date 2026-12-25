@@ -84,8 +84,6 @@ describe('the name made of a title', () => {
 it('is made by no other file', () => {
   const root = path.join(__dirname, '..', '..');
   const other = [
-    // An anchor inside one export, made of a path and never of a title.
-    path.join('lib', 'export', 'assemble.js'),
     // A name for npm, which allows more; its letters come from plainLetters.
     path.join('lib', 'migrate', 'package-json.js'),
   ];

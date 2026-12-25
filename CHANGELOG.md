@@ -569,6 +569,9 @@ migration, which `npx coursewright migrate` carries out and
 - `npx coursewright validate` fails on a `.env` that git tracks, and so do
   `check`, the pre-push hook and the deploy workflow: a push would publish your
   Canvas API token. The message has the command that takes the file out of git.
+- A link in an export to a page with an accent in its file or folder name lands
+  on that page. The accented letters were left out of the name of the place it
+  points at, so `café.md` and `cafè.md` shared one.
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a
