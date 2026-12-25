@@ -40,7 +40,9 @@ npx coursewright init
 > [!TIP]
 >
 > The API URL and token usually stay the same between years: only the course ID
-> changes.
+> changes. Paste the address of the new course at the first question, press
+> Enter at the token, and check the name Canvas gives the course before you
+> answer `y`.
 
 From here until step 5, `.env` names the new course while `.canvas-sync.json`
 still describes last year's, so the commands that act on the ids in it refuse to

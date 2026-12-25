@@ -1,10 +1,14 @@
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const dotenv = require('dotenv');
 
 const { PROJECT_ROOT } = require('../project-root');
 const { createRL, prompt } = require('../module-utils');
+const { BACKUP_DOC } = require('./backup-warning');
 const { instanceOrigin } = require('../../lib/canvas/client');
+const { describeCourse, getCourse } = require('../../lib/canvas/courses');
+const { canvasProblem } = require('../../lib/canvas/problems');
 const { normaliseBaseUrl } = require('../../lib/project/sync-file');
 const { RefusalError } = require('../../lib/errors');
 const {
@@ -379,129 +383,341 @@ function writeEnvFile(content, file = ENV_FILE) {
   fs.renameSync(tmpFile, file);
 }
 
-async function init() {
-  // `init` has no flags at all, so a run that cannot answer has nowhere to put
-  // the three values and is told the only thing left to do: run it in a
-  // terminal. The shared prompt is what says so — a private copy of it here is
-  // what let this command keep hanging after the shared one was fixed.
-  const rl = createRL({ command: 'init' });
+/**
+ * Whether git would commit a file at `.env`: `ignored`, `tracked` (git already
+ * holds one, and no ignore rule changes that), `exposed` (nothing ignores it),
+ * or `unknown` when there is no git or no repository to ask.
+ *
+ * Git is asked rather than `.gitignore` read, because the rule may sit in the
+ * folder above, in `.git/info/exclude` or in the author's own ignore file.
+ *
+ * @param {string} [root]
+ * @returns {'ignored'|'tracked'|'exposed'|'unknown'}
+ */
+function envFileInGit(root = PROJECT_ROOT) {
+  const git = (...args) =>
+    spawnSync('git', args, { cwd: root, stdio: 'ignore' }).status;
+  if (git('ls-files', '--error-unmatch', '--', '.env') === 0) return 'tracked';
+  const status = git('check-ignore', '--quiet', '--', '.env');
+  if (status === 0) return 'ignored';
+  return status === 1 ? 'exposed' : 'unknown';
+}
 
-  console.log('[init] Canvas LMS setup');
-  console.log(
-    '[init] This will create .env and .canvas-sync.json in the project root.\n',
+/** Stop before the token is asked for when git would commit it. */
+function refuseCommittableEnv(inGit) {
+  if (inGit === 'tracked') {
+    throw new RefusalError(
+      '[init] Error: git tracks .env, so the next commit would hold your ' +
+        'Canvas API token. Nothing was written. Take the file out of git ' +
+        '(it stays on your computer) and commit that:\n\n' +
+        '  git rm --cached .env\n\n' +
+        'Then make sure .gitignore has a line that says .env, and run ' +
+        '`npx coursewright init` again. A token that was ever committed is ' +
+        'in the history: delete it in Canvas and create a new one.',
+    );
+  }
+  if (inGit === 'exposed') {
+    throw new RefusalError(
+      '[init] Error: git does not ignore .env, so a commit would publish ' +
+        'your Canvas API token. Nothing was written. Add this line to ' +
+        '.gitignore in the project folder:\n\n' +
+        '  .env\n\n' +
+        'Then run `npx coursewright init` again.',
+    );
+  }
+}
+
+/**
+ * The instance and the course in a web address, or null when `text` is not
+ * one. The address of any page of a course will do, since that is what the
+ * author has in front of them; whatever follows the host is dropped, because
+ * the API sits at the root of a Canvas host.
+ *
+ * @param {string} text
+ * @returns {{origin: string, courseId: number|null}|null}
+ * @throws {RefusalError} When the token may not go to that address.
+ */
+function readCanvasAddress(text) {
+  const address = String(text ?? '').trim();
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(address)) return null;
+  const origin = instanceOrigin(address);
+  const course = new URL(address).pathname.match(/\/courses\/(\d+)(?:\/|$)/);
+  return { origin, courseId: course ? parseCourseId(course[1]) : null };
+}
+
+/**
+ * What a Canvas token looks like. A hosted Canvas puts the number of its shard
+ * and a `~` in front (`7~…`); one a school hosts itself hands out the letters
+ * and digits alone, 64 of them. No course ID has a letter in it, and no
+ * address goes without a dot.
+ */
+const LIKE_A_TOKEN = /^(?:\d+~\w{20,}|(?=\d*[A-Za-z])[A-Za-z0-9]{32,})$/;
+
+/**
+ * An answer as a complaint may quote it. A token pasted at the wrong question
+ * is not repeated: it is one Canvas would accept.
+ */
+function quoted(answer) {
+  return LIKE_A_TOKEN.test(answer) ? 'An API token' : `"${answer}"`;
+}
+
+/** What `init` says about an answer that names no course. */
+const COURSE_ID_HELP =
+  'It is the whole number in the address of the course in Canvas, the 45083 ' +
+  'in .../courses/45083';
+
+/**
+ * Ask for the course, as a number or as its address.
+ *
+ * Refused at the question and asked again, which is how every other command in
+ * `cli/` handles an answer it cannot use, and which spares the author retyping
+ * the two answers that were fine. **Capped**, because an ended input stream is
+ * not the only way a run can have no answer to give: `prompt` throws when the
+ * stream ends, but `yes | npx coursewright init` is a source that neither
+ * parses nor ever runs out.
+ *
+ * @param {object} rl
+ * @param {{origin: string, offered: number|null}} context
+ * @returns {Promise<number>}
+ */
+async function askCourseId(rl, { origin, offered }) {
+  let answer = '';
+  for (let attempt = 1; attempt <= COURSE_ID_ATTEMPTS; attempt += 1) {
+    answer = await prompt(
+      rl,
+      'Canvas course ID',
+      offered == null ? '' : String(offered),
+    );
+    let problem = `${quoted(answer)} is not a Canvas course ID. ${COURSE_ID_HELP}.`;
+    const address = readCanvasAddress(answer);
+    if (address && address.origin !== origin) {
+      problem = `That course is on ${address.origin}, and the address above is ${origin}.`;
+    } else {
+      const courseId = address ? address.courseId : parseCourseId(answer);
+      if (courseId != null) return courseId;
+    }
+    // Not after the last attempt: "please try again" is a lie once there is no
+    // try left, and the refusal below is what that run is told instead.
+    if (attempt < COURSE_ID_ATTEMPTS) {
+      console.log(`  ${problem} Please try again.`);
+    }
+  }
+  throw new RefusalError(
+    `[init] Error: ${quoted(answer)} is not a Canvas course ID, and ` +
+      `${COURSE_ID_ATTEMPTS} tries is as many as this command asks. ` +
+      `${COURSE_ID_HELP}. Nothing was written. Find the number and run ` +
+      '`npx coursewright init` again.',
   );
+}
 
+/**
+ * How long the one request `init` makes may take. Shorter than the client's
+ * own limit and without its retries: a person is waiting for the answer, and a
+ * typing mistake in the address does not get better by asking again.
+ */
+const CHECK_TIMEOUT_MS = 20000;
+
+/**
+ * Ask Canvas for the course, with values that are in no file yet.
+ *
+ * @param {{apiUrl: string, apiToken: string, courseId: number}} answers
+ * @returns {Promise<object>} The Canvas Course object.
+ * @throws {RefusalError} With what is wrong and what to do, for every failure.
+ */
+async function findCourse({ apiUrl, apiToken, courseId }) {
+  console.log(`\n[init] Asking Canvas for course ${courseId}...`);
+  let course;
+  try {
+    course = await getCourse(courseId, {
+      credentials: { apiUrl, apiToken },
+      retries: 0,
+      timeoutMs: CHECK_TIMEOUT_MS,
+    });
+  } catch (err) {
+    const problem = canvasProblem(err);
+    throw new RefusalError(
+      problem
+        ? `[init] Error: ${problem.what} Nothing was written. ${problem.next}`
+        : `[init] Error: ${err.message} Nothing was written.`,
+    );
+  }
+  if (course && course.id != null && course.name) return course;
+  throw new RefusalError(
+    `[init] Error: ${apiUrl} answered, but not with a course. Nothing was ` +
+      'written. Check that it is the address you use Canvas at.',
+  );
+}
+
+/**
+ * What there is to say about a course students may already be in, or null. The
+ * first sync writes to it, so this comes before the question that connects it.
+ *
+ * @param {object} course - A Canvas Course object.
+ * @returns {string|null}
+ */
+function liveCourseNotice(course) {
+  const published = course.workflow_state === 'available';
+  const count = Number(course.total_students) || 0;
+  const students = `${count} student${count === 1 ? '' : 's'}`;
+  if (course.workflow_state === 'completed') {
+    return (
+      'This course has ended in Canvas, which may refuse changes to it.' +
+      (count > 0 ? ` It has ${students}.` : '')
+    );
+  }
+  if (!published && count === 0) return null;
+  let state = `has ${students}`;
+  if (published)
+    state = count > 0 ? `is published and ${state}` : 'is published';
+  return (
+    `This course ${state}: what a sync or a push changes is live at once. ` +
+    `Back the course up first (${BACKUP_DOC}), and see what a first sync ` +
+    'would do with `npx coursewright status`, which changes nothing.'
+  );
+}
+
+/** How many times the last question is asked before no answer is a no. */
+const CONFIRM_ATTEMPTS = 3;
+
+/**
+ * Whether this is the course the author means. Enter is no answer here: the
+ * name on screen is the whole point of the question, and a course connected by
+ * holding Enter down is the mistake it is there to stop.
+ */
+async function confirmCourse(rl) {
+  for (let attempt = 1; attempt <= CONFIRM_ATTEMPTS; attempt += 1) {
+    const answer = await prompt(rl, 'Is this the right course? (y/n)');
+    if (/^y(es)?$/i.test(answer)) return true;
+    if (/^no?$/i.test(answer)) return false;
+  }
+  return false;
+}
+
+/**
+ * Ask for the three values, check them with Canvas, and have the author
+ * confirm the course. Nothing is written in here.
+ *
+ * @param {object} rl
+ * @returns {Promise<{apiUrl: string, apiToken: string, courseId: number}>}
+ * @throws {RefusalError} When the answers cannot be used, or the course is not
+ *   the one meant.
+ */
+async function askForCourse(rl) {
   const existingEnv = readExistingEnv();
 
-  const canvasUrl = await prompt(
+  const typedUrl = await prompt(
     rl,
-    'Canvas URL (e.g. https://school.instructure.com)',
+    'Canvas URL of your course (e.g. https://school.instructure.com/courses/12345)',
     existingEnv.url,
   );
+  if (!typedUrl) {
+    throw new RefusalError(
+      '[init] Error: the Canvas URL is required. Nothing was written.',
+    );
+  }
+
+  if (quoted(typedUrl) !== `"${typedUrl}"`) {
+    throw new RefusalError(
+      '[init] Error: that is an API token, and the first question is for the ' +
+        'Canvas URL. Nothing was written. Run `npx coursewright init` ' +
+        'again; the token is asked for next, and hidden while you paste it.',
+    );
+  }
 
   // Checked before the token is asked for: an address the client would refuse
   // to send the token to is not worth storing next to it, and saying so now
   // spares the author typing a token for a run that cannot use it.
-  if (canvasUrl) {
-    try {
-      instanceOrigin(normaliseBaseUrl(canvasUrl));
-    } catch (err) {
-      rl.close();
-      console.error(`[init] Error: ${err.message} Nothing was written.`);
-      process.exit(1);
-    }
+  let address;
+  try {
+    address = readCanvasAddress(typedUrl) || {
+      origin: instanceOrigin(typedUrl),
+      courseId: null,
+    };
+  } catch (err) {
+    throw new RefusalError(`[init] Error: ${err.message} Nothing was written.`);
   }
+  // No path: API paths already carry /api/v1, so CANVAS_API_URL is the host
+  // alone, the shape `normaliseBaseUrl` compares `.env` and the sync file in.
+  const apiUrl = address.origin;
 
   // Muted, and the current token never shown: see `secret` on `ask`.
   const apiToken = await prompt(rl, 'Canvas API token', existingEnv.token, {
     secret: 'token',
   });
-
-  // A default exists to be accepted with Enter, so one that is refused when it
-  // is accepted is not a default — it is a loop with a keypress in it. What
-  // `.env` holds is said once instead, because the author still has to know
-  // what is in the file they are about to have rewritten.
-  const offeredCourseId = parseCourseId(existingEnv.courseId);
-  if (existingEnv.courseId && offeredCourseId == null) {
-    console.log(
-      `[init] .env holds CANVAS_COURSE_ID=${existingEnv.courseId}, which is ` +
-        'not a Canvas course ID, so it is not offered below.',
+  if (!apiToken) {
+    throw new RefusalError(
+      '[init] Error: the API token is required. Nothing was written. ' +
+        'Create one in Canvas under Account > Settings > New Access Token.',
     );
   }
 
-  // Refused at the question and asked again, which is how every other command
-  // in `cli/` handles an answer it cannot use — `new-module.js` asks for a
-  // position the same way. Checking at the end instead would mean asking three
-  // questions and only then saying the third was wrong, and making the author
-  // retype the two answers that were fine.
-  //
-  // **Capped, which `new-module.js` is not.** An ended input stream is not the
-  // only way a run can have no answer to give: `prompt` throws
-  // `UnanswerableError` the moment the stream ends (`cli/module-utils.js`), so
-  // a piped file and a Ctrl-D both stop the loop, but `yes | npx coursewright init`
-  // is a source that neither parses nor ever runs out. Uncapped, that is a hang
-  // that burns a core and prints its own complaint thousands of times a minute,
-  // in a command a script may well run unattended. So the asking is finite, and
-  // what it ends in is what refusing once would have done: a non-zero exit
-  // naming the value.
-  let courseId = null;
-  let lastAnswer = '';
-  for (let attempt = 1; attempt <= COURSE_ID_ATTEMPTS; attempt += 1) {
-    lastAnswer = await prompt(
-      rl,
-      'Canvas course ID',
-      offeredCourseId == null ? '' : String(offeredCourseId),
-    );
-    courseId = parseCourseId(lastAnswer);
-    if (courseId != null) break;
-    // Not after the last attempt: "please try again" is a lie once there is no
-    // try left, and the line below is what that run is told instead.
-    if (attempt < COURSE_ID_ATTEMPTS) {
+  let { courseId } = address;
+  if (courseId == null) {
+    // A default exists to be accepted with Enter, so one that is refused when
+    // it is accepted is not a default. What `.env` holds is said once instead.
+    const offered = parseCourseId(existingEnv.courseId);
+    if (existingEnv.courseId && offered == null) {
       console.log(
-        `  "${lastAnswer}" is not a Canvas course ID. It is the whole number ` +
-          'in the address of the course in Canvas, the 45083 in ' +
-          '.../courses/45083. Please try again.',
+        `[init] .env holds CANVAS_COURSE_ID=${existingEnv.courseId}, which is ` +
+          'not a Canvas course ID, so it is not offered below.',
       );
     }
+    courseId = await askCourseId(rl, { origin: apiUrl, offered });
   }
 
-  rl.close();
+  const course = await findCourse({ apiUrl, apiToken, courseId });
+  console.log(
+    `[init] Course ${courseId} on ${apiUrl}: ${describeCourse(course)}`,
+  );
+  const notice = liveCourseNotice(course);
+  if (notice) console.log(`[init] ${notice}`);
 
-  if (!canvasUrl || !apiToken) {
-    console.error(
-      '[init] Error: the Canvas URL and the API token are both required.',
+  if (!(await confirmCourse(rl))) {
+    throw new RefusalError(
+      '[init] Stopped: not the right course. Nothing was written. Run ' +
+        '`npx coursewright init` again with the address of the course you mean.',
     );
-    process.exit(1);
   }
+  return { apiUrl, apiToken, courseId };
+}
 
-  if (courseId == null) {
-    console.error(
-      `[init] Error: "${lastAnswer}" is not a Canvas course ID, and ` +
-        `${COURSE_ID_ATTEMPTS} tries is as many as this command asks. It is ` +
-        'the whole number in the address of the course in Canvas, the 45083 ' +
-        'in .../courses/45083. Nothing was written. Find the number and run ' +
-        '`npx coursewright init` again.',
-    );
-    process.exit(1);
+async function init() {
+  const inGit = envFileInGit();
+  refuseCommittableEnv(inGit);
+
+  console.log('[init] Canvas LMS setup');
+  console.log(
+    '[init] This will create .env and .canvas-sync.json in the project root, ' +
+      'once Canvas has answered.\n',
+  );
+
+  // `init` has no flags at all, so a run that cannot answer has nowhere to put
+  // the three values and is told the only thing left to do: run it in a
+  // terminal. The shared prompt is what says so.
+  const rl = createRL({ command: 'init' });
+  let answers;
+  try {
+    answers = await askForCourse(rl);
+  } finally {
+    rl.close();
   }
-
-  // Strip trailing slashes and any /api/v1 suffix: API paths already carry
-  // /api/v1, so CANVAS_API_URL is the base URL alone. `normaliseBaseUrl` is the
-  // definition of that shape, and this is the command that writes it, so the
-  // two agreeing is not a nicety — every later comparison of `.env` against the
-  // sync file assumes both went through it.
-  const apiUrl = normaliseBaseUrl(canvasUrl);
+  const { apiUrl, apiToken, courseId } = answers;
 
   // Built before anything is written, and checked against `dotenv` while it is
   // built: a value that cannot be stored stops the run here, with both files
   // still exactly as they were found. `courseId` goes in as the number it
   // parsed to rather than as it was typed, so `.env` and the sync state below
-  // spell the same course — they are compared as strings on every later run.
+  // spell the same course: they are compared as strings on every later run.
   const envContent = buildEnvFile({
     CANVAS_API_URL: apiUrl,
     CANVAS_API_TOKEN: apiToken,
     CANVAS_COURSE_ID: String(courseId),
   });
+
+  // Read before anything is written too, since one that cannot be read stops
+  // the run. `init` is the command that repairs a sync state disagreeing with
+  // `.env`, so it reads one that the other commands refuse.
+  const existing = loadState({ allowNull: true, skipEnvCheck: true });
 
   writeEnvFile(envContent);
   console.log(`[init] Wrote ${ENV_FILE}`);
@@ -514,13 +730,10 @@ async function init() {
   syncData.canvas_base_url = apiUrl;
   syncData.course_id = courseId;
 
-  // Preserve existing module mappings if the file already exists. `init` is the
-  // command that repairs a sync state disagreeing with `.env`, so it reads one
-  // that the other commands refuse — and then must not carry its contents over.
-  // Those ids belong to the course the old file describes; keeping them under a
-  // new course id would rebuild exactly the mismatch, in a file that now looks
-  // coherent. Only a re-init of the same course keeps them.
-  const existing = loadState({ allowNull: true, skipEnvCheck: true });
+  // Preserve existing module mappings, of the same course only. Those ids
+  // belong to the course the old file describes; keeping them under a new
+  // course id would rebuild exactly the mismatch this command repairs, in a
+  // file that now looks coherent.
   const sameCourse =
     existing != null &&
     describesSameCourse(existing, { courseId, canvasBaseUrl: apiUrl });
@@ -542,16 +755,18 @@ async function init() {
   console.log(`[init] Wrote ${SYNC_FILE}`);
 
   console.log(
-    '\n[init] ⚠ Security reminder: .env contains your Canvas API token.',
-  );
-  console.log(
-    '[init]   Make sure .env is listed in .gitignore and never committed to version control.',
+    inGit === 'ignored'
+      ? '\n[init] .env holds your Canvas API token. Git ignores it, so it ' +
+          'stays on this computer; do not share the file.'
+      : '\n[init] Security reminder: .env holds your Canvas API token, and ' +
+          'there is no git repository here to ask whether it ignores the ' +
+          'file. Make sure .gitignore lists .env before you commit anything.',
   );
 
   console.log('\n[init] Setup complete. You can now run:');
+  console.log('  npx coursewright status - see what a sync would do');
   console.log('  npx coursewright push   - push local content to Canvas');
   console.log('  npx coursewright pull   - pull Canvas content locally');
-  console.log('  npx coursewright status - compare local vs Canvas state');
 }
 
 module.exports = init;
@@ -563,3 +778,5 @@ init._readExistingEnv = readExistingEnv;
 init._parseCourseId = parseCourseId;
 init._buildEnvFile = buildEnvFile;
 init._writeEnvFile = writeEnvFile;
+init._readCanvasAddress = readCanvasAddress;
+init._liveCourseNotice = liveCourseNotice;

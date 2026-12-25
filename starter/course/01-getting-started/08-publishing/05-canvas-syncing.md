@@ -11,8 +11,9 @@ the Coursewright terminal, where you read it and answer what the CLI asks.
 ## Connecting to Canvas
 
 **Coursewright: Init (Canvas Setup)** in the command palette asks for your
-Canvas web address, an API access token and the course ID, and stores the three
-in `.env`. The
+Canvas web address, an API access token and the course ID. It looks the course
+up in Canvas, shows you its name, and stores the three in `.env` once you say
+it’s the right one. The
 [Canvas setup guide](https://github.com/lars-derichter/coursewright/blob/main/docs/canvas-setup.md)
 shows where to find each. Terminal: `npx coursewright init`.
 

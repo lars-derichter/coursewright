@@ -977,6 +977,19 @@ migration, which `npx coursewright migrate` carries out and
   release's workflows and skills back over the newer ones. `upgrade` and
   `skills install` now refuse when the installed version is older than the one
   `package.json`, `package-lock.json` or the record of the last upgrade names.
+- `npx coursewright init` asks Canvas for the course before it writes anything.
+  It shows the course's name, code and term, asks whether that is the right
+  course, and writes `.env` and `.canvas-sync.json` only after a `y`; it used to
+  store whatever was typed. A host that does not answer, a token Canvas refuses
+  and a course the token cannot see each get a message of their own, and leave
+  both files as they were. You can paste the address of your course, or of any
+  page in it, at the first question: that answers the course ID as well. A
+  course that is published or has students is announced before the question. A
+  script that piped three answers into `init` needs a fourth, `y`, and a
+  connection to Canvas.
+- `npx coursewright init` stops before it asks for the token when git would
+  commit `.env`, because no ignore rule covers the file or because git already
+  tracks it, and says what to add or run. It used to print a reminder.
 
 ### For Work on Coursewright Itself
 

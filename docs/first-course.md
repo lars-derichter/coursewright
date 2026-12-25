@@ -318,8 +318,10 @@ you can get an empty sandbox course, point the tool at that until you trust it.
 
 Open the command palette and run **Coursewright: Init (Canvas Setup)**. It asks
 for three things: your Canvas web address, an access token, and the course ID.
-[Canvas setup](canvas-setup.md) shows where to find each one. They go into a
-`.env` file that stays on your computer and is never uploaded.
+[Canvas setup](canvas-setup.md) shows where to find each one. It then looks the
+course up in Canvas and shows you its name; answer `y` when that is the course
+you mean. The three go into a `.env` file that stays on your computer and is
+never uploaded.
 
 > [!TIP]
 >

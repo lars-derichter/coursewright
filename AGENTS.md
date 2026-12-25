@@ -314,8 +314,9 @@ is the reference.
   there (`themeConfig`, `customFields`) is public.
 - `lib/canvas/`: the Canvas REST client (`client.js`: pagination, rate limiting,
   retry) and one module per resource: `modules`, `pages`, `assignments`,
-  `discussions` and `files` with full CRUD, `quizzes` and `external-tools`
-  read-only by design, `icons` for the alert icons a theme uploads.
+  `discussions` and `files` with full CRUD, `courses`, `quizzes` and
+  `external-tools` read-only by design, `icons` for the alert icons a theme
+  uploads.
 - `lib/convert/`: markdown to Canvas HTML and back, link resolution, and
   `course-scanner.js`, which reads the `course/` tree for every command, plus
   the local half of a rename: `relink-files.js` respells the links across the

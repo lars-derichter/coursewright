@@ -1,6 +1,6 @@
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -22,6 +22,8 @@ const {
 } = init;
 
 const CLI = path.join(__dirname, '..', '..', '..', 'cli', 'index.js');
+/** The Canvas these runs talk to; see the file. */
+const CANVAS = path.join(__dirname, '..', '..', 'helpers', 'canvas-preload.js');
 
 const URL = 'https://school.instructure.com';
 
@@ -552,9 +554,13 @@ describe('buildEnvFile', () => {
  * length at the moment of a prompt is what tells one prompt from the same
  * prompt seen twice in two chunks.
  *
- * An empty answer takes the offered default, so `['', '', '']` is a re-init
- * that accepts what `.env` already holds. `answers` may be longer than three:
- * a fourth answer is what the course id is asked again with.
+ * An empty answer takes the offered default, so `['', '', '', 'y']` is a
+ * re-init that accepts what `.env` already holds and says yes to the course
+ * Canvas names. `answers` may be longer: the course id is asked again when it
+ * does not parse.
+ *
+ * `canvas` is what Canvas answers with (`test/helpers/canvas-preload.js`), and
+ * `requests` in the result is what it was asked.
  *
  * With `endless`, the last answer is repeated for ever and the stream is never
  * closed. That is `yes | npx coursewright init` — a source that neither parses nor
@@ -567,11 +573,25 @@ describe('buildEnvFile', () => {
  * halves of one function agreeing with each other. Neither file is required to
  * exist: a refused run writes nothing, and that is a thing tests here assert.
  */
-function runInit(dir, answers = ['', '', ''], { endless = false } = {}) {
+function runInit(
+  dir,
+  answers = ['', '', '', 'y'],
+  { endless = false, canvas = {}, args = [] } = {},
+) {
+  // Beside the project rather than in it: a run that writes nothing has to
+  // leave the folder as it was.
+  const requestLog = `${dir}.requests`;
+  fs.rmSync(requestLog, { force: true });
+  const argv = ['--require', CANVAS, CLI, ...args, 'init'];
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [CLI, 'init'], {
+    const child = spawn(process.execPath, argv, {
       cwd: dir,
-      env: { ...process.env, CW_PROJECT_ROOT: dir },
+      env: {
+        ...process.env,
+        CW_PROJECT_ROOT: dir,
+        CW_TEST_CANVAS: JSON.stringify(canvas),
+        CW_TEST_CANVAS_LOG: requestLog,
+      },
     });
     let out = '';
     let stderr = '';
@@ -610,7 +630,16 @@ function runInit(dir, answers = ['', '', ''], { endless = false } = {}) {
         const raw = fs.existsSync(envFile)
           ? fs.readFileSync(envFile, 'utf8')
           : null;
+        const requests = fs.existsSync(requestLog)
+          ? fs
+              .readFileSync(requestLog, 'utf8')
+              .split('\n')
+              .filter(Boolean)
+              .map((line) => JSON.parse(line))
+          : [];
+        fs.rmSync(requestLog, { force: true });
         resolve({
+          requests,
           code,
           out,
           stderr,
@@ -721,29 +750,26 @@ describe('npx coursewright init round-tripping .env', () => {
       'CANVAS_API_URL=https://x.test\nCANVAS_API_TOKEN=ab#cd\nCANVAS_COURSE_ID=45083\n',
     );
 
-    const after = await reinit(['', 'ab#cd', '']);
+    const after = await reinit(['', 'ab#cd', '', 'y']);
 
     assert.equal(after.values.CANVAS_API_TOKEN, 'ab#cd');
   });
 
-  it('keeps a token whose value holds a newline on one line', async () => {
+  it('sends no token a header cannot carry, and does not print it', async () => {
     // `dotenv` expands `\n` inside double quotes, so this file's token is two
-    // lines long. Written back unquoted it became a four-line `.env`: the
-    // token truncated to `a`, and a stray `b` sitting on a line of its own
-    // where the next key used to be. `.env` is gitignored, so there is no undo.
-    writeEnv(
-      'CANVAS_API_URL=https://x.test\nCANVAS_API_TOKEN="a\\nb"\nCANVAS_COURSE_ID=45083\n',
-    );
+    // lines long. No Canvas token is, and `fetch` refuses such a header with
+    // an error that quotes the whole of it.
+    const env =
+      'CANVAS_API_URL=https://x.test\nCANVAS_API_TOKEN="PLACE\\nHOLDER"\nCANVAS_COURSE_ID=45083\n';
+    writeEnv(env);
 
-    const after = await reinit();
+    const after = await runInit(dir);
 
-    assert.equal(after.values.CANVAS_API_TOKEN, 'a\nb');
-    assert.equal(after.values.CANVAS_COURSE_ID, '45083');
-    assert.equal(
-      after.raw.split('\n').filter(Boolean).length,
-      3,
-      'one line per key, or the file has grown a line that is not a key',
-    );
+    assert.equal(after.code, 1);
+    assert.deepEqual(after.requests, []);
+    assert.match(after.stderr, /token/);
+    assert.doesNotMatch(after.out + after.stderr, /PLACE|HOLDER/);
+    assert.equal(after.raw, env, 'nothing is written');
   });
 });
 
@@ -790,7 +816,7 @@ describe('npx coursewright init on a course id that is not one', () => {
   });
 
   it('takes the course id when it is typed at the prompt', async () => {
-    const after = await runInitHere(['', '', '45083']);
+    const after = await runInitHere(['', '', '45083', 'y']);
 
     assert.equal(after.code, 0, `${after.out}${after.stderr}`);
     assert.equal(after.state.course_id, 45083);
@@ -805,7 +831,7 @@ describe('npx coursewright init on a course id that is not one', () => {
     // (`new-module.js` asks for a position the same way), and it is what saves
     // the two answers already given: a one-shot refusal here means retyping
     // the URL and the token to fix the course id.
-    const after = await runInitHere(['', '', 'SPRING-2026', '45083']);
+    const after = await runInitHere(['', '', 'SPRING-2026', '45083', 'y']);
 
     assert.equal(after.code, 0, `${after.out}${after.stderr}`);
     assert.equal(after.state.course_id, 45083);
@@ -841,7 +867,7 @@ describe('npx coursewright init on a course id that is not one', () => {
     // The two are compared as strings (`assertStateMatchesEnv` in
     // `lib/sync/state.js`), so `.env` holding `045083` beside a state holding
     // `45083` is a mismatch every later command refuses to run through.
-    const after = await runInitHere(['', '', '045083']);
+    const after = await runInitHere(['', '', '045083', 'y']);
 
     assert.equal(after.code, 0, `${after.out}${after.stderr}`);
     assert.equal(after.values.CANVAS_COURSE_ID, '45083');
@@ -908,7 +934,7 @@ describe('npx coursewright init and the token', () => {
   });
 
   it('prints neither the current token nor the one typed', async () => {
-    const result = await runInit(dir, ['', NEW, '']);
+    const result = await runInit(dir, ['', NEW, '', 'y']);
 
     assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
     assert.equal(result.values.CANVAS_API_TOKEN, NEW);
@@ -930,6 +956,319 @@ describe('npx coursewright init and the token', () => {
       assert.equal(fs.existsSync(path.join(dir, '.env.tmp')), false);
     },
   );
+});
+
+describe('npx coursewright init and the course it is given', () => {
+  const TOKEN = 'PLACEHOLDER-TOKEN';
+  const COURSE = {
+    name: 'Web Development 1',
+    course_code: 'WD1',
+    workflow_state: 'unpublished',
+    term: { name: '2026-2027' },
+    total_students: 0,
+  };
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'init-course-'));
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      '{ "name": "fixture", "private": true }\n',
+      'utf8',
+    );
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const answers = (last = 'y') => [URL, TOKEN, '45083', last];
+
+  /** What every refused run has in common. */
+  function wroteNothing(result) {
+    assert.equal(result.code, 1, `${result.out}\n${result.stderr}`);
+    assert.equal(result.raw, null, '.env was written');
+    assert.equal(result.state, null, '.canvas-sync.json was written');
+    assert.doesNotMatch(result.out + result.stderr, new RegExp(TOKEN));
+    assert.doesNotMatch(result.out + result.stderr, /Bearer|\n\s+at /);
+  }
+
+  it('asks Canvas for it once, names it and writes after a yes', async () => {
+    const result = await runInit(dir, answers(), {
+      canvas: { courses: { 45083: COURSE } },
+    });
+
+    assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+    assert.equal(result.requests.length, 1);
+    const [request] = result.requests;
+    assert.equal(request.method, 'GET');
+    assert.ok(request.url.startsWith(`${URL}/api/v1/courses/45083?`));
+    assert.equal(request.authorization, `Bearer ${TOKEN}`);
+    assert.match(result.out, /"Web Development 1"/);
+    assert.match(result.out, /WD1/);
+    assert.match(result.out, /2026-2027/);
+    assert.doesNotMatch(result.out, /students|published/i);
+    assert.equal(result.values.CANVAS_COURSE_ID, '45083');
+    assert.equal(result.state.course_id, 45083);
+  });
+
+  it('writes nothing after a no', async () => {
+    const result = await runInit(dir, answers('n'));
+
+    wroteNothing(result);
+    assert.match(result.out, /"Fixture Course"/);
+  });
+
+  it('writes nothing when the input ends at the question', async () => {
+    const result = await runInit(dir, [URL, TOKEN, '45083']);
+
+    wroteNothing(result);
+    assert.match(result.stderr, /got no answer/);
+  });
+
+  it('takes neither Enter nor another word for a yes', async () => {
+    const result = await runInit(dir, [...answers(''), 'sure', '']);
+
+    wroteNothing(result);
+  });
+
+  it('takes the address of the course for both answers', async () => {
+    const result = await runInit(
+      dir,
+      [`${URL}/courses/45083/pages/welcome?module_item_id=7`, TOKEN, 'y'],
+      { canvas: { courses: { 45083: COURSE } } },
+    );
+
+    assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+    assert.doesNotMatch(result.out, /Canvas course ID \(/);
+    assert.equal(result.values.CANVAS_API_URL, URL);
+    assert.equal(result.values.CANVAS_COURSE_ID, '45083');
+    assert.equal(result.state.canvas_base_url, URL);
+    assert.equal(result.state.course_id, 45083);
+  });
+
+  it('takes the address of the course where the course ID is asked', async () => {
+    const result = await runInit(dir, [
+      `${URL}/login/canvas`,
+      TOKEN,
+      'https://other.instructure.com/courses/7',
+      `${URL}/courses/45083`,
+      'y',
+    ]);
+
+    assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+    assert.match(result.out, /other\.instructure\.com/);
+    assert.equal(result.values.CANVAS_API_URL, URL);
+    assert.equal(result.values.CANVAS_COURSE_ID, '45083');
+  });
+
+  const FAILURES = {
+    'a host that does not exist': [
+      { failure: 'ENOTFOUND' },
+      /school\.instructure\.com/,
+      /address/,
+    ],
+    'a host that refuses the connection': [
+      { failure: 'ECONNREFUSED' },
+      /school\.instructure\.com/,
+      /address/,
+    ],
+    'a host that never answers': [
+      { failure: 'TIMEOUT' },
+      /school\.instructure\.com did not answer/,
+    ],
+    'a host that is not Canvas': [
+      { status: 200, body: '<!DOCTYPE html><title>Welcome</title>' },
+      /not as Canvas does/,
+      /address/,
+    ],
+    'a web server without that page': [
+      { status: 404, body: '<!DOCTYPE html><title>Not found</title>' },
+      /not as Canvas does/,
+      /address/,
+    ],
+    'a token Canvas refuses': [
+      {
+        status: 401,
+        body: { errors: [{ message: 'Invalid access token.' }] },
+      },
+      /refused the (access )?token/,
+      /New Access Token/,
+    ],
+    'a course that is not there': [{ courses: {} }, /course 45083/i, /account/],
+    'a course the token may not see': [
+      {
+        status: 403,
+        body: {
+          status: 'unauthorized',
+          errors: [{ message: 'user not authorized to perform that action' }],
+        },
+      },
+      /course 45083/i,
+      /account/,
+    ],
+  };
+
+  for (const [name, [canvas, ...expected]] of Object.entries(FAILURES)) {
+    it(`says what is wrong and writes nothing for ${name}`, async () => {
+      const result = await runInit(dir, answers(), { canvas });
+
+      wroteNothing(result);
+      for (const pattern of expected) assert.match(result.stderr, pattern);
+      assert.match(result.stderr, /Nothing was written/);
+      assert.doesNotMatch(result.stderr, /<title>|\{"/);
+      assert.equal(result.requests.length, 1, 'one try is enough here');
+    });
+  }
+
+  it('tells the host, the token and the course apart', async () => {
+    const said = [];
+    for (const canvas of [
+      { failure: 'ENOTFOUND' },
+      FAILURES['a token Canvas refuses'][0],
+      { courses: {} },
+    ]) {
+      said.push((await runInit(dir, answers(), { canvas })).stderr);
+    }
+    assert.equal(new Set(said).size, 3);
+    assert.doesNotMatch(said[0], /token/);
+    assert.doesNotMatch(said[1], /course 45083/i);
+  });
+
+  it('does not repeat a token pasted at the wrong question', async () => {
+    // A hosted Canvas puts a number and a `~` in front of a token; one a
+    // school hosts itself hands out 64 letters and digits and nothing else.
+    for (const pasted of [
+      `7~${'PLACEHOLDER'.repeat(3)}`,
+      'PLACEHOLDER0123'.repeat(4) + 'abcd',
+    ]) {
+      for (const given of [[pasted], [URL, TOKEN, pasted, pasted, pasted]]) {
+        const result = await runInit(dir, given);
+
+        wroteNothing(result);
+        assert.match(result.stderr, /API token/);
+        assert.doesNotMatch(result.out + result.stderr, new RegExp(pasted));
+      }
+    }
+  });
+
+  it('still quotes an answer that is no token', async () => {
+    // A long number and a host without its scheme are what the author typed
+    // by mistake, and the complaint is clearer for naming them.
+    const number = '1234567890'.repeat(4);
+    const numbered = await runInit(dir, [URL, TOKEN, number, number, number]);
+    wroteNothing(numbered);
+    assert.match(numbered.stderr, new RegExp(`"${number}" is not a Canvas`));
+
+    const host = await runInit(dir, ['canvas.school.example']);
+    wroteNothing(host);
+    assert.match(host.stderr, /"canvas\.school\.example" is not a web address/);
+  });
+
+  it('keeps the token out of the verbose log of a failed run', async () => {
+    const result = await runInit(dir, answers(), {
+      args: ['--verbose'],
+      canvas: FAILURES['a token Canvas refuses'][0],
+    });
+
+    assert.equal(result.code, 1);
+    assert.doesNotMatch(
+      result.out + result.stderr,
+      new RegExp(`${TOKEN}|Bearer`),
+    );
+  });
+
+  it('says that a course is published and has students, and goes on', async () => {
+    const result = await runInit(dir, answers(), {
+      canvas: {
+        courses: {
+          45083: { ...COURSE, workflow_state: 'available', total_students: 43 },
+        },
+      },
+    });
+
+    assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+    assert.match(result.out, /published and has 43 students/);
+    assert.match(result.out, /backups\.md/);
+    assert.ok(
+      result.out.indexOf('43 students') < result.out.indexOf('right course'),
+      'it is said before the question',
+    );
+  });
+});
+
+describe('npx coursewright init and git', () => {
+  const TOKEN = 'PLACEHOLDER-TOKEN';
+  let dir;
+
+  const git = (...args) => {
+    const result = spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+  };
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'init-git-'));
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      '{ "name": "fixture", "private": true }\n',
+      'utf8',
+    );
+    git('init', '--quiet');
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const answers = [URL, TOKEN, '45083', 'y'];
+
+  it('refuses to write the token into a file git would commit', async () => {
+    const result = await runInit(dir, answers);
+
+    assert.equal(result.code, 1);
+    assert.equal(result.raw, null);
+    assert.equal(result.state, null);
+    assert.deepEqual(result.requests, []);
+    assert.doesNotMatch(result.out, /Canvas API token/, 'nothing is asked');
+    assert.match(result.stderr, /\.gitignore/);
+    assert.match(result.stderr, /^ *\.env$/m, 'the line to add');
+  });
+
+  it('refuses while git tracks .env, whatever .gitignore says', async () => {
+    fs.writeFileSync(path.join(dir, '.env'), 'CANVAS_COURSE_ID=1\n');
+    git('add', '.env');
+    fs.writeFileSync(path.join(dir, '.gitignore'), '.env\n');
+
+    const result = await runInit(dir, answers);
+
+    assert.equal(result.code, 1);
+    assert.equal(result.raw, 'CANVAS_COURSE_ID=1\n');
+    assert.match(result.stderr, /git rm --cached \.env/);
+  });
+
+  it('goes on, and says so, when git ignores .env', async () => {
+    fs.writeFileSync(path.join(dir, '.gitignore'), '.env\n');
+
+    const result = await runInit(dir, answers);
+
+    assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+    assert.equal(result.values.CANVAS_API_TOKEN, TOKEN);
+    assert.match(result.out, /git ignores it/i);
+  });
+
+  it('asks the repository above when the course is a folder in it', async () => {
+    const course = path.join(dir, 'my-course');
+    fs.mkdirSync(course);
+    fs.writeFileSync(path.join(course, 'package.json'), '{}\n');
+
+    const refused = await runInit(course, answers);
+    assert.equal(refused.code, 1);
+    assert.equal(refused.raw, null);
+
+    fs.writeFileSync(path.join(dir, '.gitignore'), '.env\n');
+    const written = await runInit(course, answers);
+    assert.equal(written.code, 0, `${written.out}\n${written.stderr}`);
+  });
 });
 
 describe('writeEnvFile', () => {

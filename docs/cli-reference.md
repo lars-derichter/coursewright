@@ -98,7 +98,16 @@ Interactive setup for Canvas API credentials and sync file.
 npx coursewright init
 ```
 
-No flags beyond `-h`. See [Canvas setup](canvas-setup.md).
+It asks for the Canvas address, an API token and the course ID; the address of
+the course answers the first and the last at once. Then it makes one request,
+for that course, shows the course's name and asks whether it is the right one.
+Only a `y` writes `.env` and `.canvas-sync.json`. An unreachable host, a refused
+token, a course the token cannot see and an `n` each end the run with a non-zero
+exit and both files as they were. So does a `.env` that git tracks or does not
+ignore, before the first question.
+
+No flags beyond `-h`: it runs in a terminal, or with every answer piped in. See
+[Canvas setup](canvas-setup.md).
 
 `init`, the four sync commands below and the two resets under
 [Advanced](#advanced) are listed under their own `Canvas:` heading in

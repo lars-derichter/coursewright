@@ -171,6 +171,20 @@ Word output gives up by design.
 Run `npx coursewright init` to configure your Canvas API credentials. This
 creates a `.env` file with your API URL, token, and course ID.
 
+### "Git Does Not Ignore .env" or "Git Tracks .env"
+
+`init` asks git what would happen to `.env` before it asks you for a token, and
+stops when the next commit would take it along.
+
+- **Git does not ignore it**: the line `.env` is missing from `.gitignore`, in a
+  course made without the starter or after an edit. Add it, or let
+  `npx coursewright upgrade` put the whole block back.
+- **Git tracks it**: a `.env` was committed at some point, and `.gitignore` does
+  nothing for a file git already holds. `git rm --cached .env` takes it out of
+  git and leaves it on your computer; commit that. If the committed file held a
+  token, delete that token in Canvas and create a new one: the old commit still
+  has it.
+
 ### "fetch failed" or Network Timeout
 
 - Verify your Canvas instance is reachable in a browser.

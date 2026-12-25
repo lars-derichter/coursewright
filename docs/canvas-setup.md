@@ -15,7 +15,10 @@ something like:
 https://school.instructure.com
 ```
 
-Copy the base URL **without** any path after the domain (no `/courses/...` or
+`init` also takes the address of a page in your course, such as
+`https://school.instructure.com/courses/12345`, and reads the API URL and the
+[course ID](#canvas-course-id) out of it. If you fill in `.env` by hand, copy
+the base URL **without** any path after the domain (no `/courses/...` or
 `/api/v1`). The CLI automatically appends `/api/v1` when making API calls.
 
 The address must start with `https://`. Coursewright refuses a plain `http://`
@@ -50,8 +53,10 @@ create one:
 >
 > Treat your API token like a password. Do not commit it to version control. The
 > `.env` file where this token is stored is already listed in `.gitignore`, so
-> git leaves it on your computer. New to those terms?
-> [Git and GitHub basics](git-and-github.md) explains them.
+> git leaves it on your computer. `init` asks git whether that still holds
+> before it asks you anything, and stops when a commit would take the file
+> along. New to those terms? [Git and GitHub basics](git-and-github.md) explains
+> them.
 
 For more information, see the Canvas documentation:
 [How do I manage API access tokens in my user account?](https://community.instructure.com/t5/Canvas-Basics-Guide/How-do-I-manage-API-access-tokens-in-my-user-account/ta-p/615312)
@@ -91,7 +96,23 @@ For more information, see the Canvas documentation:
 
 Once you have all three values, open the command palette and run **Coursewright:
 Init (Canvas Setup)**. It runs in the shared `Coursewright` terminal and asks
-the same three questions there.
+for them there. Give it the address of your course and the first answer covers
+two of the three.
+
+Before it writes anything, `init` asks Canvas for that course and shows you its
+name:
+
+```text
+[init] Course 12345 on https://school.instructure.com: "Web Development 1" (WD1, 2026-2027)
+Is this the right course? (y/n):
+```
+
+Answer `y` when it is the course you mean. When the course is published or
+already has students, a line above the question says so, because a sync changes
+what they see. If Canvas does not answer, refuses the token or cannot find the
+course, `init` says which of the three it is and leaves your files as they were;
+[Canvas connection errors](troubleshooting.md#canvas-connection-errors) has the
+remedies.
 
 > [!TIP]
 >
@@ -112,7 +133,9 @@ CANVAS_COURSE_ID=12345
 ```
 
 On macOS or Linux, `chmod 600 .env` then makes the file readable by your account
-alone, which is what `init` does for you.
+alone, which is what `init` does for you. Nothing checks these values with
+Canvas or shows you the course's name, so run `npx coursewright status` before
+anything that writes.
 
 Then pick up where you left off: the
 [Canvas route in your first course](first-course.md#canvas) walks the first
