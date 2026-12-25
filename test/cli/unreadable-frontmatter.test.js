@@ -169,6 +169,57 @@ describe('a command that needs what the frontmatter says', () => {
   });
 });
 
+describe('a command that changes the page itself', () => {
+  // Defects n and o of the review of phase 6.
+  const FILE = path.join('course', '01-a', '02-bad.md');
+  const OTHER = path.join('course', '01-a', '01-ok.md');
+  const COMMANDS = {
+    'rename-item': ['--path', FILE, '--name', 'New'],
+    'split-item': ['--file', FILE, '--line', '7'],
+    'merge-items': ['--target', FILE, '--source', OTHER, '--yes'],
+  };
+  const STATED = (command, line) =>
+    new RegExp(
+      `^\\S* ?\\[${command}\\] Error: course/01-a/02-bad\\.md:${line}: the frontmatter `,
+      'm',
+    );
+  for (const [command, args] of Object.entries(COMMANDS)) {
+    it(`names it by its path in the project: ${command}`, (t) => {
+      const { dir, run } = project(t);
+      const result = run(command, ...args);
+      assert.equal(result.status, 1, result.output);
+      assert.match(result.stderr, STATED(command, 3));
+      assert.match(result.stderr, NAMED);
+      assert.doesNotMatch(result.output, /\n\s+at /);
+      assert.ok(!result.output.includes(dir), result.output);
+      assert.deepEqual(fs.readdirSync(path.join(dir, 'course/01-a')).sort(), [
+        '01-ok.md',
+        '02-bad.md',
+      ]);
+      assert.equal(fs.readFileSync(path.join(dir, FILE), 'utf8'), BAD);
+    });
+  }
+
+  it('names the source of a merge the same way', (t) => {
+    const { run } = project(t);
+    const result = run(
+      ...['merge-items', '--yes', '--target', OTHER, '--source', FILE],
+    );
+    assert.equal(result.status, 1, result.output);
+    assert.match(result.stderr, STATED('merge-items', 3));
+  });
+
+  it('names the line of a bracket that does not close, behind a mark too', (t) => {
+    const text = '---\ntitle: Intro\ntags: [a, b\n---\n\nText\n';
+    for (const form of [text, `\uFEFF${text.replace(/\n/g, '\r\n')}`]) {
+      const { run } = project(t, { 'course/01-a/02-bad.md': form });
+      const result = run('rename-item', ...COMMANDS['rename-item']);
+      assert.match(result.stderr, STATED('rename-item', 3));
+      assert.match(result.stderr, /The `\[` in the value of `tags` does not/);
+    }
+  });
+});
+
 describe('publish', () => {
   it('marks the others and says why it could not mark this one', (t) => {
     const { dir, run } = project(t);

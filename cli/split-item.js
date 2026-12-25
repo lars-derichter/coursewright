@@ -1,4 +1,3 @@
-const fs = require('fs');
 const path = require('path');
 const { prompt, pad, slugOrRefuse, createRL } = require('./module-utils');
 const {
@@ -6,6 +5,7 @@ const {
   printItems,
   selectModule,
   selectTargetDir,
+  readPage,
   resolveItemPath,
 } = require('./item-utils');
 const { refuseMakingRoom, renumberUp } = require('./renumber');
@@ -29,8 +29,8 @@ const { applyRenames } = require('./course-changes');
  *   `frontmatter` counts its lines, both fences included; `before` adds the
  *   empty line that usually follows it and is no line of the body.
  */
-function _bodyOf(raw, filePath) {
-  const { data, content } = parseFrontmatter(raw, filePath);
+function _bodyOf(raw) {
+  const { data, content } = parseFrontmatter(raw);
   const lines = content.split(/\r?\n/);
   // The body is the end of the file, so what is not in it comes before it.
   const frontmatter = raw.split('\n').length - lines.length;
@@ -60,8 +60,8 @@ function _bodyOf(raw, filePath) {
 async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   // Before the first half is written over the file.
   const slug = slugOrRefuse(newTitle, 'split-item');
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const { lines: bodyLines } = _bodyOf(raw, filePath);
+  const { raw } = readPage(filePath, 'split-item');
+  const { lines: bodyLines } = _bodyOf(raw);
 
   if (bodyLine < 1 || bodyLine >= bodyLines.length) {
     console.error(
@@ -142,8 +142,8 @@ async function splitItem(options) {
       console.error('[split-item] Error: --line must be a number.');
       process.exit(1);
     }
-    const raw = fs.readFileSync(filePath, 'utf8');
-    const { data, frontmatter, before } = _bodyOf(raw, filePath);
+    const { raw } = readPage(filePath, 'split-item');
+    const { data, frontmatter, before } = _bodyOf(raw);
 
     if (rawLine <= frontmatter) {
       console.error('[split-item] Error: Split line falls within frontmatter.');
@@ -200,8 +200,15 @@ async function splitItem(options) {
   }
 
   const filePath = path.join(targetDir, item.name);
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const { data, lines: displayLines } = _bodyOf(raw, filePath);
+  let raw;
+  try {
+    ({ raw } = readPage(filePath, 'split-item'));
+  } catch (err) {
+    // An open prompt would keep the command running behind its last message.
+    rl.close();
+    throw err;
+  }
+  const { data, lines: displayLines } = _bodyOf(raw);
 
   console.log(
     `\nFile has ${displayLines.length} body lines (after frontmatter).\n`,

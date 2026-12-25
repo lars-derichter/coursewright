@@ -6,11 +6,12 @@ const {
   printItems,
   selectModule,
   selectTargetDir,
+  readPage,
   resolveItemPath,
 } = require('./item-utils');
 const { refuseClosingGap, renumberSequential } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
-const { parseFrontmatter, replaceBody } = require('../lib/convert/frontmatter');
+const { replaceBody } = require('../lib/convert/frontmatter');
 const { displayTitle } = require('../lib/convert/course-scanner');
 const { applyRenames } = require('./course-changes');
 
@@ -59,30 +60,27 @@ function trimBlankLines(body) {
 async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
   const { courseDir, file } = options;
   refuseClosingGap(targetDir, getItems(targetDir), path.basename(sourcePath));
-  const targetRaw = fs.readFileSync(targetPath, 'utf8');
-  const sourceRaw = fs.readFileSync(sourcePath, 'utf8');
-
-  const targetParsed = parseFrontmatter(targetRaw, targetPath);
-  const sourceParsed = parseFrontmatter(sourceRaw, sourcePath);
+  const target = readPage(targetPath, 'merge-items');
+  const source = readPage(sourcePath, 'merge-items');
 
   const sourceTitle =
-    sourceParsed.data.title || displayTitle(path.basename(sourcePath, '.md'));
+    source.data.title || displayTitle(path.basename(sourcePath, '.md'));
 
   // Target body, the source's title as a section heading, source body, with
   // one blank line between whichever of the three there are. The empty string
   // a nameless file would leave behind is dropped by the same filter, because
   // `##` on its own is a heading with nothing in it.
   const merged = [
-    trimBlankLines(targetParsed.content),
+    trimBlankLines(target.content),
     sourceTitle ? `## ${sourceTitle}` : '',
-    trimBlankLines(sourceParsed.content),
+    trimBlankLines(source.content),
   ]
     .filter((section) => section !== '')
     .join('\n\n');
 
   // Write merged content back to target (keeps target's frontmatter)
-  const result = replaceBody(targetRaw, `\n${merged}\n`);
-  await writeMarkdown(targetPath, result, undefined, targetRaw);
+  const result = replaceBody(target.raw, `\n${merged}\n`);
+  await writeMarkdown(targetPath, result, undefined, target.raw);
   console.log(`[merge-items] Merged content into ${path.basename(targetPath)}`);
 
   // The source file goes; the row keyed by its path stays. A merge leaves the

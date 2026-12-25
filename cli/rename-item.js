@@ -14,6 +14,7 @@ const {
   printItems,
   selectModule,
   selectTargetDir,
+  readPage,
   resolveItemPath,
 } = require('./item-utils');
 const { applyRenames } = require('./course-changes');
@@ -65,13 +66,8 @@ async function renameEntry(targetDir, entryName, newName) {
 
   if (ext === '.md') {
     // Update frontmatter title
-    const raw = fs.readFileSync(oldPath, 'utf8');
-    await writeMarkdown(
-      oldPath,
-      withTitle(raw, newName, oldPath),
-      undefined,
-      raw,
-    );
+    const { raw } = readPage(oldPath, 'rename-item');
+    await writeMarkdown(oldPath, withTitle(raw, newName), undefined, raw);
   }
 
   if (newFileName !== entryName) {

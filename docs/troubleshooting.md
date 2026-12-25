@@ -59,9 +59,9 @@ The message names the file, the line and, where it can tell, the fix:
 ```
 
 A colon followed by a space inside a value is the usual cause, then a quotation
-mark that is opened and not closed, and a missing closing `---`. A block without
-a single `key: value` line, such as `title:Loops` without the space, gets a
-message of its own: "the frontmatter holds no `key: value` line".
+mark or a bracket that is opened and not closed, and a missing closing `---`. A
+block without a single `key: value` line, such as `title:Loops` without the
+space, gets a message of its own: "the frontmatter holds no `key: value` line".
 
 Until it is fixed, `validate` and `check` fail on the file, and `sync`, `push`,
 `pull`, `status`, `build`, `preview` and the exports stop before they do

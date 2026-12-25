@@ -10,8 +10,13 @@ const {
 } = require('./module-utils');
 
 const { whyNoItem } = require('../lib/convert/course-scanner');
+const {
+  FrontmatterError,
+  parseFrontmatter,
+} = require('../lib/convert/frontmatter');
 const { RefusalError } = require('../lib/errors');
 const { realPathOf } = require('../lib/paths/contain');
+const { toPosixPath } = require('../lib/paths/posix');
 
 /** Whether a folder is a subsection: two levels below `course/`, or more. */
 function isInModule(dirPath) {
@@ -277,6 +282,29 @@ function resolveItemPath(given, command) {
   );
 }
 
+/**
+ * A page a command is about to change: its text, its frontmatter and its body.
+ *
+ * @param {string} filePath - Absolute.
+ * @param {string} command - The tag for the message.
+ * @returns {{raw: string, data: object, content: string}}
+ * @throws {RefusalError} When the frontmatter cannot be read, with the path the
+ *   file has in the project.
+ */
+function readPage(filePath, command) {
+  const raw = fs.readFileSync(filePath, 'utf8');
+  try {
+    return { raw, ...parseFrontmatter(raw) };
+  } catch (err) {
+    if (!(err instanceof FrontmatterError)) throw err;
+    const file = toPosixPath(path.relative(COURSE_DIR, filePath));
+    throw new RefusalError(
+      `[${command}] Error: ${err.describe(`course/${file}`)}`,
+      { cause: err },
+    );
+  }
+}
+
 module.exports = {
   getItems,
   getSubsections,
@@ -284,6 +312,7 @@ module.exports = {
   detectModule,
   selectModule,
   selectTargetDir,
+  readPage,
   resolveItemPath,
   whyNoItemAt,
 };

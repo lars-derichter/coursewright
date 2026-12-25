@@ -167,20 +167,21 @@ describe('a frontmatter block with a language tag', () => {
     fs.writeFileSync(page, payload());
     fs.writeFileSync(other, '---\ntitle: Other\n---\n\nText.\n');
 
+    const byLanguage = (err) => err.cause instanceof FrontmatterLanguageError;
     const { _renameEntry } = require('../../cli/rename-item');
     await assert.rejects(
       quietly(() => _renameEntry(dir, '01-page.md', 'Renamed')),
-      FrontmatterLanguageError,
+      byLanguage,
     );
     const { _mergeFiles } = require('../../cli/merge-items');
     await assert.rejects(
       quietly(() => _mergeFiles(other, page, dir, { courseDir: dir })),
-      FrontmatterLanguageError,
+      byLanguage,
     );
     const { _splitFile } = require('../../cli/split-item');
     await assert.rejects(
       quietly(() => _splitFile(page, 1, 'Part 2', dir)),
-      FrontmatterLanguageError,
+      byLanguage,
     );
     assert.equal(fs.existsSync(marker), false);
     assert.equal(fs.readFileSync(page, 'utf8'), payload());

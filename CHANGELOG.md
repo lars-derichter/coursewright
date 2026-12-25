@@ -553,6 +553,11 @@ migration, which `npx coursewright migrate` carries out and
   the form Prettier gives the page. Each wrote the block anew, which dropped
   every comment in it and spelled a date another way. A split changes the title
   of the second half, and a rename the title, and nothing else.
+- A page whose frontmatter cannot be read is named by its path in the project
+  when `rename-item`, `split-item` or `merge-items` stops on it, as in every
+  other message. A `[` or a `{` that does not close, there or in
+  `course.config.yml`, is reported with the line it stands on instead of the
+  line where the reading stopped.
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a
