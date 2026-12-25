@@ -50,16 +50,21 @@ function trimBlankLines(body) {
  * unwrapped paragraph appear, and leaving them would show up as an edit in the
  * author's next `npm run format`.
  *
+ * The two need not share a folder: with `--source` and `--target`, and from
+ * the Course Manager, any two pages can be merged. The gap is the source's, so
+ * its folder is the one that is checked and renumbered, and the target's own is
+ * left as it is.
+ *
  * @param {string} targetPath - Absolute path to the target file (keeps frontmatter).
  * @param {string} sourcePath - Absolute path to the source file (appended under its title, then deleted).
- * @param {string} targetDir  - Directory containing both files.
  * @param {object} [options]
  * @param {string} [options.courseDir] - Injection point for tests.
  * @param {string} [options.file]      - Injection point for tests.
  */
-async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
+async function _mergeFiles(targetPath, sourcePath, options = {}) {
   const { courseDir, file } = options;
-  refuseClosingGap(targetDir, getItems(targetDir), path.basename(sourcePath));
+  const sourceDir = path.dirname(sourcePath);
+  refuseClosingGap(sourceDir, getItems(sourceDir), path.basename(sourcePath));
   const target = readPage(targetPath, 'merge-items');
   const source = readPage(sourcePath, 'merge-items');
 
@@ -100,14 +105,16 @@ async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
   // same collision `delete-item` has, settled the same way: the batch names
   // the deleted source, and the sync state's listener gives its row up before
   // it carries the renames.
-  const renames = renumberSequential(targetDir, getItems);
+  const renames = renumberSequential(sourceDir, getItems);
   const batches = [
-    { fromDir: targetDir, deleted: path.basename(sourcePath), renames },
+    { fromDir: sourceDir, deleted: path.basename(sourcePath), renames },
   ];
   // A link at the source has nothing left to point at: its content is now a
   // section of the target, and which heading a link should land on is the
   // author's call, so the linking files are named rather than rewritten
-  // (`removed` and `mergedInto`).
+  // (`removed` and `mergedInto`). The target is named as it was before the
+  // renumber, which can have moved it: a sibling of the source, or a page in
+  // a subsection beside it.
   await applyRenames(batches, {
     tag: 'merge-items',
     removed: sourcePath,
@@ -155,8 +162,7 @@ async function mergeItems(options) {
       process.exit(1);
     }
 
-    const targetDir = path.dirname(targetPath);
-    await _mergeFiles(targetPath, sourcePath, targetDir);
+    await _mergeFiles(targetPath, sourcePath);
     return;
   }
 
@@ -242,7 +248,7 @@ async function mergeItems(options) {
   const targetPath = path.join(targetDir, targetItem.name);
   const sourcePath = path.join(targetDir, sourceItem.name);
 
-  await _mergeFiles(targetPath, sourcePath, targetDir);
+  await _mergeFiles(targetPath, sourcePath);
 }
 
 module.exports = mergeItems;

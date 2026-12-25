@@ -1359,6 +1359,12 @@ migration, which `npx coursewright migrate` carries out and
   One that no build finds is still an error, now with the place it was looked
   for. One that is found gets a warning, because such an address works on the
   website only, and not on Canvas or in an export.
+- `npx coursewright merge-items --source … --target …`, and **Merge with
+  Source** in the Course Manager, close the gap in the folder the source was in
+  when the two pages are in different folders. The numbers after the source
+  stayed as they were, and the target's folder was renumbered in its place. A
+  name in the source's folder that a command does not number, a link for one, is
+  now seen before anything is written.
 
 ### For Work on Coursewright Itself
 

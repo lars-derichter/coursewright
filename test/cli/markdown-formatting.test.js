@@ -105,7 +105,7 @@ describe('merge-items', () => {
   it('leaves the merged file formatted', async () => {
     const target = write('01-first.md', { title: 'First' }, LONG);
     const source = write('02-second.md', { title: 'Second' }, LONG);
-    await _mergeFiles(target, source, dir);
+    await _mergeFiles(target, source);
 
     assertClean(target);
   });

@@ -175,7 +175,7 @@ describe('a frontmatter block with a language tag', () => {
     );
     const { _mergeFiles } = require('../../cli/merge-items');
     await assert.rejects(
-      quietly(() => _mergeFiles(other, page, dir, { courseDir: dir })),
+      quietly(() => _mergeFiles(other, page, { courseDir: dir })),
       byLanguage,
     );
     const { _splitFile } = require('../../cli/split-item');
@@ -284,7 +284,6 @@ describe('a frontmatter block with a language tag', () => {
       _mergeFiles(
         path.join(merged, '02-other.md'),
         path.join(merged, '01-page.md'),
-        merged,
         { courseDir: dir },
       ),
     );

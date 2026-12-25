@@ -70,7 +70,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     const result = fs.readFileSync(targetPath, 'utf8');
     assert.ok(result.includes('Content A'));
@@ -94,7 +94,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     const parsed = matter(fs.readFileSync(targetPath, 'utf8'));
     assert.equal(parsed.data.title, 'First');
@@ -114,7 +114,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     const parsed = matter(fs.readFileSync(targetPath, 'utf8'));
     assert.equal(parsed.data.title, 'First');
@@ -128,7 +128,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     assert.ok(!fs.existsSync(sourcePath));
   });
@@ -141,7 +141,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     const files = fs.readdirSync(tmpDir).sort();
     assert.deepStrictEqual(files, ['01-first.md', '02-third.md']);
@@ -154,7 +154,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     const parsed = matter(fs.readFileSync(targetPath, 'utf8'));
     const body = parsed.content.trim();
@@ -173,7 +173,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     const body = matter(fs.readFileSync(targetPath, 'utf8')).content.trim();
     assert.equal(body, 'Content A\n\n## Second\n\nContent B');
@@ -191,7 +191,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second-page.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     // `displayTitle`: prefix off, hyphens to spaces, sentence case — the same
     // name the scanner would have shown for that file.
@@ -208,7 +208,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-alerts.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     const parsed = matter(fs.readFileSync(targetPath, 'utf8'));
     assert.equal(
@@ -232,7 +232,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     const body = matter(fs.readFileSync(targetPath, 'utf8')).content.trim();
     assert.equal(body, 'Content A\n\n## Second');
@@ -249,7 +249,7 @@ describe('_mergeFiles', () => {
     const targetPath = path.join(tmpDir, '01-first.md');
     const sourcePath = path.join(tmpDir, '02-second.md');
 
-    await _mergeFiles(targetPath, sourcePath, tmpDir, isolated(tmpDir));
+    await _mergeFiles(targetPath, sourcePath, isolated(tmpDir));
 
     // The whole file, because the point of this one is the padding: the body
     // has to open at the heading, the way any other page opens at its first
@@ -305,7 +305,6 @@ describe('_mergeFiles', () => {
     await _mergeFiles(
       path.join(tmpDir, '01-first.md'),
       path.join(tmpDir, '02-second.md'),
-      tmpDir,
       isolated(tmpDir),
     );
 

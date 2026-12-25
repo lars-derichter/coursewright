@@ -524,6 +524,11 @@ npx coursewright merge-items [options]
 | `-t, --target <path>` | Path to target file (keeps frontmatter)                                                             |
 | `-y, --yes`           | Confirm deleting the source without prompting (required with `--source` and `--target`)             |
 
+The prompts take both items from one folder. With `--source` and `--target` the
+two may be in different folders, as they may in the Course Manager: the items
+left in the source's folder are renumbered to close the gap, and the target's
+folder is left as it is.
+
 ### `split-item`
 
 Split an item at a given line into two files.
