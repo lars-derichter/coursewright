@@ -21,12 +21,13 @@ https://school.instructure.com
 the base URL **without** any path after the domain (no `/courses/...` or
 `/api/v1`). The CLI automatically appends `/api/v1` when making API calls.
 
-The address must start with `https://`. Coursewright refuses a plain `http://`
-address, because the token would cross the network unencrypted; the one
-exception is `http://localhost` or `http://127.0.0.1`, for a test server on your
-own machine. It also sends the token to that one address only: a pagination link
-or an upload confirmation that points at any other host is refused rather than
-followed.
+The address must start with `https://`. `init` puts that in front of one you
+type without it, and shows you the address it made of it. Coursewright refuses a
+plain `http://` address, because the token would cross the network unencrypted;
+the one exception is `http://localhost` or `http://127.0.0.1`, for a test server
+on your own machine. It also sends the token to that one address only: a
+pagination link or an upload confirmation that points at any other host is
+refused rather than followed.
 
 > [!TIP]
 >

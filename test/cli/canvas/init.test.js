@@ -898,6 +898,8 @@ describe('npx coursewright init on a Canvas URL the token must not go to', () =>
 
     assert.equal(result.code, 1);
     assert.match(result.stderr, /does not use https:\/\//);
+    assert.match(result.stderr, /with https:\/\/ in front/);
+    assert.doesNotMatch(result.stderr, /to set it/);
     assert.doesNotMatch(result.out, /Canvas API token/);
     assert.equal(result.raw, null, 'nothing is written');
   });
@@ -1155,16 +1157,80 @@ describe('npx coursewright init and the course it is given', () => {
   });
 
   it('still quotes an answer that is no token', async () => {
-    // A long number and a host without its scheme are what the author typed
-    // by mistake, and the complaint is clearer for naming them.
+    // A long number and a name that is no host are what the author typed by
+    // mistake, and the complaint is clearer for naming them.
     const number = '1234567890'.repeat(4);
     const numbered = await runInit(dir, [URL, TOKEN, number, number, number]);
     wroteNothing(numbered);
     assert.match(numbered.stderr, new RegExp(`"${number}" is not a Canvas`));
 
-    const host = await runInit(dir, ['canvas.school.example']);
-    wroteNothing(host);
-    assert.match(host.stderr, /"canvas\.school\.example" is not a web address/);
+    const name = await runInit(dir, ['school']);
+    wroteNothing(name);
+    assert.match(name.stderr, /"school" is not a web address/);
+  });
+
+  describe('an address without https:// in front', () => {
+    // Defect p of the review of phase 6.
+    const HOST = 'school.instructure.com';
+
+    it('is taken with it, and shown before the token is asked for', async () => {
+      const result = await runInit(dir, [HOST, TOKEN, '45083', 'y']);
+
+      assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+      const shown = result.out.indexOf(`Taking that as ${URL}.`);
+      assert.ok(shown > -1, result.out);
+      assert.ok(shown < result.out.indexOf('Canvas API token'), result.out);
+      assert.equal(result.values.CANVAS_API_URL, URL);
+      for (const { url } of result.requests) assert.match(url, /^https:/);
+    });
+
+    it('may be that of a course, at either question', async () => {
+      const course = `${HOST}/courses/45083/modules`;
+      for (const given of [
+        [course, TOKEN, 'y'],
+        [URL, TOKEN, course, 'y'],
+      ]) {
+        const result = await runInit(dir, given);
+        assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+        assert.equal(result.values.CANVAS_API_URL, URL);
+        assert.equal(result.values.CANVAS_COURSE_ID, '45083');
+      }
+    });
+
+    it('is taken from the .env that holds it', async () => {
+      fs.writeFileSync(
+        path.join(dir, '.env'),
+        `CANVAS_API_URL=${HOST}\nCANVAS_API_TOKEN=${TOKEN}\n`,
+      );
+      const result = await runInit(dir, ['', '', '45083', 'y']);
+      assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+      assert.equal(result.values.CANVAS_API_URL, URL);
+    });
+  });
+
+  it('says what to type for an answer that is no address', async () => {
+    for (const typed of ['school', 'localhost:3000', 'me@school.edu', 'a..b']) {
+      const result = await runInit(dir, [typed]);
+      wroteNothing(result);
+      assert.ok(
+        result.stderr.includes(`"${typed}" is not a web address. Type the `),
+        result.stderr,
+      );
+      assert.match(result.stderr, /such as https:\/\/school\.instructure\.com/);
+      assert.doesNotMatch(result.stderr, /to set it/);
+    }
+  });
+
+  it('asks again for a course at an address it cannot use', async () => {
+    for (const typed of [
+      'http://school.instructure.com/courses/45083',
+      'https://',
+    ]) {
+      const result = await runInit(dir, [URL, TOKEN, typed, '45083', 'y']);
+      assert.equal(result.code, 0, `${result.out}\n${result.stderr}`);
+      assert.match(result.out, /(not a web address|not use https).*try again/);
+      assert.doesNotMatch(result.out, /to set it/);
+    }
   });
 
   it('keeps the token out of the verbose log of a failed run', async () => {

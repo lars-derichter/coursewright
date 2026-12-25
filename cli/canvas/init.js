@@ -517,21 +517,58 @@ function refuseCommittableEnv(inGit) {
 }
 
 /**
+ * A host as people type it: names with dots between them, the last one with a
+ * letter in it so that a number is none, and a port or a path behind it.
+ */
+const BARE_HOST =
+  /^(?:[\p{L}\d-]+\.)+(?=[\d-]*\p{L})[\p{L}\d-]+(?::\d+)?(?:[/?#]\S*)?$/u;
+
+/**
+ * `instanceOrigin`, with what to type instead for an answer it refuses. Its own
+ * message is for a `.env`, and sends the author to this command.
+ *
+ * @throws {RefusalError}
+ */
+function originOf(address) {
+  try {
+    return instanceOrigin(address);
+  } catch {
+    const { protocol, host } = URL.parse(address) || {};
+    throw new RefusalError(
+      host
+        ? `${protocol}//${host} does not use https://, so your API token ` +
+            'would cross the network unencrypted. Type the address with ' +
+            'https:// in front.'
+        : `${quoted(address)} is not a web address. Type the one your browser ` +
+            'shows when your course is open in Canvas, such as ' +
+            'https://school.instructure.com/courses/12345.',
+    );
+  }
+}
+
+/**
  * The instance and the course in a web address, or null when `text` is not
  * one. The address of any page of a course will do, since that is what the
  * author has in front of them; whatever follows the host is dropped, because
- * the API sits at the root of a Canvas host.
+ * the API sits at the root of a Canvas host. One without a scheme is taken as
+ * `https://`, never as `http://`, and `completed` says so.
  *
  * @param {string} text
- * @returns {{origin: string, courseId: number|null}|null}
+ * @returns {{origin: string, courseId: number|null, completed: boolean}|null}
  * @throws {RefusalError} When the token may not go to that address.
  */
 function readCanvasAddress(text) {
-  const address = String(text ?? '').trim();
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(address)) return null;
-  const origin = instanceOrigin(address);
+  const typed = String(text ?? '').trim();
+  const completed = BARE_HOST.test(typed);
+  if (!completed && !/^[a-z][a-z0-9+.-]*:\/\//i.test(typed)) return null;
+  const address = completed ? `https://${typed}` : typed;
+  const origin = originOf(address);
   const course = new URL(address).pathname.match(/\/courses\/(\d+)(?:\/|$)/);
-  return { origin, courseId: course ? parseCourseId(course[1]) : null };
+  return {
+    origin,
+    courseId: course ? parseCourseId(course[1]) : null,
+    completed,
+  };
 }
 
 /**
@@ -578,7 +615,12 @@ async function askCourseId(rl, { origin, offered }) {
       offered == null ? '' : String(offered),
     );
     let problem = `${quoted(answer)} is not a Canvas course ID. ${COURSE_ID_HELP}.`;
-    const address = readCanvasAddress(answer);
+    let address = null;
+    try {
+      address = readCanvasAddress(answer);
+    } catch (err) {
+      problem = err.message;
+    }
     if (address && address.origin !== origin) {
       problem = `That course is on ${address.origin}, and the address above is ${origin}.`;
     } else {
@@ -711,11 +753,17 @@ async function askForCourse(rl) {
   let address;
   try {
     address = readCanvasAddress(typedUrl) || {
-      origin: instanceOrigin(typedUrl),
+      origin: originOf(typedUrl),
       courseId: null,
     };
   } catch (err) {
-    throw new RefusalError(`[init] Error: ${err.message} Nothing was written.`);
+    throw new RefusalError(
+      `[init] Error: ${err.message} Nothing was written; run ` +
+        '`npx coursewright init` again.',
+    );
+  }
+  if (address.completed) {
+    console.log(`[init] Taking that as ${address.origin}.`);
   }
   // No path: API paths already carry /api/v1, so CANVAS_API_URL is the host
   // alone, the shape `normaliseBaseUrl` compares `.env` and the sync file in.

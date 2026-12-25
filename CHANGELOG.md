@@ -558,6 +558,11 @@ migration, which `npx coursewright migrate` carries out and
   other message. A `[` or a `{` that does not close, there or in
   `course.config.yml`, is reported with the line it stands on instead of the
   line where the reading stopped.
+- `npx coursewright init` takes an address typed without `https://`, such as
+  `canvas.example.edu` or `canvas.example.edu/courses/12345`, and shows what it
+  made of it before it asks for the token. It used to stop with the advice to
+  run `npx coursewright init`. For an answer that is no address, or one with
+  `http://`, it says what to type.
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a
