@@ -985,15 +985,38 @@ site's root may not climb out of it. Only markdown nodes are read: an `import`
 in an MDX page is not checked.
 
 **Unpublished items**: the `markdown.parseFrontMatter` hook in
-`create-config.js` makes a page with `published: false` a Docusaurus draft,
-which a production build leaves out and the preview shows under a banner.
+`create-config.js` makes an unpublished page a Docusaurus draft, which a
+production build leaves out and the preview shows under a banner.
 `remark-unpublished-links.js` turns a link to such a page into its words in a
 production build, reference-style links included, so the build does not stop on
 a link to a page that is not there. `createConfig` hands it the list of
 unpublished pages; the list is then among the options Docusaurus keys every
-compiled page on, so a page that gains or loses `published: false` recompiles
-the pages that link to it. The same hook refuses a frontmatter block that names
-a language (`---js`) before Docusaurus parses it.
+compiled page on, so publishing or unpublishing a page recompiles the pages that
+link to it. A second list names the unpublished files that are items of their
+own, a binary dropped into a module: Docusaurus builds such a file into the site
+for a link to it alone, so that link becomes its words too. A file under
+`_files/` has no publish state and is on the site with any page that shows it.
+The same hook refuses a frontmatter block that names a language (`---js`) before
+Docusaurus parses it.
+
+What is unpublished is one rule for the site and the exports, `createVisibility`
+in `lib/project/visibility.js`. It reads the publish state from the files: the
+item's key, the `_category_.json` of its module, and the list of unpublished
+files of its folder. From `.canvas-sync.json` it takes two facts, through the
+lenient reader in `lib/project/sync-file.js`. The file being there says that the
+course uses Canvas, so that a missing key means unpublished. What the files mark
+as unpublished is hidden without it too, a module with everything in it, so a
+course whose sync file is gone, as after `reset-sync-state`, shows nothing a
+sync had marked. A `published` recorded for a module or an item says that its
+state was taken from Canvas. Until then a missing key says nothing and the rule
+is that of a course without Canvas. That exception is upgrade code,
+`lib/project/legacy-publish-fallback.js`, which one line in `visibility.js`
+registers and which goes from 2.2.0 on. An item the sync state does not know
+goes by its module, which is what makes a run with `-m` settle one module and
+leave the others. A module it does not know goes by the course: it is new, and
+so unpublished, once every module on Canvas has its state recorded. A sync file
+that is there and cannot be read counts as nothing taken yet, and what the files
+mark as unpublished stays hidden.
 
 ## Error Recovery
 

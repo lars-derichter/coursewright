@@ -262,6 +262,21 @@ change: the deploy still runs on every push to `main`.
 From here on, the course updates like any course that installs Coursewright; see
 [Updating Your Project](updating-your-project.md).
 
+## The First Sync Afterwards
+
+In a course that syncs with Canvas, the first `npx coursewright sync` or `pull`
+after the migration does one thing more than the ones before it. Coursewright 2
+keeps a publish state for every module and every item, which 1.x did not, and
+that first run takes it from Canvas: it writes `published: true` or
+`published: false` into nearly every file, and publishes or unpublishes nothing
+on Canvas. Run it once the migration is committed, so the two changes stay
+apart, read what it changed, and commit that too.
+
+From that run on, the website and the exports leave out what is unpublished on
+Canvas, a whole module included. Until then they are what they were.
+[The First Run Takes the Publish State from Canvas](user-guide.md#the-first-run-takes-the-publish-state-from-canvas)
+describes the run, and what a `push` before it does.
+
 ## Going Back
 
 Git is the way back, and nothing else is needed.

@@ -751,7 +751,7 @@ describe('resolveMode with an item marked published: false', () => {
     assert.equal(mode.groups.length, 1);
     assert.match(
       warnings.join('\n'),
-      /Left out 2 items marked published: false: 01-a\/02-sub\/01-deep\.md, 02-b\/01-other\.md/,
+      /Left out for being unpublished: 01-a\/02-sub\/01-deep\.md, 02-b\/01-other\.md/,
     );
   });
 
@@ -778,7 +778,22 @@ describe('resolveMode with an item marked published: false', () => {
   it('refuses an export of nothing but unpublished items, saying why', () => {
     assert.throws(
       () => resolveMode([], { module: '02-b' }, hiddenIndex()),
-      /Nothing to export: 02-b\/01-other\.md is marked published: false/,
+      /Nothing to export: 02-b\/01-other\.md is unpublished/,
+    );
+  });
+
+  it('says so of several in the plural', () => {
+    const index = hiddenIndex();
+    index.byPath.get('01-a/01-loose.md').item.frontmatter = {
+      published: false,
+    };
+    assert.throws(
+      () => resolveMode([], {}, index),
+      /01-loose\.md, 02-b\/01-other\.md are unpublished, which keeps them off[^]*to export them,/,
+    );
+    assert.throws(
+      () => resolveMode([], { module: '02-b' }, hiddenIndex()),
+      /is unpublished, which keeps it off[^]*to export it,/,
     );
   });
 
@@ -900,6 +915,48 @@ describe('npx coursewright export -f md with a subfolder page', () => {
     const headings = exportMd([]);
     assert.ok(headings.includes('## Other'), headings.join('\n'));
     assert.ok(!headings.includes('## Hidden'), headings.join('\n'));
+  });
+
+  it('leaves out what a course on Canvas has unpublished', () => {
+    const write = (name, value) =>
+      fs.writeFileSync(path.join(dir, name), JSON.stringify(value));
+    const module = (id) => ({ canvas_module_id: id, published: true });
+    write('.canvas-sync.json', {
+      schema_version: 4,
+      course_id: 42,
+      modules: { '01-a': module(1), '02-b': module(2) },
+    });
+    write('course/01-a/_category_.json', { customProps: { published: true } });
+    write('course/02-b/_category_.json', { customProps: { published: false } });
+    // An unpublished subsection hides its heading on Canvas, not its items.
+    write('course/01-a/02-sub/_category_.json', {
+      customProps: { published: false },
+    });
+    for (const page of ['01-a/02-sub/01-deep.md', '02-b/01-other.md']) {
+      const file = path.join(dir, 'course', page);
+      const text = fs.readFileSync(file, 'utf8');
+      fs.writeFileSync(
+        file,
+        text.replace('export: true', 'export: true\npublished: true'),
+      );
+    }
+
+    const headings = exportMd([]).join('\n');
+    assert.match(headings, /Deep/);
+    // Without a key, and in a module that is not published.
+    assert.doesNotMatch(headings, /Loose|Other/);
+
+    const run = spawnSync(
+      process.execPath,
+      [CLI, 'export', '-f', 'md', '-m', '02-b', '-o', path.join(dir, 'b.md')],
+      {
+        cwd: dir,
+        env: { ...process.env, CW_PROJECT_ROOT: dir },
+        encoding: 'utf8',
+      },
+    );
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /Nothing to export: the module 02-b is unpub/);
   });
 
   it('refuses an -o that is a course item and leaves the page alone', () => {

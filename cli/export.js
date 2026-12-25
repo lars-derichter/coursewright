@@ -17,6 +17,7 @@ const { loadTheme, themeVariables } = require('../lib/config/theme');
 const { getLabels, slugify } = require('../lib/config/labels');
 const { toPosixPath } = require('../lib/paths/posix');
 const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
+const { createVisibility } = require('../lib/project/visibility');
 const { RefusalError } = require('../lib/errors');
 const {
   validateExportDestination,
@@ -98,7 +99,8 @@ function buildLinkContext({ file = syncFilePath(PROJECT_ROOT) } = {}) {
 
 /**
  * Build a flat index of every markdown/file item in the course, tagged with its
- * owning module, plus the raw scanned modules (which retain subheaders).
+ * owning module, plus the raw scanned modules (which retain subheaders) and
+ * what of them is left out for being unpublished.
  */
 function indexCourse() {
   const modules = scanCourse(COURSE_DIR);
@@ -113,7 +115,14 @@ function indexCourse() {
       });
     }
   }
-  return { modules, byPath };
+  return {
+    modules,
+    byPath,
+    visibility: createVisibility({
+      projectDir: PROJECT_ROOT,
+      courseDir: COURSE_DIR,
+    }),
+  };
 }
 
 /**
@@ -240,37 +249,38 @@ function exportSlug(title, labels) {
 function resolveMode(paths, options, index, labels = getLabels(), course = {}) {
   return withoutUnpublished(
     resolveSelection(paths, options, index, labels, course),
-  );
-}
-
-/** Whether a scanned item is marked `published: false`. */
-function isUnpublished(node) {
-  return (
-    node.type === 'item' &&
-    Boolean(node.frontmatter) &&
-    node.frontmatter.published === false
+    index.visibility ?? createVisibility(),
   );
 }
 
 /**
- * A selection without the items marked `published: false`, which keeps an
- * item off the website and out of every export, the markdown one included: a
- * course PDF in a download module would otherwise hand out next week's task
- * or a solutions page the Canvas copy keeps hidden. The same rule whatever
- * chose the items, a module, the course, `--flagged`, a TOC or a path named on
- * the command line, and said out loud when it leaves something out. A
- * subfolder heading left with no item under it goes too.
+ * A selection without what is unpublished, which keeps an item off the website
+ * and out of every export, the markdown one included: a course PDF in a download
+ * module would otherwise hand out next week's task or a solutions page the
+ * Canvas copy keeps hidden. The same rule whatever chose the items, a module,
+ * the course, `--flagged`, a TOC or a path named on the command line, and said
+ * out loud when it leaves something out. A subfolder heading left with no item
+ * under it goes too.
  *
- * @throws {RefusalError} When every item selected is unpublished.
+ * @param {object} mode - What `resolveSelection` returned.
+ * @param {object} visibility - From lib/project/visibility.js.
+ * @throws {RefusalError} When everything selected is unpublished.
  */
-function withoutUnpublished(mode) {
-  const left = [];
+function withoutUnpublished(mode, visibility) {
+  const left = new Set();
   const keep = (node) => {
-    if (!isUnpublished(node)) return true;
-    left.push(toPosixPath(node.relativePath));
+    if (node.type !== 'item') return true;
+    const itemPath = toPosixPath(node.relativePath);
+    if (!visibility.hidesItem(itemPath, node.frontmatter)) return true;
+    left.add(itemPath);
     return false;
   };
   const groups = mode.groups
+    .filter(({ moduleFolder }) => {
+      if (!moduleFolder || !visibility.hidesModule(moduleFolder)) return true;
+      left.add(`the module ${moduleFolder}`);
+      return false;
+    })
     .map((group) => ({
       ...group,
       items: group.items
@@ -294,18 +304,18 @@ function withoutUnpublished(mode) {
         (node) => node.type === 'item' || (node.items && node.items.length > 0),
       ),
     );
-  if (left.length === 0) return mode;
+  if (left.size === 0) return mode;
+  const names = [...left].join(', ');
   if (groups.length === 0) {
     throw new RefusalError(
-      `Nothing to export: ${left.join(', ')} ${left.length === 1 ? 'is' : 'are'} ` +
-        'marked published: false, which keeps an item off the website and out ' +
-        'of every export. Remove the line, or set it to true, to export it.',
+      `Nothing to export: ${names} ${left.size === 1 ? 'is' : 'are'} ` +
+        `unpublished, which keeps ${left.size === 1 ? 'it' : 'them'} off the ` +
+        'website and out of every export. Say `published: true` to export ' +
+        `${left.size === 1 ? 'it' : 'them'}, or run \`npx coursewright ` +
+        'publish`.',
     );
   }
-  log.warn(
-    `[export] Left out ${left.length} item${left.length === 1 ? '' : 's'} ` +
-      `marked published: false: ${left.join(', ')}`,
-  );
+  log.warn(`[export] Left out for being unpublished: ${names}`);
   return { ...mode, groups };
 }
 

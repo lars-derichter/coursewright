@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { createVisibility } = require('../../lib/project/visibility');
 const remarkUnpublishedLinks = require('../../src/plugins/remark-unpublished-links');
 
 /**
@@ -144,6 +145,79 @@ describe('remark-unpublished-links', () => {
     ]);
     assert.deepEqual(
       remarkUnpublishedLinks.unpublishedPages(path.join(courseDir, 'none')),
+      [],
+    );
+  });
+
+  it('turns a link to an unpublished file into its words, and no image', () => {
+    const listed = { unpublishedFiles: ['01-a/05-key.zip', '02-b/01-key.pdf'] };
+    const types = (markdown, env = 'production') =>
+      run(markdown, env, listed).map((node) => node.type);
+    assert.deepEqual(types('[key](05-key.zip)'), ['text']);
+    assert.deepEqual(types('[key](./05-key.zip#top)'), ['text']);
+    assert.deepEqual(types('[key](../02-b/01-key.pdf)'), ['text']);
+    assert.deepEqual(types('[key](05-key.zip)', 'development'), ['link']);
+    // Another file, the same name elsewhere, and what no list names.
+    assert.deepEqual(types('[open](04-open.zip)'), ['link']);
+    assert.deepEqual(types('[key](../02-b/05-key.zip)'), ['link']);
+    assert.deepEqual(types('[key](https://example.com/05-key.zip)'), ['link']);
+    assert.deepEqual(types('![key](05-key.zip)'), ['image']);
+    assert.deepEqual(
+      run('[key](05-key.zip)', 'production').map((node) => node.type),
+      ['link'],
+      'without a list no link to a file changes',
+    );
+
+    const tree = transform(
+      '[the key][key]\n\n[key]: 05-key.zip\n',
+      'production',
+      listed,
+    );
+    assert.deepEqual(
+      tree.children.map((node) => node.type),
+      ['paragraph'],
+    );
+    assert.equal(tree.children[0].children[0].type, 'text');
+  });
+
+  it('lists the unpublished files that are items of their own', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-unpublished-files-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const course = path.join(dir, 'course');
+    const write = (name, text = '') => {
+      fs.mkdirSync(path.dirname(path.join(course, name)), { recursive: true });
+      fs.writeFileSync(path.join(course, name), text);
+    };
+    const say = (folder, customProps) =>
+      write(`${folder}/_category_.json`, JSON.stringify({ customProps }));
+    say('01-a', { unpublished_files: ['02-key.zip', '_files/shown.png'] });
+    say('01-a/04-sub', { unpublished_files: ['01-key.pdf'] });
+    say('02-b', { published: false });
+    for (const name of [
+      'loose.zip',
+      '01-a/01-open.zip',
+      '01-a/02-key.zip',
+      '01-a/03-page.md',
+      '01-a/_files/shown.png',
+      '01-a/.DS_Store',
+      '01-a/04-sub/01-key.pdf',
+      '01-a/04-sub/02-open.pdf',
+      '02-b/01-key.zip',
+      '02-b/02-page.md',
+      '02-b/_files/shown.png',
+    ]) {
+      write(name);
+    }
+    const visibility = createVisibility({ projectDir: dir, courseDir: course });
+    assert.deepEqual(
+      remarkUnpublishedLinks.unpublishedFiles(course, visibility),
+      ['01-a/02-key.zip', '01-a/04-sub/01-key.pdf', '02-b/01-key.zip'],
+    );
+    assert.deepEqual(
+      remarkUnpublishedLinks.unpublishedFiles(
+        path.join(course, 'none'),
+        visibility,
+      ),
       [],
     );
   });

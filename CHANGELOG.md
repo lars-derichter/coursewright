@@ -90,19 +90,35 @@ migration, which `npx coursewright migrate` carries out and
   many items it sent up hidden for want of the key. A course that does not use
   Canvas needs no key. See
   [Published or Not](docs/frontmatter.md#published-or-not).
+- **For a course that syncs with Canvas:** the website and the exports follow
+  the publish state Canvas has. They leave out an item without
+  `published: true`, and every page of a module that is not published, so a
+  module you keep hidden until its week comes is not on the website before that
+  either. Nothing changes with the update itself: a course keeps the website it
+  has until the first `sync` or `pull` has written the publish state into its
+  files, and after one with `-m` until the other modules had their turn. Look at
+  what that run marks as `published: false` before you push the commit, and run
+  `npx coursewright publish <path>` for a module or a page that belongs on the
+  website: that publishes it on Canvas with the next sync, because it is one
+  state for both. An unpublished subsection hides its heading on Canvas and
+  nothing on the website. A link from a published page to an unpublished file in
+  a module keeps its words and loses the link, as a link to an unpublished page
+  does, and the file is not built into the website. What the files mark as
+  unpublished stays out in every course, a module that says `published: false`
+  with everything in it, so the pages Canvas hid are not back on the website
+  while `.canvas-sync.json` is gone, as after `reset-sync-state`. A module made
+  since the last sync, without the key, is left out as well once every module on
+  Canvas has had its turn. See
+  [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 - **For every course:** an item marked `published: false` is no longer on the
   website or in an export. The production build leaves the page out, sidebar and
   sitemap included, while the preview still shows it under a draft banner; a
   published page that links to it keeps the words and loses the link; and every
   export, the markdown one included, leaves it out and says so. Until now such
   an item, kept unpublished on Canvas, was public on the site and in every
-  handout. A pull writes the key into an assignment or a discussion from Canvas,
-  so one that is unpublished there when you pull leaves the site too. A module
-  has no such key: one you keep hidden on Canvas stays on the site unless each
-  of its items carries the line. Check which items carry `published: false`
-  before the next deploy: one you meant to show on the site needs the line
-  removed, or set to `true`, which on Canvas publishes an assignment or a
-  discussion as well. See
+  handout. Check which items carry `published: false` before the next deploy:
+  one you meant to show on the site needs the line removed, or set to `true`,
+  which publishes it on Canvas as well. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 - **For a course with an `external_url` that is not a web address:** an external
   URL item, or an external tool's launch URL, must now start with `http://` or
@@ -626,12 +642,12 @@ migration, which `npx coursewright migrate` carries out and
   `customProps.unpublished_files` in the `_category_.json` of its folder when it
   is unpublished. Nothing is published or unpublished on Canvas. The report
   names each file that said something else than Canvas; change its line back
-  when it was the file that was right. Expect one large change to commit. An
-  item that is unpublished on Canvas leaves the website and the exports with it,
-  because those follow the key. A `push` before that first `sync` or `pull`
-  leaves the publish state alone on both sides and lists the items that differ,
-  where it used to publish or unpublish an assignment or a discussion on Canvas
-  along with any other change to it. The same goes after `reset-sync-state`. See
+  when it was the file that was right. Expect one large change to commit. What
+  is unpublished on Canvas leaves the website and the exports with it, a whole
+  module included. A `push` before that first `sync` or `pull` leaves the
+  publish state alone on both sides and lists the items that differ, where it
+  used to publish or unpublish an assignment or a discussion on Canvas along
+  with any other change to it. The same goes after `reset-sync-state`. See
   [The First Run Takes the Publish State from Canvas](docs/user-guide.md#the-first-run-takes-the-publish-state-from-canvas).
 - Whether an item is published on Canvas syncs both ways, for every type: a
   page, a file, a link, a text header, a quiz and an external tool too, where

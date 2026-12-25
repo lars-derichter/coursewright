@@ -2,17 +2,20 @@ const fs = require('fs');
 const path = require('path');
 const { isDraft } = require('@docusaurus/utils');
 
+const { isInternal } = require('../../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../../lib/convert/frontmatter');
 const { isInsideLexically } = require('../../lib/paths/contain');
+const { createVisibility } = require('../../lib/project/visibility');
 
 /** A URL with a scheme, protocol-relative, site-absolute or a bare anchor. */
 const NOT_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#|@site\/)/i;
 
-/** Whether the page at `file` says `published: false`. */
-function saysUnpublished(file) {
+/** Whether the site leaves out the page at `file`. */
+function isLeftOut(file, courseDir, visibility) {
+  const page = path.relative(courseDir, file).split(path.sep).join('/');
   try {
     const { data } = parseFrontmatter(fs.readFileSync(file, 'utf8'), file);
-    return Boolean(data) && data.published === false;
+    return visibility.hidesItem(page, data);
   } catch {
     // Missing, unreadable or refused: the build reports that on its own.
     return false;
@@ -20,23 +23,25 @@ function saysUnpublished(file) {
 }
 
 /**
- * Every page under `courseDir` marked `published: false`, as sorted paths
- * relative to it with forward slashes.
+ * Every page under `courseDir` that the site leaves out for being unpublished,
+ * as sorted paths relative to it with forward slashes.
  *
  * lib/site/create-config.js hands the list to the plugin as an option, and
  * that is what it is for: Docusaurus keeps the options of the docs plugin in
- * a file every compiled page depends on, so a page that gains or loses
- * `published: false` changes that file and every page is compiled again. The
- * plugin reads another page's frontmatter, which the build's cache knows
+ * a file every compiled page depends on, so a page that is published or
+ * unpublished changes that file and every page is compiled again. The plugin
+ * goes by another page's publish state, which the build's cache knows
  * nothing about. Without the list, a page linking to one that had just been
  * unpublished kept its cached link and stopped the next build on a broken
  * link, and a page linking to one that had just been published stayed without
  * its link until something else cleared the cache.
  *
  * @param {string} courseDir
+ * @param {{hidesItem: Function}} [visibility] - From
+ *   lib/project/visibility.js; without it, that of a course without Canvas.
  * @returns {string[]}
  */
-function unpublishedPages(courseDir) {
+function unpublishedPages(courseDir, visibility = createVisibility()) {
   const found = [];
   const walk = (dir) => {
     let entries;
@@ -48,7 +53,10 @@ function unpublishedPages(courseDir) {
     for (const entry of entries) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (/\.mdx?$/i.test(entry.name) && saysUnpublished(full)) {
+      else if (
+        /\.mdx?$/i.test(entry.name) &&
+        isLeftOut(full, courseDir, visibility)
+      ) {
         found.push(path.relative(courseDir, full).split(path.sep).join('/'));
       }
     }
@@ -58,10 +66,52 @@ function unpublishedPages(courseDir) {
 }
 
 /**
+ * Every file under `courseDir` that is an item of its own, dropped into a
+ * module without a wrapper, and that the site leaves out for being unpublished:
+ * one its folder lists under `unpublished_files`, and every one in an
+ * unpublished module. Sorted paths relative to `courseDir`, with forward
+ * slashes.
+ *
+ * Docusaurus builds such a file into the site only when a page links to it. On
+ * Canvas that link leads to the file's own item, which students cannot open
+ * while it is unpublished, so here the link goes too. A file under `_files/` is
+ * no item and has no publish state: it is published through whatever page
+ * shows it, on Canvas as here.
+ *
+ * @param {string} courseDir
+ * @param {{hidesItem: Function}} visibility - From lib/project/visibility.js.
+ * @returns {string[]}
+ */
+function unpublishedFiles(courseDir, visibility) {
+  const found = [];
+  const walk = (dir, inModule) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (isInternal(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full, true);
+        continue;
+      }
+      if (!inModule || /\.mdx?$/i.test(entry.name)) continue;
+      const item = path.relative(courseDir, full).split(path.sep).join('/');
+      if (visibility.hidesItem(item, {})) found.push(item);
+    }
+  };
+  walk(courseDir, false);
+  return found.sort();
+}
+
+/**
  * Remark plugin that turns a link to an unpublished page into its plain text
  * in a production build.
  *
- * `published: false` makes a page a Docusaurus draft (lib/site/create-config.js),
+ * An unpublished page is a Docusaurus draft (lib/site/create-config.js),
  * which a production build leaves out. A published page that links to it, a
  * solutions page saying "the homework is here", would then hold a link to a
  * page that is not there, and `onBrokenLinks: 'throw'` would stop the build.
@@ -72,23 +122,32 @@ function unpublishedPages(courseDir) {
  * and `[task]` become their words, and the definition they share is dropped,
  * since Docusaurus resolves a definition as it does a link.
  *
- * @param {{ courseDir?: string, unpublished?: string[] }} [options] -
- *   `courseDir` is the tree a page lives in; lib/site/create-config.js passes
- *   `course/`. Without it nothing changes. `unpublished` is the answer of
- *   `unpublishedPages`, when the caller has it; without it each linked page
- *   is read when a link to it is met.
+ * A link to an unpublished file that is an item of its own goes the same way,
+ * and with it the file, which the build takes along for its link alone. An
+ * image is left as it is: Canvas shows one from a copy that is never hidden.
+ *
+ * @param {{ courseDir?: string, unpublished?: string[], unpublishedFiles?:
+ *   string[] }} [options] - `courseDir` is the tree a page lives in;
+ *   lib/site/create-config.js passes `course/`. Without it nothing changes.
+ *   `unpublished` is the answer of `unpublishedPages`, when the caller has
+ *   it; without it each linked page is read when a link to it is met, as in
+ *   a course without Canvas. `unpublishedFiles` is the answer of
+ *   `unpublishedFiles`; without it no link to a file changes.
  */
 function remarkUnpublishedLinks(options = {}) {
   const { courseDir } = options;
-  const listed =
-    courseDir && Array.isArray(options.unpublished)
-      ? new Set(options.unpublished.map((rel) => path.resolve(courseDir, rel)))
+  const absolute = (list) =>
+    courseDir && Array.isArray(list)
+      ? new Set(list.map((rel) => path.resolve(courseDir, rel)))
       : null;
+  const listed = absolute(options.unpublished);
+  const files = absolute(options.unpublishedFiles) ?? new Set();
   const read = new Map();
+  const visibility = createVisibility();
 
   const isUnpublished = (file) => {
     if (listed) return listed.has(file);
-    if (!read.has(file)) read.set(file, saysUnpublished(file));
+    if (!read.has(file)) read.set(file, isLeftOut(file, courseDir, visibility));
     return read.get(file);
   };
 
@@ -99,12 +158,12 @@ function remarkUnpublishedLinks(options = {}) {
     if (!isDraft({ frontMatter: { draft: true } })) return;
     const sourceDir = path.dirname(vfile.path);
 
-    /** Whether `rawUrl` is a relative link to an unpublished page. */
+    /** Whether `rawUrl` is a relative link to an unpublished page or file. */
     const leadsToUnpublished = (rawUrl) => {
       if (typeof rawUrl !== 'string') return false;
       const url = rawUrl.trim();
       const pathname = url.split(/[?#]/)[0];
-      if (NOT_RELATIVE.test(url) || !/\.mdx?$/i.test(pathname)) return false;
+      if (NOT_RELATIVE.test(url) || pathname === '') return false;
       let decoded = pathname;
       try {
         decoded = decodeURIComponent(pathname);
@@ -112,7 +171,10 @@ function remarkUnpublishedLinks(options = {}) {
         // Kept as written.
       }
       const target = path.resolve(sourceDir, decoded);
-      return isInsideLexically(courseDir, target) && isUnpublished(target);
+      if (!isInsideLexically(courseDir, target)) return false;
+      return /\.mdx?$/i.test(pathname)
+        ? isUnpublished(target)
+        : files.has(target);
     };
 
     // A definition can follow the links that use it, so they are found first.
@@ -148,3 +210,4 @@ function remarkUnpublishedLinks(options = {}) {
 
 module.exports = remarkUnpublishedLinks;
 module.exports.unpublishedPages = unpublishedPages;
+module.exports.unpublishedFiles = unpublishedFiles;

@@ -88,31 +88,51 @@ links to under `course/_files/` or a module's `_files/`; `evaluations/` and
 `import` in an MDX page is not checked; see
 [Markdown or MDX](customisation.md#markdown-or-mdx).
 
-An item marked `published: false` in its frontmatter stays off the site: the
-build leaves the page out, together with its entry in the sidebar and the
-sitemap. A file in `_files/` that only that page links to stays out with it. The
-preview (`npm start`) still shows the page, under a banner saying it is a draft,
-so you can read it while you write it. A published page that links to it keeps
-the link's words and loses the link, so the build does not stop on a page that
-is not there. Exports leave the item out by the same rule.
+An unpublished item stays off the site: the build leaves the page out, together
+with its entry in the sidebar and the sitemap. A file in `_files/` that only
+that page links to stays out with it. The preview (`npm start`) still shows the
+page, under a banner saying it is a draft, so you can read it while you write
+it. A published page that links to it keeps the link's words and loses the link,
+so the build does not stop on a page that is not there. A link to an unpublished
+file that is an item of its own, one dropped into a module, goes the same way,
+and the file stays out of the build with it: on Canvas that link leads to a file
+students cannot open. Exports leave the item out by the same rule. A module or a
+subsection with nothing left to show has no entry in the sidebar.
 
-The key is also the publish state on Canvas, for every type and in both
-directions (see [Published or Not](frontmatter.md#published-or-not)). So an item
-that a pull brings in while it is unpublished on Canvas says `published: false`
-and leaves the site with the next build, and comes back when you publish it
-there and pull again.
+What counts as unpublished depends on whether the course uses Canvas:
 
-The key of a module, in the `_category_.json` of its folder, is for Canvas
-alone. A module you keep hidden there is on the site in full unless each of its
-items says `published: false`. A module whose items all say so leaves the
-sidebar with them.
+- **Without Canvas** it is what your files mark as unpublished, and nothing
+  else: an item that says `published: false` in its frontmatter, everything in a
+  module whose `_category_.json` says it, and a file its folder lists under
+  `unpublished_files`. A page or a module without the key is on the site.
+- **With Canvas** the site follows the
+  [publish state](frontmatter.md#published-or-not) students know from there. An
+  item without `published: true` is left out, and so is everything in a module
+  that is not published, whatever its items say. A subsection that is
+  unpublished keeps its items on the site, and its entry in the sidebar with
+  them, because Canvas keeps showing them too.
+
+The build reads the state from the files, so an item you publish in Canvas comes
+back on the site once a `sync` or `pull` has changed its file and you have
+pushed that. Whether the course uses Canvas it reads from `.canvas-sync.json`,
+which is in the repository. While that file is gone, as between
+`npx coursewright reset-sync-state` and the push that writes a new one, the site
+is that of a course without Canvas: what is marked as unpublished stays out, and
+a page or a module without the key is shown.
+
+A course that synced before Coursewright kept a publish state has files without
+the key. Its site stays as it was, `published: false` alone counting, until a
+`sync` or a `pull` has taken the state from Canvas; from then on the pages and
+modules that are hidden there leave the site. After a run with `-m` that goes
+for the modules it named, and the rest of the course keeps the old rule until
+its turn.
 
 That is all it hides. A file in `_files/` that a published page also links to is
 published through that page. Everything under `static/` is published whatever
 links to it. And the markdown itself is in your repository: if the repository is
 public on GitHub, an unpublished assignment or a solutions page can be read
 there by anyone. Keep material that must stay private in `evaluations/` or
-`sources/` of a private repository, not behind `published: false`.
+`sources/` of a private repository, not behind a publish state.
 
 Until you switch Pages on, the workflow still starts on every push, sees that
 publishing is off, and skips the build. A course that never publishes collects

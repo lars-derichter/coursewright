@@ -113,9 +113,11 @@ npx coursewright reset-sync-state
 This deletes `.canvas-sync.json`, the one record of which Canvas object each
 file and folder is. Your content is untouched: only the sync bookkeeping goes.
 
-That file is committed, so its deletion is a change to your project like any
-other: stage it and commit it. The push in step 6 writes a new one, naming the
-new course's objects, and that belongs in a commit too.
+That file is committed. The push in step 6 writes a new one, naming the new
+course's objects, so commit the two as one change after that step. A website
+built in between does not know that the course uses Canvas. It still leaves out
+what your files mark as unpublished, a module that says `published: false`
+included, and shows a page or a module that has no `published` key at all.
 
 ## 6. Push to Canvas
 

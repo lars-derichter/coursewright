@@ -70,11 +70,14 @@ The flagged scope, `--flagged` on the terminal, reads the `export: true`
 frontmatter flag, so you can mark the exam-relevant items once and keep
 exporting just those. See [Frontmatter](frontmatter.md#common-fields).
 
-An item marked `published: false` is left out of every export, whatever selected
-it: a module, the course, `--flagged`, a TOC line or a path you typed. The
-export says which items it left out, and stops when nothing else is left. A link
-to such an item from a page that is in the export becomes plain text, as a link
-to any page outside the document does.
+An unpublished item is left out of every export, whatever selected it: a module,
+the course, `--flagged`, a TOC line or a path you typed. That is an item that
+says `published: false`, and in a course that uses Canvas also one without
+`published: true` and everything in an unpublished module, by
+[the same rule as the website](hosting.md#what-the-site-publishes). The export
+says which items it left out, and stops when nothing else is left. A link to
+such an item from a page that is in the export becomes plain text, as a link to
+any page outside the document does.
 
 Output lands in `exports/` (gitignored). A whole-course export takes its title,
 and its filename, from `title` in `course.config.yml`

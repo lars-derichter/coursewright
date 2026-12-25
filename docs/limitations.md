@@ -32,11 +32,19 @@ Their short list, in full:
   in the site configuration Coursewright provides, so a page at that depth is
   published nowhere. See
   [the folder structure is a contract](#the-folder-structure-is-a-contract).
-- **`published: false` hides an item from the site and the exports, not from the
-  repository.** The build and every export leave such an item out, but the
-  markdown stays readable wherever the repository is, and a file a published
-  page also links to is published through that page. See
+- **An unpublished item is hidden from the site and the exports, not from the
+  repository.** The build and every export leave it out, but the markdown stays
+  readable wherever the repository is, and a file a published page also links to
+  is published through that page. See
   [What the Site Publishes](hosting.md#what-the-site-publishes).
+- **An unpublished subsection hides only itself.** On Canvas its heading goes
+  and its items stay visible, so on the website and in an export they stay too.
+  The heading stays there with them: the sidebar and the document have no other
+  place for its items. To hide the items, unpublish them, or the module.
+- **The website knows that a course uses Canvas by `.canvas-sync.json`.**
+  Without that file, right after `reset-sync-state` for one, a page is on the
+  site unless it says `published: false` itself, also in a module you keep
+  hidden. Commit the deletion together with the new file the next `push` writes.
 - **GitHub Flavored Markdown is the baseline, with known gaps.** Pages are GFM
   in all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are

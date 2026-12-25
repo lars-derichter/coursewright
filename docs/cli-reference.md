@@ -479,8 +479,10 @@ npx coursewright publish --all                       # the whole course
 Where the publish state was never taken from Canvas, in a course that has not
 synced since Coursewright records it, the next `sync` writes Canvas's state over
 yours. The command says so; run `sync` first and mark afterwards. In a course
-that does not use Canvas, `published: false` keeps a page off the website and
-out of the exports, and the key of a folder does nothing.
+that does not use Canvas, what is marked as unpublished is kept off the website
+and out of the exports: a page, a file, and a module with everything in it. The
+key of a subsection does nothing there, and neither does a key that is not
+there.
 
 ## Glossary
 

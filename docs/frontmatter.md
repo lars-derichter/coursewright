@@ -23,7 +23,7 @@ or an external tool, write the file yourself with the frontmatter below.
 | `title`       | string  | The page heading on the site, on Canvas and in every export, and the item's display title on Canvas. The body never repeats it. Derived from the filename if omitted, and written into your file the first time a run creates or adopts the Canvas object. |
 | `canvas_type` | string  | One of `page`, `assignment`, `discussion`, `quiz`, `external_url`, `external_tool`, `file`. Defaults to `page`.                                                                                                                                            |
 | `export`      | boolean | Set `true` to include this item in `npx coursewright export --flagged`. See [Exporting](exporting.md).                                                                                                                                                     |
-| `published`   | boolean | Whether students see the item on Canvas, for every type. Synced both ways: change the line and push, or publish in Canvas and pull. `false` also keeps the item off the website and out of every export. See [Published or Not](#published-or-not).        |
+| `published`   | boolean | Whether students see the item on Canvas, for every type. Synced both ways: change the line and push, or publish in Canvas and pull. An unpublished item is also kept off the website and out of every export. See [Published or Not](#published-or-not).   |
 
 That `title:` line is spliced in as text; nothing else in the file is touched,
 and a file that already declares a title is left alone. `push` writes it too,
@@ -99,14 +99,20 @@ uses Canvas, `npx coursewright validate` names each one without it,
 `npx coursewright status` lists everything that is unpublished, and a push says
 how many it sent up hidden for want of the key. A course that does not use
 Canvas needs no key: every page is on the website and in the exports unless it
-says `published: false`.
+says `published: false`, or its module does.
 
 [`npx coursewright publish` and `unpublish`](cli-reference.md#publish-and-unpublish)
 set the key for you, for one item, a folder with everything in it, or the whole
 course.
 
-Canvas does not unpublish an assignment, a graded discussion or a quiz that has
-submissions. The run says so under **Skipped** and leaves it published.
+The website and the exports leave out what is unpublished, and everything in an
+unpublished module; see
+[What the Site Publishes](hosting.md#what-the-site-publishes).
+
+Canvas does not unpublish the course's front page, nor an assignment, a graded
+discussion or a quiz that students have submitted to. The run says so under
+**Skipped**, leaves it published and leaves your file as it is; see
+[Troubleshooting](troubleshooting.md#cannot-unpublish-under-skipped).
 
 ## Page
 

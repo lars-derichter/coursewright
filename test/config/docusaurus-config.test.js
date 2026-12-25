@@ -343,6 +343,64 @@ describe('createConfig for a project apart from the package', () => {
     });
   });
 
+  it('leaves out what a course on Canvas has unpublished', async (t) => {
+    const { DEFAULT_PARSE_FRONT_MATTER } = require('@docusaurus/utils');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-site-canvas-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const write = (name, text) => {
+      const file = path.join(dir, name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, text);
+    };
+    const module = (id, published) => ({
+      canvas_module_id: id,
+      published,
+      items: {},
+    });
+    const modules = { '01-a': module(1, true), '02-b': module(2, false) };
+    write(
+      '.canvas-sync.json',
+      JSON.stringify({ schema_version: 4, course_id: 42, modules }),
+    );
+    for (const [folder, { published }] of Object.entries(modules)) {
+      write(
+        `course/${folder}/_category_.json`,
+        JSON.stringify({ customProps: { published } }),
+      );
+    }
+    const pages = {
+      'index.md': '---\ntitle: Home\n---\n',
+      '01-a/01-shown.md': '---\ntitle: A\npublished: true\n---\n',
+      '01-a/02-silent.md': '---\ntitle: B\n---\n',
+      '02-b/01-inside.md': '---\ntitle: C\npublished: true\n---\n',
+    };
+    for (const [name, text] of Object.entries(pages)) {
+      write(`course/${name}`, text);
+    }
+    // Files that are items of their own, which a page can link to.
+    write('course/01-a/03-open.zip', '');
+    write('course/02-b/02-key.zip', '');
+
+    const config = createConfig(dir);
+    const drafts = [];
+    for (const [name, fileContent] of Object.entries(pages)) {
+      const { frontMatter } = await config.markdown.parseFrontMatter({
+        filePath: path.join(dir, 'course', name),
+        fileContent,
+        defaultParseFrontMatter: DEFAULT_PARSE_FRONT_MATTER,
+      });
+      if (frontMatter.draft) drafts.push(name);
+    }
+    assert.deepEqual(drafts, ['01-a/02-silent.md', '02-b/01-inside.md']);
+    const [, options] =
+      config.presets[0][1].docs.beforeDefaultRemarkPlugins.find(
+        ([plugin]) =>
+          plugin === require('../../src/plugins/remark-unpublished-links'),
+      );
+    assert.deepEqual(options.unpublished, drafts);
+    assert.deepEqual(options.unpublishedFiles, ['02-b/02-key.zip']);
+  });
+
   it('hands the project, not the package, to the plugins', () => {
     withThinProject('title: Thin\n', (dir) => {
       const config = createConfig(dir);

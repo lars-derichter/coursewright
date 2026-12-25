@@ -647,6 +647,12 @@ Canvas**, and changing the line is how you overrule Canvas afterwards. From then
 on the line and Canvas follow each other, whichever you change; see
 [Published or Not](frontmatter.md#published-or-not).
 
+That run also settles your website and your exports. Up to it they show every
+page that does not say `published: false`; after it they leave out what is
+unpublished on Canvas, and every page of a module that is hidden there. A module
+you publish when its week comes is not on the website before that either. See
+[What the Site Publishes](hosting.md#what-the-site-publishes).
+
 `push` writes no files, so it leaves the publish state of such a pair alone on
 both sides, and lists the ones that differ under **Publish state left as it
 is**. Run `npx coursewright sync` or `npx coursewright pull` once to settle

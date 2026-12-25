@@ -463,6 +463,9 @@ function buildReport(report, options = {}) {
         ),
       '  A module or an item with no publish state in the sync state gets the ' +
         'one Canvas has. Nothing was published or unpublished there.',
+      ...(taken.some((action) => !action.published)
+        ? ['  What is unpublished is left out of the website and the exports.']
+        : []),
     ]);
   }
 

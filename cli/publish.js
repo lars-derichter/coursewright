@@ -139,9 +139,10 @@ function run(command, paths, options) {
 
   if (!canvasInUse({ projectRoot: PROJECT_ROOT })) {
     log.info(
-      `[${command}] This course does not use Canvas. A page that says ` +
-        '`published: false` is left out of the website and the exports, and ' +
-        'a module or a subsection has no publish state of its own.',
+      `[${command}] This course does not use Canvas. What is marked as ` +
+        'unpublished is left out of the website and the exports: a page, a ' +
+        'file, and a module with everything in it. Nothing is left out for ' +
+        'a key that is not there, or for a subsection.',
     );
     return;
   }

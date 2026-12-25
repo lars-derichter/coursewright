@@ -302,6 +302,7 @@ describe('publish and unpublish', () => {
     const { status, text } = run(dir, ['unpublish', 'course/01-intro']);
     assert.equal(status, 0, text);
     assert.match(text, /does not use Canvas/);
+    assert.match(text, /a module with everything in it/);
     assert.doesNotMatch(text, /npx coursewright sync/);
   });
 });
