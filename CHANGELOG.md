@@ -988,6 +988,14 @@ migration, which `npx coursewright migrate` carries out and
   two file items on one file here could be open to students and the other
   closed. The old file is deleted when nothing in the course names it any more,
   as after a rename.
+- New contents for a file that a page embeds stay locked when the file item on
+  it goes to another file at the same time. The run moved the locked file to the
+  place of the other one and uploaded the new contents as a new file, which
+  Canvas opens: a file you had locked in the Files area was open to students
+  after it, and nothing said so. The new contents now replace the locked file.
+  So does the file of a page that comes to show it in that same run: the push
+  deleted the locked file, as one the file item had left behind, and sent the
+  page's copy as a new file.
 - A file that somebody locked in the Files area of the course stays locked when
   a page sends it for the first time, or for the first time after
   `reset-sync-state`. The upload replaced the locked file and opened it to

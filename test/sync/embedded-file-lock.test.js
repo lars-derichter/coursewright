@@ -1454,3 +1454,174 @@ it('asks nothing more of Canvas for a file that is not locked', async (t) => {
   assert.deepEqual(filePuts(course), []);
   assert.doesNotMatch(out, REPORT);
 });
+
+describe('a page that comes to show the file its file item goes away from', () => {
+  const OTHER = '01-start/_files/handout.docx';
+  const LATE = '01-start/04-late.md';
+  const LOCKED = /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx/;
+  /**
+   * A file item alone is on the file. Before one push it goes to another
+   * binary, and a page links the first one: `first` says whether that page is
+   * before the item in the module. A published item's file was locked by hand.
+   */
+  const moved = async (t, published, first) => {
+    const course = filesCourse(t, {
+      '01-start/_category_.json': category('Start', 1),
+      [BASICS]: page('Basics', 'Nothing yet.'),
+      [ITEM]: wrapper({ published }),
+      [LATE]: page('Late', 'Nothing yet.'),
+      [DOCX]: 'v1',
+      [OTHER]: 'handout',
+    });
+    await course.run('push');
+    const id = course.state().modules['01-start'].items[ITEM].canvas_id;
+    if (published) course.canvas.file(id).published = false;
+    course.write(ITEM, wrapper({ ref: '_files/handout.docx', published }));
+    course.write(
+      first ? BASICS : LATE,
+      page('Shows', '[The course](_files/course.docx).'),
+    );
+    return { course, id };
+  };
+  const deleted = (course) =>
+    written(course).filter((line) => /^DELETE .*\/files\/\d+/.test(line));
+
+  for (const first of [true, false]) {
+    const order = first ? 'before' : 'after';
+    it(`keeps a file somebody locked, the page ${order} the item`, async (t) => {
+      const { course, id } = await moved(t, true, first);
+      const out = await course.run('push');
+
+      assert.equal(process.exitCode, 0);
+      assert.deepEqual(deleted(course), []);
+      assert.equal(embedded(course).canvas_file_id, id);
+      assert.ok(!isOpen(course), 'the lock somebody set is still there');
+      assert.match(out, LOCKED);
+    });
+
+    it(`opens what the item had closed and says so, the page ${order} the item`, async (t) => {
+      const { course, id } = await moved(t, false, first);
+      const out = await course.run('push');
+
+      assert.deepEqual(deleted(course), []);
+      assert.equal(embedded(course).canvas_file_id, id);
+      assert.ok(isOpen(course));
+      assert.match(out, REPORT);
+    });
+  }
+
+  it('is not done for a file item that comes to it, which sets its own lock', async (t) => {
+    // The unpublished item goes to the binary that the published one leaves.
+    // Its module item is on the file its row names, and that one alone closes.
+    const FIRST = '01-start/00-first.md';
+    const course = filesCourse(t, {
+      '01-start/_category_.json': category('Start', 1),
+      [FIRST]: wrapper({ title: 'First' }),
+      [ITEM]: wrapper({ ref: '_files/handout.docx', published: true }),
+      [DOCX]: 'v1',
+      [OTHER]: 'handout',
+      '01-start/_files/third.docx': 'third',
+    });
+    await course.run('push');
+    course.write(
+      FIRST,
+      wrapper({ title: 'First', ref: '_files/handout.docx' }),
+    );
+    course.write(ITEM, wrapper({ ref: '_files/third.docx', published: true }));
+    await course.run('push');
+
+    assert.equal(process.exitCode, 0);
+    const { items, canvas_module_id: moduleId } =
+      course.state().modules['01-start'];
+    const listed = course.canvas.items(moduleId);
+    for (const [itemPath, bytes, open] of [
+      [FIRST, 'handout', false],
+      [ITEM, 'third', true],
+    ]) {
+      const row = items[itemPath];
+      const on = listed.find((item) => item.id === row.module_item_id);
+      assert.equal(String(on.content_id), String(row.canvas_id), itemPath);
+      const file = course.canvas.file(row.canvas_id);
+      assert.equal(file.bytes.toString(), bytes);
+      assert.equal(file.published !== false, open, itemPath);
+    }
+  });
+});
+
+describe('new bytes for a page whose file item went to another file', () => {
+  const OTHER = '01-start/_files/handout.docx';
+  /** The page comes first in the module, so its bytes go up first. */
+  const changed = async (t, published, tree = SHARED, item = ITEM) => {
+    const ref = item === ITEM ? '_files' : '../01-start/_files';
+    const { course, id } = await pushed(t, {
+      ...tree,
+      [item]: wrapper({ ref: `${ref}/course.docx`, published }),
+    });
+    course.canvas.file(id).published = false;
+    course.write(OTHER, 'handout');
+    course.write(item, wrapper({ ref: `${ref}/handout.docx`, published }));
+    course.write(DOCX, 'v2');
+    return course;
+  };
+
+  it('stay locked when somebody locked the file, which is named', async (t) => {
+    const course = await changed(t, true);
+    const out = await course.run('push');
+    assert.ok(!isOpen(course));
+    assert.deepEqual(course.shown('basics'), ['v2']);
+    assert.match(out, LEFT);
+  });
+
+  it('are opened when the lock was that of the item, which is said', async (t) => {
+    const course = await changed(t, false);
+    const out = await course.run('push');
+    const { canvas_id: other } = course.state().modules['01-start'].items[ITEM];
+    assert.ok(isOpen(course));
+    assert.match(out, REPORT);
+    assert.ok(!isOpen(course, other), 'its own file is closed');
+    assert.equal(course.canvas.file(other).bytes.toString(), 'handout');
+    assert.deepEqual(course.shown('basics'), ['v2']);
+  });
+
+  it('are opened by the run for the item after one for the page alone', async (t) => {
+    const course = await changed(t, false, ACROSS, NEXT_ITEM);
+    await course.run('push', { module: '01-start' });
+    assert.match(await course.run('push'), REPORT);
+    assert.ok(isOpen(course));
+    assert.deepEqual(course.shown('basics'), ['v2']);
+  });
+
+  for (const published of [true, false]) {
+    it(`stay locked in a run for the page alone, the item ${published ? '' : 'un'}published`, async (t) => {
+      const course = await changed(t, published, ACROSS, NEXT_ITEM);
+      const out = await course.run('push', { module: '01-start' });
+      assert.ok(!isOpen(course));
+      assert.deepEqual(course.shown('basics'), ['v2']);
+      // The item is on the file until the run for its own module.
+      assert.doesNotMatch(out, /Locked on Canvas/);
+    });
+  }
+
+  it('stay locked when two files here share the one on Canvas', async (t) => {
+    // What a release up to 2.0.0-beta.1 could make: the page's file and the
+    // item's are two here and one there. The page gets a file of its own.
+    const { course, id } = await pushed(t, {
+      ...START,
+      [OTHER]: 'v1',
+      [ITEM]: wrapper({ ref: '_files/handout.docx', published: true }),
+    });
+    const state = course.state();
+    const row = state.modules['01-start'].items[ITEM];
+    const left = row.canvas_id;
+    row.canvas_id = id;
+    course.setState(state);
+    course.canvas.replaceFile(left, id);
+    course.canvas.file(id).published = false;
+    course.write(DOCX, 'v2');
+    await course.run('push');
+    assert.notEqual(embedded(course).canvas_file_id, id);
+    assert.ok(!isOpen(course));
+    assert.deepEqual(course.shown('basics'), ['v2']);
+    assert.equal(course.canvas.file(id).bytes.toString(), 'v1');
+  });
+});

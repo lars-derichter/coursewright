@@ -234,7 +234,15 @@ A file Canvas already holds is replaced in the folder it is in, wherever that is
 (`uploadTarget`). It is read before the upload, which costs one request per
 changed file, and a link somebody made to it in Canvas keeps working. It gets a
 folder of its own when it is not this file's alone, because another row holds
-the same id. A recorded id can answer with another file: one that somebody
+the same id. The row of a file item on its way to another binary does not count,
+once a page has this one on the file (`recordedElsewhere`): it gets another file
+in its own turn, and the new contents of the page replace the file it leaves,
+lock and all. A page that comes to show the binary in that same run has no file
+recorded for it yet, so the file is known by its place: the one in the folder
+and under the name the binary mirrors, which only rows of such file items name,
+stays there and is uploaded over (`leftByItems`), and the item's turn does not
+delete it as left behind while a page students can see shows the binary
+(`shownInPlace`). A recorded id can answer with another file: one that somebody
 uploaded over it in the Files area, or a run that this sync state does not know
 of. Canvas has then moved the module item of the file item to that file, so
 where the list of the module names it (`listedFileId`), it is the same file
