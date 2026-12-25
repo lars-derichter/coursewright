@@ -424,10 +424,12 @@ into `.md` files text that anyone with edit rights on the Canvas page typed.
 With the key on, a pull escapes every brace it writes outside code (`\{` and
 `\}`, or `&#123;` and `&#125;` in a table that comes back as HTML), so such text
 stays text, and the next push reads each escape back as the brace it was. It
-covers what a pull writes, not what you type. The key is optional and `false` by
-default; a value other than `true` or `false` is ignored with a warning. Run
-`npx coursewright clear` after you change it, since the site's cache keeps pages
-compiled the old way.
+covers what a pull writes, not what you type, and braces only: inside a table or
+a `<details>` block that comes back as HTML, MDX still reads an asterisk or an
+underscore as markup, and a code block in such a table loses its indentation on
+the website. The key is optional and `false` by default; a value other than
+`true` or `false` is ignored with a warning. Run `npx coursewright clear` after
+you change it, since the site's cache keeps pages compiled the old way.
 
 ## Pre-Ship Checks
 

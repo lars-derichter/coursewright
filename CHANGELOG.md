@@ -579,7 +579,8 @@ migration, which `npx coursewright migrate` carries out and
   `canvas_markdown_hash` for it, so the first `sync`, `push` or `pull` after the
   update reads every page once, which takes longer than usual in a large course,
   and leaves a change to that file to commit; it changes nothing else on either
-  side. An edit that markdown cannot hold, such as a text colour, is no longer
+  side. A run with `-m` does none of that reading, so the first run without it
+  does. An edit that markdown cannot hold, such as a text colour, is no longer
   seen as a change. See
   [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
 - Two files with the same name in two subfolders of one module, two
@@ -622,6 +623,15 @@ migration, which `npx coursewright migrate` carries out and
   out in a player's own address. A page that lost such a tag to an earlier pull
   gets it back only if Canvas still has it and the page is pulled again after a
   change there. See
+  [Content Conversion](docs/architecture.md#content-conversion).
+- A table a pull keeps as HTML, one with a list or a heading in a cell, is
+  written by the same rules as the other HTML it keeps. It used to come through
+  as Canvas had it, an `onclick` or a `<script>` included. It keeps its
+  `colspan`, `rowspan`, `scope`, `headers`, alignment and styles, has a row to a
+  line, and no longer gets a `<div class="joplin-table-wrapper">` around it. A
+  file that has that `<div>` keeps it until the page is pulled again. A table
+  with a code block in a cell is kept as HTML too: it became a pipe table with
+  the code on one line, and every pull wrote the page differently. See
   [Content Conversion](docs/architecture.md#content-conversion).
 - `push --prune-canvas` and `sync --prune-canvas` no longer delete a file from
   Canvas that a page here shows by its Canvas address, such as

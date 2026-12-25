@@ -1068,7 +1068,7 @@ describe('braces, for a course that reads .md as MDX', () => {
     // A list in a cell: the tables plugin hands the table back as HTML, where
     // a backslash would reach Canvas as a backslash.
     const md = htmlToMarkdown(KEPT_TABLE, { escapeBraces: true });
-    assert.match(md, /^<div class="joplin-table-wrapper"><table>/);
+    assert.match(md, /^<table>/);
     assert.equal(/[{}]/.test(md), false, md);
     assert.match(md, /<li>Run &#123;alert\(1\)&#125;<\/li>/);
     assert.match(md, /<code>if \(a\) &#123; b\(\); &#125;<\/code>/);

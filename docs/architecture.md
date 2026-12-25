@@ -931,19 +931,27 @@ neither rename nor relink.
   (`isCopiedAddress`), which Canvas keeps as well. The Canvas file an embed
   plays is not downloaded (`COPIED_HTML` in the same file): the page keeps the
   address, so a copy would be a file nothing references
+- A table no pipe table can hold, one with a list, a heading, a rule or a
+  quotation in a cell, is written as HTML by the same rules (`tableHtml`), a row
+  to a line. Every attribute those rules let through stays: `colspan`,
+  `rowspan`, `scope`, `headers` and `id`, the alignment, and also `style`,
+  `border` and `width`. The next push sends the table as it is written here, so
+  what a pull left out would be gone from Canvas. A course that reads `.md` as
+  MDX loses the `style`, except for the alignment of a cell, which becomes
+  `align`. A line break in a `<pre>` is written as `&#10;`, since a blank line
+  would end the table
 - Text is escaped where the site would read it as something else: an opening `<`
   always, and every `{` and `}` in a course that reads `.md` as MDX
   (`markdown.mdx: true`), where a brace starts a JavaScript expression. Code
   spans and blocks keep theirs. Turndown escapes text nodes only, so what
   reaches the markdown another way is escaped apart: text straight in an alert,
-  an image's alt text, a table's caption, and a table the plugin keeps as HTML
-  (one with a list, a heading, a code block or a quotation in a cell), where a
-  brace becomes `&#123;` or `&#125;` because no backslash escape exists there. A
-  web address in text with a brace in it also gets a backslash after its scheme
+  an image's alt text and a table's caption. In an element kept as HTML a brace
+  becomes `&#123;` or `&#125;`, because no backslash escape exists there. A web
+  address in text with a brace in it also gets a backslash after its scheme
   (`https\://`), which keeps both parsers from linking it with the backslashes
   inside. Marked reads each escape back as the character it was, so the next
   push sends the HTML Canvas sent
-- A table's inline styling does not survive the trip, by design: the GFM
+- A pipe table's inline styling does not survive the trip, by design: the GFM
   plugin's `preserveTableStyles` is off, so a styled table comes back as a plain
   pipe table and the author's file keeps no `style` attribute. Turned on, the
   plugin would keep any table whose cells carry a border, padding or a

@@ -647,11 +647,14 @@ to merge against even in principle.
   above is what stands between those two outcomes.
 - **The round trip is lossy.** Canvas HTML becomes markdown through a converter.
   Embedded frames, videos and audio players, `<details>` blocks, `<sub>`,
-  `<sup>`, `<kbd>`, `<mark>` and `<abbr>` are kept as HTML. Other elements
-  markdown has no form for, such as a definition list, a preformatted block
-  without code in it, a merged table cell or a table of one cell, lose their tag
-  and keep their text. `sync` and `pull` name them and ask before they write
-  over a file, page by page, and a run without a terminal skips the page
+  `<sup>`, `<kbd>`, `<mark>` and `<abbr>` are kept as HTML, and so is a table
+  with a list, a heading, a code block or a quotation in a cell. A PDF or Word
+  export leaves such a table out, text and all, and the summary line of a
+  `<details>` block with it, because pandoc drops a block of HTML. Other
+  elements markdown has no form for, such as a definition list, a preformatted
+  block without code in it, a merged table cell or a table of one cell, lose
+  their tag and keep their text. `sync` and `pull` name them and ask before they
+  write over a file, page by page, and a run without a terminal skips the page
   ([Running without a Terminal](user-guide.md#running-without-a-terminal)). A
   page that is new here is written without asking, and the report names what was
   left out of it. How something looks goes without a word: colours, widths, the
