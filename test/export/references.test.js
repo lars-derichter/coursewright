@@ -154,11 +154,47 @@ describe('inlineReferences', () => {
     );
   });
 
-  it('leaves a definition over several lines, and its uses, to pandoc', () => {
-    const md = 'See [docs] and [b].\n\n[docs]:\n  /docs';
+  it('takes a definition whose address, or title, is on a line of its own', () => {
+    for (const [md, expected] of [
+      ['See [docs].\n\n[docs]:\n  /docs', 'See [docs](/docs).\n'],
+      [
+        'See [docs].\n\n[docs]:\n<a b.md>\n"The\ndocs"\n\nOn.',
+        'See [docs](<a b.md> "The docs").\n\nOn.',
+      ],
+      ['See [the docs].\n\n[the\ndocs]: /docs', 'See [the docs](/docs).\n'],
+      [
+        "> See [docs].\n>\n> [docs]:\n> /docs\n> 'T'\n> [b]: /b\n\nOn.",
+        "> See [docs](/docs 'T').\n>\n>\n>\n\nOn.",
+      ],
+      // The first of these is no title, and the second no definition.
+      [
+        'See [docs].\n\n[docs]:\n/docs\n"Text" on.',
+        'See [docs](/docs).\n\n"Text" on.',
+      ],
+      ['See [docs].\n\n[docs]:\n\n/docs', 'See [docs].\n\n[docs]:\n\n/docs'],
+    ]) {
+      assert.equal(inlineReferences(md), expected);
+    }
+  });
+
+  it('takes one that stands in a list, and keeps the marker before it', () => {
     assert.equal(
-      inlineReferences(`${md}\n\n[b]: /b`),
-      `${md.replace('[b]', '[b](/b)')}\n`,
+      inlineReferences(
+        '1. See [docs] and [b].\n\n   [docs]: /docs\n\n   On.\n2. [b]: /b\n\nEnd.',
+      ),
+      '1. See [docs](/docs) and [b](/b).\n\n   On.\n2.\n\nEnd.',
+    );
+  });
+
+  it('takes no line under a footnote for a definition', () => {
+    const md = 'A.[^1] [docs]\n\n[^1]: Word\n[docs]: /docs';
+    assert.equal(inlineReferences(md), md);
+  });
+
+  it('follows a label before a colon where the page defines it', () => {
+    assert.equal(
+      inlineReferences('[docs]: see this page\n\n[docs]: /docs'),
+      '[docs](/docs): see this page\n',
     );
   });
 });

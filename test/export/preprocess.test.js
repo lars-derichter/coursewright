@@ -647,6 +647,24 @@ describe('preprocessItem', () => {
     );
   });
 
+  it('follows a reference whose address is on the line after its label', () => {
+    const images = new Map();
+    assert.equal(
+      preprocessItem(
+        '[go][r], [out] and ![b][i]\n\n[r]:\n01-first.md\n[out]:\n  99-x.md\n[i]:\n  _files/a.png\n  "T"',
+        item,
+        {
+          ...ctx,
+          includedPaths: new Set(['01-a/01-first.md']),
+          anchorFor: () => 'sec-first',
+          images,
+        },
+      ),
+      '[go](#sec-first), out and ![b](<course/01-a/_files/a.png> "T")',
+    );
+    assert.deepEqual([...images.keys()], ['course/01-a/_files/a.png']);
+  });
+
   describe('of what the website prints as typed', () => {
     const typed =
       '[go](01-first.md) [out](99-x.md) ![b](_files/a.png) [p] ![pic] [^1] \\~';

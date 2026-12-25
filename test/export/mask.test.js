@@ -16,6 +16,8 @@ const PAGES = {
   'a fence in a quote': '> text\n>\n> ```\n> code\n> ```\n>\n> text\n\ntext',
   'an indented block in a quote': '>     code\n\ntext',
   'a quote in a quote': '> > ```\n> > code\n> > ```\n> text',
+  'a quote in a quote, and a line with no marker under it':
+    '> > text\n> > <div>html</div>\ntext `code`\n\n> >\n> > `code`\ntext',
   'a fence on the line of a marker':
     '- ```\n  code\n  ```\n- text\n\ntext\n\n1. ~~~\n   code\n   ~~~\n\ntext',
   'a fence in a list': '- text\n\n  ```\n  code\n  ```\n\n  text\n\ntext',

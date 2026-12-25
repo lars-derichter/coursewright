@@ -582,12 +582,19 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     }
   });
 
-  /** The three ways a page writes one image. */
+  /**
+   * A definition the exporter does not read, because marked does not: the
+   * address is on a line without the marker of the quote. Pandoc does, and so
+   * has the address as it is.
+   */
+  const unread = (label, address) => `> [${label}]:\n${address}`;
+
+  /** The ways a page writes one image. */
   const written = (address) => [
     `![Alt](${address})`,
     `![Alt][a]\n\n[a]: ${address}`,
-    // Not read by the exporter, so pandoc has it as it is.
     `![Alt][a]\n\n[a]:\n  ${address}`,
+    `![Alt][a]\n\n${unread('a', address)}`,
     `Text <img src="${address}" alt="Alt"> on.`,
     `<p>\n<img src="${address}" alt="Alt">\n</p>`,
   ];
@@ -751,7 +758,8 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
             ),
             page(
               2,
-              '> [!NOTE]\n> - ![b](//e.org/3.png)\n\n![c]\n\n[c]:\n  /etc/hosts',
+              '> [!NOTE]\n> - ![b](//e.org/3.png)\n\n![c]\n\n' +
+                unread('c', '/etc/hosts'),
             ),
           ],
         },
@@ -793,8 +801,7 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
 
   it('embeds one whose address spells a character as an entity', () => {
     fs.writeFileSync(path.join(files, 'q&a.png'), Buffer.from(PIXEL, 'base64'));
-    // But for the definition over two lines, which the exporter does not read.
-    const read = (body) => !body.includes('[a]:\n');
+    const read = (body) => !body.includes(unread('a', '').trim());
     for (const body of [
       '![a](_files/pl&#97;in.png)',
       ...written('_files/q&amp;a.png').filter(read),
@@ -956,6 +963,10 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     'a reference with ..': '![Alt][s]\n\n[s]: ../../secret.png',
     'a reference with an encoded path with ..':
       '![Alt][s]\n\n[s]: %2e%2e/%2e%2e/secret.png',
+    'a reference with the address on the next line': `![Alt][s]\n\n[s]:\n  <${secret}>`,
+    'a reference with .. on the next line, in a quote':
+      '> ![Alt][s]\n>\n> [s]:\n> ../../secret.png',
+    'a reference defined in a list': '- ![Alt][s]\n\n  [s]: ../../secret.png',
     'a reference through a symlink':
       '![Alt][s]\n\n[s]: _files/linked/secret.png',
     'a path through a symlink': '![Alt](_files/linked/secret.png)',
@@ -964,22 +975,22 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     'one a line break in another path adds': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]: <${secret}>`,
     'one a line break in a reference adds': `![x][p] ![Alt][s]\n\n[p]: <_files/x%0A${secret}>\n[s]: <${secret}>`,
     // Definitions the exporter does not read, so pandoc has the path as it is.
-    'the path the exporter writes for another': `${INSIDE}\n\n![Alt][s]\n\n[s]:\n  ${WRITTEN}`,
-    'that path with an escape': `${INSIDE}\n\n1.  ![Alt][s]\n\n    [s]: ${WRITTEN.replace('plain', '%70lain')}`,
+    'the path the exporter writes for another': `${INSIDE}\n\n![Alt][s]\n\n${unread('s', WRITTEN)}`,
+    'that path with an escape': `${INSIDE}\n\n![Alt][s]\n\n${unread('s', WRITTEN.replace('plain', '%70lain'))}`,
     // The list has two lines for an image, so the break would make the part
     // before it a name for the part after it.
-    'one a line break in another path names': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]:\n  course/01-mod/_files/x`,
+    'one a line break in another path names': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n${unread('s', 'course/01-mod/_files/x')}`,
     'an <img> with an absolute path': `Text <img src="${secret}" alt="Alt"> on.`,
     'an <img> with a path with ..': `Text <img alt='Alt' src='../../secret.png'> on.`,
     'an <img> with an encoded path with ..': `Text <img alt=Alt src=%2e%2e/%2e%2e/secret.png> on.`,
     'an <img> with a file: address': `Text <img src="file://${encoded}" alt="Alt"/> on.`,
     'an <img> through a symlink': `Text <img src="_files/linked/secret.png" alt="Alt"> on.`,
-    'an <img> with a line break in its path': `Text <img src="_files/x%0A${secret}" alt="Alt"> on.\n\n![][s]\n\n[s]:\n  <${secret}>`,
+    'an <img> with a line break in its path': `Text <img src="_files/x%0A${secret}" alt="Alt"> on.\n\n![][s]\n\n${unread('s', `<${secret}>`)}`,
     'an <img> with an entity for a line break': `Text <img src="_files/x&#10;${secret}" alt="Alt"> on.`,
     'an <img> in a block of HTML': `<p align="center">\n  <img src="${secret}" alt="Alt">\n</p>`,
     'an <img> that is a block': `<img src="../../secret.png" alt="Alt">`,
     'an <img> with the path the exporter writes for another': `${INSIDE}\n\nText <img src="/${WRITTEN}" alt="Alt"> on.`,
-    'an <img> in code the exporter takes for text': `\`\`\n<img src="${secret}" alt="Alt">\n\`\``,
+    'an <img> in a code span over two lines': `\`\`\n<img src="${secret}" alt="Alt">\n\`\``,
     'an image in the alt text of another': `![Alt ![x](<${secret}>)](<${secret}>)`,
   })) {
     it(`leaves out ${name}, and keeps its alt text`, () => {
