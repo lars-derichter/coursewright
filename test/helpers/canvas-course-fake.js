@@ -194,6 +194,8 @@ function fakeCanvasCourse({
       [...fileStore.values()].map((f) => `${f.folder}/${f.name}`).sort(),
     /** The file an id answers with now, or undefined once it is deleted. */
     file: fileOf,
+    /** Put a file in the course, as an upload in the Files area does. */
+    addFile,
     /** Move a file to another folder, as the Files area can. */
     moveFile(id, folder) {
       fileOf(id).folder = folder;

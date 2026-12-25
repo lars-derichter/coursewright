@@ -738,6 +738,23 @@ neither rename nor relink.
 - Uses `turndown` with atx headings and fenced code blocks
 - Custom rules convert alert divs back to GFM alert syntax
 - Custom rules resolve Canvas internal links and file URLs
+- What Canvas keeps and markdown has no form for is written as HTML
+  (`keptHtmlRules`): `iframe`, `video` and `audio` as they stand, a `<details>`
+  block with its summary as HTML and the rest of it as markdown, and `sub`,
+  `sup`, `kbd`, `mark` and `abbr` around the markdown in them. Each is written
+  so that both readings of a `.md` page take it: no blank line inside a block,
+  `controls` and `open` without a value, a slash in a void tag. MDX cannot hold
+  a `style` written as text, so a course that reads `.md` as MDX keeps an
+  embed's width and height from it and nothing else. The website serves that
+  HTML as it stands and the page is not the author's own text, so the copy holds
+  nothing that runs, whatever Canvas let through (`isCopiedAttribute` and
+  `NEVER_COPIED` in `lib/convert/raw-html.js`): no event handler, no `srcdoc`,
+  no `<script>`, `<style>`, `<object>` or `<svg>` inside a kept element, and an
+  address only when it is a web address or names no scheme, `mailto:` or `tel:`
+  in a link, or `data:` holding a recording, a still or captions in a player
+  (`isCopiedAddress`), which Canvas keeps as well. The Canvas file an embed
+  plays is not downloaded (`COPIED_HTML` in the same file): the page keeps the
+  address, so a copy would be a file nothing references
 - Text is escaped where the site would read it as something else: an opening `<`
   always, and every `{` and `}` in a course that reads `.md` as MDX
   (`markdown.mdx: true`), where a brace starts a JavaScript expression. Code

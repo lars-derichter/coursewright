@@ -522,6 +522,18 @@ migration, which `npx coursewright migrate` carries out and
   more after the update. `npx coursewright check` now warns when
   `.gitattributes` has no rule that keeps line endings the same on every
   platform.
+- A pull keeps an embedded `<iframe>`, `<video>` or `<audio>`, a `<details>`
+  block and `<sub>`, `<sup>`, `<kbd>`, `<mark>` and `<abbr>`, as HTML in the
+  markdown file. It used to drop the tags without a word, so a video a colleague
+  had put in a page was gone here after a pull and gone from Canvas after the
+  next push. What a `<details>` block holds is written as markdown, with its
+  images and links resolved. Of that HTML a pull copies nothing that runs: no
+  event handler, no `srcdoc`, no script, and an address only when it is a web
+  address, one on Canvas itself, a mail or phone link, or a recording written
+  out in a player's own address. A page that lost such a tag to an earlier pull
+  gets it back only if Canvas still has it and the page is pulled again after a
+  change there. See
+  [Content Conversion](docs/architecture.md#content-conversion).
 
 ### For Work on Coursewright Itself
 

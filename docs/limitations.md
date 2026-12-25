@@ -620,8 +620,16 @@ to merge against even in principle.
   pull onto a tree you have already written is a rewrite of it. The git guard
   above is what stands between those two outcomes.
 - **The round trip is lossy.** Canvas HTML becomes markdown through a converter.
-  Raw HTML, anything the Canvas rich-content editor added, and formatting
-  nuances are normalised away.
+  Embedded frames, videos and audio players, `<details>` blocks, `<sub>` and
+  `<sup>` are kept as HTML. Other raw HTML, most of what the Canvas rich-content
+  editor adds, and formatting nuances are normalised away.
+- **A video or a sound uploaded on Canvas stays there.** When a colleague embeds
+  one in a page with the Canvas editor, a pull keeps the player with its address
+  on Canvas and does not download the file. It plays in Canvas; on the website
+  it needs a Canvas login or does not play at all, and a course copied to a new
+  year still points at the old one. Put the file in `_files/` and make it a
+  [file item](frontmatter.md#file-item) when it has to be part of the course
+  here.
 - **An alert written as `[!CAUTION]` comes back as `[!ATTENTION]`.** The two
   spellings are one alert type: both are accepted and render identically, but
   the HTML carries only the one kind, and a pull writes it back in this
