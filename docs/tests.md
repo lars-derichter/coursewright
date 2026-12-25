@@ -589,7 +589,15 @@ repository, and gives each a size nothing else in the course has. The checks:
   linked by its absolute path, is in neither.
 - **The style's own files**: the PDF holds the shipped style's logo, and a
   second PDF, in a copy of that style in a folder with a space and an accent,
-  the logo and the banner of that copy.
+  the logo and the banner of that copy. That style also has a `variables.yaml`
+  and a `page-images.txt`, the names of the exporter's own two files in the
+  folder pandoc runs in: its template prints both as they are, while
+  `--var margin=3cm` and the images of the page show that pandoc read the
+  exporter's.
+- **Layout variables**: a PDF with a `--var` for each variable
+  [Overriding Layout with `--var`](export-styling.md#overriding-layout-with---var)
+  names, read back as the page size, the edges of the text, the height of a
+  word, the fonts and a numbered heading.
 - **Heading structure**: `pdftotext` finds the module, page and section titles
   of the fixture and two tutorial headings; in the DOCX they sit in `Heading1`,
   `Heading2` and `Heading3` paragraphs, a module, a page and a section. The two
@@ -602,8 +610,8 @@ repository, and gives each a size nothing else in the course has. The checks:
   and the DOCX, and unchanged in the markdown.
 
 It needs pandoc and Typst, installed as
-[What You Need](exporting.md#what-you-need) describes, plus `pdftotext` and
-`pdfimages` from poppler, and nothing else:
+[What You Need](exporting.md#what-you-need) describes, plus `pdftotext`,
+`pdfimages` and `pdffonts` from poppler, and nothing else:
 
 | System            | What to install                                                             |
 | ----------------- | --------------------------------------------------------------------------- |

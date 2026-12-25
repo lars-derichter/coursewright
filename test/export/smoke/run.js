@@ -11,8 +11,8 @@ const { readZip } = require('../../helpers/zip');
  * and checks that what comes out is a document at all.
  *
  * `npm run test:export`, and deliberately not `npm test`: it needs pandoc,
- * Typst and poppler's `pdftotext` and `pdfimages` on the PATH, and `npm test`
- * has to pass on a machine with none of them. The unit tests in
+ * Typst and poppler's `pdftotext`, `pdfimages` and `pdffonts` on the PATH, and
+ * `npm test` has to pass on a machine with none of them. The unit tests in
  * `test/export/` never spawn either tool, so this is the only check that the
  * pipeline as a whole still turns markdown into a PDF and a Word file.
  *
@@ -104,6 +104,16 @@ const STYLE_IMAGES = [
   { file: 'banner.png', width: 307, height: 41, rgb: [200, 120, 20] },
 ];
 
+/**
+ * Two more files of that style, which its template prints. They have the names
+ * of the exporter's own two files in the folder pandoc runs in.
+ */
+const STYLE_TEXTS = [
+  { file: 'variables.yaml', text: 'KeptVariablesOfTheStyle' },
+  { file: 'page-images.txt', text: 'KeptImageListOfTheStyle' },
+];
+const STYLE_MARGIN = '3cm';
+
 const pageWithImages = (outside) => `---
 title: ${PAGE_TITLE}
 ---
@@ -159,6 +169,20 @@ A claim with a note.[^smoke] This is ~~struck out~~ text.
 \`\`\`
 `;
 
+/**
+ * Every layout variable docs/export-styling.md and docs/cli-reference.md name,
+ * each with a value the shipped style does not have. The two fonts are inside
+ * Typst itself, so they are there on every system.
+ */
+const LAYOUT = {
+  mainfont: 'New Computer Modern',
+  codefont: 'Libertinus Serif',
+  fontsize: '20pt',
+  margin: '3.5cm',
+  papersize: 'letter',
+  'section-numbering': '1.1.',
+};
+
 let failures = 0;
 
 function check(ok, message) {
@@ -182,6 +206,7 @@ function requireTools() {
     ['typst', ['--version'], /^typst/],
     ['pdftotext', ['-v'], /poppler/i],
     ['pdfimages', ['-v'], /poppler/i],
+    ['pdffonts', ['-v'], /poppler/i],
   ];
   const missing = [];
   for (const [cmd, args, own] of tools) {
@@ -195,9 +220,9 @@ function requireTools() {
   }
   if (missing.length) {
     process.stderr.write(
-      `test:export needs ${missing.join(', ')} on the PATH. pdftotext and ` +
-        'pdfimages are those of poppler. docs/tests.md says what to install ' +
-        'on each system.\n',
+      `test:export needs ${missing.join(', ')} on the PATH. pdftotext, ` +
+        'pdfimages and pdffonts are those of poppler. docs/tests.md says ' +
+        'what to install on each system.\n',
     );
     process.exit(1);
   }
@@ -284,6 +309,9 @@ function buildStyle(project) {
       png(image.width, image.height, image.rgb),
     );
   }
+  for (const { file, text } of STYLE_TEXTS) {
+    fs.writeFileSync(path.join(dir, file), `${text}\n`);
+  }
   const template = path.join(dir, 'template.typ');
   const source = fs.readFileSync(template, 'utf8');
   // A checkout may have CRLF line endings; the `$` of the pattern would miss.
@@ -291,7 +319,13 @@ function buildStyle(project) {
   if (!marker.test(source)) throw new Error('template.typ has no $body$ line');
   fs.writeFileSync(
     template,
-    source.replace(marker, () => '#image("banner.png")\n\n$body$'),
+    source.replace(
+      marker,
+      () =>
+        '#image("banner.png")\n\n' +
+        STYLE_TEXTS.map(({ file }) => `#read("${file}")\n\n`).join('') +
+        '$body$',
+    ),
   );
 }
 
@@ -342,6 +376,72 @@ function checkStyledPdf(file) {
   for (const image of STYLE_IMAGES) {
     check(embeds(image), `embeds its ${image.file} (${sizeOf(image)})`);
   }
+  // The exporter writes a list of images and a file of variables beside the
+  // style's files. Neither may take the place of the style's, or be taken for
+  // it: the page's images and the margin show that pandoc read the exporter's.
+  const text = run('pdftotext', ['-enc', 'UTF-8', file, '-']);
+  for (const { file: name, text: own } of STYLE_TEXTS) {
+    check(text.includes(own), `its template reads the style's own ${name}`);
+  }
+  for (const image of IMAGES) {
+    check(embeds(image), `embeds ${image.file} of the page (${sizeOf(image)})`);
+  }
+  const lefts = [
+    ...run('pdftotext', ['-bbox', '-enc', 'UTF-8', file, '-']).matchAll(
+      /<word xMin="([\d.]+)"/g,
+    ),
+  ].map(([, left]) => +left);
+  const margin = (parseFloat(STYLE_MARGIN) / 2.54) * 72;
+  check(
+    Math.abs(Math.min(...lefts) - margin) < 1,
+    `--var margin=${STYLE_MARGIN}: the text starts at ${margin.toFixed(1)} pt ` +
+      `(${Math.min(...lefts)})`,
+  );
+}
+
+/**
+ * An export with a `--var` for every documented variable. `pdftotext -bbox`
+ * gives the size of each page and the box of each word, in points, from the
+ * top left corner of the page.
+ */
+function checkLaidOutPdf(file) {
+  process.stdout.write(`\nPDF with every --var: ${file}\n`);
+  const boxes = run('pdftotext', ['-bbox', '-enc', 'UTF-8', file, '-']);
+  const pages = [
+    ...boxes.matchAll(/<page width="([\d.]+)" height="([\d.]+)"/g),
+  ];
+  check(
+    pages.length > 0 && pages.every(([, w, h]) => +w === 612 && +h === 792),
+    'papersize: every page is US Letter (612x792)',
+  );
+  const words = [
+    ...boxes.matchAll(
+      /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</g,
+    ),
+  ].map(([, left, top, right, bottom, text]) => ({
+    left: +left,
+    right: +right,
+    height: bottom - top,
+    text,
+  }));
+  const margin = (3.5 / 2.54) * 72;
+  const left = Math.min(...words.map((word) => word.left));
+  const right = Math.max(...words.map((word) => word.right));
+  check(
+    Math.abs(left - margin) < 1 && right <= 612 - margin + 1,
+    `margin: the text runs from ${margin.toFixed(1)} to ` +
+      `${(612 - margin).toFixed(1)} pt (${left} to ${right})`,
+  );
+  // A word's box is about as high as the font size: 11pt in the shipped style.
+  const height = words.find((word) => word.text === 'licence')?.height;
+  check(height > 16 && height < 32, `fontsize: body text is large (${height})`);
+  check(
+    words.some((word) => /^1\.1\.?$/.test(word.text)),
+    'section-numbering: a heading is numbered 1.1',
+  );
+  const fonts = run('pdffonts', [file]);
+  check(/NewCM|NewComputerModern/.test(fonts), 'mainfont: is embedded');
+  check(/Libertinus/.test(fonts), 'codefont: is embedded');
 }
 
 function checkPdf(file) {
@@ -491,18 +591,27 @@ function main() {
     const pdf = path.join(outDir, 'course.pdf');
     const docx = path.join(outDir, 'course.docx');
     const md = path.join(outDir, 'course.md');
+    const laidOut = path.join(outDir, 'every-var.pdf');
     const styled = path.join(outDir, 'own-style.pdf');
     exportCourse(project, 'pdf', pdf);
     exportCourse(project, 'docx', docx);
     exportCourse(project, 'md', md);
+    exportCourse(project, 'pdf', laidOut, [
+      '-m',
+      '90',
+      ...Object.entries(LAYOUT).flatMap(([k, v]) => ['--var', `${k}=${v}`]),
+    ]);
     buildStyle(project);
     exportCourse(project, 'pdf', styled, [
       '-m',
       '90',
       '--style',
       STYLE_DIR.split(path.sep).join('/'),
+      '--var',
+      `margin=${STYLE_MARGIN}`,
     ]);
     checkPdf(pdf);
+    checkLaidOutPdf(laidOut);
     checkStyledPdf(styled);
     checkDocx(docx);
     checkMarkdown(md);

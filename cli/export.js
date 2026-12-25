@@ -8,6 +8,7 @@ const { COURSE_DIR, resolveModuleSelectors } = require('./module-utils');
 const { scanCourse, flattenItems } = require('../lib/convert/course-scanner');
 const { preflight } = require('../lib/export/preflight');
 const { resolveStyle } = require('../lib/export/style-resolver');
+const { layoutVariables } = require('../lib/export/layout-variables');
 const { runPandoc, typstFontPaths } = require('../lib/export/pandoc');
 const { buildCombinedMarkdown } = require('../lib/export/assemble');
 const { buildPlainMarkdown } = require('../lib/export/plain-markdown');
@@ -714,6 +715,18 @@ async function exportCmd(paths = [], options = {}) {
   // a style nor a theme, so none of them may stand between it and its file.
   if (format === 'md') return exportMarkdown(paths, options);
 
+  // Before the preflight as well: a mistyped value is wrong on any machine. A
+  // DOCX takes no layout from a variable, so nothing is refused there.
+  let variables = options.var || {};
+  if (format === 'pdf') {
+    try {
+      variables = layoutVariables(variables);
+    } catch (err) {
+      log.error(`[export] ${err.message}`);
+      process.exit(1);
+    }
+  }
+
   let versions;
   try {
     versions = await preflight({ format });
@@ -758,7 +771,7 @@ async function exportCmd(paths = [], options = {}) {
     style,
     theme,
     format,
-    options,
+    variables,
     numberSections: config.export.number_headings,
     pandocVersion: versions.pandoc,
   };
@@ -882,11 +895,11 @@ async function exportCmd(paths = [], options = {}) {
  * Rejects when pandoc fails; the caller reports it, after writeThroughTemp has
  * removed the half-written file.
  *
- * @param {object} opts - The style, the theme and the CLI options, and what
+ * @param {object} opts - The style, the theme and the `--var` values, and what
  *   runPandoc takes: input, output, format, resourcePath, numberSections,
  *   pandocVersion, images.
  */
-async function run({ style, theme, options, ...opts }) {
+async function run({ style, theme, variables, ...opts }) {
   await runPandoc({
     ...opts,
     filter: style.filter,
@@ -895,7 +908,7 @@ async function run({ style, theme, options, ...opts }) {
     referenceDoc: style.referenceDoc,
     // Theme colours travel as pandoc variables so template.typ reads them
     // instead of hardcoding a palette. An explicit --var still wins.
-    variables: { ...themeVariables(theme), ...(options.var || {}) },
+    variables: { ...themeVariables(theme), ...variables },
     logo: style.logo,
     fontsDir: style.fontsDir,
     styleFiles: style.files,

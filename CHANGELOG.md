@@ -418,6 +418,12 @@ migration, which `npx coursewright migrate` carries out and
 
 ### Changed
 
+- `npx coursewright export --var margin=2cm` works as documented and sets all
+  four margins of a PDF; it used to stop on a syntax error. `--var papersize`
+  takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a
+  margin or a paper size in no form it knows is refused with the forms it takes.
+  A `template.typ` of your own needs no change. See
+  [Overriding Layout with `--var`](docs/export-styling.md#overriding-layout-with---var).
 - PDF export works on Windows. Every PDF in a style with a cover logo, the
   default one included, stopped there with "path must not contain a backslash".
 - An export stopped with Ctrl+C clears up after itself and ends as a failed

@@ -118,10 +118,26 @@ describe('buildPandocArgs', () => {
   it('passes each variable as its own -V pair', () => {
     const args = buildPandocArgs({
       ...base,
-      variables: { fontsize: '12pt', margin: '2cm' },
+      variables: { fontsize: '12pt', papersize: 'a5' },
     });
     assert.ok(args.includes('fontsize=12pt'));
-    assert.ok(args.includes('margin=2cm'));
+    assert.ok(args.includes('papersize=a5'));
+    assert.ok(!args.includes('--defaults'));
+  });
+
+  it('passes a variable that holds a mapping in a defaults file', () => {
+    // After the style's own, because the last defaults file wins.
+    const args = buildPandocArgs({
+      ...base,
+      defaultsFile: 'defaults.yml',
+      variables: { fontsize: '12pt', margin: { rest: '2cm' } },
+    });
+    const defaults = args.filter((_, i) => args[i - 1] === '--defaults');
+    assert.deepStrictEqual(defaults, [
+      'defaults.yml',
+      '.coursewright/variables.yaml',
+    ]);
+    assert.ok(!args.some((arg) => arg.startsWith('margin=')));
   });
 });
 
@@ -221,11 +237,16 @@ describe(
     const seen = path.join(root, 'seen.txt');
     for (const dir of [bin, temp, style]) fs.mkdirSync(dir);
     fs.writeFileSync(path.join(style, 'logo.png'), 'LOGO');
+    // Two files of the style's own, under the names the exporter's have.
+    fs.writeFileSync(path.join(style, 'variables.yaml'), 'THEIR VARIABLES\n');
+    fs.writeFileSync(path.join(style, 'page-images.txt'), 'THEIR IMAGES\n');
     fs.writeFileSync(
       path.join(bin, 'pandoc'),
       [
         '#!/bin/sh',
-        '{ pwd; echo "--files"; ls; echo "--images"; cat page-images.txt; echo; ' +
+        '{ pwd; echo "--files"; ls; echo "--theirs"; cat variables.yaml page-images.txt; ' +
+          'echo "--images"; cat .coursewright/page-images.txt; echo; ' +
+          'echo "--variables"; cat .coursewright/variables.yaml; echo; ' +
           'echo "--logo"; cat logo.png; echo; echo "--arguments"; echo "$@"; ' +
           '} > "$CW_TEST_SEEN"',
         'case "$CW_TEST_DOES" in',
@@ -247,10 +268,13 @@ describe(
         output: 'out.pdf',
         format: 'pdf',
         logo: ${JSON.stringify(path.join(style, 'logo.png'))},
-        styleFiles: new Map([['logo.png', ${JSON.stringify(
-          path.join(style, 'logo.png'),
-        )}]]),
-        variables: { fontsize: '12pt' },
+        styleFiles: new Map(
+          ['logo.png', 'variables.yaml', 'page-images.txt'].map((name) => [
+            name,
+            require('path').join(${JSON.stringify(style)}, name),
+          ]),
+        ),
+        variables: { fontsize: '12pt', margin: { rest: '2cm' } },
         images: ['/course/a.png', '/course/b c.png'],
       }).then(
         () => console.log('resolved'),
@@ -295,15 +319,29 @@ describe(
         .readFileSync(seen, 'utf8')
         .split(/^--\w+\n/m)
         .map((part) => part.trim());
-      const [files, images, logo, args] = parts;
+      const [files, theirs, images, variables, logo, args] = parts;
       assert.equal(path.dirname(folder), fs.realpathSync(temp));
-      for (const name of ['logo.png', 'page-images.txt']) {
-        assert.ok(files.split('\n').includes(name), `${name} in ${files}`);
-      }
+      // The style's files and nothing else that shows: the exporter's own are
+      // in a folder no style file can be named after.
+      assert.deepEqual(files.split('\n'), [
+        'logo.png',
+        'page-images.txt',
+        'variables.yaml',
+      ]);
+      assert.equal(theirs, 'THEIR VARIABLES\nTHEIR IMAGES');
+      // The margin, which `-V` cannot carry; the font size goes as `-V`.
+      assert.deepEqual(JSON.parse(variables), {
+        variables: { margin: { rest: '2cm' } },
+      });
+      assert.match(args, / --defaults \.coursewright\/variables\.yaml /);
+      assert.match(args, / -V fontsize=12pt/);
       assert.equal(images, '/course/a.png\n/course/b c.png');
       assert.equal(logo, 'LOGO');
       assert.match(args, / -V logo=logo\.png /);
-      assert.match(args, / --metadata page-images=page-images\.txt /);
+      assert.match(
+        args,
+        / --metadata page-images=\.coursewright\/page-images\.txt /,
+      );
       assert.deepEqual(fs.readdirSync(temp), []);
     });
 

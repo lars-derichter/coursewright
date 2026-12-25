@@ -37,8 +37,9 @@ source is not a document, URL, or stylesheet.
 
    **Read first**:
    - `<docs>/export-styling.md`: what `template.typ` (PDF via Typst) and
-     `reference.docx` (DOCX via Word styles) each control, and how `--var`
-     variables map into the template.
+     `reference.docx` (DOCX via Word styles) each control, and which `--var`
+     variables the template takes, with their values. Keep the `$if(margin)$`
+     block as it is: the exporter hands `margin` over as a mapping.
    - `<exportStyles>/generic/template.typ`, the default you will fork: the
      `conf(...)` signature (font, codefont, fontsize, margin, paper, logo), the
      `pick(...)` helper that reads theme colours, and the `alert-colors` map.

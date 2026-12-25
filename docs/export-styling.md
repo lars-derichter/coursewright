@@ -135,7 +135,8 @@ its style without a folder, whatever the system and wherever the course is:
 
 A path to anywhere else, an absolute one included, is not found. `logo.png` is
 the one file that also arrives as a variable: `$logo$` holds its name when the
-style has one.
+style has one. What the exporter writes there for itself is in a folder named
+`.coursewright`, so it takes no file name from your style.
 
 ### How a Colour Reaches the PDF
 
@@ -169,9 +170,21 @@ npx coursewright export -m 01-intro --var mainfont="Georgia" --var fontsize=12pt
 npx coursewright export -m 01-intro --var margin=2cm
 ```
 
-Recognised variables mirror the `conf()` signature in `template.typ`:
-`mainfont`, `codefont`, `fontsize`, `margin`, `papersize`. `--var` affects **PDF
-only**. DOCX styling comes entirely from `reference.docx`.
+The variables a shipped template takes:
+
+| Variable            | Value                                                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `mainfont`          | A font family, for the running text.                                                                                                    |
+| `codefont`          | A font family, for code.                                                                                                                |
+| `fontsize`          | A length, `12pt`.                                                                                                                       |
+| `margin`            | One length for all four sides, in `mm`, `cm`, `in`, `pt` or `em`: `2cm`, `0.75in`.                                                      |
+| `papersize`         | `a0` to `a11`, `letter`, `legal`, `tabloid`, `ledger`, `executive` or `statement`, or a name as Typst writes it: `us-letter`, `iso-b5`. |
+| `section-numbering` | A Typst numbering pattern for the headings, `1.1.`; see [Branding](customisation.md#branding).                                          |
+
+A `margin` or a `papersize` in another form is refused before anything is
+rendered. Margins that differ per side go in the `margin:` of a `template.typ`
+of your own. `--var` affects **PDF only**. DOCX styling comes entirely from
+`reference.docx`.
 
 To see which fonts Typst can actually use on this machine:
 
