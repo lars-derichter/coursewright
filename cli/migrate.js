@@ -14,6 +14,7 @@ const {
 const { RefusalError } = require('../lib/errors');
 const { entryAt, hashContent } = require('../lib/project/managed-files');
 const { stringifyLike } = require('../lib/project/managed-parts');
+const { parseJson } = require('../lib/text-form');
 const {
   CALLERS,
   GIVEN,
@@ -242,9 +243,7 @@ function resumeNote(plan, version) {
 function readJsonIfFile(root, key) {
   if (entryAt(root, key) !== 'file') return undefined;
   try {
-    return JSON.parse(
-      fs.readFileSync(path.join(root, key), 'utf8').replace(/^\uFEFF/, ''),
-    );
+    return parseJson(fs.readFileSync(path.join(root, key), 'utf8'));
   } catch {
     return null;
   }

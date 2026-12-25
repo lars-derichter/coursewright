@@ -216,6 +216,13 @@ describe('helpers: readCategoryLabel', () => {
     );
   });
 
+  it('reads it behind a byte order mark, as the CLI does', () => {
+    assert.equal(
+      readCategoryLabel(withCategory('\uFEFF{"label": "Intro"}')),
+      'Intro',
+    );
+  });
+
   it('returns null when there is no label to read', () => {
     // Every way a folder can fail to name itself, and they are all ordinary
     // states of a course being edited rather than corruption.
@@ -1050,6 +1057,15 @@ describe('helpers: getCanvasId and getModuleCanvasId', () => {
     assert.equal(
       getCanvasId(root, inCourse('02-planning', '01-brief.md')),
       '999',
+    );
+  });
+
+  it('reads a state behind a byte order mark, as the CLI does', () => {
+    const file = path.join(root, '.canvas-sync.json');
+    fs.writeFileSync(file, `\uFEFF${fs.readFileSync(file, 'utf8')}`);
+    assert.equal(
+      getCanvasId(root, inCourse('01-intro', '01-welcome.md')),
+      'welcome',
     );
   });
 

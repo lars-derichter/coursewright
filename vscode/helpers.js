@@ -22,6 +22,14 @@ function displayTitle(name) {
 }
 
 /**
+ * Parse a JSON file's text, with or without a byte order mark in front. A copy
+ * of `parseJson` in lib/text-form.js.
+ */
+function parseJson(text) {
+  return JSON.parse(text.replace(/^\uFEFF/, ''));
+}
+
+/**
  * The parsed JSON file, or `fallback` when it is missing or unreadable.
  *
  * It has a tree row to draw and nowhere to report a file that does not parse;
@@ -29,7 +37,7 @@ function displayTitle(name) {
  */
 function safeReadJSON(filePath, fallback = {}) {
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    return parseJson(fs.readFileSync(filePath, 'utf8'));
   } catch {
     return fallback;
   }
@@ -795,7 +803,7 @@ function seedsDestination(itemLocation, activeLocation) {
 function readSyncState(workspaceRoot) {
   if (!workspaceRoot) return null;
   try {
-    return JSON.parse(
+    return parseJson(
       fs.readFileSync(path.join(workspaceRoot, '.canvas-sync.json'), 'utf8'),
     );
   } catch {

@@ -9,24 +9,14 @@ const { scanCourse } = require('../lib/convert/course-scanner');
 const { buildCombinedMarkdown } = require('../lib/export/assemble');
 const { buildPlainMarkdown } = require('../lib/export/plain-markdown');
 const { lineEndingTwins, normalised } = require('./helpers/line-ending-twins');
-const { knownDefects, precondition } = require('./helpers/known-defect');
 
 /**
  * The starter in three line-ending forms (LF, CRLF, CRLF with a byte order
  * mark; `test/helpers/line-ending-twins.js`) gives the same answers in each.
- *
- * An ordinary test here holds; a test marked `knownDefect` is one from the
- * engine's review, marked `todo` and named by finding id (`knownDefect`, from
- * `test/helpers/known-defect.js`): each runs and fails today without failing
- * the suite. The last test fails as soon as one of them passes, so a fix turns
- * its `knownDefect` into `it` in the same commit. It fails as well when one
- * stops before the assertion that states its finding, which is why a fact a
- * test only needs is held with `precondition`.
  */
 
 const CLI = path.join(__dirname, '..', 'cli', 'index.js');
 const CLEAN = { available: true, paths: new Set(), files: new Set() };
-const { knownDefect, noneFixedOrBroken } = knownDefects();
 
 /** Every item `gatherLocal` reads in a twin, by path. */
 function itemsOf(root) {
@@ -80,7 +70,7 @@ describe('the starter with CRLF endings and a byte order mark', () => {
     const lf = itemsOf(twins.lf);
     const crlf = itemsOf(twins.crlf);
     const fileItems = (item) => item.canvasType === 'file';
-    precondition(
+    assert.ok(
       Object.keys(hashes(lf.items, fileItems)).length > 0,
       'the starter holds a file item',
     );
@@ -93,7 +83,7 @@ describe('the starter with CRLF endings and a byte order mark', () => {
       Object.fromEntries(
         [...refs].filter(([ref]) => /\.(svg|html)$/.test(ref)),
       );
-    precondition(
+    assert.ok(
       Object.keys(text(lf.embedded.refs)).length > 0,
       'the starter embeds an .svg or an .html',
     );
@@ -193,40 +183,33 @@ describe('the starter with CRLF endings and a byte order mark', () => {
   // The twins leave the mark off JSON, so this test adds it where the finding
   // has it: on a `_category_.json`, which Windows PowerShell 5.1 writes that
   // way with `Set-Content -Encoding UTF8`.
-  knownDefect(
-    'X-43: a _category_.json with a byte order mark still gives its label',
-    (t) => {
-      const twins = lineEndingTwins(t);
-      /** The name of every module and the title of every text header. */
-      const labels = (root) => {
-        const local = gatherLocal({
-          courseDir: path.join(root, 'course'),
-          gitDirty: CLEAN,
-        });
-        return local.modules.flatMap((mod) => [
-          mod.name,
-          ...mod.items
-            .filter((item) => item.canvasType === 'sub_header')
-            .map((item) => item.title),
-        ]);
-      };
-      const lf = labels(twins.lf);
-      precondition(lf.length > 1, 'the starter holds a module and a subfolder');
-      let marked = 0;
-      for (const file of fs.readdirSync(path.join(twins.bom, 'course'), {
-        recursive: true,
-      })) {
-        if (path.basename(file) !== '_category_.json') continue;
-        const full = path.join(twins.bom, 'course', file);
-        fs.writeFileSync(full, `\uFEFF${fs.readFileSync(full, 'utf8')}`);
-        marked += 1;
-      }
-      precondition(marked > 1, 'the starter holds _category_.json files');
-      // The scanner warns about each file it cannot parse.
-      t.mock.method(console, 'warn', () => {});
-      assert.deepEqual(labels(twins.bom), lf);
-    },
-  );
-
-  noneFixedOrBroken('make each an ordinary test (it)');
+  it('reads the labels in a _category_.json with a byte order mark', (t) => {
+    const twins = lineEndingTwins(t);
+    /** The name of every module and the title of every text header. */
+    const labels = (root) => {
+      const local = gatherLocal({
+        courseDir: path.join(root, 'course'),
+        gitDirty: CLEAN,
+      });
+      return local.modules.flatMap((mod) => [
+        mod.name,
+        ...mod.items
+          .filter((item) => item.canvasType === 'sub_header')
+          .map((item) => item.title),
+      ]);
+    };
+    const lf = labels(twins.lf);
+    assert.ok(lf.length > 1, 'the starter holds a module and a subfolder');
+    let marked = 0;
+    for (const file of fs.readdirSync(path.join(twins.bom, 'course'), {
+      recursive: true,
+    })) {
+      if (path.basename(file) !== '_category_.json') continue;
+      const full = path.join(twins.bom, 'course', file);
+      fs.writeFileSync(full, `\uFEFF${fs.readFileSync(full, 'utf8')}`);
+      marked += 1;
+    }
+    assert.ok(marked > 1, 'the starter holds _category_.json files');
+    assert.deepEqual(labels(twins.bom), lf);
+  });
 });

@@ -1024,6 +1024,18 @@ migration, which `npx coursewright migrate` carries out and
   many lines too low, or the command refused a line near the end of the page.
   Both halves keep the line endings the page had, and so does a page in which an
   item or module command only respells a link.
+- A byte order mark in front of a file, which Windows PowerShell 5.1 writes with
+  `Set-Content -Encoding UTF8`, no longer changes what Coursewright reads. In a
+  `_category_.json` it hid the label, so the next push or sync renamed the
+  module and its text headers on Canvas to their folder names; the next one now
+  gives them their labels back. In `.canvas-sync.json` or in one of the two
+  records of what was installed it stopped every command that reads them. A page
+  without frontmatter gets its `title` behind the mark and no longer in front of
+  it, which put the mark in the text. The Course Manager reads these files the
+  same way.
+- `rename-item` and `merge-items` keep the line endings and the byte order mark
+  of the page they change, as every command now does that changes a file you
+  write yourself. A page a pull writes has LF line endings and no mark.
 
 ### For Work on Coursewright Itself
 

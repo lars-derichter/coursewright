@@ -102,6 +102,8 @@ describe('the extension reads the publish state as the CLI does', () => {
       '{"label": "A"}',
       '{"customProps": {"published": true}}',
       '{"customProps": {"published": false}}',
+      '\uFEFF{"customProps": {"published": false}}',
+      '\uFEFF{"customProps": {"unpublished_files": ["01-a.zip"]}}',
       '{"customProps": {"published": "false"}}',
       '{"customProps": null}',
       '{"customProps": {"unpublished_files": ["01-a.zip"]}}',

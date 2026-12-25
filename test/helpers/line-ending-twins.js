@@ -11,10 +11,9 @@ const path = require('path');
  * - `crlf`: every text file with CRLF endings, as Git for Windows checks one
  *   out without the `* text=auto eol=lf` rule, or an editor saves it.
  * - `bom`: CRLF everywhere, and a UTF-8 byte order mark in front of every
- *   markdown file and text asset. JSON and YAML get CRLF without the mark: a
- *   mark there is a defect of its own (X-43 in the engine's review), and it
- *   would break every test on this copy for a reason none of them is about.
- *   The test of X-43 adds the mark to the `_category_.json` files itself.
+ *   markdown file and text asset. JSON and YAML get CRLF without the mark:
+ *   what reads a JSON file behind one is `test/byte-order-mark.test.js`'s
+ *   subject, and the test here that needs one adds it itself.
  *
  * The starter rather than a course built for the purpose, because it is the
  * course every author starts from and holds what the tests need: pages with

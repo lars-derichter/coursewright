@@ -599,6 +599,15 @@ in `lib/project/hash.js`). An SVG or a `.csv` that a Windows checkout or an
 editor rewrote therefore reads as unchanged. The upload sends the bytes as they
 are.
 
+What a file is saved as, CRLF or LF and with or without a byte order mark,
+changes nothing the engine reads from it: every JSON file of a project is parsed
+through `parseJson` in `lib/text-form.js`, which drops the mark. One rule holds
+for a write. A command that changes a file the author writes as well (a page, a
+`_category_.json`, `course.config.yml`) keeps the form the file has. A file the
+engine writes whole (a pulled page, `.canvas-sync.json`, the records `upgrade`
+and `skills install` keep) gets LF and no mark, and so does a new file, except
+the second half of a split, which takes the line endings of the first.
+
 Neither hash reads an mtime, so both survive a `git clone`, which stamps every
 file it checks out with the checkout time. An mtime-based comparison would read
 a fresh clone as an entirely modified course.

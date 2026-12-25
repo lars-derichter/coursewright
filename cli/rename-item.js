@@ -74,7 +74,7 @@ async function renameEntry(targetDir, entryName, newName) {
       { ...parsed.data, title: newName },
       parsed.content,
     );
-    await writeMarkdown(oldPath, updated);
+    await writeMarkdown(oldPath, updated, undefined, raw);
   }
 
   if (newFileName !== entryName) {

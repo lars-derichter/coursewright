@@ -14,7 +14,7 @@ const {
   parseFrontmatter,
   serializeFrontmatter,
 } = require('../lib/convert/frontmatter');
-const { eolOf } = require('../lib/text-form');
+const { withoutMark } = require('../lib/text-form');
 const { applyRenames } = require('./course-changes');
 
 /**
@@ -61,10 +61,6 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   const slug = slugOrRefuse(newTitle, 'split-item');
   const raw = fs.readFileSync(filePath, 'utf8');
   const { data, lines: bodyLines } = _bodyOf(raw, filePath);
-  // Both halves keep the line endings of the file. A byte order mark stays on
-  // the file that has it, and the new file gets none.
-  const eol = eolOf(raw);
-  const mark = raw.startsWith('\uFEFF') ? '\uFEFF' : '';
 
   if (bodyLine < 1 || bodyLine >= bodyLines.length) {
     console.error(
@@ -77,9 +73,8 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   const secondPart = bodyLines.slice(bodyLine).join('\n');
 
   // Write first part back to original file
-  const firstResult =
-    mark + serializeFrontmatter(data, '\n' + firstPart + '\n');
-  await writeMarkdown(filePath, firstResult, undefined, eol);
+  const firstResult = serializeFrontmatter(data, '\n' + firstPart + '\n');
+  await writeMarkdown(filePath, firstResult, undefined, raw);
   console.log(
     `[split-item] Updated ${path.basename(filePath)} (lines 1-${bodyLine})`,
   );
@@ -121,7 +116,9 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
       newFrontmatter,
       '\n' + secondPart + '\n',
     );
-    await writeMarkdown(newFilePath, secondResult, undefined, eol);
+    // The line endings of the file it comes from, and no byte order mark: that
+    // one stays on the file that has it.
+    await writeMarkdown(newFilePath, secondResult, undefined, withoutMark(raw));
     console.log(`[split-item] Created ${newFileName} (remaining lines)`);
   } finally {
     await applyRenames([{ fromDir: targetDir, renames }]);

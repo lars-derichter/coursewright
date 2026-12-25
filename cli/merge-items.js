@@ -84,7 +84,7 @@ async function _mergeFiles(targetPath, sourcePath, targetDir, options = {}) {
 
   // Write merged content back to target (keeps target's frontmatter)
   const result = serializeFrontmatter(targetParsed.data, merged);
-  await writeMarkdown(targetPath, result);
+  await writeMarkdown(targetPath, result, undefined, targetRaw);
   console.log(`[merge-items] Merged content into ${path.basename(targetPath)}`);
 
   // The source file goes; the row keyed by its path stays. A merge leaves the

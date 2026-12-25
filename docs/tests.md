@@ -157,12 +157,12 @@ recordings of a save in Canvas's editor; `files-course.js`, a course folder with
 an empty Canvas course beside it; `sync-fuzz.js`, the random courses of the
 planner's invariant test; and `line-ending-twins.js`, three copies of the
 starter that differ in their line endings alone (LF, CRLF, and CRLF with a byte
-order mark), which `test/line-endings.test.js` holds to the same answers, with a
-`todo` test per known defect that breaks one. `test/vscode/host/` holds no
-`*.test.js` either, because nothing in it runs under `node --test`: it is the
-extension-host smoke test, whose files are a launcher, the cases that run inside
-VS Code, and an empty extension manifest. `test/export/smoke/` is the same kind
-of thing for the [export smoke test](#the-export-smoke-test): one script, run by
+order mark), which `test/line-endings.test.js` holds to the same answers.
+`test/vscode/host/` holds no `*.test.js` either, because nothing in it runs
+under `node --test`: it is the extension-host smoke test, whose files are a
+launcher, the cases that run inside VS Code, and an empty extension manifest.
+`test/export/smoke/` is the same kind of thing for the
+[export smoke test](#the-export-smoke-test): one script, run by
 `npm run test:export`, and `test/pack/` for [the pack test](#the-pack-test), run
 by `npm run test:pack`. And `test/source-hygiene.test.js` and
 `test/release-hygiene.test.js` sit at the root because each covers the whole
