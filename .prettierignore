@@ -24,3 +24,7 @@ starter/sources/study-packs/raw/
 # which Prettier reads as plain paragraphs: with proseWrap it joins each fence
 # onto the line below and pandoc then prints the block as literal text
 export-styles/sample.md
+
+# Page bodies as Canvas's API returned them before and after a save in its
+# editor. The line breaks and the attribute order are what the test is about
+test/fixtures/rce-save/*.html

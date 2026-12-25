@@ -1,0 +1,133 @@
+<p>A <code>canvas_type</code> field at the top of a markdown file, in the frontmatter, says
+what kind of Canvas item that file becomes. There are seven. Four hold their
+content here: a page, an assignment and a discussion are written in the markdown
+body, and a file item wraps a binary you keep in the module. The other three
+point at something else: an external URL is a link, and a quiz and an external
+tool are references to an object that lives in Canvas and stays there.</p>
+<p>Every field each type accepts is in the
+<a href="https://github.com/lars-derichter/coursewright/blob/main/docs/frontmatter.md">frontmatter reference</a>.</p>
+<h2>Page (Default)</h2>
+<p>The most common type, and what you get when you leave <code>canvas_type</code> out
+entirely.</p>
+<pre><code class="language-yaml">---
+title: My Page
+canvas_type: page
+---
+</code></pre>
+<h2>Assignment</h2>
+<p>A Canvas assignment, with grading. <code>points_possible</code> sets the maximum score and
+<code>submission_types</code> how students hand in, while <code>unlock_at</code>, <code>due_at</code> and
+<code>lock_at</code> open it, mark it late and close it.</p>
+<pre><code class="language-yaml">---
+title: Homework 1
+canvas_type: assignment
+points_possible: 100
+submission_types:
+  - online_upload
+  - online_text_entry
+due_at: "2026-03-20T23:59:00Z"
+---
+</code></pre>
+<h2>Discussion</h2>
+<p>A Canvas discussion topic. The markdown body is the opening message, the same
+way a page’s body is the page. <code>discussion_type</code>, <code>require_initial_post</code>,
+<code>delayed_post_at</code>, <code>lock_at</code> and <code>published</code> settle the rest.</p>
+<pre><code class="language-yaml">---
+title: Week 3 Reading
+canvas_type: discussion
+discussion_type: threaded
+require_initial_post: true
+---
+</code></pre>
+<p><strong>Course: New Item</strong> creates one, and so does
+<code>npx course new-item --type discussion</code>. Both write the title and the
+<code>canvas_type</code> line; add the settings above yourself when you want them.</p>
+<p>Replies stay in Canvas and never come back into your files. That does not put
+them out of reach: delete the local file and run <code>push --prune-canvas</code>, and the
+topic goes with every reply in it.</p>
+<div class="markdown-alert markdown-alert-warning" style="border-left: .25em solid #9a6700; background: #fff8c5; padding: .75em 1em;">
+    <p class="markdown-alert-title" style="color: #9a6700; font-size: 1.2em;"><img style="height: 0.8em; vertical-align: baseline;" src="https://thomasmore.instructure.com/courses/45083/files/14261610/preview?verifier=<redacted>" alt="" loading="lazy" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261610" data-api-returntype="File"> Warning</p>
+    <p>A <strong>graded</strong> discussion keeps its grading in Canvas. Points, due date and
+grading type belong to the assignment Canvas puts behind the topic, and this
+tool never touches that assignment, so setting those fields here does nothing.</p>
+</div>
+<p>&nbsp;</p>
+<h2>External URL</h2>
+<p>A link to an external website, opened in a new tab. Nothing but the link syncs.</p>
+<pre><code class="language-yaml">---
+title: MDN Web Docs
+canvas_type: external_url
+external_url: https://developer.mozilla.org
+---
+</code></pre>
+<h2>File</h2>
+<p>A binary uploaded to Canvas as a module item. It comes in two shapes. The
+wrapper keeps the binary in the module’s <code>_files/</code> folder and points at it from
+a markdown file beside your other items:</p>
+<pre><code class="language-yaml">---
+title: Workflow Diagram
+canvas_type: file
+file_ref: _files/workflow-diagram.svg
+---
+</code></pre>
+<p>The bare file skips the wrapper. Drop the binary straight into the module or
+subsection folder with a numeric prefix in front of its name, and it is a file
+item as it stands. Dragging a file from Finder or Explorer onto a module in the
+tree makes one, and so does <code>npx course new-item --type file</code>.</p>
+<p>Canvas and the exports take both shapes. The website shows only the wrapper,
+because it builds its pages from markdown files, so use the wrapper when the
+file has to appear there. This module has three:
+<a href="https://thomasmore.instructure.com/courses/45083/files/14262100/preview?verifier=<redacted>" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14262100" data-api-returntype="File">Workflow Diagram</a> in the module root, plus this
+course <a href="https://thomasmore.instructure.com/courses/45083/files/14261619/preview?verifier=<redacted>" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261619" data-api-returntype="File">as a PDF</a> and
+<a href="https://thomasmore.instructure.com/courses/45083/files/14261616/preview?verifier=<redacted>" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261616" data-api-returntype="File">as a Word document</a> in the
+subsection at the end, which works exactly the same way. Open the Workflow
+Diagram and you’ll see the image itself above the download card: image, video
+and audio files show their content right on the page.</p>
+<div class="markdown-alert markdown-alert-note" style="border-left: .25em solid #0969da; background: #ddf4ff; padding: .75em 1em;">
+    <p class="markdown-alert-title" style="color: #0969da; font-size: 1.2em;"><img style="height: 0.8em; vertical-align: baseline;" src="https://thomasmore.instructure.com/courses/45083/files/14261607/preview?verifier=<redacted>" alt="" loading="lazy" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261607" data-api-returntype="File"> Note</p>
+    <p>Over 35 file types are supported, and a pull from Canvas writes every file
+item it finds in the wrapper shape.</p>
+</div>
+<p>&nbsp;</p>
+<h2>Quiz</h2>
+<p>A reference, not content. The file says which quiz belongs at this spot in the
+module. The questions live in Canvas and never cross in either direction.</p>
+<pre><code class="language-yaml">---
+title: "Test 1: Loops and Conditions"
+canvas_type: quiz
+quiz_ref: evaluations/2526/test-1/test-1.zip
+---
+</code></pre>
+<p>Push matches the title against the quizzes your Canvas course already has and
+places the module item, so build the quiz in Canvas first, or import it there
+from a QTI package, and give the file the same title. The optional <code>quiz_ref</code>
+points at that package, as a path from the project root, so next year’s course
+can be rebuilt from it rather than from memory.</p>
+<h2>External Tool (LTI)</h2>
+<p>A link to an LTI tool in the module: a coding platform, a video service, a
+plagiarism checker. <code>external_url</code> holds the tool’s launch URL, and that URL is
+what Canvas resolves the tool from. The tool has to be installed in Canvas
+already, by you or by an administrator. Nothing here installs one.</p>
+<pre><code class="language-yaml">---
+title: Coding Exercises
+canvas_type: external_tool
+external_url: https://tool.example.com/lti/launch
+---
+</code></pre>
+<div class="markdown-alert markdown-alert-note" style="border-left: .25em solid #0969da; background: #ddf4ff; padding: .75em 1em;">
+    <p class="markdown-alert-title" style="color: #0969da; font-size: 1.2em;"><img style="height: 0.8em; vertical-align: baseline;" src="https://thomasmore.instructure.com/courses/45083/files/14261607/preview?verifier=<redacted>" alt="" loading="lazy" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261607" data-api-returntype="File"> Note</p>
+    <p><strong>Course: New Item</strong> and <code>npx course new-item</code> offer six types. A quiz and an
+external tool are the two they do not create: write the file yourself with the
+frontmatter above, or copy an existing item and change its <code>canvas_type</code>.</p>
+</div>
+<p>&nbsp;</p>
+<h2>Try It</h2>
+<p>Open your Scratch page. Replace the <code>canvas_type: page</code> line in its frontmatter
+with <code>canvas_type: external_url</code>, add an <code>external_url:</code> line pointing anywhere
+you like, and save.</p>
+<div class="markdown-alert markdown-alert-check" style="border-left: .25em solid #59636e; background: #f6f8fa; padding: .75em 1em;">
+    <p class="markdown-alert-title" style="color: #59636e; font-size: 1.2em;"><img style="height: 0.8em; vertical-align: baseline;" src="https://thomasmore.instructure.com/courses/45083/files/14261612/preview?verifier=<redacted>" alt="" loading="lazy" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261612" data-api-returntype="File"> Check</p>
+    <p>The preview shows a link card instead of a page, and the icon on the tree row
+changes to match.</p>
+</div>
+<p>&nbsp;</p>

@@ -146,9 +146,11 @@ settings the repo has, so a write in a test formats the way it does in
 production; `points-cases.js`, the table of `--points` spellings that the CLI's
 reader and the extension's copy of its rule are each held to in their own test;
 `canvas-modules-fake.js`, a Canvas that keeps its modules and items;
-`sync-fuzz.js`, the random courses of the planner's invariant test; and
-`line-ending-twins.js`, three copies of the starter that differ in their line
-endings alone (LF, CRLF, and CRLF with a byte order mark), which
+`canvas-course-fake.js`, the same with pages, assignments and files behind them;
+`resaved-course.js`, a synced course whose bodies are recordings of a save in
+Canvas's editor; `sync-fuzz.js`, the random courses of the planner's invariant
+test; and `line-ending-twins.js`, three copies of the starter that differ in
+their line endings alone (LF, CRLF, and CRLF with a byte order mark), which
 `test/line-endings.test.js` holds to the same answers, with a `todo` test per
 known defect that breaks one. `test/vscode/host/` holds no `*.test.js` either,
 because nothing in it runs under `node --test`: it is the extension-host smoke

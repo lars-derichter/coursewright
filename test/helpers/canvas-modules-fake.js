@@ -34,8 +34,15 @@ const { fakeResponse } = require('./canvas-mock');
  *   Each item needs an `id` and a `position`; anything else on it is handed
  *   back as Canvas would.
  * @param {Array<object>} [options.routes] - `mockCanvas` routes for the rest.
+ * @param {Function} [options.answerOther] - Asked before `routes` with
+ *   `(method, url, body)`, for a fake of the rest of the course that keeps state
+ *   as well (`canvas-course-fake.js`). It returns a response, or null.
  */
-function fakeCanvasModules({ modules = [], routes = [] } = {}) {
+function fakeCanvasModules({
+  modules = [],
+  routes = [],
+  answerOther = null,
+} = {}) {
   const calls = [];
   const remaining = routes.map((route) => ({ ...route }));
   const store = new Map();
@@ -180,6 +187,9 @@ function fakeCanvasModules({ modules = [], routes = [] } = {}) {
       if (err.status !== 404) throw err;
       return fakeResponse({ message: 'not found' }, { status: 404 });
     }
+
+    const other = answerOther && (await answerOther(method, url, body || {}));
+    if (other) return other;
 
     const index = remaining.findIndex(
       (route) => route.method === method && url.includes(route.path),

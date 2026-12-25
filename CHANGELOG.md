@@ -489,6 +489,17 @@ migration, which `npx coursewright migrate` carries out and
   words `npx coursewright check` uses. The cause used to turn up late, inside a
   message about alert icons that could not be uploaded. What that stops in a
   course whose theme does not resolve is under Breaking Changes.
+- A page, an assignment or a discussion that was opened in Canvas's editor and
+  saved unchanged no longer counts as changed on Canvas. The editor rewrites the
+  HTML at every save, which made `pull` and `sync` write the file again and made
+  a local edit of that page a conflict it could lose. A run now also compares
+  the markdown a pull would write. Each row of `.canvas-sync.json` gains a
+  `canvas_markdown_hash` for it, so the first `sync`, `push` or `pull` after the
+  update reads every page once, which takes longer than usual in a large course,
+  and leaves a change to that file to commit; it changes nothing else on either
+  side. An edit that markdown cannot hold, such as a text colour, is no longer
+  seen as a change. See
+  [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
 
 ### For Work on Coursewright Itself
 

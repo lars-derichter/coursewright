@@ -586,6 +586,12 @@ to merge against even in principle.
   so. Push and pull never reach any of it, because pinning a direction has
   already answered that question. See
   [The reconcile engine](architecture.md#the-reconcile-engine).
+- **A change on Canvas that markdown cannot hold is not seen as one.** Canvas's
+  editor rewrites the HTML of a page on every save, so a run compares the
+  markdown a pull would write rather than the HTML. A page opened and saved
+  unchanged is therefore no change, and neither is one where somebody only
+  coloured a word or widened a column. The next push of that page overwrites
+  such formatting without reporting a conflict.
 - **A file holding uncommitted work is never overwritten and never deleted.** A
   single `git status` covers the whole run, and any file it reports as modified,
   untracked or ignored is left exactly as it is, named in the report with the

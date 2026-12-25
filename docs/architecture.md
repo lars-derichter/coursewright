@@ -79,6 +79,7 @@ so a file it cannot use costs a link and nothing more.
           "indent": 0,
           "local_hash": "sha256...",
           "canvas_hash": "sha256...",
+          "canvas_markdown_hash": "sha256...",
           "canvas_updated_at": "2026-08-19T09:59:00.000Z",
           "synced_at": "2026-08-19T10:00:00.000Z"
         },
@@ -140,6 +141,10 @@ Key properties:
 - **local_hash / canvas_hash**: what each side looked like at the last sync.
   They are never compared to each other, only each against its own stored value,
   which is how the engine tells "changed here" from "changed there".
+- **canvas_markdown_hash**: on a page, an assignment and a discussion, what
+  Canvas held at the last sync with the body taken as markdown.
+  [Two Fingerprints](#two-fingerprints-never-compared-to-each-other) says when
+  it is asked.
 - **icons**, one entry per alert type: the Canvas file id, the preview URL the
   HTML converter embeds, and a fingerprint of the theme the SVG was painted in,
   so a theme change re-uploads the icons and an unchanged theme does not. A run
@@ -428,6 +433,24 @@ fields on the other), so comparing them to each other is meaningless and always
 will be. Canvas rewrites markup it is handed, which is why `canvas_hash` is
 taken from the response to a write and never from what was sent: hash the
 request and every later run reports a remote change nobody made.
+
+Canvas's rich content editor rewrites more. A page somebody opens and saves
+without typing a letter comes back with its line breaks, its attribute order and
+the styles of its table cells spelt another way, so its `canvas_hash` moves. The
+row therefore holds a second hash of the same fields, `canvas_markdown_hash`,
+with the body converted to markdown the way a pull converts it. When
+`canvas_hash` differs and this one does not, the item is unchanged on Canvas:
+nothing is pulled, an edit made here is no conflict, and the run records the new
+`canvas_hash` without reporting it. It is asked second and never instead,
+because a new version of the converter moves it for every page while
+`canvas_hash` stays put. An edit that markdown has no form for, a text colour
+say, moves the first hash and not the second, and is read as no change.
+
+A row an older release wrote has no such hash. An assignment and a discussion
+gain it at the next run that writes, from the course-wide lists; for a page that
+has not moved, which is otherwise never fetched, the first `sync`, `push` or
+`pull` without `-m` reads it once (`lib/sync/legacy-markdown-hash.js`, upgrade
+code that one line in `lib/sync/gather.js` registers, until 2.2).
 
 `local_hash` goes the other way, and for the mirror-image reason: a push records
 the bytes it read and sent, plus the `title:` line it may add afterwards,

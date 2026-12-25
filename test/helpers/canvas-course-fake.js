@@ -1,0 +1,208 @@
+const { createHash } = require('node:crypto');
+
+const { fakeResponse } = require('./canvas-mock');
+const { fakeCanvasModules } = require('./canvas-modules-fake');
+
+/**
+ * A stateful Canvas course: `fakeCanvasModules` for the modules and their
+ * items, with pages, assignments and files behind them. For the tests that run
+ * a command twice, or a command after an edit made in Canvas, where a table of
+ * routes would have to be written out for every run.
+ *
+ * What it does on its own is what the review recorded on a live Canvas:
+ *
+ * - A write to a page or an assignment stores what it is sent and moves
+ *   `updated_at`; the page list carries no body.
+ * - A file is one per folder and name. The same bytes uploaded again keep its
+ *   id; other bytes give it a new one, and the old id answers with the
+ *   replacement from then on.
+ *
+ * @param {object} options
+ * @param {Array<object>} [options.modules] - As `fakeCanvasModules` takes them.
+ * @param {Array<object>} [options.pages] - `{page_id, url, title, body, updated_at}`.
+ * @param {Array<object>} [options.assignments] - As the list returns them.
+ * @param {Array<object>} [options.files] - `{id, folder, name, bytes}`.
+ */
+function fakeCanvasCourse({
+  modules = [],
+  pages = [],
+  assignments = [],
+  files = [],
+} = {}) {
+  let clock = Date.parse('2026-09-01T10:00:00.000Z');
+  let nextId = 7000;
+  const now = () => new Date((clock += 60000)).toISOString();
+  const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+  const pageStore = new Map(pages.map((page) => [page.url, { ...page }]));
+  const assignmentStore = new Map(
+    assignments.map((row) => [String(row.id), { ...row }]),
+  );
+  const fileStore = new Map();
+  const replacedBy = new Map();
+  const uploads = [];
+  let failingPage = null;
+
+  const addFile = ({ id = nextId++, folder, name, bytes }) => {
+    const file = {
+      id,
+      folder,
+      name,
+      bytes: Buffer.from(bytes),
+      modified_at: now(),
+    };
+    fileStore.set(String(id), file);
+    return file;
+  };
+  for (const file of files) addFile(file);
+
+  const fileOf = (id) => {
+    let key = String(id);
+    while (replacedBy.has(key)) key = replacedBy.get(key);
+    return fileStore.get(key);
+  };
+  const fileJson = (file) => ({
+    id: file.id,
+    display_name: file.name,
+    filename: file.name,
+    size: file.bytes.length,
+    modified_at: file.modified_at,
+    updated_at: file.modified_at,
+    url: `https://canvas.example.com/download/${file.id}`,
+  });
+  const store = ({ folder, name }, bytes) => {
+    const held = [...fileStore.values()].find(
+      (file) => file.folder === folder && file.name === name,
+    );
+    if (held && digest(held.bytes) === digest(bytes)) return held;
+    const file = addFile({ folder, name, bytes });
+    if (held) {
+      fileStore.delete(String(held.id));
+      replacedBy.set(String(held.id), String(file.id));
+    }
+    return file;
+  };
+
+  const gone = () =>
+    fakeResponse(
+      { message: 'The specified resource does not exist.' },
+      {
+        status: 404,
+      },
+    );
+
+  async function answerOther(method, url, body) {
+    const { pathname, searchParams } = new URL(url);
+    const parts = pathname.split('/').filter(Boolean);
+
+    if (parts[0] === 'upload' && method === 'POST') {
+      const grant = {
+        folder: searchParams.get('folder'),
+        name: searchParams.get('name'),
+      };
+      const bytes = Buffer.from(await body.get('file').arrayBuffer());
+      const file = store(grant, bytes);
+      uploads.push({ ...grant, id: file.id });
+      return fakeResponse(fileJson(file));
+    }
+    if (parts[0] === 'download') {
+      const file = fileOf(parts[1]);
+      return file ? fakeResponse(file.bytes) : gone();
+    }
+    // api, v1, files, :id
+    if (parts[2] === 'files') {
+      const file = fileOf(parts[3]);
+      if (!file) return gone();
+      if (method === 'DELETE') fileStore.delete(String(file.id));
+      return fakeResponse(fileJson(file));
+    }
+
+    // api, v1, courses, :course, <kind>, [:id]
+    const [, , , , kind, id] = parts;
+    if (kind === 'files' && method === 'POST') {
+      const query = new URLSearchParams({
+        folder: body.parent_folder_path || '',
+        name: body.name,
+      });
+      return fakeResponse({
+        upload_url: `https://canvas.example.com/upload?${query}`,
+        upload_params: {},
+      });
+    }
+    if (kind === 'pages') {
+      if (id === undefined && method === 'GET') {
+        return fakeResponse(
+          [...pageStore.values()].map(({ body: _body, ...rest }) => rest),
+        );
+      }
+      if (id === undefined && method === 'POST') {
+        const page = {
+          page_id: nextId++,
+          url: String(body.wiki_page.title).toLowerCase().replace(/\W+/g, '-'),
+          ...body.wiki_page,
+          updated_at: now(),
+        };
+        pageStore.set(page.url, page);
+        return fakeResponse(page);
+      }
+      if (method === 'GET' && id === failingPage) {
+        return fakeResponse({ message: 'not allowed' }, { status: 403 });
+      }
+      const page = pageStore.get(id);
+      if (!page) return gone();
+      if (method === 'PUT') {
+        Object.assign(page, body.wiki_page, { updated_at: now() });
+      }
+      return fakeResponse(page);
+    }
+    if (kind === 'assignments') {
+      if (id === undefined && method === 'GET') {
+        return fakeResponse([...assignmentStore.values()]);
+      }
+      const row = assignmentStore.get(id);
+      if (!row) return gone();
+      if (method === 'PUT') {
+        Object.assign(row, body.assignment, { updated_at: now() });
+      }
+      return fakeResponse(row);
+    }
+    if (kind === 'discussion_topics' && method === 'GET') {
+      return fakeResponse([]);
+    }
+    return null;
+  }
+
+  const fake = fakeCanvasModules({ modules, answerOther });
+
+  return {
+    ...fake,
+    /** Every upload that arrived: the folder and name asked for, the id given. */
+    uploads,
+    /** The file an id answers with now, or undefined once it is deleted. */
+    file: fileOf,
+    page: (url) => pageStore.get(url),
+    assignment: (id) => assignmentStore.get(String(id)),
+    /** Have the read of one page answer 403 from now on; null for none. */
+    failPage(url) {
+      failingPage = url;
+    },
+    /** A save made in Canvas: the fields change and `updated_at` moves. */
+    editPage(url, fields = {}) {
+      Object.assign(pageStore.get(url), fields, { updated_at: now() });
+    },
+    editAssignment(id, fields = {}) {
+      Object.assign(assignmentStore.get(String(id)), fields, {
+        updated_at: now(),
+      });
+    },
+    /** How many requests match, over every run so far or since `reset`. */
+    count: (method, pattern) =>
+      fake.calls.filter(
+        (call) => call.method === method && pattern.test(call.url),
+      ).length,
+    writes: () => fake.calls.filter((call) => call.method !== 'GET'),
+    reset: () => fake.calls.splice(0),
+  };
+}
+
+module.exports = { fakeCanvasCourse };

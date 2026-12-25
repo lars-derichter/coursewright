@@ -492,7 +492,12 @@ async function runCommand(command, options = {}) {
   log.info(`[${tag}] Reading Canvas course ${courseId}...`);
   let canvas;
   try {
-    canvas = await gatherCanvas({ courseId, base: state });
+    canvas = await gatherCanvas({
+      courseId,
+      base: state,
+      // A run narrowed with `-m` records what it read for those modules only.
+      recordHashes: writes && !options.module,
+    });
   } catch (err) {
     if (!command.unreadable) throw err;
     return fail(command.unreadable(courseId, err));

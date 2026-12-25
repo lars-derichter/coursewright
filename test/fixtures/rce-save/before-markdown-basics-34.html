@@ -1,0 +1,145 @@
+<p>All course content is written in <strong>Markdown</strong>, a simple way to format text that
+is easy to read and write. You do not need any technical background to use it.
+This page walks you through the most common formatting options so you can start
+writing right away.</p>
+<h2>Text Formatting</h2>
+<p>You can make text <strong>bold</strong>, <em>italic</em>, or <strong><em>both</em></strong>. Use <del>strikethrough</del> for
+deleted text and <code>inline code</code> for code references.</p>
+<h2>Headings</h2>
+<p>Headings use <code>#</code> symbols. Start your sections at <code>##</code> and use <code>###</code> for
+subsections. Do not write a <code>#</code> heading yourself: the <code>title</code> in the frontmatter
+is already the heading at the top of the page, on the website, on Canvas and in
+a PDF or Word handout alike. A <code>#</code> in your text would show that title twice.</p>
+<h2>Lists</h2>
+<p>Unordered lists use dashes:</p>
+<ul>
+<li>First item</li>
+<li>Second item<ul>
+<li>Nested item</li>
+<li>Another nested item</li>
+</ul>
+</li>
+<li>Third item</li>
+</ul>
+<p>Ordered lists use numbers:</p>
+<ol>
+<li>First step</li>
+<li>Second step</li>
+<li>Third step</li>
+</ol>
+<h2>Links</h2>
+<p>Link to external resources with <code>[text](url)</code>:</p>
+<ul>
+<li><a href="https://canvas.instructure.com/doc/api/">Canvas LMS Documentation</a></li>
+<li><a href="https://www.markdownguide.org/">Markdown Guide</a></li>
+</ul>
+<h3>Internal Links</h3>
+<p>You can link to other course pages using relative paths. These links work in
+every output: in the preview and on the published website, in a PDF or Word
+export (where they become cross-references inside the document), and on Canvas,
+where a push converts them to Canvas internal URLs.</p>
+<ul>
+<li>Same folder: <code>[Alerts](02-alerts.md)</code></li>
+<li>Subfolder: <code>[Folder Layout](../05-organising-your-course/01-folder-layout.md)</code></li>
+<li>With heading anchor: <code>[Available Types](02-alerts.md#available-types)</code></li>
+</ul>
+<p>Try them here:</p>
+<ul>
+<li><a href="https://thomasmore.instructure.com/courses/45083/pages/alerts-21" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/pages/alerts-21" data-api-returntype="Page">Alerts</a></li>
+<li><a href="https://thomasmore.instructure.com/courses/45083/pages/folder-layout-34" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/pages/folder-layout-34" data-api-returntype="Page">Folder Layout</a></li>
+<li><a href="https://thomasmore.instructure.com/courses/45083/pages/alerts-21#available-types" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/pages/alerts-21%23available-types" data-api-returntype="Page">Available Types</a></li>
+</ul>
+<h2>Images</h2>
+<p>Images use the same syntax as links, prefixed with <code>!</code>. Store image files in the
+<code>_files/</code> subdirectory of your module:</p>
+<pre><code class="language-markdown">![Alt text](../_files/example-image.svg)
+</code></pre>
+<p>Here is an embedded example:</p>
+<p><img src="https://thomasmore.instructure.com/courses/45083/files/14262101/preview?verifier=<redacted>" alt="Example image" loading="lazy" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14262101" data-api-returntype="File"></p>
+<p>Images travel with the page in every output. An export embeds them in the
+document, and a push uploads them to Canvas and rewrites the paths to Canvas
+file URLs. A pull downloads them back.</p>
+<h2>Linking to Files</h2>
+<p>You can link to any file in <code>_files/</code> the same way, handy for handouts,
+templates, or starter files students should download:</p>
+<pre><code class="language-markdown">[Course notes](../_files/coursewright.docx)
+</code></pre>
+<p>Like images, linked files are uploaded to Canvas during push and the link is
+rewritten to the Canvas file URL. A PDF or Word export leaves the link as you
+wrote it, since a document on paper has nowhere to put a download. Try it:
+<a href="https://thomasmore.instructure.com/courses/45083/files/14261616/preview?verifier=<redacted>" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261616" data-api-returntype="File">course notes</a>, which is this whole course as a
+Word document.</p>
+<p>One special case: in the local preview, a link to an <code>.html</code> file opens that
+file in a new browser tab. Try it with this
+<a href="https://thomasmore.instructure.com/courses/45083/files/14262103/preview?verifier=<redacted>" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14262103" data-api-returntype="File">starter file</a>. To force a download instead, set
+<code>download: true</code> in the frontmatter of the page; the flag applies to every
+<code>.html</code> link on that page. On Canvas the link simply points to the uploaded
+file. Internal links to course pages must always use the <code>.md</code> path, never
+<code>.html</code>.</p>
+<div class="markdown-alert markdown-alert-note" style="border-left: .25em solid #0969da; background: #ddf4ff; padding: .75em 1em;">
+    <p class="markdown-alert-title" style="color: #0969da; font-size: 1.2em;"><img style="height: 0.8em; vertical-align: baseline;" src="https://thomasmore.instructure.com/courses/45083/files/14261607/preview?verifier=<redacted>" alt="" loading="lazy" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261607" data-api-returntype="File"> Note</p>
+    <p>To make a file its own entry in the module list, instead of a link inside a
+page, use a file item. <a href="https://thomasmore.instructure.com/courses/45083/files/14262100/preview?verifier=<redacted>" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14262100" data-api-returntype="File">Workflow Diagram</a>, near the
+top of this module, is one: a wrapper around an SVG. See
+<a href="https://thomasmore.instructure.com/courses/45083/pages/content-types-34" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/pages/content-types-34" data-api-returntype="Page">Content Types</a>.</p>
+</div>
+<p>&nbsp;</p>
+<h2>Code Blocks</h2>
+<p>Use triple backticks for code blocks with optional language highlighting:</p>
+<pre><code class="language-javascript">const greeting = "Hello, world!";
+console.log(greeting);
+</code></pre>
+<pre><code class="language-python">def greet(name):
+    return f"Hello, {name}!"
+</code></pre>
+<h2>Tables</h2>
+<p>Tables use pipes and dashes:</p>
+<table style="border-collapse: collapse; margin-bottom: 1em;">
+<thead>
+<tr>
+<th style="border: 1px solid #d1d9e0; border-bottom: 2px solid #d1d9e0; padding: .4em .8em; background: #f6f8fa;">Feature</th>
+<th style="border: 1px solid #d1d9e0; border-bottom: 2px solid #d1d9e0; padding: .4em .8em; background: #f6f8fa;">Syntax</th>
+<th style="border: 1px solid #d1d9e0; border-bottom: 2px solid #d1d9e0; padding: .4em .8em; background: #f6f8fa;">Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;">Bold</td>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;"><code>**text**</code></td>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;"><strong>bold text</strong></td>
+</tr>
+<tr style="background: #f6f8fa;">
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;">Italic</td>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;"><code>*text*</code></td>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;"><em>italic text</em></td>
+</tr>
+<tr>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;">Code</td>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;"><code>`code`</code></td>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;"><code>code</code></td>
+</tr>
+<tr style="background: #f6f8fa;">
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;">Link</td>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;"><code>[text](url)</code></td>
+<td style="border: 1px solid #d1d9e0; padding: .4em .8em;"><a href="#">a link</a></td>
+</tr>
+</tbody></table>
+<h2>Blockquotes</h2>
+<p>Use <code>&gt;</code> for blockquotes:</p>
+<blockquote>
+<p>Markdown is intended to be as easy-to-read and easy-to-write as possible.</p>
+<p><em>John Gruber</em></p>
+</blockquote>
+<h2>Horizontal Rules</h2>
+<p>Three dashes create a horizontal rule:</p>
+<hr>
+<p>That covers the essentials. For a complete reference, see the
+<a href="https://thomasmore.instructure.com/courses/45083/modules/items/4085607">GitHub Markdown Guide</a>.</p>
+<h2>Try It</h2>
+<p>Click <strong>Markdown Basics</strong> in the tree to open this file, then add something of
+your own: a row to the table under Tables, or a code block in a language you
+teach. Save it. This is your copy of the module, so nothing here is precious.</p>
+<div class="markdown-alert markdown-alert-check" style="border-left: .25em solid #59636e; background: #f6f8fa; padding: .75em 1em;">
+    <p class="markdown-alert-title" style="color: #59636e; font-size: 1.2em;"><img style="height: 0.8em; vertical-align: baseline;" src="https://thomasmore.instructure.com/courses/45083/files/14261612/preview?verifier=<redacted>" alt="" loading="lazy" data-api-endpoint="https://thomasmore.instructure.com/api/v1/courses/45083/files/14261612" data-api-returntype="File"> Check</p>
+    <p>The preview shows what you added, in the right place on the page.</p>
+</div>
+<p>&nbsp;</p>

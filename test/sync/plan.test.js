@@ -5671,7 +5671,7 @@ describe('plan: a file item recorded under the 1.5.1 fingerprint', () => {
       type: 'refresh-base-hash',
       folder: FOLDER,
       itemPath: FILE,
-      legacyHash: 'legacy',
+      recordedHash: 'legacy',
       canvasHash: 'C:new',
       canvasUpdatedAt: CANVAS_TIME,
     });

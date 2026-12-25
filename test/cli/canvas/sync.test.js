@@ -156,6 +156,7 @@ function syncedFixture({ localBody = 'Hello there.\n' } = {}) {
   const {
     hashLocalFile,
     canvasFingerprint,
+    canvasMarkdownFingerprint,
   } = require('../../../lib/sync/fingerprint');
   const file = stateFile({
     modules: {
@@ -175,6 +176,10 @@ function syncedFixture({ localBody = 'Hello there.\n' } = {}) {
               path.join(courseDir, '01-intro/01-welcome.md'),
             ),
             canvas_hash: canvasFingerprint(
+              { item: ITEM, content: PAGE },
+              'page',
+            ),
+            canvas_markdown_hash: canvasMarkdownFingerprint(
               { item: ITEM, content: PAGE },
               'page',
             ),
