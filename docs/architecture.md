@@ -393,6 +393,22 @@ also moves every other row in `.canvas-sync.json` that named the old id onto the
 new one, the way Canvas moves the module items, once a read of the old id
 confirms it now answers with the replacement.
 
+An embedded file whose row under `files` no page points at any more is an orphan
+only when nothing else is on the same Canvas file (`filesInUse` in
+`lib/sync/plan.js`): a file item that this run leaves, with a row or made in
+Canvas by a colleague, another row that a page still embeds, or an alert icon.
+While one of those is, the file is neither listed nor deleted, and the row
+stays, because it still says which Canvas file the local one is. A page that
+embeds the file again then uploads nothing. When the last use goes in the same
+run, the file goes after it: the delete of a file comes after those of items and
+modules (`ACTION_RANK`). Two unused rows on one file are one orphan and one
+delete. While Canvas would not list some module, no embedded file is deleted: a
+file item that a colleague made there has no row, so nothing can see it, and the
+orphan is listed with that reason. The executor asks the state once more before
+it deletes. What it then leaves, because the delete of a file item failed or
+because somebody renamed the file on Canvas, is not counted as deleted: the
+report keeps it under "Orphaned on Canvas" and says why.
+
 Before it asks for confirmation, prune checks whether the items on its list
 already hold student submissions, because deleting an assignment or a graded
 discussion takes its gradebook column and every grade in it. The plan's delete

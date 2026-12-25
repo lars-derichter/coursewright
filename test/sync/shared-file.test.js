@@ -392,3 +392,137 @@ describe('a module item that is made again', () => {
     ]);
   });
 });
+
+/**
+ * A page that stops embedding the file, which leaves the row under `files`
+ * with no page behind it while the file item goes on using the file. A pull
+ * does that too: it writes a link to the file as a link to the wrapper.
+ */
+describe('the file once only the file item uses it', () => {
+  const ORPHAN = /course\.docx": embedded file|course\.docx: embedded file/;
+
+  async function onlyWrapped(t) {
+    const course = filesCourse(t, PAGE_FIRST);
+    await course.run('push');
+    course.write(BEFORE, page('Basics', '02-word.md'));
+    await course.run('push');
+    return course;
+  }
+  const deletes = (course) =>
+    course.canvas
+      .writes()
+      .filter(({ method }) => method === 'DELETE')
+      .map(({ url }) => new URL(url).pathname);
+
+  it('is in use, for a status, a dry run and a prune', async (t) => {
+    const course = await onlyWrapped(t);
+    const { row, embedded } = look(course);
+
+    const status = await course.run('status');
+    assert.match(status, /Nothing to do/);
+    for (const command of ['push', 'sync']) {
+      for (const dryRun of [true, false]) {
+        const out = await course.run(command, { pruneCanvas: true, dryRun });
+        assert.doesNotMatch(out, ORPHAN);
+        assert.doesNotMatch(out, /deleted/);
+        assert.deepEqual(course.canvas.writes(), []);
+      }
+    }
+    assert.equal(process.exitCode, 0);
+    assert.ok(course.canvas.file(row.canvas_id));
+    assert.deepEqual(
+      look(course).embedded,
+      embedded,
+      'the row still says which file on Canvas the one here is',
+    );
+  });
+
+  it('is replaced in place when the page embeds it again', async (t) => {
+    const course = await onlyWrapped(t);
+    const { row } = look(course);
+    course.write(BEFORE, embedding);
+    await course.run('push', { pruneCanvas: true });
+    assert.deepEqual(course.canvas.uploads, []);
+    assert.deepEqual(course.shown('basics'), ['v1']);
+    assert.equal(look(course).row.canvas_id, row.canvas_id);
+  });
+
+  it('is deleted once when the wrapper goes as well', async (t) => {
+    const course = await onlyWrapped(t);
+    const { row } = look(course);
+    course.write(BEFORE, page('Basics', '03-more.md'));
+    course.write(AFTER, '---\ntitle: More\npublished: true\n---\n\nMore.\n');
+    course.remove(ITEM);
+
+    const dry = await course.run('push', { pruneCanvas: true, dryRun: true });
+    assert.match(dry, /1 item deleted, 1 file deleted/);
+    const out = await course.run('sync', { pruneCanvas: true });
+    assert.match(out, /1 item deleted, 1 file deleted/);
+    assert.deepEqual(
+      deletes(course).filter((path) => /\/api\/v1\/files\//.test(path)),
+      [`/api/v1/files/${row.canvas_id}`],
+    );
+    assert.deepEqual(course.state().files, {});
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('is deleted when the whole module goes', async (t) => {
+    const course = filesCourse(t, {
+      ...PAGE_FIRST,
+      '02-next/_category_.json': category('Next', 2),
+      '02-next/01-page.md': '---\ntitle: Next\npublished: true\n---\n\nNext.\n',
+    });
+    await course.run('push');
+    const { row } = look(course);
+    course.remove('01-start');
+    const out = await course.run('sync', { pruneCanvas: true });
+    assert.match(out, /1 module deleted/);
+    assert.match(out, /1 file deleted/);
+    assert.equal(course.canvas.file(row.canvas_id), undefined);
+    assert.deepEqual(course.state().files, {});
+  });
+
+  it('is reported as left there when the delete of the item did not go through', async (t) => {
+    const course = await onlyWrapped(t);
+    const { row } = look(course);
+    course.write(
+      BEFORE,
+      '---\ntitle: Basics\npublished: true\n---\n\nNo link.\n',
+    );
+    course.remove(ITEM);
+    course.canvas.failNext('DELETE', /\/modules\/\d+\/items\//);
+    const out = await course.run('sync', { pruneCanvas: true });
+
+    assert.equal(process.exitCode, 1);
+    assert.doesNotMatch(out, /file deleted/);
+    assert.match(
+      out,
+      /course\.docx: embedded file .*left there: the file item 01-start\/02-word\.md still uses it/,
+    );
+    assert.ok(course.canvas.file(row.canvas_id));
+
+    process.exitCode = 0;
+    await course.run('sync', { pruneCanvas: true });
+    assert.equal(process.exitCode, 0);
+    assert.equal(course.canvas.file(row.canvas_id), undefined);
+  });
+
+  it('is reported as left there when somebody renamed it on Canvas', async (t) => {
+    const course = filesCourse(t, {
+      [INTRO]: category('Start', 1),
+      [BEFORE]: embedding,
+      [DOCX]: 'v1',
+    });
+    await course.run('push');
+    const [{ canvas_file_id: id }] = Object.values(course.state().files);
+    course.canvas.file(id).name = 'theirs.docx';
+    course.write(
+      BEFORE,
+      '---\ntitle: Basics\npublished: true\n---\n\nNo link.\n',
+    );
+    const out = await course.run('sync', { pruneCanvas: true });
+    assert.doesNotMatch(out, /file deleted/);
+    assert.match(out, /left there: it is called "theirs\.docx" on Canvas now/);
+    assert.ok(course.canvas.file(id));
+  });
+});

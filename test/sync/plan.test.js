@@ -4714,8 +4714,10 @@ describe('plan: an unreadable Canvas module is a wall', () => {
     // The local folder is gone and the Canvas side unlisted, so "nothing
     // embeds this any more" cannot be concluded for its binaries: the
     // unlisted pages may be exactly what embeds them. A row in a readable
-    // module is swept as normal, so the fence is a fence and not a wall
-    // around the whole sweep.
+    // module is still called an orphan, so the fence is a fence and not a
+    // wall around the whole sweep. It is not deleted either, since a file
+    // item in the unlisted module may be on its file: a use that counts since
+    // file items on Canvas do, and that no row shows.
     const result = plan({
       base: {
         modules: { [FOLDER]: bMod([]) },
@@ -4729,11 +4731,12 @@ describe('plan: an unreadable Canvas module is a wall', () => {
       policy: { pruneCanvas: true },
     });
 
-    assert.deepEqual(types(result), ['delete-canvas-file']);
-    assert.equal(only(result, 'delete-canvas-file').canvasFileId, 901);
+    assert.deepEqual(types(result), []);
     const files = result.orphans.canvas.filter((o) => o.kind === 'file');
     assert.equal(files.length, 1);
     assert.equal(files[0].canvasFileId, 901);
+    assert.equal(files[0].pruned, false);
+    assert.match(files[0].reason, /Canvas would not list/);
     assertWalled(result);
   });
 
@@ -5601,6 +5604,145 @@ describe('plan: embedded binaries nothing points at any more', () => {
     assert.equal(result.withheld.length, 1);
     assert.equal(result.withheld[0].type, 'delete-canvas-file');
     assert.equal(result.withheld[0].reason, 'write-policy');
+  });
+
+  // One file on Canvas can stand behind more than one row, and none of those
+  // rows says so. What else is on it is asked before it is called an orphan.
+  describe('while something else is on the same Canvas file', () => {
+    const ITEM = '01-intro/02-word.md';
+    const OTHER = '02-basics/_files/logo.png';
+
+    /** The course above, with a file item on Canvas file 500. */
+    function withItem({
+      here = true,
+      onCanvas = true,
+      embedded = seen(),
+    } = {}) {
+      const file = { canvasType: 'file', rawType: 'File', pageUrl: null };
+      const paths = (there) => (there ? [PATH, ITEM] : [PATH]);
+      return {
+        ...withFiles({ [LOGO]: row(500) }, embedded),
+        base: {
+          modules: {
+            [FOLDER]: bMod([PATH, ITEM], {
+              rows: {
+                [ITEM]: { canvas_type: 'file', page_url: null, canvas_id: 500 },
+              },
+            }),
+          },
+          files: { [LOGO]: row(500) },
+        },
+        local: {
+          modules: [
+            lMod(FOLDER, paths(here), {
+              items: here ? { [ITEM]: { canvasType: 'file' } } : {},
+            }),
+          ],
+          embedded,
+        },
+        canvas: {
+          modules: [
+            cMod(paths(onCanvas), {
+              items: onCanvas ? { [ITEM]: { ...file, canvasId: 500 } } : {},
+            }),
+          ],
+        },
+      };
+    }
+    const fileOrphans = (result) =>
+      result.orphans.canvas.filter(({ kind }) => kind === 'file');
+
+    for (const [name, sides] of [
+      ['a file item', {}],
+      ['a file item somebody deleted on Canvas', { onCanvas: false }],
+    ]) {
+      it(`is no orphan: ${name}`, () => {
+        const result = plan({
+          ...withItem(sides),
+          policy: { pruneCanvas: true },
+        });
+        assert.deepEqual(types(result), []);
+        assert.deepEqual(fileOrphans(result), []);
+      });
+    }
+
+    it('is one when the file item goes in the same run, after that item', () => {
+      const input = withItem({ here: false });
+      assert.equal(fileOrphans(plan({ ...input, policy: {} })).length, 1);
+      assert.deepEqual(
+        types(plan({ ...input, policy: { pruneCanvas: true } })),
+        ['delete-canvas-item', 'delete-canvas-file'],
+      );
+    });
+
+    it('is no orphan while the file item is left for a decision', () => {
+      const input = withItem({ here: false });
+      input.canvas.modules[0].items[1].canvasHash = 'C:edited';
+      const result = plan({ ...input, policy: { pruneCanvas: true } });
+      assert.equal(result.decisions.length, 1);
+      assert.deepEqual(types(result), []);
+      assert.deepEqual(fileOrphans(result), []);
+    });
+
+    it('is no orphan while a colleague has an item on it as well', () => {
+      const input = withItem({ here: false });
+      input.canvas.modules[0].items.push({
+        ...input.canvas.modules[0].items[1],
+        moduleItemId: 999,
+        title: 'The same file',
+      });
+      const result = plan({ ...input, policy: { pruneCanvas: true } });
+      assert.ok(!types(result).includes('delete-canvas-file'));
+      assert.deepEqual(fileOrphans(result), []);
+    });
+
+    it('is not deleted while Canvas would not list some module', () => {
+      // A file item made there by hand has no row, so only its listing says it
+      // is on the file.
+      const input = withFiles({ [LOGO]: row(500) }, seen());
+      input.canvas = {
+        modules: [
+          ...input.canvas.modules,
+          {
+            ...cMod([], { canvasModuleId: 200, name: 'Week 9' }),
+            unreadable: 'status 503',
+          },
+        ],
+      };
+      const result = plan({ ...input, policy: { pruneCanvas: true } });
+      assert.deepEqual(types(result), []);
+      const [orphan] = fileOrphans(result);
+      assert.equal(orphan.pruned, false);
+      assert.match(orphan.reason, /would not list "Week 9"/);
+      assert.equal(fileOrphans(plan({ ...input, policy: {} })).length, 1);
+    });
+
+    it('is no orphan while another row on it is embedded', () => {
+      const result = plan({
+        ...withFiles({ [LOGO]: row(500), [OTHER]: row(500) }, seen(OTHER)),
+        policy: { pruneCanvas: true },
+      });
+      assert.deepEqual(types(result), []);
+      assert.deepEqual(result.orphans.canvas, []);
+    });
+
+    it('is no orphan while it is an alert icon', () => {
+      const input = withFiles({ [LOGO]: row(500) }, seen());
+      input.base.icons = { note: { canvas_file_id: 500 } };
+      const result = plan({ ...input, policy: { pruneCanvas: true } });
+      assert.deepEqual(types(result), []);
+      assert.deepEqual(result.orphans.canvas, []);
+    });
+
+    it('is one orphan and one delete when two rows on it are both unused', () => {
+      const result = plan({
+        ...withFiles({ [LOGO]: row(500), [OTHER]: row(500) }, seen()),
+        policy: { pruneCanvas: true },
+      });
+      assert.deepEqual(types(result), ['delete-canvas-file']);
+      assert.deepEqual(only(result, 'delete-canvas-file').alsoPaths, [OTHER]);
+      assert.equal(result.orphans.canvas.length, 1);
+    });
   });
 });
 

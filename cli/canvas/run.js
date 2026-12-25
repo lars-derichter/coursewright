@@ -605,7 +605,7 @@ async function runCommand(command, options = {}) {
     }
   }
 
-  let outcome = { applied: [], errors: [] };
+  let outcome = { applied: [], errors: [], kept: [] };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -634,6 +634,7 @@ async function runCommand(command, options = {}) {
     // reads as the preview it is. Every other run, one the collision refused
     // and one the icon upload aborted included, hands over what actually ran.
     applied: writes ? outcome.applied : undefined,
+    kept: outcome.kept,
     pruneCanvas: policy.pruneCanvas === true,
     pruneLocal: policy.pruneLocal === true,
     pruneCanvasUnconfirmed: wanted.canvas ? unconfirmed : undefined,

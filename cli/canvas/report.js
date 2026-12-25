@@ -251,7 +251,8 @@ function orphanFooter(pruning, unconfirmed, flag) {
  * `reason` when it declined to emit a delete at all — a module still holding
  * remote changes, a folder with uncommitted work. A delete it *did* emit and
  * that then failed is invisible to it, because the failure happened after
- * planning. That one is read off the applied list, and it has to be said here:
+ * planning. So is an embedded file the executor found in use after all, which it
+ * hands over in `kept`. Both are read off what ran, and have to be said here:
  * the section closes with "each line says why", and this is the one case where
  * no line would carry a why.
  *
@@ -262,7 +263,12 @@ function orphanNotes(orphan, run) {
   const notes = [];
   if (orphan.reason) notes.push(orphan.reason);
   if (run.executed && orphan.pruned === true) {
-    notes.push('the delete was attempted and it failed; see the errors below');
+    const why = run.kept.get(orphan.itemPath);
+    notes.push(
+      why
+        ? `left there: ${why}`
+        : 'the delete was attempted and it failed; see the errors below',
+    );
   }
   return notes.length > 0 ? ` (${notes.join('; ')})` : '';
 }
@@ -382,6 +388,8 @@ function unpublishedLines(unpublished) {
  * @param {object} [options]
  * @param {object[]} [options.applied]    - The actions `applyPlan` actually
  *   ran. Absent means "nothing was executed": report the plan as a preview.
+ * @param {Array<{itemPath: string, why: string}>} [options.kept] - The Canvas
+ *   files `applyPlan` left where a delete was planned, with what kept each.
  * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
  *   and the run still prunes: false after a prune that was not confirmed.
  * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.
@@ -409,6 +417,9 @@ function buildReport(report, options = {}) {
   const run = {
     executed: Array.isArray(options.applied),
     landed: appliedIndex(options.applied),
+    kept: new Map(
+      (options.kept || []).map(({ itemPath, why }) => [itemPath, why]),
+    ),
   };
 
   // --- Applied -------------------------------------------------------------

@@ -356,14 +356,16 @@ edit in Canvas.
 One sweep sits out any run you narrow with `-m`. A prune also looks for embedded
 binaries nothing points at any more: the `_files/` image or PDF you renamed, or
 whose last reference you deleted, leaves its uploaded copy behind in the course
-Files area, and `--prune-canvas` clears those out along with the items. On a
-scoped run it does not, and it does not list them either, because "no item
-references this file" is a question about the whole course and `-m` is you
-saying which modules this run may touch: a Canvas file belonging to a module you
-did not name is not that run's to delete, and a shared binary under the root
-`course/_files/` belongs to no module at all, which is the same answer taken
-further. Run the prune over the whole course when you want the orphaned binaries
-gone.
+Files area, and `--prune-canvas` clears those out along with the items. A file
+that a file item still wraps, here or in Canvas, is in use: it is not listed and
+not deleted. While Canvas will not list one of the modules, a prune deletes none
+of these files, since a file item in that module may be on one. On a scoped run
+it does not, and it does not list them either, because "no item references this
+file" is a question about the whole course and `-m` is you saying which modules
+this run may touch: a Canvas file belonging to a module you did not name is not
+that run's to delete, and a shared binary under the root `course/_files/`
+belongs to no module at all, which is the same answer taken further. Run the
+prune over the whole course when you want the orphaned binaries gone.
 
 ### Deleting a Module Folder Is Safer Than Deleting an Assignment File
 
