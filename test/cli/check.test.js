@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
+const { gitInit } = require('../helpers/git-init');
 const { checkLineEndings, resolveChecks } = require('../../cli/check');
 const { _clearCache } = require('../../lib/config/course-config');
 
@@ -327,7 +328,7 @@ describe('check: line endings', () => {
   /** What the check prints for a project with this `.gitattributes`. */
   function warned(attributes, { git = true } = {}) {
     return withRoot((root) => {
-      if (git) spawnSync('git', ['init', '-q', root]);
+      if (git) gitInit(root);
       if (attributes != null) {
         fs.writeFileSync(path.join(root, '.gitattributes'), attributes);
       }

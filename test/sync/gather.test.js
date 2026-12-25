@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 
 const { mockCanvas, silence } = require('../helpers/canvas-mock');
+const { gitInit } = require('../helpers/git-init');
 
 // Set before anything that loads the Canvas client reads them.
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
@@ -635,7 +636,7 @@ describe('gitDirtyPaths', () => {
     const project = path.join(real, 'project');
     fs.mkdirSync(path.join(project, 'course/01-intro'), { recursive: true });
     fs.writeFileSync(path.join(project, 'course/01-intro/01-a.md'), 'a');
-    runGit(['init', '-q'], project);
+    gitInit(project);
     runGit(['add', '-A'], project);
     runGit(
       [
@@ -677,7 +678,7 @@ describe('gitDirtyPaths', () => {
         fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
         fs.writeFileSync(path.join(root, file), text, 'utf8');
       }
-      runGit(['init', '-q'], root);
+      gitInit(root);
       const id = ['-c', 'user.name=t', '-c', 'user.email=t@example.com'];
       runGit(['add', '-A'], root);
       runGit([...id, 'commit', '-q', '--no-gpg-sign', '-m', 'x'], root);
@@ -790,7 +791,7 @@ describe('gitDirtyPaths', () => {
       const root = repository(t, { 'course/01-intro/01-a.md': 'a' }, 'x\n');
       const nested = path.join(root, 'course/01-intro/02-demo');
       fs.mkdirSync(nested);
-      runGit(['init', '-q'], nested);
+      gitInit(nested);
       fs.writeFileSync(path.join(nested, '01-b.md'), 'b', 'utf8');
       const { paths, files } = dirtyIn(root);
       assert.ok(paths.has('01-intro/02-demo'));
@@ -832,7 +833,7 @@ describe('gitDirtyPaths', () => {
     try {
       const big = 'x'.repeat(2 * 1024 * 1024);
       fs.writeFileSync(path.join(dir, 'big.txt'), big, 'utf8');
-      runGit(['init'], dir);
+      gitInit(dir);
       runGit(['add', 'big.txt'], dir);
 
       const out = runGit(['cat-file', '-p', ':big.txt'], dir);

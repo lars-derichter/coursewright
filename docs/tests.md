@@ -183,7 +183,9 @@ without the theme's components), through the Canvas converter, and through the
 export's pandoc call to the Typst a PDF is compiled from. It makes one assertion
 per construct per output, and a construct an output lacks is a `todo` test named
 by its finding. The export half skips, saying so, where pandoc is missing.
-`test/fixtures/` holds that page and no tests.
+`test/fixtures/` holds that page and no tests. A test that needs a git
+repository makes it with `gitInit` from `test/helpers/git-init.js`, which turns
+git's background maintenance off in that repository.
 
 `test/site/bundle-secrets.test.js` is the one test in `npm test` that builds a
 site with Docusaurus, which takes it about 20 seconds: a small project with an

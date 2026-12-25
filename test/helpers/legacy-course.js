@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+const { gitInit } = require('./git-init');
 const { hashContent } = require('../../lib/project/managed-files');
 
 /**
@@ -209,7 +210,7 @@ function gitRun(dir, args) {
 
 /** Put `dir` under git, everything committed, `.env` ignored. */
 function commitAll(dir) {
-  gitRun(dir, ['init', '-q']);
+  gitInit(dir);
   gitRun(dir, ['config', 'core.autocrlf', 'false']);
   gitRun(dir, ['add', '-A']);
   gitRun(dir, ['commit', '-q', '-m', 'Course']);

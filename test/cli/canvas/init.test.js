@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const dotenv = require('dotenv');
 
+const { gitInit } = require('../../helpers/git-init');
 const init = require('../../../cli/canvas/init');
 const { RefusalError } = require('../../../lib/errors');
 // The extension's own `.env` parser, so what this command writes can be checked
@@ -1281,7 +1282,7 @@ describe('npx coursewright init and git', () => {
       '{ "name": "fixture", "private": true }\n',
       'utf8',
     );
-    git('init', '--quiet');
+    gitInit(dir);
   });
 
   afterEach(() => {

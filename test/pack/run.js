@@ -5,6 +5,8 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 
+const { gitInit } = require('../helpers/git-init');
+
 /**
  * Packs this repository as the npm package, installs the tarball into a copy
  * of `starter/`, and drives the result the way a course does: through the
@@ -989,7 +991,7 @@ async function main() {
   });
 
   await step('coursewright hooks install', () => {
-    succeeds(run('git', ['init', '--quiet']), 'git init');
+    gitInit(PROJECT);
     succeeds(
       bin('coursewright', ['hooks', 'install']),
       'coursewright hooks install',
@@ -1074,7 +1076,7 @@ async function main() {
     await step('git would commit every file of the built starter', () => {
       const git = (args) =>
         succeeds(run('git', args, { cwd: starter }), `git ${args[0]}`);
-      git(['init', '--quiet']);
+      gitInit(starter);
       git(['add', '--all']);
       const ignored = git(['status', '--porcelain', '--ignored'])
         .stdout.split('\n')

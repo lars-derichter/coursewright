@@ -5,6 +5,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { gitInit } = require('../../helpers/git-init');
+
 // What a lecturer reads when Canvas or the network says no, in the terminal
 // they typed the command in: one or two sentences, from every command that
 // talks to Canvas. `init` has the same sentences and its own tests, and
@@ -106,9 +108,8 @@ describe('a Canvas error in the terminal', () => {
     write('course/01-intro/01-welcome.md', '---\ntitle: Welcome\n---\n\nHi.\n');
     write('course/01-intro/02-more.md', '---\ntitle: More\n---\n\nMore.\n');
     // A clean checkout, so git has nothing to add to what a command says.
+    gitInit(dir);
     for (const args of [
-      ['init', '--quiet'],
-      ['config', 'maintenance.auto', 'false'],
       ['add', '.'],
       [
         '-c',

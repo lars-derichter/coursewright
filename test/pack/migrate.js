@@ -3,6 +3,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { gitInit } = require('../helpers/git-init');
+
 /**
  * `npx coursewright migrate` on a real course made from the 1.x template:
  * the tree of the tag `v1.10.0`, made to look like a course somebody worked
@@ -235,7 +237,7 @@ function main() {
     );
     fs.mkdirSync(COURSE, { recursive: true });
     must(run('tar', ['-xf', archive, '-C', COURSE], { cwd: WORK }), 'tar');
-    git(['init', '--quiet']);
+    gitInit(COURSE);
     git(['config', 'core.autocrlf', 'false']);
     git(['add', '--all']);
     git(['commit', '--quiet', '-m', 'Course on 1.10.0']);

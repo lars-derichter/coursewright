@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { gitInit } = require('../helpers/git-init');
 const { takesLock } = require('../../cli/project-lock');
 const { requiresMatchingCourse } = require('../../cli/canvas/sync-state-guard');
 const { PRE_PUSH } = require('../../cli/hooks');
@@ -43,8 +44,7 @@ function course(dir, args) {
 describe('npx coursewright hooks install', () => {
   it("copies the package's pre-push hook into the git folder", () => {
     const dir = project();
-    const init = spawnSync('git', ['init', '--quiet'], { cwd: dir });
-    assert.equal(init.status, 0);
+    gitInit(dir);
     const run = course(dir, ['hooks', 'install']);
     assert.equal(run.status, 0, run.stderr);
     const hook = path.join(dir, '.git', 'hooks', 'pre-push');

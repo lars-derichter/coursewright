@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { cliProject, page } = require('../helpers/cli-project');
+const { gitInit } = require('../helpers/git-init');
 
 /** A `.env` git holds goes up with the next push, token and all (SEC-03). */
 
@@ -26,7 +27,7 @@ function course(t, { env = ENV, at = '.', add = ['.env'] } = {}) {
     const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
   };
-  git('init', '--quiet', project.dir);
+  gitInit(project.dir);
   if (env !== null && add.length > 0) git('add', '-f', '--', ...add);
   const run = (command, env = {}) =>
     project.runWith(
