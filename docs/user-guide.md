@@ -720,6 +720,12 @@ in a script.
   both sides and named in the report. That does not fail the run, so a script
   that cares should pin `--order`.
 - **A possible rename goes unanswered**, and neither path is touched.
+- **A page that would lose something is skipped.** When the Canvas version holds
+  an element markdown cannot, `sync` and `pull` ask before they write it over
+  your file. Without an answer the file stays as it is, the report names the
+  page and the elements, and the run exits non-zero, at every run until somebody
+  answers in a terminal or takes the element out on Canvas. See
+  [The round trip is lossy](limitations.md#push-and-pull-are-not-a-merge).
 - **Two questions take no flag, and a piped `y` is the only way past them.** The
   first push to a Canvas course that already holds content is one.
   `pull --force` while the git guard is holding at least one file is the other,
@@ -728,7 +734,7 @@ in a script.
   rather than report the run they did not make as a success.
 
 `sync -y` behaves the same way in a terminal: it confirms the prune and skips
-the conflict and ordering questions rather than putting them to you.
+the other questions rather than putting them to you.
 
 ### The Sync State Is Part of the Commit
 

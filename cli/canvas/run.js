@@ -1,4 +1,4 @@
-const { plan } = require('../../lib/sync/plan');
+const { describeLosses, plan } = require('../../lib/sync/plan');
 const { applyPlan } = require('../../lib/sync/apply');
 const {
   gatherCanvas,
@@ -68,8 +68,9 @@ const log = require('../logger');
  *   or null for one that works both ways. See `emptySide`, and `runCommand` for
  *   what a local source lets it settle before Canvas is read.
  * @property {string} agreed - The line for a run that found nothing to do.
- * @property {boolean} [asks] - Whether it puts the planner's questions to the
- *   author. Only `sync` does.
+ * @property {string[]} [asks] - Which of the planner's questions it puts to
+ *   the author, as `QUESTIONS` names them. `sync` puts all of them, and `pull`
+ *   the one about what a page would lose; `push` and `status` write no file.
  * @property {(options: object) => string} [withoutGit] - What it means for this
  *   command that git could not answer.
  * @property {(run: object) => Promise<{proceed: boolean, gitDirty?: object}>}
@@ -175,6 +176,9 @@ function reportEmptySide(side, { tag, source }) {
 // Questions
 // ---------------------------------------------------------------------------
 
+/** The questions a plan can hold, as `pending` keys them. */
+const QUESTIONS = ['conflicts', 'order', 'renames', 'losses'];
+
 /** Ask one multiple-choice question, defaulting to the safe answer. */
 async function ask(rl, question, choices, fallback) {
   const answer = (await prompt(rl, `${question} [${choices.join('/')}]`))
@@ -190,24 +194,28 @@ async function ask(rl, question, choices, fallback) {
  * Non-interactively the answers are the ones that change nothing: a conflict is
  * skipped and reported, an ordering question is left alone and reported. Both
  * end up in the report with a remedy, because a silent skip would be worse than
- * either wrong answer.
+ * either wrong answer. So does a page that would lose something.
  *
  * @returns {object|null} `policy.resolved`, or null when there was nothing to
  *   ask, in which case the caller keeps its first plan.
  */
-async function askPending(report, { tag, interactive }) {
-  const pending = report.pending;
-  const count =
-    pending.conflicts.length + pending.order.length + pending.renames.length;
-  if (count === 0) return null;
+async function askPending(report, { tag, interactive, asks }) {
+  const pending = Object.fromEntries(
+    QUESTIONS.map((kind) => [
+      kind,
+      asks.includes(kind) ? report.pending[kind] : [],
+    ]),
+  );
+  if (QUESTIONS.every((kind) => pending[kind].length === 0)) return null;
 
-  const resolved = { conflicts: {}, order: {}, renames: {} };
+  const resolved = { conflicts: {}, order: {}, renames: {}, losses: {} };
 
   if (!interactive) {
     for (const conflict of pending.conflicts) {
       resolved.conflicts[conflict.itemPath || conflict.moduleFolder] = 'skip';
     }
     for (const entry of pending.order) resolved.order[entry.folder] = 'skip';
+    for (const entry of pending.losses) resolved.losses[entry.itemPath] = false;
     // A rename left unanswered keeps both paths out of the truth table, which
     // is the only answer that neither deletes the Canvas object nor creates a
     // second copy of it. It is reported instead.
@@ -258,6 +266,24 @@ async function askPending(report, { tag, interactive }) {
         'n',
       );
       resolved.renames[rename.from] = answer === 'y' ? rename.to : false;
+    }
+
+    for (const entry of pending.losses) {
+      log.info(
+        `\n[${tag}] ${entry.itemPath}: the page on Canvas holds ` +
+          `${describeLosses(entry.losses)}, which markdown cannot.`,
+      );
+      log.info(
+        `[${tag}]   Written here, the file goes without, and the next push of ` +
+          'it takes that off Canvas too.',
+      );
+      const answer = await ask(
+        rl,
+        `[${tag}] Write the file without it?`,
+        ['y', 'n'],
+        'n',
+      );
+      resolved.losses[entry.itemPath] = answer === 'y';
     }
   } finally {
     rl.close();
@@ -513,12 +539,24 @@ async function runCommand(command, options = {}) {
   // Answers go back through the planner rather than being patched into the
   // plan: nothing was refetched, so the second pass costs nothing and stays a
   // pure function of the same three inputs.
-  if (command.asks) {
-    const resolved = await askPending(report, { tag, interactive });
-    if (resolved) {
-      policy = { ...policy, resolved };
-      report = plan({ ...inputs, policy });
-    }
+  //
+  // Two rounds, because an answer can raise a question: a conflict given to
+  // Canvas is a page to write here, and only then is what it would lose asked.
+  for (const asks of [command.asks || [], ['losses']]) {
+    if (!command.asks) break;
+    const answers = await askPending(report, { tag, interactive, asks });
+    if (!answers) continue;
+    const { resolved = {} } = policy;
+    policy = {
+      ...policy,
+      resolved: Object.fromEntries(
+        QUESTIONS.map((kind) => [
+          kind,
+          { ...resolved[kind], ...answers[kind] },
+        ]),
+      ),
+    };
+    report = plan({ ...inputs, policy });
   }
 
   // Three of the fields an assignment update sends move grades that are already

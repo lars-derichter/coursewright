@@ -85,6 +85,7 @@ function dropGuard(local) {
 const PULL = {
   tag: 'pull',
   source: 'canvas',
+  asks: ['losses'],
   agreed: 'course/ already holds everything in Canvas.',
   plan: (options) => ({
     policy: {

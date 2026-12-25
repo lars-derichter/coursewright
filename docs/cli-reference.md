@@ -133,7 +133,7 @@ npx coursewright sync [options]
 | `--prune`                  | Both `--prune-canvas` and `--prune-local`                                               |
 | `--conflict <policy>`      | Who wins when both sides changed: `newest`, `local`, `canvas`, `ask` (default `newest`) |
 | `--order <policy>`         | Who wins when both sides reordered: `local`, `canvas`, `ask` (default `ask`)            |
-| `-y, --yes`                | Never ask: confirm a prune, and skip conflict and order questions                       |
+| `-y, --yes`                | Never ask: confirm a prune, and skip every other question                               |
 
 `--conflict` and `--order` only come up when both sides changed the same item or
 reordered the same module; see
@@ -206,6 +206,12 @@ npx coursewright pull [options]
 `--force` switches off the git guard that otherwise protects a local file that
 is modified, untracked or ignored. Commit before you use it; see
 [Backups](backups.md).
+
+A page that holds an element markdown cannot, a merged table cell say, is
+written over your file only after you say so. Without a terminal it is skipped
+and the run fails; see
+[Running without a Terminal](user-guide.md#running-without-a-terminal). `sync`
+asks the same.
 
 ### `status`
 

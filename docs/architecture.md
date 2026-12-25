@@ -470,8 +470,11 @@ with the body converted to markdown the way a pull converts it. When
 nothing is pulled, an edit made here is no conflict, and the run records the new
 `canvas_hash` without reporting it. It is asked second and never instead,
 because a new version of the converter moves it for every page while
-`canvas_hash` stays put. An edit that markdown has no form for, a text colour
-say, moves the first hash and not the second, and is read as no change.
+`canvas_hash` stays put. What the conversion drops of the body goes into the
+hash as well (`convertHtml` in `lib/convert/html-to-markdown.js` returns it): an
+element with no form in markdown counts, so a table cell merged on Canvas is a
+change. How something looks does not: a text colour moves the first hash and not
+the second, and is read as no change.
 
 A row an older release wrote has no such hash. An assignment and a discussion
 gain it at the next run that writes, from the course-wide lists; for a page that
@@ -546,8 +549,12 @@ The planner never prompts and never touches the network, and `--conflict ask` is
 not an exception to that. A conflict it may not settle on its own lands in
 `pending.conflicts` and produces no action; the command asks the author and then
 calls `plan()` a second time with the answer in `policy.resolved`. The same goes
-for a contested order, keyed by module folder, and for a probable rename, keyed
-by the path it came from.
+for a contested order, keyed by module folder, for a probable rename, keyed by
+the path it came from, and for a file whose Canvas version holds an element
+markdown cannot (`guardLosses`), keyed by its path. That last one can follow
+from a conflict given to Canvas, so the runner goes round twice. Each command
+names the questions it puts (`asks` in `cli/canvas/run.js`): `sync` all four,
+`pull` the last.
 
 Re-planning is free, because nothing is fetched again. It also means the answer
 is applied to the same course it was asked about, rather than to a state that

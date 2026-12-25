@@ -591,7 +591,8 @@ to merge against even in principle.
   markdown a pull would write rather than the HTML. A page opened and saved
   unchanged is therefore no change, and neither is one where somebody only
   coloured a word or widened a column. The next push of that page overwrites
-  such formatting without reporting a conflict.
+  such formatting without reporting a conflict. An element that would be lost, a
+  merged table cell say, does count.
 - **A file holding uncommitted work is never overwritten and never deleted.** A
   single `git status` covers the whole run, and any file it reports as modified,
   untracked or ignored is left exactly as it is, named in the report with the
@@ -620,9 +621,16 @@ to merge against even in principle.
   pull onto a tree you have already written is a rewrite of it. The git guard
   above is what stands between those two outcomes.
 - **The round trip is lossy.** Canvas HTML becomes markdown through a converter.
-  Embedded frames, videos and audio players, `<details>` blocks, `<sub>` and
-  `<sup>` are kept as HTML. Other raw HTML, most of what the Canvas rich-content
-  editor adds, and formatting nuances are normalised away.
+  Embedded frames, videos and audio players, `<details>` blocks, `<sub>`,
+  `<sup>`, `<kbd>`, `<mark>` and `<abbr>` are kept as HTML. Other elements
+  markdown has no form for, such as a definition list, a preformatted block
+  without code in it, a merged table cell or a table of one cell, lose their tag
+  and keep their text. `sync` and `pull` name them and ask before they write
+  over a file, page by page, and a run without a terminal skips the page
+  ([Running without a Terminal](user-guide.md#running-without-a-terminal)). A
+  page that is new here is written without asking, and the report names what was
+  left out of it. How something looks goes without a word: colours, widths, the
+  wrappers and classes the Canvas editor adds.
 - **A video or a sound uploaded on Canvas stays there.** When a colleague embeds
   one in a page with the Canvas editor, a pull keeps the player with its address
   on Canvas and does not download the file. It plays in Canvas; on the website

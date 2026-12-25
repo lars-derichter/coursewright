@@ -156,7 +156,7 @@ function register(program, api) {
     )
     .option(
       '-y, --yes',
-      'Never ask: confirm a prune, and skip conflict and order questions',
+      'Never ask: confirm a prune, and skip every other question',
     )
     .action(require('./sync'));
 

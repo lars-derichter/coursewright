@@ -117,10 +117,13 @@ the same item, push hands it to your file and leaves Canvas matching, so the
 Canvas edit is gone before the pull looks at it. Sync sees a conflict there,
 settles it on its own terms, and names it in the report.
 
-Two questions it will not settle alone, and puts to you in the Coursewright
+Three questions it will not settle alone, and puts to you in the Coursewright
 terminal: a module both sides reordered, where it prints both orders and asks
-which wins, and a file that vanished while a new one turned up in the same
-folder with the same title, where it asks whether that is one item renamed.
+which wins; a file that vanished while a new one turned up in the same folder
+with the same title, where it asks whether that is one item renamed; and a page
+with something in it that markdown cannot hold, such as a table with merged
+cells, where it asks before it writes your file without. A pull asks that last
+one too.
 
 Your first run should still be a push. Sync tells a changed item from a new one
 by `.canvas-sync.json`, which links nothing before your first push, so a module

@@ -5350,7 +5350,7 @@ describe('plan: a whole course at once', () => {
       decisions: [],
       unrecognised: [],
       ordering: [],
-      pending: { conflicts: [], order: [], renames: [] },
+      pending: { conflicts: [], order: [], renames: [], losses: [] },
       collision: null,
       withheld: [],
     };

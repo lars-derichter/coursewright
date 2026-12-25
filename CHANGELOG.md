@@ -190,6 +190,16 @@ migration, which `npx coursewright migrate` carries out and
   installs them, as the starter's `package.json` does, because Docusaurus
   resolves them from the site's own folder. `clsx`, which nothing in
   Coursewright uses, is no longer installed with it.
+- `sync` and `pull` ask before they write a page over your file when the page on
+  Canvas holds an element markdown has no form for, such as a merged table cell
+  or a preformatted block. They used to leave it out without a word, and the
+  next push took it off Canvas. The question names the page and the elements. A
+  run that cannot ask skips the page, says so and exits non-zero, so a scheduled
+  `pull` can start to fail on such a page: run it once in a terminal and answer,
+  or take the element out on Canvas. A page that is new here is written as
+  before, and the report names what was left out. An element of that kind added
+  on Canvas now counts as a change; a colour or a width still does not. See
+  [Running without a Terminal](docs/user-guide.md#running-without-a-terminal).
 - **For the VS Code extension:** its next release needs Coursewright 1.10.0 or
   later in the project, and warns in an older one that the project needs
   updating. See

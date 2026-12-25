@@ -1,3 +1,4 @@
+const { describeLosses } = require('../../lib/sync/plan');
 const { BACKUP_HINT } = require('./backup-warning');
 const log = require('../logger');
 const { docPath } = require('../project-root');
@@ -363,6 +364,19 @@ function buildReport(report, options = {}) {
   section(
     'Left alone (this command does not write to that side)',
     summariseActions(report.withheld || [], { verbose: options.verbose }),
+  );
+
+  // --- Left out by the conversion -------------------------------------------
+  const written = run.executed ? options.applied : report.actions || [];
+  section(
+    'Left out of the files here (markdown has no form for it)',
+    [...written, ...(report.withheld || [])]
+      .filter((action) => action.losses)
+      .map(
+        (action) =>
+          `  - ${action.targetPath ?? action.itemPath}: ` +
+          describeLosses(action.losses),
+      ),
   );
 
   // --- Adopted -------------------------------------------------------------

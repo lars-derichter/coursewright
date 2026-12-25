@@ -7,8 +7,8 @@ const { runCommand } = require('./run');
  * What the command does is `cli/canvas/run.js`, which `push`, `pull` and
  * `status` share. What is here is the part that is sync's: both sides are
  * written, so `--conflict` and `--order` say who wins where both moved, and the
- * questions the planner parks are put to the author, which no other command
- * does.
+ * questions the planner parks are put to the author. The one about a page that
+ * would lose something is the only one another command, `pull`, puts too.
  *
  * `--yes` is also sync's alone. It confirms a prune, and skips every question
  * the way a run without a terminal does.
@@ -27,7 +27,7 @@ function unknownPolicy(name, value, allowed) {
 const SYNC = {
   tag: 'sync',
   source: null,
-  asks: true,
+  asks: ['conflicts', 'order', 'renames', 'losses'],
   agreed: 'Everything is already in sync.',
   plan(options) {
     const conflict = options.conflict || 'newest';
