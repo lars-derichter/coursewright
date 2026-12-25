@@ -17,6 +17,13 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   or by id. The same bytes uploaded again keep its
  *   id; other bytes give it a new one, the old id answers with the
  *   replacement from then on, and the module items on it name the new one.
+ * - A file moves to another folder, or takes another name, under its own id and
+ *   with its lock. To a name the folder holds it does so only when the request
+ *   says how (409 otherwise), and `rename` gives it a name that is free. Such a
+ *   name is its `display_name` alone: `filename` stays what it was uploaded as.
+ *   A move leaves `modified_at` and moves `updated_at`. A folder is found by
+ *   its path once something was put in it or it was made. All measured on the
+ *   sandbox on 25 December 2026.
  * - A page and an assignment are created unpublished unless the request says
  *   `published: true`, and a file is published by its first upload. Other
  *   bytes uploaded under its name keep the lock it had. An item and the
@@ -71,14 +78,18 @@ function fakeCanvasCourse({
   const failingFiles = new Set();
 
   const addFile = ({ id = nextId++, folder, name, bytes, published }) => {
+    folderId(folder);
     const file = {
       id,
       folder: folder.replace(/^\/+/, ''),
       name,
+      // What it was uploaded as, which no later name changes.
+      filename: name,
       bytes: Buffer.from(bytes),
       modified_at: now(),
       published,
     };
+    file.updated_at = file.modified_at;
     fileStore.set(String(id), file);
     return file;
   };
@@ -93,10 +104,10 @@ function fakeCanvasCourse({
     id: file.id,
     folder_id: folderId(file.folder),
     display_name: file.name,
-    filename: file.name,
+    filename: file.filename,
     size: file.bytes.length,
     modified_at: file.modified_at,
-    updated_at: file.modified_at,
+    updated_at: file.updated_at,
     locked: file.published === false,
     hidden: false,
     url: `https://canvas.example.com/download/${file.id}`,
@@ -156,6 +167,34 @@ function fakeCanvasCourse({
         return fakeResponse({ message: 'not allowed' }, { status: 403 });
       }
       if (method === 'DELETE') fileStore.delete(String(file.id));
+      if (method === 'PUT') {
+        const folder =
+          body.parent_folder_id != null
+            ? folderIds[body.parent_folder_id - 300]
+            : file.folder;
+        if (folder === undefined) return gone();
+        let name = body.name ?? file.name;
+        const taken = () =>
+          [...fileStore.values()].some(
+            (other) =>
+              other !== file && other.folder === folder && other.name === name,
+          );
+        if (taken() && body.on_duplicate !== 'rename') {
+          return fakeResponse(
+            {
+              message:
+                "file already exists; use on_duplicate='overwrite' or 'rename'",
+            },
+            { status: 409 },
+          );
+        }
+        for (let n = 1; taken(); n += 1) {
+          name = (body.name ?? file.name).replace(/(\.[^.]*)?$/, `-${n}$1`);
+        }
+        // The name shown changes and `filename` does not; `updated_at` moves
+        // and `modified_at` stays (measured on 25 December 2026).
+        Object.assign(file, { folder, name, updated_at: now() });
+      }
       return fakeResponse(fileJson(file));
     }
 
@@ -167,6 +206,31 @@ function fakeCanvasCourse({
         return fakeResponse({ message: 'not allowed' }, { status: 403 });
       }
       failingLists.set(kind, left - 1);
+    }
+    if (kind === 'folders' && method === 'GET' && id === 'by_path') {
+      const wanted = parts.slice(6).map(decodeURIComponent);
+      const chain = wanted.map((_, i) => wanted.slice(0, i + 1).join('/'));
+      const held = (name) =>
+        folderIds.some((at) => at === name || at.startsWith(`${name}/`));
+      if (!chain.every(held)) return gone();
+      return fakeResponse([
+        { id: 299, full_name: 'course files' },
+        ...chain.map((name) => ({
+          id: folderId(name),
+          full_name: `course files/${name}`,
+        })),
+      ]);
+    }
+    if (kind === 'folders' && method === 'POST') {
+      const parent = (body.parent_folder_path ?? 'unfiled').replace(
+        /^\/+|\/+$/g,
+        '',
+      );
+      const name = [parent, body.name].filter(Boolean).join('/');
+      return fakeResponse({
+        id: folderId(name),
+        full_name: `course files/${name}`,
+      });
     }
     if (kind === 'files' && method === 'POST') {
       const query = new URLSearchParams({
@@ -288,6 +352,8 @@ function fakeCanvasCourse({
       [...fileStore.values()].map((f) => `${f.folder}/${f.name}`).sort(),
     /** The file an id answers with now, or undefined once it is deleted. */
     file: fileOf,
+    /** The id of the folder a file is in now. */
+    folderOf: (id) => folderId(fileOf(id).folder),
     /** Put a file in the course, as an upload in the Files area does. */
     addFile,
     /** Move a file to another folder, as the Files area can. */

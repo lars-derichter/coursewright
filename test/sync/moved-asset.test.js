@@ -1,0 +1,317 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+const { createModuleItem } = require('../../lib/canvas/modules');
+const { renamePaths } = require('../../lib/sync/state');
+
+/**
+ * A file is replaced on Canvas in the folder it is in, so one that moved here
+ * stays in its old folder there. A new file at its old path went up under the
+ * same name into that folder, and Canvas gave the moved page the new bytes
+ * (S-60 of the engine review).
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const page = (title, ref = '_files/diagram.png') =>
+  `---\ntitle: ${title}\npublished: true\n---\n\n![d](${ref})\n`;
+const text = (title) => `---\ntitle: ${title}\npublished: true\n---\n\nx\n`;
+const wrapper = (title, ref = '_files/guide.pdf') =>
+  `---\ntitle: ${title}\ncanvas_type: file\npublished: true\nfile_ref: ${ref}\n---\n`;
+
+const TREE = {
+  '01-a/01-one.md': page('One'),
+  '01-a/_files/diagram.png': 'one',
+  '01-a/02-other.md': text('Other'),
+  '02-b/01-first.md': text('First'),
+  '03-c/01-last.md': text('Last'),
+};
+
+/** Move files as `movetomodule-item` does, rows included. */
+function move(course, moves) {
+  const state = course.state();
+  renamePaths(
+    state,
+    moves.map(([from, to]) => ({ from, to })),
+  );
+  course.setState(state);
+  for (const [from, to] of moves) {
+    const contents = course.read(from);
+    course.remove(from);
+    course.write(to, contents);
+  }
+}
+
+async function movedToB(t, tree = {}) {
+  const course = filesCourse(t, { ...TREE, ...tree });
+  await course.run('push');
+  move(course, [
+    ['01-a/01-one.md', '02-b/02-one.md'],
+    ['01-a/_files/diagram.png', '02-b/_files/diagram.png'],
+  ]);
+  await course.run('push');
+  assert.deepEqual(course.shown('one'), ['one']);
+  assert.ok(course.canvas.fileList().includes('01-a/_files/diagram.png'));
+  return course;
+}
+
+const settles = async (course) => {
+  await course.run('push');
+  assert.deepEqual(course.canvas.writes(), [], 'and the push settles');
+  assert.equal(process.exitCode, 0);
+};
+
+describe('a new file at the old path of a moved one', () => {
+  it('leaves the moved page its own, in the folder its path mirrors', async (t) => {
+    const course = await movedToB(t);
+    const { canvas_file_id: id } =
+      course.state().files['02-b/_files/diagram.png'];
+    course.write('01-a/03-new.md', page('New'));
+    course.write('01-a/_files/diagram.png', 'a new one');
+    await course.run('push');
+
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.deepEqual(course.shown('new'), ['a new one']);
+    assert.deepEqual(course.canvas.fileList(), [
+      '01-a/_files/diagram.png',
+      '02-b/_files/diagram.png',
+      'icons/note.svg',
+    ]);
+    const row = course.state().files['02-b/_files/diagram.png'];
+    assert.equal(row.canvas_file_id, id, 'a move keeps the id');
+    assert.equal(row.canvas_folder_id, course.canvas.folderOf(id));
+    await settles(course);
+  });
+
+  it('moves a row of moved files, each to its own folder', async (t) => {
+    const course = await movedToB(t);
+    // The file of page One goes on to C, and a second one takes its place in
+    // B, whose own file is still in A's folder on Canvas by then.
+    course.write('01-a/03-two.md', page('Two'));
+    course.write('01-a/_files/diagram.png', 'two');
+    await course.run('push');
+    move(course, [
+      ['02-b/02-one.md', '03-c/02-one.md'],
+      ['02-b/_files/diagram.png', '03-c/_files/diagram.png'],
+      ['01-a/03-two.md', '02-b/03-two.md'],
+      ['01-a/_files/diagram.png', '02-b/_files/diagram.png'],
+    ]);
+    await course.run('push');
+    course.write('01-a/03-three.md', page('Three'));
+    course.write('01-a/_files/diagram.png', 'three');
+    await course.run('push');
+
+    assert.deepEqual(
+      ['one', 'two', 'three'].map((url) => course.shown(url)),
+      [['one'], ['two'], ['three']],
+    );
+    assert.deepEqual(course.canvas.fileList(), [
+      '01-a/_files/diagram.png',
+      '02-b/_files/diagram.png',
+      '03-c/_files/diagram.png',
+      'icons/note.svg',
+    ]);
+    await settles(course);
+  });
+
+  it('leaves a moved file item its own as well', async (t) => {
+    const course = filesCourse(t, {
+      ...TREE,
+      '01-a/03-guide.md': wrapper('Guide'),
+      '01-a/_files/guide.pdf': 'guide',
+    });
+    await course.run('push');
+    move(course, [
+      ['01-a/03-guide.md', '02-b/02-guide.md'],
+      ['01-a/_files/guide.pdf', '02-b/_files/guide.pdf'],
+    ]);
+    await course.run('push');
+    course.write('01-a/03-new.md', wrapper('New guide'));
+    course.write('01-a/_files/guide.pdf', 'new guide');
+    await course.run('push');
+
+    const { modules } = course.state();
+    const bytes = (row) => course.canvas.file(row.canvas_id).bytes.toString();
+    assert.equal(bytes(modules['02-b'].items['02-b/02-guide.md']), 'guide');
+    assert.equal(bytes(modules['01-a'].items['01-a/03-new.md']), 'new guide');
+    await settles(course);
+  });
+
+  it('leaves a file its own that took another number when it moved', async (t) => {
+    // A file without a wrapper is named on Canvas as it was when it went up,
+    // `03-guide.pdf`, whatever number it has here since.
+    const course = filesCourse(t, { ...TREE, '01-a/03-guide.pdf': 'guide' });
+    await course.run('push');
+    move(course, [['01-a/03-guide.pdf', '02-b/02-guide.pdf']]);
+    await course.run('push');
+    course.write('01-a/03-guide.pdf', 'new guide');
+    await course.run('push');
+
+    const { modules } = course.state();
+    const bytes = (row) => course.canvas.file(row.canvas_id).bytes.toString();
+    assert.equal(bytes(modules['02-b'].items['02-b/02-guide.pdf']), 'guide');
+    assert.equal(
+      bytes(modules['01-a'].items['01-a/03-guide.pdf']),
+      'new guide',
+    );
+    assert.deepEqual(
+      course.canvas.fileList().filter((name) => name.includes('guide')),
+      ['01-a/03-guide.pdf', '02-b/02-guide.pdf'],
+    );
+    await settles(course);
+  });
+
+  it('keeps an unpublished file hidden while it moves', async (t) => {
+    const course = await movedToB(t);
+    const { canvas_file_id: id } =
+      course.state().files['02-b/_files/diagram.png'];
+    course.canvas.file(id).published = false;
+    course.write('01-a/03-new.md', page('New'));
+    course.write('01-a/_files/diagram.png', 'a new one');
+    await course.run('push');
+    assert.equal(course.canvas.file(id).published, false);
+    assert.equal(course.canvas.file(id).bytes.toString(), 'one');
+  });
+
+  it('takes no file of somebody else out of the folder the moved one goes to', async (t) => {
+    const course = await movedToB(t);
+    const theirs = course.canvas.addFile({
+      folder: '02-b/_files',
+      name: 'diagram.png',
+      bytes: 'theirs',
+    });
+    course.write('01-a/03-new.md', page('New'));
+    course.write('01-a/_files/diagram.png', 'a new one');
+    await course.run('push');
+    assert.equal(course.canvas.file(theirs.id).bytes.toString(), 'theirs');
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.deepEqual(course.shown('new'), ['a new one']);
+    // Canvas gave the moved one a name that was free, and left the name it
+    // was uploaded under as it was.
+    const moved = course.canvas.file(
+      course.state().files['02-b/_files/diagram.png'].canvas_file_id,
+    );
+    assert.equal(moved.name, 'diagram-1.png');
+    assert.equal(moved.filename, 'diagram.png');
+    await settles(course);
+  });
+
+  it('uploads nothing while Canvas will not move the other one', async (t) => {
+    const course = await movedToB(t);
+    const { canvas_file_id: id } =
+      course.state().files['02-b/_files/diagram.png'];
+    course.canvas.failFile('PUT', id);
+    course.write('01-a/03-new.md', page('New'));
+    course.write('01-a/_files/diagram.png', 'a new one');
+    const output = await course.run('push');
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.match(output, /02-b\/_files\/diagram\.png/);
+    assert.equal(process.exitCode, 1);
+  });
+});
+
+describe('a file renamed to the name of a moved one', () => {
+  it('goes up without replacing it', async (t) => {
+    // A renamed binary goes up beside its old self, and that folder is where
+    // the moved one still is.
+    const course = await movedToB(t, {
+      '01-a/03-item.md': wrapper('Item', '_files/old.png'),
+      '01-a/_files/old.png': 'item',
+    });
+    course.remove('01-a/_files/old.png');
+    course.write('01-a/_files/diagram.png', 'item');
+    course.write('01-a/03-item.md', wrapper('Item', '_files/diagram.png'));
+    await course.run('push');
+    assert.deepEqual(course.shown('one'), ['one']);
+    const row = course.state().modules['01-a'].items['01-a/03-item.md'];
+    assert.equal(course.canvas.file(row.canvas_id).bytes.toString(), 'item');
+  });
+});
+
+describe('a file a pull gave another name than Canvas', () => {
+  it('is not replaced by a new one under the name on Canvas', async (t) => {
+    // Two files slug to one name, so the pull wrote the second as `-<id>`.
+    const course = filesCourse(t, TREE);
+    await course.run('push');
+    const { canvas_file_id: id } =
+      course.state().files['01-a/_files/diagram.png'];
+    const suffixed = `01-a/_files/diagram-${id}.png`;
+    move(course, [['01-a/_files/diagram.png', suffixed]]);
+    course.write('01-a/01-one.md', page('One', `_files/diagram-${id}.png`));
+    course.write('01-a/03-new.md', page('New'));
+    course.write('01-a/_files/diagram.png', 'a new one');
+    await course.run('push');
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.deepEqual(course.shown('new'), ['a new one']);
+    await settles(course);
+  });
+});
+
+describe('a file item a pull gave another name than Canvas', () => {
+  it('takes that name on Canvas, which reads as no change there', async (t) => {
+    // The author's own guide.pdf, on no page yet, when a pull brings another.
+    const course = filesCourse(t, { ...TREE, '01-a/_files/guide.pdf': 'mine' });
+    await course.run('push');
+    const file = course.canvas.addFile({
+      folder: '01-a/_files',
+      name: 'guide.pdf',
+      bytes: 'theirs',
+    });
+    await createModuleItem(
+      4242,
+      course.state().modules['01-a'].canvas_module_id,
+      {
+        title: 'Guide',
+        type: 'File',
+        contentId: file.id,
+      },
+    );
+    await course.run('pull');
+    assert.equal(course.read(`01-a/_files/guide-${file.id}.pdf`), 'theirs');
+
+    course.write('01-a/04-mine.md', wrapper('Mine'));
+    await course.run('push');
+    assert.deepEqual(
+      course.canvas.fileList().filter((name) => name.includes('guide')),
+      [`01-a/_files/guide-${file.id}.pdf`, '01-a/_files/guide.pdf'],
+    );
+    assert.equal(course.canvas.file(file.id).bytes.toString(), 'theirs');
+    assert.doesNotMatch(await course.run('status'), /items? updated/);
+    await settles(course);
+  });
+});
+
+describe('a row of an older release, which names no folder', () => {
+  it('is looked up, and the file moved all the same', async (t) => {
+    const course = await movedToB(t);
+    const state = course.state();
+    delete state.files['02-b/_files/diagram.png'].canvas_folder_id;
+    course.setState(state);
+    course.write('01-a/03-new.md', page('New'));
+    course.write('01-a/_files/diagram.png', 'a new one');
+    await course.run('push');
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.deepEqual(course.shown('new'), ['a new one']);
+    await settles(course);
+  });
+});
+
+describe('two files of one name that never moved', () => {
+  it('cost one question about the folder and no move', async (t) => {
+    const course = filesCourse(t, TREE);
+    await course.run('push');
+    course.write('02-b/02-new.md', page('New'));
+    course.write('02-b/_files/diagram.png', 'b');
+    await course.run('push');
+    assert.equal(course.canvas.count('GET', /\/folders\//), 1);
+    assert.equal(course.canvas.count('PUT', /\/files\//), 0);
+    assert.deepEqual(course.shown('one'), ['one']);
+  });
+});

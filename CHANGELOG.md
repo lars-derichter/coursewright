@@ -595,6 +595,13 @@ migration, which `npx coursewright migrate` carries out and
   repaired by themselves: before any `pull` brings the wrong file here, change
   the title of the item that shows the wrong file on Canvas and `push` it. See
   [Where a File Goes on Canvas](docs/architecture.md#where-a-file-goes-on-canvas).
+- A new file at the path a moved file had no longer replaces that file on
+  Canvas. A page that moves to another module with its `_files/diagram.png`
+  leaves the file in the old module's folder on Canvas. A new `diagram.png` in
+  the old module went into that folder too, and the moved page showed the new
+  image from then on. The next `push` or `sync` now first moves the older file
+  to the folder it is in here. See
+  [Where a File Goes on Canvas](docs/architecture.md#where-a-file-goes-on-canvas).
 - A text file that syncs as a file, such as an SVG, a `.csv` or an HTML page, is
   no longer uploaded again because only its line endings changed. A Windows
   checkout without the `.gitattributes` rule, or a tool that saves with CRLF,

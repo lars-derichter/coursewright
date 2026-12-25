@@ -233,6 +233,19 @@ changed file, and a link somebody made to it in Canvas keeps working. It gets a
 folder of its own when it is not this file's alone: another row holds the same
 id, or the recorded id answers with another file.
 
+A file that moves here therefore stays in its old folder on Canvas until
+something else needs that place. Before an upload that is no replacement, the
+sync state says whether a file of another path may have the same name there, and
+Canvas is asked only when one may (`clearPlace`). A file item counts under the
+name Canvas has for it too, because a file without a wrapper keeps the name it
+went up under, number and all, and a move or a reorder gives it another number
+here. If it does, that file is moved to the folder its own path has here now,
+under its own id, so the page that shows it needs no push. The upload then takes
+the free place. If Canvas will not move it, nothing is uploaded and the item
+fails with the path of the file in the way. A file that no row records is not
+known to the sync, so an upload into its folder under its name still replaces
+it.
+
 Up to 2.0.0-beta.1 the folder was the module's for every file in it, so two
 `_files/diagram.png` in two subfolders became one file on Canvas, and one of the
 two pages showed the other's image. A row of such a release has no
