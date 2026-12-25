@@ -56,6 +56,19 @@ describe('parseToc', () => {
     assert.equal(meta.subtitle, 'S');
   });
 
+  it('reads a file with CRLF line endings and a byte order mark', () => {
+    for (const text of [
+      '---\ntitle: T\n---\n\n- 01-a/01-one.md  # One\n- 01-a/02-two.md\n',
+      '- 01-a/01-one.md\n- 01-a/02-two.md\n',
+    ]) {
+      const lf = parseToc(text);
+      assert.equal(lf.paths.length, 2);
+      const crlf = text.replace(/\n/g, '\r\n');
+      assert.deepEqual(parseToc(crlf), lf);
+      assert.deepEqual(parseToc(`\uFEFF${crlf}`), lf);
+    }
+  });
+
   it('survives user edits: ignores headings, blanks, and deleted lines', () => {
     const edited = [
       '---',

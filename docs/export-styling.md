@@ -35,7 +35,8 @@ follow a line of text directly, and what only pandoc knows shows as typed: maths
 between dollar signs, citations, definition lists, `~sub~` and `^super^`, and
 attributes in braces. Quotes stay straight and `--` stays two hyphens, as on the
 website. The reader is `PAGE_READER` in `lib/export/pandoc.js`, which names
-every extension it uses and why.
+every extension it uses and why. Line endings make no difference: a page with
+Windows ones, or with a byte order mark in front, exports as any other.
 
 A page is not trusted with the tools behind it, because it can come from a pull
 or a pull request. No raw Typst, OpenXML or TeX in a page reaches a writer: a

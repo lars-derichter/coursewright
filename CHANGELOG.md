@@ -430,6 +430,10 @@ migration, which `npx coursewright migrate` carries out and
   export of one module keeps the sections of its pages. A `toc-depth:` in a
   `defaults.yml` of your own in `sources/export-style/` still decides: delete
   that line to have the depth follow the items.
+- A page with Windows line endings (CRLF), or with a byte order mark in front,
+  exports as any other page. In a module or course export its headings used to
+  stay at the level of the page's own title, and an alert with text on its
+  marker line came out as a quote.
 - PDF export works on Windows. Every PDF in a style with a cover logo, the
   default one included, stopped there with "path must not contain a backslash".
 - An export stopped with Ctrl+C clears up after itself and ends as a failed

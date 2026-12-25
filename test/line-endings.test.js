@@ -5,7 +5,9 @@ const fs = require('fs');
 const path = require('path');
 
 const { gatherLocal } = require('../lib/sync/gather');
-const { preprocessItem } = require('../lib/export/preprocess');
+const { scanCourse } = require('../lib/convert/course-scanner');
+const { buildCombinedMarkdown } = require('../lib/export/assemble');
+const { buildPlainMarkdown } = require('../lib/export/plain-markdown');
 const { lineEndingTwins, normalised } = require('./helpers/line-ending-twins');
 const { knownDefects, precondition } = require('./helpers/known-defect');
 
@@ -13,8 +15,7 @@ const { knownDefects, precondition } = require('./helpers/known-defect');
  * The starter in three line-ending forms (LF, CRLF, CRLF with a byte order
  * mark; `test/helpers/line-ending-twins.js`) gives the same answers in each.
  *
- * The first test holds: the text of every markdown item is hashed with its
- * line endings and its mark normalised. The others are known defects from the
+ * An ordinary test here holds; a test marked `knownDefect` is one from the
  * engine's review, marked `todo` and named by finding id (`knownDefect`, from
  * `test/helpers/known-defect.js`): each runs and fails today without failing
  * the suite. The last test fails as soon as one of them passes, so a fix turns
@@ -141,40 +142,34 @@ describe('the starter with CRLF endings and a byte order mark', () => {
     },
   );
 
-  knownDefect(
-    'X-42: a module export of CRLF pages shifts headings as it does LF pages',
-    (t) => {
-      const twins = lineEndingTwins(t);
-      /** How many headings at each level the pages hold once shifted. */
-      const levels = (root) => {
-        const courseDir = path.join(root, 'course');
-        const counts = {};
-        for (const [itemPath, item] of itemsOf(root).items) {
-          if (!itemPath.endsWith('.md') || item.canvasType === 'file') continue;
-          const raw = fs.readFileSync(path.join(courseDir, itemPath), 'utf8');
-          const body = preprocessItem(
-            raw,
-            { relativePath: itemPath },
-            {
-              courseDir,
-              includedPaths: new Set(),
-              anchorFor: (p) => p,
-              headingShift: 1,
-            },
-          );
-          for (const line of normalised(body).split('\n')) {
-            const m = /^(#{1,6})\s/.exec(line);
-            if (m) counts[m[1].length] = (counts[m[1].length] || 0) + 1;
-          }
-        }
-        return counts;
+  it('exports CRLF pages, with a mark or without, as it does LF pages', (t) => {
+    const twins = lineEndingTwins(t);
+    /** Both flavours of a whole-course export, as text. */
+    const exports = (root) => {
+      const courseDir = path.join(root, 'course');
+      const groups = scanCourse(courseDir).map((mod) => ({
+        moduleTitle: mod.moduleName,
+        moduleFolder: mod.folderName,
+        items: mod.items,
+      }));
+      const meta = { regime: 'course', title: 'Course' };
+      const ctx = { courseDir, includedPaths: new Set() };
+      return {
+        // Its images are absolute paths into the twin.
+        combined: buildCombinedMarkdown(groups, meta, ctx).replaceAll(
+          root.split(path.sep).join('/'),
+          '',
+        ),
+        plain: buildPlainMarkdown(groups, meta, ctx),
       };
-      const lf = levels(twins.lf);
-      precondition(lf[2] === undefined, 'shifted by one, LF has no level 2');
-      precondition(lf[3] > 0, 'the LF pages hold headings to shift');
-      assert.deepEqual(levels(twins.crlf), lf);
-    },
-  );
+    };
+    const lf = exports(twins.lf);
+    assert.match(lf.combined, /^### /m, 'the LF pages hold a shifted heading');
+    assert.match(lf.combined, /^::: \{\.alert /m, 'and an alert');
+    for (const form of ['crlf', 'bom']) {
+      assert.deepEqual(exports(twins[form]), lf, form);
+    }
+  });
 
   knownDefect(
     'C-29: split-item --line cuts a CRLF file at the line it cuts the LF file',
