@@ -19,7 +19,8 @@ const canvasModules = require('../../lib/canvas/modules');
  * A scenario is a function of its seed and nothing else. It builds a course on
  * one side (a local tree, or modules in the fake Canvas), copies it to the
  * other with a real run, damages the sync state or not, makes up to three edits
- * on either side, and then hands the gathered inputs to the checks. Items are
+ * on either side, publishes some of it, and then hands the gathered inputs to
+ * the checks. Items are
  * links and text headers, the two module items the fake answers every request
  * for, so the real executor can apply a plan; `widenInputs` retypes them as
  * pages, assignments, discussions and quizzes with content changes and
@@ -876,9 +877,33 @@ function applyBaseMod(world, baseMod) {
 }
 
 /**
+ * Give the course a publish state: publish some modules and items in Canvas,
+ * and have the sync state forget what it recorded for every pair, for some of
+ * them or for none, as a course synced before it recorded any.
+ *
+ * Its rolls are a stream of their own, so a seed is the same course with and
+ * without this.
+ */
+async function scatterPublishState(world, seed) {
+  const r = rng(seed ^ 0x5bd1e995);
+  for (const mod of (await canvasModules.listModules(COURSE_ID)) || []) {
+    if (r.chance(0.5)) world.fake.publishModule(mod.id, r.chance(0.7));
+    for (const item of await canvasModules.listModuleItems(COURSE_ID, mod.id)) {
+      if (r.chance(0.5)) world.fake.publishItem(item.id, r.chance(0.7));
+    }
+  }
+  const forget = r.pick([0, 0, 0.4, 1]);
+  for (const mod of Object.values(world.state.modules)) {
+    for (const entry of [mod, ...Object.values(mod.items || {})]) {
+      if (r.next() < forget) delete entry.published;
+    }
+  }
+}
+
+/**
  * Build the world a scenario describes and bring it to the moment before the
  * command under test: the starting course, the run that copies it to the
- * other side, the damage to the state, the edits.
+ * other side, the damage to the state, the edits, the publish state.
  */
 async function prepareWorld(root, scenario) {
   const world = createWorld(
@@ -908,6 +933,7 @@ async function prepareWorld(root, scenario) {
   }
   applyBaseMod(world, scenario.baseMod);
   for (const edit of scenario.edits) await applyEdit(world, edit);
+  await scatterPublishState(world, scenario.seed);
   return world;
 }
 

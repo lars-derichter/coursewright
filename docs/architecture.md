@@ -65,6 +65,7 @@ so a file it cannot use costs a link and nothing more.
       "canvas_module_id": 67890,
       "name": "Introduction",
       "position": 1,
+      "published": true,
       "item_order": [
         "01-introduction/01-welcome.md",
         "01-introduction/02-link.md"
@@ -77,6 +78,7 @@ so a file it cannot use costs a link and nothing more.
           "module_item_id": 5678,
           "title": "Welcome",
           "indent": 0,
+          "published": true,
           "local_hash": "sha256...",
           "canvas_hash": "sha256...",
           "canvas_markdown_hash": "sha256...",
@@ -90,6 +92,7 @@ so a file it cannot use costs a link and nothing more.
           "external_url": "https://example.com",
           "title": "Example",
           "indent": 0,
+          "published": false,
           "local_hash": "sha256...",
           "canvas_hash": "sha256...",
           "canvas_updated_at": null,
@@ -146,6 +149,13 @@ Key properties:
   Canvas held at the last sync with the body taken as markdown.
   [Two Fingerprints](#two-fingerprints-never-compared-to-each-other) says when
   it is asked.
+- **published**, on a module and on every item: whether Canvas had it published
+  at the last run that wrote anything. It is read from the lists a run reads
+  anyway. The list of modules carries it for each module and a module's list of
+  items for each item, whatever its type, so it costs no request. An item and
+  the page, the assignment, the discussion or the file behind it have one
+  publish state on Canvas, which is why the item's is enough. A row without the
+  field was last written before the state was recorded.
 - **icons**, one entry per alert type: the Canvas file id, the preview URL the
   HTML converter embeds, and a fingerprint of the theme the SVG was painted in,
   so a theme change re-uploads the icons and an unchanged theme does not. A run

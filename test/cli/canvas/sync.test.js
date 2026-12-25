@@ -1789,6 +1789,37 @@ describe('the sync report', () => {
     );
   });
 
+  it('never counts a publish state that was only recorded, in any section', () => {
+    // It writes into the sync state what Canvas says already, for an item or
+    // for a module, wherever the state says nothing yet or something else.
+    // Counted, a run would open with a line about the sync state in a course
+    // where nothing moved.
+    const item = {
+      type: 'record-publish-state',
+      folder: '01-intro',
+      itemPath: '01-intro/01-syllabus.md',
+      published: true,
+    };
+    const ofModule = {
+      type: 'record-publish-state',
+      folder: '01-intro',
+      published: false,
+    };
+    const plan = planOf([item, ofModule]);
+
+    assert.deepEqual(buildReport(plan), [], 'a preview');
+    assert.deepEqual(
+      buildReport(plan, { applied: [item, ofModule] }),
+      [],
+      'a run',
+    );
+    assert.deepEqual(
+      buildReport(planOf([], { withheld: [item, ofModule] })),
+      [],
+      'status',
+    );
+  });
+
   it('renders no Applied section when every action failed', () => {
     const plan = planOf([{ type: 'create-canvas-item', itemPath: 'a/b.md' }]);
     assert.deepEqual(buildReport(plan, { applied: [] }), []);

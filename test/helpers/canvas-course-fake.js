@@ -17,17 +17,26 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   or by id. The same bytes uploaded again keep its
  *   id; other bytes give it a new one, and the old id answers with the
  *   replacement from then on.
+ * - A page and an assignment are created unpublished unless the request says
+ *   `published: true`, and a file is published by its upload. An item and the
+ *   object behind it have one publish state, which either can change; a file
+ *   shows it as `locked`.
  *
  * @param {object} options
  * @param {Array<object>} [options.modules] - As `fakeCanvasModules` takes them.
  * @param {Array<object>} [options.pages] - `{page_id, url, title, body, updated_at}`.
  * @param {Array<object>} [options.assignments] - As the list returns them.
+ * @param {Array<object>} [options.discussions] - As the list returns them.
+ * @param {Array<object>} [options.quizzes] - `{id, title, published}`. A tool's
+ *   launch URL always resolves here.
  * @param {Array<object>} [options.files] - `{id, folder, name, bytes}`.
  */
 function fakeCanvasCourse({
   modules = [],
   pages = [],
   assignments = [],
+  discussions = [],
+  quizzes = [],
   files = [],
 } = {}) {
   let clock = Date.parse('2026-09-01T10:00:00.000Z');
@@ -38,6 +47,9 @@ function fakeCanvasCourse({
   const pageStore = new Map(pages.map((page) => [page.url, { ...page }]));
   const assignmentStore = new Map(
     assignments.map((row) => [String(row.id), { ...row }]),
+  );
+  const discussionStore = new Map(
+    discussions.map((row) => [String(row.id), { ...row }]),
   );
   const fileStore = new Map();
   const replacedBy = new Map();
@@ -52,13 +64,14 @@ function fakeCanvasCourse({
   const failingLists = new Map();
   const failingFiles = new Set();
 
-  const addFile = ({ id = nextId++, folder, name, bytes }) => {
+  const addFile = ({ id = nextId++, folder, name, bytes, published }) => {
     const file = {
       id,
       folder: folder.replace(/^\/+/, ''),
       name,
       bytes: Buffer.from(bytes),
       modified_at: now(),
+      published,
     };
     fileStore.set(String(id), file);
     return file;
@@ -78,6 +91,8 @@ function fakeCanvasCourse({
     size: file.bytes.length,
     modified_at: file.modified_at,
     updated_at: file.modified_at,
+    locked: file.published === false,
+    hidden: false,
     url: `https://canvas.example.com/download/${file.id}`,
   });
   const store = ({ folder, name }, bytes) => {
@@ -85,7 +100,7 @@ function fakeCanvasCourse({
       (file) => file.folder === folder && file.name === name,
     );
     if (held && digest(held.bytes) === digest(bytes)) return held;
-    const file = addFile({ folder, name, bytes });
+    const file = addFile({ folder, name, bytes, published: true });
     if (held) {
       fileStore.delete(String(held.id));
       replacedBy.set(String(held.id), String(file.id));
@@ -162,6 +177,7 @@ function fakeCanvasCourse({
         const page = {
           page_id: nextId++,
           url: String(body.wiki_page.title).toLowerCase().replace(/\W+/g, '-'),
+          published: false,
           ...body.wiki_page,
           updated_at: now(),
         };
@@ -183,7 +199,12 @@ function fakeCanvasCourse({
         return fakeResponse([...assignmentStore.values()]);
       }
       if (id === undefined && method === 'POST') {
-        const created = { id: nextId++, ...body.assignment, updated_at: now() };
+        const created = {
+          id: nextId++,
+          published: false,
+          ...body.assignment,
+          updated_at: now(),
+        };
         assignmentStore.set(String(created.id), created);
         return fakeResponse(created);
       }
@@ -194,13 +215,53 @@ function fakeCanvasCourse({
       }
       return fakeResponse(row);
     }
-    if (kind === 'discussion_topics' && method === 'GET') {
-      return fakeResponse([]);
+    if (kind === 'quizzes' && method === 'GET') return fakeResponse(quizzes);
+    if (kind === 'external_tools' && method === 'GET') {
+      return fakeResponse(
+        id === 'sessionless_launch' ? { url: searchParams.get('url') } : [],
+      );
+    }
+    if (kind === 'discussion_topics') {
+      if (id === undefined && method === 'GET') {
+        return fakeResponse([...discussionStore.values()]);
+      }
+      if (id === undefined && method === 'POST') {
+        const created = {
+          id: nextId++,
+          published: false,
+          ...body,
+          updated_at: now(),
+        };
+        discussionStore.set(String(created.id), created);
+        return fakeResponse(created);
+      }
+      const row = discussionStore.get(id);
+      if (!row) return gone();
+      if (method === 'PUT') Object.assign(row, body, { updated_at: now() });
+      return fakeResponse(row);
     }
     return null;
   }
 
-  const fake = fakeCanvasModules({ modules, answerOther });
+  /** The object behind a module item, for the state the two share. */
+  const objects = {
+    get(item) {
+      if (item.type === 'Page') return pageStore.get(item.page_url) ?? null;
+      if (item.type === 'Assignment') {
+        return assignmentStore.get(String(item.content_id)) ?? null;
+      }
+      if (item.type === 'Discussion') {
+        return discussionStore.get(String(item.content_id)) ?? null;
+      }
+      if (item.type === 'File') return fileOf(item.content_id) ?? null;
+      if (item.type === 'Quiz') {
+        return quizzes.find((quiz) => quiz.id === item.content_id) ?? null;
+      }
+      return null;
+    },
+    now,
+  };
+  const fake = fakeCanvasModules({ modules, answerOther, objects });
 
   return {
     ...fake,
@@ -224,6 +285,7 @@ function fakeCanvasCourse({
     },
     page: (url) => pageStore.get(url),
     assignment: (id) => assignmentStore.get(String(id)),
+    discussion: (id) => discussionStore.get(String(id)),
     /** Have the read of one page answer 403 from now on; null for none. */
     failPage(url) {
       failingPage = url;

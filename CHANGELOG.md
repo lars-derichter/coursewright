@@ -587,6 +587,11 @@ migration, which `npx coursewright migrate` carries out and
   deep and `..` each put the item where the course no longer saw it, or in
   another module.
 
+- The sync state records whether each module and each item is published on
+  Canvas, whatever its type. The first `sync`, `push` or `pull` after an update
+  adds a `published` field to every entry in `.canvas-sync.json`, one change to
+  commit. It costs no request, because the lists a run reads already say it.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

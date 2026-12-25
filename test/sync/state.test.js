@@ -1541,6 +1541,18 @@ describe('loadState and the shape of the sync state', () => {
     );
   });
 
+  it('refuses a publish state that is not true or false', () => {
+    write(
+      oneRow('01-intro/01-welcome.md', {
+        canvas_type: 'page',
+        published: 'yes',
+      }),
+    );
+    refused('items["01-intro/01-welcome.md"].published', '"yes"');
+    write({ modules: { '01-intro': { published: 1, items: {} } } });
+    refused('modules["01-intro"].published is not true or false');
+  });
+
   it('refuses a type the engine does not know', () => {
     write(oneRow('01-intro/01-welcome.md', { canvas_type: 'wiki' }));
     refused('canvas_type is "wiki"');

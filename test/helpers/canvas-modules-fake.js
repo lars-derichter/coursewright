@@ -26,6 +26,24 @@ const { fakeResponse } = require('./canvas-mock');
  *   A path that names a module that does not exist answers 404 here, which
  *   was not tried on a live Canvas.
  *
+ * The publish state follows what was measured on 13 and 25 December 2026:
+ *
+ * - **A list carries `published` and `unpublishable` on every item**, whatever
+ *   its type, and `published` on every module.
+ * - **A module is made unpublished**, whatever the create asks for. So is an
+ *   item, except a file's: Canvas publishes a file on upload.
+ * - **A `PUT` of a module's `published` takes every item along**, unless
+ *   `module[skip_content_tags]` is in the same request. Outside `module` that
+ *   parameter does nothing.
+ * - **Canvas does not unpublish what has submissions.** An item whose fixture
+ *   says `unpublishable: false` answers a request to unpublish it with 403 and
+ *   stays as it was. That the list says it this way was measured for no such
+ *   item, and neither was the status.
+ *
+ * A module or an item a fixture gives without `published` is handed back
+ * without one, as the fixtures from before the publish state are: the engine
+ * takes no decision about a state it was not told.
+ *
  * Every other request goes to `routes`, matched and spliced out the way
  * `mockCanvas` does it, and an unrouted one gets a 400.
  *
@@ -37,11 +55,16 @@ const { fakeResponse } = require('./canvas-mock');
  * @param {Function} [options.answerOther] - Asked before `routes` with
  *   `(method, url, body)`, for a fake of the rest of the course that keeps state
  *   as well (`canvas-course-fake.js`). It returns a response, or null.
+ * @param {object} [options.objects] - The objects behind the items, for a fake
+ *   that keeps them: `get(item)` is the object of one item, or null. An item
+ *   with an object has no state of its own, so its `published` is read from the
+ *   object and written to it; `now()` is what its `updated_at` then becomes.
  */
 function fakeCanvasModules({
   modules = [],
   routes = [],
   answerOther = null,
+  objects = { get: () => null, now: () => null },
 } = {}) {
   const calls = [];
   const remaining = routes.map((route) => ({ ...route }));
@@ -51,10 +74,36 @@ function fakeCanvasModules({
 
   for (const mod of modules) {
     store.set(String(mod.id), {
-      module: { id: mod.id, name: mod.name, position: mod.position ?? 1 },
+      module: {
+        id: mod.id,
+        name: mod.name,
+        position: mod.position ?? 1,
+        ...(mod.published === undefined ? {} : { published: mod.published }),
+      },
       items: (mod.items || []).map((item) => ({ ...item, module_id: mod.id })),
     });
   }
+
+  /** An item as Canvas answers it: its state is that of the object behind it. */
+  const present = (item) => {
+    const object = objects.get(item);
+    const state = object ? object.published : item.published;
+    if (state === undefined) return { ...item };
+    const unpublishable =
+      (object && object.unpublishable) ?? item.unpublishable ?? true;
+    return { ...item, published: state, unpublishable };
+  };
+  const setPublished = (item, published) => {
+    const wanted = published === true || published === 'true';
+    if (!wanted && present(item).unpublishable === false) {
+      const err = new Error("Can't unpublish if there are student submissions");
+      err.status = 403;
+      throw err;
+    }
+    const object = objects.get(item);
+    (object || item).published = wanted;
+    if (object && object.updated_at) object.updated_at = objects.now();
+  };
 
   const moduleOf = (moduleId) => {
     const entry = store.get(String(moduleId));
@@ -117,6 +166,7 @@ function fakeCanvasModules({
           id,
           name: mod.name,
           position: mod.position ?? store.size + 1,
+          published: false,
         };
         store.set(String(id), { module: created, items: [] });
         return { ...created };
@@ -129,16 +179,35 @@ function fakeCanvasModules({
       store.delete(String(moduleId));
       return { ...entry.module };
     }
+    if (items === undefined && method === 'PUT') {
+      const entry = moduleOf(moduleId);
+      const { published, skip_content_tags, ...fields } = body.module || {};
+      Object.assign(entry.module, fields);
+      if (published !== undefined) {
+        entry.module.published = published === true || published === 'true';
+        if (skip_content_tags !== true && skip_content_tags !== 'true') {
+          for (const item of entry.items) {
+            if (present(item).unpublishable === false) continue;
+            setPublished(item, published);
+          }
+        }
+      }
+      return { ...entry.module };
+    }
     if (items !== 'items') return null;
 
     const entry = moduleOf(moduleId);
     if (itemId === undefined) {
-      if (method === 'GET') return sorted(entry).map((item) => ({ ...item }));
+      if (method === 'GET') return sorted(entry).map(present);
       if (method === 'POST') {
         const fields = { ...(body.module_item || {}) };
         const position = fields.position;
         delete fields.position;
-        return { ...insert(entry, { id: nextItemId++, ...fields }, position) };
+        // Asked for or not: the API takes no `published` on a create.
+        fields.published = fields.type === 'File';
+        return present(
+          insert(entry, { id: nextItemId++, ...fields }, position),
+        );
       }
       return null;
     }
@@ -146,7 +215,7 @@ function fakeCanvasModules({
     if (method === 'GET') {
       const item = entry.items.find((i) => String(i.id) === String(itemId));
       if (!item) throw notFound();
-      return { ...item };
+      return present(item);
     }
     if (method === 'DELETE') return { ...remove(entry, itemId) };
     if (method === 'PUT') {
@@ -155,15 +224,19 @@ function fakeCanvasModules({
       const home = holderOf(itemId);
       const target =
         fields.module_id != null ? moduleOf(fields.module_id) : home;
+      const { published } = fields;
       delete fields.position;
       delete fields.module_id;
+      delete fields.published;
+      const held = home.items.find((i) => String(i.id) === String(itemId));
+      if (published !== undefined) setPublished(held, published);
       const item = Object.assign(remove(home, itemId), fields);
       if (position == null && target === home) {
         // An update that moves nothing keeps the item where it was.
         home.items.push(item);
-        return { ...item };
+        return present(item);
       }
-      return { ...insert(target, item, position) };
+      return present(insert(target, item, position));
     }
     return null;
   }
@@ -184,8 +257,8 @@ function fakeCanvasModules({
       const handled = answer(method, new URL(url).pathname, body || {});
       if (handled !== null) return fakeResponse(handled);
     } catch (err) {
-      if (err.status !== 404) throw err;
-      return fakeResponse({ message: 'not found' }, { status: 404 });
+      if (err.status === undefined) throw err;
+      return fakeResponse({ message: err.message }, { status: err.status });
     }
 
     const other = answerOther && (await answerOther(method, url, body || {}));
@@ -211,7 +284,23 @@ function fakeCanvasModules({
     calls,
     /** The items of one module, in the order a list returns them. */
     items(moduleId) {
-      return sorted(moduleOf(moduleId)).map((item) => ({ ...item }));
+      return sorted(moduleOf(moduleId)).map(present);
+    },
+    /** One module as a list returns it, without its items. */
+    module(moduleId) {
+      return { ...moduleOf(moduleId).module };
+    },
+    /** Publish or unpublish one item in Canvas, as its button there does. */
+    publishItem(itemId, published = true) {
+      const { items } = holderOf(itemId);
+      setPublished(
+        items.find((item) => String(item.id) === String(itemId)),
+        published,
+      );
+    },
+    /** Publish or unpublish one module and nothing in it. */
+    publishModule(moduleId, published = true) {
+      moduleOf(moduleId).module.published = published;
     },
     /** Point an item at another object, as Canvas does when a file is replaced. */
     repointItem(itemId, contentId) {
