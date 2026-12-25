@@ -594,8 +594,8 @@ migration, which `npx coursewright migrate` carries out and
 - The first `sync` or `pull` of a course after this update writes the publish
   state Canvas has into the course: a line `published: true` or
   `published: false` in the frontmatter of nearly every item, and
-  `customProps.published` in the `_category_.json` of each subsection. A file
-  dropped into a module without a wrapper is listed under
+  `customProps.published` in the `_category_.json` of each module and each
+  subsection. A file dropped into a module without a wrapper is listed under
   `customProps.unpublished_files` in the `_category_.json` of its folder when it
   is unpublished. Nothing is published or unpublished on Canvas. The report
   names each file that said something else than Canvas; change its line back
@@ -621,6 +621,12 @@ migration, which `npx coursewright migrate` carries out and
   naming it under `customProps.unpublished_files` in the folder's
   `_category_.json`, and the commands that rename, move or delete it keep the
   list right. See [Published or Not](docs/frontmatter.md#published-or-not).
+- A module has a publish state of its own here: `customProps.published` in the
+  `_category_.json` of its folder, synced both ways like that of an item. It
+  publishes or unpublishes the module and nothing in it. Until now a module was
+  published in Canvas by hand, and a new one stayed hidden until somebody did
+  that. That goes for the new module a folder renamed outside the Coursewright
+  commands becomes on Canvas as well: it is published when the old one was.
 
 ### For Work on Coursewright Itself
 

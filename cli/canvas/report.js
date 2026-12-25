@@ -417,7 +417,9 @@ function buildReport(report, options = {}) {
   const unsettled = report.unsettled || [];
   if (unsettled.length > 0) {
     const said = unsettled.filter((entry) => entry.local !== null);
-    const silent = unsettled.length - said.length;
+    const silent = unsettled.filter((entry) => entry.local === null);
+    const modules = silent.filter((entry) => entry.kind === 'module').length;
+    const items = silent.length - modules;
     section('Publish state left as it is (none was recorded yet)', [
       ...said.map(
         (entry) =>
@@ -425,12 +427,18 @@ function buildReport(report, options = {}) {
           `\`published: ${entry.local}\` here, ` +
           `${stateLabel(entry.canvas)} on Canvas`,
       ),
-      ...(silent > 0
-        ? [`  ${plural(silent, 'item')} without a \`published\` key here`]
+      ...(silent.length > 0
+        ? [
+            `  ${[
+              ...(modules > 0 ? [plural(modules, 'module')] : []),
+              ...(items > 0 ? [plural(items, 'item')] : []),
+            ].join(' and ')} without a \`published\` key here`,
+          ]
         : []),
       '  This command writes no file, so it left the publish state of ' +
-        'these alone on both sides. `npx coursewright sync` or `npx ' +
-        "coursewright pull` writes Canvas's state into the files.",
+        `${unsettled.length === 1 ? 'this one' : 'these'} alone on both ` +
+        'sides. `npx coursewright sync` or `npx coursewright pull` writes ' +
+        "Canvas's state into the files.",
     ]);
   }
 

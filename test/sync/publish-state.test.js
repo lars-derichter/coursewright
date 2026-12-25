@@ -844,7 +844,7 @@ describe('the list of unpublished files', () => {
     assert.equal(course.row('01-intro/01-dropped.txt').published, false);
     assert.deepEqual(
       JSON.parse(course.read(`${INTRO}/_category_.json`)).customProps,
-      { unpublished_files: ['01-dropped.txt'] },
+      { published: true, unpublished_files: ['01-dropped.txt'] },
     );
     await course.run('sync');
     assert.deepEqual(course.canvas.writes(), []);

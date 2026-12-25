@@ -564,13 +564,14 @@ is.
 
 An item says here whether it is published with a key: `published` in the
 frontmatter of a markdown item, `customProps.published` in the `_category_.json`
-of a subfolder, which is a text header on Canvas. A file dropped into a folder
-without a wrapper has nowhere to say it, so the `_category_.json` of its folder
-lists the ones that are not published, under `customProps.unpublished_files`.
-Docusaurus refuses a key it does not know in that file, except under
-`customProps`. `lib/project/category-file.js` reads and writes both, one key at
-a time, and `setFrontmatterKey` in `lib/convert/frontmatter.js` sets one line of
-a frontmatter block.
+of a subfolder, which is a text header on Canvas. A module has the same key in
+the `_category_.json` of its folder. A file dropped into a folder without a
+wrapper has nowhere to say it, so the `_category_.json` of its folder lists the
+ones that are not published, under `customProps.unpublished_files`. Docusaurus
+refuses a key it does not know in that file, except under `customProps`.
+`lib/project/category-file.js` reads and writes both, one key at a time, and
+`setFrontmatterKey` in `lib/convert/frontmatter.js` sets one line of a
+frontmatter block.
 
 A row without a recorded `published` is a pair nothing is known of: which side
 was published or unpublished on purpose, nobody can say. Every row of a course
@@ -623,12 +624,23 @@ no request, in a `status` as well, and otherwise the refusal is caught
 "Skipped" as `cannot-unpublish`, the file and the row keep what they had, and
 the run exits non-zero, each time until the file says `published: true` again.
 
+A module goes by the same rules, in `planPublishState` as well, with two actions
+of its own (`publish-local-module`, `publish-canvas-module`). Canvas publishes
+or unpublishes everything in a module along with it, unless the same request
+says `module[skip_content_tags]=true`, so `updateModule` in
+`lib/canvas/modules.js` never sends the one without the other: what is in the
+module keeps the state it has. Canvas makes every module unpublished, whatever
+the request says, so one that is to be published takes a second request, once
+its row is recorded. A folder renamed by hand is a new module on Canvas, and
+`planModuleCreate` gives that one the state of the module it stands in for,
+merged with what the folder says.
+
 There is no guard on uncommitted work around the write of the key. It changes
 one line, in the text as it is on disk at that moment, and leaves the rest of
 the file byte for byte as it was, so there is no work it could lose. And a
 course outside git would otherwise never have its publish state settled. A
-`_category_.json` that cannot be read decides nothing, for the subfolder it is
-in and for the files without a wrapper beside it.
+`_category_.json` that cannot be read decides nothing, for the folder it is in
+and for the files without a wrapper beside it.
 
 The list of unpublished files names each by its filename, so whatever renames,
 moves or deletes such a file has to change the list too. The item and module

@@ -236,6 +236,12 @@ state gives you a second copy of it.
 [Frontmatter reference](frontmatter.md#adopting-an-item-you-made-by-hand-in-canvas)
 says what those rows hold and which objects a push cannot see.
 
+A module folder you rename or renumber outside the Coursewright commands is a
+new module on Canvas. Its items move into it with their ids, and it is published
+or not as the old one was, but a prerequisite, an unlock date and the
+requirement to go through it in order stay behind on the old one.
+`npx coursewright rename-module` and `move-module` keep the module itself.
+
 One thing does hold part of a push back: an item of a type this version does not
 recognise. The content and the membership of that module are still reconciled,
 but its order is left exactly as it stands on both sides, because placing the

@@ -102,10 +102,10 @@ that a pull brings in while it is unpublished on Canvas says `published: false`
 and leaves the site with the next build, and comes back when you publish it
 there and pull again.
 
-A module has no such key. Whether a module is published on Canvas is set on
-Canvas and is not in your repository, so a module you keep hidden there is on
-the site in full unless each of its items says `published: false`. A module
-whose items all say so leaves the sidebar with them.
+The key of a module, in the `_category_.json` of its folder, is for Canvas
+alone. A module you keep hidden there is on the site in full unless each of its
+items says `published: false`. A module whose items all say so leaves the
+sidebar with them.
 
 That is all it hides. A file in `_files/` that a published page also links to is
 published through that page. Everything under `static/` is published whatever

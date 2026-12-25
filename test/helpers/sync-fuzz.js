@@ -168,7 +168,8 @@ async function snapshotCanvas() {
   const out = [];
   for (const mod of modules) {
     const items = await canvasModules.listModuleItems(COURSE_ID, mod.id);
-    out.push({ id: mod.id, name: mod.name, items });
+    const { id, name, published } = mod;
+    out.push({ id, name, published, items });
   }
   return out;
 }
@@ -934,6 +935,11 @@ async function scatterPublishState(world, seed) {
       if (r.next() < forget) delete entry.published;
     }
   }
+  for (const { folder } of modules) {
+    const published = r.pick([null, true, false]);
+    if (published === null) continue;
+    setFolderPublished(path.join(world.courseDir, folder), published);
+  }
 }
 
 /**
@@ -1511,6 +1517,7 @@ const linkKey = (text) => {
 const PUBLISH_KEYS = [
   'published',
   'publishedOnCanvas',
+  'recordPublished',
   'leavePublished',
   'takePublished',
 ];
@@ -1569,9 +1576,8 @@ function checkPublishState(fail, { report, inputs, entry }) {
     const known = action.itemPath ? row : inputs.base.modules?.[action.folder];
     if (!known || known.published != null) continue;
     if (/^publish-canvas-/.test(action.type)) {
-      fail('publishUnrecorded', `${action.type} ${action.itemPath}`, {
-        action,
-      });
+      const of = action.itemPath ?? action.folder;
+      fail('publishUnrecorded', `${action.type} ${of}`, { action });
     }
   }
   const plain = planAnswered(
@@ -1584,12 +1590,13 @@ function checkPublishState(fail, { report, inputs, entry }) {
   }
 }
 
-/** The publish state of every item on Canvas, by module item id. */
+/** The publish state of every module and every item on Canvas, by its id. */
 const publishedOn = (snapshot) =>
   new Map(
-    snapshot.flatMap((mod) =>
-      mod.items.map((item) => [String(item.id), item.published]),
-    ),
+    snapshot.flatMap((mod) => [
+      [`module ${mod.id}`, mod.published],
+      ...mod.items.map((item) => [`item ${item.id}`, item.published]),
+    ]),
   );
 
 /** What the executor did, against what the plan named. */
@@ -1639,13 +1646,13 @@ function checkApplied(fail, { report, policy, before, after, result }) {
   const publishes = new Set(
     report.actions
       .filter((a) => /^publish-canvas-/.test(a.type))
-      .map((a) => String(a.moduleItemId)),
+      .map((a) =>
+        a.itemPath ? `item ${a.moduleItemId}` : `module ${a.canvasModuleId}`,
+      ),
   );
   for (const [id, was] of publishedOn(before.canvas)) {
     if (published.has(id) && published.get(id) !== was && !publishes.has(id)) {
-      fail('publishUnrecorded', `item ${id} went from ${was} on Canvas`, {
-        id,
-      });
+      fail('publishUnrecorded', `${id} went from ${was} on Canvas`, { id });
     }
   }
   const named = new Set(

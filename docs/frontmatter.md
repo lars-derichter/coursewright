@@ -61,7 +61,7 @@ change the line, and `sync` and `pull` change the line, and nothing else in the
 file, when somebody publishes or unpublishes it in Canvas. It is never a
 conflict with an edit to the text. A pull writes the line into every new file.
 
-Two kinds of item have no frontmatter to put it in, and keep it in the
+Three things have no frontmatter to put it in, and keep it in the
 `_category_.json` of a folder:
 
 ```json
@@ -75,8 +75,14 @@ Two kinds of item have no frontmatter to put it in, and keep it in the
 }
 ```
 
-- **A subsection**, which is a text header on Canvas, has `published` in its own
-  `_category_.json`, under `customProps`.
+- **A module** has `published` in the `_category_.json` of its folder, under
+  `customProps`. It is the state of the module alone: publishing it publishes
+  nothing in it, and unpublishing it hides all of it from students while each
+  item keeps its own state. The publish button of a module in Canvas can take
+  the items along, and the next `sync` or `pull` then writes the state each item
+  has into its file.
+- **A subsection**, which is a text header on Canvas, has the same key in its
+  own `_category_.json`. Its items stay visible when it is unpublished.
 - **A file you dropped into a folder without a wrapper** is published, as Canvas
   does with every upload, unless `unpublished_files` in the `_category_.json` of
   that folder names it. The commands that rename, move and delete items keep the
@@ -86,7 +92,7 @@ Two kinds of item have no frontmatter to put it in, and keep it in the
 
 A missing `published` line says nothing: the item stays as it was at the last
 sync, and a new one gets the state Canvas gives it, which is unpublished for
-everything but a file.
+everything but a file. The same goes for a module.
 
 Canvas does not unpublish an assignment, a graded discussion or a quiz that has
 submissions. The run says so under **Skipped** and leaves it published.

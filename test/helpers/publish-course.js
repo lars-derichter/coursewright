@@ -109,8 +109,8 @@ function readTree(dir, prefix = '') {
  *   has recorded, where all others are recorded as published. Null, the
  *   default, is a course synced before the state was recorded: no row has one,
  *   and the files say nothing but what `tree` has them say.
- * @param {object} [options.here] - With `recorded`, the items whose file says
- *   something else than what is recorded.
+ * @param {object} [options.here] - With `recorded`, the module folders and
+ *   items whose file says something else than what is recorded.
  */
 async function publishCourse(
   t,
@@ -134,7 +134,10 @@ async function publishCourse(
     if (contents !== null) write(relative, contents);
   }
   const full = (relative) => path.join(courseDir, relative);
-  /** Say in the files whether an item is published; null takes the key out. */
+  /**
+   * Say in the files whether an item or a module is published; null takes the
+   * key out.
+   */
   const say = (itemPath, published) => {
     if (itemPath.endsWith('.md')) {
       const text = fs.readFileSync(full(itemPath), 'utf8');
@@ -155,7 +158,7 @@ async function publishCourse(
     }
   };
   if (recorded) {
-    for (const itemPath of Object.values(ITEMS)) {
+    for (const itemPath of [INTRO, MORE, ...Object.values(ITEMS)]) {
       if (tree[itemPath] === null) continue;
       say(itemPath, here[itemPath] ?? recorded[itemPath] ?? true);
     }
@@ -202,6 +205,19 @@ async function publishCourse(
       return canvas.items(moduleId).find((item) => item.id === wanted)
         ?.published;
     },
+    /** What a folder's `_category_.json` says about itself. */
+    key: (folder) =>
+      JSON.parse(
+        fs.readFileSync(path.join(full(folder), '_category_.json'), 'utf8'),
+      ).customProps?.published,
+    /** The publish state Canvas has for a module, by its folder. */
+    modulePublished: (folder) =>
+      canvas.module(readState().modules[folder].canvas_module_id).published,
+    publishModule: (folder, published) =>
+      canvas.publishModule(
+        readState().modules[folder].canvas_module_id,
+        published,
+      ),
     /** Publish or unpublish an item in Canvas, by its path. */
     publish: (itemPath, published) =>
       canvas.publishItem(row(itemPath).module_item_id, published),

@@ -631,20 +631,20 @@ course that needs a person before anything is synced.
 
 ### The First Run Takes the Publish State from Canvas
 
-The sync state records whether each item is published on Canvas. In a course
-that was synced before it did, and after `reset-sync-state`, it has nothing
-recorded, and then a file that says something else than Canvas could be either
-out of date or a decision of yours. So the first `sync` or `pull` takes Canvas's
-word for it. It writes `published: true` or `published: false` into every file,
-into the `_category_.json` of every subsection, and publishes or unpublishes
-nothing on Canvas. Expect one large change to commit, of one line in nearly
-every file. Read it as you would any other change: where a file said something
-else, the report names it under **Publish state taken from Canvas**, and
-changing the line is how you overrule Canvas afterwards. From then on the line
-and Canvas follow each other, whichever you change; see
+The sync state records whether each module and each item is published on Canvas.
+In a course that was synced before it did, and after `reset-sync-state`, it has
+nothing recorded, and then a file that says something else than Canvas could be
+either out of date or a decision of yours. So the first `sync` or `pull` takes
+Canvas's word for it. It writes `published: true` or `published: false` into
+every file, into the `_category_.json` of every module and subsection, and
+publishes or unpublishes nothing on Canvas. Expect one large change to commit,
+of one line in nearly every file. Read it as you would any other change: where a
+file said something else, the report names it under **Publish state taken from
+Canvas**, and changing the line is how you overrule Canvas afterwards. From then
+on the line and Canvas follow each other, whichever you change; see
 [Published or Not](frontmatter.md#published-or-not).
 
-`push` writes no files, so it leaves the publish state of such an item alone on
+`push` writes no files, so it leaves the publish state of such a pair alone on
 both sides, and lists the ones that differ under **Publish state left as it
 is**. Run `npx coursewright sync` or `npx coursewright pull` once to settle
 them.

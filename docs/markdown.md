@@ -199,7 +199,8 @@ because two of them are where a local write puts things. Examples:
   the binaries a Canvas page embeds. The same folder at the root of `course/`
   holds the [files shared across modules](#shared-files)
 - `_category_.json`: Docusaurus sidebar configuration, and where sync and pull
-  write the Canvas module name
+  write the Canvas module name and whether the module is
+  [published](frontmatter.md#published-or-not)
 - `_draft-notes.md`: any file you want to keep local-only, which nothing here
   writes to
 

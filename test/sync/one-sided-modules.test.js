@@ -418,6 +418,12 @@ describe('an item moved into a module that was never pushed', () => {
     await canvasModules.createModule(COURSE_ID, { name: 'New', position: 2 });
     await apply(w, POLICIES.push());
     assert.deepEqual(await canvasOutline(), MOVED);
+    // Whether that module is published is Canvas's to say, and a push writes no
+    // file.
+    assert.deepEqual(await planned(w, POLICIES.sync()), [
+      'publish-local-module 02-new',
+    ]);
+    await apply(w, POLICIES.sync());
     assert.deepEqual(await planned(w, POLICIES.sync()), []);
   });
 
