@@ -623,6 +623,15 @@ migration, which `npx coursewright migrate` carries out and
   `status` listed the file as one nothing embeds any more and the prune left the
   page with a broken image. See
   [Destructive Operations and Student Work](docs/limitations.md#destructive-operations-and-student-work).
+- `pull --prune-local` and `sync --prune-local` no longer delete a module folder
+  that holds a file no sync reads: one in a folder nested too deep, or one you
+  keep out of every output with a name such as `_draft-notes.md`. The folder
+  went with that file in it, and neither the question nor the report named it.
+  The run now leaves the folder, says what is in it and exits non-zero. Assets
+  under `_files/` still go with the folder, unless a page in another module
+  shows one: that keeps the folder too. The same holds for a subfolder whose
+  text header was deleted in Canvas. See
+  [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
 - A prune no longer deletes a module that holds something the other side never
   had. A file added to a folder whose module was deleted in Canvas keeps the
   folder from `--prune-local`, and an item added in Canvas to a module whose

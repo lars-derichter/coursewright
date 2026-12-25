@@ -312,6 +312,23 @@ item is an orphan that says where its file is now, and the prune prompt lists
 them under the deletes. A file that was renamed and edited as well as moved is
 not recognised.
 
+In the other direction the question is only whether there is such a file. The
+gather names what each module folder holds that no sync reads (`localOnlyIn` in
+`lib/sync/gather.js`): a folder nested too deep with a file in it, a name that
+starts with `_` or `.`, a symbolic link. A local prune does not delete a module
+that holds one. It is an entry under "Skipped", because the run was asked to
+delete the folder and did not. `_files/` and `_category_.json` do not count,
+since they belong to the pages and go with them, and neither does an empty
+folder or what an operating system leaves behind. A file under the folder that
+an item of another module embeds holds the delete back as well
+(`shownFromOutside` in `lib/sync/plan.js`, from the `embeds` of every local
+item), since the page that stays would lose it. A subfolder that is deleted by
+itself, after its text header went on Canvas, is held to the rule for a file no
+sync reads by the executor, which looks into the folder before it deletes it
+(`firstFileIn`): what it finds there is an entry under "Skipped" as well, and
+the planner still names the delete in a dry run. Nothing asks there whether a
+page outside the subfolder shows one of its assets.
+
 Content is looked up first, the filename second, and a match on the name alone
 is marked `heldByName` on the orphan, which the report and the prompt word as a
 guess. A skipped file whose content is some other row's is that row's moved

@@ -755,10 +755,19 @@ way round: an item added in Canvas to a module whose folder you deleted keeps
 the module from `push --prune-canvas`, and a `sync` or a `pull` brings the
 folder back with that item in it.
 
+The same goes for a file no sync reads: a `_draft-notes.md`, or anything in a
+folder two levels deep. `--prune-local` leaves a module folder that holds one,
+names it under "Skipped" and exits non-zero. Move it out or delete it, and run
+the prune again. The images and other assets under `_files/` do go with the
+folder, except one that a page in another module shows: that holds the folder
+back in the same way, until the file is in a `_files/` folder that stays or the
+page no longer shows it.
+
 A subfolder stays while a file in it stays. Deleting a text header in Canvas
 leaves the items under it in place, so `--prune-local` deletes the subfolder
 only when every file in it goes too, and otherwise lists it with the files that
-kept it.
+kept it. A file no sync reads keeps a subfolder as it keeps a module: the run
+leaves the folder, names the file under "Skipped" and exits non-zero.
 
 An empty side is never read as an instruction. When `course/` holds no module,
 or the Canvas course holds none, while the sync state still tracks some, the run

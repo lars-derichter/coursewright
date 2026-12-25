@@ -52,10 +52,12 @@ const WITNESSES = [
   274, // S-44: a create in a module adopted in the same run
   279, // S-44: an item inserted into a folder with an unprefixed name
   282, // S-06, fixed: a module emptied into another and deleted in Canvas
+  392, // S-59, fixed: a file nested too deep, in a module deleted on Canvas
   784, // S-44: a subfolder renamed by hand while a file moves out of it
   1336, // S-50, fixed: a module folder deleted locally, with a new item on Canvas
   2774, // NEW: a create and a delete of one path in one plan
   4105, // S-44: a subfolder deleted here while Canvas adds under its header
+  5487, // S-59: a subfolder kept for a file nested too deep, and asked about again
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];

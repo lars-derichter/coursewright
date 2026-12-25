@@ -33,7 +33,7 @@ const canvasModules = require('../../lib/canvas/modules');
  * uncommitted files for the checks that only plan.
  *
  * Link items are known by the last segment of their URL (`k12`), subfolders by
- * a hidden `_id` file the scanner skips, Canvas text headers by title.
+ * an `id` file in its `_files/`, which the scanner skips, Canvas text headers by title.
  *
  * Nothing here leaves the process: the fake replaces `fetch`, and the test file
  * replaces it with a function that throws before the first world exists.
@@ -326,7 +326,7 @@ function genLocalTree(r, counters) {
       }
       const id = `s${(counters.dir += 1)}`;
       const dir = `${folder}/${prefix}${id}`;
-      tree[`${dir}/_id`] = id;
+      tree[`${dir}/_files/id`] = id;
       if (r.chance(0.5)) {
         tree[`${dir}/_category_.json`] =
           `${JSON.stringify({ label: id.toUpperCase() })}\n`;
@@ -737,7 +737,7 @@ function applyLocalEdit(world, edit, note) {
       const rel = `${firstModule}/${pad(number)}-${id}`;
       if (fs.existsSync(abs(rel))) return note('name taken');
       fs.mkdirSync(abs(rel));
-      fs.writeFileSync(abs(`${rel}/_id`), id);
+      writeTree(world.courseDir, { [`${rel}/_files/id`]: id });
       if (a < 0.7) {
         fs.writeFileSync(
           abs(`${rel}/01-${key}.md`),
@@ -942,6 +942,26 @@ async function scatterPublishState(world, seed) {
   }
 }
 
+/** The file no sync reads that `leaveDeepFile` puts in some courses. */
+const DEEP_FILE = '01-deep/left.txt';
+
+/**
+ * In one course in four, a file in a folder nested too deep to sync, in one of
+ * its subfolders. Its own seed again, so that no scenario changes by it.
+ */
+function leaveDeepFile(world, seed) {
+  const r = rng(seed ^ 0x51f15e);
+  const folders = listDir(world.courseDir)
+    .filter((entry) => entry.isDirectory())
+    .flatMap(({ name }) =>
+      listDir(path.join(world.courseDir, name))
+        .filter((entry) => entry.isDirectory() && !entry.name.startsWith('_'))
+        .map((entry) => `${name}/${entry.name}`),
+    );
+  if (folders.length === 0 || !r.chance(0.25)) return;
+  writeTree(world.courseDir, { [`${r.pick(folders)}/${DEEP_FILE}`]: 'mine' });
+}
+
 /**
  * Build the world a scenario describes and bring it to the moment before the
  * command under test: the starting course, the run that copies it to the
@@ -976,6 +996,7 @@ async function prepareWorld(root, scenario) {
   applyBaseMod(world, scenario.baseMod);
   for (const edit of scenario.edits) await applyEdit(world, edit);
   await scatterPublishState(world, scenario.seed);
+  leaveDeepFile(world, scenario.seed);
   return world;
 }
 
@@ -1191,6 +1212,7 @@ const CREATES = new Set(['create-canvas-item', 'create-local-item']);
 const INVARIANTS = {
   prune: 'no delete on either side without the matching prune flag',
   subfolderDelete: 'a local delete takes no item the plan keeps',
+  localOnly: 'no local prune deletes a folder with a file no sync reads',
   pair: 'no create for a pair already unlinked on both sides',
   deletedModule: 'no action into a module the same plan deletes',
   samePath: 'no two actions write the same path',
@@ -1286,6 +1308,15 @@ function checkPlan(fail, { report, planned, inputs, localPaths }) {
         ),
         spared,
       });
+    }
+  }
+
+  const deep = [...localPaths].find((p) => p.endsWith(`/${DEEP_FILE}`));
+  for (const action of actions) {
+    if (action.type === 'delete-local-module' && deep) {
+      if (under(deep, action.folder)) {
+        fail('localOnly', `${action.folder} holds ${deep}`, { action });
+      }
     }
   }
 
@@ -1621,6 +1652,11 @@ function checkApplied(fail, { report, policy, before, after, result }) {
     return keys;
   };
   const keysAfter = keysOf(after.local);
+  const deepIn = (snapshot) =>
+    Object.keys(snapshot).filter((p) => p.endsWith(`/${DEEP_FILE}`)).length;
+  if (deepIn(after.local) !== deepIn(before.local)) {
+    fail('localOnly', 'the file in a folder nested too deep is gone', {});
+  }
   const deletePaths = report.actions
     .filter((a) => a.type === 'delete-local-item')
     .map((a) => a.itemPath);
@@ -1790,7 +1826,23 @@ async function runSeed(root, seed) {
     const nextInputs = await gather(world);
     const next = planAnswered(nextInputs, chosen.policy, chosen.answers);
     if (!next.report.collision) {
+      // A subfolder that still holds the file of `leaveDeepFile` stays, says so
+      // and is asked about again until its author has cleared it.
+      const heldBack = new Set(
+        result.outcome.skipped
+          .filter((entry) => entry.reason === 'folder-not-empty')
+          .map((entry) => entry.itemPath)
+          .filter((dir) =>
+            Object.keys(after.local).some((p) => p === `${dir}/${DEEP_FILE}`),
+          ),
+      );
       for (const nextAction of next.report.actions) {
+        if (
+          nextAction.type === 'delete-local-item' &&
+          heldBack.has(nextAction.itemPath)
+        ) {
+          continue;
+        }
         record(
           'converges',
           `${nextAction.type} ${nextAction.itemPath ?? nextAction.folder}`,
