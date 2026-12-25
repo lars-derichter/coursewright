@@ -19,7 +19,6 @@
 
 const fs = require('fs');
 const path = require('path');
-const yaml = require('js-yaml');
 
 const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { prompt, createRL } = require('./module-utils');
@@ -33,6 +32,7 @@ const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { LICENSES, findLicense } = require('../lib/config/footer');
 const { readTheme } = require('../lib/config/theme');
 const { RefusalError } = require('../lib/errors');
+const { loadYaml } = require('../lib/load-yaml');
 const { resolveStyle } = require('../lib/export/style-resolver');
 
 const CONFIG_FILE = path.join(PROJECT_ROOT, 'course.config.yml');
@@ -286,7 +286,7 @@ function unwritableAnswers(source, values) {
     .filter(([name, value]) => {
       if (value === undefined) return false;
       try {
-        const data = yaml.load(rewriteCourseConfig(source, { [name]: value }));
+        const data = loadYaml(rewriteCourseConfig(source, { [name]: value }));
         const read = CONFIG_PATHS[name].reduce((at, key) => at?.[key], data);
         return read !== value;
       } catch {

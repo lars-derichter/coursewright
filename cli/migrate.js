@@ -1,7 +1,6 @@
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const yaml = require('js-yaml');
 
 const log = require('./logger');
 const pkg = require('../package.json');
@@ -14,6 +13,7 @@ const {
 const { RefusalError } = require('../lib/errors');
 const { entryAt, hashContent } = require('../lib/project/managed-files');
 const { stringifyLike } = require('../lib/project/managed-parts');
+const { loadYaml } = require('../lib/load-yaml');
 const { parseJson } = require('../lib/text-form');
 const {
   CALLERS,
@@ -922,7 +922,7 @@ function configNotes(root, plan, removing) {
   if (!planned && entryAt(root, key) !== 'file') return [];
   let config;
   try {
-    config = yaml.load(
+    config = loadYaml(
       planned
         ? String(planned.content)
         : fs.readFileSync(path.join(root, key), 'utf8'),

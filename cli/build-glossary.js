@@ -12,6 +12,7 @@ const {
 const { whyNoItem } = require('../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { formatMarkdown } = require('../lib/convert/format-markdown');
+const { loadYaml } = require('../lib/load-yaml');
 const { inFormOf } = require('../lib/text-form');
 const { hashText } = require('../lib/project/hash');
 const { LABEL_SETS } = require('../lib/config/labels');
@@ -55,8 +56,7 @@ const DEFAULT_CONFIG = defaultConfigFor(LABEL_SETS.en);
  */
 function loadGlossary(glossaryPath, defaults = DEFAULT_CONFIG) {
   const raw = fs.readFileSync(glossaryPath, 'utf8');
-  // js-yaml 5 throws on empty input; keep the friendly error below instead
-  const data = raw.trim() ? yaml.load(raw) : null;
+  const data = loadYaml(raw);
   if (!data || !Array.isArray(data.terms)) {
     throw new Error(`${path.basename(glossaryPath)} has no "terms" list`);
   }
