@@ -5,9 +5,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { CANVAS_ENV_KEYS, canvasInUse } = require('../../../cli/canvas/in-use');
+const {
+  CANVAS_ENV_KEYS,
+  canvasInUse,
+} = require('../../lib/project/canvas-in-use');
 
-const CLI = path.join(__dirname, '..', '..', '..', 'cli', 'index.js');
+const CLI = path.join(__dirname, '..', '..', 'cli', 'index.js');
 
 /** The six commands a course that does not use Canvas does not see. */
 const QUIET = [

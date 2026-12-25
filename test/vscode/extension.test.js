@@ -3054,7 +3054,7 @@ describe('VS Code extension: the flavour the quoting is done for', () => {
 });
 
 describe('VS Code extension: Canvas commands in a course without Canvas', () => {
-  // `coursewright.canvasInUse` is the CLI's rule (cli/canvas/in-use.js), applied by
+  // `coursewright.canvasInUse` is the CLI's rule (lib/project/canvas-in-use.js), applied by
   // the extension: a course with no .canvas-sync.json and no Canvas settings
   // shows no Canvas command anywhere but Init.
   const menus = packageJson.contributes.menus;

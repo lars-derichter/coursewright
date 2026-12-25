@@ -347,6 +347,8 @@ describe('the command-to-policy table', () => {
       'export',
       'init',
       'preview',
+      'publish',
+      'unpublish',
     ]);
     assert.deepEqual(named(NEVER_OPENS), [
       'build-glossary',

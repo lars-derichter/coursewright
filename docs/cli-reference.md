@@ -1,6 +1,6 @@
 # CLI Reference
 
-Every `npx coursewright` subcommand but eight is also a command in the
+Every `npx coursewright` subcommand but ten is also a command in the
 [VS Code extension](vscode.md): the palette, the sidebar tree, or both. What the
 extension does not reach is the flags. This page lists every flag each
 subcommand declares, the npm scripts, and the handful of capabilities (listed at
@@ -428,6 +428,52 @@ npx coursewright split-item [options]
 
 None of the item commands touch Canvas either; see the note under
 [Modules](#modules).
+
+## The Publish State
+
+### `publish` and `unpublish`
+
+Mark items, subsections and modules as published or unpublished on Canvas. They
+set the [`published` key](frontmatter.md#published-or-not) in the files and
+nothing else: no request to Canvas and no change to the sync state. The next
+`sync` or `push` carries it over.
+
+```bash
+npx coursewright publish [paths...] [options]
+npx coursewright unpublish [paths...] [options]
+```
+
+| Flag        | Description                                                                  |
+| ----------- | ---------------------------------------------------------------------------- |
+| `-a, --all` | Also everything in the folders given; the whole course when no path is given |
+
+A path is read from the folder you are in, so inside a module folder the
+filename alone will do, and else from `course/`. What it names decides which key
+changes:
+
+| Path                            | What changes                                                        |
+| ------------------------------- | ------------------------------------------------------------------- |
+| A markdown item                 | `published` in its frontmatter, and no other line                   |
+| A file without a wrapper        | Its place in `unpublished_files` in the `_category_.json` beside it |
+| A subsection or a module folder | `customProps.published` in its own `_category_.json`                |
+
+A module's key is the module's alone: publishing one publishes nothing in it,
+unless you add `--all`. A path that names something else (a file in `_files/`,
+the course home page) is refused, and then nothing is changed for the other
+paths either.
+
+```bash
+npx coursewright publish course/03-loops/02-lab.md   # one item
+npx coursewright publish --all course/03-loops       # a module and all in it
+npx coursewright unpublish course/03-loops           # hide the module, keep the rest
+npx coursewright publish --all                       # the whole course
+```
+
+Where the publish state was never taken from Canvas, in a course that has not
+synced since Coursewright records it, the next `sync` writes Canvas's state over
+yours. The command says so; run `sync` first and mark afterwards. In a course
+that does not use Canvas, `published: false` keeps a page off the website and
+out of the exports, and the key of a folder does nothing.
 
 ## Glossary
 
@@ -1024,9 +1070,9 @@ throughout, and works whatever the scripts hold.
 
 The extension reaches every `npx coursewright` subcommand but `check-links`,
 which **Coursewright: Check** runs as one of its checks, `build`, `serve`,
-`clear`, `paths`, `hooks install`, the `skills` commands, `upgrade` and
-`migrate`, and not every flag. These have no route through the sidebar or the
-palette:
+`clear`, `paths`, `hooks install`, the `skills` commands, `upgrade`, `migrate`,
+`publish` and `unpublish`, and not every flag. These have no route through the
+sidebar or the palette:
 
 | Capability                                                                                                        | Terminal only |
 | ----------------------------------------------------------------------------------------------------------------- | ------------- |

@@ -386,11 +386,12 @@ The same error names a base URL instead of a course when `CANVAS_API_URL` moved
 to a different Canvas instance, where even a matching course id means a
 different course.
 
-Do not read the refusal as a guard on everything. Four commands read the
+Do not read the refusal as a guard on everything. Six commands read the
 mismatched file and carry on, and none writes to Canvas: `init`, which repairs
-it, `export`, which only wants the ids to footnote cross-links, and `preview`
-and `build`, which only want them to link a quiz page to Canvas. A command that
-never opens the file is not stopped at all: `setup`, `validate`, `search`,
+it, `export`, which only wants the ids to footnote cross-links, `preview` and
+`build`, which only want them to link a quiz page to Canvas, and `publish` and
+`unpublish`, which only look at whether a publish state was recorded. A command
+that never opens the file is not stopped at all: `setup`, `validate`, `search`,
 `build-glossary`, `check`, `check-links`, `export-toc`, `paths`, `serve`,
 `clear`, `skills status`, `skills install` (and its alias `update`),
 `hooks install`, `upgrade`, `migrate`, `reset-sync-state` and `reset-canvas`.

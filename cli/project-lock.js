@@ -56,6 +56,9 @@ const COMMAND_LOCK_POLICY = {
   'delete-item': LOCKS,
   'merge-items': LOCKS,
   'split-item': LOCKS,
+  // Change one key in files a sync reads and writes the same key in.
+  publish: LOCKS,
+  unpublish: LOCKS,
 
   // Writes course.config.yml and the templates, and its last step, Canvas's,
   // runs `init` as a function, which writes the sync state.

@@ -49,7 +49,7 @@ function registerCanvasCommands({ context, register, workspaceRoot }) {
   // menu and on module rows, the inline Push and Open in Canvas, and the sync
   // commands, their dry runs and the two resets in the palette; while it is
   // false the title menu offers "Coursewright: Init (Canvas Setup)" instead. The
-  // rule is `canvasInUse` in helpers.js, the CLI's own (cli/canvas/in-use.js),
+  // rule is `canvasInUse` in helpers.js, the CLI's own (lib/project/canvas-in-use.js),
   // which hides the same commands from `npx coursewright --help`.
   //
   // Set at activation, because context keys do not survive a reload, and again

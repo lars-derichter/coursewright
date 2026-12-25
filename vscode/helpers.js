@@ -948,7 +948,7 @@ function readEnvConfig(root) {
   }
 }
 
-/** The variables `npx coursewright init` writes into `.env`, as cli/canvas/in-use.js lists them. */
+/** The variables `npx coursewright init` writes into `.env`, as lib/project/canvas-in-use.js lists them. */
 const CANVAS_ENV_KEYS = [
   'CANVAS_API_URL',
   'CANVAS_API_TOKEN',
@@ -988,7 +988,7 @@ function isWebUrl(value) {
  * Whether the course in `root` uses Canvas: `.canvas-sync.json` is there, or
  * one of the three Canvas variables is set to something other than blank.
  *
- * A copy of `canvasInUse` in cli/canvas/in-use.js, which the extension cannot
+ * A copy of `canvasInUse` in lib/project/canvas-in-use.js, which the extension cannot
  * load, and held to it by a test in helpers.test.js. The CLI reads the
  * variables from its environment after dotenv has loaded `.env` into it,
  * which keeps a value the shell already set; so here a key the extension

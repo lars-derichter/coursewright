@@ -1,0 +1,307 @@
+const { describe, it, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const CLI = path.resolve(__dirname, '../../cli/index.js');
+
+/**
+ * `npx coursewright publish` and `unpublish`: they set the publish key of what
+ * they are given, in the files and nowhere else. Run as child processes, for
+ * the reason `test/cli/move-module.test.js` gives.
+ */
+
+const made = [];
+afterEach(() => {
+  for (const dir of made.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const TREE = {
+  'index.md': '---\ntitle: Home\n---\n\nHome.\n',
+  '01-intro/_category_.json': '{ "label": "Intro", "position": 1 }\n',
+  '01-intro/_files/image.png': 'image',
+  '01-intro/01-page.md': '---\r\ntitle: Page\r\n---\r\n\r\nPage.\r\n',
+  '01-intro/02-task.md':
+    '---\ntitle: Task\ncanvas_type: assignment\npublished: false\n---\n\nTask.\n',
+  '01-intro/03-solution.zip': 'solution',
+  '01-intro/04-part/_category_.json': '{ "label": "Part", "position": 4 }\n',
+  '01-intro/04-part/01-inside.md': '---\ntitle: Inside\n---\n\nInside.\n',
+  '01-intro/04-part/deep/01-lost.md': '---\ntitle: Lost\n---\n',
+  '02-more/_category_.json': '{ "label": "More", "position": 2 }\n',
+  '02-more/01-other.md': '---\ntitle: Other\n---\n\nOther.\n',
+};
+
+const ROWS = {
+  '01-intro/01-page.md': { canvas_type: 'page', canvas_id: 1 },
+  '01-intro/02-task.md': { canvas_type: 'assignment', canvas_id: 2 },
+};
+
+/** A sync state that records a publish state for its rows, or for none. */
+const syncState = (published) => ({
+  schema_version: 4,
+  canvas_base_url: 'https://canvas.example.com',
+  course_id: 42,
+  modules: {
+    '01-intro': {
+      canvas_module_id: 9,
+      published,
+      item_order: Object.keys(ROWS),
+      items: Object.fromEntries(
+        Object.entries(ROWS).map(([key, row]) => [key, { ...row, published }]),
+      ),
+    },
+  },
+  icons: {},
+  files: {},
+});
+
+function project({ state = syncState(true), tree = {} } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-publish-cli-'));
+  made.push(dir);
+  fs.writeFileSync(path.join(dir, 'course.config.yml'), 'title: Test\n');
+  if (state) {
+    fs.writeFileSync(
+      path.join(dir, '.canvas-sync.json'),
+      JSON.stringify(state),
+    );
+  }
+  for (const [name, text] of Object.entries({ ...TREE, ...tree })) {
+    const file = path.join(dir, 'course', name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  }
+  return dir;
+}
+
+function run(dir, args, { cwd = '.' } = {}) {
+  const env = { ...process.env, CW_PROJECT_ROOT: dir };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('CANVAS_')) delete env[key];
+  }
+  delete env.INIT_CWD;
+  const result = spawnSync(process.execPath, [CLI, ...args], {
+    cwd: path.join(dir, cwd),
+    env,
+    input: '',
+    encoding: 'utf8',
+    timeout: 30000,
+  });
+  return { status: result.status, text: result.stdout + result.stderr };
+}
+
+/** Every file under `course/`, by its path there. */
+function files(dir) {
+  const course = path.join(dir, 'course');
+  return Object.fromEntries(
+    fs
+      .readdirSync(course, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.join(entry.parentPath, entry.name))
+      .map((file) => [
+        path.relative(course, file).split(path.sep).join('/'),
+        fs.readFileSync(file, 'utf8'),
+      ]),
+  );
+}
+
+/** What a run changed: the new text of each file that is not as it was. */
+function changes(dir, before) {
+  const after = files(dir);
+  assert.deepEqual(Object.keys(after).sort(), Object.keys(before).sort());
+  return Object.fromEntries(
+    Object.entries(after).filter(([name, text]) => before[name] !== text),
+  );
+}
+
+const props = (text) => JSON.parse(text).customProps;
+
+describe('publish and unpublish', () => {
+  it('set one line of an item, and leave the rest of the file as it was', () => {
+    const dir = project();
+    const before = files(dir);
+    const { status, text } = run(dir, [
+      'publish',
+      'course/01-intro/01-page.md',
+    ]);
+    assert.equal(status, 0, text);
+    assert.deepEqual(changes(dir, before), {
+      '01-intro/01-page.md':
+        '---\r\ntitle: Page\r\npublished: true\r\n---\r\n\r\nPage.\r\n',
+    });
+    assert.match(text, /01-intro\/01-page\.md/);
+    assert.match(text, /npx coursewright sync/);
+  });
+
+  it('take several paths, and say which had the state already', () => {
+    const dir = project();
+    const before = files(dir);
+    const { status, text } = run(dir, [
+      'unpublish',
+      'course/01-intro/01-page.md',
+      'course/01-intro/02-task.md',
+    ]);
+    assert.equal(status, 0, text);
+    assert.deepEqual(Object.keys(changes(dir, before)), [
+      '01-intro/01-page.md',
+    ]);
+    assert.match(text, /1 marked unpublished, 1 already was/);
+  });
+
+  it('name a file without a wrapper in the list of its folder', () => {
+    const dir = project();
+    const zip = ['course/01-intro/03-solution.zip'];
+    const before = files(dir);
+    assert.equal(run(dir, ['unpublish', ...zip]).status, 0);
+    const { '01-intro/_category_.json': category, ...rest } = changes(
+      dir,
+      before,
+    );
+    assert.deepEqual(rest, {});
+    assert.deepEqual(props(category), {
+      unpublished_files: ['03-solution.zip'],
+    });
+    assert.equal(run(dir, ['publish', ...zip]).status, 0);
+    assert.equal(props(files(dir)['01-intro/_category_.json']), undefined);
+  });
+
+  it('set the key of a module or a subsection and of nothing in it', () => {
+    const dir = project();
+    const before = files(dir);
+    const { status, text } = run(dir, [
+      'publish',
+      'course/01-intro',
+      'course/01-intro/04-part/',
+    ]);
+    assert.equal(status, 0, text);
+    const changed = changes(dir, before);
+    assert.deepEqual(Object.keys(changed).sort(), [
+      '01-intro/04-part/_category_.json',
+      '01-intro/_category_.json',
+    ]);
+    for (const category of Object.values(changed)) {
+      assert.deepEqual(props(category), { published: true });
+    }
+  });
+
+  it('take along everything in a folder with --all', () => {
+    const dir = project();
+    const before = files(dir);
+    assert.equal(run(dir, ['unpublish', '--all', 'course/01-intro']).status, 0);
+    const changed = changes(dir, before);
+    assert.deepEqual(Object.keys(changed).sort(), [
+      '01-intro/01-page.md',
+      '01-intro/04-part/01-inside.md',
+      '01-intro/04-part/_category_.json',
+      '01-intro/_category_.json',
+    ]);
+    assert.deepEqual(props(changed['01-intro/_category_.json']), {
+      published: false,
+      unpublished_files: ['03-solution.zip'],
+    });
+  });
+
+  it('mark the whole course with --all and no path', () => {
+    const dir = project();
+    const before = files(dir);
+    const { status, text } = run(dir, ['publish', '--all']);
+    assert.equal(status, 0, text);
+    assert.deepEqual(Object.keys(changes(dir, before)).sort(), [
+      '01-intro/01-page.md',
+      '01-intro/02-task.md',
+      '01-intro/04-part/01-inside.md',
+      '01-intro/04-part/_category_.json',
+      '01-intro/_category_.json',
+      '02-more/01-other.md',
+      '02-more/_category_.json',
+    ]);
+    assert.match(text, /7 marked published, 1 already was/);
+    assert.match(run(dir, ['publish', '--all']).text, /8 already were/);
+  });
+
+  it('resolve a path from inside a module folder, and one under course/', () => {
+    const dir = project();
+    const cwd = 'course/01-intro';
+    assert.equal(run(dir, ['publish', '01-page.md'], { cwd }).status, 0);
+    assert.equal(run(dir, ['publish', '.'], { cwd }).status, 0);
+    assert.equal(run(dir, ['publish', '02-more/01-other.md']).status, 0);
+    const after = files(dir);
+    assert.match(after['01-intro/01-page.md'], /published: true/);
+    assert.match(after['02-more/01-other.md'], /published: true/);
+    assert.equal(props(after['01-intro/_category_.json']).published, true);
+  });
+
+  it('refuse what is not an item or a module, before they write anything', () => {
+    const dir = project();
+    const before = files(dir);
+    for (const [wrong, why] of [
+      ['course/01-intro/_files/image.png', /not an item/],
+      ['course/01-intro/_category_.json', /not an item/],
+      ['course/01-intro/04-part/deep/01-lost.md', /not an item/],
+      ['course/01-intro/04-part/deep', /not an item/],
+      ['course/index.md', /not an item/],
+      ['course', /--all/],
+      ['course.config.yml', /outside course/],
+      ['course/01-intro/09-gone.md', /[Nn]ot found/],
+    ]) {
+      const { status, text } = run(dir, [
+        'publish',
+        'course/01-intro/01-page.md',
+        wrong,
+      ]);
+      assert.equal(status, 1, wrong);
+      assert.match(text, why, wrong);
+      assert.doesNotMatch(text, /\n\s+at /);
+    }
+    const { status, text } = run(dir, ['publish']);
+    assert.equal(status, 1);
+    assert.match(text, /--all/);
+    assert.deepEqual(changes(dir, before), {});
+  });
+
+  it('do the rest when one file cannot take the key, and fail', () => {
+    const dir = project({
+      tree: { '01-intro/01-page.md': '---\ntitle: Page\n\nNo fence.\n' },
+    });
+    const { status, text } = run(dir, ['publish', '--all', 'course/01-intro']);
+    assert.equal(status, 1);
+    assert.match(text, /01-intro\/01-page\.md/);
+    assert.match(files(dir)['01-intro/02-task.md'], /published: true/);
+  });
+
+  it('write no sync state', () => {
+    const dir = project();
+    const state = fs.readFileSync(path.join(dir, '.canvas-sync.json'), 'utf8');
+    run(dir, ['publish', '--all']);
+    assert.equal(
+      fs.readFileSync(path.join(dir, '.canvas-sync.json'), 'utf8'),
+      state,
+    );
+  });
+
+  it('warn that Canvas has the last word where none was recorded', () => {
+    const dir = project({ state: syncState(undefined) });
+    const { status, text } = run(dir, [
+      'publish',
+      'course/01-intro/02-task.md',
+    ]);
+    assert.equal(status, 0, text);
+    assert.match(text, /not taken from Canvas yet/);
+    // A new item has nothing on Canvas to take a state from.
+    assert.doesNotMatch(
+      run(dir, ['publish', 'course/02-more/01-other.md']).text,
+      /not taken from Canvas yet/,
+    );
+  });
+
+  it('say what the key does in a course that does not use Canvas', () => {
+    const dir = project({ state: null });
+    const { status, text } = run(dir, ['unpublish', 'course/01-intro']);
+    assert.equal(status, 0, text);
+    assert.match(text, /does not use Canvas/);
+    assert.doesNotMatch(text, /npx coursewright sync/);
+  });
+});

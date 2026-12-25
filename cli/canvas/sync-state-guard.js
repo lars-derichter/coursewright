@@ -48,7 +48,9 @@ const GUARD = 'guard';
  * up. `export` reads the ids only to footnote cross-links, so which course
  * `.env` names is no business of its own, and `preview` and `build` run
  * Docusaurus, whose reference-item plugin wants the ids that link a quiz page
- * to Canvas. Those three read the file through `readSyncFile` in
+ * to Canvas. `publish` and `unpublish` change files alone, and look only at
+ * whether a publish state was recorded, to say what the next sync will do with
+ * theirs. Those five read the file through `readSyncFile` in
  * `lib/project/sync-file.js`, never through `loadState`.
  */
 const READS_ANY_COURSE = 'reads-any-course';
@@ -111,6 +113,8 @@ const COMMAND_SYNC_STATE_POLICY = {
   export: READS_ANY_COURSE,
   preview: READS_ANY_COURSE,
   build: READS_ANY_COURSE,
+  publish: READS_ANY_COURSE,
+  unpublish: READS_ANY_COURSE,
 
   setup: NEVER_OPENS,
   validate: NEVER_OPENS,

@@ -1862,7 +1862,7 @@ describe('helpers: canvasInUse agrees with the CLI', () => {
   // outside its own folder. The CLI asks its environment after dotenv has
   // loaded .env into it, which keeps a value the shell set; this builds that
   // environment the same way and runs both over every combination.
-  const cli = require('../../cli/canvas/in-use');
+  const cli = require('../../lib/project/canvas-in-use');
 
   let root;
   beforeEach(() => {

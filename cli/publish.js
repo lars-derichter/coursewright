@@ -1,0 +1,190 @@
+const fs = require('fs');
+const path = require('path');
+
+const log = require('./logger');
+const { PROJECT_ROOT } = require('./project-root');
+const { COURSE_DIR } = require('./module-utils');
+const { scanCourse } = require('../lib/convert/course-scanner');
+const { setFrontmatterKey } = require('../lib/convert/frontmatter');
+const { RefusalError } = require('../lib/errors');
+const { canvasInUse } = require('../lib/project/canvas-in-use');
+const {
+  setFilePublished,
+  setFolderPublished,
+} = require('../lib/project/category-file');
+const { awaitsCanvasState } = require('../lib/project/publish-state');
+const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
+const { toPosixPath } = require('../lib/paths/posix');
+
+/**
+ * `npx coursewright publish` and `unpublish`: set the publish key of an item, a
+ * file without a wrapper, a subsection or a module. They change files under
+ * `course/` and nothing else; the next sync or push carries the change to
+ * Canvas. The Course Manager's Publish and Unpublish run them.
+ */
+
+/**
+ * Everything in the course that has a publish state, by its path under
+ * `course/`, in course order.
+ *
+ * @returns {Map<string, {key: string, kind: 'folder'|'markdown'|'file'}>}
+ */
+function publishables() {
+  const found = new Map();
+  const add = (key, kind) => found.set(key, { key, kind });
+  const addItem = (item) => {
+    const key = toPosixPath(item.relativePath);
+    add(key, key.endsWith('.md') ? 'markdown' : 'file');
+  };
+  for (const mod of scanCourse(COURSE_DIR)) {
+    add(mod.folderName, 'folder');
+    for (const entry of mod.items) {
+      if (entry.type !== 'subheader') {
+        addItem(entry);
+        continue;
+      }
+      add(`${mod.folderName}/${entry.folderName}`, 'folder');
+      entry.items.forEach(addItem);
+    }
+  }
+  return found;
+}
+
+/**
+ * What a path names. It is read from where the command was started, which can
+ * be inside a module folder, and else from `course/`, the way `validate` and
+ * the sync's report spell one.
+ */
+function resolveTarget(given, everything) {
+  const candidates = [process.cwd(), process.env.INIT_CWD, COURSE_DIR]
+    .filter(Boolean)
+    .map((from) => path.resolve(from, given));
+  const absolute = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!absolute) throw new RefusalError(`Not found: ${given}`);
+  const key = toPosixPath(path.relative(COURSE_DIR, absolute));
+  if (key === '..' || key.startsWith('../') || path.isAbsolute(key)) {
+    throw new RefusalError(`${given} is outside course/.`);
+  }
+  if (key === '') {
+    throw new RefusalError(
+      `${given} is the whole course. Use --all without a path for that.`,
+    );
+  }
+  const target = everything.get(key);
+  if (!target) {
+    throw new RefusalError(
+      `${given} is not an item, a subsection or a module, so it has no ` +
+        'publish state.',
+    );
+  }
+  return target;
+}
+
+/** The things to mark, each once, in course order. */
+function selectTargets(paths, { all }) {
+  const everything = publishables();
+  if (paths.length === 0) {
+    if (!all) {
+      throw new RefusalError(
+        'Name what to mark: the path of an item, a subsection or a module. ' +
+          'Use --all for the whole course.',
+      );
+    }
+    return [...everything.values()];
+  }
+  const named = paths.map((given) => resolveTarget(given, everything));
+  return [...everything.values()].filter((entry) =>
+    named.some(
+      (target) =>
+        target === entry || (all && entry.key.startsWith(`${target.key}/`)),
+    ),
+  );
+}
+
+/**
+ * Set the state of one of them.
+ *
+ * @returns {boolean} Whether that changed anything.
+ * @throws {Error} When its file has no place for the key or cannot be read.
+ */
+function mark({ key, kind }, published) {
+  const absolute = path.join(COURSE_DIR, key);
+  if (kind === 'folder') return setFolderPublished(absolute, published);
+  if (kind === 'file') {
+    return setFilePublished(
+      path.dirname(absolute),
+      path.basename(absolute),
+      published,
+    );
+  }
+  const text = fs.readFileSync(absolute, 'utf8');
+  const changed = setFrontmatterKey(text, 'published', published);
+  if (changed === null) {
+    throw new Error(
+      `its frontmatter has no place for \`published: ${published}\``,
+    );
+  }
+  if (changed === text) return false;
+  fs.writeFileSync(absolute, changed, 'utf8');
+  return true;
+}
+
+function run(command, paths, options) {
+  const published = command === 'publish';
+  const state = published ? 'published' : 'unpublished';
+  const targets = selectTargets(paths || [], options);
+
+  const changed = [];
+  const failed = [];
+  for (const target of targets) {
+    try {
+      if (mark(target, published)) changed.push(target);
+    } catch (err) {
+      failed.push(target);
+      log.error(`[${command}] ${target.key}: ${err.message}`);
+    }
+  }
+
+  for (const { key } of changed) log.info(`  ${key}`);
+  const already = targets.length - changed.length - failed.length;
+  log.info(
+    `[${command}] ${changed.length} marked ${state}` +
+      (already > 0
+        ? `, ${already} already ${already === 1 ? 'was' : 'were'}`
+        : '') +
+      (failed.length > 0 ? `, ${failed.length} could not be` : '') +
+      '.',
+  );
+  if (failed.length > 0) process.exitCode = 1;
+
+  if (!canvasInUse({ projectRoot: PROJECT_ROOT })) {
+    log.info(
+      `[${command}] This course does not use Canvas. A page that says ` +
+        '`published: false` is left out of the website and the exports, and ' +
+        'a module or a subsection has no publish state of its own.',
+    );
+    return;
+  }
+  const syncFile = readSyncFile(syncFilePath(PROJECT_ROOT));
+  const overruled = targets.filter(({ key }) =>
+    awaitsCanvasState(syncFile, key),
+  );
+  if (overruled.length > 0) {
+    log.warn(
+      `[${command}] The publish state of ${overruled.length} of these was ` +
+        'not taken from Canvas yet, and the next sync writes the one Canvas ' +
+        `has into the files. Run \`npx coursewright sync\` first, then this ` +
+        'command again.',
+    );
+  } else if (changed.length > 0) {
+    log.info(
+      `[${command}] Run \`npx coursewright sync\` or \`npx coursewright ` +
+        'push` to carry this to Canvas.',
+    );
+  }
+}
+
+const publishCommand = (paths, options) => run('publish', paths, options);
+const unpublishCommand = (paths, options) => run('unpublish', paths, options);
+
+module.exports = { publishCommand, unpublishCommand };

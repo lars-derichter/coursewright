@@ -94,6 +94,10 @@ A missing `published` line says nothing: the item stays as it was at the last
 sync, and a new one gets the state Canvas gives it, which is unpublished for
 everything but a file. The same goes for a module.
 
+[`npx coursewright publish` and `unpublish`](cli-reference.md#publish-and-unpublish)
+set the key for you, for one item, a folder with everything in it, or the whole
+course.
+
 Canvas does not unpublish an assignment, a graded discussion or a quiz that has
 submissions. The run says so under **Skipped** and leaves it published.
 

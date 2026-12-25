@@ -11,7 +11,7 @@ const { commandKey } = require('../command-name');
 const { isCustomCommand } = require('../custom-commands');
 const { PROJECT_FOUND } = require('../project-root');
 const { RefusalError } = require('../../lib/errors');
-const { canvasInUse } = require('./in-use');
+const { canvasInUse } = require('../../lib/project/canvas-in-use');
 const { guardCourseMatch } = require('./sync-state-guard');
 const { syncStateListener } = require('./sync-renames');
 
@@ -112,7 +112,7 @@ const CONNECT_STEP = {
  * lock rows, the sync-state guard, the listener that carries renames into the
  * sync state, and the wizard's Canvas step.
  *
- * In a course that does not use Canvas (`cli/canvas/in-use.js`), every
+ * In a course that does not use Canvas (`lib/project/canvas-in-use.js`), every
  * command but `init` is registered hidden and refuses when typed, and `--help`
  * ends with one line saying how to connect.
  *

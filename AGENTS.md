@@ -140,6 +140,12 @@ destructive ones, `reset-sync-state` and `reset-canvas`.
 Item commands auto-detect the current module when run from inside a module
 folder.
 
+`npx coursewright publish <path…>` and `unpublish <path…>` (`cli/publish.js`)
+set the publish key of an item, a file without a wrapper, a subsection or a
+module, and with `--all` of everything in a folder or in the course. They edit
+files under `course/` and neither call Canvas nor write the sync state; the next
+sync carries the change.
+
 `npx coursewright preview` and `npx coursewright build` wrap the Docusaurus
 binary the package resolves, with the project as site dir and every extra
 argument passed through; `npm start` and `npm run build` call them
@@ -363,10 +369,11 @@ is the reference.
   describe one command to it (its policy, its words, a question of its own) and
   decide nothing else, so a rule all four must keep goes in `run.js`. The
   guard's table (`sync-state-guard.js`) stays whole here, the core's command
-  names included. In a course that does not use Canvas (`in-use.js`: no
-  `.canvas-sync.json` and no Canvas variable after `.env` is loaded), the six
-  commands other than `init` are registered hidden and refuse when typed, and
-  `--help` ends with a line naming `npx coursewright init`.
+  names included. In a course that does not use Canvas
+  (`lib/project/canvas-in-use.js`: no `.canvas-sync.json` and no Canvas variable
+  after `.env` is loaded), the six commands other than `init` are registered
+  hidden and refuse when typed, and `--help` ends with a line naming
+  `npx coursewright init`.
 - `vscode/`: the VS Code extension, a product of its own that drives the CLI and
   nothing else; see [VS Code Extension](#vs-code-extension).
 
@@ -489,10 +496,10 @@ Status in the view's title menu, and the Canvas entries on rows, and while it is
 false the title menu offers Init. `registerCanvasCommands` in
 `commands/canvas.js` sets it at activation and on every change to `.env` or
 `.canvas-sync.json`, from `canvasInUse` in `helpers.js`, a copy of the CLI's
-rule in `cli/canvas/in-use.js` that `test/vscode/helpers.test.js` holds to it.
-**Open External Link** opens only what `isWebUrl` in `helpers.js` accepts, a
-copy of `lib/convert/web-url.js` held to it the same way; `validate`, the site,
-the exports and the push apply the original.
+rule in `lib/project/canvas-in-use.js` that `test/vscode/helpers.test.js` holds
+to it. **Open External Link** opens only what `isWebUrl` in `helpers.js`
+accepts, a copy of `lib/convert/web-url.js` held to it the same way; `validate`,
+the site, the exports and the push apply the original.
 
 `extension.js` is activation wiring only. Every command handler but the tree
 refresh lives in `commands/`; `CourseTreeProvider.js` builds the tree; the three

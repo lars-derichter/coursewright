@@ -284,6 +284,28 @@ program
   .action(require('./delete-item'));
 
 program
+  .command('publish [paths...]')
+  .description(
+    'Mark items, subsections and modules as published, for the next sync',
+  )
+  .option(
+    '-a, --all',
+    'Also everything in the folders given; the whole course without a path',
+  )
+  .action(require('./publish').publishCommand);
+
+program
+  .command('unpublish [paths...]')
+  .description(
+    'Mark items, subsections and modules as unpublished, for the next sync',
+  )
+  .option(
+    '-a, --all',
+    'Also everything in the folders given; the whole course without a path',
+  )
+  .action(require('./publish').unpublishCommand);
+
+program
   .command('merge-items')
   .description('Merge two items in a module into one')
   .option(

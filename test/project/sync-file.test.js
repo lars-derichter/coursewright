@@ -64,6 +64,8 @@ describe('readSyncFile', () => {
   it('reads the address, the course and every row by path', () => {
     write(state());
     const read = readSyncFile(file);
+    assert.deepEqual([...read.modules.keys()], ['01-intro', '02-next']);
+    assert.equal(read.modules.get('01-intro').canvas_module_id, 9);
     assert.equal(read.canvasBaseUrl, 'https://school.instructure.com');
     assert.equal(read.courseId, 4242);
     assert.deepEqual(

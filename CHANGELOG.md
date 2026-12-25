@@ -323,6 +323,14 @@ migration, which `npx coursewright migrate` carries out and
   file Coursewright ships. See
   [The Site Icon](docs/customisation.md#the-site-icon).
 
+- `npx coursewright publish <path…>` and `npx coursewright unpublish <path…>`
+  mark an item, a subsection or a module as published or unpublished on Canvas,
+  with `--all` everything in a folder, and `--all` without a path the whole
+  course. They change the files alone; the next `sync` or `push` carries it to
+  Canvas. A custom command of your own named `publish` or `unpublish` is no
+  longer loaded, with a warning: rename it. See
+  [The Publish State](docs/cli-reference.md#the-publish-state).
+
 ### Changed
 
 - On Windows, the guard on uncommitted work holds in a project opened by a short
