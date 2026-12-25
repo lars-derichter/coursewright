@@ -424,6 +424,12 @@ migration, which `npx coursewright migrate` carries out and
   margin or a paper size in no form it knows is refused with the forms it takes.
   A `template.typ` of your own needs no change. See
   [Overriding Layout with `--var`](docs/export-styling.md#overriding-layout-with---var).
+- The contents page of a PDF or Word export reaches down to the deepest item, so
+  a page in a subsection is on it; a course export used to stop one level short
+  and leave those pages out. It lists two levels at least, as it did, so an
+  export of one module keeps the sections of its pages. A `toc-depth:` in a
+  `defaults.yml` of your own in `sources/export-style/` still decides: delete
+  that line to have the depth follow the items.
 - PDF export works on Windows. Every PDF in a style with a cover logo, the
   default one included, stopped there with "path must not contain a backslash".
 - An export stopped with Ctrl+C clears up after itself and ends as a failed

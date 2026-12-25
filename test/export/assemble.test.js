@@ -7,6 +7,7 @@ const path = require('path');
 const {
   buildCombinedMarkdown,
   buildMetaBlock,
+  contentsDepth,
   prependTitleHeading,
   anchorFor,
 } = require('../../lib/export/assemble');
@@ -469,6 +470,57 @@ describe('buildCombinedMarkdown', () => {
 // the course root and every cross-link matching nothing in `includedPaths`.
 // On POSIX the two spellings coincide and this only guards the wiring; on
 // Windows it is the whole defect.
+describe('contentsDepth', () => {
+  const below = (item) => ({ ...item, indent: 1 });
+  const flat = {
+    moduleTitle: 'Flat',
+    moduleFolder: '01-flat',
+    items: [
+      page('01-flat/01-a.md', 'A', '## A section'),
+      page('01-flat/02-b.md', 'B', 'Text'),
+    ],
+  };
+  const nested = {
+    moduleTitle: 'Nested',
+    moduleFolder: '02-nested',
+    items: [
+      page('02-nested/01-c.md', 'C', 'Text'),
+      {
+        type: 'subheader',
+        title: 'Sub',
+        folderName: '02-sub',
+        items: [below(page('02-nested/02-sub/01-d.md', 'D', 'Text'))],
+      },
+    ],
+  };
+
+  /** The level of the heading an item got in the combined markdown. */
+  const levelOf = (groups, regime, title) =>
+    new RegExp(`^(#+) ${title} \\{#`, 'm').exec(
+      buildCombinedMarkdown(groups, { regime }, ctx),
+    )[1].length;
+
+  for (const [what, groups, regime, depth, deepest] of [
+    ['a module with a subsection', [nested], 'flat', 2, 'D'],
+    ['a course of flat modules', [flat, flat], 'course', 2, 'B'],
+    ['a course with a subsection', [flat, nested], 'course', 3, 'D'],
+  ]) {
+    it(`reaches the deepest item of ${what}`, () => {
+      assert.equal(contentsDepth(groups, regime), depth);
+      assert.equal(levelOf(groups, regime, deepest), depth);
+    });
+  }
+
+  it('reaches the sections of the pages of a flat module', () => {
+    assert.equal(contentsDepth([flat], 'flat'), 2);
+    assert.equal(levelOf([flat], 'flat', 'B'), 1);
+    assert.match(
+      buildCombinedMarkdown([flat], { regime: 'flat' }, ctx),
+      /^## A section$/m,
+    );
+  });
+});
+
 describe('buildCombinedMarkdown — items straight from the scanner', () => {
   let courseDir;
 

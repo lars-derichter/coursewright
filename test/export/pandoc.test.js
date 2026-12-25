@@ -125,6 +125,18 @@ describe('buildPandocArgs', () => {
     assert.ok(!args.includes('--defaults'));
   });
 
+  it("lets the defaults file overrule the contents page's depth", () => {
+    // Pandoc applies its options in order.
+    const args = buildPandocArgs({
+      ...base,
+      defaultsFile: 'defaults.yml',
+      tocDepth: 3,
+    });
+    const depth = args.indexOf('--toc-depth');
+    assert.strictEqual(args[depth + 1], '3');
+    assert.ok(depth < args.indexOf('--defaults'));
+  });
+
   it('passes a variable that holds a mapping in a defaults file', () => {
     // After the style's own, because the last defaults file wins.
     const args = buildPandocArgs({

@@ -66,7 +66,10 @@ const COPIED = [
 const MODULE_DIR = '90-export smoke';
 const MODULE_TITLE = 'Export Smoke';
 const PAGE_TITLE = 'A Page With Images';
+const SUBSECTION_TITLE = 'Further Down';
+const SUBSECTION_PAGE_TITLE = 'A Page in a Subsection';
 const SECTION_TITLE = 'Two Pictures in a Folder With Spaces';
+const DEEPER_TITLE = 'One Level Deeper';
 
 // The built-in tutorial's module and first page, checked only where the
 // tutorial still is: a course project that deleted it runs this script too,
@@ -137,6 +140,10 @@ By a reference to a file that is not of the course:
 By an absolute path, which names no file of the course:
 
 ![Not of this course](<${outside}>)
+
+### ${DEEPER_TITLE}
+
+A section inside a section, which no contents page lists.
 `;
 
 const GFM_TITLE = 'A Page in GitHub Flavored Markdown';
@@ -291,6 +298,16 @@ function buildProject(dir) {
     pageWithImages(path.resolve(outside).split(path.sep).join('/')),
   );
   fs.writeFileSync(path.join(moduleDir, '02-a-gfm-page.md'), GFM_PAGE);
+  const subsection = path.join(moduleDir, '03-further-down');
+  fs.mkdirSync(subsection);
+  fs.writeFileSync(
+    path.join(subsection, '_category_.json'),
+    `${JSON.stringify({ label: SUBSECTION_TITLE }, null, 2)}\n`,
+  );
+  fs.writeFileSync(
+    path.join(subsection, '01-a-page-in-a-subsection.md'),
+    `---\ntitle: ${SUBSECTION_PAGE_TITLE}\n---\n\nNothing else here.\n`,
+  );
   for (const image of IMAGES) {
     fs.writeFileSync(
       path.join(pictures, image.file),
@@ -442,6 +459,15 @@ function checkLaidOutPdf(file) {
   const fonts = run('pdffonts', [file]);
   check(/NewCM|NewComputerModern/.test(fonts), 'mainfont: is embedded');
   check(/Libertinus/.test(fonts), 'codefont: is embedded');
+  // One module: a page in a subsection is at level 2, and pandoc left to
+  // itself lists three.
+  const text = words.map((word) => word.text).join(' ');
+  const times = (title) => text.split(title).length - 1;
+  check(
+    times(SUBSECTION_PAGE_TITLE) === 2 && times(DEEPER_TITLE) === 1,
+    `the contents page lists "${SUBSECTION_PAGE_TITLE}" and stops above ` +
+      `"${DEEPER_TITLE}"`,
+  );
 }
 
 function checkPdf(file) {
@@ -465,6 +491,10 @@ function checkPdf(file) {
   ]) {
     check(text.includes(heading), `text contains the heading "${heading}"`);
   }
+  check(
+    text.split(SUBSECTION_PAGE_TITLE).length === 3,
+    `"${SUBSECTION_PAGE_TITLE}" is on the contents page and heads its page`,
+  );
   checkGfmText(text.replace(/\s+/g, ' '), 'text');
 }
 
@@ -538,6 +568,10 @@ function checkDocx(file) {
   );
 
   const xml = part('word/document.xml');
+  check(
+    /TOC \\o &quot;1-3&quot;/.test(xml),
+    'the contents field reaches level 3, a page in a subsection',
+  );
   const paras = paragraphs(xml);
   const styled = (style, text) =>
     paras.some((p) => p.style === style && p.text.includes(text));

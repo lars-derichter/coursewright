@@ -12,5 +12,8 @@
 # in course.config.yml makes the exporter pass --number-sections, which wins
 # over this file for PDF (via the section-numbering variable) and DOCX alike.
 
+# The depth of the contents page is not set here either: the exporter takes it
+# from what is exported, down to the deepest item and two levels at least. A
+# `toc-depth:` in a defaults.yml of your own wins over that.
+
 number-sections: false
-toc-depth: 2

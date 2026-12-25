@@ -85,11 +85,16 @@ and its filename, from `title` in `course.config.yml`
 module. Several modules in one export take the course title too, and their
 numbers go on the filename (`exports/programming-fundamentals-03-04-05.pdf`).
 Multiple items combine into one document with a title page, a generated table of
-contents, and a page break between chapters. Each item opens with a heading
-built from its `title` in the frontmatter, page-type emoji included, whatever
-its body starts with; see [Markdown](markdown.md#headings). Non-markdown items
-keep their place: an external URL becomes a link card, a file item an attachment
-reference, and an image file item is embedded above its attachment line.
+contents, and a page break between chapters. The table of contents reaches down
+to the deepest item: a page in a subsection is on it, and where there is one, so
+are the sections of the pages outside a subsection, which sit at the same
+heading level. It lists two levels at least, so the export of one module without
+subsections, or of a few pages picked from one, has the sections of its pages on
+it too. Each item opens with a heading built from its `title` in the
+frontmatter, page-type emoji included, whatever its body starts with; see
+[Markdown](markdown.md#headings). Non-markdown items keep their place: an
+external URL becomes a link card, a file item an attachment reference, and an
+image file item is embedded above its attachment line.
 
 ### From the Terminal
 

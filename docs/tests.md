@@ -604,6 +604,10 @@ repository, and gives each a size nothing else in the course has. The checks:
   tutorial headings are checked only while `starter/course/01-getting-started/`
   is there, so the script also passes in a course project that has removed the
   tutorial.
+- **The contents page**: a page in a subsection is on it in the PDF, and the
+  contents field of the DOCX reaches level 3. The export of one module stops a
+  level higher, where pandoc left to itself lists three: a section inside a
+  section is in that PDF once, under its page.
 - **GitHub Flavored Markdown**: a second fixture page with an `@Override`, a `$`
   in prose, a table, a task list, a footnote, strikethrough and a raw Typst
   block that reads a file. Each has to come out as the text it is, in the PDF

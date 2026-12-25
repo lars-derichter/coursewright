@@ -15,7 +15,10 @@ const {
 const { flattenItems } = require('../../lib/convert/course-scanner');
 const { getLabels } = require('../../lib/config/labels');
 const { buildPlainMarkdown } = require('../../lib/export/plain-markdown');
-const { buildCombinedMarkdown } = require('../../lib/export/assemble');
+const {
+  buildCombinedMarkdown,
+  contentsDepth,
+} = require('../../lib/export/assemble');
 const { RefusalError } = require('../../lib/errors');
 const { rewriteCrossLinks } = require('../../lib/export/preprocess');
 const { SCHEMA_VERSION } = require('../../lib/project/sync-file');
@@ -995,5 +998,166 @@ describe('npx coursewright export -f md with a subfolder page', () => {
     assert.equal(run.status, 0, run.stderr);
     assert.match(fs.readFileSync(pack, 'utf8'), /Loose body/);
     assert.deepEqual(fs.readdirSync(path.dirname(pack)), ['pack.md']);
+  });
+});
+
+describe('the contents page, by what is exported', () => {
+  // Two levels at least, as every export had before the depth followed the
+  // items, and deeper only where an item is: no export lists less than it did.
+  let dir;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-export-contents-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** A page with two sections, the first with a section of its own. */
+  const sectioned = (relativePath, title, indent) => ({
+    ...pageNode(relativePath, title, indent),
+    rawMd: `## ${title} one\n\nText.\n\n### ${title} deeper\n\nText.\n\n## ${title} two\n\nText.\n`,
+  });
+
+  /**
+   * `01-a` holds two loose pages and a subfolder with one page, `02-b` and
+   * `03-c` two loose pages each.
+   */
+  function sectionedIndex() {
+    const flatModule = (folderName, moduleName) => ({
+      folderName,
+      moduleName,
+      items: [1, 2].map((n) =>
+        sectioned(`${folderName}/0${n}-page.md`, `${moduleName}${n}`),
+      ),
+    });
+    const modules = [
+      {
+        folderName: '01-a',
+        moduleName: 'A',
+        items: [
+          sectioned('01-a/01-page.md', 'A1'),
+          sectioned('01-a/02-page.md', 'A2'),
+          {
+            type: 'subheader',
+            folderName: '03-sub',
+            title: 'Sub',
+            items: [sectioned('01-a/03-sub/01-page.md', 'A3', 1)],
+          },
+        ],
+      },
+      flatModule('02-b', 'B'),
+      flatModule('03-c', 'C'),
+    ];
+    const byPath = new Map();
+    for (const mod of modules) {
+      for (const node of flattenItems(mod.items)) {
+        if (node.type !== 'item') continue;
+        byPath.set(node.relativePath, {
+          item: node,
+          moduleFolder: mod.folderName,
+          moduleName: mod.moduleName,
+        });
+      }
+    }
+    return { modules, byPath };
+  }
+
+  /** The headings a contents page of that depth lists, in order. */
+  function contents(mode) {
+    const depth = contentsDepth(mode.groups, mode.regime);
+    const md = buildCombinedMarkdown(
+      mode.groups,
+      { regime: mode.regime },
+      { courseDir: dir, includedPaths: new Set() },
+    );
+    return [...md.matchAll(/^(#+) (.+?)(?: \{#[^}]*\})?$/gm)]
+      .filter(([, hashes]) => hashes.length <= depth)
+      .map(([, , title]) => title);
+  }
+
+  it('lists the pages of one module without subsections, and their sections', () => {
+    const mode = resolveMode([], { module: '02-b' }, sectionedIndex());
+    assert.equal(mode.regime, 'flat');
+    assert.deepEqual(contents(mode), [
+      'B1',
+      'B1 one',
+      'B1 two',
+      'B2',
+      'B2 one',
+      'B2 two',
+    ]);
+  });
+
+  it('lists picked pages of one module, and their sections', () => {
+    const toc = path.join(dir, 'toc.md');
+    fs.writeFileSync(toc, '- 01-a/02-page.md\n- 01-a/03-sub/01-page.md\n');
+    const mode = resolveMode([], { toc }, sectionedIndex());
+    assert.equal(mode.regime, 'flat');
+    assert.deepEqual(contents(mode), [
+      'A2',
+      'A2 one',
+      'A2 two',
+      'A3',
+      'A3 one',
+      'A3 two',
+    ]);
+  });
+
+  it('lists one module with a subsection down to the pages in it, as before', () => {
+    const mode = resolveMode([], { module: '01-a' }, sectionedIndex());
+    assert.equal(mode.regime, 'flat');
+    assert.deepEqual(contents(mode), [
+      'A1',
+      'A1 one',
+      'A1 two',
+      'A2',
+      'A2 one',
+      'A2 two',
+      'Sub',
+      'A3',
+    ]);
+  });
+
+  it('lists a whole course down to the pages in a subsection, as before', () => {
+    const mode = resolveMode([], {}, sectionedIndex());
+    assert.equal(mode.regime, 'course');
+    assert.deepEqual(contents(mode), [
+      'A',
+      'A1',
+      'A1 one',
+      'A1 two',
+      'A2',
+      'A2 one',
+      'A2 two',
+      'Sub',
+      'A3',
+      'B',
+      'B1',
+      'B1 one',
+      'B1 two',
+      'B2',
+      'B2 one',
+      'B2 two',
+      'C',
+      'C1',
+      'C1 one',
+      'C1 two',
+      'C2',
+      'C2 one',
+      'C2 two',
+    ]);
+  });
+
+  it('lists a course without subsections down to its pages, as before', () => {
+    const { modules, byPath } = sectionedIndex();
+    const index = { modules: modules.slice(1), byPath };
+    for (const key of [...byPath.keys()]) {
+      if (key.startsWith('01-a/')) byPath.delete(key);
+    }
+    const mode = resolveMode([], {}, index);
+    assert.equal(mode.regime, 'course');
+    assert.deepEqual(contents(mode), ['B', 'B1', 'B2', 'C', 'C1', 'C2']);
   });
 });

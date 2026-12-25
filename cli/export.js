@@ -10,7 +10,10 @@ const { preflight } = require('../lib/export/preflight');
 const { resolveStyle } = require('../lib/export/style-resolver');
 const { layoutVariables } = require('../lib/export/layout-variables');
 const { runPandoc, typstFontPaths } = require('../lib/export/pandoc');
-const { buildCombinedMarkdown } = require('../lib/export/assemble');
+const {
+  buildCombinedMarkdown,
+  contentsDepth,
+} = require('../lib/export/assemble');
 const { buildPlainMarkdown } = require('../lib/export/plain-markdown');
 const { parseToc, validateTocPaths } = require('../lib/export/toc');
 const { loadCourseConfig } = require('../lib/config/course-config');
@@ -791,7 +794,13 @@ async function exportCmd(paths = [], options = {}) {
         [{ path: style.sample, what: 'the style sample' }],
       );
       await writeThroughTemp(output, (tmp) =>
-        run({ ...common, input: style.sample, output: tmp, resourcePath }),
+        run({
+          ...common,
+          input: style.sample,
+          output: tmp,
+          resourcePath,
+          tocDepth: 2,
+        }),
       );
       log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
     } catch (err) {
@@ -865,6 +874,7 @@ async function exportCmd(paths = [], options = {}) {
         output: tmp,
         resourcePath: COURSE_DIR,
         images,
+        tocDepth: contentsDepth(mode.groups, mode.regime),
       }),
     );
   } catch (err) {
@@ -896,8 +906,8 @@ async function exportCmd(paths = [], options = {}) {
  * removed the half-written file.
  *
  * @param {object} opts - The style, the theme and the `--var` values, and what
- *   runPandoc takes: input, output, format, resourcePath, numberSections,
- *   pandocVersion, images.
+ *   runPandoc takes: input, output, format, resourcePath, tocDepth,
+ *   numberSections, pandocVersion, images.
  */
 async function run({ style, theme, variables, ...opts }) {
   await runPandoc({
