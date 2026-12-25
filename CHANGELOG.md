@@ -606,6 +606,21 @@ migration, which `npx coursewright migrate` carries out and
   where it used to publish or unpublish an assignment or a discussion on Canvas
   along with any other change to it. The same goes after `reset-sync-state`. See
   [The First Run Takes the Publish State from Canvas](docs/user-guide.md#the-first-run-takes-the-publish-state-from-canvas).
+- Whether an item is published on Canvas syncs both ways, for every type: a
+  page, a file, a link, a text header, a quiz and an external tool too, where
+  only an assignment and a discussion had it. Change `published` in the file and
+  `sync` or `push` publishes or unpublishes the item; publish it in Canvas and
+  `sync` or `pull` changes that one line and nothing else in the file. It is no
+  longer part of the content, so a colleague who publishes an assignment in
+  Canvas while you edit its text causes no conflict and no lost edit. A new file
+  goes to Canvas with the state it says; a new one that says `false`, a file
+  item included, is unpublished there from the first push. Canvas does not
+  unpublish the course's front page, nor an item students have submitted to:
+  that is reported under "Skipped", the file stays as it is, and the run exits
+  non-zero. A binary dropped into a folder without a wrapper is unpublished by
+  naming it under `customProps.unpublished_files` in the folder's
+  `_category_.json`, and the commands that rename, move or delete it keep the
+  list right. See [Published or Not](docs/frontmatter.md#published-or-not).
 
 ### For Work on Coursewright Itself
 

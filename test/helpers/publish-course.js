@@ -4,6 +4,14 @@ const path = require('path');
 
 const { silence } = require('./canvas-mock');
 const {
+  dropFrontmatterKey,
+  setFrontmatterKey,
+} = require('../../lib/convert/frontmatter');
+const {
+  setFilePublished,
+  setFolderPublished,
+} = require('../../lib/project/category-file');
+const {
   canvasFromCourse,
   recordCanvas,
   stateFromCourse,
@@ -91,15 +99,28 @@ function readTree(dir, prefix = '') {
  * @param {object} [options]
  * @param {object} [options.tree] - Paths under `course/` to contents, over the
  *   ones above; null leaves a file out.
+ * @param {boolean} [options.earlier] - Without `recorded`: the hashes of the
+ *   sync state are the ones a release up to 2.0.0-beta.1 took. Only the tests
+ *   of `lib/sync/legacy-published-hash.js` ask for it.
  * @param {object} [options.canvas] - Module folders and item paths to whether
- *   Canvas has them published. All others are.
+ *   Canvas has them published. All others are. What is recorded, when it is
+ *   left out.
  * @param {object|null} [options.recorded] - The same, for what the sync state
  *   has recorded, where all others are recorded as published. Null, the
- *   default, is a course synced before the state was recorded: no row has one.
+ *   default, is a course synced before the state was recorded: no row has one,
+ *   and the files say nothing but what `tree` has them say.
+ * @param {object} [options.here] - With `recorded`, the items whose file says
+ *   something else than what is recorded.
  */
 async function publishCourse(
   t,
-  { tree = {}, canvas: onCanvas = {}, recorded = null } = {},
+  {
+    tree = {},
+    canvas: onCanvas,
+    recorded = null,
+    here = {},
+    earlier = false,
+  } = {},
 ) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-publish-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -112,14 +133,42 @@ async function publishCourse(
   for (const [relative, contents] of Object.entries({ ...TREE, ...tree })) {
     if (contents !== null) write(relative, contents);
   }
+  const full = (relative) => path.join(courseDir, relative);
+  /** Say in the files whether an item is published; null takes the key out. */
+  const say = (itemPath, published) => {
+    if (itemPath.endsWith('.md')) {
+      const text = fs.readFileSync(full(itemPath), 'utf8');
+      write(
+        itemPath,
+        published === null
+          ? dropFrontmatterKey(text, 'published')
+          : setFrontmatterKey(text, 'published', published),
+      );
+    } else if (fs.statSync(full(itemPath)).isDirectory()) {
+      setFolderPublished(full(itemPath), published ?? undefined);
+    } else {
+      setFilePublished(
+        path.dirname(full(itemPath)),
+        path.basename(itemPath),
+        published,
+      );
+    }
+  };
+  if (recorded) {
+    for (const itemPath of Object.values(ITEMS)) {
+      if (tree[itemPath] === null) continue;
+      say(itemPath, here[itemPath] ?? recorded[itemPath] ?? true);
+    }
+  }
 
   const state = stateFromCourse(courseDir, {
     published: recorded && ((key) => recorded[key] ?? true),
+    earlier,
   });
   const canvas = canvasFromCourse(courseDir, state, {
-    published: (key) => onCanvas[key] ?? true,
+    published: (key) => (onCanvas ?? recorded ?? {})[key] ?? true,
   });
-  await recordCanvas(state);
+  await recordCanvas(state, { earlier });
   canvas.calls.splice(0);
 
   const syncFile = path.join(dir, '.canvas-sync.json');
@@ -134,6 +183,7 @@ async function publishCourse(
     canvas,
     courseDir,
     write,
+    say,
     remove: (relative) =>
       fs.rmSync(path.join(courseDir, relative), { recursive: true }),
     rename: (from, to) =>

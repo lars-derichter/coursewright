@@ -3,6 +3,7 @@ const log = require('./logger');
 const { COURSE_DIR } = require('./module-utils');
 const { toPosixPath } = require('../lib/paths/posix');
 const { buildRenameMap } = require('../lib/convert/relink');
+const { carryUnpublishedFiles } = require('../lib/project/unpublished-files');
 const {
   courseRelativeBatches,
   findLinksTo,
@@ -68,6 +69,10 @@ function addCourseChangeListener(listener) {
  * it as the batch's `deleted`, so a listener can tell when the renumber slid a
  * sibling onto the deleted entry's path.
  *
+ * One thing more names a file by its path: the list of unpublished files in a
+ * folder's `_category_.json`, which follows between the two
+ * (`lib/project/unpublished-files.js`).
+ *
  * The listeners first, then the links, at the end of the command, once the
  * disk has stopped moving: the relinker walks the course as it is now and
  * works out where each file was from the batches. It reads no record, so a
@@ -120,6 +125,21 @@ async function applyRenames(batches, options = {}) {
     if (typeof listener.renamed !== 'function') continue;
     moved +=
       (await listener.renamed({ ...rest, batches, courseDir, tag })) || 0;
+  }
+  try {
+    carryUnpublishedFiles(courseRelativeBatches(batches, courseDir), {
+      courseDir,
+      removed: removed
+        ? toPosixPath(path.relative(courseDir, removed))
+        : undefined,
+    });
+  } catch (err) {
+    log.warn(
+      `[${tag}] Could not carry the list of unpublished files along: ` +
+        `${err.message}. A renamed file that is not published on Canvas has ` +
+        'to be named again under customProps.unpublished_files in the ' +
+        '_category_.json of its folder.',
+    );
   }
   if (removed) {
     warnLinksToRemoved(removed, batches, { tag, mergedInto, courseDir });

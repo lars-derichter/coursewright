@@ -1,6 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  dropFrontmatterKey,
   insertFrontmatterKey,
   parseFrontmatter,
   replaceFrontmatterKey,
@@ -407,6 +408,31 @@ describe('setFrontmatterKey', () => {
       '---js\n{ title: 1 }\n---\nBody\n',
     ]) {
       assert.equal(set(text, true), null, text);
+    }
+  });
+});
+
+describe('dropFrontmatterKey', () => {
+  const drop = (text) => dropFrontmatterKey(text, 'published');
+
+  it('takes out the line of the key and nothing else', () => {
+    assert.equal(
+      drop(
+        '---\r\ntitle:  A # mine\r\npublished: true\r\ntags: [a]\r\n---\r\nB',
+      ),
+      '---\r\ntitle:  A # mine\r\ntags: [a]\r\n---\r\nB',
+    );
+  });
+
+  it('undoes setFrontmatterKey, also for a file without frontmatter', () => {
+    for (const text of ['Body\n', '---\ntitle: A\n---\n\nBody\n']) {
+      assert.equal(drop(setFrontmatterKey(text, 'published', false)), text);
+    }
+  });
+
+  it('returns a text without the key as it is', () => {
+    for (const text of ['Body\n', '---\ntitle: A\n---\npublished: true\n']) {
+      assert.equal(drop(text), text);
     }
   });
 });

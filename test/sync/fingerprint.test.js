@@ -30,7 +30,6 @@ const EXPECTED_FIELDS = {
     'indent',
     'lock_at',
     'points_possible',
-    'published',
     'submission_types',
     'title',
     'unlock_at',
@@ -42,7 +41,6 @@ const EXPECTED_FIELDS = {
     'indent',
     'lock_at',
     'message',
-    'published',
     'require_initial_post',
     'title',
   ],
@@ -363,32 +361,49 @@ describe('canvasPayload normalisation', () => {
   });
 
   it('keeps "not set" and "set to false" apart for a boolean', () => {
-    const unset = canvasFingerprint({ item: {}, content: {} }, 'assignment');
+    const unset = canvasFingerprint({ item: {}, content: {} }, 'discussion');
     const explicit = canvasFingerprint(
-      { item: {}, content: { published: false } },
-      'assignment',
+      { item: {}, content: { require_initial_post: false } },
+      'discussion',
     );
     assert.notEqual(explicit, unset);
     assert.equal(
-      canvasPayload({ item: {}, content: {} }, 'assignment').published,
+      canvasPayload({ item: {}, content: {} }, 'discussion')
+        .require_initial_post,
       null,
     );
     assert.equal(
-      canvasPayload({ item: {}, content: { published: null } }, 'assignment')
-        .published,
+      canvasPayload(
+        { item: {}, content: { require_initial_post: null } },
+        'discussion',
+      ).require_initial_post,
       null,
     );
   });
 
   it('coerces a boolean Canvas sent as a string', () => {
-    // Boolean('false') is true, which would read an unpublished item as live.
-    const payload = (published) =>
-      canvasPayload({ item: {}, content: { published } }, 'assignment');
-    assert.equal(payload('false').published, false);
-    assert.equal(payload('true').published, true);
-    assert.equal(payload(1).published, true);
-    assert.equal(payload(0).published, false);
-    assert.equal(payload(true).published, true);
+    // Boolean('false') is true, which would read the setting as on.
+    const payload = (require_initial_post) =>
+      canvasPayload(
+        { item: {}, content: { require_initial_post } },
+        'discussion',
+      );
+    assert.equal(payload('false').require_initial_post, false);
+    assert.equal(payload('true').require_initial_post, true);
+    assert.equal(payload(1).require_initial_post, true);
+    assert.equal(payload(0).require_initial_post, false);
+    assert.equal(payload(true).require_initial_post, true);
+  });
+
+  it('says nothing of the publish state, which is no content', () => {
+    for (const type of ['page', 'assignment', 'discussion', 'file', 'quiz']) {
+      const hash = (published) =>
+        canvasFingerprint(
+          { item: { title: 'A', published }, content: { id: 1, published } },
+          type,
+        );
+      assert.equal(hash(true), hash(false), type);
+    }
   });
 
   it('treats submission_types as a set, without touching the caller array', () => {

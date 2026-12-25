@@ -74,7 +74,8 @@ differs is how much of it crosses.
 Two of those rows are the ones to read twice. **A quiz and an LTI link are
 references, not content.** The markdown file says which Canvas object goes where
 in a module; it does not hold the object. Push never creates, updates or deletes
-a quiz or an LTI tool, and pull writes a frontmatter-only file for either. A
+a quiz or an LTI tool, but for publishing or unpublishing it when you change
+`published` in its file, and pull writes a frontmatter-only file for either. A
 page, an assignment and a discussion are the opposite: the markdown file _is_
 the content, and pushing it rewrites what Canvas holds.
 
@@ -89,11 +90,13 @@ what this tool reads and writes.
 
 The quiz's place in a module syncs. Its questions do not, in either direction.
 
-Nothing here writes to a quiz: no create, no update, no delete. Push reads the
-course's quiz list to find the one a module item points at, places the item, and
-stops. The [`/quiz-build`](ai-assistants.md) skill generates a QTI 1.2 `.zip`
-that you import through the Canvas web interface by hand, and Canvas has no API
-for that import, which is why it stays a manual step.
+Nothing here writes to a quiz but whether it is
+[published](frontmatter.md#published-or-not): no create, no other update, no
+delete. Push reads the course's quiz list to find the one a module item points
+at, places the item, and stops. The [`/quiz-build`](ai-assistants.md) skill
+generates a QTI 1.2 `.zip` that you import through the Canvas web interface by
+hand, and Canvas has no API for that import, which is why it stays a manual
+step.
 
 How push decides which quiz an item means:
 
@@ -729,25 +732,26 @@ command takes `--dry-run` for the same question under one pinned policy.
 
 ## Which Fields Reach Canvas
 
-Push sends `points_possible`, `submission_types`, `due_at`, `unlock_at`,
-`lock_at` and `published`. Everything else in an assignment's frontmatter is
+Whether an item is published syncs for every type, both ways; see
+[Published or Not](frontmatter.md#published-or-not). Canvas does not unpublish
+the course's front page, nor an assignment, a graded discussion or a quiz that
+students have submitted to, so there the file has to give way.
+
+Of an assignment, push sends `points_possible`, `submission_types`, `due_at`,
+`unlock_at` and `lock_at`. Everything else in an assignment's frontmatter is
 ignored: group assignments, peer review, allowed attempts, grading type,
 assignment groups, and Canvas's per-section date overrides all have to be set in
 Canvas.
 
-Pages take only their title and body. A `published:` key on a page never reaches
-Canvas: push does not send it, so Canvas decides, and you publish pages in
-Canvas or by publishing the module. The key does keep the page off the website
-and out of the exports; see
-[What the Site Publishes](hosting.md#what-the-site-publishes).
+Pages take only their title and body.
 
 Discussions take their title, their message body, `discussion_type`,
-`require_initial_post`, `delayed_post_at`, `lock_at` and `published`. **A graded
-discussion keeps its grading in Canvas only.** Points, due date, grading type
-and group set belong to the assignment Canvas puts behind the topic, which this
-tool never touches: they appear nowhere in the markdown, and changing them
-locally changes nothing. Push and pull both say so when they meet a graded
-topic. Set them in Canvas.
+`require_initial_post`, `delayed_post_at` and `lock_at`. **A graded discussion
+keeps its grading in Canvas only.** Points, due date, grading type and group set
+belong to the assignment Canvas puts behind the topic, which this tool never
+touches: they appear nowhere in the markdown, and changing them locally changes
+nothing. Push and pull both say so when they meet a graded topic. Set them in
+Canvas.
 
 See [Frontmatter reference](frontmatter.md) for the fields each type accepts.
 

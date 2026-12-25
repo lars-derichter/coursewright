@@ -182,7 +182,8 @@ describe('assignmentStrategy', () => {
     assert.equal(opts.dueAt, '2025-06-01T23:59:00Z');
     assert.equal(opts.unlockAt, '2025-05-01T08:00:00Z');
     assert.equal(opts.lockAt, '2025-06-08T23:59:00Z');
-    assert.equal(opts.published, true);
+    // The publish state goes to Canvas on its own.
+    assert.equal('published' in opts, false);
   });
 
   it('omits optional fields when not in frontmatter', () => {
@@ -292,17 +293,16 @@ describe('discussionStrategy', () => {
     assert.equal(opts.requireInitialPost, true);
     assert.equal(opts.delayedPostAt, '2026-03-01T08:00:00Z');
     assert.equal(opts.lockAt, '2026-03-08T23:59:00Z');
-    assert.equal(opts.published, true);
+    // The publish state goes to Canvas on its own.
+    assert.equal('published' in opts, false);
   });
 
   it('keeps a frontmatter false rather than dropping it', () => {
     const opts = discussionStrategy.buildOpts('Title', '<p>Body</p>', {
       require_initial_post: false,
-      published: false,
     });
 
     assert.equal(opts.requireInitialPost, false);
-    assert.equal(opts.published, false);
   });
 
   it('omits optional fields when not in frontmatter', () => {

@@ -18,12 +18,12 @@ or an external tool, write the file yourself with the frontmatter below.
 
 ## Common Fields
 
-| Field         | Type    | Description                                                                                                                                                                                                                                                        |
-| ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `title`       | string  | The page heading on the site, on Canvas and in every export, and the item's display title on Canvas. The body never repeats it. Derived from the filename if omitted, and written into your file the first time a run creates or adopts the Canvas object.         |
-| `canvas_type` | string  | One of `page`, `assignment`, `discussion`, `quiz`, `external_url`, `external_tool`, `file`. Defaults to `page`.                                                                                                                                                    |
-| `export`      | boolean | Set `true` to include this item in `npx coursewright export --flagged`. See [Exporting](exporting.md).                                                                                                                                                             |
-| `published`   | boolean | `false` keeps the item off the website and out of every export, of any type. On Canvas it is the publish state of an assignment or a discussion; see below. What it does and does not keep private: [What the Site Publishes](hosting.md#what-the-site-publishes). |
+| Field         | Type    | Description                                                                                                                                                                                                                                                |
+| ------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | string  | The page heading on the site, on Canvas and in every export, and the item's display title on Canvas. The body never repeats it. Derived from the filename if omitted, and written into your file the first time a run creates or adopts the Canvas object. |
+| `canvas_type` | string  | One of `page`, `assignment`, `discussion`, `quiz`, `external_url`, `external_tool`, `file`. Defaults to `page`.                                                                                                                                            |
+| `export`      | boolean | Set `true` to include this item in `npx coursewright export --flagged`. See [Exporting](exporting.md).                                                                                                                                                     |
+| `published`   | boolean | Whether students see the item on Canvas, for every type. Synced both ways: change the line and push, or publish in Canvas and pull. `false` also keeps the item off the website and out of every export. See [Published or Not](#published-or-not).        |
 
 That `title:` line is spliced in as text; nothing else in the file is touched,
 and a file that already declares a title is left alone. `push` writes it too,
@@ -51,6 +51,45 @@ one that Canvas no longer has, and carries over every other key you added:
 `export`, `lesson`, anything of your own. `quiz_ref` is one of those: Canvas has
 never heard of the QTI package, so a pull leaves the path exactly as you wrote
 it.
+
+### Published or Not
+
+`published: true` or `published: false` says whether an item is published on
+Canvas. It works for every type, a link, a quiz and an external tool included,
+and in both directions: `sync` and `push` publish or unpublish the item when you
+change the line, and `sync` and `pull` change the line, and nothing else in the
+file, when somebody publishes or unpublishes it in Canvas. It is never a
+conflict with an edit to the text. A pull writes the line into every new file.
+
+Two kinds of item have no frontmatter to put it in, and keep it in the
+`_category_.json` of a folder:
+
+```json
+{
+  "label": "Practice",
+  "position": 4,
+  "customProps": {
+    "published": true,
+    "unpublished_files": ["03-solutions.zip"]
+  }
+}
+```
+
+- **A subsection**, which is a text header on Canvas, has `published` in its own
+  `_category_.json`, under `customProps`.
+- **A file you dropped into a folder without a wrapper** is published, as Canvas
+  does with every upload, unless `unpublished_files` in the `_category_.json` of
+  that folder names it. The commands that rename, move and delete items keep the
+  list right. When you rename such a file in the file manager, change its name
+  in the list as well. Until you do, the run warns, and pushes the file as an
+  unpublished one.
+
+A missing `published` line says nothing: the item stays as it was at the last
+sync, and a new one gets the state Canvas gives it, which is unpublished for
+everything but a file.
+
+Canvas does not unpublish an assignment, a graded discussion or a quiz that has
+submissions. The run says so under **Skipped** and leaves it published.
 
 ## Page
 
@@ -89,7 +128,6 @@ published: true
 | `due_at`           | string   | –       | Due date in ISO 8601 format (e.g. `2026-03-20T23:59:00Z`).                                                                            |
 | `lock_at`          | string   | –       | Date after which submissions are no longer accepted. ISO 8601.                                                                        |
 | `unlock_at`        | string   | –       | Date when the assignment becomes available. ISO 8601.                                                                                 |
-| `published`        | boolean  | –       | Whether the assignment is visible to students.                                                                                        |
 
 ## Discussion
 
@@ -115,7 +153,6 @@ into markdown. Replies stay in Canvas and never appear here.
 | `require_initial_post` | boolean | –       | Students must post before they can read other replies.                                            |
 | `delayed_post_at`      | string  | –       | When the topic becomes visible. ISO 8601.                                                         |
 | `lock_at`              | string  | –       | When the topic closes for new posts. ISO 8601.                                                    |
-| `published`            | boolean | –       | Whether the topic is visible to students.                                                         |
 
 > [!WARNING]
 >

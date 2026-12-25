@@ -339,8 +339,10 @@ is the reference.
   marker lines, through the same `decideFile`; it knows nothing of which files
   those are either (`cli/upgrade.js` names them). Beside them, the helpers the
   sync shares with the rest of the CLI: `lock.js` (the project lock), `hash.js`
-  (the text and binary hashes every record keeps); `lib/paths/posix.js` holds
-  `toPosixPath`.
+  (the text and binary hashes every record keeps), `category-file.js` (the one
+  reader and writer of the publish keys in a `_category_.json`) and
+  `unpublished-files.js` (carries its list of unpublished files through a
+  rename); `lib/paths/posix.js` holds `toPosixPath`.
 - `cli/`: the `commander` entry point (`index.js`, with global `--verbose` and
   `--quiet`) and one file per core command. `builtin-modules.js` lists the
   built-in modules, which `index.js` registers with `register(program, api)`

@@ -5,7 +5,7 @@ const path = require('path');
 /**
  * The first `sync` and the first `pull` of a course after an update, offline:
  *
- *     node test/helpers/first-sync.js <project> [--seed <n>] [--synthetic]
+ *     node test/helpers/first-sync.js <project> [--seed <n>] [--synthetic [--earlier]]
  *
  * It copies the project's `course/` folder and its `.canvas-sync.json` to a
  * temporary folder, builds a fake Canvas course from the two with a publish
@@ -14,7 +14,11 @@ const path = require('path');
  * changed, whether anything but their publish state changed, what it sent, and
  * every module and item it published or unpublished on Canvas, by id.
  *
- * `--synthetic` makes up a sync state for a project that has none.
+ * `--synthetic` makes up a sync state for a project that has none, with the
+ * hashes this engine records and no publish state. `--earlier` gives it the
+ * hashes of a release up to 2.0.0-beta.1 instead, which counted the publish
+ * state as content: what a real course's state holds, and what the script
+ * assumes of one it is given.
  *
  * Nothing leaves the machine and nothing in the project is written. No other
  * file of the project is read, `.env` and `course.config.yml` included, so the
@@ -30,7 +34,7 @@ const seed = flags.includes('--seed')
   : 1;
 if (!project || !Number.isInteger(seed)) {
   console.error(
-    'Usage: node test/helpers/first-sync.js <project> [--seed <n>] [--synthetic]',
+    'Usage: node test/helpers/first-sync.js <project> [--seed <n>] [--synthetic [--earlier]]',
   );
   process.exit(2);
 }
@@ -189,15 +193,17 @@ async function run(name) {
   fs.rmSync(courseDir, { recursive: true, force: true });
   fs.cpSync(path.join(project, 'course'), courseDir, { recursive: true });
 
-  const state = flags.includes('--synthetic')
-    ? stateFromCourse(courseDir)
+  const synthetic = flags.includes('--synthetic');
+  const earlier = !synthetic || flags.includes('--earlier');
+  const state = synthetic
+    ? stateFromCourse(courseDir, { earlier })
     : JSON.parse(
         fs.readFileSync(path.join(project, '.canvas-sync.json'), 'utf8'),
       );
   process.env.CANVAS_API_URL = state.canvas_base_url;
   process.env.CANVAS_COURSE_ID = String(state.course_id);
   const canvas = canvasFromCourse(courseDir, state, { published: pattern });
-  await recordCanvas(state);
+  await recordCanvas(state, { earlier });
   fs.writeFileSync(syncFile, JSON.stringify(state, null, 2));
 
   const modulesOf = () =>

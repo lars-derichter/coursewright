@@ -374,9 +374,10 @@ path, `writeContent` in `lib/sync/apply.js`, parameterised by a strategy object
 fields to send, and how to read the id and the slug back out of the response.
 
 **References**: `quiz`, `external_tool`, and `external_url`. The file records
-which Canvas object belongs at this position; the object itself is out of scope.
-Push creates the module item and nothing else. Prune and `reset-canvas` remove
-the module item and never the object behind it.
+which Canvas object belongs at this position; the object itself is out of scope,
+but for whether it is [published](#the-publish-state), which a quiz shares with
+its module item. Push creates the module item and nothing else. Prune and
+`reset-canvas` remove the module item and never the object behind it.
 
 - `quiz` resolves through the id on its sync-state row while the course still
   lists that quiz, and by an exact title match against `listQuizzes` otherwise.
@@ -385,7 +386,7 @@ the module item and never the object behind it.
   two quizzes under one title throw as ambiguous. Neither is skipped: a silent
   skip would report an item the run had not created and still exit zero.
   `lib/canvas/quizzes.js` deliberately exposes a read call only, so no code path
-  can write to a quiz.
+  can write to a quiz itself.
 - `external_tool` is identified by its launch URL, not by `content_id`. Canvas
   resolves the tool through `Lti::ToolFinder.from_url` on every launch, and
   substitutes a dummy tool with `id = 0` when nothing matches, saving the item
@@ -582,12 +583,61 @@ are and lists where they differ, and records the state only where they agree. No
 run ever sends a publish state to Canvas for a pair without a recorded one, not
 even along with a change to the item's content (`leavePublished` on the action).
 
-There is no guard on uncommitted work around this write. It changes one line, in
-the text as it is on disk at that moment, and leaves the rest of the file byte
-for byte as it was, so there is no work it could lose. And a course outside git
-would otherwise never have its publish state settled. A `_category_.json` that
-cannot be read decides nothing, for the subfolder it is in and for the files
-without a wrapper beside it.
+With a recorded state it is a three-way merge of a boolean, apart from the
+content. Two sides that differ cannot both differ from what was recorded, so
+there is never a conflict: the side that moved wins, and the other follows. A
+file follows by that one key (`publish-local-item`), Canvas by one request
+(`publish-canvas-item`): a `PUT` of `module_item[published]`, which takes the
+page, the assignment, the discussion or the file behind the item along, and is
+one endpoint for every type, a link and a text header included. A file that does
+not have the key is read as saying what was recorded. `push`, `pull` and
+`status` hold back the half that is not theirs, as they do for content.
+
+`published` is in no fingerprint. `hashItemText` leaves the line out of a file's
+`local_hash`, and `canvasFingerprint` does not read the field, so a publish on
+either side is no content change, starts no conversion of a body and leaves
+nothing for a later edit to conflict with. Up to 2.0.0-beta.1 it was in both,
+and until 2.2 `lib/sync/legacy-published-hash.js`, upgrade code that one line in
+`lib/sync/gather.js` registers, gives the hashes such a release recorded, so
+that the first run after an update sees no change in them and records the new
+ones (`refresh-base-hash`).
+
+A create gives the new object the state its file has. A page, an assignment and
+a discussion take it in the request that makes them, and whatever else came out
+the other way is set through the module item afterwards; a new file that is to
+be unpublished always is, because Canvas publishes a file on its first upload.
+The row is recorded in between with the state Canvas has at that moment, so a
+run that stops there is finished by the next. Other bytes uploaded under the
+name of a file replace it and keep its lock, which the answer to the upload says
+(`locked`), so an unpublished file that is uploaded again takes no second
+request. One uploaded under another name is a new file to Canvas and is
+unpublished again through its new module item. A quiz is in Canvas before its
+reference is, with a state of its own, so placing one never publishes or
+unpublishes it: a `sync` writes the state the quiz has into the file.
+
+Canvas does not unpublish the course's front page, nor what students have
+submitted to. Where its list says so (`unpublishable: false`) the planner plans
+no request, in a `status` as well, and otherwise the refusal is caught
+(`skipUnpublish` in `lib/sync/apply.js`), whether it comes as a 400, 403, 409 or
+422 or as an answer that left the item published. Either way the item goes under
+"Skipped" as `cannot-unpublish`, the file and the row keep what they had, and
+the run exits non-zero, each time until the file says `published: true` again.
+
+There is no guard on uncommitted work around the write of the key. It changes
+one line, in the text as it is on disk at that moment, and leaves the rest of
+the file byte for byte as it was, so there is no work it could lose. And a
+course outside git would otherwise never have its publish state settled. A
+`_category_.json` that cannot be read decides nothing, for the subfolder it is
+in and for the files without a wrapper beside it.
+
+The list of unpublished files names each by its filename, so whatever renames,
+moves or deletes such a file has to change the list too. The item and module
+commands do so in `applyRenames` (`cli/course-changes.js`) and a run that
+renumbers a module does it after the renames, both through
+`carryUnpublishedFiles` in `lib/project/unpublished-files.js`. A file renamed by
+hand leaves a name behind that no file has. Next to such a name, a file the sync
+state does not know has no state anyone can tell: the run warns, and creates it
+unpublished.
 
 ### Adoption, Not Duplication
 

@@ -35,10 +35,14 @@ const { fakeResponse } = require('./canvas-mock');
  * - **A `PUT` of a module's `published` takes every item along**, unless
  *   `module[skip_content_tags]` is in the same request. Outside `module` that
  *   parameter does nothing.
- * - **Canvas does not unpublish what has submissions.** An item whose fixture
- *   says `unpublishable: false` answers a request to unpublish it with 403 and
- *   stays as it was. That the list says it this way was measured for no such
- *   item, and neither was the status.
+ * - **Canvas does not unpublish what has submissions, nor the front page.**
+ *   The list says `unpublishable: false` for the item of the front page
+ *   (measured on 25 December 2026), which an object with `front_page: true`
+ *   is here, and for an item whose fixture says `unpublishable: false`. A
+ *   request to unpublish one is refused and it stays as it was. With which
+ *   status was measured for neither, so `refuseUnpublishWith` sets it: 403
+ *   unless a test says otherwise, and 200 for an answer that looks like
+ *   success and changed nothing.
  *
  * A module or an item a fixture gives without `published` is handed back
  * without one, as the fixtures from before the publish state are: the engine
@@ -71,6 +75,9 @@ function fakeCanvasModules({
   const store = new Map();
   let nextModuleId = 1000;
   let nextItemId = 5000;
+  let listsUnpublishable = true;
+  let refusalStatus = 403;
+  let failing = null;
 
   for (const mod of modules) {
     store.set(String(mod.id), {
@@ -85,19 +92,33 @@ function fakeCanvasModules({
   }
 
   /** An item as Canvas answers it: its state is that of the object behind it. */
+  /**
+   * Whether Canvas refuses to unpublish an item: for its submissions, or
+   * because it is the front page.
+   */
+  const isHeld = (item) => {
+    const object = objects.get(item);
+    return (
+      object?.front_page === true ||
+      (object?.unpublishable ?? item.unpublishable) === false
+    );
+  };
   const present = (item) => {
     const object = objects.get(item);
     const state = object ? object.published : item.published;
     if (state === undefined) return { ...item };
-    const unpublishable =
-      (object && object.unpublishable) ?? item.unpublishable ?? true;
-    return { ...item, published: state, unpublishable };
+    return {
+      ...item,
+      published: state,
+      ...(listsUnpublishable ? { unpublishable: !isHeld(item) } : {}),
+    };
   };
   const setPublished = (item, published) => {
     const wanted = published === true || published === 'true';
-    if (!wanted && present(item).unpublishable === false) {
+    if (!wanted && isHeld(item)) {
+      if (refusalStatus === 200) return;
       const err = new Error("Can't unpublish if there are student submissions");
-      err.status = 403;
+      err.status = refusalStatus;
       throw err;
     }
     const object = objects.get(item);
@@ -187,7 +208,7 @@ function fakeCanvasModules({
         entry.module.published = published === true || published === 'true';
         if (skip_content_tags !== true && skip_content_tags !== 'true') {
           for (const item of entry.items) {
-            if (present(item).unpublishable === false) continue;
+            if (isHeld(item)) continue;
             setPublished(item, published);
           }
         }
@@ -253,6 +274,10 @@ function fakeCanvasModules({
     }
     calls.push({ url, method, body });
 
+    if (failing?.method === method && failing.pattern.test(url)) {
+      failing = null;
+      return fakeResponse({ message: 'went wrong' }, { status: 401 });
+    }
     try {
       const handled = answer(method, new URL(url).pathname, body || {});
       if (handled !== null) return fakeResponse(handled);
@@ -298,6 +323,30 @@ function fakeCanvasModules({
         published,
       );
     },
+    /** Have the list say nothing of which items cannot be unpublished. */
+    hideUnpublishable() {
+      listsUnpublishable = false;
+    },
+    /**
+     * The status Canvas refuses to unpublish with; 200 for an answer that
+     * looks like success and left the item published.
+     */
+    refuseUnpublishWith(status) {
+      refusalStatus = status;
+    },
+    /** Have the next request of a kind fail, once. */
+    failNext(method, pattern) {
+      failing = { method, pattern };
+    },
+    /** Delete an item in Canvas, which leaves a gap. */
+    dropItem(itemId) {
+      remove(holderOf(itemId), itemId);
+    },
+    /** Drag an item to another position in its module. */
+    moveItem(itemId, position) {
+      const home = holderOf(itemId);
+      insert(home, remove(home, itemId), position);
+    },
     /** Publish or unpublish one module and nothing in it. */
     publishModule(moduleId, published = true) {
       moduleOf(moduleId).module.published = published;
@@ -307,6 +356,16 @@ function fakeCanvasModules({
       const { items } = holderOf(itemId);
       items.find((item) => String(item.id) === String(itemId)).content_id =
         contentId;
+    },
+    /** Point every item on one file at the file that replaced it. */
+    repointFile(fileId, contentId) {
+      for (const { items } of store.values()) {
+        for (const item of items) {
+          if (item.type === 'File' && item.content_id === fileId) {
+            item.content_id = contentId;
+          }
+        }
+      }
     },
     /** The titles of one module's items, in position order. */
     titles(moduleId) {

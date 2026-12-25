@@ -396,7 +396,8 @@ describe('canvasItemToMarkdown', () => {
     assert.ok(!md.includes('canvas_id'));
     assert.match(md, /discussion_type: threaded/);
     assert.match(md, /require_initial_post: true/);
-    assert.match(md, /published: true/);
+    // The publish state has an action of its own, which writes the key.
+    assert.doesNotMatch(md, /published/);
     assert.ok(md.includes('delayed_post_at:'), 'Expected delayed_post_at');
     assert.ok(md.includes('lock_at:'), 'Expected lock_at');
     assert.match(md, /Say something\./);

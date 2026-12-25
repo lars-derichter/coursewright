@@ -287,6 +287,30 @@ describe('a pair without a recorded publish state', () => {
     assert.deepEqual(course.canvas.writes(), []);
   });
 
+  for (const command of ['push', 'sync']) {
+    it(`stays as Canvas has it when a ${command} uploads its file again`, async (t) => {
+      // One locked on Canvas, one not, and each file says the opposite.
+      const course = await publishCourse(t, {
+        tree: {
+          [ITEMS.wrapped]:
+            '---\ntitle: Wrapped\ncanvas_type: file\nfile_ref: _files/wrapped.txt\npublished: true\n---\n',
+        },
+        canvas: { [ITEMS.wrapped]: false },
+      });
+      course.say(ITEMS.dropped, false);
+      course.write(ITEMS.dropped, 'dropped, another version\n');
+      course.write('01-intro/_files/wrapped.txt', 'wrapped, another version\n');
+      await course.run(command);
+      assert.equal(course.canvas.uploads.length, 2);
+      assert.equal(course.published(ITEMS.wrapped), false);
+      assert.equal(course.published(ITEMS.dropped), true);
+      // Not one request about the publish state of either.
+      for (const { body } of course.canvas.writes()) {
+        assert.doesNotMatch(JSON.stringify(body ?? {}), /published/);
+      }
+    });
+  }
+
   it('is left alone where the `_category_.json` cannot be read', async (t) => {
     const course = await publishCourse(t, {
       tree: { [`${INTRO}/_category_.json`]: '{ "label": ' },
@@ -340,5 +364,508 @@ describe('an item a pull makes', () => {
 
     await course.run('sync');
     assert.deepEqual(course.canvas.writes(), []);
+  });
+});
+
+describe('a pair with a recorded publish state', () => {
+  /** Every other item, published or not on both sides. */
+  const recorded = HIDDEN;
+  const was = (itemPath) => recorded[itemPath] ?? true;
+  const flipped = Object.fromEntries(
+    EVERY_ITEM.map((itemPath) => [itemPath, !was(itemPath)]),
+  );
+
+  for (const command of ['sync', 'push']) {
+    it(`is published and unpublished on Canvas by a ${command}, for every type`, async (t) => {
+      const course = await publishCourse(t, { recorded, here: flipped });
+      const before = course.files();
+      const output = await course.run(command);
+
+      for (const itemPath of EVERY_ITEM) {
+        assert.equal(course.published(itemPath), flipped[itemPath], itemPath);
+        assert.equal(course.row(itemPath).published, flipped[itemPath]);
+      }
+      // One request each, through the module item, and nothing of the content.
+      const writes = course.canvas.writes();
+      assert.equal(writes.length, EVERY_ITEM.length);
+      for (const { method, url, body } of writes) {
+        assert.equal(method, 'PUT');
+        assert.match(url, /\/modules\/\d+\/items\/\d+$/);
+        assert.deepEqual(Object.keys(body.module_item), ['published']);
+      }
+      assert.deepEqual(course.files(), before);
+      assert.match(output, /Canvas: 6 items published, 5 items unpublished/);
+
+      await course.run(command);
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
+
+  for (const command of ['sync', 'pull']) {
+    it(`follows Canvas in a ${command} by one key, for every type`, async (t) => {
+      const course = await publishCourse(t, { recorded, canvas: flipped });
+      const before = course.files();
+      const output = await course.run(command);
+
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.deepEqual(keys(course), flipped);
+      assert.deepEqual(withoutKeys(course.files()), withoutKeys(before));
+      for (const itemPath of EVERY_ITEM) {
+        assert.equal(course.row(itemPath).published, flipped[itemPath]);
+      }
+      assert.match(output, /6 items marked published, 5 items marked unpub/);
+      assert.doesNotMatch(output, /none was recorded yet/);
+
+      const after = course.files();
+      await course.run(command);
+      assert.deepEqual(course.files(), after);
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
+
+  it('is left to the other side by a command that does not write there', async (t) => {
+    const course = await publishCourse(t, {
+      recorded,
+      here: { [ITEMS.page]: true },
+      canvas: { ...recorded, [ITEMS.assignment]: false },
+    });
+    const before = course.files();
+    const state = course.state();
+    const pushed = await course.run('push', { dryRun: true });
+    assert.match(pushed, /Left alone[^]*Locally: 1 item marked unpublished/);
+    const pulled = await course.run('pull', { dryRun: true });
+    assert.match(pulled, /Left alone[^]*Canvas: 1 item published/);
+    const status = await course.run('status');
+    assert.match(status, /Canvas: 1 item published/);
+    assert.match(status, /Locally: 1 item marked unpublished/);
+    assert.deepEqual(course.files(), before);
+    assert.deepEqual(course.state(), state);
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('is recorded when both sides made the same change', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: {},
+      here: { [ITEMS.page]: false },
+      canvas: { [ITEMS.page]: false },
+    });
+    await course.run('sync');
+    assert.equal(course.row(ITEMS.page).published, false);
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('says what was recorded while the file has no key', async (t) => {
+    const course = await publishCourse(t, { recorded: {} });
+    course.say(ITEMS.page, null);
+    course.say(ITEMS.link, null);
+    course.publish(ITEMS.link, false);
+    await course.run('sync');
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.doesNotMatch(course.read(ITEMS.page), /published/);
+    assert.match(course.read(ITEMS.link), /published: false/);
+  });
+
+  for (const conflict of ['canvas', 'local', 'newest']) {
+    it(`is no conflict with an edit here under --conflict ${conflict} (S-16)`, async (t) => {
+      const course = await publishCourse(t, { recorded: {} });
+      for (const itemPath of [ITEMS.page, ITEMS.assignment, ITEMS.discussion]) {
+        course.write(itemPath, `${course.read(itemPath)}\nMore.\n`);
+        course.publish(itemPath, false);
+      }
+      const output = await course.run('sync', { conflict });
+      assert.doesNotMatch(output, /[Cc]onflict/);
+      for (const itemPath of [ITEMS.page, ITEMS.assignment, ITEMS.discussion]) {
+        assert.match(course.read(itemPath), /published: false[^]*More\./);
+        assert.equal(course.published(itemPath), false, itemPath);
+      }
+      const { assignment } = course.canvas
+        .writes()
+        .find((call) => call.url.includes('/assignments/')).body;
+      assert.match(assignment.description, /More\./);
+      assert.equal('published' in assignment, false);
+      await course.run('sync');
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
+
+  it('never rewrites a file for a publish in Canvas (S-16)', async (t) => {
+    // Written as no pull would write it.
+    const own =
+      '---\r\ntitle:   "Task"\r\npublished: true # for now\r\ncanvas_type: assignment\r\npoints_possible: 10\r\n---\r\n\r\n* Do\r\n* it\r\n';
+    const course = await publishCourse(t, {
+      recorded: {},
+      tree: { [ITEMS.assignment]: own },
+      here: { [ITEMS.assignment]: true },
+      canvas: { [ITEMS.assignment]: false },
+    });
+    assert.equal(course.read(ITEMS.assignment), own);
+    await course.run('pull');
+    assert.equal(
+      course.read(ITEMS.assignment),
+      own.replace('published: true # for now', 'published: false'),
+    );
+  });
+
+  it('is read once for a page that was published in Canvas', async (t) => {
+    const course = await publishCourse(t, { recorded: {} });
+    course.publish(ITEMS.page, false);
+    await course.run('sync');
+    assert.equal(course.canvas.count('GET', /\/pages\/page-/), 1);
+    await course.run('sync');
+    assert.equal(course.canvas.count('GET', /\/pages\/page-/), 0);
+  });
+
+  for (const inList of [true, false]) {
+    it(`stays when Canvas refuses, ${inList ? 'as its list says' : 'which only the request shows'}`, async (t) => {
+      const course = await publishCourse(t, {
+        recorded: {},
+        here: { [ITEMS.assignment]: false, [ITEMS.page]: false },
+      });
+      const { canvas_id: id } = course.row(ITEMS.assignment);
+      course.canvas.assignment(id).unpublishable = false;
+      if (!inList) course.canvas.hideUnpublishable();
+      const output = await course.run('push');
+      assert.match(output, /02-task\.md \(cannot-unpublish\): .*submitted/);
+      assert.equal(process.exitCode, 1);
+      assert.equal(course.published(ITEMS.assignment), true);
+      assert.equal(course.row(ITEMS.assignment).published, true);
+      // The rest of the run goes on, and nothing is asked twice.
+      assert.equal(course.published(ITEMS.page), false);
+      assert.equal(course.canvas.writes().length, inList ? 1 : 2);
+    });
+  }
+
+  // Which status Canvas refuses with was never measured, and a 403 is also how
+  // it answers a client that asks too fast, which the client asks again.
+  for (const status of [400, 403, 409, 422, 200]) {
+    it(`takes an answer of ${status} that left it published for a refusal, asked once`, async (t) => {
+      const course = await publishCourse(t, {
+        recorded: {},
+        here: { [ITEMS.assignment]: false },
+      });
+      const { canvas_id: id } = course.row(ITEMS.assignment);
+      course.canvas.assignment(id).unpublishable = false;
+      course.canvas.hideUnpublishable();
+      course.canvas.refuseUnpublishWith(status);
+      const files = course.files();
+
+      // Every run asks once and says the same, until the file says otherwise.
+      for (const command of ['push', 'sync']) {
+        process.exitCode = 0;
+        const output = await course.run(command);
+        assert.match(output, /Skipped[^]*02-task\.md \(cannot-unpublish\)/);
+        assert.match(output, /every run says this until `published: true`/);
+        assert.equal(process.exitCode, 1, command);
+        assert.equal(course.canvas.writes().length, 1, command);
+        assert.equal(course.published(ITEMS.assignment), true);
+        assert.equal(course.row(ITEMS.assignment).published, true);
+        assert.deepEqual(course.files(), files);
+      }
+
+      process.exitCode = 0;
+      course.say(ITEMS.assignment, true);
+      const output = await course.run('sync');
+      assert.doesNotMatch(output, /cannot-unpublish/);
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.equal(process.exitCode, 0);
+    });
+  }
+
+  it('is not asked of Canvas for the front page, which its list says stays', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: {},
+      here: { [ITEMS.page]: false, [ITEMS.link]: false },
+    });
+    course.canvas.page(course.row(ITEMS.page).page_url).front_page = true;
+    const files = course.files();
+
+    for (const [command, options] of [
+      ['status', {}],
+      ['sync', { dryRun: true }],
+      ['push', {}],
+      ['sync', {}],
+    ]) {
+      process.exitCode = 0;
+      const output = await course.run(command, options);
+      const label = `${command} ${JSON.stringify(options)}`;
+      assert.match(
+        output,
+        /Skipped[^]*01-page\.md \(cannot-unpublish\): .*front page/,
+        label,
+      );
+      assert.equal(process.exitCode, 1, label);
+      // Nothing is sent for the page, whatever else the run does.
+      for (const { url } of course.canvas.writes()) {
+        assert.doesNotMatch(url, /\/pages\/|\/items\/102$/, label);
+      }
+      assert.equal(course.published(ITEMS.page), true, label);
+      assert.equal(course.row(ITEMS.page).published, true, label);
+      // The key stays as its author wrote it.
+      assert.deepEqual(course.files(), files, label);
+    }
+    // The link beside it went, in the one request the push had to send.
+    assert.equal(course.published(ITEMS.link), false);
+
+    // A pull sends nothing to Canvas anyway, and holds this back like the rest.
+    process.exitCode = 0;
+    const pulled = await course.run('pull');
+    assert.doesNotMatch(pulled, /cannot-unpublish/);
+    assert.match(pulled, /Left alone[^]*Canvas: 1 item unpublished/);
+    assert.equal(process.exitCode, 0);
+
+    // Publishing is never held back by it.
+    course.say(ITEMS.page, true);
+    course.publish(ITEMS.page, true);
+    assert.doesNotMatch(await course.run('sync'), /cannot-unpublish/);
+    assert.equal(process.exitCode, 0);
+  });
+
+  it('is said by a status of an assignment students have submitted to', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: {},
+      here: { [ITEMS.assignment]: false },
+    });
+    course.canvas.assignment(
+      course.row(ITEMS.assignment).canvas_id,
+    ).unpublishable = false;
+    const output = await course.run('status');
+    assert.match(output, /02-task\.md \(cannot-unpublish\): .*submitted to/);
+    assert.doesNotMatch(output, /Canvas: 1 item unpublished/);
+    assert.equal(process.exitCode, 1);
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('keeps an unpublished file unpublished when it is uploaded again', async (t) => {
+    const hidden = { [ITEMS.dropped]: false, [ITEMS.wrapped]: false };
+    const course = await publishCourse(t, { recorded: hidden });
+    course.write(ITEMS.dropped, 'dropped, another version\n');
+    course.write('01-intro/_files/wrapped.txt', 'wrapped, another version\n');
+    await course.run('push');
+    assert.equal(course.canvas.uploads.length, 2);
+    for (const itemPath of [ITEMS.dropped, ITEMS.wrapped]) {
+      assert.equal(course.published(itemPath), false, itemPath);
+      assert.equal(course.row(itemPath).published, false, itemPath);
+    }
+    // Canvas keeps the lock of a file that is replaced, and the answer to the
+    // upload says so: nothing is asked of a module item.
+    assert.equal(course.canvas.count('PUT', /\/items\//), 0);
+    await course.run('sync');
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('keeps an unpublished file unpublished under another file name', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: { [ITEMS.wrapped]: false },
+    });
+    course.rename('01-intro/_files/wrapped.txt', '01-intro/_files/other.txt');
+    course.write(
+      ITEMS.wrapped,
+      course.read(ITEMS.wrapped).replace('wrapped.txt', 'other.txt'),
+    );
+    const { module_item_id: before } = course.row(ITEMS.wrapped);
+    await course.run('push');
+    assert.notEqual(course.row(ITEMS.wrapped).module_item_id, before);
+    assert.equal(course.published(ITEMS.wrapped), false);
+    assert.equal(course.row(ITEMS.wrapped).published, false);
+  });
+
+  it('is no reason to publish a file here when an upload stopped halfway', async (t) => {
+    // Another name is a new file to Canvas, published by its upload, so this
+    // one has to be unpublished again, and that request fails.
+    const course = await publishCourse(t, {
+      recorded: { [ITEMS.wrapped]: false },
+    });
+    course.rename('01-intro/_files/wrapped.txt', '01-intro/_files/other.txt');
+    course.write(
+      ITEMS.wrapped,
+      course.read(ITEMS.wrapped).replace('wrapped.txt', 'other.txt'),
+    );
+    course.canvas.failNext('PUT', /\/items\/\d+$/);
+    await course.run('sync');
+    assert.equal(process.exitCode, 1);
+    assert.equal(course.published(ITEMS.wrapped), true);
+
+    process.exitCode = 0;
+    await course.run('sync');
+    assert.equal(course.published(ITEMS.wrapped), false);
+    assert.equal(keys(course)[ITEMS.wrapped], false);
+    assert.equal(course.row(ITEMS.wrapped).published, false);
+    await course.run('sync');
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('records a new file as unpublished where it replaces a locked one', async (t) => {
+    const course = await publishCourse(t, { recorded: {} });
+    // In the Files area already, under the name the new item uploads, locked.
+    course.canvas.addFile({
+      folder: '01-intro',
+      name: '20-notes.txt',
+      bytes: 'old notes\n',
+      published: false,
+    });
+    course.write('01-intro/20-notes.txt', 'new notes\n');
+    course.say('01-intro/20-notes.txt', false);
+    await course.run('push');
+    assert.equal(course.published('01-intro/20-notes.txt'), false);
+    assert.equal(course.row('01-intro/20-notes.txt').published, false);
+    // It was never published, so there was nothing to unpublish.
+    assert.equal(course.canvas.count('PUT', /\/items\//), 0);
+
+    // And one that is to be published is, with one request.
+    course.write('01-intro/21-more.txt', 'new\n');
+    course.canvas.addFile({
+      folder: '01-intro',
+      name: '21-more.txt',
+      bytes: 'old\n',
+      published: false,
+    });
+    await course.run('push');
+    assert.equal(course.published('01-intro/21-more.txt'), true);
+    assert.equal(course.row('01-intro/21-more.txt').published, true);
+  });
+
+  it('is given to an object that is gone and made again', async (t) => {
+    const course = await publishCourse(t, { recorded: {} });
+    course.write(ITEMS.assignment, `${course.read(ITEMS.assignment)}\nMore.\n`);
+    // Deleted in Canvas once the run had read its list.
+    course.canvas.dropAssignment(course.row(ITEMS.assignment).canvas_id);
+    await course.run('push');
+    const [post] = course.canvas
+      .writes()
+      .filter((call) => call.method === 'POST');
+    assert.equal(post.body.assignment.published, true);
+  });
+});
+
+describe('an item a push makes', () => {
+  const NEW = {
+    page: ['20-page.md', '---\ntitle: P\n---\n\nP.\n'],
+    assignment: [
+      '21-task.md',
+      '---\ntitle: T\ncanvas_type: assignment\n---\n\nT.\n',
+    ],
+    discussion: [
+      '22-talk.md',
+      '---\ntitle: D\ncanvas_type: discussion\n---\n\nD.\n',
+    ],
+    link: [
+      '23-link.md',
+      '---\ntitle: L\ncanvas_type: external_url\nexternal_url: https://e.org\n---\n',
+    ],
+    tool: [
+      '24-tool.md',
+      '---\ntitle: E\ncanvas_type: external_tool\nexternal_url: https://tool.example.org/x\n---\n',
+    ],
+    wrapped: [
+      '25-wrapped.md',
+      '---\ntitle: W\ncanvas_type: file\nfile_ref: _files/new.txt\n---\n',
+    ],
+    dropped: ['26-dropped.txt', 'new\n'],
+    header: [
+      '27-part/_category_.json',
+      '{ "label": "Part 2", "position": 27 }\n',
+    ],
+    inside: ['27-part/01-inside.md', '---\ntitle: I\n---\n\nI.\n'],
+  };
+  const paths = Object.values(NEW).map(
+    ([name]) => `${INTRO}/${name.replace('/_category_.json', '')}`,
+  );
+  const withNew = async (t, published) => {
+    const course = await publishCourse(t, { recorded: {} });
+    course.write('01-intro/_files/new.txt', 'new file\n');
+    for (const [name, text] of Object.values(NEW)) {
+      course.write(`${INTRO}/${name}`, text);
+    }
+    if (published !== null) {
+      for (const itemPath of paths) course.say(itemPath, published);
+    }
+    return course;
+  };
+
+  for (const command of ['push', 'sync']) {
+    for (const published of [true, false]) {
+      it(`goes ${published ? '' : 'un'}published in a ${command}, for every type`, async (t) => {
+        const course = await withNew(t, published);
+        await course.run(command);
+        for (const itemPath of paths) {
+          assert.equal(course.published(itemPath), published, itemPath);
+          assert.equal(course.row(itemPath).published, published, itemPath);
+        }
+        await course.run(command);
+        assert.deepEqual(course.canvas.writes(), []);
+      });
+    }
+  }
+
+  it('is unpublished by the next run when the first one stopped halfway', async (t) => {
+    const course = await publishCourse(t, { recorded: {} });
+    course.write('01-intro/26-dropped.txt', 'new\n');
+    course.say('01-intro/26-dropped.txt', false);
+    course.canvas.failNext('PUT', /\/items\/\d+$/);
+    await course.run('push');
+    assert.equal(process.exitCode, 1);
+    assert.equal(course.published('01-intro/26-dropped.txt'), true);
+    assert.equal(course.row('01-intro/26-dropped.txt').published, true);
+
+    process.exitCode = 0;
+    await course.run('push');
+    assert.equal(course.published('01-intro/26-dropped.txt'), false);
+    assert.equal(course.canvas.uploads.length, 0);
+  });
+
+  it('does not publish the quiz a reference names', async (t) => {
+    const reference = '01-intro/20-quiz.md';
+    const text = '---\ntitle: Test\ncanvas_type: quiz\npublished: true\n---\n';
+    for (const command of ['push', 'sync']) {
+      const course = await publishCourse(t, { recorded: {} });
+      course.canvas.addQuiz({ id: 777, title: 'Test', published: false });
+      course.write(reference, text);
+      await course.run(command);
+      assert.equal(course.published(reference), false, command);
+      if (command === 'push') {
+        assert.equal(course.row(reference).published, undefined);
+        assert.equal(course.read(reference), text);
+      } else {
+        assert.equal(course.row(reference).published, false);
+        assert.match(course.read(reference), /published: false/);
+      }
+    }
+  });
+});
+
+describe('the list of unpublished files', () => {
+  it('follows a file a sync renumbers to the order on Canvas', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: { [ITEMS.dropped]: false },
+    });
+    const { module_item_id: id } = course.row(ITEMS.dropped);
+    course.canvas.moveItem(id, 1);
+    await course.run('sync');
+    assert.equal(course.row('01-intro/01-dropped.txt').published, false);
+    assert.deepEqual(
+      JSON.parse(course.read(`${INTRO}/_category_.json`)).customProps,
+      { unpublished_files: ['01-dropped.txt'] },
+    );
+    await course.run('sync');
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('decides nothing about a file renamed by hand', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: { [ITEMS.dropped]: false },
+    });
+    course.rename(ITEMS.dropped, '01-intro/08-solution.txt');
+    const output = await course.run('push');
+    assert.match(output, /lists 08-dropped\.txt under unpublished_files/);
+    assert.equal(course.published('01-intro/08-solution.txt'), false);
+  });
+
+  it('loses a file a pull deletes', async (t) => {
+    const course = await publishCourse(t, {
+      recorded: { [ITEMS.dropped]: false },
+    });
+    course.canvas.dropItem(course.row(ITEMS.dropped).module_item_id);
+    await course.run('sync', { pruneLocal: true });
+    assert.doesNotMatch(course.read(`${INTRO}/_category_.json`), /dropped/);
   });
 });

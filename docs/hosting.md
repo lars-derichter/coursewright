@@ -96,12 +96,11 @@ so you can read it while you write it. A published page that links to it keeps
 the link's words and loses the link, so the build does not stop on a page that
 is not there. Exports leave the item out by the same rule.
 
-For an assignment and a discussion the key is also the publish state on Canvas,
-in both directions: a push sends it, and a pull writes into the file what Canvas
-holds. So one that a pull brings in while it is unpublished on Canvas says
-`published: false` and leaves the site with the next build, and comes back when
-you publish it there and pull again. For every other type Canvas neither reads
-nor writes the key, and it decides about the site and the exports alone.
+The key is also the publish state on Canvas, for every type and in both
+directions (see [Published or Not](frontmatter.md#published-or-not)). So an item
+that a pull brings in while it is unpublished on Canvas says `published: false`
+and leaves the site with the next build, and comes back when you publish it
+there and pull again.
 
 A module has no such key. Whether a module is published on Canvas is set on
 Canvas and is not in your repository, so a module you keep hidden there is on

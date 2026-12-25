@@ -6,9 +6,16 @@ const { ICON_FILES } = require('../../lib/convert/alert-icons');
 const { markdownToHtml } = require('../../lib/convert/markdown-to-html');
 const { parseFrontmatter } = require('../../lib/convert/frontmatter');
 const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
+const { hashText } = require('../../lib/project/hash');
+const {
+  canvasPayload,
+  hashPayload,
+  markdownPayload,
+} = require('../../lib/sync/fingerprint');
 const { allItems } = require('../../lib/sync/state');
 const {
   CANVAS_TYPES,
+  fileItemHash,
   gatherCanvas,
   gatherLocal,
 } = require('../../lib/sync/gather');
@@ -95,6 +102,13 @@ function contentFor(courseDir, itemPath, row, title) {
   };
 }
 
+function earlierLocalHash(courseDir, itemPath) {
+  const full = path.join(courseDir, itemPath);
+  return fileItemHash(fs.readFileSync(full, 'utf8'), full, {
+    textHash: hashText,
+  });
+}
+
 /**
  * The sync state of a course in step with Canvas, for a `course/` tree that has
  * none: every module and item tracked, with ids made up here. Its Canvas side
@@ -105,8 +119,15 @@ function contentFor(courseDir, itemPath, row, title) {
  * @param {((key: string) => boolean)|null} [options.published] - The publish
  *   state recorded for a module folder or an item path. None is, when it is
  *   left out, as in a course synced before the state was recorded.
+ * @param {boolean} [options.earlier] - With no recorded state: give each row
+ *   the `local_hash` a release up to 2.0.0-beta.1 took, which covered the
+ *   `published:` line. For the tests of `lib/sync/legacy-published-hash.js`
+ *   and for nothing else, so that no other test needs that module.
  */
-function stateFromCourse(courseDir, { published = null } = {}) {
+function stateFromCourse(
+  courseDir,
+  { published = null, earlier = false } = {},
+) {
   const gitDirty = { available: true, paths: new Set(), files: new Set() };
   const recorded = (key) => (published ? { published: published(key) } : {});
   let id = 100;
@@ -134,7 +155,11 @@ function stateFromCourse(courseDir, { published = null } = {}) {
         title: item.title,
         indent: item.indent,
         ...recorded(item.itemPath),
-        local_hash: item.localHash,
+        // An earlier release hashed the `published:` line along with the rest.
+        local_hash:
+          published || !earlier || !item.itemPath.endsWith('.md')
+            ? item.localHash
+            : earlierLocalHash(courseDir, item.itemPath),
         synced_at: '2026-08-20T12:00:00.000Z',
       };
     }
@@ -235,9 +260,17 @@ function canvasFromCourse(courseDir, state, { published = () => true } = {}) {
  * Record in every row what the fake Canvas holds for it now, so that no item
  * reads as changed there. Call it with the fake installed.
  *
+ * With `earlier`, a row without a recorded publish state gets the hashes a
+ * release up to 2.0.0-beta.1 took, with the publish state in them. That is what
+ * the sync state of a real course holds before its first run, and what
+ * `lib/sync/legacy-published-hash.js` is for; only its tests and a run on a real
+ * state ask for it, so that no other test needs that module.
+ *
  * @param {object} state - Changed in place.
+ * @param {object} [options]
+ * @param {boolean} [options.earlier]
  */
-async function recordCanvas(state) {
+async function recordCanvas(state, { earlier = false } = {}) {
   const canvas = await gatherCanvas({ courseId: state.course_id });
   const byItem = new Map(
     canvas.modules.flatMap((module) =>
@@ -252,6 +285,19 @@ async function recordCanvas(state) {
       row.canvas_markdown_hash = item.canvasMarkdownHash;
     }
     row.canvas_updated_at = item.canvasUpdatedAt;
+    const type = row.canvas_type;
+    if (!earlier || row.published !== undefined) continue;
+    if (type !== 'assignment' && type !== 'discussion') continue;
+    const sources = canvas.content.get(String(row.module_item_id));
+    const { published } = sources.content;
+    row.canvas_hash = hashPayload({
+      ...canvasPayload(sources, type),
+      published,
+    });
+    row.canvas_markdown_hash = hashPayload({
+      ...markdownPayload(sources, type).payload,
+      published,
+    });
   }
 }
 

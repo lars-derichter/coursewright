@@ -92,6 +92,8 @@ course/
   `_files/`
 - Names starting with `.` (`.DS_Store` and its kin) are skipped the same way, so
   a folder Finder has opened gains no phantom file item
+- `published: true` or `published: false` says whether an item is published on
+  Canvas, for every type
 - A markdown file's type lives in its frontmatter: `canvas_type` marks it as a
   page (the default), assignment, discussion, external link, quiz reference or
   file item. The website renders every type as a page; Canvas gets the matching
@@ -99,8 +101,7 @@ course/
 - An assignment carries `points_possible`, `submission_types` and `due_at` in
   frontmatter
 - A discussion's markdown body is the opening message; frontmatter supports
-  `discussion_type`, `require_initial_post`, `delayed_post_at`, `lock_at`,
-  `published`
+  `discussion_type`, `require_initial_post`, `delayed_post_at`, `lock_at`
 - A link item holds its address in `external_url`; an LTI item
   (`canvas_type: external_tool`) uses the same field for the tool's launch URL
 - A quiz file is a reference, not content: it names a quiz that already exists
@@ -639,7 +640,9 @@ into the `_category_.json` of every subsection, and publishes or unpublishes
 nothing on Canvas. Expect one large change to commit, of one line in nearly
 every file. Read it as you would any other change: where a file said something
 else, the report names it under **Publish state taken from Canvas**, and
-changing the line is how you overrule Canvas afterwards.
+changing the line is how you overrule Canvas afterwards. From then on the line
+and Canvas follow each other, whichever you change; see
+[Published or Not](frontmatter.md#published-or-not).
 
 `push` writes no files, so it leaves the publish state of such an item alone on
 both sides, and lists the ones that differ under **Publish state left as it

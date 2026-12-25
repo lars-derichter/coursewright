@@ -264,6 +264,24 @@ course up before you answer: see [Backing up a Canvas course](backups.md). For
 what a pull does to a file it does write, see
 [Push and pull are not a merge](limitations.md#push-and-pull-are-not-a-merge).
 
+### "(cannot-unpublish)" Under Skipped
+
+Canvas does not unpublish the course's front page, nor an assignment, a graded
+discussion or a quiz once a student has handed something in. A file that says
+`published: false` for one, or has no `published` key, is listed with the
+reason, the item stays published, your file is left as it is, and the run exits
+non-zero each time until the two agree. `status` says the same:
+
+```text
+Skipped
+  - 03-loops/04-lab.md (cannot-unpublish): it says it is not published here, and Canvas does not allow unpublishing it. That is how Canvas treats the course's front page, and an assignment, a graded discussion or a quiz that students have submitted to. It stays published there, and every run says this until `published: true` is back in the file. To keep it from students all the same, give it an availability date in Canvas, or make another page the front page first.
+```
+
+Set the line back to `published: true`. To keep students out anyway, give an
+assignment a `lock_at` date in its frontmatter, or do so for a quiz in Canvas.
+For the front page, make another page the front page in Canvas first; the next
+sync then unpublishes this one.
+
 ### Missing Content After Pull
 
 - Every module item type comes down: pages, assignments, discussions, files,

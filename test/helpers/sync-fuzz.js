@@ -1508,7 +1508,12 @@ const linkKey = (text) => {
 };
 
 /** The keys of an action that carry the publish state. */
-const PUBLISH_KEYS = ['published', 'leavePublished', 'takePublished'];
+const PUBLISH_KEYS = [
+  'published',
+  'publishedOnCanvas',
+  'leavePublished',
+  'takePublished',
+];
 const isPublishAction = (action) =>
   /^publish-|^record-publish-state$/.test(action.type);
 
@@ -1563,10 +1568,7 @@ function checkPublishState(fail, { report, inputs, entry }) {
     const row = rows.get(action.itemPath)?.row;
     const known = action.itemPath ? row : inputs.base.modules?.[action.folder];
     if (!known || known.published != null) continue;
-    const writes =
-      /^publish-canvas-/.test(action.type) ||
-      (action.type === 'update-canvas-item' && !action.leavePublished);
-    if (writes) {
+    if (/^publish-canvas-/.test(action.type)) {
       fail('publishUnrecorded', `${action.type} ${action.itemPath}`, {
         action,
       });

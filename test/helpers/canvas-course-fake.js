@@ -15,10 +15,11 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   `updated_at`; the page list carries no body.
  * - A file is one per folder and name, and an upload names its folder by path
  *   or by id. The same bytes uploaded again keep its
- *   id; other bytes give it a new one, and the old id answers with the
- *   replacement from then on.
+ *   id; other bytes give it a new one, the old id answers with the
+ *   replacement from then on, and the module items on it name the new one.
  * - A page and an assignment are created unpublished unless the request says
- *   `published: true`, and a file is published by its upload. An item and the
+ *   `published: true`, and a file is published by its first upload. Other
+ *   bytes uploaded under its name keep the lock it had. An item and the
  *   object behind it have one publish state, which either can change; a file
  *   shows it as `locked`.
  *
@@ -65,6 +66,7 @@ function fakeCanvasCourse({
   };
   const uploads = [];
   let failingPage = null;
+  let droppedAssignment = null;
   const failingLists = new Map();
   const failingFiles = new Set();
 
@@ -104,10 +106,18 @@ function fakeCanvasCourse({
       (file) => file.folder === folder && file.name === name,
     );
     if (held && digest(held.bytes) === digest(bytes)) return held;
-    const file = addFile({ folder, name, bytes, published: true });
+    // A first upload is unlocked, and a replacement takes over the lock of
+    // the file it replaces (measured on 25 December 2026).
+    const file = addFile({
+      folder,
+      name,
+      bytes,
+      published: held ? held.published : true,
+    });
     if (held) {
       fileStore.delete(String(held.id));
       replacedBy.set(String(held.id), String(file.id));
+      fake.repointFile(held.id, file.id);
     }
     return file;
   };
@@ -200,7 +210,9 @@ function fakeCanvasCourse({
     }
     if (kind === 'assignments') {
       if (id === undefined && method === 'GET') {
-        return fakeResponse([...assignmentStore.values()]);
+        const list = fakeResponse([...assignmentStore.values()]);
+        assignmentStore.delete(droppedAssignment);
+        return list;
       }
       if (id === undefined && method === 'POST') {
         const created = {
@@ -289,7 +301,13 @@ function fakeCanvasCourse({
     },
     page: (url) => pageStore.get(url),
     assignment: (id) => assignmentStore.get(String(id)),
+    /** Delete an assignment once its list was read, and leave its item. */
+    dropAssignment(id) {
+      droppedAssignment = String(id);
+    },
     discussion: (id) => discussionStore.get(String(id)),
+    /** Make a quiz in Canvas, which is where every quiz is made. */
+    addQuiz: (quiz) => quizzes.push(quiz),
     /** Have the read of one page answer 403 from now on; null for none. */
     failPage(url) {
       failingPage = url;
