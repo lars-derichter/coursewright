@@ -416,6 +416,11 @@ npx coursewright new-item [options]
 | `--points <number>`         | Points possible (for type assignment)                                       |
 | `--file <path>`             | Path to the file to add (for type file)                                     |
 
+A file is copied under a name of the kind every item has: `Has Space.PDF`
+becomes `13-has-space.pdf`. Its title on the website and on Canvas is read from
+that name. For a title of your own, put the file in `_files/` and write
+[a file item](frontmatter.md#file-item) for it.
+
 ### `move-item`
 
 Move an item to a new position within its module.

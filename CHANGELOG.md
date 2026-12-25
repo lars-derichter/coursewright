@@ -531,6 +531,10 @@ migration, which `npx coursewright migrate` carries out and
   course passed every check on the author's computer and the deploy, which runs
   on Linux, stopped or left the image out. The same goes for an address in
   `static/`, a link to a page, a `file_ref` and a `quiz_ref`.
+- `npx coursewright new-item --type file`, and a file dropped on the Course
+  Manager, gives the copy a name like that of every other item: `Has Space.PDF`
+  becomes `13-has-space.pdf` and no longer `13-Has Space.PDF`. A file you put in
+  a module yourself keeps the name it has.
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a

@@ -21,7 +21,9 @@ const { refuseMakingRoom, renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
 const { isWebUrl } = require('../lib/convert/web-url');
+const { RefusalError } = require('../lib/errors');
 const { applyRenames } = require('./course-changes');
+const { toFileSlug } = require('./naming');
 const { reportResult } = require('./result');
 
 const VALID_TYPES = [
@@ -170,6 +172,25 @@ async function promptPosition(rl, items) {
 }
 
 /**
+ * The name a copied file gets behind its number: `Has Space.PDF` becomes
+ * `has-space.pdf`, as every other name a command makes. Dots stay, for an
+ * extension like `.tar.gz`, and a hyphen left in front of one goes.
+ *
+ * @throws {RefusalError} When no letter or digit is left in front of the
+ *   extension: `.pdf` is a hidden file.
+ */
+function copyNameOrRefuse(filePath) {
+  const original = path.basename(filePath);
+  const name = toFileSlug(original).replace(/-+(?=\.)/g, '');
+  if (/^[a-z0-9]/.test(name)) return name;
+  throw new RefusalError(
+    `[new-item] Error: "${original}" gives no name for a file in the course: ` +
+      'that takes at least one letter from a to z or digit, with or without ' +
+      'an accent. Rename the file first and add it again. Nothing was changed.',
+  );
+}
+
+/**
  * Create the item on disk. Shared by the interactive and flag-driven paths.
  * Returns the created entry name.
  *
@@ -182,11 +203,11 @@ async function createEntry(
   type,
   { name, position, url, points, filePath },
 ) {
-  // First, so that a title no name can be made of renumbers nothing.
+  // First, so that what no name can be made of renumbers nothing.
   const slug = type === 'file' ? null : slugOrRefuse(name, 'new-item');
   const created =
     type === 'file'
-      ? path.basename(filePath)
+      ? copyNameOrRefuse(filePath)
       : `${slug}${type === 'subsection' ? '' : '.md'}`;
   const createdName = `${pad(position)}-${created}`;
 
