@@ -388,10 +388,11 @@ paths relative to the project root and written with forward slashes, such as
 `{"renamed":{"from":…,"to":…}}` and both moves `{"moved":{"from":…,"to":…}}`.
 The line is never printed otherwise, and never for a run that failed.
 
-A path these commands take, as `--path`, `--file`, `--source` or `--target`, has
-to name an item: a page, another file or a subsection inside a module folder. A
-file outside `course/`, the course home page, a module and an internal file such
-as `_category_.json` are refused, and so is what a sync and an export
+A path these commands take, as `--path`, `--source`, `--target` or the `--file`
+of `split-item`, has to name an item: a page, another file or a subsection
+inside a module folder. A file outside `course/`, the course home page, a module
+and an internal file such as `_category_.json` are refused, and so is what a
+sync and an export
 [skip as well](limitations.md#the-folder-structure-is-a-contract): a symbolic
 link, a folder nested too deep and an `.mdx` page. None of them is renumbered
 along with the items around it either.
@@ -416,10 +417,16 @@ npx coursewright new-item [options]
 | `--points <number>`         | Points possible (for type assignment)                                       |
 | `--file <path>`             | Path to the file to add (for type file)                                     |
 
-A file is copied under a name of the kind every item has: `Has Space.PDF`
-becomes `13-has-space.pdf`. Its title on the website and on Canvas is read from
-that name. For a title of your own, put the file in `_files/` and write
-[a file item](frontmatter.md#file-item) for it.
+`--file` names a file outside `course/`, which is copied and stays where it is.
+One that is in the course already is refused: `move-item` and
+`movetomodule-item` move an item. A file is copied under a name of the kind
+every item has: `Has Space.PDF` becomes `13-has-space.pdf`. Its title on the
+website and on Canvas is read from that name. For a title of your own, put the
+file in `_files/` and write [a file item](frontmatter.md#file-item) for it. A
+markdown file is copied as what it is in a module, a page: `Notes.MD` becomes
+the page `13-notes.md`. An `.mdx` file is refused, because it is
+[a page of the website only](customisation.md#markdown-or-mdx) and no item: put
+it in the module folder yourself.
 
 ### `move-item`
 

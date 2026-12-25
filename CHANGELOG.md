@@ -535,6 +535,10 @@ migration, which `npx coursewright migrate` carries out and
   Manager, gives the copy a name like that of every other item: `Has Space.PDF`
   becomes `13-has-space.pdf` and no longer `13-Has Space.PDF`. A file you put in
   a module yourself keeps the name it has.
+- `npx coursewright new-item --type file` looks at the file before it changes
+  anything. A file inside the course, a folder or a file you may not read ended
+  in a stack trace with the module already renumbered; each is refused now, and
+  a file that is in the course already with the command that moves it.
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a

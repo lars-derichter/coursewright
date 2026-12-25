@@ -20,6 +20,9 @@ const {
 const { refuseMakingRoom, renumberUp } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { serializeFrontmatter } = require('../lib/convert/frontmatter');
+const { isSitePage } = require('../lib/convert/course-scanner');
+const { isInsideLexically, realPathOf } = require('../lib/paths/contain');
+const { toPosixPath } = require('../lib/paths/posix');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { RefusalError } = require('../lib/errors');
 const { applyRenames } = require('./course-changes');
@@ -190,6 +193,56 @@ function copyNameOrRefuse(filePath) {
   );
 }
 
+/** Whether a path is in `course/`, as written or through a link. */
+function isInCourse(file) {
+  return (
+    isInsideLexically(COURSE_DIR, file) ||
+    isInsideLexically(realPathOf(COURSE_DIR), realPathOf(file))
+  );
+}
+
+/**
+ * Why a file cannot be copied into a module, or null when it can. Asked before
+ * the module is renumbered: a source inside it would have another name by the
+ * time it is read.
+ *
+ * @param {string} given - The path as it was typed.
+ * @returns {string|null}
+ */
+function sourceProblem(given) {
+  const file = path.resolve(given);
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  if (!stat) return `${given}: there is no such file.`;
+  if (stat.isDirectory()) {
+    return `${given} is a folder, and this adds one file at a time.`;
+  }
+  if (!stat.isFile()) return `${given} is not a file that can be copied.`;
+  // The copy gets its extension in lowercase, so `Tabs.MDX` would be one too.
+  if (isSitePage(file.toLowerCase())) {
+    return (
+      `${given} is an .mdx file, a page of the website only and no item of ` +
+      'the course: it gets no number from a command and goes neither to ' +
+      'Canvas nor into an export. Put it in the module folder yourself, or ' +
+      'add it as a .md page.'
+    );
+  }
+  if (isInCourse(file)) {
+    const internal = toPosixPath(file).includes('/_files/');
+    return internal
+      ? `${given} is in the course already. To make an item of it, write a ` +
+          'page with `canvas_type: file` and a `file_ref` that names it.'
+      : `${given} is in the course already. \`npx coursewright move-item\` ` +
+          'gives an item another place in its module, and `npx coursewright ' +
+          'movetomodule-item` moves it to another module.';
+  }
+  try {
+    fs.accessSync(file, fs.constants.R_OK);
+  } catch {
+    return `${given} cannot be read: you have no permission to open it.`;
+  }
+  return null;
+}
+
 /**
  * Create the item on disk. Shared by the interactive and flag-driven paths.
  * Returns the created entry name.
@@ -325,10 +378,11 @@ async function newItem(options = {}) {
 
     let filePath = null;
     if (type === 'file') {
-      if (!options.file || !fs.existsSync(options.file)) {
-        console.error(
-          '[new-item] Error: --file must point to an existing file.',
-        );
+      const problem = options.file
+        ? sourceProblem(options.file)
+        : '--file is required: the path to the file to add.';
+      if (problem) {
+        console.error(`[new-item] Error: ${problem}`);
         process.exit(1);
       }
       filePath = path.resolve(options.file);
@@ -423,8 +477,11 @@ async function newItem(options = {}) {
   if (type === 'file') {
     while (true) {
       filePath = await prompt(rl, 'Path to file');
-      if (filePath && fs.existsSync(filePath)) break;
-      console.log('  File not found. Please try again.');
+      const problem = filePath
+        ? sourceProblem(filePath)
+        : 'The path is required.';
+      if (!problem) break;
+      console.log(`  ${problem} Please try again.`);
     }
   } else {
     while (true) {

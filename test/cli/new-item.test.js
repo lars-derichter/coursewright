@@ -270,6 +270,29 @@ describe('npx coursewright new-item --points', () => {
   });
 });
 
+describe('npx coursewright new-item, answering the path question', () => {
+  it('asks again for a file it cannot copy, and says why', async () => {
+    const dir = project();
+    const page = path.join(dir, 'course', '01-intro', '01-one.md');
+    fs.writeFileSync(page, '---\ntitle: One\n---\n');
+    fs.writeFileSync(path.join(dir, 'New Plan.pdf'), 'bytes');
+
+    await interactively(dir, [
+      ['Item type', 'file'],
+      ['Path to file', 'gone.pdf'],
+      ['no such file. Please try again', 'course'],
+      ['is a folder', 'course/01-intro/01-one.md'],
+      ['in the course already', 'New Plan.pdf'],
+      ['Position', '1'],
+    ]);
+
+    assert.deepEqual(fs.readdirSync(path.dirname(page)).sort(), [
+      '01-new-plan.pdf',
+      '02-one.md',
+    ]);
+  });
+});
+
 describe('npx coursewright new-item, answering the points question', () => {
   // The flag and the prompt read their answer with the same function, and only
   // the flag was covered. The prompt is where the change nobody asked about
