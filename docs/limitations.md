@@ -761,7 +761,10 @@ to merge against even in principle.
   uploaded and the image reaches Canvas pointing at the relative path. Write the
   destination inline (`![diagram](_files/diagram.png)`);
   `npx coursewright validate` warns about a definition whose destination points
-  into `_files/`.
+  into `_files/`. A link written that way, `[handout][h]` with
+  `[h]: _files/handout.pdf`, does not reach the website either: its build stops
+  on it as on a broken link, so `validate` makes it an error. A link to a page
+  behind a definition (`[h]: 02-setup.md`) works everywhere.
 - **A file embedded from another course becomes this course's.** Content copied
   over from another Canvas course can keep file URLs that point at the source
   course, links students of this course cannot always open. Pull downloads such

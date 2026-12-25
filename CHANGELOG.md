@@ -396,6 +396,15 @@ migration, which `npx coursewright migrate` carries out and
   name that path. `npx coursewright export --style` still takes a style from
   anywhere. See
   [A Theme and Style from a Folder](docs/customisation.md#a-theme-and-style-from-a-folder).
+- **For a course with a link to a file behind a reference:** `[plan][r]` with
+  `[r]: _files/plan.pdf` is an error in `npx coursewright validate`, and so in
+  `check`, with the form that works, `[plan](_files/plan.pdf)`. The website
+  follows a link behind a reference to a page and to nothing else, so its build
+  stopped on this one as on a broken link while `validate` only warned that the
+  file would not reach Canvas. A link behind a reference to a page that is not
+  there, `[r]: 09-gone.md`, is an error too, where `validate` said nothing and
+  the build stopped. An image written that way is shown by the website and keeps
+  its warning.
 
 ### New
 

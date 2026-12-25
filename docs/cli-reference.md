@@ -281,6 +281,12 @@ build stops on a link to a file, so that is an error too; an image written so
 shows only while the website is at the root of its address, which gets a
 warning.
 
+A link to a file behind a reference that starts from the page, `[plan][r]` with
+`[r]: _files/plan.pdf`, is an error as well, with the inline form that works:
+the website follows such a link to a page (`[r]: 02-setup.md`) and to nothing
+else, and its build stops on it. An image written that way is shown on the
+website and gets the warning that it does not reach Canvas.
+
 An address in other capitals than its file (`_files/Photo.JPG` for `photo.jpg`)
 is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. It
 opens on macOS and Windows, but not where the website is built, which is a Linux

@@ -19,7 +19,7 @@ const {
   silenceConfigWarnings,
 } = require('../lib/config/course-config');
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
-const { siteLinksIn } = require('../lib/convert/site-links');
+const { referenceLinksIn, siteLinksIn } = require('../lib/convert/site-links');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
@@ -146,9 +146,11 @@ const malformedMessage = (address) =>
  * @param {boolean} where.mdx - Whether the site reads the page as MDX.
  * @param {ReturnType<typeof diskNames>} where.names - The run's own.
  * @returns {{errors: string[], onSite: string[], atRoot: string[],
- *   toSitePages: string[]}} The addresses that work on the website alone: those
- *   that start from its root, those of them that only work while the website is
- *   at the root of its address, and those of an `.mdx` page.
+ *   toSitePages: string[], behindReference: Set<string>}} The addresses that
+ *   work on the website alone: those that start from its root, those of them
+ *   that only work while the website is at the root of its address, and those
+ *   of an `.mdx` page. Last, the addresses of files that a link takes from a
+ *   definition and no image does, each of which is among the errors.
  */
 function addressProblems(
   relativePath,
@@ -168,6 +170,35 @@ function addressProblems(
   }
   for (const { address } of htmlAddresses(scannable)) {
     if (!isSiteAddress(address)) hrefs.push(address);
+  }
+  // A link that takes its address from a definition, `[plan][r]`. The site
+  // follows one to a page as it does an inline link, so it is checked as one.
+  // To any other file it does not: an inline link to `_files/plan.pdf` is
+  // turned into the file's address on the website, and this one is left as
+  // written, a path the build then finds no page at and stops on, the file
+  // being there or not. An image behind a reference is shown, so it passes.
+  const behindReference = new Set();
+  const shown = new Set();
+  for (const { address, image } of referenceLinksIn(raw)) {
+    if (image) shown.add(address);
+    if (image || !isRelativeAddress(address) || isMalformed(address)) continue;
+    const pathPart = pathOf(address);
+    if (/\.mdx?$/.test(pathPart)) {
+      hrefs.push(address);
+    } else if (
+      path.posix.extname(pathPart) &&
+      // One that leads out of course/ is an error of its own, at the
+      // definition.
+      assetStatus(courseDir, path.resolve(courseDir, itemDir, pathPart)) !==
+        'outside'
+    ) {
+      behindReference.add(address);
+    }
+  }
+  for (const address of behindReference) {
+    errors.push(
+      `${relativePath}: broken link to "${address}": the website does not follow a link to a file behind a reference, and its build stops on one. Write the link inline: [text](${address})`,
+    );
   }
   // An address from the root of the site, or through `@site/`: what the
   // build finds is right, and works on the website alone.
@@ -250,6 +281,7 @@ function addressProblems(
     onSite: [...onSite],
     atRoot: [...atRoot],
     toSitePages: [...toSitePages],
+    behindReference: new Set([...behindReference].filter((a) => !shown.has(a))),
   };
 }
 
@@ -581,6 +613,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         const label = (labelMatch ? labelMatch[1] : def.tag)
           .replace(/\s+/g, ' ')
           .trim();
+
+        // Said as an error already, with the same way out. An image that
+        // shares the definition is shown by the site, so it keeps the warning.
+        if (found.behindReference.has(dest)) continue;
 
         const key = `${label} ${dest}`;
         if (seenDefs.has(key)) continue;

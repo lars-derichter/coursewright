@@ -1,0 +1,186 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { scanCourse } = require('../../lib/convert/course-scanner');
+const { _validateModules: validateModules } = require('../../cli/validate');
+
+/**
+ * A link that takes its address from a definition, `[plan][r]` with
+ * `[r]: _files/plan.pdf`, when that address starts from the page. What each
+ * comes to was read off builds with Docusaurus 3.10: the website follows such a
+ * link to a page, stops as on a broken link when it leads to any other file,
+ * the file being there or not, and shows an image written that way.
+ */
+
+const FILES = {
+  'course.config.yml': 'title: Test\n',
+  'course/01-intro/02-other.md': '---\ntitle: Other\n---\n\nHi\n',
+  'course/01-intro/03-tabs.mdx': '---\ntitle: Tabs\n---\n\nHi\n',
+  'course/01-intro/04-data.csv': 'a,b',
+  'course/01-intro/_files/plan.pdf': 'pdf',
+  'course/01-intro/_files/my plan.pdf': 'pdf',
+  'course/01-intro/_files/pic.png': 'png',
+  'course/02-next/01-three.md': '---\ntitle: Three\n---\n\nHi\n',
+};
+
+function validate(t, body, file = '01-one.md') {
+  const dir = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'cw-reference-')),
+  );
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const page = `---\ntitle: One\n---\n\n${body}\n`;
+  for (const [name, text] of Object.entries({
+    ...FILES,
+    [`course/01-intro/${file}`]: page,
+  })) {
+    const full = path.join(dir, name);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, text);
+  }
+  const course = path.join(dir, 'course');
+  const found = validateModules(scanCourse(course), course, dir);
+  // What is said of the page under test: the other files of the course are
+  // there to be linked to, and a file nothing links to has a warning of its own.
+  const ofPage = (lines) =>
+    lines.filter((line) => line.startsWith(`01-intro/${file}: `));
+  return { errors: ofPage(found.errors), warnings: ofPage(found.warnings) };
+}
+
+describe('validateModules: a link behind a reference, from the page', () => {
+  for (const [what, body, address] of [
+    ['a file in _files/', '[a][r]\n\n[r]: _files/plan.pdf', '_files/plan.pdf'],
+    ['a file item of the module', '[a][r]\n\n[r]: 04-data.csv', '04-data.csv'],
+    [
+      'a file that is not there',
+      '[a][r]\n\n[r]: _files/no.pdf',
+      '_files/no.pdf',
+    ],
+    ['the short form', '[r]\n\n[r]: ./_files/plan.pdf', './_files/plan.pdf'],
+    [
+      'an escaped space and a place in the file',
+      '[a][r]\n\n[r]: _files/my%20plan.pdf#page=2',
+      '_files/my%20plan.pdf#page=2',
+    ],
+    [
+      'a link in a table',
+      '| a |\n| --- |\n| [a][r] |\n\n[r]: _files/plan.pdf',
+      '_files/plan.pdf',
+    ],
+  ]) {
+    it(`is an error with the form that works: ${what}`, (t) => {
+      const { errors } = validate(t, body);
+      assert.equal(errors.length, 1, errors.join('\n'));
+      assert.ok(
+        errors[0].startsWith(
+          `01-intro/01-one.md: broken link to "${address}": the website ` +
+            'does not follow a link to a file behind a reference',
+        ),
+        errors[0],
+      );
+      assert.ok(errors[0].endsWith(`[text](${address})`), errors[0]);
+    });
+  }
+
+  it('says it once for a file, and not as a warning besides', (t) => {
+    const body = '[a][r] and [b][r]\n\n[r]: _files/plan.pdf';
+    const { errors, warnings } = validate(t, body);
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.deepEqual(
+      warnings.filter((line) => /will not sync/.test(line)),
+      [],
+    );
+  });
+
+  it('keeps that warning for an image that shares the definition', (t) => {
+    const body = '[a][r] and ![b][r]\n\n[r]: _files/pic.png';
+    const { errors, warnings } = validate(t, body);
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /broken link to "_files\/pic\.png": the website/);
+    assert.equal(
+      warnings.filter((line) => /will not sync/.test(line)).length,
+      1,
+      warnings.join('\n'),
+    );
+  });
+
+  it('leaves one that leads out of course/ to the error it has', (t) => {
+    const { errors } = validate(t, '[a][r]\n\n[r]: ../../sources/key.pdf');
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /reference-style definition .* outside course\//);
+  });
+
+  it('is an error when it leads to a page that is not there', (t) => {
+    const { errors } = validate(t, '[a][r]\n\n[r]: 09-gone.md#part');
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /broken link to "09-gone\.md#part" \(resolved: /);
+  });
+
+  it('names a page in other capitals', (t) => {
+    const { errors } = validate(t, '[a][r]\n\n[r]: 02-Other.md');
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /"01-intro\/02-Other\.md" has other capitals/);
+  });
+
+  it('passes to a page, which the website follows', (t) => {
+    const body =
+      '[a][r] and [b][s] and [t]\n\n' +
+      '[r]: 02-other.md\n[s]: ../02-next/01-three.md#hi\n[t]: ./02-other.md';
+    const { errors, warnings } = validate(t, body);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(warnings, []);
+  });
+
+  it('warns for one that leads to an .mdx page, as for an inline one', (t) => {
+    const { errors, warnings } = validate(t, '[a][r]\n\n[r]: 03-tabs.mdx');
+    assert.deepEqual(errors, []);
+    assert.equal(
+      warnings.filter((line) => /links to an \.mdx page/.test(line)).length,
+      1,
+      warnings.join('\n'),
+    );
+  });
+
+  it('is read in an .mdx page as well', (t) => {
+    const { errors } = validate(
+      t,
+      '[a][r] and [b][s] and ![c][i]\n\n' +
+        '[r]: _files/plan.pdf\n[s]: 09-gone.md\n[i]: _files/pic.png',
+      '05-more.mdx',
+    );
+    assert.equal(errors.length, 2, errors.join('\n'));
+    assert.match(errors[0], /05-more\.mdx: broken link to "_files\/plan\.pdf"/);
+    assert.match(errors[1], /05-more\.mdx: broken link to "09-gone\.md"/);
+  });
+
+  for (const [what, body] of [
+    ['an image, which the website shows', '![a][r]\n\n[r]: _files/pic.png'],
+    ['a definition nothing uses', 'Text\n\n[r]: _files/plan.pdf'],
+  ]) {
+    it(`keeps the warning that it will not sync for ${what}`, (t) => {
+      const { errors, warnings } = validate(t, body);
+      assert.deepEqual(errors, []);
+      assert.equal(
+        warnings.filter((line) => /will not sync/.test(line)).length,
+        1,
+        warnings.join('\n'),
+      );
+    });
+  }
+
+  for (const [what, body] of [
+    ['an address on the web', '[a][r]\n\n[r]: https://example.org/plan.pdf'],
+    ['a mail address', '[a][r]\n\n[r]: mailto:me@example.org'],
+    ['a place in the page', '[a][r]\n\n[r]: #part'],
+    ['a reference in code', '`[a][r]`\n\n    [r]: _files/plan.pdf'],
+    ['a link written inline', '[a](_files/plan.pdf)'],
+  ]) {
+    it(`says nothing about ${what}`, (t) => {
+      const { errors, warnings } = validate(t, body);
+      assert.deepEqual(errors, []);
+      assert.deepEqual(warnings, []);
+    });
+  }
+});
