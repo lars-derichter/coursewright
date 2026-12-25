@@ -543,9 +543,10 @@ one failure does not stop the rest: `validate`; `build-glossary --check` when
 `sources/reference-materials/glossary.yml` exists, reported as skipped when it
 does not; `check-links`; then every entry of `checks.extra` in
 `course.config.yml`, split on whitespace into a subcommand and its flags. An
-entry the CLI does not know fails the run. [`hooks install`](#hooks-install)
-installs the package's `pre-push` hook, which runs this command before every
-`git push`; `git push --no-verify` bypasses it. The course CI workflow,
+entry the CLI does not know fails the run, and `check` itself is refused as an
+entry, because it would never end. [`hooks install`](#hooks-install) installs
+the package's `pre-push` hook, which runs this command before every `git push`;
+`git push --no-verify` bypasses it. The course CI workflow,
 `.github/workflows/course-checks.yml`, runs it too.
 
 Then it fails when `theme:` or `export.style:` in `course.config.yml` names

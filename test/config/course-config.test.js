@@ -35,6 +35,18 @@ describe('loadCourseConfig', () => {
     fs.writeFileSync(path.join(tmpDir, CONFIG_FILENAME), content);
   }
 
+  /** The config `content` gives, and the warnings it came with. */
+  function load(content) {
+    _clearCache();
+    warnMock.mock.resetCalls();
+    writeConfig(content);
+    const config = loadCourseConfig(tmpDir);
+    return {
+      config,
+      warnings: warnMock.mock.calls.map((call) => call.arguments[0]),
+    };
+  }
+
   it('returns en defaults when the file is missing, without warning', () => {
     const config = loadCourseConfig(tmpDir);
     assert.equal(config.language, 'en');
@@ -287,6 +299,46 @@ describe('loadCourseConfig', () => {
       warnMock.mock.calls[0].arguments[0],
       /Ignoring an entry of "checks\.extra"/,
     );
+  });
+
+  it('refuses check as one of its own extra checks, however it is spelled', () => {
+    for (const entry of [
+      'check',
+      '--verbose check',
+      'check --help',
+      'npx coursewright check',
+      'npx --no-install coursewright check',
+      'coursewright check',
+      'npm run check',
+      'npm run --silent check',
+      'npm run-script check',
+      'yarn check',
+      'pnpm run check',
+    ]) {
+      const { config, warnings } = load(
+        `checks:\n  extra:\n    - "${entry}"\n    - build-games\n`,
+      );
+      assert.deepEqual(config.checks.extra, ['build-games'], entry);
+      assert.equal(warnings.length, 1, entry);
+      assert.match(
+        warnings[0],
+        /Ignoring "[^"]*check[^"]*" under "checks\.extra" in course\.config\.yml: it is the command that runs this list, so it would start itself again without end\. Remove the line\./,
+      );
+    }
+  });
+
+  it('keeps an extra check whose name or argument only looks like check', () => {
+    const extra = [
+      'check-links --root docs',
+      'check-games',
+      'build-games check',
+      'build-glossary --check',
+    ];
+    const { config, warnings } = load(
+      `checks:\n  extra:\n${extra.map((e) => `    - ${e}\n`).join('')}`,
+    );
+    assert.deepEqual(config.checks.extra, extra);
+    assert.deepEqual(warnings, []);
   });
 
   it('warns about unknown keys under checks and checks.links', () => {

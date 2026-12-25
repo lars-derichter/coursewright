@@ -454,8 +454,10 @@ here when you keep markdown students read elsewhere. `extra` lists subcommands
 `npx coursewright`, so a command your course registered itself (see
 [Custom Commands](#custom-commands)) is gated by the same command and the same
 hook. An entry the CLI does not know fails the run, which is the point: a typo
-here should not pass as green. Both keys are optional, and a value of the wrong
-shape is ignored with a warning naming it. The
+here should not pass as green. `check` itself is no extra check: the entry is
+ignored with a warning, and a `check` that a command of your own starts for the
+same course stops with a message and fails. Both keys are optional, and a value
+of the wrong shape is ignored with a warning naming it. The
 [CLI reference](cli-reference.md#checks) has the two commands and their flags.
 
 ## Custom Commands

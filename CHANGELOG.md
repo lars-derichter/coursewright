@@ -930,6 +930,11 @@ migration, which `npx coursewright migrate` carries out and
   letter from a to z or digit, one in another script or an emoji, used to give a
   file called `04-.md`: the commands refuse it now, and a pull names the file
   after its type, `04-page.md`, with the title in its frontmatter.
+- `check` under `checks.extra` in `course.config.yml` no longer starts itself
+  over and over until the computer runs out of memory. `check`,
+  `npx coursewright check` and `npm run check` are ignored there with a warning,
+  and a `check` that one of your own commands starts for the same course stops,
+  names the entry that led to it, and fails the run.
 
 ### For Work on Coursewright Itself
 

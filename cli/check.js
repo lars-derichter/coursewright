@@ -53,14 +53,48 @@ function resolveChecks({
   return checks;
 }
 
+/** The checks running above this process, as JSON: `[{ root, entry }]`. */
+const RUNNING_VARIABLE = 'CW_CHECK_RUNNING';
+
+/**
+ * The `check` runs this process is a descendant of. An environment variable,
+ * because it is what reaches a `check` that a course's own command starts in a
+ * child process, however many shells and npm scripts are in between.
+ *
+ * @returns {Array<{ root: string, entry: string }>}
+ */
+function runningChecks() {
+  try {
+    const running = JSON.parse(process.env[RUNNING_VARIABLE] || '[]');
+    return Array.isArray(running) ? running : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Run every pre-ship check and exit non-zero if any failed. Each runs as a
  * subprocess of cli/index.js, so a check that calls process.exit() ends itself
  * and not the run: every check runs, and the summary names the ones that
  * failed.
+ *
+ * A `check` that one of its own checks started stops here, by course: a command
+ * that checks another course is no loop.
  */
 async function checkCommand() {
   const cliEntry = path.join(PACKAGE_ROOT, 'cli', 'index.js');
+  const root = fs.realpathSync.native(PROJECT_ROOT);
+  const running = runningChecks();
+  const same = running.find((run) => run?.root === root);
+  if (same) {
+    log.error(
+      '[check] This check was started by the one already running for this ' +
+        `course, through "${same.entry}" under "checks.extra" in ` +
+        'course.config.yml, and the two would start each other without end. ' +
+        'Remove that entry, or take the call of `check` out of what it runs.',
+    );
+    process.exit(1);
+  }
   const failed = [];
 
   for (const check of resolveChecks()) {
@@ -80,6 +114,10 @@ async function checkCommand() {
         ...environmentWithoutProjectEnv(),
         // This run already warned about any custom command file it skipped.
         CW_COMMAND_WARNINGS_GIVEN: '1',
+        [RUNNING_VARIABLE]: JSON.stringify([
+          ...running,
+          { root, entry: check.label },
+        ]),
       },
       stdio: 'inherit',
     });

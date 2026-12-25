@@ -137,6 +137,115 @@ describe('check: the theme and the export style', () => {
   });
 });
 
+describe('check: a check that starts check again', () => {
+  const CLI = path.resolve(__dirname, '..', '..', 'cli', 'index.js');
+  let roots = [];
+  afterEach(() => {
+    for (const root of roots) {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+    roots = [];
+  });
+
+  /**
+   * A course whose own command runs `check` in `target`, itself by default. The
+   * command counts its runs and stops at the fourth, so a missing guard fails
+   * the test and does not hang it.
+   */
+  function course(target) {
+    const root = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'check-again-')),
+    );
+    roots.push(root);
+    fs.mkdirSync(path.join(root, 'course', '01-intro'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'course', '01-intro', '01-welcome.md'),
+      '---\ntitle: Welcome\n---\n\nHello.\n',
+    );
+    fs.writeFileSync(
+      path.join(root, 'course.config.yml'),
+      'title: A Course\nchecks:\n  extra: [again]\ncommands: [again.js]\n',
+    );
+    fs.writeFileSync(
+      path.join(root, 'again.js'),
+      `const fs = require('fs');
+const { spawnSync } = require('child_process');
+exports.register = (program) => {
+  program.command('again').action(() => {
+    fs.appendFileSync(${JSON.stringify(path.join(root, 'runs.txt'))}, 'x');
+    if (fs.readFileSync(${JSON.stringify(path.join(root, 'runs.txt'))}, 'utf8').length > 3) return;
+    const env = { ...process.env, CW_PROJECT_ROOT: ${JSON.stringify(target || root)} };
+    const { status } = spawnSync(process.execPath, [${JSON.stringify(CLI)}, 'check'], {
+      cwd: ${JSON.stringify(target || root)}, env, stdio: 'inherit',
+    });
+    process.exitCode = status;
+  });
+};
+`,
+    );
+    return root;
+  }
+
+  function check(root) {
+    const result = spawnSync(process.execPath, [CLI, 'check'], {
+      cwd: root,
+      env: { ...process.env, CW_PROJECT_ROOT: root },
+      encoding: 'utf8',
+      timeout: 120000,
+    });
+    return {
+      status: result.status,
+      output: result.stdout + result.stderr,
+      runs: (dir) =>
+        fs.existsSync(path.join(dir, 'runs.txt'))
+          ? fs.readFileSync(path.join(dir, 'runs.txt'), 'utf8').length
+          : 0,
+    };
+  }
+
+  it('stops the second one, says which entry started it, and fails', () => {
+    const root = course();
+    const { status, output, runs } = check(root);
+    assert.equal(runs(root), 1, output);
+    assert.equal(status, 1, output);
+    assert.match(
+      output,
+      /\[check\] This check was started by the one already running for this course, through "again" under "checks\.extra" in course\.config\.yml, and the two would start each other without end\. Remove that entry, or take the call of `check` out of what it runs\./,
+    );
+    assert.match(output, /\[check\] FAILED: again/);
+    assert.doesNotMatch(output, /\n\s+at /);
+  });
+
+  it('lets a check of another course run inside this one', () => {
+    const other = course();
+    fs.writeFileSync(path.join(other, 'course.config.yml'), 'title: Other\n');
+    const root = course(other);
+    const { output, runs } = check(root);
+    assert.equal(runs(root), 1, output);
+    assert.doesNotMatch(output, /was started by the one already running/);
+    assert.equal(output.match(/\[check\] validate/g).length, 2, output);
+  });
+
+  it('stops two courses that check each other', () => {
+    const other = course();
+    const root = course(other);
+    // The other course's command checks this one.
+    fs.writeFileSync(
+      path.join(other, 'again.js'),
+      fs
+        .readFileSync(path.join(root, 'again.js'), 'utf8')
+        .replaceAll(JSON.stringify(other), JSON.stringify(root))
+        .replaceAll(
+          JSON.stringify(path.join(root, 'runs.txt')),
+          JSON.stringify(path.join(other, 'runs.txt')),
+        ),
+    );
+    const { status, output, runs } = check(root);
+    assert.equal(status, 1, output);
+    assert.deepEqual([runs(root), runs(other)], [1, 1], output);
+  });
+});
+
 describe('check: line endings', () => {
   afterEach(() => mock.restoreAll());
 
