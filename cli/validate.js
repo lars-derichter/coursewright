@@ -23,6 +23,8 @@ const { siteLinksIn } = require('../lib/convert/site-links');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
+const { capitalsMessage, diskNames } = require('../lib/paths/disk-names');
+const { toPosixPath } = require('../lib/paths/posix');
 const {
   isSiteAddress,
   needsRootSite,
@@ -141,6 +143,7 @@ const malformedMessage = (address) =>
  * @param {string} where.courseDir
  * @param {string} where.projectRoot
  * @param {boolean} where.mdx - Whether the site reads the page as MDX.
+ * @param {ReturnType<typeof diskNames>} where.names - The run's own.
  * @returns {{errors: string[], onSite: string[], atRoot: string[],
  *   toSitePages: string[]}} The addresses that work on the website alone: those
  *   that start from its root, those of them that only work while the website is
@@ -149,7 +152,7 @@ const malformedMessage = (address) =>
 function addressProblems(
   relativePath,
   raw,
-  { scannable, pages, sitePages, courseDir, projectRoot, mdx },
+  { scannable, pages, sitePages, courseDir, projectRoot, mdx, names },
 ) {
   const errors = [];
   const itemDir = path.posix.dirname(relativePath);
@@ -178,6 +181,7 @@ function addressProblems(
           form,
           courseDir,
           projectDir: projectRoot,
+          names,
         });
     if (problem) {
       siteErrors.add(`${relativePath}: ${problem}`);
@@ -211,8 +215,11 @@ function addressProblems(
     if (sitePages.has(resolved)) {
       toSitePages.add(href);
     } else if (!pages.has(resolved)) {
+      const onDisk = names(courseDir, resolved);
       errors.push(
-        `${relativePath}: broken link to "${href}" (resolved: ${resolved})`,
+        onDisk && onDisk !== resolved
+          ? `${relativePath}: ${capitalsMessage(resolved, onDisk)}`
+          : `${relativePath}: broken link to "${href}" (resolved: ${resolved})`,
       );
     }
   }
@@ -224,7 +231,13 @@ function addressProblems(
       const status = assetStatus(courseDir, path.resolve(courseDir, ref));
       if (status === 'outside') {
         errors.push(`${relativePath}: referenced file ${outsideMessage(ref)}`);
-      } else if (status === 'missing' && !malformed.has(ref)) {
+        continue;
+      }
+      if (malformed.has(ref)) continue;
+      const onDisk = names(courseDir, ref);
+      if (onDisk && onDisk !== ref) {
+        errors.push(`${relativePath}: ${capitalsMessage(ref, onDisk)}`);
+      } else if (status === 'missing') {
         errors.push(`${relativePath}: referenced file not found: ${ref}`);
       }
     }
@@ -278,6 +291,14 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   }
 
   const sitePages = new Set(findSitePages(courseDir));
+  const names = diskNames();
+  /** The message about a path in the frontmatter in other capitals, or null. */
+  const otherCapitals = (root, file) => {
+    const wanted = toPosixPath(path.relative(root, file));
+    const onDisk = names(root, wanted);
+    if (!onDisk || onDisk === wanted) return null;
+    return capitalsMessage(wanted, onDisk);
+  };
 
   for (const mod of modules) {
     // Check module naming convention
@@ -413,7 +434,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           );
         } else {
           const refPath = path.resolve(projectRoot, data.quiz_ref);
-          if (!fs.existsSync(refPath)) {
+          const spelled = otherCapitals(projectRoot, refPath);
+          if (spelled) {
+            errors.push(`${item.relativePath}: quiz_ref ${spelled}`);
+          } else if (!fs.existsSync(refPath)) {
             errors.push(
               `${item.relativePath}: quiz_ref not found: ${data.quiz_ref} (resolved from the repo root)`,
             );
@@ -434,10 +458,13 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           // that rather than as missing: moving the file is the fix either way.
           const refPath = path.resolve(path.dirname(filePath), data.file_ref);
           const status = assetStatus(courseDir, refPath);
+          const spelled = otherCapitals(courseDir, refPath);
           if (status === 'outside') {
             errors.push(
               `${item.relativePath}: file_ref ${outsideMessage(data.file_ref)}`,
             );
+          } else if (spelled) {
+            errors.push(`${item.relativePath}: file_ref ${spelled}`);
           } else if (status === 'missing') {
             errors.push(
               `${item.relativePath}: file_ref not found: ${data.file_ref}`,
@@ -469,6 +496,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         courseDir,
         projectRoot,
         mdx: readsMdx,
+        names,
       });
       errors.push(...found.errors);
       warnings.push(...rootSiteWarnings(item.relativePath, found.atRoot));
@@ -579,6 +607,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       courseDir,
       projectRoot,
       mdx: true,
+      names,
     });
     errors.push(...found.errors);
     warnings.push(...rootSiteWarnings(file, found.atRoot));

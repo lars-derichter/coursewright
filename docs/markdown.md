@@ -122,11 +122,13 @@ These references work in every output:
   never fetched. See
   [`(git-dirty)` under Skipped](troubleshooting.md#git-dirty-under-skipped).
 
-Write a space in an address as `%20` (`_files/my%20plan.pdf`) and a `%` as
-`%25`. What follows a `?` is for the website: `_files/plan.pdf?download=1` names
-`plan.pdf`, and on Canvas and in an export the link leads there without it. The
-place behind a `#`, as in `_files/plan.pdf#page=3`, goes to Canvas along with
-the link.
+Write an address in the capitals the file has: `_files/Photo.JPG` does not open
+`photo.jpg` on the website, though it does on your own computer, and `validate`
+reports it. Write a space in an address as `%20` (`_files/my%20plan.pdf`) and a
+`%` as `%25`. What follows a `?` is for the website:
+`_files/plan.pdf?download=1` names `plan.pdf`, and on Canvas and in an export
+the link leads there without it. The place behind a `#`, as in
+`_files/plan.pdf#page=3`, goes to Canvas along with the link.
 
 An address from the root of the website (`/img/logo.png`, for a file in the
 project's `static/` folder) or through `@site/` works on the website alone. A

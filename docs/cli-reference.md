@@ -276,6 +276,11 @@ build stops on a link to a file, so that is an error too; an image written so
 shows only while the website is at the root of its address, which gets a
 warning.
 
+An address in other capitals than its file (`_files/Photo.JPG` for `photo.jpg`)
+is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. It
+opens on macOS and Windows, but not where the website is built, which is a Linux
+machine, and Canvas counts capitals in a file name as well.
+
 An `.mdx` file is
 [a page of the website only](customisation.md#markdown-or-mdx), so there is a
 warning for each, and one for each page that links to one. Its frontmatter and

@@ -525,6 +525,12 @@ migration, which `npx coursewright migrate` carries out and
   `01-intro/img/logo.png` was not found, or upload a file of the module that
   happened to have that path. See
   [Images and Files](docs/markdown.md#images-and-files).
+- `npx coursewright validate`, and `check` with it, compares the capitals of an
+  address with those of the file: `_files/Photo.JPG` for `_files/photo.jpg` is
+  an error that names both spellings. macOS and Windows open such a file, so a
+  course passed every check on the author's computer and the deploy, which runs
+  on Linux, stopped or left the image out. The same goes for an address in
+  `static/`, a link to a page, a `file_ref` and a `quiz_ref`.
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a
