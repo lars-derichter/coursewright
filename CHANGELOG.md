@@ -1365,6 +1365,12 @@ migration, which `npx coursewright migrate` carries out and
   stayed as they were, and the target's folder was renumbered in its place. A
   name in the source's folder that a command does not number, a link for one, is
   now seen before anything is written.
+- `npx coursewright setup` lists the theme or the export style a course has as a
+  choice when it is one of the course's own, a path such as
+  `sources/school/theme.css`, so Enter keeps it. The question took the built-in
+  names only and offered that path as the answer Enter gives, which it then
+  refused: it came back for as long as Enter was pressed, and the only ways on
+  were a built-in theme or Ctrl-C.
 
 ### For Work on Coursewright Itself
 

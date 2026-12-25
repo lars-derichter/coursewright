@@ -499,10 +499,19 @@ async function choose(rl, question, choices, defaultValue) {
 /**
  * Ask a choice question, unless there is nothing to choose from — a missing
  * themes or export-styles directory is not worth an unanswerable prompt.
+ *
+ * What the course has now is a choice as well when it is none of the built-in
+ * names: a theme or an export style of the course's own is a path
+ * (`sources/school/theme.css`). Left out, Enter answered with that path, which
+ * was no choice, and the question came back for as long as Enter was pressed.
  */
 async function chooseOrKeep(rl, question, choices, currentValue) {
   if (choices.length === 0) return currentValue;
-  return choose(rl, question, choices, currentValue);
+  const own =
+    currentValue && !choices.some(({ id }) => id === currentValue)
+      ? [{ id: currentValue }]
+      : [];
+  return choose(rl, question, [...choices, ...own], currentValue);
 }
 
 // ---------------------------------------------------------------------------
@@ -1035,6 +1044,7 @@ async function setup(options = {}) {
 
 module.exports = setup;
 module.exports.addSetupStep = addSetupStep;
+module.exports.chooseOrKeep = chooseOrKeep;
 module.exports.rewriteCourseConfig = rewriteCourseConfig;
 module.exports.setScalar = setScalar;
 module.exports.setBlockScalar = setBlockScalar;
