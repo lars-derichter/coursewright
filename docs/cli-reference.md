@@ -83,6 +83,12 @@ line for a text. The command then stops, names every flag it cannot use and
 leaves the project as it was. Without a terminal to prompt in, the command
 behaves as if `-y` were given.
 
+In `course.config.yml` it changes the line of each answer that differs from what
+the file says, and nothing else: comments, quotes, line endings and the settings
+you left out stay as they are. A setting that is not on a line of its own, such
+as `export: { style: generic }`, is yours to change: the command names it and
+exits non-zero without touching the file.
+
 `--footer` and `--license` set the two footer entries
 [The Site Footer](customisation.md#the-site-footer) describes. `--footer none`,
 or an empty string, writes `text: ""` for no notice at all. `--license` takes

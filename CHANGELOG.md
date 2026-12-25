@@ -1009,6 +1009,15 @@ migration, which `npx coursewright migrate` carries out and
   too. `--verbose` adds the request, Canvas's answer and the stack, never the
   token. Exit codes are as they were. See
   [Canvas Connection Errors](docs/troubleshooting.md#canvas-connection-errors).
+- `npx coursewright setup` keeps a `course.config.yml` with CRLF line endings
+  whole. It used to add a second `export:` and `footer:` block to one, which
+  every later command refused to read. It now changes the lines of the answers
+  that differ from what the file says and no others, whatever the line endings
+  or a byte order mark in front: a comment behind a value stays, a setting you
+  left out is not written with its default, and an answer with a `$` arrives as
+  typed. A setting written in a way it cannot edit, such as
+  `export: { style: generic }` on one line, is named with the value to put
+  there, and the file is left as it is.
 
 ### For Work on Coursewright Itself
 

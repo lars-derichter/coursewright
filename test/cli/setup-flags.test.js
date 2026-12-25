@@ -21,6 +21,14 @@ afterEach(() => {
   roots = [];
 });
 
+/** What `setup` with these answers makes of a config of the author's. */
+function configAfter(root, source, ...args) {
+  const file = path.join(root, 'course.config.yml');
+  fs.writeFileSync(file, source);
+  const result = setup(root, '--yes', '--no-canvas', ...args);
+  return { ...result, config: fs.readFileSync(file, 'utf8') };
+}
+
 /** Every file of the project with its content. */
 function snapshot(root) {
   return Object.fromEntries(
@@ -212,4 +220,70 @@ describe('setup with flags', () => {
     assert.match(config, /^tagline: ""$/m);
     assert.match(config, /^ {2}text: ""$/m);
   });
+});
+
+describe('setup and the rest of course.config.yml', () => {
+  for (const [name, eol] of [
+    ['LF', '\n'],
+    ['CRLF', '\r\n'],
+  ]) {
+    it(`changes the one key it is given and no other line (${name})`, () => {
+      const source = [
+        "title: 'Loops'  # quoted my way",
+        'footer: { credit: false }',
+        '',
+      ].join(eol);
+      const { status, output, config } = configAfter(
+        project(),
+        source,
+        '--tagline',
+        'Year 1',
+      );
+      assert.equal(status, 0, output);
+      assert.equal(config, `${source}${eol}tagline: Year 1${eol}`);
+    });
+
+    it(`says already matched, and writes nothing, for the values there are (${name})`, () => {
+      const source = `title: "Loops"${eol}`;
+      const { status, output, config } = configAfter(
+        project(),
+        source,
+        '--title',
+        'Loops',
+      );
+      assert.equal(status, 0);
+      assert.match(output, /already matched/);
+      assert.equal(config, source);
+    });
+  }
+
+  // One line is all `setup` edits. A value written another way is the
+  // author's to change, and half an edit is a config nothing can read.
+  for (const [name, source, args] of [
+    [
+      'a block written on one line',
+      'title: Loops\nexport: { style: generic }\n',
+      ['--export-style', 'sources/my-style'],
+    ],
+    [
+      'a value over several lines',
+      'title: >\n  Loops\n  and more\n',
+      ['--title', 'Arrays'],
+    ],
+  ]) {
+    it(`names the key and leaves the file alone for ${name}`, () => {
+      const root = project();
+      fs.cpSync(
+        path.join(REPO, 'export-styles', 'generic'),
+        path.join(root, 'sources', 'my-style'),
+        { recursive: true },
+      );
+      const { status, output, config } = configAfter(root, source, ...args);
+      assert.equal(status, 1);
+      assert.equal(config, source);
+      assert.match(output, /course\.config\.yml/);
+      assert.match(output, args[0] === '--title' ? /title/ : /export\.style/);
+      assert.doesNotMatch(output, /\n\s+at /);
+    });
+  }
 });

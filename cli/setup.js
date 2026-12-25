@@ -19,6 +19,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const yaml = require('js-yaml');
 
 const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
 const { prompt, createRL } = require('./module-utils');
@@ -122,51 +123,75 @@ function yamlScalar(value) {
   return `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
+/** What sits between a key's colon and the comment behind its value. */
+const VALUE =
+  /[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|(?:(?![ \t]+#)[^\r\n])*)/.source;
+
+/** The comment behind a value, with the space in front of it. */
+const COMMENT = /([ \t]+#[^\r\n]*)?/.source;
+
+/** The line ending the file is written with; LF for one without any. */
+function lineEnding(source) {
+  return source.includes('\r\n') ? '\r\n' : '\n';
+}
+
+/** `source` with `lines` below it, one blank line in between. */
+function append(source, lines) {
+  const eol = lineEnding(source);
+  return [source.replace(/[\r\n]*$/, ''), '', ...lines, ''].join(eol);
+}
+
 /**
  * Set a top-level scalar key, keeping the file's comments and layout.
  *
- * Replaces the key where it is already set, uncomments it where it ships
- * commented out (`# tagline: ...`), and appends it otherwise. Both forms
+ * Replaces the value where the key is already set, uncomments the key where it
+ * ships commented out (`# tagline: ...`), and appends it otherwise. Both forms
  * match at column 0 only, so neither picks up a nested key of the same name:
  * `labels.glossary.title`, active or inside the commented `labels:` block,
  * is not the course title.
+ *
+ * Only the text of that one line changes: its ending, like that of every
+ * other line, stays what it was, and so does a comment behind the value.
  */
 function setScalar(source, key, value) {
   const rendered = `${key}: ${yamlScalar(value)}`;
 
-  const active = new RegExp(`^${key}:[^\\n]*$`, 'm');
+  const active = new RegExp(
+    `^${key}:${VALUE}${COMMENT}[ \\t]*(?=[\\r\\n]|(?![^]))`,
+    'm',
+  );
   if (active.test(source)) {
-    return source.replace(active, rendered);
+    return source.replace(active, (_, comment = '') => rendered + comment);
   }
 
-  const commented = new RegExp(`^#[ \\t]?${key}:[^\\n]*$`, 'm');
+  const commented = new RegExp(`^#[ \\t]?${key}:[^\\r\\n]*`, 'm');
   if (commented.test(source)) {
-    return source.replace(commented, rendered);
+    return source.replace(commented, () => rendered);
   }
 
-  return `${source.replace(/\n*$/, '')}\n\n${rendered}\n`;
+  return append(source, [rendered]);
 }
 
 /**
  * Set a scalar key inside a top-level block (`export:`, `footer:`), keeping
  * the file's comments and layout.
  *
- * Replaces the key where the block already sets it, uncomments it where the
- * block ships it commented out (`  # text: ...`), and otherwise adds it as the
- * block's first entry; a missing block is appended with the key in it. Only
- * lines inside the block are candidates, and the commented form has to be
- * indented, so a column-0 comment such as the commented `labels:` block below
- * it is never picked up.
+ * Replaces the value where the block already sets the key, uncomments the key
+ * where the block ships it commented out (`  # text: ...`), and otherwise adds
+ * it as the block's first entry; a missing block is appended with the key in
+ * it. Only lines inside the block are candidates, and the commented form has
+ * to be indented, so a column-0 comment such as the commented `labels:` block
+ * below it is never picked up.
  */
 function setBlockScalar(source, block, key, value) {
   const rendered = `${key}: ${yamlScalar(value)}`;
+  // Split on the `\n` alone, so a line of a CRLF file keeps its `\r` and is
+  // put back with it.
   const lines = source.split('\n');
-  const header = new RegExp(`^${block}:[ \\t]*$`);
+  const header = new RegExp(`^${block}:[ \\t]*(?:#.*)?\\r?$`);
   const start = lines.findIndex((line) => header.test(line));
 
-  if (start === -1) {
-    return `${source.replace(/\n*$/, '')}\n\n${block}:\n  ${rendered}\n`;
-  }
+  if (start === -1) return append(source, [`${block}:`, `  ${rendered}`]);
 
   let end = start + 1;
   for (; end < lines.length; end += 1) {
@@ -177,19 +202,29 @@ function setBlockScalar(source, block, key, value) {
   }
 
   // An active key wins over a commented one, wherever the two sit.
-  const active = new RegExp(`^([ \\t]+)${key}:`);
-  const commented = new RegExp(`^([ \\t]+)#[ \\t]?${key}:`);
+  const active = new RegExp(
+    `^([ \\t]+)${key}:${VALUE}${COMMENT}[ \\t]*(\\r?)$`,
+  );
+  const commented = new RegExp(`^([ \\t]+)#[ \\t]?${key}:[^\\r]*()(\\r?)$`);
   for (const pattern of [active, commented]) {
     for (let i = start + 1; i < end; i += 1) {
       const match = lines[i].match(pattern);
       if (match) {
-        lines[i] = `${match[1]}${rendered}`;
+        const [, indent, comment = '', cr] = match;
+        lines[i] = `${indent}${rendered}${comment}${cr}`;
         return lines.join('\n');
       }
     }
   }
 
-  lines.splice(start + 1, 0, `  ${rendered}`);
+  // The last line of a file has no ending to copy; the header is given one.
+  const cr = lineEnding(source) === '\r\n' ? '\r' : '';
+  if (start === lines.length - 1) lines[start] += cr;
+  lines.splice(
+    start + 1,
+    0,
+    `  ${rendered}${start === lines.length - 1 ? '' : cr}`,
+  );
   return lines.join('\n');
 }
 
@@ -205,7 +240,9 @@ function setExportStyle(source, value) {
  * undefined are not touched.
  */
 function rewriteCourseConfig(source, values = {}) {
-  let out = source;
+  // A byte order mark is no part of the first line, and stays in front of it.
+  const mark = source.startsWith('\uFEFF') ? '\uFEFF' : '';
+  let out = source.slice(mark.length);
   if (values.language !== undefined)
     out = setScalar(out, 'language', values.language);
   if (values.title !== undefined) out = setScalar(out, 'title', values.title);
@@ -218,7 +255,47 @@ function rewriteCourseConfig(source, values = {}) {
     out = setBlockScalar(out, 'footer', 'text', values.footerText);
   if (values.footerLicense !== undefined)
     out = setBlockScalar(out, 'footer', 'license', values.footerLicense);
-  return out;
+  return mark + out;
+}
+
+/** Where each answer lives in the parsed file. */
+const CONFIG_PATHS = {
+  language: ['language'],
+  title: ['title'],
+  tagline: ['tagline'],
+  theme: ['theme'],
+  exportStyle: ['export', 'style'],
+  footerText: ['footer', 'text'],
+  footerLicense: ['footer', 'license'],
+};
+
+/**
+ * The answers `rewriteCourseConfig` cannot put into this file, as
+ * `export.style: sources/my-style`. It edits single lines, so a block written
+ * on one line (`export: { style: generic }`) or a value over several lines is
+ * beyond it, and the result would be a file no command can read. Asked of the
+ * YAML parser, by reading each edit back.
+ *
+ * @param {string} source
+ * @param {object} values - As `rewriteCourseConfig` takes them.
+ * @returns {string[]}
+ */
+function unwritableAnswers(source, values) {
+  return Object.entries(values)
+    .filter(([name, value]) => {
+      if (value === undefined) return false;
+      try {
+        const data = yaml.load(rewriteCourseConfig(source, { [name]: value }));
+        const read = CONFIG_PATHS[name].reduce((at, key) => at?.[key], data);
+        return read !== value;
+      } catch {
+        return true;
+      }
+    })
+    .map(
+      ([name, value]) =>
+        `${CONFIG_PATHS[name].join('.')}: ${yamlScalar(value)}`,
+    );
 }
 
 /**
@@ -795,21 +872,32 @@ async function setup(options = {}) {
         )
       : licenseFlag || currentLicense;
 
-    // Write the configuration. An empty tagline is only written out when there
-    // is an existing one to clear, so a course without one keeps the key
-    // commented out as it ships. The footer entries are only written when they
-    // change, so a notice or licence left at its default stays a default.
-    const writeTagline = Boolean(tagline) || Boolean(current.tagline);
-    const updated = rewriteCourseConfig(source, {
-      language,
-      title,
-      tagline: writeTagline ? tagline : undefined,
-      theme,
-      exportStyle,
-      footerText: footerText !== current.footer.text ? footerText : undefined,
-      footerLicense:
-        footerLicense !== currentLicense ? footerLicense : undefined,
-    });
+    // Write the configuration: the answers that differ from what the file
+    // gives now, and no other line. A key the file leaves to its default stays
+    // left out, and a value the author quoted their own way stays quoted.
+    const changed = (value, now) => (value === now ? undefined : value);
+    const answers = {
+      language: changed(language, current.language),
+      title: changed(title, current.title),
+      tagline: changed(tagline || '', current.tagline || ''),
+      theme: changed(theme, current.theme),
+      exportStyle: changed(exportStyle, current.export.style),
+      footerText: changed(footerText, current.footer.text),
+      footerLicense: changed(footerLicense, currentLicense),
+    };
+    const unwritable = unwritableAnswers(source, answers);
+    if (unwritable.length > 0) {
+      throw new RefusalError(
+        [
+          '[setup] Error: course.config.yml was left as it is. Setup changes ' +
+            'one line per answer, and what is there now is not written on a ' +
+            'line of its own. Open the file and set this yourself, then run ' +
+            'setup again for the rest:',
+          ...unwritable,
+        ].join('\n  '),
+      );
+    }
+    const updated = rewriteCourseConfig(source, answers);
     if (updated !== source) {
       fs.writeFileSync(CONFIG_FILE, updated, 'utf8');
       log.info(`\n[setup] Wrote ${path.relative(PROJECT_ROOT, CONFIG_FILE)}`);

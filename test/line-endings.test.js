@@ -104,43 +104,42 @@ describe('the starter with CRLF endings and a byte order mark', () => {
     );
   });
 
-  knownDefect(
-    'X-41: setup on a CRLF course.config.yml leaves one export block and exits 0',
-    (t) => {
-      const twins = lineEndingTwins(t);
-      const result = course(twins.crlf, [
-        'setup',
-        '--yes',
-        '--no-canvas',
-        '--export-style',
-        'sources/my-style',
-        '--footer',
-        'Footer text',
-        '--readme',
-        'keep',
-        '--course-home',
-        'keep',
-        '--course-context',
-        'keep',
-        '--writing-style',
-        'keep',
-        '--tutorial',
-        'keep',
-      ]);
-      const config = normalised(
-        fs.readFileSync(path.join(twins.crlf, 'course.config.yml'), 'utf8'),
-      );
-      assert.deepEqual(
-        {
-          exportBlocks: config.match(/^export:/gm)?.length,
-          footerBlocks: config.match(/^footer:/gm)?.length,
-        },
-        { exportBlocks: 1, footerBlocks: 1 },
-        'one export block and one footer block',
-      );
-      assert.equal(result.status, 0, result.stderr);
-    },
-  );
+  it('lets setup change the keys it is given in a CRLF course.config.yml, and nothing else', (t) => {
+    const twins = lineEndingTwins(t);
+    fs.cpSync(
+      path.join(__dirname, '..', 'export-styles', 'generic'),
+      path.join(twins.crlf, 'sources', 'my-style'),
+      { recursive: true },
+    );
+    const file = path.join(twins.crlf, 'course.config.yml');
+    const before = fs.readFileSync(file, 'utf8');
+    const result = course(twins.crlf, [
+      'setup',
+      '--yes',
+      '--no-canvas',
+      '--export-style',
+      'sources/my-style',
+      '--footer',
+      'Footer text',
+      '--readme',
+      'keep',
+      '--course-home',
+      'keep',
+      '--course-context',
+      'keep',
+      '--writing-style',
+      'keep',
+      '--tutorial',
+      'keep',
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      before
+        .replace('  style: generic\r\n', '  style: sources/my-style\r\n')
+        .replace(/ {2}# text: [^\r\n]*\r\n/, '  text: Footer text\r\n'),
+    );
+  });
 
   it('exports CRLF pages, with a mark or without, as it does LF pages', (t) => {
     const twins = lineEndingTwins(t);

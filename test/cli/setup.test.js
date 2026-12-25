@@ -288,6 +288,65 @@ describe('rewriteCourseConfig', () => {
     assert.match(out, /^export:\n {2}style: sources\/my-style$/m);
   });
 
+  const ANSWERS = {
+    language: 'nl',
+    title: 'Programmeren 1',
+    tagline: 'Bachelor 1',
+    theme: 'sources/my-theme.css',
+    exportStyle: 'sources/my-style',
+    footerText: 'Hallo',
+    footerLicense: 'CC0-1.0',
+  };
+  const crlf = (text) => text.replaceAll('\n', '\r\n');
+
+  for (const [name, source] of Object.entries({
+    'the shipped file': WITH_FOOTER,
+    'a file without one of the keys': '# Mine\nlabels:\n  a: b\n',
+    'a file without a final newline': 'title: X\nexport:\n  style: generic',
+  })) {
+    it(`makes the same edit in ${name} with CRLF endings`, () => {
+      assert.equal(
+        rewriteCourseConfig(crlf(source), ANSWERS),
+        crlf(rewriteCourseConfig(source, ANSWERS)),
+      );
+    });
+
+    it(`makes the same edit in ${name} behind a byte order mark`, () => {
+      assert.equal(
+        rewriteCourseConfig(`\uFEFF${source}`, ANSWERS),
+        `\uFEFF${rewriteCourseConfig(source, ANSWERS)}`,
+      );
+    });
+  }
+
+  it('leaves the endings of the other lines in a file that mixes them', () => {
+    assert.equal(
+      rewriteCourseConfig('title: X\r\ntheme: github\nfooter:\r\n  text: A\n', {
+        title: 'Z',
+        footerText: 'B',
+      }),
+      'title: Z\r\ntheme: github\nfooter:\r\n  text: B\n',
+    );
+  });
+
+  it('writes an answer with a $ as it was typed', () => {
+    for (const title of ['A $& B', "$' and $`", '$1 $$']) {
+      const out = rewriteCourseConfig(SHIPPED, { title, tagline: title });
+      assert.equal(yaml.load(out).title, title);
+      assert.equal(yaml.load(out).tagline, title);
+    }
+  });
+
+  it('keeps the comment behind a value it changes', () => {
+    assert.equal(
+      rewriteCourseConfig(
+        'title: "A # B" # the name\ntheme: github   # colours\nexport: # looks\n  style: generic # ours\n',
+        { title: 'C', theme: 'x', exportStyle: 'sources/s' },
+      ),
+      'title: C # the name\ntheme: x   # colours\nexport: # looks\n  style: sources/s # ours\n',
+    );
+  });
+
   it('leaves the commented labels block intact', () => {
     const out = rewriteCourseConfig(SHIPPED, { title: 'X', language: 'nl' });
     assert.match(out, /^# labels:$/m);
