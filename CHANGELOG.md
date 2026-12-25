@@ -616,6 +616,13 @@ migration, which `npx coursewright migrate` carries out and
   gets it back only if Canvas still has it and the page is pulled again after a
   change there. See
   [Content Conversion](docs/architecture.md#content-conversion).
+- `push --prune-canvas` and `sync --prune-canvas` no longer delete a file from
+  Canvas that a page here shows by its Canvas address, such as
+  `/courses/42/files/7/preview`. A pull leaves such an address in HTML it keeps,
+  and an author can paste one. Only a link to the local copy counted, so
+  `status` listed the file as one nothing embeds any more and the prune left the
+  page with a broken image. See
+  [Destructive Operations and Student Work](docs/limitations.md#destructive-operations-and-student-work).
 - A prune no longer deletes a module that holds something the other side never
   had. A file added to a folder whose module was deleted in Canvas keeps the
   folder from `--prune-local`, and an item added in Canvas to a module whose

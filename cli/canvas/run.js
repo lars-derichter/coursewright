@@ -619,6 +619,7 @@ async function runCommand(command, options = {}) {
       state,
       gitDirty,
       canvasContent: canvas.content,
+      namedFiles: local.embedded.canvasFiles,
       save: (next) => saveState(next, syncFile),
       log,
     });

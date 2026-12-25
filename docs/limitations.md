@@ -340,8 +340,12 @@ link you added by hand in a Canvas page, an announcement or the syllabus, or in
 a page this repository does not track, counts for nothing. For a file the check
 is narrower still: every delete of a Canvas file (a pruned file item, an
 embedded binary nothing embeds any more, and the file a renamed binary orphaned
-in a plain push) asks only `.canvas-sync.json` whether anything else names that
-file, so a file linked from such a page is deleted all the same. Take a
+in a plain push) asks only this repository whether anything else names that
+file: `.canvas-sync.json`, and the pages under `course/`, where the file's
+address on Canvas counts as well as a link to the local copy. The address counts
+by the number in it, so one that still names the file by the number it had
+before a changed copy was uploaded, which Canvas goes on answering, does not. A
+file linked from a page that is not here is deleted all the same. Take a
 [backup](backups.md) before a prune if you link course files from content you
 edit in Canvas.
 

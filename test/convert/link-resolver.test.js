@@ -7,6 +7,7 @@ const {
   extractFileReferences,
   replaceOutsideCode,
   buildFileMap,
+  canvasFileIdsIn,
   canvasItemUrl,
   isForeignHref,
 } = require('../../lib/convert/link-resolver');
@@ -437,6 +438,53 @@ describe('extractFileReferences', () => {
 });
 
 // --- replaceOutsideCode ---
+
+describe('canvasFileIdsIn', () => {
+  const origin = 'https://canvas.example.com';
+
+  it('finds every address in a run of them, once each', () => {
+    assert.deepEqual(
+      canvasFileIdsIn(
+        '<img srcset="/courses/1/files/7/preview, /files/8/download 2x">' +
+          ' /courses/1/files/7 <iframe src="/media_attachments_iframe/9?type=video">',
+        { origin },
+      ),
+      ['7', '8', '9'],
+    );
+  });
+
+  it('takes no local path or number of another kind for one', () => {
+    assert.deepEqual(
+      canvasFileIdsIn(
+        '![a](_files/7/a.png) [b](../files/01-notes.pdf) /courses/7/pages/7?preview=7',
+        { origin },
+      ),
+      [],
+    );
+  });
+
+  it('leaves out an address on another site, when it knows its own', () => {
+    const text =
+      'https://elsewhere.example/files/7 //canvas.example.com/files/8';
+    assert.deepEqual(canvasFileIdsIn(text, { origin }), ['8']);
+    assert.deepEqual(canvasFileIdsIn(text), ['7', '8']);
+  });
+
+  it('takes its own host for its own site, whatever the scheme and the port', () => {
+    // Canvas sends an `http:` address on to the same file, so a page that
+    // names one that way still shows the file.
+    assert.deepEqual(
+      canvasFileIdsIn(
+        'http://canvas.example.com/courses/1/files/7 ' +
+          'https://CANVAS.example.com:443/files/8 ' +
+          'http://canvas.example.com:8080/files/9 ' +
+          'https://canvas.example.com.elsewhere.example/files/10',
+        { origin },
+      ),
+      ['7', '8', '9'],
+    );
+  });
+});
 
 describe('replaceOutsideCode', () => {
   const shout = (md) => replaceOutsideCode(md, /cat/g, () => 'CAT');
