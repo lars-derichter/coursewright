@@ -5,7 +5,7 @@ const {
   pad,
   toSlug,
   createRL,
-  safeReadJSON,
+  setCategory,
 } = require('./module-utils');
 const {
   getItems,
@@ -47,11 +47,10 @@ async function renameEntry(targetDir, entryName, newName) {
       fs.renameSync(oldPath, newPath);
     }
 
-    const catFile = path.join(newPath, '_category_.json');
-    const cat = safeReadJSON(catFile);
-    cat.label = newName;
-    if (cat.position == null) cat.position = prefix;
-    fs.writeFileSync(catFile, JSON.stringify(cat, null, 2) + '\n', 'utf8');
+    setCategory(newPath, (category) => ({
+      label: newName,
+      position: category.position ?? prefix,
+    }));
 
     return newFolderName;
   }

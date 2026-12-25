@@ -24,9 +24,8 @@ function displayTitle(name) {
 /**
  * The parsed JSON file, or `fallback` when it is missing or unreadable.
  *
- * The same read as `safeReadJSON` in cli/module-utils.js, minus its warning:
- * that one runs inside a sync and reports an unparseable file through the
- * logger, where this one has a tree row to draw and nowhere to report it.
+ * It has a tree row to draw and nowhere to report a file that does not parse;
+ * the CLI warns about one when it is asked to change it.
  */
 function safeReadJSON(filePath, fallback = {}) {
   try {

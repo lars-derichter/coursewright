@@ -151,6 +151,50 @@ describe('the list of unpublished files, after an item or module command', () =>
 });
 
 describe('carryUnpublishedFiles', () => {
+  it('stays on the line Prettier has it on', () => {
+    const dir = project();
+    const compact = (file, label, position, name) =>
+      fs.writeFileSync(
+        path.join(dir, 'course', file, '_category_.json'),
+        `{\n  "label": "${label}",\n  "position": ${position},\n` +
+          `  "customProps": { "unpublished_files": ["${name}"] }\n}\n`,
+      );
+    compact('01-intro', 'Intro', 1, '02-solution.zip');
+    compact('01-intro/04-part', 'Part', 4, '01-key.pdf');
+    run(dir, 'rename-item', '--path', at('04-part'), '--name', 'Fourth');
+    run(dir, 'move-item', '--path', at('04-fourth'), '--position', '1');
+    run(dir, 'rename-module', '--module', '01-intro', '--name', 'Start');
+    run(dir, 'move-module', '--module', '01-start', '--position', '2');
+    for (const [folder, start] of [
+      ['02-start', '{\n  "label": "Start",\n  "position": 2,\n'],
+      ['02-start/01-fourth', '{\n  "label": "Fourth",\n  "position": 1,\n'],
+    ]) {
+      const text = fs.readFileSync(
+        path.join(dir, 'course', folder, '_category_.json'),
+        'utf8',
+      );
+      assert.ok(text.startsWith(start), text);
+      assert.match(text, /"unpublished_files": \["0\d-[a-z]+\.\w+"\]/);
+    }
+  });
+
+  it('and all else in a _category_.json no command can read stays', () => {
+    // A comma too many, in the file that says a module is published.
+    const broken =
+      '{ "label": "Intro", "customProps": { "published": true }, }\n';
+    const dir = project();
+    fs.writeFileSync(path.join(dir, at('_category_.json')), broken);
+    run(dir, 'rename-module', '--module', '01-intro', '--name', 'Start');
+    run(dir, 'move-module', '--module', '01-start', '--position', '2');
+    assert.equal(
+      fs.readFileSync(
+        path.join(dir, 'course', '02-start', '_category_.json'),
+        'utf8',
+      ),
+      broken,
+    );
+  });
+
   it('writes no _category_.json it has nothing to say about', () => {
     const dir = project();
     const file = path.join(dir, 'course/01-intro/_category_.json');

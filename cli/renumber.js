@@ -1,17 +1,14 @@
 const fs = require('fs');
 const path = require('path');
-const { pad, safeReadJSON } = require('./module-utils');
+const { pad, setCategory } = require('./module-utils');
 
 /**
  * Update the position field in a _category_.json file inside a directory entry.
  */
 function updateCategoryPosition(dirPath, entryName, newPosition) {
-  const catFile = path.join(dirPath, entryName, '_category_.json');
-  if (!fs.existsSync(catFile)) return;
-  const cat = safeReadJSON(catFile, null);
-  if (!cat) return;
-  cat.position = newPosition;
-  fs.writeFileSync(catFile, JSON.stringify(cat, null, 2) + '\n', 'utf8');
+  const folder = path.join(dirPath, entryName);
+  if (!fs.existsSync(path.join(folder, '_category_.json'))) return;
+  setCategory(folder, { position: newPosition });
 }
 
 /**

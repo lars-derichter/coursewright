@@ -686,7 +686,14 @@ migration, which `npx coursewright migrate` carries out and
 - `npx coursewright validate` reports frontmatter that is not valid YAML again.
   A file whose frontmatter does not parse was read as one without any the second
   time a command looked at it, so `validate` passed it, and a sync could take it
-  for a page that says nothing about itself.
+  for a page that says nothing about itself. An export, and renaming, splitting
+  or merging an item, now stop on such a file with a line that names it, where
+  they went on with a block they had not read.
+- Renaming, moving or renumbering a module or a subsection leaves a
+  `_category_.json` it cannot read as it is, with a warning. It used to put a
+  new file in its place, and everything else the old one said was lost, the
+  publish state included. It also keeps the file's indentation and line endings
+  now, and a list on the line Prettier has it on.
 
 ### For Work on Coursewright Itself
 

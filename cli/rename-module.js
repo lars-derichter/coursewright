@@ -9,7 +9,7 @@ const {
   toSlug,
   createRL,
   printModules,
-  safeReadJSON,
+  setCategory,
 } = require('./module-utils');
 const { applyRenames } = require('./course-changes');
 
@@ -81,23 +81,12 @@ async function renameModule(options = {}) {
   }
 
   // Update _category_.json
-  const categoryFile = path.join(newFolder, '_category_.json');
-  if (fs.existsSync(categoryFile)) {
-    const category = safeReadJSON(categoryFile);
-    category.label = newName;
-    fs.writeFileSync(
-      categoryFile,
-      JSON.stringify(category, null, 2) + '\n',
-      'utf8',
-    );
-  } else {
-    const category = { label: newName, position: sourceModule.prefix };
-    fs.writeFileSync(
-      categoryFile,
-      JSON.stringify(category, null, 2) + '\n',
-      'utf8',
-    );
-  }
+  setCategory(newFolder, {
+    label: newName,
+    ...(fs.existsSync(path.join(newFolder, '_category_.json'))
+      ? {}
+      : { position: sourceModule.prefix }),
+  });
 
   await applyRenames([
     {

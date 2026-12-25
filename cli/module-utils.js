@@ -4,6 +4,10 @@ const readline = require('readline');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { RefusalError } = require('../lib/errors');
+const {
+  CATEGORY_FILE,
+  updateCategory,
+} = require('../lib/project/category-file');
 
 const COURSE_DIR = path.join(PROJECT_ROOT, 'course');
 
@@ -451,15 +455,8 @@ function renameModule(folderName, newPrefix) {
   fs.renameSync(oldFolder, newFolder);
 
   // Update _category_.json if it exists
-  const categoryFile = path.join(newFolder, '_category_.json');
-  if (fs.existsSync(categoryFile)) {
-    const category = safeReadJSON(categoryFile);
-    category.position = newPrefix;
-    fs.writeFileSync(
-      categoryFile,
-      JSON.stringify(category, null, 2) + '\n',
-      'utf8',
-    );
+  if (fs.existsSync(path.join(newFolder, CATEGORY_FILE))) {
+    setCategory(newFolder, { position: newPrefix });
   }
 
   return { from: folderName, to: newFolderName };
@@ -539,27 +536,24 @@ function toSlug(name) {
 }
 
 /**
- * Safely read and parse a JSON file. Returns the parsed object, or
- * a fallback value if the file is missing or contains invalid JSON.
+ * Set keys such as `label` and `position` in a folder's `_category_.json`,
+ * which is made when it is not there. One that cannot be read is left as it is,
+ * with a warning: what else it says, the publish state for one, would be lost.
  *
- * The unparseable-file warning goes through the logger rather than straight to
- * console: `lib/sync/local-write.js` reads `_category_.json` through here, so
- * this fires mid-pull and has to obey `--quiet` like the rest of a sync run.
- *
- * @param {string} filePath - Path to the JSON file.
- * @param {*} [fallback={}] - Value to return on failure.
- * @returns {*} Parsed JSON or the fallback value.
+ * @param {string} folder - Absolute path of the folder.
+ * @param {object|((data: object) => object)} values
  */
-function safeReadJSON(filePath, fallback = {}) {
+function setCategory(folder, values) {
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    updateCategory(folder, (data) => ({
+      ...data,
+      ...(typeof values === 'function' ? values(data) : values),
+    }));
   } catch (err) {
-    if (err.code !== 'ENOENT') {
-      log.warn(
-        `[warn] Failed to parse ${path.basename(filePath)}: ${err.message}`,
-      );
-    }
-    return fallback;
+    log.warn(
+      `[warn] Left ${path.join(path.basename(folder), CATEGORY_FILE)} as it ` +
+        `is: ${err.message}`,
+    );
   }
 }
 
@@ -594,5 +588,5 @@ module.exports = {
   renameModule,
   createRL,
   printModules,
-  safeReadJSON,
+  setCategory,
 };
