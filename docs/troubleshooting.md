@@ -405,6 +405,21 @@ Open **Files** in the Canvas course, find the file and publish it there. No
 later run does so. Leave it locked when students should not have the file, and
 take the link to it off the page.
 
+### "Unlocked on Canvas" in the Report
+
+An unpublished file item had a file locked on Canvas, and the run took that item
+off the file: you deleted it and pruned, or its `file_ref` names another file
+now. A page students can see still shows the file, so the run unlocked it, and
+students can open it. The run says so under `--quiet` too.
+
+Under "Would unlock on Canvas" a dry run and `status` say it beforehand. They
+ask Canvas nothing extra for it, so they cannot tell when somebody deleted the
+item in Canvas, or when a page shows the file for the first time in that run.
+
+To keep the file from students, give it a file item that says
+`published: false`, lock it in **Files** in the Canvas course, or take the link
+to it off the page.
+
 ### "Locked on Canvas" in the Report
 
 A page students can see links to or shows a file that is locked on Canvas, and

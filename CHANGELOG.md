@@ -966,6 +966,12 @@ migration, which `npx coursewright migrate` carries out and
   run. A `pull` changes nothing on Canvas, so it names the file under "Locked on
   Canvas" for you to publish by hand. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- A dry run of `push` or `sync`, and `status`, name the files that the run would
+  open to students, under "Would unlock on Canvas". A dry run of a prune said "1
+  item deleted" and nothing of the file behind it. And a run under `--quiet` now
+  prints what is under "Unlocked on Canvas" and "Locked on Canvas", as it prints
+  "Skipped". See
+  [Troubleshooting](docs/troubleshooting.md#unlocked-on-canvas-in-the-report).
 - Two file items for the same file that differ in `published` no longer take
   turns. They are one file on Canvas, open or closed for both, so the item that
   a push wrote last decided, and the next `sync` wrote its state into the other

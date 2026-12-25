@@ -753,8 +753,13 @@ the Files area. The report lists what was unlocked under "Unlocked on Canvas".
 When Canvas refuses, or would not list a module that may hold a file item, the
 file is under "Skipped" as `file-locked` and the run exits non-zero, because the
 file item is gone and no later run would look at the file. A dry run and
-`status` do not announce it: the planner does not look at the lock of a file,
-and for an upload only Canvas's answer says it.
+`status` announce it under "Would unlock on Canvas" (`foreseeUnlocks`): the plan
+is played on a copy of the sync state and what is left is judged by the same
+rules. That takes no request, because the gather reads every file a file item is
+on, with its lock. What takes one is not announced: a file whose item was
+deleted in Canvas, or one a page here shows for the first time in that run. The
+two sections about a lock are printed under `--quiet` as well, since what
+students can open is no detail of a run.
 
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the
@@ -924,9 +929,11 @@ The other runs that exit non-zero are those that could not do what they were
 asked: a side with no module in it (`reportEmptySide`), a prune with nobody to
 ask, and a course-wide list Canvas would not give, which `gatherCanvas` hands
 over as `failedLists`. `runCommand` in `cli/canvas/run.js` holds the rule. Under
-`--quiet` the report is not printed, so the runner sends what the report lists
-under "Skipped" and "Refused" to stderr (`failingSections` in
-`cli/canvas/report.js`): a run that fails on an entry there still says why.
+`--quiet` the report is not printed, so the runner sends four of its sections to
+stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused", so
+that a run that fails on an entry there still says why, and "Unlocked on Canvas"
+and "Locked on Canvas", which fail nothing and say what students can open since,
+or cannot.
 
 ## Link Resolution
 

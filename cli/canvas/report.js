@@ -290,6 +290,30 @@ function sharedFileLines(entries) {
   ];
 }
 
+const UNLOCKED_TITLE =
+  'Unlocked on Canvas (a page shows the file, and no file item is on it)';
+const LOCKED_TITLE =
+  'Locked on Canvas (a page shows the file, and it was left locked)';
+
+/** What takes a file from students, under a list of files a run opens to them. */
+const KEEP_CLOSED =
+  'To keep a file from students, give it a file item that says ' +
+  '`published: false`, or lock it in the Files area of the course.';
+
+/** The files a run would unlock, in a preview of it. */
+function wouldUnlockLines(refs) {
+  if (refs.length === 0) return [];
+  const why =
+    refs.length === 1
+      ? 'An unpublished file item has it locked on Canvas, and that item ' +
+        'would be off the file. Canvas keeps the lock then, so the run would ' +
+        'unlock the file, and students could open it.'
+      : 'An unpublished file item has each of them locked on Canvas, and ' +
+        'those items would be off the files. Canvas keeps the lock then, so ' +
+        'the run would unlock the files, and students could open them.';
+  return [...refs.map((ref) => `  - ${ref}`), `  ${why} ${KEEP_CLOSED}`];
+}
+
 /** The files a run unlocked, and why it did. */
 function unlockedLines(refs) {
   if (refs.length === 0) return [];
@@ -301,11 +325,7 @@ function unlockedLines(refs) {
       : 'An unpublished file item had each of them locked on Canvas, and ' +
         'those items are off the files now. Canvas keeps the lock then, so ' +
         'the run unlocked the files, and students can open them now.';
-  return [
-    ...refs.map((ref) => `  - ${ref}`),
-    `  ${why} To keep a file from students, give it a file item that says ` +
-      '`published: false`, or lock it in the Files area of the course.',
-  ];
+  return [...refs.map((ref) => `  - ${ref}`), `  ${why} ${KEEP_CLOSED}`];
 }
 
 /**
@@ -602,13 +622,11 @@ function buildReport(report, options = {}) {
 
   // What students can open changed without a word about it in any file here.
   section(
-    'Unlocked on Canvas (a page shows the file, and no file item is on it)',
-    unlockedLines(options.unlocked || []),
+    'Would unlock on Canvas (a page shows the file, and no file item would be on it)',
+    wouldUnlockLines(options.wouldUnlock || []),
   );
-  section(
-    'Locked on Canvas (a page shows the file, and it was left locked)',
-    leftLockedLines(options.leftLocked || []),
-  );
+  section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
+  section(LOCKED_TITLE, leftLockedLines(options.leftLocked || []));
 
   // --- Adopted -------------------------------------------------------------
   // An adoption is an ordinary update in the summary above, so without this
@@ -921,25 +939,34 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
   return false;
 }
 
-/** The sections of the report that fail a run. */
-const FAILING_SECTIONS = new Set(['Skipped', 'Refused']);
+/**
+ * The sections of the report a run under `--quiet` prints: the two that fail
+ * it, and the two that say what students can open on Canvas since, or cannot.
+ */
+const QUIET_SECTIONS = new Set([
+  'Skipped',
+  'Refused',
+  UNLOCKED_TITLE,
+  LOCKED_TITLE,
+]);
 
 /**
- * What of a report a run under `--quiet` still prints: the sections that fail
- * it, out of the lines `buildReport` returned. The report is not printed there,
- * and a run that skipped an item would exit non-zero without a word.
+ * What of a report a run under `--quiet` still prints, out of the lines
+ * `buildReport` returned. The report is not printed there, so a run that
+ * skipped an item would exit non-zero without a word, and one that opened a
+ * file to students would not say so at all.
  *
  * @param {string[]} lines
  * @returns {string[]} Each such section, title first, without the blank lines.
  */
-function failingSections(lines) {
+function quietSections(lines) {
   const kept = [];
-  let failing = false;
+  let printing = false;
   for (const line of lines) {
     if (line === '') continue;
     // A title starts at the margin; what is under it is indented.
-    if (!line.startsWith(' ')) failing = FAILING_SECTIONS.has(line);
-    if (failing) kept.push(line);
+    if (!line.startsWith(' ')) printing = QUIET_SECTIONS.has(line);
+    if (printing) kept.push(line);
   }
   return kept;
 }
@@ -947,9 +974,10 @@ function failingSections(lines) {
 module.exports = {
   buildReport,
   checkModuleFilter,
-  failingSections,
+
   plural,
   printErrors,
+  quietSections,
   // `cli/canvas/run.js` prints the same timestamps in the questions it asks about a
   // conflict as the report prints in its answer, so both read them off this.
   stamp,

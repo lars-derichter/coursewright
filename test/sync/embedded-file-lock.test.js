@@ -1,6 +1,7 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
+const log = require('../../cli/logger');
 const { filesCourse } = require('../helpers/files-course');
 
 /**
@@ -174,15 +175,6 @@ describe('an embedded file this run took the unpublished file item from', () => 
     assert.match(out, REPORT);
   });
 
-  it('is left as it is by a dry run', async (t) => {
-    const { course } = await pushed(t, SHARED);
-    course.remove(ITEM);
-    const out = await course.run('push', { pruneCanvas: true, dryRun: true });
-    assert.deepEqual(course.canvas.writes(), []);
-    assert.ok(!isOpen(course));
-    assert.doesNotMatch(out, REPORT);
-  });
-
   it('is named under Skipped when Canvas will not unlock it', async (t) => {
     const { course, id } = await pushed(t, SHARED);
     course.remove(ITEM);
@@ -193,6 +185,171 @@ describe('an embedded file this run took the unpublished file item from', () => 
     assert.doesNotMatch(out, REPORT);
     assert.equal(process.exitCode, 1);
     assert.equal(course.state().modules['01-start'].items[ITEM], undefined);
+  });
+});
+
+describe('a file that a run would unlock', () => {
+  const WOULD =
+    /Would unlock on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx\n {2}An unpublished file item has it locked/;
+  const other = '01-start/_files/handout.docx';
+  /** What a preview says, which asks Canvas for nothing it did not gather. */
+  const preview = async (course, command, options) => {
+    const out = await course.run(command, options);
+    assert.deepEqual(course.canvas.writes(), []);
+    return out;
+  };
+  /** The preview is held to the run it previews. */
+  const holds = async (course, command, options, expected) => {
+    const said = await preview(course, command, { ...options, dryRun: true });
+    const done = await course.run(command, options);
+    assert.equal(WOULD.test(said), expected, said);
+    assert.equal(REPORT.test(done), expected, done);
+    return said;
+  };
+
+  it('is named by the dry run of a prune', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, id } = await pushed(t, SHARED);
+      course.remove(ITEM);
+      const said = await holds(course, command, { pruneCanvas: true }, true);
+      assert.match(said, /would unlock the file, and students could open it/);
+      assert.doesNotMatch(said, /Unlocked on Canvas/);
+      assert.ok(isOpen(course, id));
+    }
+  });
+
+  it('is named when the module of the item goes', async (t) => {
+    const { course } = await pushed(t, ACROSS);
+    course.remove('02-next');
+    await holds(course, 'push', { pruneCanvas: true }, true);
+  });
+
+  it('is named when its file items are unlinked', async (t) => {
+    const { course } = await pushed(t, { ...ACROSS, [ITEM]: wrapper() });
+    course.remove(ITEM);
+    course.remove(NEXT_ITEM);
+    await holds(course, 'push', { pruneCanvas: true }, true);
+  });
+
+  it('is named by a dry run and by status when the item goes to another file', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    course.write(other, 'handout');
+    course.write(ITEM, wrapper({ ref: '_files/handout.docx' }));
+    assert.match(await preview(course, 'status'), WOULD);
+    await holds(course, 'sync', {}, true);
+  });
+
+  it('costs a preview no request', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    const asked = async () => {
+      await preview(course, 'push', { pruneCanvas: true, dryRun: true });
+      return course.canvas.calls.length;
+    };
+    const before = await asked();
+    course.remove(ITEM);
+    assert.ok((await asked()) <= before);
+  });
+
+  it('is not named while the item is only an orphan', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    course.remove(ITEM);
+    assert.doesNotMatch(await preview(course, 'status'), WOULD);
+    assert.doesNotMatch(
+      await preview(course, 'push', { dryRun: true }),
+      /Would unlock/,
+    );
+    assert.doesNotMatch(
+      await preview(course, 'pull', { dryRun: true }),
+      /Would unlock/,
+    );
+  });
+
+  it('is not one that another file item keeps closed', async (t) => {
+    const { course } = await pushed(t, { ...ACROSS, [ITEM]: wrapper() });
+    course.remove(ITEM);
+    await holds(course, 'push', { pruneCanvas: true }, false);
+  });
+
+  it('is not one that a file item made in the same run keeps closed', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    course.remove(ITEM);
+    course.write('01-start/03-again.md', wrapper({ title: 'Again' }));
+    await holds(course, 'push', { pruneCanvas: true }, false);
+  });
+
+  it('is not one whose file item moved out of a module that goes', async (t) => {
+    const { course } = await pushed(t, ACROSS);
+    course.remove('02-next');
+    course.write(ITEM, wrapper());
+    await holds(course, 'push', { pruneCanvas: true }, false);
+  });
+
+  it('is not one that somebody locked under a published item', async (t) => {
+    const { course, id } = await pushed(t, {
+      ...START,
+      [ITEM]: wrapper({ published: true }),
+    });
+    course.canvas.file(id).published = false;
+    course.remove(ITEM);
+    await holds(course, 'push', { pruneCanvas: true }, false);
+  });
+
+  it('is not one that only an unpublished page shows', async (t) => {
+    const { course } = await pushed(t, {
+      ...SHARED,
+      [BASICS]: page('Basics', '[The course](_files/course.docx).', false),
+    });
+    course.remove(ITEM);
+    await holds(course, 'push', { pruneCanvas: true }, false);
+  });
+
+  it('is not named when the item was deleted in Canvas, which only a request would show', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    const row = course.state().modules['01-start'].items[ITEM];
+    course.canvas.dropItem(row.module_item_id);
+    course.remove(ITEM);
+    const said = await preview(course, 'push', { dryRun: true });
+    assert.doesNotMatch(said, /Would unlock/);
+    assert.match(await course.run('push'), REPORT);
+  });
+});
+
+describe('a run under --quiet', () => {
+  /** What reached stderr by itself, with everything else silenced. */
+  const quietly = async (course, command, options) => {
+    log.configure({ quiet: true });
+    try {
+      return await course.run(command, options);
+    } finally {
+      log.configure({ quiet: false });
+    }
+  };
+
+  it('says which file it opened to students', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    course.remove(ITEM);
+    const out = await quietly(course, 'push', { pruneCanvas: true });
+    assert.match(out, REPORT);
+    assert.doesNotMatch(out, /1 item deleted/);
+    assert.equal(process.exitCode, 0);
+  });
+
+  it('says which file it left locked', async (t) => {
+    const { course, id } = await pushed(t, START);
+    course.canvas.file(id).published = false;
+    course.write(DOCX, 'v2');
+    const out = await quietly(course, 'push');
+    assert.match(out, LEFT);
+    assert.doesNotMatch(out, /updated/);
+  });
+
+  it('says nothing for a dry run, which opened nothing', async (t) => {
+    const { course } = await pushed(t, SHARED);
+    course.remove(ITEM);
+    assert.equal(
+      await quietly(course, 'push', { pruneCanvas: true, dryRun: true }),
+      '',
+    );
   });
 });
 

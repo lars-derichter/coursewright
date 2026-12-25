@@ -1,5 +1,5 @@
 const { describeLosses, plan } = require('../../lib/sync/plan');
-const { applyPlan } = require('../../lib/sync/apply');
+const { applyPlan, foreseeUnlocks } = require('../../lib/sync/apply');
 const {
   gatherCanvas,
   gatherLocal,
@@ -27,7 +27,7 @@ const {
 const {
   buildReport,
   checkModuleFilter,
-  failingSections,
+  quietSections,
   plural,
   printErrors,
   stamp,
@@ -648,6 +648,16 @@ async function runCommand(command, options = {}) {
     unlocked: [],
     leftLocked: [],
   };
+  // What the run and its preview both judge the lock of a file by.
+  const known = {
+    courseId,
+    courseDir,
+    state,
+    canvasContent: canvas.content,
+    shownBy: shownToStudents(local, courseDir),
+    allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
+  };
+  let wouldUnlock = [];
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -656,14 +666,9 @@ async function runCommand(command, options = {}) {
     log.info(`[${tag}] DRY RUN: nothing was written.`);
   } else if (report.actions.length > 0) {
     outcome = await applyPlan(report, {
-      courseId,
-      courseDir,
-      state,
+      ...known,
       gitDirty,
-      canvasContent: canvas.content,
       namedFiles: local.embedded.canvasFiles,
-      shownBy: shownToStudents(local, courseDir),
-      allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
       writesCanvas: write.canvas,
       save: (next) => saveState(next, syncFile),
       log,
@@ -674,6 +679,16 @@ async function runCommand(command, options = {}) {
     report.skipped.push(...outcome.skipped);
   }
 
+  // A `status` withholds every write, and what it holds back is what a sync
+  // would do. A pull sends nothing to Canvas, and neither does its preview.
+  if (!writes && !report.collision && (write.canvas || !write.local)) {
+    const { actions, withheld } = report;
+    wouldUnlock = foreseeUnlocks(
+      { actions: write.canvas ? actions : withheld },
+      known,
+    );
+  }
+
   const lines = buildReport(report, {
     // A preview executed nothing, so it gets no applied list and the report
     // reads as the preview it is. Every other run, one the collision refused
@@ -681,6 +696,7 @@ async function runCommand(command, options = {}) {
     applied: writes ? outcome.applied : undefined,
     kept: outcome.kept,
     unlocked: outcome.unlocked,
+    wouldUnlock,
     leftLocked: outcome.leftLocked,
     pruneCanvas: policy.pruneCanvas === true,
     pruneLocal: policy.pruneLocal === true,
@@ -704,10 +720,11 @@ async function runCommand(command, options = {}) {
   if (command.listsUnpublished) {
     for (const line of unpublishedLines(report.unpublished)) log.info(line);
   }
-  // `--quiet` printed none of that, and what is under "Skipped" or "Refused"
-  // fails the run below: the reason goes out with the exit code.
+  // `--quiet` printed none of that. What is under "Skipped" or "Refused" fails
+  // the run below, so the reason goes out with the exit code. And a file
+  // students can open, or cannot, since this run is no detail of it.
   if (log.isQuiet()) {
-    for (const line of failingSections(lines)) log.refusal(line);
+    for (const line of quietSections(lines)) log.refusal(line);
   }
 
   printErrors(outcome.errors, { tag });
