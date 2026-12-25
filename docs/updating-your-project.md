@@ -34,6 +34,15 @@ the two records it keeps: `.coursewright-managed.json` at the root and
 `npx coursewright check` warns, without failing, that those files lag the
 installed version. [CLI Reference](cli-reference.md#upgrade) has every flag.
 
+Everybody else who works on the course runs `npm install` after pulling that
+commit. Until they do, the older release is still in their `node_modules/`, and
+an upgrade with it would put the older files back. `npx coursewright check` says
+so, and `upgrade` and `skills install` refuse:
+
+```text
+[upgrade] Coursewright 2.0.0 is installed, and this course asks for 2.1.0 (package-lock.json). Run `npm install`. Nothing in the project was changed.
+```
+
 ## What Upgrade Keeps Current
 
 The files a course gets from the starter fall into two groups. A few belong to
@@ -96,9 +105,9 @@ The starter ships `.github/dependabot.yml`, so once your course is on GitHub,
 Dependabot checks once a week and opens a pull request for each new release of
 Coursewright and of the packages the website needs, with React and its MDX
 bindings in one pull request because they move together. Merging one moves the
-dependency and nothing else: pull the merge, run `npx coursewright upgrade`, and
-commit the result. Until you do, `npx coursewright check` warns that the managed
-files lag the installed version.
+dependency and nothing else: pull the merge, run `npm install`, then
+`npx coursewright upgrade`, and commit the result. Until you do,
+`npx coursewright check` warns that the managed files lag the installed version.
 
 ## A New Major Version
 

@@ -971,6 +971,12 @@ migration, which `npx coursewright migrate` carries out and
 - `move-item` and `move-module` move the item or the module you name when
   another one has the same number, and renumber that other one too. They moved
   whichever came first in the folder, and could write one file over another.
+- After you pull an update somebody else made and before you run `npm install`,
+  `npx coursewright check` says to run `npm install`. It said the managed files
+  were not current and to run `npx coursewright upgrade`, which put the older
+  release's workflows and skills back over the newer ones. `upgrade` and
+  `skills install` now refuse when the installed version is older than the one
+  `package.json`, `package-lock.json` or the record of the last upgrade names.
 
 ### For Work on Coursewright Itself
 

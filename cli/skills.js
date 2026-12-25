@@ -16,6 +16,7 @@ const {
   planManagedFiles,
   readManagedState,
 } = require('../lib/project/managed-files');
+const { staleInstall } = require('../lib/project/stale-install');
 
 /**
  * `npx coursewright skills status | install | update`: copy the skills the engine
@@ -349,6 +350,32 @@ function isRemovedWhole(skill) {
 }
 
 /**
+ * What to tell the author when the installed package is older than the one the
+ * course asks for, or null. Not in the starter or the package itself, which
+ * run this copy whatever `package.json` says.
+ */
+function staleAdvice(projectRoot = PROJECT_ROOT) {
+  if (isPackageOwnProject(projectRoot)) return null;
+  return staleInstall({ projectRoot, running: pkg.version })?.advice ?? null;
+}
+
+/**
+ * Refuse to bring a project's files to an older release than the one that
+ * wrote them, for `upgrade` and `skills install`, their dry runs included: what
+ * they would list is the way back.
+ *
+ * @param {string} command - The tag for the message.
+ * @throws {RefusalError}
+ */
+function refuseStaleInstall(command) {
+  const advice = staleAdvice();
+  if (!advice) return;
+  throw new RefusalError(
+    `[${command}] ${advice} Nothing in the project was changed.`,
+  );
+}
+
+/**
  * `npx coursewright skills status`: what an install would do, per skill. Writes
  * nothing.
  *
@@ -372,12 +399,14 @@ function statusCommand(options = {}) {
     : 'no record of an install';
   log.info(`[skills] Coursewright ${pkg.version} skills in ${into} (${from}):`);
   for (const line of statusLines(result.skills)) log.info(line);
+  const stale = staleAdvice();
+  if (stale) log.warn(`[skills] ${stale}`);
   // A record to forget counts as well: a skill removed upstream that is
   // already gone from the project.
   const pending = result.skills.some(
     (skill) => skill.updateAvailable || skill.status === 'removed-upstream',
   );
-  if (pending) {
+  if (pending && !stale) {
     const verb = result.hasManifest ? 'update' : 'install';
     log.info(
       `[skills] Run npx coursewright skills ${verb} to bring them up to date.`,
@@ -425,6 +454,7 @@ function statusJson(result) {
 function installCommand(options = {}) {
   const dryRun = Boolean(options.dryRun);
   const force = Boolean(options.force);
+  refuseStaleInstall('skills');
   const result = installSkills({ force, dryRun });
   if (result.shipsFromHere) {
     reportShipsFromHere(result);
@@ -597,7 +627,9 @@ module.exports = {
   installSkills,
   linkForClaude,
   planSkills,
+  refuseStaleInstall,
   skillsFromEntries,
   skillsLocations,
+  staleAdvice,
   statusCommand,
 };

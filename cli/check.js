@@ -220,6 +220,10 @@ function checkManagedFiles(where) {
     log.info(`[check] managed files: skipped (${lag.skipped})`);
     return lag;
   }
+  if (lag.stale) {
+    log.warn(`[check] managed files: ${lag.stale}`);
+    return lag;
+  }
   const lines = [];
   if (lag.parts.length) lines.push(`  behind: ${lag.parts.join(', ')}`);
   if (lag.skills.length)

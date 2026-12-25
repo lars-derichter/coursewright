@@ -90,6 +90,18 @@ git restore package.json
 npm install
 ```
 
+### "Is Installed, and This Course Asks For"
+
+```text
+[check] managed files: Coursewright 2.0.0 is installed, and this course asks for 2.1.0 (package-lock.json). Run `npm install`.
+```
+
+Somebody updated the course and you pulled the commit, but the packages on your
+computer are still the older ones. Run `npm install` and try again. `check` goes
+on with the older version; `upgrade` and `skills install` refuse, because they
+would undo the update. See
+[Moving to a New Version](updating-your-project.md#moving-to-a-new-version).
+
 ## The Website
 
 ### Build Fails with Broken Links

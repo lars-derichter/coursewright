@@ -28,7 +28,13 @@ const {
   planBlock,
   projectBlock,
 } = require('../lib/project/managed-parts');
-const { installSkills, planSkills, reportInstall } = require('./skills');
+const {
+  installSkills,
+  planSkills,
+  refuseStaleInstall,
+  reportInstall,
+  staleAdvice,
+} = require('./skills');
 
 record.registerOlderSchema(1, require('../lib/project/upgrade-record-v1'));
 
@@ -387,9 +393,14 @@ function applyUpgrade(plan, { version = pkg.version } = {}) {
  * one. A part the author edited or removed is not lag: an upgrade keeps it.
  *
  * @param {object} [where] - `starterDir`, `projectRoot`, `sourceDir` for tests.
- * @returns {{ skipped: string }|{ parts: string[], skills: string[], unrecorded: string[] }}
+ * @returns {{ skipped: string }|{ stale: string }|{ parts: string[], skills: string[], unrecorded: string[] }}
+ *   `stale` is the advice for an install older than the course asks for, which
+ *   every part a newer release wrote would lag the wrong way.
  */
 function upgradeLag(where = {}) {
+  // First, because a newer release may also write its record in a newer shape.
+  const stale = staleAdvice(where.projectRoot);
+  if (stale) return { stale };
   const plan = planUpgrade(where);
   if (plan.ownProject) {
     return {
@@ -430,6 +441,7 @@ function upgradeCommand(options = {}) {
   const dryRun = Boolean(options.dryRun);
   const force = Boolean(options.force);
   const take = options.take || [];
+  refuseStaleInstall('upgrade');
   if (options.diff !== undefined) {
     const plan = planUpgrade();
     if (plan.ownProject) {

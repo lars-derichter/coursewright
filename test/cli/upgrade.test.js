@@ -15,6 +15,7 @@ const {
   planUpgrade,
   upgradeLag,
 } = require('../../cli/upgrade');
+const { hashText } = require('../../lib/project/hash');
 const { readRecord } = require('../../lib/project/upgrade-record');
 const {
   prettierCheck,
@@ -516,6 +517,12 @@ describe('npx coursewright upgrade, against the starter in this checkout', () =>
     ]) {
       write(path.join(dir, key), read(path.join(STARTER, key)));
     }
+    // The starter asks for the release, and this checkout may be a prerelease
+    // of it, which is older.
+    const manifest = path.join(dir, 'package.json');
+    const data = JSON.parse(read(manifest));
+    data.dependencies.coursewright = `^${pkg.version}`;
+    write(manifest, `${JSON.stringify(data, null, 2)}\n`);
     return dir;
   }
 
@@ -676,5 +683,98 @@ describe('npx coursewright check, on files that lag', () => {
     assert.deepEqual(Object.keys(upgradeLag({ projectRoot: STARTER })), [
       'skipped',
     ]);
+  });
+});
+
+describe('an install older than the one the course asks for', () => {
+  /** A course a newer release upgraded, with this older one installed. */
+  function behind() {
+    const dir = thinProject();
+    ok(course(dir, ['upgrade']));
+    write(
+      path.join(dir, 'package.json'),
+      `${JSON.stringify({ dependencies: { coursewright: '^98.1.0' } })}\n`,
+    );
+    for (const name of [
+      '.coursewright-managed.json',
+      '.agents/skills/.coursewright-skills.json',
+    ]) {
+      const file = path.join(dir, name);
+      write(
+        file,
+        read(file).replace(/"version": "[^"]+"/g, '"version": "98.1.0"'),
+      );
+    }
+    // What the newer release wrote there, recorded as untouched: the state in
+    // which an older upgrade puts its own copy back.
+    const workflow = path.join(dir, '.github', 'workflows', 'deploy.yml');
+    write(workflow, `${read(workflow)}# newer\n`);
+    const record = path.join(dir, MANIFEST_NAME);
+    const data = JSON.parse(read(record));
+    const part = data.files['.github/workflows/deploy.yml'];
+    part.hash = part.shipped = hashText(read(workflow));
+    write(record, `${JSON.stringify(data, null, 2)}\n`);
+    return dir;
+  }
+  const ADVICE =
+    /Coursewright \S+ is installed, and this course asks for 98\.1\.0 \(package\.json\)\. Run `npm install`\./;
+
+  it('makes check say to run npm install, and not to upgrade', () => {
+    const run = ok(course(behind(), ['check']));
+    assert.match(run.stderr, ADVICE);
+    assert.doesNotMatch(run.stderr + run.stdout, /npx coursewright upgrade/);
+    assert.doesNotMatch(run.stderr, /not current/);
+  });
+
+  for (const args of [
+    ['upgrade'],
+    ['upgrade', '--dry-run'],
+    ['upgrade', '--force'],
+    ['upgrade', '--diff', '.gitignore'],
+    ['skills', 'install'],
+    ['skills', 'update', '--force'],
+  ]) {
+    it(`refuses ${args.join(' ')}, and changes nothing`, () => {
+      const dir = behind();
+      const files = () =>
+        fs
+          .readdirSync(dir, { recursive: true, withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map((entry) => path.join(entry.parentPath, entry.name))
+          .map((file) => [file, read(file)]);
+      const before = files();
+      const run = course(dir, args);
+      assert.equal(run.status, 1, run.stdout);
+      assert.match(run.stderr, ADVICE);
+      assert.match(run.stderr, /Nothing in the project was changed\./);
+      assert.doesNotMatch(run.stderr, /\n\s+at /);
+      assert.deepEqual(files(), before);
+    });
+  }
+
+  it('makes skills status say so as well', () => {
+    const run = ok(course(behind(), ['skills', 'status']));
+    assert.match(run.stderr, ADVICE);
+    assert.doesNotMatch(run.stdout, /Run npx coursewright skills update/);
+  });
+
+  it('keeps the advice to upgrade when the install is the newer one', () => {
+    const dir = thinProject();
+    ok(course(dir, ['upgrade']));
+    write(
+      path.join(dir, 'package.json'),
+      `${JSON.stringify({ dependencies: { coursewright: '^1.0.0' } })}\n`,
+    );
+    const record = path.join(dir, MANIFEST_NAME);
+    const data = JSON.parse(
+      read(record).replaceAll(`"${pkg.version}"`, '"1.0.0"'),
+    );
+    delete data.files['.github/workflows/deploy.yml'];
+    write(record, `${JSON.stringify(data, null, 2)}\n`);
+    fs.rmSync(path.join(dir, '.github', 'workflows', 'deploy.yml'));
+    const run = ok(course(dir, ['check']));
+    assert.match(run.stderr, /not current with Coursewright/);
+    assert.match(run.stderr, /Run npx coursewright upgrade/);
+    ok(course(dir, ['upgrade']));
   });
 });

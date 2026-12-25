@@ -580,9 +580,10 @@ counts, and a folder that is no git repository is skipped.
 
 Last, it warns when the files [`upgrade`](#upgrade) keeps current, or the
 skills, lag the installed version of Coursewright, or have no record yet, and
-names `npx coursewright upgrade`. Both are warnings and never a failure: a
-course that has just moved to a new version would otherwise fail every push
-until somebody ran the upgrade.
+names `npx coursewright upgrade`. When it is the installed version that lags,
+behind what the course asks for, it names `npm install` instead. Both are
+warnings and never a failure: a course that has just moved to a new version
+would otherwise fail every push until somebody ran the upgrade.
 
 ### `check-links`
 
@@ -996,6 +997,11 @@ one that differs counts as yours, so a release could not tell your edit from its
 own older version. The command says so when it keeps a part in a project that
 had no record: compare it with the shipped copy, and pass `--force` if the
 difference is not yours.
+
+It refuses, dry run included, when the installed package is older than the
+course asks for: an older version than `package.json` or `package-lock.json`
+names, which `npm install` puts right, or than the one that last wrote either
+record. `skills install` refuses with it. Nothing is asked of the network.
 
 [`check`](#check) warns when any of this lags the installed engine, or when
 either record is missing. In the Coursewright repository, whose `starter/` is
