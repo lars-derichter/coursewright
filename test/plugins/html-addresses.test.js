@@ -101,7 +101,12 @@ describe('a link or an image written as HTML, on the site', () => {
     assert.match(first, /require\(.*\.\/_files\/pixel\.png.*\)\.default/);
     assert.doesNotMatch(first, / width=/, 'its style has a width');
     assert.match(second, /width="1" height="1"/);
-    assert.match(page, /title="T"[^>]*require\(.*\.\/_files\/demo\.html/);
+    // Docusaurus writes the path of a linked file with the separators of the
+    // system it builds on, escaped, so on Windows `./_files\\demo.html`.
+    assert.match(
+      page,
+      /title="T"[^>]*require\(.*\.\/_files(?:\/|\\+)demo\.html/,
+    );
   });
 
   it('is what the other plugins make of a link', async () => {
