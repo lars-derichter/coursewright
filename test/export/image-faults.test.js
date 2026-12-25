@@ -87,4 +87,48 @@ describe('imageFaults', () => {
         'decode image (Format error). Save it again in the format its name says.',
     );
   });
+
+  it('says of an SVG that links to an image why that cannot be', () => {
+    const drawing = image('drawing.svg', '<svg/>');
+    const reason =
+      'failed to load linked image /p/x.png in SVG (absolute paths are not allowed)';
+    assert.equal(
+      describeImageFaults(
+        `error: ${reason}\n  ┌─ media-faa79d485dc6d2dd/${drawing}.svg:1:0\n`,
+        new Map([['course/drawing.svg', path.join(root, 'drawing.svg')]]),
+      ),
+      `Typst cannot use the image course/drawing.svg: ${reason}. A PDF does ` +
+        'not show an image that an SVG only links to, and neither does the ' +
+        'website. Embed it in the SVG, or save the drawing as a PNG.',
+    );
+  });
+
+  it('leaves out where Typst looked for the linked image, a temporary folder', () => {
+    const drawing = image('relative.svg', '<svg id="relative"/>');
+    const line = describeImageFaults(
+      'error: failed to load linked image other.png in SVG (file not found, ' +
+        'searched at /var/folders/xy/T/coursewright-export-Ab12/media-ef64/other.png)\n' +
+        `  ┌─ media-ef64/${drawing}.svg:1:0\n`,
+      new Map([['course/relative.svg', path.join(root, 'relative.svg')]]),
+    );
+    assert.match(
+      line,
+      /^Typst cannot use the image course\/relative\.svg: failed to load linked image other\.png in SVG \(file not found\)\. A PDF/,
+    );
+    assert.doesNotMatch(line, /coursewright-export|var\/folders/);
+  });
+
+  it('says of a format Typst does not read which ones a PDF takes', () => {
+    // A BMP or a TIFF is what its name says, so "save it again in the format
+    // its name says" would send the author round in a circle.
+    const bitmap = image('dot.bmp', 'BM a bitmap');
+    assert.equal(
+      describeImageFaults(
+        `error: unknown image format\n  ┌─ media-09237fb7d35836e9/${bitmap}.bmp:1:0\n`,
+        new Map([['course/dot.bmp', path.join(root, 'dot.bmp')]]),
+      ),
+      'Typst cannot use the image course/dot.bmp: unknown image format. ' +
+        'A PDF takes no image of this kind: save it as a PNG or a JPEG.',
+    );
+  });
 });

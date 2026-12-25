@@ -535,6 +535,9 @@ migration, which `npx coursewright migrate` carries out and
   pandoc hands it, `media-84a8e52f655b2464/7a96fc09….png`, so a `.png` that is
   no PNG was a matter of trying one image after another. The last line now says
   which file of the course it is and what is wrong with it.
+- A PDF export that stops at an SVG with a link to another image in it, by a
+  path on the author's machine for instance, names the SVG and says why: neither
+  a PDF nor the website shows such an image. It has to be embedded in the SVG.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

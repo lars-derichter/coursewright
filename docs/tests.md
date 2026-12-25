@@ -607,6 +607,9 @@ repository, and gives each a size nothing else in the course has. The checks:
   [Overriding Layout with `--var`](export-styling.md#overriding-layout-with---var)
   names, read back as the page size, the edges of the text, the height of a
   word, the fonts and a numbered heading.
+- **An image Typst cannot read**: a `.png` that is no PNG, and an SVG that links
+  to another image. The export of each has to fail and to name the file of the
+  course, where Typst names a copy.
 - **Heading structure**: `pdftotext` finds the module, page and section titles
   of the fixture and two tutorial headings; in the DOCX they sit in `Heading1`,
   `Heading2` and `Heading3` paragraphs, a module, a page and a section. The two

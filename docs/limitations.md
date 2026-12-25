@@ -68,6 +68,12 @@ Their short list, in full:
   the comment above the block, where it may have as many as it likes. A `<pre>`
   between two tags is cut the same way: what comes after its blank line is a
   paragraph and no longer code. The markdown export drops every comment whole.
+- **An image that an SVG only links to is shown nowhere.** A drawing can hold a
+  picture by its path, as `<image href="/Users/you/photo.png">`. The website
+  leaves its place empty, and a PDF export stops and names the drawing. Embed
+  the picture when you place it in the drawing, or save the drawing as a PNG.
+  The website, Canvas and a Word export take the SVG as it is, so a path in it
+  goes along.
 - **Word gives up a few things PDF keeps.** SVG images need an extra converter,
   Word's table of contents starts empty until refreshed, and fonts must be
   installed on the machine that opens the document. The

@@ -144,6 +144,10 @@ web page saved in its place for instance, or that is damaged. The line names the
 file and gives Typst's reason. Open the file, save it again as an image, and
 export again. A Word export takes the file as it is and gives no warning.
 
+An SVG that only links to another image stops the PDF in the same way. The line
+says so, and [Limitations](limitations.md) says why: embed that image in the
+SVG.
+
 ### An SVG Image Is Missing from the Word Document
 
 Pandoc puts the SVG itself in the DOCX, and a program that shows no SVG, such as

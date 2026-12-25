@@ -140,6 +140,14 @@ const STYLE_MARGIN = '3cm';
 /** Images no PDF can hold, and what the export has to say of each. */
 const UNUSABLE = [
   { file: 'no-picture.png', contents: 'text', says: /decode.*Save it again/ },
+  // By an absolute path, as a drawing program writes one; there is no such file.
+  {
+    file: 'links.svg',
+    contents:
+      '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40">' +
+      '<image href="/nowhere/at-all.png" width="10" height="10"/></svg>',
+    says: /\/nowhere\/at-all\.png.*only links to.*Embed/,
+  },
 ];
 
 const pageWithImages = (outside) => `---
