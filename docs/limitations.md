@@ -391,6 +391,18 @@ that run's to delete, and a shared binary under the root `course/_files/`
 belongs to no module at all, which is the same answer taken further. Run the
 prune over the whole course when you want the orphaned binaries gone.
 
+The file a renamed binary leaves behind waits for that sweep as well when a page
+ever embedded the binary, even if only a file item uses it by now. The push that
+uploads the new name deletes the old file only when nothing in the sync state
+names it, and the state still does. That no page uses the file takes the whole
+course to say, so the old copy stays under `Orphaned on Canvas` until a prune.
+
+A dry run lists an embedded file for deletion by what the sync state says of it.
+Somebody may have renamed the file in Canvas since. Finding out takes a request
+for each file, which only the real run makes, right before the delete: it leaves
+such a file where it is and says what it is called now. So a prune can delete
+fewer files than its dry run announced.
+
 ### Deleting a Module Folder Is Safer Than Deleting an Assignment File
 
 The asymmetry runs the wrong way round from what you would expect:
@@ -813,6 +825,12 @@ deleted it in Canvas, and a page students can see shows the file. Any other
 locked file that such a page shows is left locked, and the run that uploads it
 names it under "Locked on Canvas". A lock does not follow a file you rename
 here: under its new name it is a new file to Canvas, and open.
+
+Whether a file is locked, a run knows from what Canvas answered earlier in that
+run. When somebody opens the file in Canvas in between, the run sends one
+request too many to open it and lists it under "Unlocked on Canvas" all the
+same. Nothing changes by that request. Asking again first would cost one for
+every file a run opens.
 
 Of an assignment, push sends `points_possible`, `submission_types`, `due_at`,
 `unlock_at` and `lock_at`. Everything else in an assignment's frontmatter is

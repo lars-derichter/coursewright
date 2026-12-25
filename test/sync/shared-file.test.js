@@ -573,6 +573,31 @@ describe('the file once only the file item uses it', () => {
     assert.match(await course.run('status'), /Nothing to do/);
   });
 
+  it('is an orphan until a prune after a rename, when a page embedded it once', async (t) => {
+    const course = await onlyWrapped(t);
+    const { row } = look(course);
+    course.write(
+      BEFORE,
+      '---\ntitle: Basics\npublished: true\n---\n\nNo link.\n',
+    );
+    await course.run('push');
+    course.remove(DOCX);
+    course.write('01-start/_files/new.docx', 'v1');
+    course.write(ITEM, wrapper({ ref: '_files/new.docx' }));
+    await course.run('push');
+    assert.notEqual(look(course).row.canvas_id, row.canvas_id);
+    assert.match(
+      await course.run('push'),
+      /Orphaned on Canvas[^\n]*\n.*_files\/course\.docx: embedded file/,
+    );
+    assert.ok(course.canvas.file(row.canvas_id));
+    assert.match(
+      await course.run('push', { pruneCanvas: true }),
+      /1 file deleted/,
+    );
+    assert.equal(course.canvas.file(row.canvas_id), undefined);
+  });
+
   it('is reported as left there when somebody renamed it on Canvas', async (t) => {
     const course = filesCourse(t, {
       [INTRO]: category('Start', 1),
@@ -585,6 +610,11 @@ describe('the file once only the file item uses it', () => {
     course.write(
       BEFORE,
       '---\ntitle: Basics\npublished: true\n---\n\nNo link.\n',
+    );
+    // A dry run asks Canvas nothing about it, so it cannot know.
+    assert.match(
+      await course.run('sync', { pruneCanvas: true, dryRun: true }),
+      /1 file deleted/,
     );
     const out = await course.run('sync', { pruneCanvas: true });
     assert.doesNotMatch(out, /file deleted/);
