@@ -89,6 +89,16 @@ describe('prependTitleHeading', () => {
     assert.equal(out, '## Title {#sec-x}\n\nJust body');
   });
 
+  it('keeps the indentation of a body that opens with an indented code block', () => {
+    const out = prependTitleHeading(
+      '\n  \n    $ ls\n\nText.\n\n',
+      page('m/p.md', 'Title'),
+      2,
+      'sec-x',
+    );
+    assert.equal(out, '## Title {#sec-x}\n\n    $ ls\n\nText.');
+  });
+
   it('uses the frontmatter title even when the body opens with a heading', () => {
     const out = prependTitleHeading(
       '# Other\n\nBody',

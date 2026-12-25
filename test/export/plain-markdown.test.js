@@ -284,6 +284,19 @@ describe('prependTitleHeading', () => {
     assert.equal(out, '## Title\n\nJust body');
   });
 
+  it('keeps the indentation of a page that opens with an indented code block', () => {
+    const body = preprocessPlainItem(
+      '---\ntitle: T\n---\n\n    $ ls\n\nText.\n',
+      page('m/p.md', 'Title'),
+      {},
+    );
+    assert.equal(body, '    $ ls\n\nText.');
+    assert.equal(
+      prependTitleHeading(`\n${body}\n`, page('m/p.md', 'Title'), 2),
+      '## Title\n\n    $ ls\n\nText.',
+    );
+  });
+
   it('uses the frontmatter title even when the body opens with a heading', () => {
     const out = prependTitleHeading(
       '# Other\n\nBody',

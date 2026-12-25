@@ -582,6 +582,9 @@ migration, which `npx coursewright migrate` carries out and
   backslash makes text, is a link in a PDF or Word export as it is on the
   website. The export took it for an image, and wrote the path of the file in
   the project where the link was.
+- A page that opens with an indented code block keeps it in every export. The
+  exporter cut the white space before a page's text, the four spaces of the
+  first line among it, so that line and those under it printed as a paragraph.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

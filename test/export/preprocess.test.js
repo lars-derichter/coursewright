@@ -514,6 +514,18 @@ describe('preprocessItem', () => {
     );
   });
 
+  it('keeps the indentation of a page that opens with an indented code block', () => {
+    // Trimmed like the blank lines around it, the code became a paragraph.
+    assert.equal(
+      preprocessItem(
+        '---\ntitle: Open\n---\n\n    $ ls -l\n    total 0\n\nText.\n\n',
+        item,
+        ctx,
+      ),
+      '    $ ls -l\n    total 0\n\nText.',
+    );
+  });
+
   it('follows a reference to an image and to a page as an inline one', () => {
     const images = new Map();
     const out = preprocessItem(
