@@ -1018,6 +1018,12 @@ migration, which `npx coursewright migrate` carries out and
   typed. A setting written in a way it cannot edit, such as
   `export: { style: generic }` on one line, is named with the value to put
   there, and the file is left as it is.
+- `npx coursewright split-item --line` and **Split Item at Cursor** cut a page
+  with Windows line endings (CRLF), or with a byte order mark in front, at the
+  line you point at. They did not count its frontmatter, so the cut landed that
+  many lines too low, or the command refused a line near the end of the page.
+  Both halves keep the line endings the page had, and so does a page in which an
+  item or module command only respells a link.
 
 ### For Work on Coursewright Itself
 

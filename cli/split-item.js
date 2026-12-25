@@ -14,19 +14,32 @@ const {
   parseFrontmatter,
   serializeFrontmatter,
 } = require('../lib/convert/frontmatter');
+const { eolOf } = require('../lib/text-form');
 const { applyRenames } = require('./course-changes');
 
 /**
- * Count the number of lines occupied by frontmatter in the raw file.
- * Returns 0 if there is no frontmatter.
+ * The body of a file as the lines a split counts, and how many lines of the
+ * file come before the first of them, so that a line number from an editor can
+ * be turned into one of the body. What the frontmatter is, is the parser's
+ * answer: a byte order mark, CRLF endings and a space behind a fence are part
+ * of the file and change no line number.
+ *
+ * @returns {{data: object, lines: string[], frontmatter: number, before: number}}
+ *   `frontmatter` counts its lines, both fences included; `before` adds the
+ *   empty line that usually follows it and is no line of the body.
  */
-function _frontmatterLineCount(rawContent) {
-  const lines = rawContent.split('\n');
-  if (lines[0] !== '---') return 0;
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i] === '---') return i + 1; // include closing ---
-  }
-  return 0;
+function _bodyOf(raw, filePath) {
+  const { data, content } = parseFrontmatter(raw, filePath);
+  const lines = content.split(/\r?\n/);
+  // The body is the end of the file, so what is not in it comes before it.
+  const frontmatter = raw.split('\n').length - lines.length;
+  const blank = lines[0] === '' ? 1 : 0;
+  return {
+    data,
+    lines: lines.slice(blank),
+    frontmatter,
+    before: frontmatter + blank,
+  };
 }
 
 /**
@@ -47,11 +60,11 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   // Before the first half is written over the file.
   const slug = slugOrRefuse(newTitle, 'split-item');
   const raw = fs.readFileSync(filePath, 'utf8');
-  const parsed = parseFrontmatter(raw, filePath);
-
-  const bodyLines = parsed.content.split('\n');
-  // Remove leading empty line that gray-matter sometimes adds
-  if (bodyLines[0] === '') bodyLines.shift();
+  const { data, lines: bodyLines } = _bodyOf(raw, filePath);
+  // Both halves keep the line endings of the file. A byte order mark stays on
+  // the file that has it, and the new file gets none.
+  const eol = eolOf(raw);
+  const mark = raw.startsWith('\uFEFF') ? '\uFEFF' : '';
 
   if (bodyLine < 1 || bodyLine >= bodyLines.length) {
     console.error(
@@ -64,11 +77,9 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   const secondPart = bodyLines.slice(bodyLine).join('\n');
 
   // Write first part back to original file
-  const firstResult = serializeFrontmatter(
-    parsed.data,
-    '\n' + firstPart + '\n',
-  );
-  await writeMarkdown(filePath, firstResult);
+  const firstResult =
+    mark + serializeFrontmatter(data, '\n' + firstPart + '\n');
+  await writeMarkdown(filePath, firstResult, undefined, eol);
   console.log(
     `[split-item] Updated ${path.basename(filePath)} (lines 1-${bodyLine})`,
   );
@@ -103,14 +114,14 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     // a new title: identity lives in `.canvas-sync.json`, keyed by path, so the
     // new path is a new item and nothing here has to be cleared to make that
     // true.
-    const newFrontmatter = { ...parsed.data, title: newTitle };
+    const newFrontmatter = { ...data, title: newTitle };
     const newFileName = `${pad(newPosition)}-${slug}.md`;
     const newFilePath = path.join(targetDir, newFileName);
     const secondResult = serializeFrontmatter(
       newFrontmatter,
       '\n' + secondPart + '\n',
     );
-    await writeMarkdown(newFilePath, secondResult);
+    await writeMarkdown(newFilePath, secondResult, undefined, eol);
     console.log(`[split-item] Created ${newFileName} (remaining lines)`);
   } finally {
     await applyRenames([{ fromDir: targetDir, renames }]);
@@ -134,19 +145,14 @@ async function splitItem(options) {
       process.exit(1);
     }
     const raw = fs.readFileSync(filePath, 'utf8');
-    const fmLines = _frontmatterLineCount(raw);
+    const { data, frontmatter, before } = _bodyOf(raw, filePath);
 
-    if (rawLine <= fmLines) {
+    if (rawLine <= frontmatter) {
       console.error('[split-item] Error: Split line falls within frontmatter.');
       process.exit(1);
     }
 
-    // _splitFile drops the blank line gray-matter leaves at the start of the
-    // body, so when the raw file has one right after the frontmatter the
-    // body-line numbering starts one line later.
-    const lines = raw.split('\n');
-    const blankAfterFm = fmLines > 0 && lines[fmLines] === '' ? 1 : 0;
-    const bodyLine = rawLine - fmLines - blankAfterFm;
+    const bodyLine = rawLine - before;
     if (bodyLine < 1) {
       console.error(
         '[split-item] Error: Split line falls before the body content.',
@@ -156,8 +162,7 @@ async function splitItem(options) {
     const targetDir = path.dirname(filePath);
 
     // Determine title
-    const parsed = parseFrontmatter(raw, filePath);
-    const originalTitle = parsed.data.title || path.basename(filePath, '.md');
+    const originalTitle = data.title || path.basename(filePath, '.md');
     const newTitle = opts.title || `${originalTitle} (Part 2)`;
 
     await _splitFile(filePath, bodyLine, newTitle, targetDir);
@@ -198,10 +203,7 @@ async function splitItem(options) {
 
   const filePath = path.join(targetDir, item.name);
   const raw = fs.readFileSync(filePath, 'utf8');
-  const parsed = parseFrontmatter(raw, filePath);
-  const bodyLines = parsed.content.split('\n');
-  // Remove leading empty line that gray-matter sometimes adds
-  const displayLines = bodyLines[0] === '' ? bodyLines.slice(1) : bodyLines;
+  const { data, lines: displayLines } = _bodyOf(raw, filePath);
 
   console.log(
     `\nFile has ${displayLines.length} body lines (after frontmatter).\n`,
@@ -218,7 +220,7 @@ async function splitItem(options) {
     process.exit(1);
   }
 
-  const originalTitle = parsed.data.title || path.basename(item.name, '.md');
+  const originalTitle = data.title || path.basename(item.name, '.md');
   const defaultTitle = `${originalTitle} (Part 2)`;
   const newTitle = await prompt(rl, 'Title for the new file', defaultTitle);
   rl.close();
@@ -233,4 +235,4 @@ async function splitItem(options) {
 
 module.exports = splitItem;
 module.exports._splitFile = _splitFile;
-module.exports._frontmatterLineCount = _frontmatterLineCount;
+module.exports._bodyOf = _bodyOf;

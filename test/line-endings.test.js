@@ -170,30 +170,25 @@ describe('the starter with CRLF endings and a byte order mark', () => {
     }
   });
 
-  knownDefect(
-    'C-29: split-item --line cuts a CRLF file at the line it cuts the LF file',
-    (t) => {
-      const twins = lineEndingTwins(t);
-      const page = 'course/01-getting-started/01-how-this-works.md';
-      const halves = (root) => {
-        const result = course(root, [
-          'split-item',
-          '--file',
-          page,
-          '--line',
-          '12',
-          '--title',
-          'Second half',
-        ]);
-        precondition(
-          result.status === 0,
-          `split-item exits 0: ${result.stderr}`,
-        );
-        return normalised(fs.readFileSync(path.join(root, page), 'utf8'));
-      };
-      assert.equal(halves(twins.crlf), halves(twins.lf));
-    },
-  );
+  it('splits a CRLF file at the line it splits the LF file at', (t) => {
+    const twins = lineEndingTwins(t);
+    const page = 'course/01-getting-started/01-how-this-works.md';
+    const halves = (root) => {
+      const result = course(root, [
+        'split-item',
+        ...['--file', page, '--line', '12', '--title', 'Second half'],
+      ]);
+      assert.equal(result.status, 0, result.stderr);
+      return ['01-how-this-works.md', '02-second-half.md'].map((name) =>
+        normalised(
+          fs.readFileSync(path.join(root, path.dirname(page), name), 'utf8'),
+        ),
+      );
+    };
+    const lf = halves(twins.lf);
+    assert.deepEqual(halves(twins.crlf), lf);
+    assert.deepEqual(halves(twins.bom), lf);
+  });
 
   // The twins leave the mark off JSON, so this test adds it where the finding
   // has it: on a `_category_.json`, which Windows PowerShell 5.1 writes that

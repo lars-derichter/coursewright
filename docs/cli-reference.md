@@ -490,6 +490,10 @@ npx coursewright split-item [options]
 | `-l, --line <number>` | Line number to split at                                                  |
 | `--title <name>`      | Title for the new second file (only read with `--file` and `--line`)     |
 
+The line `--line` names is the last one of the first half, counted as an editor
+counts it: from the top of the file, frontmatter included. Both halves keep the
+line endings the file has.
+
 None of the item commands touch Canvas either; see the note under
 [Modules](#modules).
 
