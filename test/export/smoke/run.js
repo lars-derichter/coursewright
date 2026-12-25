@@ -4,6 +4,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 
+const { machinePath, pdfParts } = require('../../helpers/machine-paths');
 const { readZip } = require('../../helpers/zip');
 
 /**
@@ -30,7 +31,8 @@ const { readZip } = require('../../helpers/zip');
  * their size under `word/media/` in the DOCX), and the heading structure (the
  * module, page and section titles in the PDF's text; a Heading1, Heading2 and
  * Heading3 paragraph carrying them in the DOCX, beside the tutorial's own), and
- * what a page of GitHub Flavored Markdown says in each of the three.
+ * what a page of GitHub Flavored Markdown says in each of the three. And that no
+ * part of a PDF or a DOCX names a folder of the machine it was made on.
  *
  * Those three programs are all it needs, on Windows too: a DOCX is read with
  * Node (test/helpers/zip.js), every program is started without a shell, with
@@ -85,6 +87,23 @@ const IMAGES = [
   { file: 'second picture.png', width: 173, height: 59, rgb: [52, 120, 198] },
 ];
 
+/** One in the subsection, with the file name of one of those. */
+const NAMESAKE = {
+  file: IMAGES[0].file,
+  width: 139,
+  height: 71,
+  rgb: [150, 90, 180],
+};
+
+/** The images of the fixture module by the name the DOCX has for each. */
+const PICTURES = new Map([
+  ...IMAGES.map((image) => [
+    `course/${MODULE_DIR}/_files/my pictures/${image.file}`,
+    image,
+  ]),
+  [`course/${MODULE_DIR}/03-further-down/_files/${NAMESAKE.file}`, NAMESAKE],
+]);
+
 /**
  * A PNG outside the project, which the page asks for by its absolute path:
  * once in a reference, which only pandoc resolves, and once in the image.
@@ -130,6 +149,12 @@ Linked with an escaped space:
 Linked inside angle brackets:
 
 ![Second picture](<_files/my pictures/second picture.png>)
+
+In a table:
+
+| Picture                                                  |
+| -------------------------------------------------------- |
+| ![First picture](_files/my%20pictures/first%20picture.png) |
 
 By a reference to a file that is not of the course:
 
@@ -305,14 +330,19 @@ function buildProject(dir) {
   );
   fs.writeFileSync(path.join(moduleDir, '02-a-gfm-page.md'), GFM_PAGE);
   const subsection = path.join(moduleDir, '03-further-down');
-  fs.mkdirSync(subsection);
+  fs.mkdirSync(path.join(subsection, '_files'), { recursive: true });
   fs.writeFileSync(
     path.join(subsection, '_category_.json'),
     `${JSON.stringify({ label: SUBSECTION_TITLE }, null, 2)}\n`,
   );
   fs.writeFileSync(
     path.join(subsection, '01-a-page-in-a-subsection.md'),
-    `---\ntitle: ${SUBSECTION_PAGE_TITLE}\n---\n\nNothing else here.\n`,
+    `---\ntitle: ${SUBSECTION_PAGE_TITLE}\n---\n\n` +
+      `![Another first picture](<_files/${NAMESAKE.file}>)\n`,
+  );
+  fs.writeFileSync(
+    path.join(subsection, '_files', NAMESAKE.file),
+    png(NAMESAKE.width, NAMESAKE.height, NAMESAKE.rgb),
   );
   for (const image of IMAGES) {
     fs.writeFileSync(
@@ -390,6 +420,23 @@ function embeddedImages(file) {
     rows.some(
       (cols) => Number(cols[3]) === width && Number(cols[4]) === height,
     );
+}
+
+/**
+ * That no part of a document names a folder of this machine: the project's, the
+ * one this checkout is in, or one the exporter works in. A document goes to
+ * students, and a path has the author's account name in it.
+ */
+function checkNamesNoFolder(parts, work) {
+  const folders = [work, ROOT, 'coursewright-export-', 'course-export-'];
+  let clean = true;
+  for (const [name, data] of parts) {
+    const found = machinePath(data, folders);
+    if (found === null) continue;
+    clean = false;
+    check(false, `${name} names a folder of this machine: ${found}`);
+  }
+  if (clean) check(true, `none of its ${parts.size} parts names a folder`);
 }
 
 /** An export in the author's own style, whose template reads two files. */
@@ -481,7 +528,7 @@ function checkPdf(file) {
   check(startsWith(file, [...Buffer.from('%PDF-')]), 'starts with %PDF-');
 
   const embeds = embeddedImages(file);
-  for (const image of IMAGES) {
+  for (const image of PICTURES.values()) {
     check(embeds(image), `embeds ${image.file} (${sizeOf(image)})`);
   }
   const logo = pngSize(fs.readFileSync(path.join(GENERIC_STYLE, 'logo.png')));
@@ -550,7 +597,7 @@ function bulletOf(numbering, list) {
   return abstract?.[1] ?? null;
 }
 
-function checkDocx(file) {
+function checkDocx(file, work) {
   process.stdout.write(`\nDOCX: ${file}\n`);
   check(startsWith(file, [0x50, 0x4b, 0x03, 0x04]), 'is a zip archive');
   const entries = readZip(fs.readFileSync(file));
@@ -564,7 +611,7 @@ function checkDocx(file) {
     .filter(([name]) => name.startsWith('word/media/'))
     .map(([, data]) => pngSize(data))
     .filter(Boolean);
-  for (const image of IMAGES) {
+  for (const image of PICTURES.values()) {
     check(
       media.some((s) => s.width === image.width && s.height === image.height),
       `word/media holds ${image.file} (${image.width}x${image.height})`,
@@ -578,7 +625,15 @@ function checkDocx(file) {
     'leaves out the image outside the project',
   );
 
+  checkNamesNoFolder(entries, work);
+
   const xml = part('word/document.xml');
+  for (const name of PICTURES.keys()) {
+    check(
+      xml.includes(`<pic:cNvPr descr="${name}"`),
+      `names an image "${name}"`,
+    );
+  }
   check(
     /TOC \\o &quot;1-3&quot;/.test(xml),
     'the contents field reaches level 3, a page in a subsection',
@@ -658,7 +713,18 @@ function main() {
     checkPdf(pdf);
     checkLaidOutPdf(laidOut);
     checkStyledPdf(styled);
-    checkDocx(docx);
+    for (const made of [pdf, laidOut, styled]) {
+      process.stdout.write(`\nThe parts of ${path.basename(made)}\n`);
+      const parts = pdfParts(fs.readFileSync(made));
+      // No stream holds the text of a page as letters, and a path a page
+      // prints is the one a reader sees.
+      parts.set(
+        'the text of its pages',
+        Buffer.from(run('pdftotext', ['-enc', 'UTF-8', made, '-'])),
+      );
+      checkNamesNoFolder(parts, work);
+    }
+    checkDocx(docx, work);
     checkMarkdown(md);
   } finally {
     // Windows holds on to a file for a moment after the program that had it

@@ -315,6 +315,14 @@ migration, which `npx coursewright migrate` carries out and
   `image("banner.png")`. See
   [What a Template Can Read](docs/export-styling.md#what-a-template-can-read).
 
+- **For a course with a `filter.lua` of its own:** in a Word export the `src` of
+  an image is its path in the project, `course/01-intro/_files/a.png`, where it
+  was the full path of the file. In a PDF export it still is the full path. A
+  `filter.lua` you copied from a shipped style needs no change: it leaves images
+  alone. One that opens the file `src` names finds none in a Word export: ask
+  pandoc for the image instead, `pandoc.mediabag.fetch(el.src)`, which gives it
+  in both. See [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
+
 ### New
 
 - Coursewright is an npm package. The package carries the CLI, the site
@@ -448,6 +456,17 @@ migration, which `npx coursewright migrate` carries out and
   a PDF or Word export, as one outside `course/` already was, and its alt text
   stays. Such a page used to put any image file on the computer into the
   document.
+- A Word export no longer names the folders on your computer. It held the full
+  path of every image, `/Users/<your name>/…/course/01-intro/_files/a.png`, out
+  of sight in the file but there for whoever you gave it to; it now holds
+  `course/01-intro/_files/a.png`. Word files you exported before still have the
+  full paths: export again what you hand out. The markdown that
+  `--keep-markdown` leaves in `exports/` has the short paths as well. With
+  `rsvg-convert` installed, an SVG image now also comes with a PNG of it, for a
+  program that shows no SVG.
+- An image whose path has a line break in it, written `%0A`, is left out of a
+  PDF or Word export and its alt text stays. Such a path could bring an image
+  from outside `course/` into the document.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

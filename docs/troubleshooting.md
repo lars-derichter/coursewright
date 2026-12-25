@@ -106,10 +106,12 @@ warning is normal on a machine without them. Silence it by picking a font
 
 ### An SVG Image Is Missing from the Word Document
 
-For DOCX, pandoc needs `rsvg-convert` on the PATH to rasterise inline SVG (it
-ships with librsvg: `brew install librsvg`); without it the image is dropped
-with a warning. The PDF renders SVG natively. Use PNG for images that must
-appear in DOCX everywhere.
+Pandoc puts the SVG itself in the DOCX, and a program that shows no SVG, such as
+a Word older than 2016, then has nothing to show. With `rsvg-convert` on the
+PATH (it ships with librsvg: `brew install librsvg`) pandoc adds a PNG of each
+SVG for those programs; without it, it warns that it could not convert the image
+and the document holds the SVG alone. Install it and export again. The PDF
+renders SVG natively. Use PNG for images that must appear in DOCX everywhere.
 
 ### The Word Table of Contents Shows Empty
 

@@ -3,7 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { buildPandocArgs } = require('../../lib/export/pandoc');
+const { buildPandocArgs, listImages } = require('../../lib/export/pandoc');
 const { readZip } = require('./zip');
 
 /**
@@ -34,15 +34,15 @@ const NO_PANDOC =
 /**
  * Combined markdown through pandoc with the arguments an export builds: the
  * Typst source a PDF is compiled from, without a template and without running
- * Typst, or the `word/document.xml` of the DOCX.
+ * Typst, or every part of the DOCX.
  *
  * @param {string} markdown - What `buildCombinedMarkdown` gives.
- * @param {'pdf'|'docx'} [format]
- * @param {Iterable<string>} [images] - The local images the page may embed, as
+ * @param {'pdf'|'docx'} format
+ * @param {Map<string, string>} [images] - The local images the page may embed, as
  *   `runPandoc` takes them; any image when left out.
- * @returns {string}
+ * @returns {string|Map<string, Buffer>}
  */
-function renderMarkdown(markdown, format = 'pdf', images) {
+function runPandocOn(markdown, format, images) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pandoc-'));
   try {
     const input = path.join(dir, 'page.md');
@@ -50,7 +50,7 @@ function renderMarkdown(markdown, format = 'pdf', images) {
     fs.writeFileSync(input, markdown);
     const imageList = images && 'images.txt';
     if (images) {
-      fs.writeFileSync(path.join(dir, imageList), [...images].join('\n'));
+      fs.writeFileSync(path.join(dir, imageList), listImages(images));
     }
     const args = buildPandocArgs({
       input,
@@ -62,8 +62,7 @@ function renderMarkdown(markdown, format = 'pdf', images) {
     });
     if (format === 'docx') {
       execFileSync('pandoc', args, { cwd: dir, stdio: QUIET });
-      const entries = readZip(fs.readFileSync(output));
-      return entries.get('word/document.xml').toString('utf8');
+      return readZip(fs.readFileSync(output));
     }
     const typst = [];
     for (let i = 0; i < args.length; i += 1) {
@@ -87,4 +86,15 @@ function renderMarkdown(markdown, format = 'pdf', images) {
   }
 }
 
-module.exports = { NO_PANDOC, renderMarkdown };
+/** The parts of the DOCX an export makes of it, name to bytes. */
+function renderDocx(markdown, images) {
+  return runPandocOn(markdown, 'docx', images);
+}
+
+/** The Typst source, or the `word/document.xml` of the DOCX. */
+function renderMarkdown(markdown, format = 'pdf', images) {
+  if (format === 'pdf') return runPandocOn(markdown, format, images);
+  return renderDocx(markdown, images).get('word/document.xml').toString('utf8');
+}
+
+module.exports = { NO_PANDOC, renderDocx, renderMarkdown };

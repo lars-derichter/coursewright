@@ -585,8 +585,17 @@ repository, and gives each a size nothing else in the course has. The checks:
 - **File type**, by magic bytes: `%PDF-` for the PDF, a zip holding
   `[Content_Types].xml` and `word/document.xml` for the DOCX.
 - **Embedded images**: `pdfimages -list` shows an image of each fixture's size;
-  `word/media/` holds a PNG of each. A third image, outside the project and
-  linked by its absolute path, is in neither.
+  `word/media/` holds a PNG of each. So does an image in a subsection with the
+  file name of one of the two. An image outside the project, linked by its
+  absolute path, is in neither.
+- **No folder of the machine**: every part of the DOCX, and each PDF with its
+  streams inflated, is searched for the project's folder, this checkout's and
+  those the exporter works in, with slashes and with backslashes. So is the text
+  `pdftotext` reads from the pages of each PDF, with its line breaks taken out:
+  no stream holds that as letters, and a page is where a path would print. A
+  failure names the part and what it found. The DOCX has each image by its path
+  in the project. `test/export/machine-paths.test.js` holds the search itself to
+  finding a folder in each of those spellings.
 - **The style's own files**: the PDF holds the shipped style's logo, and a
   second PDF, in a copy of that style in a folder with a space and an accent,
   the logo and the banner of that copy. That style also has a `variables.yaml`

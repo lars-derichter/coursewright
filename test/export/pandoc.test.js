@@ -8,6 +8,7 @@ const path = require('path');
 const {
   PAGE_FILTER,
   buildPandocArgs,
+  listImages,
   typstFontPaths,
 } = require('../../lib/export/pandoc');
 
@@ -153,6 +154,48 @@ describe('buildPandocArgs', () => {
   });
 });
 
+describe('listImages', () => {
+  /** The list as page-content.lua reads it back. */
+  const read = (list) =>
+    [...list.matchAll(/([^\n]+)\n([^\n]+)/g)].map(([, name, file]) => [
+      name,
+      file,
+    ]);
+
+  it('gives each image two lines, its name and its file', () => {
+    const images = new Map([
+      ['course/01-a/_files/a.png', path.resolve('/p/course/01-a/_files/a.png')],
+      [
+        'course/01-a/_files/b c.png',
+        path.resolve('/p/course/01-a/_files/b c.png'),
+      ],
+    ]);
+    assert.deepEqual(
+      read(listImages(images)),
+      [...images].map(([name, file]) => [name, file.split(path.sep).join('/')]),
+    );
+    assert.equal(listImages(new Map()), '');
+  });
+
+  it('refuses a path that is no line of its own', () => {
+    // Listed, the second line of the first image would be the name of the
+    // second, and that name would stand for any file the line after it says.
+    for (const [name, file] of [
+      ['course/01-a/_files/x\ncourse/evil.png', '/p/course/01-a/_files/x'],
+      ['course/01-a/_files/x', '/p/course/01-a/_files/x\n/etc/hosts'],
+      ['course/01-a/_files/x\r', '/p/course/01-a/_files/x'],
+      ['', '/p/course/01-a/_files/x'],
+      ['course/01-a/_files/x', ''],
+    ]) {
+      assert.throws(
+        () => listImages(new Map([[name, file]])),
+        /has to be one line/,
+        JSON.stringify([name, file]),
+      );
+    }
+  });
+});
+
 describe('typstFontPaths', () => {
   const none = () => false;
   const all = () => true;
@@ -287,7 +330,10 @@ describe(
           ]),
         ),
         variables: { fontsize: '12pt', margin: { rest: '2cm' } },
-        images: ['/course/a.png', '/course/b c.png'],
+        images: new Map([
+          ['course/a.png', '/p/course/a.png'],
+          ['course/b c.png', '/p/course/b c.png'],
+        ]),
       }).then(
         () => console.log('resolved'),
         (err) => console.log('rejected: ' + err.message),
@@ -347,7 +393,12 @@ describe(
       });
       assert.match(args, / --defaults \.coursewright\/variables\.yaml /);
       assert.match(args, / -V fontsize=12pt/);
-      assert.equal(images, '/course/a.png\n/course/b c.png');
+      assert.deepEqual(images.split('\n'), [
+        'course/a.png',
+        '/p/course/a.png',
+        'course/b c.png',
+        '/p/course/b c.png',
+      ]);
       assert.equal(logo, 'LOGO');
       assert.match(args, / -V logo=logo\.png /);
       assert.match(

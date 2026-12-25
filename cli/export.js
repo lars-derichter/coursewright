@@ -833,7 +833,7 @@ async function exportCmd(paths = [], options = {}) {
   if (meta.regime !== 'bare') meta.toc = true;
 
   const { linkMap, courseId } = buildLinkContext();
-  const images = new Set();
+  const images = new Map();
   const combined = buildCombinedMarkdown(mode.groups, meta, {
     courseDir: COURSE_DIR,
     images,

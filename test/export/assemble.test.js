@@ -279,7 +279,7 @@ describe('buildCombinedMarkdown', () => {
       const md = render('pic.png');
       const image = md.indexOf('![](<');
       const attachment = md.indexOf('::: {.attachment name="pic.png"}');
-      assert.match(md, /!\[\]\(<.*pic\.png>\)/);
+      assert.ok(md.includes('![](<course/01-a/_files/pic.png>)'));
       assert.ok(image !== -1 && attachment !== -1 && image < attachment);
     });
 
@@ -557,9 +557,7 @@ describe('buildCombinedMarkdown — items straight from the scanner', () => {
     );
 
     assert.ok(
-      md.includes(
-        `![Diagram](<${path.join(courseDir, '01-a', '_files', 'd.png').split(path.sep).join('/')}>)`,
-      ),
+      md.includes('![Diagram](<course/01-a/_files/d.png>)'),
       `image not resolved from the item folder:\n${md}`,
     );
     assert.match(md, /See \[next\]\(#sec-01-a-02-next\)/);

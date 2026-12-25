@@ -82,34 +82,24 @@ describe('shiftHeadings', () => {
 
 describe('rewriteImagePaths', () => {
   const courseDir = '/course';
-  // The destination is written with forward slashes on every platform:
-  // pandoc reads a backslash in a link destination as an escape.
-  const pandocPath = (p) => path.resolve(p).split(path.sep).join('/');
 
-  it('rewrites a relative image path to an absolute path', () => {
+  it('rewrites a relative image path to one from the project', () => {
     const out = rewriteImagePaths(
       '![alt](./_files/img.svg)',
       '01-mod/01-page.md',
       courseDir,
     );
-    assert.equal(
-      out,
-      `![alt](<${pandocPath('/course/01-mod/_files/img.svg')}>)`,
-    );
+    assert.equal(out, '![alt](<course/01-mod/_files/img.svg>)');
   });
 
-  it('keeps a project folder with a space in one destination', () => {
-    // A bare destination ends at the first space, so pandoc used to read
-    // `/Users/me/My` as the path and the rest as a broken title.
+  it('writes nothing of the folder the project is in', () => {
+    // What the markdown holds can end up in the document.
     const out = rewriteImagePaths(
       '![alt](_files/img.png)',
       '01-mod/01-page.md',
       '/Users/me/My Course/course',
     );
-    assert.equal(
-      out,
-      `![alt](<${pandocPath('/Users/me/My Course/course/01-mod/_files/img.png')}>)`,
-    );
+    assert.equal(out, '![alt](<course/01-mod/_files/img.png>)');
   });
 
   it('reads an angle-bracketed destination with a space whole', () => {
@@ -118,14 +108,11 @@ describe('rewriteImagePaths', () => {
       '01-mod/01-page.md',
       courseDir,
     );
-    assert.equal(
-      out,
-      `![alt](<${pandocPath('/course/01-mod/_files/my image.png')}>)`,
-    );
+    assert.equal(out, '![alt](<course/01-mod/_files/my image.png>)');
   });
 
   it('keeps the title, in each of its three spellings', () => {
-    const abs = pandocPath('/course/01-mod/_files/img.png');
+    const abs = 'course/01-mod/_files/img.png';
     for (const title of ['"A title"', "'A title'", '(A title)']) {
       assert.equal(
         rewriteImagePaths(
@@ -140,7 +127,7 @@ describe('rewriteImagePaths', () => {
   });
 
   it('escapes a quote in the title it writes back', () => {
-    const abs = pandocPath('/course/01-mod/_files/img.png');
+    const abs = 'course/01-mod/_files/img.png';
     assert.equal(
       rewriteImagePaths(
         `![alt](_files/img.png 'Say "hi"')`,
@@ -159,7 +146,7 @@ describe('rewriteImagePaths', () => {
     );
     assert.equal(
       out,
-      `Before ![alt](<${pandocPath('/course/01-mod/_files/diagram(1).png')}>) after.`,
+      'Before ![alt](<course/01-mod/_files/diagram(1).png>) after.',
     );
   });
 
@@ -169,10 +156,7 @@ describe('rewriteImagePaths', () => {
       '01-mod/01-page.md',
       courseDir,
     );
-    assert.equal(
-      out,
-      `![alt](<${pandocPath('/course/01-mod/_files/my image.png')}>)`,
-    );
+    assert.equal(out, '![alt](<course/01-mod/_files/my image.png>)');
   });
 
   it('writes a literal percent sign as %25, which pandoc decodes back', () => {
@@ -181,10 +165,7 @@ describe('rewriteImagePaths', () => {
       '01-mod/01-page.md',
       courseDir,
     );
-    assert.equal(
-      out,
-      `![alt](<${pandocPath('/course/01-mod/_files/100%25 done.png')}>)`,
-    );
+    assert.equal(out, '![alt](<course/01-mod/_files/100%25 done.png>)');
   });
 
   it('keeps the alt text, brackets and all', () => {
@@ -193,15 +174,12 @@ describe('rewriteImagePaths', () => {
       '01-mod/01-page.md',
       courseDir,
     );
-    assert.equal(
-      out,
-      `![a [nested] alt](<${pandocPath('/course/01-mod/_files/img.png')}>)`,
-    );
+    assert.equal(out, '![a [nested] alt](<course/01-mod/_files/img.png>)');
   });
 
   it('rewrites two images on one line independently', () => {
-    const a = pandocPath('/course/01-mod/_files/a.png');
-    const b = pandocPath('/course/01-mod/_files/b.png');
+    const a = 'course/01-mod/_files/a.png';
+    const b = 'course/01-mod/_files/b.png';
     assert.equal(
       rewriteImagePaths(
         '![a](_files/a.png) and ![b](_files/b.png "B")',
@@ -250,17 +228,36 @@ describe('rewriteImagePaths', () => {
   });
 
   it('collects each local image it writes, and nothing else', () => {
-    const approved = new Set();
+    const images = new Map();
     rewriteImagePaths(
       '![a](_files/a%20b.png) ![b](/b.png) ![c](../../c.png) ![d](https://x/d.png)',
       '01-mod/01-page.md',
       courseDir,
-      approved,
+      images,
     );
     assert.deepEqual(
-      [...approved],
-      [path.resolve('/course/01-mod/_files/a b.png')],
+      [...images],
+      [
+        [
+          'course/01-mod/_files/a b.png',
+          path.resolve('/course/01-mod/_files/a b.png'),
+        ],
+      ],
     );
+  });
+
+  it('replaces an image with a line break in its path with its alt text', () => {
+    // The list of images has a path on each line, so what comes after the
+    // break would be an image nobody approved.
+    const images = new Map();
+    const out = rewriteImagePaths(
+      'See ![b](_files/x%0A/etc/secret.png) and ![c](_files/x%0D.png).',
+      '01-mod/01-page.md',
+      courseDir,
+      images,
+    );
+    assert.equal(out, 'See b and c.');
+    assert.equal(images.size, 0);
   });
 
   it('replaces an image outside course/ with its alt text', () => {

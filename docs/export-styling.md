@@ -43,12 +43,17 @@ or a pull request. No raw Typst, OpenXML or TeX in a page reaches a writer: a
 block marked `{=typst}` prints as code. A local image is embedded when a page
 links it by a relative path that stays in `course/`; one given by an absolute
 path or a `file:` address, or that leads out of `course/`, is left out and its
-alt text stays. Before your style's `filter.lua`, every export runs
-`lib/export/page-content.lua`, which takes away every attribute pandoc would
-hand to Typst as code, keeps the text of a block of HTML, and turns `<br>`,
-`<sub>`, `<sup>` and `<kbd>` into pandoc's own line break, subscript,
-superscript and code, so your style shows a key as it shows code. It is not a
-style file, and nothing in `sources/export-style/` replaces it.
+alt text stays. A Word file holds the address of each image, so there an image
+goes by its path in the project, `course/01-intro/_files/a.png`, and never by
+the full path on your computer. That path is also the `src` a `filter.lua` of
+your own finds on an image in a Word export, where a PDF export has the full
+path; `pandoc.mediabag.fetch(el.src)` gives the file in both. Before your
+style's `filter.lua`, every export runs `lib/export/page-content.lua`, which
+takes away every attribute pandoc would hand to Typst as code, keeps the text of
+a block of HTML, and turns `<br>`, `<sub>`, `<sup>` and `<kbd>` into pandoc's
+own line break, subscript, superscript and code, so your style shows a key as it
+shows code. It is not a style file, and nothing in `sources/export-style/`
+replaces it.
 
 ## Two Axes: Style and Theme
 
@@ -334,11 +339,12 @@ DOCX is a lossy target next to the Typst PDF. These are known and accepted:
   renders title, subtitle and date, and ignores any other metadata field.
 - **Alerts** keep their per-kind coloured border and localised title but have no
   icon.
-- **Inline SVG** renders natively in the PDF. For DOCX, pandoc needs
-  `rsvg-convert` (from librsvg, e.g. `brew install librsvg`) on the PATH to
-  rasterise it; without it the image is dropped with a warning. SVG shown
-  directly in Word also needs Word 2016 or newer. Use PNG for images that must
-  appear in DOCX everywhere.
+- **Inline SVG** renders natively in the PDF. In a DOCX pandoc embeds the SVG
+  itself, and with `rsvg-convert` (from librsvg, e.g. `brew install librsvg`) on
+  the PATH a PNG of it beside it, for a program that shows no SVG. Without
+  `rsvg-convert` pandoc warns that it could not convert the image and the
+  document holds the SVG alone. SVG shown directly in Word needs Word 2016 or
+  newer. Use PNG for images that must appear in DOCX everywhere.
 
 ## Further Reading
 

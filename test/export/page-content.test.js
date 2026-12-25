@@ -5,7 +5,8 @@ const os = require('os');
 const path = require('path');
 
 const { buildCombinedMarkdown } = require('../../lib/export/assemble');
-const { NO_PANDOC, renderMarkdown } = require('../helpers/pandoc');
+const { machinePath } = require('../helpers/machine-paths');
+const { NO_PANDOC, renderDocx, renderMarkdown } = require('../helpers/pandoc');
 
 /**
  * What a page's own text becomes in the two documents pandoc writes, through
@@ -335,14 +336,14 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
   const encoded = secret.replace(/ /g, '%20');
 
   const typst = (body, title) => {
-    const images = new Set();
+    const images = new Map();
     return render(body, 'pdf', { courseDir, images, title });
   };
 
   it('keeps one in course/, whatever its name', () => {
     assert.match(
       typst('![Inside](<_files/in 100%25 é.png>)'),
-      /image\("[^"]*in 100(?:%25|%)[^"]*\.png"/,
+      /image\("[^"]*\/in 100%(?:25)? é\.png"/,
     );
   });
 
@@ -365,6 +366,10 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     'a reference with ..': '![Alt][s]\n\n[s]: ../secret.png',
     'a reference with a file: address': `![Alt]\n\n[alt]: file://${encoded}`,
     'a block of HTML': `<div>\n![Alt](<${secret}>)\n</div>`,
+    'one a line break in another path adds': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]: <${secret}>`,
+    // The list has two lines for an image, so the break would make the part
+    // before it a name for the part after it.
+    'one a line break in another path names': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]: course/01-mod/_files/x`,
     'an image in the alt text of another': `![Alt ![x](<${secret}>)](<${secret}>)`,
   })) {
     it(`leaves out ${name}, and keeps its alt text`, () => {
@@ -379,6 +384,124 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     const out = typst('Text.', `Title ![Alt](<${secret}>)`);
     assert.doesNotMatch(out, /image\(/);
     assert.match(out, /Title Alt/);
+  });
+
+  describe('in a Word document', () => {
+    const LOGO = fs.readFileSync(
+      path.join(__dirname, '../../export-styles/generic/logo.png'),
+    );
+    const SVG =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
+    const deeper = path.join(courseDir, '02-mod', '01-sub', '_files');
+    fs.mkdirSync(deeper, { recursive: true });
+    fs.writeFileSync(
+      path.join(files, 'same.png'),
+      Buffer.from(PIXEL, 'base64'),
+    );
+    fs.writeFileSync(path.join(files, 'drawing.svg'), SVG);
+    fs.writeFileSync(path.join(deeper, 'same.png'), LOGO);
+
+    const item = (relativePath, rest) => ({
+      type: 'item',
+      canvasType: 'page',
+      relativePath,
+      file: path.posix.basename(relativePath),
+      title: 'A Page',
+      frontmatter: {},
+      indent: 0,
+      ...rest,
+    });
+
+    /** Every part of the document, and the names its images have in it. */
+    function renderWord(items) {
+      const images = new Map();
+      const markdown = buildCombinedMarkdown(
+        [{ moduleTitle: 'Mod', moduleFolder: '01-mod', items }],
+        { regime: 'flat', title: 'Doc' },
+        { courseDir, includedPaths: new Set(), images },
+      );
+      const parts = renderDocx(markdown, images);
+      const xml = parts.get('word/document.xml').toString('utf8');
+      return {
+        parts,
+        xml,
+        names: [...xml.matchAll(/<pic:cNvPr descr="([^"]*)"/g)].map(
+          ([, name]) => name,
+        ),
+      };
+    }
+
+    const everyKind = [
+      item('01-mod/01-page.md', {
+        rawMd: [
+          '![Alone](_files/same.png "A title")',
+          'In a line ![Inline](<_files/in 100%25 é.png>) and again ![Inline](<_files/in 100%25 é.png>).',
+          '| Cell |\n| ---- |\n| ![In a table](./_files/same.png) |',
+          '> [!NOTE]\n> ![In an alert](_files/drawing.svg)',
+          '[![In a link](_files/same.png)](https://example.org)',
+          '![Not there](_files/missing.png)',
+          `![Outside](<${secret}>) and ![by reference][s]\n\n[s]: <${secret}>`,
+        ].join('\n\n'),
+      }),
+      item('02-mod/01-sub/01-page.md', { rawMd: '![Deeper](_files/same.png)' }),
+      item('02-mod/01-sub/02-image.md', {
+        canvasType: 'file',
+        frontmatter: { file_ref: '_files/same.png' },
+      }),
+    ];
+
+    it('carries its path in the project and no folder of the machine', () => {
+      const { parts, xml, names } = renderWord(everyKind);
+      assert.deepEqual(names, [
+        'course/01-mod/_files/same.png',
+        'course/01-mod/_files/in 100% é.png',
+        'course/01-mod/_files/in 100% é.png',
+        'course/01-mod/_files/same.png',
+        'course/01-mod/_files/drawing.svg',
+        'course/01-mod/_files/same.png',
+        'course/02-mod/01-sub/_files/same.png',
+        'course/02-mod/01-sub/_files/same.png',
+      ]);
+      // The alt text is another attribute, and the image's own.
+      assert.match(xml, /<wp:docPr descr="Alone" title="A title"/);
+      for (const [name, data] of parts) {
+        const found = machinePath(data, [root, os.homedir(), 'cw-pandoc-']);
+        assert.equal(found, null, name);
+      }
+    });
+
+    it('has a content type for an image without an extension', () => {
+      // Pandoc knows no type for such a file and says so with an empty one,
+      // which is no type a part of a Word document may have.
+      fs.writeFileSync(path.join(files, 'photo'), Buffer.from(PIXEL, 'base64'));
+      const { parts, names } = renderWord([
+        item('01-mod/01-page.md', { rawMd: '![No extension](_files/photo)' }),
+      ]);
+      assert.deepEqual(names, ['course/01-mod/_files/photo']);
+      const types = parts.get('[Content_Types].xml').toString('utf8');
+      assert.match(types, /PartName="\/word\/media\/[^"]+" ContentType="[^"]/);
+      assert.doesNotMatch(types, /ContentType=""/);
+    });
+
+    it('is the file it names, with one of the same name elsewhere', () => {
+      const { parts, xml } = renderWord(everyKind);
+      const rels = parts.get('word/_rels/document.xml.rels').toString('utf8');
+      const embedded = [
+        ...xml.matchAll(/<pic:cNvPr descr="([^"]*)"[\s\S]*?<\/pic:pic>/g),
+      ].map(([picture, name]) => {
+        // An SVG is named last, after a PNG of it for a Word that reads none.
+        const id = [...picture.matchAll(/r:embed="([^"]+)"/g)].at(-1)[1];
+        const rel = rels
+          .match(/<Relationship [^>]*>/g)
+          .find((tag) => tag.includes(`Id="${id}"`));
+        return [name, parts.get(`word/${/Target="([^"]+)"/.exec(rel)[1]}`)];
+      });
+      assert.equal(embedded.length, 8);
+      for (const [name, data] of embedded) {
+        const file = path.join(root, ...name.split('/'));
+        assert.deepEqual(data, fs.readFileSync(file), name);
+      }
+    });
   });
 });
 

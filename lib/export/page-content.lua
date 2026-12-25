@@ -16,7 +16,8 @@
 --   its anchors and the website reads as well, is taken apart here.
 -- * An image names a file, and pandoc opens the file it names. The exporter
 --   resolves the images of a page and lists the ones it lets through; any other
---   local path is left out and its alt text stays.
+--   local path is left out and its alt text stays. The page's markdown has each
+--   by its path in the project, and the list says which file that is.
 -- * A block of HTML. It reaches no writer, and pandoc drops it with everything
 --   in it, so its text is put back: the summary of a `<details>`, the cells of
 --   a table kept as HTML.
@@ -134,7 +135,8 @@ local function read_text(text)
   }).blocks
 end
 
--- The paths in the exporter's list, or nil when it gave none (the sample).
+-- The exporter's list, the path a page's markdown has to the file it stands for,
+-- or nil when it gave none (the sample).
 local approved_images = nil
 
 local function capture_images(meta)
@@ -143,27 +145,45 @@ local function capture_images(meta)
   meta["page-images"] = nil
   approved_images = {}
   local file = assert(io.open(pandoc.utils.stringify(list), "rb"))
-  for path in file:read("a"):gmatch("[^\n]+") do
-    approved_images[path:gsub("\\", "/")] = true
+  for name, path in file:read("a"):gmatch("([^\n]+)\n([^\n]+)") do
+    approved_images[name] = path
   end
   file:close()
   return meta
 end
 
-local function is_approved(src)
-  if approved_images == nil then return true end
+local function is_on_the_web(src)
   local lower = src:lower()
-  if lower:match("^https?://") or lower:match("^//[^/?]") or lower:match("^data:") then
-    return true
+  return lower:match("^https?://") or lower:match("^//[^/?]") or lower:match("^data:")
+end
+
+-- Pandoc's Word writer puts the address of an image in the document, beside its
+-- alt text, and the path of a file starts with the author's own folders. So a
+-- Word export gets the file under the path the page's markdown has for it. A
+-- PDF takes the path itself: pandoc copies the file, under a name that is a
+-- hash, before Typst sees it.
+local function embedded(el, name)
+  -- Pandoc decodes an address before it opens the file.
+  el.src = approved_images[name]:gsub("%%", "%%25")
+  if FORMAT:match("docx") then
+    local found, mime, contents = pcall(pandoc.mediabag.fetch, el.src)
+    -- A file that is not there keeps its path, for the warning pandoc gives as
+    -- it writes the alt text in the image's place.
+    if found and contents then
+      -- A file without an extension comes with an empty type. Given none,
+      -- pandoc finds one itself, as it does for a file it reads on its own; the
+      -- empty one would go into the document as the type of the picture.
+      pandoc.mediabag.insert(name, mime ~= "" and mime or nil, contents)
+      el.src = name
+    end
   end
-  local path = src
-    :gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
-    :gsub("\\", "/")
-  return approved_images[path] == true
+  return el
 end
 
 local function image(el)
-  if is_approved(el.src) then return no_attributes(el) end
+  if approved_images == nil or is_on_the_web(el.src) then return no_attributes(el) end
+  local name = el.src:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+  if approved_images[name] then return embedded(no_attributes(el), name) end
   io.stderr:write(
     "[export] Left out an image that is not a file of the course the page " ..
       "links by a relative path: " .. el.src .. "\n"
