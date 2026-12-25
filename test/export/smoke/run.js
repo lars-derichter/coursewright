@@ -568,6 +568,40 @@ function checkLaidOutPdf(file) {
   );
 }
 
+/** A defaults.yml of the author's own; it names a reader, which is ignored. */
+const OWN_DEFAULTS = `from: markdown
+variables:
+  margin: 3.5cm
+  papersize: letter
+`;
+
+/** An export with that file, and a `--var` for one of the two it sets. */
+function checkOwnDefaults(project, output) {
+  process.stdout.write(`\nPDF with a defaults.yml of its own: ${output}\n`);
+  const dir = path.join(project, 'sources', 'export-style');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'defaults.yml'), OWN_DEFAULTS);
+  exportCourse(project, 'pdf', output, ['-m', '90', '--var', 'papersize=a5']);
+  const boxes = run('pdftotext', ['-bbox', '-enc', 'UTF-8', output, '-']);
+  const [, width] = /<page width="([\d.]+)"/.exec(boxes);
+  check(
+    Math.abs(width - 419.5) < 1,
+    `--var papersize=a5 wins over the file (${width} pt wide)`,
+  );
+  const left = Math.min(
+    ...[...boxes.matchAll(/<word xMin="([\d.]+)"/g)].map(([, x]) => +x),
+  );
+  const margin = (3.5 / 2.54) * 72;
+  check(
+    Math.abs(left - margin) < 1,
+    `margin: the text starts at ${margin.toFixed(1)} pt (${left})`,
+  );
+  checkGfmText(
+    run('pdftotext', ['-enc', 'UTF-8', output, '-']).replace(/\s+/g, ' '),
+    'text',
+  );
+}
+
 function checkPdf(file) {
   process.stdout.write(`\nPDF: ${file}\n`);
   check(startsWith(file, [...Buffer.from('%PDF-')]), 'starts with %PDF-');
@@ -772,6 +806,7 @@ function main() {
     checkDocx(docx, work);
     checkMarkdown(md);
     checkRefusedPdf(project, path.join(outDir, 'refused.pdf'));
+    checkOwnDefaults(project, path.join(outDir, 'own-defaults.pdf'));
   } finally {
     // Windows holds on to a file for a moment after the program that had it
     // open has ended.

@@ -607,6 +607,10 @@ repository, and gives each a size nothing else in the course has. The checks:
   [Overriding Layout with `--var`](export-styling.md#overriding-layout-with---var)
   names, read back as the page size, the edges of the text, the height of a
   word, the fonts and a numbered heading.
+- **A `defaults.yml` of the author's own**: a PDF of a course that has one with
+  `from: markdown` and a margin and a paper size in it. The page is read as
+  GitHub Flavored Markdown all the same, the margin is the file's, and a
+  `--var papersize` wins over the file.
 - **An image Typst cannot read**: a `.png` that is no PNG, and an SVG that links
   to another image. The export of each has to fail and to name the file of the
   course, where Typst names a copy.

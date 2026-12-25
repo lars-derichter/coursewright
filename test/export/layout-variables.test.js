@@ -1,7 +1,10 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { layoutVariables } = require('../../lib/export/layout-variables');
+const {
+  defaultsLayout,
+  layoutVariables,
+} = require('../../lib/export/layout-variables');
 
 describe('layoutVariables', () => {
   for (const [typed, length] of [
@@ -60,5 +63,54 @@ describe('layoutVariables', () => {
     const variables = { mainfont: 'Georgia', fontsize: '12pt', 'x-y': '2' };
     assert.deepEqual(layoutVariables(variables), variables);
     assert.deepEqual(layoutVariables(), {});
+  });
+});
+
+describe('defaultsLayout', () => {
+  const FILE = 'sources/export-style/defaults.yml';
+
+  it('converts the two a defaults.yml has as --var has them', () => {
+    assert.deepEqual(
+      defaultsLayout({ margin: '2cm', papersize: 'letter', x: 1 }, {}, FILE),
+      { margin: { rest: '2cm' }, papersize: 'us-letter' },
+    );
+    assert.deepEqual(defaultsLayout({ fontsize: '12pt' }, {}, FILE), {});
+    assert.deepEqual(defaultsLayout({}, {}, FILE), {});
+  });
+
+  it('leaves out what --var gives, whatever the file has there', () => {
+    assert.deepEqual(
+      defaultsLayout(
+        { margin: 'wide', papersize: 'letter' },
+        { margin: '1cm' },
+        FILE,
+      ),
+      { papersize: 'us-letter' },
+    );
+  });
+
+  it('leaves a margin per side as the template takes it', () => {
+    assert.deepEqual(
+      defaultsLayout({ margin: { left: '3cm', rest: '2cm' } }, {}, FILE),
+      {},
+    );
+  });
+
+  it('refuses another form, naming the file', () => {
+    for (const [variables, message] of [
+      [
+        { margin: 2 },
+        /^`margin: 2` in sources\/export-style\/defaults\.yml is not a length/,
+      ],
+      [
+        { papersize: 'big' },
+        /^`papersize: big` in sources\/.* is not a paper size/,
+      ],
+    ]) {
+      assert.throws(() => defaultsLayout(variables, {}, FILE), {
+        name: 'RefusalError',
+        message,
+      });
+    }
   });
 });

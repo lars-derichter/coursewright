@@ -309,6 +309,13 @@ migration, which `npx coursewright migrate` carries out and
   and `--` and `...` stay as they are. See
   [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
+- **For a course with a `defaults.yml` of its own that names a reader:** a
+  `from:` or `reader:` in `sources/export-style/defaults.yml` is ignored, with a
+  warning, and the export goes on. `from: markdown` there brought pandoc's own
+  dialect back, in which `$x$` is maths and an `@Override` is a citation that
+  stops the PDF; a page is now GitHub Flavored Markdown in every export, as it
+  is on the website and on Canvas. Take the line out. What only that dialect
+  has, maths among it, prints as typed.
 - **For a course that exports to PDF or Word with a pandoc older than 3.8:** the
   export now refuses it, where it took 3.1 before. Ubuntu 24.04 packages 3.1.3.
   Run `pandoc --version`, and install a current one from
@@ -553,6 +560,10 @@ migration, which `npx coursewright migrate` carries out and
   Pandoc takes a path that starts with two slashes for a web address: it asked
   the server for the template of the export style over http, and for every image
   after that. The exporter hands it copies in its temporary folder.
+- The `variables:` in a `defaults.yml` of your own take what `--var` takes:
+  `margin: 2cm` and `papersize: letter`, which stopped the PDF there. A `--var`
+  now wins over the file for every variable; Typst got both values as one,
+  `us-lettera5`.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

@@ -9,8 +9,12 @@ const { PROJECT_ROOT } = require('./project-root');
 const { COURSE_DIR, resolveModuleSelectors } = require('./module-utils');
 const { scanCourse, flattenItems } = require('../lib/convert/course-scanner');
 const { preflight } = require('../lib/export/preflight');
-const { resolveStyle } = require('../lib/export/style-resolver');
-const { layoutVariables } = require('../lib/export/layout-variables');
+const { readDefaults } = require('../lib/export/defaults-file');
+const { displayPath, resolveStyle } = require('../lib/export/style-resolver');
+const {
+  defaultsLayout,
+  layoutVariables,
+} = require('../lib/export/layout-variables');
 const { PageImages } = require('../lib/export/page-images');
 const { runPandoc, typstFontPaths } = require('../lib/export/pandoc');
 const {
@@ -781,6 +785,28 @@ async function exportCmd(paths = [], options = {}) {
     process.exit(1);
   }
   log.verbose(`[export] style ${style.name}, theme ${theme.name}`);
+
+  // A course's own defaults.yml goes to pandoc as it is, but for two things.
+  const defaults = readDefaults(style.defaultsFile);
+  const defaultsName = displayPath(style.defaultsFile);
+  if (defaults.reader) {
+    log.warn(
+      `[export] Ignored \`${defaults.reader}\` in ${defaultsName}: a page is ` +
+        'GitHub Flavored Markdown in an export, as it is on the website and ' +
+        'on Canvas. Take the line out.',
+    );
+  }
+  if (format === 'pdf') {
+    try {
+      variables = {
+        ...defaultsLayout(defaults.variables, variables, defaultsName),
+        ...variables,
+      };
+    } catch (err) {
+      log.error(`[export] ${err.message}`);
+      process.exit(1);
+    }
+  }
   if (format === 'pdf') {
     const fontPaths = typstFontPaths(style.fontsDir);
     log.verbose(

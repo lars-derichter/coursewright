@@ -40,9 +40,10 @@ const NO_PANDOC =
  * @param {'pdf'|'docx'} format
  * @param {PageImages} [images] - The local images the page may embed, as
  *   `runPandoc` takes them; any image when left out.
+ * @param {string} [defaults] - A defaults.yml of the author's own.
  * @returns {string|Map<string, Buffer>}
  */
-function runPandocOn(markdown, format, images) {
+function runPandocOn(markdown, format, images, defaults) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pandoc-'));
   try {
     const input = path.join(dir, 'page.md');
@@ -52,12 +53,15 @@ function runPandocOn(markdown, format, images) {
     if (images) {
       fs.writeFileSync(path.join(dir, imageList), listImages(images));
     }
+    const own = path.join(dir, 'defaults.yml');
+    if (defaults !== undefined) fs.writeFileSync(own, defaults);
     const args = buildPandocArgs({
       input,
       output,
       format,
       filter: path.join(STYLES, 'filter.lua'),
-      defaultsFile: path.join(STYLES, 'defaults.yml'),
+      defaultsFile:
+        defaults === undefined ? path.join(STYLES, 'defaults.yml') : own,
       imageList,
     });
     if (format === 'docx') {
@@ -87,14 +91,16 @@ function runPandocOn(markdown, format, images) {
 }
 
 /** The parts of the DOCX an export makes of it, name to bytes. */
-function renderDocx(markdown, images) {
-  return runPandocOn(markdown, 'docx', images);
+function renderDocx(markdown, images, defaults) {
+  return runPandocOn(markdown, 'docx', images, defaults);
 }
 
 /** The Typst source, or the `word/document.xml` of the DOCX. */
-function renderMarkdown(markdown, format = 'pdf', images) {
-  if (format === 'pdf') return runPandocOn(markdown, format, images);
-  return renderDocx(markdown, images).get('word/document.xml').toString('utf8');
+function renderMarkdown(markdown, format = 'pdf', images, defaults) {
+  if (format === 'pdf') return runPandocOn(markdown, format, images, defaults);
+  return renderDocx(markdown, images, defaults)
+    .get('word/document.xml')
+    .toString('utf8');
 }
 
 module.exports = { NO_PANDOC, renderDocx, renderMarkdown };

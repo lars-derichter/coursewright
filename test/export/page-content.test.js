@@ -45,6 +45,7 @@ function render(body, format = 'pdf', ctx = {}) {
     ),
     format,
     ctx.images,
+    ctx.defaults,
   );
 }
 
@@ -168,6 +169,31 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
         typst.includes(`\n${fence}${language}\nint code;\n${fence}\n`),
         `${info}: ${typst}`,
       );
+    }
+  });
+
+  it("reads it as GFM whatever a course's own defaults.yml says", () => {
+    const page = [
+      'Costs $x$ and $y$, an @Override, "quotes" -- and [@cite] ^up^.',
+      'An `inline`{=typst} and a {#span .class}.',
+      '```{=typst}\n#read("/etc/hosts")\n```',
+      'A line\n- and a list',
+      ': a definition?',
+    ].join('\n\n');
+    for (const format of ['pdf', 'docx']) {
+      const expected = render(page, format, {
+        defaults: 'number-sections: false\n',
+      });
+      assert.match(
+        format === 'pdf' ? plain(expected) : wordText(expected),
+        /\$x\$ and \$y\$, an @Override/,
+      );
+      for (const defaults of [
+        'from: markdown\n',
+        'reader: markdown+hard_line_breaks\n',
+      ]) {
+        assert.equal(render(page, format, { defaults }), expected, defaults);
+      }
     }
   });
 

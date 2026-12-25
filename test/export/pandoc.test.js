@@ -9,7 +9,9 @@ const path = require('path');
 const { PageImages } = require('../../lib/export/page-images');
 const {
   PAGE_FILTER,
+  PAGE_READER,
   buildPandocArgs,
+  exporterVariables,
   listImages,
   typstFontPaths,
 } = require('../../lib/export/pandoc');
@@ -35,13 +37,26 @@ describe('buildPandocArgs', () => {
     // The copy runPandoc makes lies beside the Typst source. A path with a
     // drive letter, a backslash, a space or an accent never reaches Typst.
     const folder = path.join(path.resolve('/'), 'My Course é', 'style');
-    const args = buildPandocArgs({
-      ...base,
-      logo: path.join(folder, 'logo.png'),
+    const logo = path.join(folder, 'logo.png');
+    assert.deepEqual(exporterVariables({ ...base, logo }), {
+      logo: 'logo.png',
     });
-    assert.ok(args.includes('logo=logo.png'));
+    const args = buildPandocArgs({ ...base, logo });
     assert.ok(!args.some((arg) => arg.includes('--root')));
-    assert.ok(!buildPandocArgs(base).some((arg) => arg.startsWith('logo=')));
+    // In the exporter's defaults file like every other variable. As `-V` its
+    // value went behind a `logo:` of the course's own defaults.yml, and Typst
+    // was sent for a file named `mine.pnglogo.png`.
+    assert.ok(!args.includes('-V'));
+    assert.ok(args.includes('.coursewright/variables.yaml'));
+    assert.deepEqual(exporterVariables(base), {});
+    assert.ok(!buildPandocArgs(base).includes('.coursewright/variables.yaml'));
+    // A Word export has no cover to put one on.
+    assert.deepEqual(exporterVariables({ ...base, format: 'docx', logo }), {});
+    // `--var logo=…` is the author's word, as for every other variable.
+    assert.deepEqual(
+      exporterVariables({ ...base, logo, variables: { logo: 'own.png' } }),
+      { logo: 'own.png' },
+    );
   });
 
   it('runs the page guard before the filter of the style', () => {
@@ -103,14 +118,12 @@ describe('buildPandocArgs', () => {
     assert.doesNotThrow(() => buildPandocArgs({ ...base, output: 'OUT.PDF' }));
   });
 
-  it('passes each variable as its own -V pair', () => {
-    const args = buildPandocArgs({
-      ...base,
-      variables: { fontsize: '12pt', papersize: 'a5' },
-    });
-    assert.ok(args.includes('fontsize=12pt'));
-    assert.ok(args.includes('papersize=a5'));
-    assert.ok(!args.includes('--defaults'));
+  it('reads the pages as it does whatever the defaults file names', () => {
+    // Pandoc applies its options in order.
+    const args = buildPandocArgs({ ...base, defaultsFile: 'defaults.yml' });
+    assert.ok(args.indexOf('-f') > args.indexOf('--defaults'));
+    assert.equal(args[args.indexOf('-f') + 1], PAGE_READER);
+    assert.equal(args.filter((arg) => arg === '-f').length, 1);
   });
 
   it("lets the defaults file overrule the contents page's depth", () => {
@@ -125,8 +138,9 @@ describe('buildPandocArgs', () => {
     assert.ok(depth < args.indexOf('--defaults'));
   });
 
-  it('passes a variable that holds a mapping in a defaults file', () => {
-    // After the style's own, because the last defaults file wins.
+  it('passes the variables in a defaults file', () => {
+    // After the style's own, because the last defaults file wins. `-V` would
+    // put its value behind the one that file has: `papersize=us-lettera5`.
     const args = buildPandocArgs({
       ...base,
       defaultsFile: 'defaults.yml',
@@ -137,7 +151,8 @@ describe('buildPandocArgs', () => {
       'defaults.yml',
       '.coursewright/variables.yaml',
     ]);
-    assert.ok(!args.some((arg) => arg.startsWith('margin=')));
+    assert.ok(!args.some((arg) => /^(margin|fontsize)=/.test(arg)));
+    assert.ok(!buildPandocArgs(base).includes('--defaults'));
   });
 });
 
@@ -404,12 +419,14 @@ describe(
         'variables.yaml',
       ]);
       assert.equal(theirs, 'THEIR VARIABLES\nTHEIR IMAGES');
-      // The margin, which `-V` cannot carry; the font size goes as `-V`.
       assert.deepEqual(JSON.parse(variables), {
-        variables: { margin: { rest: '2cm' } },
+        variables: {
+          logo: 'logo.png',
+          fontsize: '12pt',
+          margin: { rest: '2cm' },
+        },
       });
       assert.match(args, / --defaults \.coursewright\/variables\.yaml /);
-      assert.match(args, / -V fontsize=12pt/);
       assert.match(images, /^export-[0-9a-f]+\/\n/);
       assert.deepEqual(images.split('\n').slice(1), [
         'course/a.png',
@@ -418,7 +435,7 @@ describe(
         '/p/course/b c.png',
       ]);
       assert.equal(logo, 'LOGO');
-      assert.match(args, / -V logo=logo\.png /);
+      assert.doesNotMatch(args, / -V /);
       assert.match(
         args,
         / --metadata page-images=\.coursewright\/page-images\.txt /,
@@ -446,7 +463,7 @@ describe(
       assert.equal(out.trim(), 'resolved');
       const text = fs.readFileSync(seen, 'utf8');
       const listed = text.match(/^course\/shared\.png\n(.*)$/m)[1];
-      const [, template] = text.match(/ --template (.*?) -V /);
+      const [, template] = text.match(/ --template (.*)$/m);
       // Never `//…`, which pandoc fetches from a server of that name.
       for (const file of [listed, template]) {
         assert.match(file, /^\/[^/].*\/\.coursewright\//);
