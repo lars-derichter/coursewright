@@ -4956,6 +4956,90 @@ describe('applyPlan, per action type', () => {
     ]);
   });
 
+  it('leaves a link where a file was to go, one that leads nowhere too', async (t) => {
+    silence();
+    // A link is no item, so the plan knows nothing of it, and `existsSync`
+    // follows one: with its target gone the name looked free, and the rename
+    // put the page in its place.
+    const courseDir = tempCourse({
+      '01-intro/01-a.md': 'a\n',
+      '01-intro/03-b.md': 'b\n',
+      '01-intro/05-c.md': 'c\n',
+      'kept.md': 'kept\n',
+    });
+    const dangling = path.join(courseDir, '01-intro/02-b.md');
+    const live = path.join(courseDir, '01-intro/03-c.md');
+    try {
+      fs.symlinkSync(path.join(courseDir, 'gone.md'), dangling, 'file');
+      fs.symlinkSync(path.join(courseDir, 'kept.md'), live, 'file');
+    } catch {
+      t.skip('symlinks need Developer Mode on Windows');
+      return;
+    }
+    const state = emptyState();
+    const paths = ['01-intro/01-a.md', '01-intro/03-b.md', '01-intro/05-c.md'];
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: paths,
+      items: Object.fromEntries(
+        paths.map((itemPath, index) => [
+          itemPath,
+          { canvas_type: 'page', canvas_id: index + 1 },
+        ]),
+      ),
+    };
+    const warnings = [];
+    mockCanvas([]);
+
+    await run(
+      {
+        actions: [
+          {
+            type: 'reorder-local-module',
+            folder: '01-intro',
+            canvasModuleId: 10,
+            order: paths.map((itemPath, index) => ({
+              itemPath,
+              position: index + 1,
+            })),
+          },
+        ],
+      },
+      {
+        courseDir,
+        state,
+        log: {
+          info() {},
+          verbose() {},
+          error() {},
+          warn: (line) => warnings.push(line),
+        },
+      },
+    );
+
+    for (const link of [dangling, live]) {
+      assert.ok(fs.lstatSync(link).isSymbolicLink(), `${link} is still a link`);
+    }
+    assert.equal(fs.readlinkSync(dangling), path.join(courseDir, 'gone.md'));
+    assert.equal(
+      fs.readFileSync(path.join(courseDir, 'kept.md'), 'utf8'),
+      'kept\n',
+    );
+    for (const [name, text] of [
+      ['03-b.md', 'b\n'],
+      ['05-c.md', 'c\n'],
+    ]) {
+      const file = path.join(courseDir, '01-intro', name);
+      assert.ok(fs.lstatSync(file).isFile(), `${name} keeps its number`);
+      assert.equal(fs.readFileSync(file, 'utf8'), text);
+    }
+    assert.deepEqual(warnings, [
+      '  [sync] Could not reorder 01-intro/03-b.md to 01-intro/02-b.md: something is already there.',
+      '  [sync] Could not reorder 01-intro/05-c.md to 01-intro/03-c.md: something is already there.',
+    ]);
+    assert.deepEqual(Object.keys(state.modules['01-intro'].items), paths);
+  });
+
   it('passes over an item it was to create when the create did not land', async () => {
     silence();
     const courseDir = tempCourse({

@@ -1371,6 +1371,10 @@ migration, which `npx coursewright migrate` carries out and
   names only and offered that path as the answer Enter gives, which it then
   refused: it came back for as long as Enter was pressed, and the only ways on
   were a built-in theme or Ctrl-C.
+- A pull or a sync that takes the order of a module from Canvas no longer
+  replaces a symbolic link whose target is gone with the page it renumbers onto
+  that name. Such a link is left where it is, like one that leads somewhere, and
+  the page keeps its number with a warning that something is already there.
 
 ### For Work on Coursewright Itself
 
