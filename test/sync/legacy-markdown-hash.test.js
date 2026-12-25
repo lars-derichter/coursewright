@@ -52,17 +52,12 @@ describe('a course synced by a release that recorded no markdown hash', () => {
     assert.deepEqual([course.read(PAGE), course.read(TASK)], had.files);
     assert.match(printed, /nothing to do|in step|in sync/i);
 
-    // The rows gain the one field and keep every other, but for the publish
-    // state, which is recorded where Canvas gives one.
+    // The rows gain the one field and keep every other.
     for (const [itemPath, before] of [
       [PAGE, had.page],
       [TASK, had.task],
     ]) {
-      const {
-        canvas_markdown_hash: added,
-        published: _published,
-        ...rest
-      } = course.row(itemPath);
+      const { canvas_markdown_hash: added, ...rest } = course.row(itemPath);
       assert.match(added, /^[0-9a-f]{64}$/);
       assert.deepEqual(rest, before);
     }

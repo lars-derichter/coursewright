@@ -149,18 +149,18 @@ reader and the extension's copy of its rule are each held to in their own test;
 `canvas-course-fake.js`, the same with pages, assignments and files behind them;
 `canvas-from-course.js`, the Canvas course behind a sync state, made from it and
 its `course/` tree; `publish-course.js`, a synced course with one item of every
-type and a publish state on both sides; `resaved-course.js`, a synced course
-whose bodies are recordings of a save in Canvas's editor; `files-course.js`, a
-course folder with an empty Canvas course beside it; `sync-fuzz.js`, the random
-courses of the planner's invariant test; and `line-ending-twins.js`, three
-copies of the starter that differ in their line endings alone (LF, CRLF, and
-CRLF with a byte order mark), which `test/line-endings.test.js` holds to the
-same answers, with a `todo` test per known defect that breaks one.
-`test/vscode/host/` holds no `*.test.js` either, because nothing in it runs
-under `node --test`: it is the extension-host smoke test, whose files are a
-launcher, the cases that run inside VS Code, and an empty extension manifest.
-`test/export/smoke/` is the same kind of thing for the
-[export smoke test](#the-export-smoke-test): one script, run by
+type and a publish state on both sides; `first-sync.js`, a script rather than a
+helper, described below; `resaved-course.js`, a synced course whose bodies are
+recordings of a save in Canvas's editor; `files-course.js`, a course folder with
+an empty Canvas course beside it; `sync-fuzz.js`, the random courses of the
+planner's invariant test; and `line-ending-twins.js`, three copies of the
+starter that differ in their line endings alone (LF, CRLF, and CRLF with a byte
+order mark), which `test/line-endings.test.js` holds to the same answers, with a
+`todo` test per known defect that breaks one. `test/vscode/host/` holds no
+`*.test.js` either, because nothing in it runs under `node --test`: it is the
+extension-host smoke test, whose files are a launcher, the cases that run inside
+VS Code, and an empty extension manifest. `test/export/smoke/` is the same kind
+of thing for the [export smoke test](#the-export-smoke-test): one script, run by
 `npm run test:export`, and `test/pack/` for [the pack test](#the-pack-test), run
 by `npm run test:pack`. And `test/source-hygiene.test.js` and
 `test/release-hygiene.test.js` sit at the root because each covers the whole
@@ -199,6 +199,15 @@ and the rest operate on strings. The one exception, `filter-tables.test.js`,
 runs the shipped Lua filter through pandoc and skips when there is none;
 `test/gfm-fixture.test.js` does the same for its export half.
 
+`node test/helpers/first-sync.js <project>` shows what a first `sync` and a
+first `pull` would do to a real course, without a request. It copies the
+project's `course/` and `.canvas-sync.json` to a temporary folder, builds a fake
+Canvas from them with a publish pattern that `--seed` picks, runs both commands
+on the copy, and prints what each said, which files it wrote and whether
+anything but their publish state changed. It reads no `.env` and writes nothing
+in the project. `--synthetic` makes up a sync state for a project without one,
+which is how `test/sync/first-sync.test.js` runs it on the starter.
+
 `test/sync/plan-invariants.test.js` is a property test rather than a table of
 cases. `test/helpers/sync-fuzz.js` builds a course from a seed: flat modules and
 modules with subfolders, started on either side, the sync state kept, short of
@@ -209,15 +218,17 @@ checks the invariants the helper lists (no delete without its prune flag, no
 create for a pair already unlinked on both sides, nothing written into a module
 the plan deletes, no two writes to one path and none two subfolders deep, the
 same plan for the same input in any order, no create or delete under `-m` that
-the whole-course run does not plan), then applies one plan to the stateful
-Canvas fake (`test/helpers/canvas-modules-fake.js`) and plans again, which has
-to plan nothing. The seeds are fixed, so a failure names the one that reproduces
-it, and the run takes about four seconds. Where today's planner breaks an
-invariant, one predicate per known defect, named by its finding id, sets exactly
-that case aside; anything else fails. `test/sync/known-violations.test.js` holds
-one directed test per defect in the smallest course that shows it, marked
-`todo`: each runs and fails without failing the suite. `node:test` says nothing
-when a `todo` test starts to pass, so the tests are declared through
+the whole-course run does not plan, nothing published or unpublished on Canvas
+for a pair without a recorded state, no plan that differs in anything else for
+having a publish state), then applies one plan to the stateful Canvas fake
+(`test/helpers/canvas-modules-fake.js`) and plans again, which has to plan
+nothing. The seeds are fixed, so a failure names the one that reproduces it, and
+the run takes about six seconds. Where today's planner breaks an invariant, one
+predicate per known defect, named by its finding id, sets exactly that case
+aside; anything else fails. `test/sync/known-violations.test.js` holds one
+directed test per defect in the smallest course that shows it, marked `todo`:
+each runs and fails without failing the suite. `node:test` says nothing when a
+`todo` test starts to pass, so the tests are declared through
 `test/helpers/known-defect.js`, and the last test of the file fails as soon as
 one of them passes, or stops before the assertion that states its finding. The
 fix of a defect therefore turns its test into an ordinary one and removes its

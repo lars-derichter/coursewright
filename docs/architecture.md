@@ -154,8 +154,9 @@ Key properties:
   anyway. The list of modules carries it for each module and a module's list of
   items for each item, whatever its type, so it costs no request. An item and
   the page, the assignment, the discussion or the file behind it have one
-  publish state on Canvas, which is why the item's is enough. A row without the
-  field was last written before the state was recorded.
+  publish state on Canvas, which is why the item's is enough.
+  [The Publish State](#the-publish-state) says what a row without the field
+  means.
 - **icons**, one entry per alert type: the Canvas file id, the preview URL the
   HTML converter embeds, and a fingerprint of the theme the SVG was painted in,
   so a theme change re-uploads the icons and an unchanged theme does not. A run
@@ -558,6 +559,36 @@ goes under "Needs a decision" with the modules that hold the candidates, the
 candidates are not read as new on Canvas, and the module's order is left as it
 is.
 
+### The Publish State
+
+An item says here whether it is published with a key: `published` in the
+frontmatter of a markdown item, `customProps.published` in the `_category_.json`
+of a subfolder, which is a text header on Canvas. A file dropped into a folder
+without a wrapper has nowhere to say it, so the `_category_.json` of its folder
+lists the ones that are not published, under `customProps.unpublished_files`.
+Docusaurus refuses a key it does not know in that file, except under
+`customProps`. `lib/project/category-file.js` reads and writes both, one key at
+a time, and `setFrontmatterKey` in `lib/convert/frontmatter.js` sets one line of
+a frontmatter block.
+
+A row without a recorded `published` is a pair nothing is known of: which side
+was published or unpublished on purpose, nobody can say. Every row of a course
+synced before the state was recorded is one, and so is a pair a run adopts after
+`reset-sync-state`. For such a pair Canvas is the truth (`planPublishState` in
+`lib/sync/plan.js`). `sync` and `pull` write the state it has into the file,
+whatever the file said, and record it with that write; the report names each
+file whose own key lost. `push`, which writes no file, leaves both sides as they
+are and lists where they differ, and records the state only where they agree. No
+run ever sends a publish state to Canvas for a pair without a recorded one, not
+even along with a change to the item's content (`leavePublished` on the action).
+
+There is no guard on uncommitted work around this write. It changes one line, in
+the text as it is on disk at that moment, and leaves the rest of the file byte
+for byte as it was, so there is no work it could lose. And a course outside git
+would otherwise never have its publish state settled. A `_category_.json` that
+cannot be read decides nothing, for the subfolder it is in and for the files
+without a wrapper beside it.
+
 ### Adoption, Not Duplication
 
 Under a pinned direction, `planAdoptions` pairs the items neither side has a
@@ -608,9 +639,11 @@ into each other's slots. An item new on Canvas takes its Canvas slot in the same
 run: it is written under a free number and moved into place by that reorder,
 with the files after it renumbered to make room, so a module whose order nobody
 changed can still be renumbered by a pull. An item appended at the end, or one
-that fits between gapped numbers, renames nothing. `plan.js` has seven local
+that fits between gapped numbers, renames nothing. `plan.js` has eight local
 action types in total: create, update and delete for an item, the same three for
-a module, and that reorder. No local move and no local rename among them.
+a module, that reorder, and the one key that is an item's
+[publish state](#the-publish-state). No local move and no local rename among
+them.
 
 Push writes to Canvas, and the only thing it ever puts into a file is a `title:`
 line, spliced in as text on an item it created or adopted that declares none. No
@@ -629,17 +662,17 @@ later sync see a Canvas-side change nobody made.
 A refusal is not a failure of the tool; it is the tool declining to destroy
 something. Three of them matter:
 
-- **Uncommitted local work.** `guardDirty` refuses any write into the working
-  tree over a file `git status` reports as modified, untracked or ignored,
-  because none of the three has a copy in git. The report tells the last apart
-  (`git-ignored` beside `git-dirty`), since no commit settles it. An ignored
-  file an operating system leaves behind (`.DS_Store`, `Thumbs.db`) does not
-  count, or it would keep every folder it is in from being pruned. Where git
-  cannot answer at all (outside a checkout, or wherever `git` will not run)
-  every file already on disk reads as dirty and a pull writes nothing.
-  `pull --force` is the one lever that switches the guard off, for overwrites
-  and deletes alike, and it asks first whenever there is a guarded file for it
-  to override.
+- **Uncommitted local work.** `guardDirty` refuses any write but that of the
+  publish state into the working tree over a file `git status` reports as
+  modified, untracked or ignored, because none of the three has a copy in git.
+  The report tells the last apart (`git-ignored` beside `git-dirty`), since no
+  commit settles it. An ignored file an operating system leaves behind
+  (`.DS_Store`, `Thumbs.db`) does not count, or it would keep every folder it is
+  in from being pruned. Where git cannot answer at all (outside a checkout, or
+  wherever `git` will not run) every file already on disk reads as dirty and a
+  pull writes nothing. `pull --force` is the one lever that switches the guard
+  off, for overwrites and deletes alike, and it asks first whenever there is a
+  guarded file for it to override.
 - **A module that cannot be reconciled.** `detectCollisions`, above.
 - **An item that cannot be placed.** A `quiz` whose title matches no quiz in the
   course throws, and so does one whose title matches two. Neither is skipped.

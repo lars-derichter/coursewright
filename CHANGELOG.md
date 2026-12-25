@@ -591,6 +591,21 @@ migration, which `npx coursewright migrate` carries out and
   Canvas, whatever its type. The first `sync`, `push` or `pull` after an update
   adds a `published` field to every entry in `.canvas-sync.json`, one change to
   commit. It costs no request, because the lists a run reads already say it.
+- The first `sync` or `pull` of a course after this update writes the publish
+  state Canvas has into the course: a line `published: true` or
+  `published: false` in the frontmatter of nearly every item, and
+  `customProps.published` in the `_category_.json` of each subsection. A file
+  dropped into a module without a wrapper is listed under
+  `customProps.unpublished_files` in the `_category_.json` of its folder when it
+  is unpublished. Nothing is published or unpublished on Canvas. The report
+  names each file that said something else than Canvas; change its line back
+  when it was the file that was right. Expect one large change to commit. An
+  item that is unpublished on Canvas leaves the website and the exports with it,
+  because those follow the key. A `push` before that first `sync` or `pull`
+  leaves the publish state alone on both sides and lists the items that differ,
+  where it used to publish or unpublish an assignment or a discussion on Canvas
+  along with any other change to it. The same goes after `reset-sync-state`. See
+  [The First Run Takes the Publish State from Canvas](docs/user-guide.md#the-first-run-takes-the-publish-state-from-canvas).
 
 ### For Work on Coursewright Itself
 

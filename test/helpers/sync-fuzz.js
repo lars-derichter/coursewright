@@ -6,7 +6,13 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
 
 const { applyPlan } = require('../../lib/sync/apply');
 const { ACTION_RANK, plan } = require('../../lib/sync/plan');
-const { gatherCanvas, gatherLocal } = require('../../lib/sync/gather');
+const {
+  gatherCanvas,
+  gatherLocal,
+  localFileHash,
+} = require('../../lib/sync/gather');
+const { setFrontmatterKey } = require('../../lib/convert/frontmatter');
+const { setFolderPublished } = require('../../lib/project/category-file');
 const { finalPathsOf } = require('../../lib/sync/paths');
 const canvasModules = require('../../lib/canvas/modules');
 
@@ -876,10 +882,25 @@ function applyBaseMod(world, baseMod) {
   }
 }
 
+/** Write a publish state into the file of a scanned item. */
+function writePublished(world, item, published) {
+  const full = path.join(world.courseDir, item.itemPath);
+  if (item.canvasType === 'sub_header') {
+    setFolderPublished(full, published);
+    return;
+  }
+  const text = fs.readFileSync(full, 'utf8');
+  fs.writeFileSync(full, setFrontmatterKey(text, 'published', published));
+}
+
 /**
  * Give the course a publish state: publish some modules and items in Canvas,
- * and have the sync state forget what it recorded for every pair, for some of
- * them or for none, as a course synced before it recorded any.
+ * write the key into some of the files, and have the sync state forget what it
+ * recorded for every pair, for some of them or for none, as a course synced
+ * before it recorded any.
+ *
+ * The key counts as part of the file it was synced with: the `local_hash` of
+ * the row that describes the file follows, by whatever path the row knows it.
  *
  * Its rolls are a stream of their own, so a seed is the same course with and
  * without this.
@@ -890,6 +911,21 @@ async function scatterPublishState(world, seed) {
     if (r.chance(0.5)) world.fake.publishModule(mod.id, r.chance(0.7));
     for (const item of await canvasModules.listModuleItems(COURSE_ID, mod.id)) {
       if (r.chance(0.5)) world.fake.publishItem(item.id, r.chance(0.7));
+    }
+  }
+  const { modules } = gatherLocal({
+    courseDir: world.courseDir,
+    gitDirty: CLEAN,
+  });
+  for (const item of modules.flatMap((mod) => mod.items)) {
+    const published = r.pick([null, true, false]);
+    if (published === null) continue;
+    writePublished(world, item, published);
+    if (item.canvasType === 'sub_header') continue;
+    const full = path.join(world.courseDir, item.itemPath);
+    const now = localFileHash(full, item.itemPath);
+    for (const { row } of rowsOf(world.state).values()) {
+      if (row.local_hash === item.localHash) row.local_hash = now;
     }
   }
   const forget = r.pick([0, 0, 0.4, 1]);
@@ -1159,6 +1195,9 @@ const INVARIANTS = {
   vanished: 'nothing disappears from either side that no delete named',
   executor: 'the executor carries out the plan without an error',
   converges: 'apply, then plan again, plans nothing',
+  publishUnrecorded:
+    'a pair without a recorded publish state is never published or unpublished on Canvas',
+  publishContent: 'the publish state changes nothing else a plan holds',
 };
 
 const comparable = (value) =>
@@ -1468,6 +1507,89 @@ const linkKey = (text) => {
   return m ? m[1] : null;
 };
 
+/** The keys of an action that carry the publish state. */
+const PUBLISH_KEYS = ['published', 'leavePublished', 'takePublished'];
+const isPublishAction = (action) =>
+  /^publish-|^record-publish-state$/.test(action.type);
+
+/** The gathered inputs with nothing known about publishing on any side. */
+function withoutPublishState(inputs) {
+  const { base, local, canvas } = structuredClone({
+    base: inputs.base,
+    local: { modules: inputs.local.modules },
+    canvas: { modules: inputs.canvas.modules },
+  });
+  const forget = (entry) => delete entry.published;
+  for (const mod of [
+    ...Object.values(base.modules || {}),
+    ...local.modules,
+    ...canvas.modules,
+  ]) {
+    forget(mod);
+    Object.values(mod.items || {}).forEach(forget);
+  }
+  return {
+    base,
+    local: { ...inputs.local, ...local },
+    canvas: { ...inputs.canvas, ...canvas },
+  };
+}
+
+/** What a plan holds besides the publish state. */
+function contentOf(report) {
+  const strip = (actions) =>
+    actions
+      .filter((action) => !isPublishAction(action))
+      .map((action) =>
+        Object.fromEntries(
+          Object.entries(action).filter(([key]) => !PUBLISH_KEYS.includes(key)),
+        ),
+      );
+  const { unsettled: _unsettled, ...rest } = report;
+  return stable({
+    ...rest,
+    actions: strip(report.actions),
+    withheld: strip(report.withheld),
+  });
+}
+
+/**
+ * The publish state of a plan: nothing on Canvas for a pair without a recorded
+ * one, and nothing of the content planned because of it.
+ */
+function checkPublishState(fail, { report, inputs, entry }) {
+  const rows = rowsOf(inputs.base);
+  for (const action of report.actions) {
+    const row = rows.get(action.itemPath)?.row;
+    const known = action.itemPath ? row : inputs.base.modules?.[action.folder];
+    if (!known || known.published != null) continue;
+    const writes =
+      /^publish-canvas-/.test(action.type) ||
+      (action.type === 'update-canvas-item' && !action.leavePublished);
+    if (writes) {
+      fail('publishUnrecorded', `${action.type} ${action.itemPath}`, {
+        action,
+      });
+    }
+  }
+  const plain = planAnswered(
+    withoutPublishState(inputs),
+    entry.policy,
+    entry.answers,
+  ).report;
+  if (contentOf(plain) !== contentOf(report)) {
+    fail('publishContent', 'the plan differs without a publish state');
+  }
+}
+
+/** The publish state of every item on Canvas, by module item id. */
+const publishedOn = (snapshot) =>
+  new Map(
+    snapshot.flatMap((mod) =>
+      mod.items.map((item) => [String(item.id), item.published]),
+    ),
+  );
+
 /** What the executor did, against what the plan named. */
 function checkApplied(fail, { report, policy, before, after, result }) {
   for (const error of result.outcome.errors || []) {
@@ -1511,6 +1633,19 @@ function checkApplied(fail, { report, policy, before, after, result }) {
   const ids = (snapshot) =>
     new Set(snapshot.flatMap((m) => m.items.map((i) => String(i.id))));
   const idsAfter = ids(after.canvas);
+  const published = publishedOn(after.canvas);
+  const publishes = new Set(
+    report.actions
+      .filter((a) => /^publish-canvas-/.test(a.type))
+      .map((a) => String(a.moduleItemId)),
+  );
+  for (const [id, was] of publishedOn(before.canvas)) {
+    if (published.has(id) && published.get(id) !== was && !publishes.has(id)) {
+      fail('publishUnrecorded', `item ${id} went from ${was} on Canvas`, {
+        id,
+      });
+    }
+  }
   const named = new Set(
     report.actions
       .filter((a) => DELETE_CANVAS.has(a.type))
@@ -1600,6 +1735,7 @@ async function runSeed(root, seed) {
           });
         checkPlan(record, { report, planned, inputs: planInputs, localPaths });
         checkDeterminism(record, { report, planned, inputs: planInputs, r });
+        checkPublishState(record, { report, inputs: planInputs, entry });
         if (entry.policy.modules) {
           const whole = unscoped(entry);
           const wholePlan = planAnswered(

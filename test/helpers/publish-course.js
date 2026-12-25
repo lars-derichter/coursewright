@@ -3,8 +3,11 @@ const os = require('os');
 const path = require('path');
 
 const { silence } = require('./canvas-mock');
-const { canvasFromCourse, recordCanvas } = require('./canvas-from-course');
-const { gatherLocal } = require('../../lib/sync/gather');
+const {
+  canvasFromCourse,
+  recordCanvas,
+  stateFromCourse,
+} = require('./canvas-from-course');
 
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
@@ -110,44 +113,9 @@ async function publishCourse(
     if (contents !== null) write(relative, contents);
   }
 
-  const state = {
-    schema_version: 4,
-    canvas_base_url: 'https://canvas.example.com',
-    course_id: 4242,
-    modules: {},
-    icons: {},
-    files: {},
-  };
-  let id = 100;
-  for (const module of gatherLocal({ courseDir, gitDirty: CLEAN }).modules) {
-    const entry = {
-      canvas_module_id: (id += 1),
-      name: module.name,
-      position: module.position,
-      item_order: module.items.map((item) => item.itemPath),
-      items: {},
-    };
-    if (recorded) entry.published = recorded[module.folder] ?? true;
-    for (const item of module.items) {
-      const type = item.canvasType;
-      const moduleItemId = (id += 1);
-      const own = ['external_url', 'external_tool'].includes(type)
-        ? moduleItemId
-        : (id += 1);
-      entry.items[item.itemPath] = {
-        canvas_type: type,
-        ...(type === 'sub_header' ? {} : { canvas_id: own }),
-        ...(type === 'page' ? { page_url: `page-${own}` } : {}),
-        module_item_id: moduleItemId,
-        title: item.title,
-        indent: item.indent,
-        ...(recorded ? { published: recorded[item.itemPath] ?? true } : {}),
-        local_hash: item.localHash,
-        synced_at: '2026-08-20T12:00:00.000Z',
-      };
-    }
-    state.modules[module.folder] = entry;
-  }
+  const state = stateFromCourse(courseDir, {
+    published: recorded && ((key) => recorded[key] ?? true),
+  });
   const canvas = canvasFromCourse(courseDir, state, {
     published: (key) => onCanvas[key] ?? true,
   });

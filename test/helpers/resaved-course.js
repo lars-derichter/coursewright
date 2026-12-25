@@ -66,6 +66,7 @@ function syncedCourse(t, { markdownHash = true, body = RESAVED[1] } = {}) {
     url: 'basics',
     title: 'Basics',
     body: html,
+    published: true,
     updated_at: '2026-08-20T11:00:00Z',
   };
   const assignment = {
@@ -106,6 +107,7 @@ function syncedCourse(t, { markdownHash = true, body = RESAVED[1] } = {}) {
     module_item_id: item.id,
     title: item.title,
     indent: 0,
+    published: true,
     local_hash: localHash,
     canvas_hash: canvasFingerprint({ item, content }, type),
     ...(markdownHash
@@ -136,7 +138,10 @@ function syncedCourse(t, { markdownHash = true, body = RESAVED[1] } = {}) {
             'page',
             items[0],
             page,
-            write(PAGE, '---\ntitle: Basics\n---\n\nWritten here.\n'),
+            write(
+              PAGE,
+              '---\ntitle: Basics\npublished: true\n---\n\nWritten here.\n',
+            ),
             { page_url: 'basics' },
           ),
           [TASK]: row(
@@ -145,7 +150,7 @@ function syncedCourse(t, { markdownHash = true, body = RESAVED[1] } = {}) {
             assignment,
             write(
               TASK,
-              '---\ntitle: Task\ncanvas_type: assignment\npoints_possible: 10\n---\n\nDo it.\n',
+              '---\ntitle: Task\npublished: true\ncanvas_type: assignment\npoints_possible: 10\n---\n\nDo it.\n',
             ),
           ),
         },

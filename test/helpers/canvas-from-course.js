@@ -7,7 +7,11 @@ const { markdownToHtml } = require('../../lib/convert/markdown-to-html');
 const { parseFrontmatter } = require('../../lib/convert/frontmatter');
 const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
 const { allItems } = require('../../lib/sync/state');
-const { CANVAS_TYPES, gatherCanvas } = require('../../lib/sync/gather');
+const {
+  CANVAS_TYPES,
+  gatherCanvas,
+  gatherLocal,
+} = require('../../lib/sync/gather');
 
 /**
  * The Canvas course behind a sync state, for a test that has a `course/` tree
@@ -92,6 +96,61 @@ function contentFor(courseDir, itemPath, row, title) {
 }
 
 /**
+ * The sync state of a course in step with Canvas, for a `course/` tree that has
+ * none: every module and item tracked, with ids made up here. Its Canvas side
+ * is filled in by `recordCanvas`.
+ *
+ * @param {string} courseDir
+ * @param {object} [options]
+ * @param {((key: string) => boolean)|null} [options.published] - The publish
+ *   state recorded for a module folder or an item path. None is, when it is
+ *   left out, as in a course synced before the state was recorded.
+ */
+function stateFromCourse(courseDir, { published = null } = {}) {
+  const gitDirty = { available: true, paths: new Set(), files: new Set() };
+  const recorded = (key) => (published ? { published: published(key) } : {});
+  let id = 100;
+  const modules = {};
+  for (const module of gatherLocal({ courseDir, gitDirty }).modules) {
+    const entry = {
+      canvas_module_id: (id += 1),
+      name: module.name,
+      position: module.position,
+      ...recorded(module.folder),
+      item_order: module.items.map((item) => item.itemPath),
+      items: {},
+    };
+    for (const item of module.items) {
+      const type = item.canvasType;
+      const moduleItemId = (id += 1);
+      const own = ['external_url', 'external_tool'].includes(type)
+        ? moduleItemId
+        : (id += 1);
+      entry.items[item.itemPath] = {
+        canvas_type: type,
+        ...(type === 'sub_header' ? {} : { canvas_id: own }),
+        ...(type === 'page' ? { page_url: `page-${own}` } : {}),
+        module_item_id: moduleItemId,
+        title: item.title,
+        indent: item.indent,
+        ...recorded(item.itemPath),
+        local_hash: item.localHash,
+        synced_at: '2026-08-20T12:00:00.000Z',
+      };
+    }
+    modules[module.folder] = entry;
+  }
+  return {
+    schema_version: 4,
+    canvas_base_url: 'https://canvas.example.com',
+    course_id: 4242,
+    modules,
+    icons: {},
+    files: {},
+  };
+}
+
+/**
  * Install a fake Canvas holding what a state tracks.
  *
  * @param {string} courseDir - The `course/` folder.
@@ -120,7 +179,10 @@ function canvasFromCourse(courseDir, state, { published = () => true } = {}) {
     file: [{ id: 900, folder: 'icons', name: 'note.svg', bytes: '<svg/>' }],
   };
   const items = new Map();
-  for (const { folder, itemPath, entry: row } of allItems(state)) {
+  const place = ({ folder, itemPath }) =>
+    state.modules[folder].item_order?.indexOf(itemPath) ?? -1;
+  const rows = [...allItems(state)].sort((a, b) => place(a) - place(b));
+  for (const { folder, itemPath, entry: row } of rows) {
     const type = row.canvas_type;
     const title = String(row.title ?? path.posix.basename(itemPath));
     const is = published(itemPath);
@@ -193,4 +255,4 @@ async function recordCanvas(state) {
   }
 }
 
-module.exports = { canvasFromCourse, recordCanvas };
+module.exports = { canvasFromCourse, recordCanvas, stateFromCourse };

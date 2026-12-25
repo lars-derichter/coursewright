@@ -5353,6 +5353,7 @@ describe('plan: a whole course at once', () => {
       pending: { conflicts: [], order: [], renames: [], losses: [] },
       collision: null,
       withheld: [],
+      unsettled: [],
     };
 
     assert.deepEqual(plan(), empty);

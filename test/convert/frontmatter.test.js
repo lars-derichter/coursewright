@@ -5,6 +5,7 @@ const {
   parseFrontmatter,
   replaceFrontmatterKey,
   serializeFrontmatter,
+  setFrontmatterKey,
 } = require('../../lib/convert/frontmatter');
 
 describe('parseFrontmatter', () => {
@@ -343,5 +344,69 @@ describe('replaceFrontmatterKey', () => {
       null,
     );
     assert.equal(replaceFrontmatterKey('Body only.\n', 'file_ref', 'x'), null);
+  });
+});
+
+describe('setFrontmatterKey', () => {
+  const set = (text, value) => setFrontmatterKey(text, 'published', value);
+
+  it('adds the key at the end of the block and touches nothing else', () => {
+    const text =
+      '---\ntitle:   Task # mine\ntags: [ a , b ]\n---\n\nBody  \n---\nmore\n';
+    assert.equal(
+      set(text, true),
+      '---\ntitle:   Task # mine\ntags: [ a , b ]\npublished: true\n---\n\nBody  \n---\nmore\n',
+    );
+  });
+
+  it('replaces the line the key has, whatever it says', () => {
+    for (const line of [
+      'published: false',
+      'published:',
+      'published:   "no" # for now',
+      'published : yes',
+    ]) {
+      assert.equal(
+        set(`---\ntitle: A\n${line}\npoints_possible: 5\n---\nBody\n`, true),
+        '---\ntitle: A\npublished: true\npoints_possible: 5\n---\nBody\n',
+        line,
+      );
+    }
+  });
+
+  it('keeps CRLF, a byte order mark and a missing final newline', () => {
+    assert.equal(
+      set('\uFEFF---\r\ntitle: A\r\n---\r\nBody', false),
+      '\uFEFF---\r\ntitle: A\r\npublished: false\r\n---\r\nBody',
+    );
+    assert.equal(
+      set('---\r\npublished: true\r\n---\r\n\r\nBody\r\n', false),
+      '---\r\npublished: false\r\n---\r\n\r\nBody\r\n',
+    );
+  });
+
+  it('returns the text as it is when the key says so already', () => {
+    const text = '---\npublished: true # yes\n---\nBody\n';
+    assert.equal(set(text, true), text);
+  });
+
+  it('gives a file without frontmatter a block, and fills an empty one', () => {
+    assert.equal(set('Body\n', false), '---\npublished: false\n---\n\nBody\n');
+    assert.equal(
+      set('---\n---\nBody\n', true),
+      '---\npublished: true\n---\nBody\n',
+    );
+  });
+
+  it('refuses a block it cannot change by one line', () => {
+    for (const text of [
+      '---\n{ title: A }\n---\nBody\n',
+      '---\ntitle: [\n---\nBody\n',
+      '---\ntitle: A\n',
+      '---\npublished:\n  - 1\n---\nBody\n',
+      '---js\n{ title: 1 }\n---\nBody\n',
+    ]) {
+      assert.equal(set(text, true), null, text);
+    }
   });
 });

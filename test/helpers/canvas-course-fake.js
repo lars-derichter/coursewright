@@ -48,6 +48,10 @@ function fakeCanvasCourse({
   const assignmentStore = new Map(
     assignments.map((row) => [String(row.id), { ...row }]),
   );
+  /** A page answers to its url and to its id. */
+  const pageOf = (key) =>
+    pageStore.get(key) ??
+    [...pageStore.values()].find((page) => String(page.page_id) === key);
   const discussionStore = new Map(
     discussions.map((row) => [String(row.id), { ...row }]),
   );
@@ -187,7 +191,7 @@ function fakeCanvasCourse({
       if (method === 'GET' && id === failingPage) {
         return fakeResponse({ message: 'not allowed' }, { status: 403 });
       }
-      const page = pageStore.get(id);
+      const page = pageOf(id);
       if (!page) return gone();
       if (method === 'PUT') {
         Object.assign(page, body.wiki_page, { updated_at: now() });

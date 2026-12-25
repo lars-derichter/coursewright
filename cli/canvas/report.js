@@ -64,6 +64,16 @@ const VERB_LABELS = {
   drop: 'dropped',
 };
 
+/** The verb of an action in a summary line. */
+function verbLabel(action, { verb, side }) {
+  if (verb !== 'publish') return VERB_LABELS[verb] || verb;
+  const state = stateLabel(action.published);
+  // A file is not published by its key; the item is, on Canvas.
+  return side === 'local' ? `marked ${state}` : state;
+}
+
+const stateLabel = (published) => (published ? 'published' : 'unpublished');
+
 /**
  * The action types no section of the report counts, because none of them is a
  * change the author could see or would have to act on.
@@ -113,8 +123,9 @@ function summariseActions(actions, { verbose = false } = {}) {
   const counts = new Map();
   for (const action of actions) {
     if (UNREPORTED_ACTIONS.has(action.type)) continue;
-    const { verb, side, object } = classifyAction(action.type);
-    const key = `${side}|${verb}|${object}`;
+    const parts = classifyAction(action.type);
+    const { side, object } = parts;
+    const key = `${side}|${verbLabel(action, parts)}|${object}`;
     counts.set(key, (counts.get(key) || 0) + 1);
   }
 
@@ -122,9 +133,9 @@ function summariseActions(actions, { verbose = false } = {}) {
   for (const side of ['canvas', 'local', 'base']) {
     const parts = [];
     for (const [key, count] of counts) {
-      const [entrySide, verb, object] = key.split('|');
+      const [entrySide, label, object] = key.split('|');
       if (entrySide !== side) continue;
-      parts.push(`${plural(count, object)} ${VERB_LABELS[verb] || verb}`);
+      parts.push(`${plural(count, object)} ${label}`);
     }
     if (parts.length > 0) {
       lines.push(`  ${SIDE_LABELS[side]}: ${parts.join(', ')}`);
@@ -384,6 +395,45 @@ function buildReport(report, options = {}) {
       ),
   );
 
+  // --- The publish state ----------------------------------------------------
+  const taken = [...written, ...(report.withheld || [])].filter(
+    (action) => action.type.startsWith('publish-local-') && action.first,
+  );
+  if (taken.length > 0) {
+    section('Publish state taken from Canvas (none was recorded yet)', [
+      ...taken
+        .filter((action) => action.overruled !== undefined)
+        .map(
+          (action) =>
+            `  - ${action.itemPath ?? action.folder}: said ` +
+            `\`published: ${action.overruled}\` here, and is ` +
+            `${stateLabel(action.published)} on Canvas`,
+        ),
+      '  A module or an item with no publish state in the sync state gets the ' +
+        'one Canvas has. Nothing was published or unpublished there.',
+    ]);
+  }
+
+  const unsettled = report.unsettled || [];
+  if (unsettled.length > 0) {
+    const said = unsettled.filter((entry) => entry.local !== null);
+    const silent = unsettled.length - said.length;
+    section('Publish state left as it is (none was recorded yet)', [
+      ...said.map(
+        (entry) =>
+          `  - ${entry.itemPath ?? entry.moduleFolder}: ` +
+          `\`published: ${entry.local}\` here, ` +
+          `${stateLabel(entry.canvas)} on Canvas`,
+      ),
+      ...(silent > 0
+        ? [`  ${plural(silent, 'item')} without a \`published\` key here`]
+        : []),
+      '  This command writes no file, so it left the publish state of ' +
+        'these alone on both sides. `npx coursewright sync` or `npx ' +
+        "coursewright pull` writes Canvas's state into the files.",
+    ]);
+  }
+
   // --- Adopted -------------------------------------------------------------
   // An adoption is an ordinary update in the summary above, so without this
   // section the author reads "1 item updated" and never learns that the item
@@ -481,7 +531,7 @@ function buildReport(report, options = {}) {
   const resolved = conflicts.filter((conflict) =>
     conflictLanded(conflict, run),
   );
-  const unsettled = conflicts.filter(
+  const unwritten = conflicts.filter(
     (conflict) => !conflictLanded(conflict, run),
   );
 
@@ -511,7 +561,7 @@ function buildReport(report, options = {}) {
       (skip) =>
         `  - ${skip.itemPath || skip.moduleFolder} (${skip.reason}): ${skip.remedy}`,
     ),
-    ...unsettled.map((conflict) => {
+    ...unwritten.map((conflict) => {
       const where = conflict.itemPath || conflict.moduleFolder;
       const won = conflict.winner === 'local' ? 'local' : 'Canvas';
       // Three reasons a decided write is not on disk, and only one of them is
