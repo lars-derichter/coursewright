@@ -246,6 +246,10 @@ cp node_modules/coursewright/src/css/themes/github.css sources/my-theme.css
 theme: sources/my-theme.css
 ```
 
+The path has to stay in the project, a link in it included: the website is built
+from the project alone. Any other path is refused before the file is read, and
+the same goes for `export.style`.
+
 Then edit the colours. Restart `npm start` to see the site change; an export
 picks it up on its next run. A Canvas page picks it up the next time it is
 pushed, and a push writes a page only when its file has changed: the sync

@@ -542,6 +542,12 @@ migration, which `npx coursewright migrate` carries out and
 - `npx coursewright init` changes only its own three lines in an existing
   `.env`. It wrote the file anew, which dropped every other variable and every
   comment in it, with no copy in git to get them back from.
+- A path for `theme` or `export.style` that leads out of the project, through a
+  link as well, is refused by name, in `course.config.yml` and in the answers of
+  `npx coursewright setup`. It worked on the computer it was written on and
+  failed where the website is built, and `setup` read whatever file it was
+  given. Copy the file into `sources/`. `npx coursewright export --style` still
+  takes a style from anywhere.
 - `npx coursewright export --var margin=2cm` works as documented and sets all
   four margins of a PDF; it used to stop on a syntax error. `--var papersize`
   takes `letter`, `legal`, `A4` and the like as well as Typst's own names, and a

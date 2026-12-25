@@ -660,7 +660,7 @@ function flagProblems(options) {
   line('--tagline', options.tagline);
   resolves('--theme', options.theme, (name) => readTheme(name, PROJECT_ROOT));
   resolves('--export-style', options.exportStyle, (style) =>
-    resolveStyle({ style }),
+    resolveStyle({ style, inProject: true }),
   );
   line('--footer', options.footer);
   if (options.license !== undefined && !canonicalLicense(options.license)) {
