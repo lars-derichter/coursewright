@@ -12,8 +12,8 @@ const { SYNC_FILE } = require('../../lib/sync/state');
  * markdown file and no `_category_.json` carries a Canvas id, so there is
  * nothing in the tree for this to clear.
  *
- * The question goes through `confirm`, the same one `reset-canvas` and the two
- * pull and push confirmations use. This built its own readline interface and
+ * The question goes through `confirm`, the same one the two pull and push
+ * confirmations use. This built its own readline interface and
  * called `rl.question` raw, which is the defect `122bd72` and `cb24bbc` closed
  * everywhere else: the callback never fires once stdin reaches EOF, so a
  * scripted run printed the question, never settled, and exited 0 having deleted

@@ -1082,9 +1082,12 @@ Delete all modules, pages, assignments, and files from the Canvas course.
 npx coursewright reset-canvas [options]
 ```
 
-| Flag        | Description                                          |
-| ----------- | ---------------------------------------------------- |
-| `--dry-run` | Show what would be deleted without deleting anything |
+It asks for the name of the course before it deletes anything.
+
+| Flag                        | Description                                                        |
+| --------------------------- | ------------------------------------------------------------------ |
+| `--dry-run`                 | Show what would be deleted without deleting anything               |
+| `--confirm-course <course>` | Delete without asking, if this is the name or the ID of the course |
 
 ## Custom Commands
 
@@ -1158,6 +1161,6 @@ palette:
 | `paths` and its `--json`                                                                                          | yes           |
 | `skills status`, `skills install` and `skills update`                                                             | yes           |
 | `upgrade`, its `--dry-run` and `--force`                                                                          | yes           |
-| `reset-canvas --dry-run`                                                                                          | yes           |
+| `reset-canvas --dry-run` and `--confirm-course`                                                                   | yes           |
 | `new-item --position` and `new-module --position` (the panel appends; reorder afterwards with move or drag)       | yes           |
 | Multi-module `-m` on `sync`, `push`, `pull` or `status` (the panel only ever passes one module)                   | yes           |

@@ -94,7 +94,8 @@ students have submitted to.
 >
 > `reset-canvas` is for wiping a scratch course back to empty. Run it on a live
 > course and you delete your colleagues’ files along with your own. It tells you
-> what the course holds before it asks, so read that line.
+> what the course holds and what it’s called, and only starts when you type that
+> name.
 
 ## Two Habits Worth Forming
 

@@ -1,4 +1,5 @@
 const log = require('../logger');
+const { ask, createRL, EOF } = require('../module-utils');
 const { listModules, deleteModule } = require('../../lib/canvas/modules');
 const { listPages, deletePage } = require('../../lib/canvas/pages');
 const {
@@ -9,9 +10,15 @@ const {
   isNewQuizAssignment,
 } = require('../../lib/canvas/assignments');
 const { listFiles, deleteFile } = require('../../lib/canvas/files');
+const { instanceOrigin } = require('../../lib/canvas/client');
+const {
+  courseState,
+  describeCourse,
+  getCourse,
+  isNameOf,
+} = require('../../lib/canvas/courses');
 const {
   BACKUP_HINT,
-  confirm,
   countSubmissionRisk,
   describeContents,
   submissionRiskSuffix,
@@ -98,6 +105,59 @@ function newQuizNotice(newQuizzes) {
     `the quiz, its questions and every submission on it. Nothing here could ` +
     `rebuild the questions afterwards.`
   );
+}
+
+/**
+ * Whether the course on screen is the one to empty, settled by its name.
+ *
+ * A `y` answers any question, read or not, and this one has no undo. So the
+ * name has to come back: typed at the question, or handed over with
+ * `--confirm-course` by a run nobody can answer, which may also name the
+ * course by its id. The flag is checked against what Canvas says the course
+ * in `.env` is, and one that names another course stops the run: a script
+ * that empties a sandbox every night has to notice the day `.env` changed.
+ *
+ * Every way of not confirming ends the same: a line saying nothing was
+ * deleted, and false.
+ *
+ * @param {object} course - The Canvas Course object.
+ * @param {object} options
+ * @param {string|number} options.courseId
+ * @param {string} options.suffix - What the question adds about student work.
+ * @param {string} [options.confirmCourse] - The flag's value.
+ * @returns {Promise<boolean>}
+ */
+async function confirmCourse(
+  course,
+  { courseId, suffix, confirmCourse: given },
+) {
+  if (given !== undefined) {
+    if (isNameOf(course, given) || String(given).trim() === String(courseId)) {
+      return true;
+    }
+    log.error(
+      `[reset-canvas] --confirm-course names "${given}", and the course in ` +
+        `.env is ${courseId}, "${course.name}". Nothing was deleted.`,
+    );
+    return false;
+  }
+
+  const rl = createRL();
+  const answer = await ask(
+    rl,
+    `[reset-canvas] To delete all content of course ${courseId}${suffix}, ` +
+      `type the name of the course, "${course.name}"`,
+  );
+  rl.close();
+  if (answer !== EOF && isNameOf(course, answer)) return true;
+  log.error(
+    answer === EOF
+      ? '[reset-canvas] Nobody answered, so nothing was deleted. Run ' +
+          '`npx coursewright reset-canvas` in a terminal, or pass ' +
+          '--confirm-course with the name or the ID of the course.'
+      : '[reset-canvas] That is not the name of the course. Nothing was deleted.',
+  );
+  return false;
 }
 
 async function resetCanvas(options = {}) {
@@ -212,14 +272,22 @@ async function resetCanvas(options = {}) {
     return;
   }
 
+  // Asked for only now, so a preview and an empty course cost what they did.
+  const course = await getCourse(courseId);
+  const state = courseState(course);
+  log.info(
+    `[reset-canvas] This is ${describeCourse(course)}, course ${courseId} on ` +
+      `${instanceOrigin(process.env.CANVAS_API_URL)}.` +
+      (state ? ` It ${state}.` : ''),
+  );
   log.info(`[reset-canvas] ${BACKUP_HINT}`);
 
-  const ok = await confirm(
-    `[reset-canvas] Delete all content on course ${courseId}` +
-      `${submissionRiskSuffix(risk)}? (y/N)`,
-  );
+  const ok = await confirmCourse(course, {
+    courseId,
+    suffix: submissionRiskSuffix(risk),
+    confirmCourse: options.confirmCourse,
+  });
   if (!ok) {
-    log.info('[reset-canvas] Aborted.');
     // Asked to reset, deleted nothing. Same rule as push and pull: the
     // answer's provenance makes no difference, a deliberate "n" and a
     // scripted run with no answer to give both leave the command having not

@@ -297,8 +297,8 @@ in the real tree.
    quiz-backed assignments it is skipping, the New Quizzes it is not, and any
    assignment carrying submissions or whose submission state Canvas would not
    say. The real run empties the course and exits 0; a declined confirmation, or
-   an input stream that ends without answering, deletes nothing and exits 1,
-   while a piped `y` confirms like a typed one. `reset-canvas` leaves
+   an input stream that ends without answering, deletes nothing and exits 1.
+   Only the name of the course confirms, typed or piped. `reset-canvas` leaves
    `.canvas-sync.json` alone, which is why the third command is not optional.
 2. **First push.** `npx coursewright push`. Every module and item is created,
    and `.canvas-sync.json` comes back with a row per item. No first-push

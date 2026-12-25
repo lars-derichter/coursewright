@@ -45,7 +45,8 @@ question, the command and the flags that answer for you.
 Run it in a terminal, or pass the flags it names. The run exits non-zero rather
 than reporting a success it never had. A destructive question behaves the other
 way round on purpose: `reset-canvas`, a prune and `pull --force` all read
-silence as "no" and cancel.
+silence as "no" and cancel. For `reset-canvas` in a script, pass
+`--confirm-course` with the name of the course.
 
 ### "the frontmatter is not valid YAML"
 

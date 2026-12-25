@@ -7,7 +7,11 @@ const { PROJECT_ROOT } = require('../project-root');
 const { createRL, prompt } = require('../module-utils');
 const { BACKUP_DOC } = require('./backup-warning');
 const { instanceOrigin } = require('../../lib/canvas/client');
-const { describeCourse, getCourse } = require('../../lib/canvas/courses');
+const {
+  courseState,
+  describeCourse,
+  getCourse,
+} = require('../../lib/canvas/courses');
 const { canvasProblem } = require('../../lib/canvas/problems');
 const { normaliseBaseUrl } = require('../../lib/project/sync-file');
 const { RefusalError } = require('../../lib/errors');
@@ -556,19 +560,11 @@ async function findCourse({ apiUrl, apiToken, courseId }) {
  * @returns {string|null}
  */
 function liveCourseNotice(course) {
-  const published = course.workflow_state === 'available';
-  const count = Number(course.total_students) || 0;
-  const students = `${count} student${count === 1 ? '' : 's'}`;
+  const state = courseState(course);
+  if (!state) return null;
   if (course.workflow_state === 'completed') {
-    return (
-      'This course has ended in Canvas, which may refuse changes to it.' +
-      (count > 0 ? ` It has ${students}.` : '')
-    );
+    return `This course ${state}. Canvas may refuse changes to it.`;
   }
-  if (!published && count === 0) return null;
-  let state = `has ${students}`;
-  if (published)
-    state = count > 0 ? `is published and ${state}` : 'is published';
   return (
     `This course ${state}: what a sync or a push changes is live at once. ` +
     `Back the course up first (${BACKUP_DOC}), and see what a first sync ` +

@@ -67,12 +67,13 @@ npx coursewright reset-canvas
 ```
 
 This deletes all modules, pages, assignments, and files from the configured
-Canvas course. The command asks for confirmation before making any changes.
+Canvas course. The command names the course and wants that name typed before it
+deletes anything.
 
 > [!WARNING]
 >
-> Only run this on the **new** course. Double-check that `CANVAS_COURSE_ID` in
-> `.env` points to the correct course before proceeding.
+> Only run this on the **new** course. Read the name, the number and the host
+> the command prints before you type anything: they are what `.env` points at.
 
 Skip this step if the new course is already empty.
 

@@ -1,5 +1,7 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const readline = require('readline');
+const { Writable } = require('stream');
 
 // Set required env vars before requiring anything that loads the client.
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
@@ -325,6 +327,20 @@ describe('resetCanvas exit code', () => {
     ];
   }
 
+  /** The course itself, asked for just before the question. */
+  const course = (overrides = {}) => ({
+    method: 'GET',
+    path: '/courses/42?',
+    body: {
+      id: 42,
+      name: 'Web Development 1',
+      course_code: 'WD1',
+      workflow_state: 'available',
+      total_students: 43,
+      ...overrides,
+    },
+  });
+
   const deletions = (calls) => calls.filter((c) => c.method === 'DELETE');
 
   it('exits non-zero when no Canvas course is configured', async () => {
@@ -348,9 +364,12 @@ describe('resetCanvas exit code', () => {
     silence();
     // No DELETE route, so the one deletion this run makes answers 400, a
     // status the client does not retry, and the run reports one error.
-    mockCanvas(oneModule());
+    const calls = mockCanvas([...oneModule(), course()]);
 
-    const outcome = await withStdin('y\n', () => within(resetCanvas({})));
+    const outcome = await withStdin('Web Development 1\n', () =>
+      within(resetCanvas({})),
+    );
+    assert.equal(deletions(calls).length, 1);
 
     assert.notEqual(outcome, HUNG);
     assert.equal(
@@ -362,20 +381,24 @@ describe('resetCanvas exit code', () => {
 
   it('leaves the exit code alone when every deletion landed', async () => {
     silence();
-    mockCanvas([
+    const calls = mockCanvas([
       ...oneModule(),
+      course(),
       { method: 'DELETE', path: '/modules/9', body: {} },
     ]);
 
-    const outcome = await withStdin('y\n', () => within(resetCanvas({})));
+    const outcome = await withStdin('Web Development 1\n', () =>
+      within(resetCanvas({})),
+    );
 
     assert.notEqual(outcome, HUNG);
+    assert.equal(deletions(calls).length, 1);
     assert.equal(process.exitCode, 0);
   });
 
-  it('exits non-zero when the answer is not "y"', async () => {
+  it('exits non-zero when the answer is no', async () => {
     silence();
-    const calls = mockCanvas(oneModule());
+    const calls = mockCanvas([...oneModule(), course()]);
 
     const outcome = await withStdin('n\n', () => within(resetCanvas({})));
 
@@ -390,7 +413,7 @@ describe('resetCanvas exit code', () => {
 
   it('exits non-zero when the input stream ends unanswered', async () => {
     silence();
-    const calls = mockCanvas(oneModule());
+    const calls = mockCanvas([...oneModule(), course()]);
 
     // `< /dev/null`, a CI step, an editor task: silence reads as "no", and a
     // "no" is a "no" however it arrived.
@@ -407,7 +430,7 @@ describe('resetCanvas exit code', () => {
 
   it('leaves the exit code alone on a dry run', async () => {
     silence();
-    mockCanvas(oneModule());
+    const calls = mockCanvas(oneModule());
 
     await resetCanvas({ dryRun: true });
 
@@ -416,6 +439,141 @@ describe('resetCanvas exit code', () => {
       0,
       'a preview that exits non-zero is a broken preview',
     );
+    assert.equal(calls.length, 4, 'a preview asks nothing it does not need');
+  });
+
+  // The question names the course and wants its name back. A `y` is what a
+  // finger gives a prompt it did not read, and what emptied the sandbox.
+  describe('and the name of the course', () => {
+    const said = (sink) =>
+      sink.mock.calls.map((c) => c.arguments.join(' ')).join('\n');
+
+    /**
+     * Run it with `answer` on stdin, and hand back the requests, what was
+     * printed and what was asked.
+     */
+    async function reset(answer, { options = {}, over = {} } = {}) {
+      const log = mock.method(console, 'log', () => {});
+      const warn = mock.method(console, 'warn', () => {});
+      const error = mock.method(console, 'error', () => {});
+      // What readline writes: the question, and nothing of the test runner's.
+      const asked = [];
+      const { createInterface } = readline;
+      mock.method(readline, 'createInterface', (given) =>
+        createInterface({
+          ...given,
+          output: new Writable({
+            write(chunk, encoding, done) {
+              asked.push(String(chunk));
+              done();
+            },
+          }),
+        }),
+      );
+      const calls = mockCanvas([
+        ...oneModule(),
+        course(over),
+        { method: 'DELETE', path: '/modules/9', body: {} },
+      ]);
+      const outcome = await withStdin(answer, () =>
+        within(resetCanvas(options)),
+      );
+      assert.notEqual(outcome, HUNG);
+      return {
+        calls,
+        out: said(log) + said(warn),
+        err: said(error),
+        asked: asked.join(''),
+      };
+    }
+
+    it('says which course it is, by name, number and host', async () => {
+      const { out, asked } = await reset('n\n');
+
+      assert.match(out, /"Web Development 1" \(WD1\)/);
+      assert.match(out, /course 42 on https:\/\/canvas\.example\.com/i);
+      assert.match(out, /is published and has 43 students/);
+      assert.match(asked, /type the name of the course/i);
+      assert.match(asked, /Web Development 1/);
+      assert.doesNotMatch(asked, /y\/N/);
+    });
+
+    for (const answer of ['y', 'yes', '42', 'Web Development', 'WD1', '']) {
+      it(`deletes nothing after "${answer}"`, async () => {
+        const { calls, err } = await reset(`${answer}\n`);
+
+        assert.deepEqual(deletions(calls), []);
+        assert.equal(process.exitCode, 1);
+        assert.match(err, /[Nn]othing was deleted/);
+      });
+    }
+
+    for (const [how, answer, over] of [
+      ['in other capitals', 'web development 1', {}],
+      ['with other spacing', '  Web  Development 1 ', {}],
+      [
+        'as Canvas has it, behind a nickname',
+        'Web Development 1',
+        { name: 'WebDev', original_name: 'Web Development 1' },
+      ],
+      [
+        'in the other spelling of an accent',
+        'Economie\u0301trie',
+        { name: 'Economi\u00e9trie' },
+      ],
+    ]) {
+      it(`takes the name ${how}`, async () => {
+        const { calls } = await reset(`${answer}\n`, { over });
+
+        assert.equal(deletions(calls).length, 1);
+        assert.equal(process.exitCode, 0);
+      });
+    }
+
+    it('tells a run nobody can answer about --confirm-course', async () => {
+      const { calls, err } = await reset('');
+
+      assert.deepEqual(deletions(calls), []);
+      assert.match(err, /--confirm-course/);
+    });
+
+    for (const value of ['Web Development 1', '42']) {
+      it(`goes on without asking for --confirm-course "${value}"`, async () => {
+        const { calls, asked } = await reset('', {
+          options: { confirmCourse: value },
+        });
+
+        assert.equal(asked, '');
+        assert.equal(deletions(calls).length, 1);
+        assert.equal(process.exitCode, 0);
+      });
+    }
+
+    for (const value of ['Another Course', '43', '', 'y']) {
+      it(`refuses --confirm-course "${value}" and asks nothing`, async () => {
+        const { calls, asked, err } = await reset('Web Development 1\n', {
+          options: { confirmCourse: value },
+        });
+
+        assert.equal(asked, '');
+        assert.deepEqual(deletions(calls), []);
+        assert.equal(process.exitCode, 1);
+        assert.match(err, /"Web Development 1"/);
+      });
+    }
+
+    it('deletes nothing when Canvas will not say what it is called', async () => {
+      mock.method(console, 'log', () => {});
+      mock.method(console, 'warn', () => {});
+      mock.method(console, 'error', () => {});
+      const calls = mockCanvas(oneModule());
+
+      await assert.rejects(
+        withStdin('', () => within(resetCanvas({ confirmCourse: '42' }))),
+      );
+
+      assert.deepEqual(deletions(calls), []);
+    });
   });
 });
 

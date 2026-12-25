@@ -12,7 +12,7 @@ const { pickModuleFolder } = require('../pickers');
 // stray click in the tree can never start one. The two resets need the terminal
 // for a second reason. It is where the CLI asks its own questions, and those
 // questions are the gate: reset-canvas prints an inventory of everything it is
-// about to delete and waits for y/N, reset-sync-state waits for y/N. An answer
+// about to delete and waits for the name of the course, reset-sync-state waits for y/N. An answer
 // typed there is the answer a hand-run terminal would have given.
 const commands = {
   'coursewright.setup': 'npx --no-install coursewright setup',

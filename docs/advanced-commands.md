@@ -50,6 +50,7 @@ copy of what it cannot. Read the report rather than assuming either outcome. See
 ```bash
 npx coursewright reset-canvas
 npx coursewright reset-canvas --dry-run   # show what would go, delete nothing
+npx coursewright reset-canvas --confirm-course "API sandbox"   # for a script
 ```
 
 Deletes **all** content from the Canvas course configured in `.env`, not only
@@ -81,7 +82,7 @@ says which deletions cost grades and which cost only content.
 
 The command lists what the course holds, names the assignments that students
 have already submitted to, the ones it is skipping and the New Quizzes it is
-not, then asks:
+not, then says which course it is and asks for its name:
 
 ```
 [reset-canvas] Canvas course 123 contains 4 modules, 18 pages, 2 assignments.
@@ -94,8 +95,9 @@ not, then asks:
   - Quiz 2 (New Quiz: deleted, with its questions)
 [reset-canvas] WARNING: 1 assignment being deleted has student submissions. Deleting an assignment deletes its gradebook column and every submission and grade in it.
   - Exercise 2 (has student submissions)
+[reset-canvas] This is "Web Development 1" (WD1, 2026-2027), course 123 on https://school.instructure.com. It is published and has 43 students.
 [reset-canvas] Canvas has no undo. Back the course up first: see node_modules/coursewright/docs/backups.md.
-[reset-canvas] Delete all content on course 123, including the student submissions and grades? (y/N)
+[reset-canvas] To delete all content of course 123, including the student submissions and grades, type the name of the course, "Web Development 1":
 ```
 
 Canvas lists three assignments on that course; two of them are counted above,
@@ -107,11 +109,17 @@ Canvas does not answer it (an older instance, a trimmed response), the
 assignment is reported as `submission status unknown` and the warning says the
 status could not be determined. It is never reported as safe.
 
-Anything other than `y` cancels, and so does an input stream that ends without
-answering: `< /dev/null`, a CI step or an editor task with nothing to say
-cancels rather than deleting. A piped answer is not silence, though.
-`printf 'y\n' | npx coursewright reset-canvas` answers the question like a typed
-`y`, and the deletion runs.
+Only the name of the course starts the deletion. Capitals and extra spaces do
+not matter, and when you gave the course a nickname in Canvas its real name is
+as good. Anything else cancels, `y` and the course ID included, and so does an
+input stream that ends without answering: `< /dev/null`, a CI step or an editor
+task with nothing to say.
+
+A script that empties a sandbox course passes `--confirm-course` with the name
+or the ID of that course, and is asked nothing. The command compares it with the
+course `.env` names and deletes nothing when they differ. Write the name or the
+ID out in the script: taking it from `.env` would compare `.env` with itself. A
+`y` piped into the command, which used to start the deletion, no longer does.
 
 If individual deletions fail the command continues with the remaining items,
 reports a summary of errors at the end, and exits non-zero. So does a run that

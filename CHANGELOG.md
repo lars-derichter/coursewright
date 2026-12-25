@@ -331,6 +331,14 @@ migration, which `npx coursewright migrate` carries out and
   (`unknown key "titel". Did you mean "title"?`): correct the line or delete it.
   Every other command warns and goes on, as before. See
   [Mistakes in the Settings](docs/customisation.md#mistakes-in-the-settings).
+- **For a script that runs `reset-canvas`:** the command asks for the name of
+  the course instead of a `y`, so `printf 'y\n' | npx coursewright reset-canvas`
+  now deletes nothing and exits non-zero. Pass the name or the ID of the course
+  instead: `npx coursewright reset-canvas --confirm-course "API sandbox"`. In a
+  terminal it shows the course's name, code, term and host, whether it is
+  published and how many students it has, and starts only when you type the
+  name. `--dry-run` is as it was. See
+  [reset-canvas](docs/advanced-commands.md#reset-canvas).
 
 ### New
 

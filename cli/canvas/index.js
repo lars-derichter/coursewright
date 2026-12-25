@@ -223,6 +223,10 @@ function register(program, api) {
       'Delete all modules, pages, assignments, and files from the Canvas course',
     )
     .option('--dry-run', 'Show what would be deleted without deleting anything')
+    .option(
+      '--confirm-course <course>',
+      'Delete without asking, if this is the name or the ID of the course',
+    )
     .action(require('./reset-canvas'));
 
   if (quiet) program.addHelpText('after', `\n${NOT_CONNECTED}`);
