@@ -340,6 +340,8 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
   ]) {
     fs.writeFileSync(file, Buffer.from(PIXEL, 'base64'));
   }
+  // A folder needs no right of its own on Windows when it is a junction.
+  fs.symlinkSync(root, path.join(files, 'linked'), 'junction');
   const secret = path.join(root, 'secret.png').split(path.sep).join('/');
   const encoded = secret.replace(/ /g, '%20');
 
@@ -353,6 +355,15 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
       typst('![Inside](<_files/in 100%25 é.png>)'),
       /image\("[^"]*\/in 100%(?:25)? é\.png"/,
     );
+  });
+
+  it('keeps one that a reference names, in each of its forms', () => {
+    const forms = ['![Alt][Pic]', '![pic][]', '![pic]', '> ![Alt][pic]'];
+    for (const form of forms) {
+      const out = typst(`${form}\n\n[pic]: _files/plain.png "Title"`);
+      assert.match(out, /image\("[^"]*\/plain\.png"/, form);
+      assert.match(out, /alt: "(?:Alt|pic)"/, form);
+    }
   });
 
   it('keeps one on the web and a data: url', () => {
@@ -376,17 +387,22 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     'a file: address': `![Alt](file://${encoded})`,
     'a file: address without slashes': `![Alt](<file:${secret}>)`,
     'a reference with an absolute path': `![Alt][s]\n\n[s]: <${secret}>`,
-    'a reference with ..': '![Alt][s]\n\n[s]: ../secret.png',
+    'a reference with ..': '![Alt][s]\n\n[s]: ../../secret.png',
+    'a reference with an encoded path with ..':
+      '![Alt][s]\n\n[s]: %2e%2e/%2e%2e/secret.png',
+    'a reference through a symlink':
+      '![Alt][s]\n\n[s]: _files/linked/secret.png',
+    'a path through a symlink': '![Alt](_files/linked/secret.png)',
     'a reference with a file: address': `![Alt]\n\n[alt]: file://${encoded}`,
     'a block of HTML': `<div>\n![Alt](<${secret}>)\n</div>`,
     'one a line break in another path adds': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]: <${secret}>`,
+    'one a line break in a reference adds': `![x][p] ![Alt][s]\n\n[p]: <_files/x%0A${secret}>\n[s]: <${secret}>`,
+    // Definitions the exporter does not read, so pandoc has the path as it is.
+    'the path the exporter writes for another': `${INSIDE}\n\n![Alt][s]\n\n[s]:\n  ${WRITTEN}`,
+    'that path with an escape': `${INSIDE}\n\n1.  ![Alt][s]\n\n    [s]: ${WRITTEN.replace('plain', '%70lain')}`,
     // The list has two lines for an image, so the break would make the part
     // before it a name for the part after it.
-    'one a line break in another path names': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]: course/01-mod/_files/x`,
-    'the path the exporter writes for another': `${INSIDE}\n\n![Alt][s]\n\n[s]: ${WRITTEN}`,
-    'that path with an escape': `${INSIDE}\n\n![Alt][s]\n\n[s]: ${WRITTEN.replace('plain', '%70lain')}`,
-    'that path in a quote': `${INSIDE}\n\n> ![Alt][s]\n>\n> [s]: ${WRITTEN}`,
-    'that path over two lines': `${INSIDE}\n\n![Alt][s]\n\n[s]:\n  ${WRITTEN}`,
+    'one a line break in another path names': `![x](<_files/x%0A${secret}>)\n\n![Alt][s]\n\n[s]:\n  course/01-mod/_files/x`,
     'an image in the alt text of another': `![Alt ![x](<${secret}>)](<${secret}>)`,
   })) {
     it(`leaves out ${name}, and keeps its alt text`, () => {
@@ -398,6 +414,21 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
       assert.match(out, /Alt/);
     });
   }
+
+  it('looks under the folder of the page for the path the exporter writes', () => {
+    for (const body of [
+      `![Alt](${WRITTEN})`,
+      `![Alt][s]\n\n[s]: ${WRITTEN}`,
+      `![Alt][s]\n\n[s]: ${WRITTEN.replace('plain', '%70lain')}`,
+      `> ![Alt][s]\n>\n> [s]: ${WRITTEN}`,
+    ]) {
+      const out = typst(`${INSIDE}\n\n${body}`).replace(EMBEDDED, '');
+      assert.match(
+        out,
+        /image\("[^"]*\/course\/01-mod\/course\/01-mod\/_files/,
+      );
+    }
+  });
 
   it('leaves out one in the title of a page', () => {
     const out = typst('Text.', `Title ![Alt](<${secret}>)`);

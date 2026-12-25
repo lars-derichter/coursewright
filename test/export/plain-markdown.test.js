@@ -141,6 +141,20 @@ describe('unlinkLocalLinks', () => {
 });
 
 describe('preprocessPlainItem', () => {
+  it('reads a reference-style image or link as an inline one', () => {
+    assert.equal(
+      preprocessPlainItem(
+        '![Alt][pic], ![Web][w] and [the page][p], [p], [docs] and [a][mail].\n\n' +
+          '[pic]: _files/a.png\n[w]: https://e.org/a.png\n[p]: 01-page.md "Title"\n' +
+          '[docs]: <https://e.org/docs> "Docs"\n[mail]: mailto:a@e.org\n\nEnd.\n',
+        {},
+        {},
+      ),
+      '*Alt*, *Web* and the page, p, [docs](<https://e.org/docs> "Docs") and ' +
+        '[a](mailto:a@e.org).\n\nEnd.',
+    );
+  });
+
   it('refuses an item whose frontmatter does not parse, by its name', () => {
     assert.throws(
       () =>

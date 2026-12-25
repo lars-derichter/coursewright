@@ -6,7 +6,7 @@ const {
   shiftHeadings,
   rewriteImagePaths,
   rewriteCrossLinks,
-  scopeLabels,
+  scopeNotes,
   preprocessItem,
 } = require('../../lib/export/preprocess');
 
@@ -303,6 +303,74 @@ describe('rewriteCrossLinks', () => {
     assert.equal(out, 'Gone');
   });
 
+  it('reads a target with a title or in angle brackets', () => {
+    const ctx = {
+      includedPaths: new Set(['01-mod/02-other.md', '01-mod/03 c.md']),
+      anchorFor,
+    };
+    assert.equal(
+      rewriteCrossLinks(
+        '[a](02-other.md "Title"), [b](<03 c.md>) and [c](<99-x.md> "Title")',
+        '01-mod/01-page.md',
+        ctx,
+      ),
+      '[a](#item-01-mod-02-other-md), [b](#item-01-mod-03-c-md) and c',
+    );
+  });
+
+  it('reads a title with a parenthesis in it, and one in parentheses', () => {
+    const ctx = { includedPaths: new Set(['01-mod/02-other.md']), anchorFor };
+    // Each of these left a `)` or half its title in the text.
+    for (const target of [
+      '02-other.md (Title)',
+      '<02-other.md> (Title)',
+      '02-other.md "a (b) c"',
+      "02-other.md 'a ) b'",
+      '02-other.md\n  "On the next line"',
+    ]) {
+      assert.equal(
+        rewriteCrossLinks(
+          `See [a](${target}) and on.`,
+          '01-mod/01-page.md',
+          ctx,
+        ),
+        'See [a](#item-01-mod-02-other-md) and on.',
+        target,
+      );
+      assert.equal(
+        rewriteCrossLinks(
+          `See [a](${target.replace('02-other', '99-x')}) and on.`,
+          '01-mod/01-page.md',
+          ctx,
+        ),
+        'See a and on.',
+        target,
+      );
+    }
+  });
+
+  it('reads a text with brackets or an image in it', () => {
+    const ctx = { includedPaths: new Set(['01-mod/02-other.md']), anchorFor };
+    for (const text of [
+      'a [b] c',
+      '![Alt](<course/01-mod/_files/a.png>)',
+      '`]`',
+    ]) {
+      assert.equal(
+        rewriteCrossLinks(`[${text}](02-other.md)`, '01-mod/01-page.md', ctx),
+        `[${text}](#item-01-mod-02-other-md)`,
+        text,
+      );
+      assert.equal(
+        rewriteCrossLinks(`[${text}](99-x.md)`, '01-mod/01-page.md', ctx),
+        text,
+      );
+    }
+    // An image is no link, whatever it shows.
+    const image = '![Alt](02-other.md) \\[no link](02-other.md)';
+    assert.equal(rewriteCrossLinks(image, '01-mod/01-page.md', ctx), image);
+  });
+
   it('adds a Canvas footnote when the excluded target is synced', () => {
     const ctx = {
       includedPaths: new Set(),
@@ -375,12 +443,11 @@ describe('rewriteCrossLinks', () => {
   });
 });
 
-describe('scopeLabels', () => {
-  const scoped = (md) => scopeLabels(md, '01-a/02 open.md');
+describe('scopeNotes', () => {
+  const scoped = (md) => scopeNotes(md, '01-a/02 open.md');
 
-  it('leaves a page without a definition as it is', () => {
-    const md =
-      'A [^1] and [docs] and [text][docs] and ![pic][p].\n\n- [x] done';
+  it('leaves a page without a note of its own as it is', () => {
+    const md = 'A [^1] and [docs].\n\n```\n[^1]: x\n```\n\n[docs]: /d';
     assert.equal(scoped(md), md);
   });
 
@@ -397,85 +464,9 @@ describe('scopeLabels', () => {
 
   it('leaves a footnote marker the page does not define', () => {
     assert.equal(
-      scoped('One.[^1] Two.[^2]\n\n[^1]: First.'),
-      'One.[^01-a/02%20open.md:1] Two.[^2]\n\n[^01-a/02%20open.md:1]: First.',
+      scoped('One.[^1] Two.[^2] `[^1]`\n\n[^1]: First.'),
+      'One.[^01-a/02%20open.md:1] Two.[^2] `[^1]`\n\n[^01-a/02%20open.md:1]: First.',
     );
-  });
-
-  it('points every form of a reference at a definition of its own', () => {
-    assert.equal(
-      scoped(
-        'A [full text][Docs], a [docs][], a [docs] and an ![image][pic]:\n' +
-          'and [text over\ntwo lines][docs].\n\n' +
-          '[docs]: https://example.com/docs "Title"\n' +
-          '[PIC]: <_files/a b.png>',
-      ),
-      'A [full text][01-a/02%20open.md:docs], a [docs][01-a/02%20open.md:docs], ' +
-        'a [docs][01-a/02%20open.md:docs] and an ![image][01-a/02%20open.md:pic]:\n' +
-        'and [text over\ntwo lines][01-a/02%20open.md:docs].\n\n' +
-        '[docs]: https://example.com/docs "Title"\n' +
-        '[01-a/02%20open.md:docs]: https://example.com/docs "Title"\n' +
-        '[PIC]: <_files/a b.png>\n' +
-        '[01-a/02%20open.md:pic]: <_files/a b.png>',
-    );
-  });
-
-  it('leaves code, an inline link, an escaped bracket and a task alone', () => {
-    const body =
-      'See `[docs]`, [docs](https://example.com), \\[docs] and [other][].\n\n' +
-      '```\n[docs]\n[^1]\n```\n\n- [x] done\n- [ ] open\n\n';
-    const definitions =
-      '[docs]: https://example.com/docs\n[x]: https://example.com/x';
-    assert.equal(
-      scoped(body + definitions),
-      body +
-        '[docs]: https://example.com/docs\n' +
-        '[01-a/02%20open.md:docs]: https://example.com/docs\n' +
-        '[x]: https://example.com/x\n' +
-        '[01-a/02%20open.md:x]: https://example.com/x',
-    );
-  });
-
-  it('leaves a reference it cannot read to the definition as written', () => {
-    // Brackets in the text: the original definition is still there for it.
-    const md =
-      'See [the [inner] text][docs].\n\n[docs]: https://example.com/docs';
-    assert.equal(
-      scoped(md),
-      `${md}\n[01-a/02%20open.md:docs]: https://example.com/docs`,
-    );
-  });
-
-  it('keeps a code span in the text of a reference', () => {
-    assert.equal(
-      scoped(
-        'See [the `a]b` page][docs] and [`docs`].\n\n[docs]: /d\n[`docs`]: /c',
-      ),
-      'See [the `a]b` page][01-a/02%20open.md:docs] and ' +
-        '[`docs`][01-a/02%20open.md:`docs`].\n\n' +
-        '[docs]: /d\n[01-a/02%20open.md:docs]: /d\n' +
-        '[`docs`]: /c\n[01-a/02%20open.md:`docs`]: /c',
-    );
-  });
-
-  it('leaves a definition in a quote, which it does not read, whole', () => {
-    const md =
-      '> [docs]: https://example.com/first\n\n[docs]: https://example.com/2';
-    assert.equal(
-      scoped(md),
-      `${md}\n[01-a/02%20open.md:docs]: https://example.com/2`,
-    );
-  });
-
-  it('takes no line for a definition that markdown does not', () => {
-    for (const md of [
-      'See [Note].\n\n[Note]: this is important',
-      'See [docs].\n\nA line of text\n[docs]: https://example.com/docs',
-      'See [docs].\n\n[docs]: https://example.com/a(b',
-      'See [docs].\n\n    [docs]: https://example.com/docs',
-    ]) {
-      assert.equal(scoped(md), md);
-    }
   });
 });
 
@@ -488,6 +479,28 @@ describe('preprocessItem', () => {
       preprocessItem('---\ntitle: Open\n---\n\nBody.\n', item, ctx),
       'Body.',
     );
+  });
+
+  it('follows a reference to an image and to a page as an inline one', () => {
+    const images = new Map();
+    const out = preprocessItem(
+      '![A][pic], ![pic] and ![Out][out]. [One][p], [p][] and [gone].\n\n' +
+        '[pic]: _files/a%20b.png "Title"\n[out]: ../../secret.png\n' +
+        '[p]: 01-first.md\n[gone]: 99-x.md\n',
+      item,
+      {
+        courseDir: '/course',
+        includedPaths: new Set(['01-a/01-first.md']),
+        anchorFor: () => 'sec-first',
+        images,
+      },
+    );
+    const a = '(<course/01-a/_files/a b.png> "Title")';
+    assert.equal(
+      out,
+      `![A]${a}, ![pic]${a} and Out. [One](#sec-first), [p](#sec-first) and gone.`,
+    );
+    assert.deepEqual([...images.keys()], ['course/01-a/_files/a b.png']);
   });
 
   it('refuses an item whose frontmatter does not parse, by its name', () => {

@@ -164,13 +164,14 @@ own title is the one H1 in the file.
 Everything the chatbot cannot follow is taken out. Images become their alt text
 in italics, and disappear when they have none. Links to other pages, to
 `#anchors` and to files in `_files/` become plain text, while web and mailto
-links keep their href. HTML comments go, image TODOs and notes to yourself
-included, and frontmatter goes with them. Alerts survive as written, `> [!NOTE]`
-and the rest, being readable markdown already. A file item becomes a heading and
-an `Attachment:` line naming the file, an external URL a heading and the URL, a
-quiz or an external tool a heading and the notice that it is managed in Canvas.
-Nothing pandoc-specific reaches the file: no `:::` blocks, no `{#anchor}`
-attributes, no YAML.
+links keep their href. A reference-style link is written inline and its
+definition goes, so no link in the file points at a line further down. HTML
+comments go, image TODOs and notes to yourself included, and frontmatter goes
+with them. Alerts survive as written, `> [!NOTE]` and the rest, being readable
+markdown already. A file item becomes a heading and an `Attachment:` line naming
+the file, an external URL a heading and the URL, a quiz or an external tool a
+heading and the notice that it is managed in Canvas. Nothing pandoc-specific
+reaches the file: no `:::` blocks, no `{#anchor}` attributes, no YAML.
 
 Output lands in `exports/<slug>.md`, next to the PDFs. `-o` writes it anywhere
 else, `course/01-intro/_files/study-pack.md` for instance, when the file should

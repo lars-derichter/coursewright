@@ -508,6 +508,14 @@ migration, which `npx coursewright migrate` carries out and
   a PDF or Word export and its alt text stays. The website shows no image for
   such a path, which starts from the page's own folder there, and an export did
   when another page showed the same file.
+- An export follows a reference-style image or link, `![a][pic]` with
+  `[pic]: _files/a.png` further down, as it follows an inline one, in all three
+  formats: the image is in the document, a link to another page of the export
+  leads there, and one to a page outside it becomes text. The image used to be
+  left out with a message that it was no file of the course, and the link to
+  lead to a markdown file. In a markdown export the link is written inline and
+  the definition is gone. A link to a page with a title behind its address,
+  `[text](other.md "Title")`, is followed as well.
 - PDF and Word exports read a page as the website does. `@Override`, `@Test` or
   `@media` in a sentence no longer stops the PDF, `$5 and $10` no longer turns
   into maths, a list directly under a line of text is a list, and a bare web

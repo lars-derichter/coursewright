@@ -41,14 +41,15 @@ Windows ones, or with a byte order mark in front, exports as any other.
 A page is not trusted with the tools behind it, because it can come from a pull
 or a pull request. No raw Typst, OpenXML or TeX in a page reaches a writer: a
 block marked `{=typst}` prints as code. A local image is embedded when a page
-links it by a relative path that stays in `course/`; one given by an absolute
-path or a `file:` address, or that leads out of `course/`, is left out and its
-alt text stays. The combined markdown has an image by its path in the project
-behind a mark that is new with every export, so a page cannot name one by that
-path itself. A Word file holds the address of each image, so there an image goes
-by its path in the project, `course/01-intro/_files/a.png`, and never by the
-full path on your computer. That path is also the `src` a `filter.lua` of your
-own finds on an image in a Word export, where a PDF export has the full path;
+links it by a relative path that stays in `course/`, inline or through a
+reference definition on one line; one given by an absolute path or a `file:`
+address, or that leads out of `course/`, is left out and its alt text stays. The
+combined markdown has an image by its path in the project behind a mark that is
+new with every export, so a page cannot name one by that path itself. A Word
+file holds the address of each image, so there an image goes by its path in the
+project, `course/01-intro/_files/a.png`, and never by the full path on your
+computer. That path is also the `src` a `filter.lua` of your own finds on an
+image in a Word export, where a PDF export has the full path;
 `pandoc.mediabag.fetch(el.src)` gives the file in both. Before your style's
 `filter.lua`, every export runs `lib/export/page-content.lua`, which takes away
 every attribute pandoc would hand to Typst as code, keeps the text of a block of

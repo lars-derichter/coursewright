@@ -1,0 +1,164 @@
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { inlineReferences } = require('../../lib/export/references');
+
+describe('inlineReferences', () => {
+  it('leaves a page without a definition as it is', () => {
+    const md =
+      'A [^1] and [docs] and [text][docs] and ![pic][p].\n\n- [x] done\n\n[^1]: A note.';
+    assert.equal(inlineReferences(md), md);
+  });
+
+  it('writes every form of a reference inline, and takes the definitions out', () => {
+    assert.equal(
+      inlineReferences(
+        'A [full text][Docs], a [docs][], a [docs] and an ![image][pic]:\n' +
+          'and [text over\ntwo lines][docs].\n\n' +
+          '[docs]: https://example.com/docs "Title"\n' +
+          '[PIC]: <_files/a b.png>\n\nMore.',
+      ),
+      'A [full text](https://example.com/docs "Title"), ' +
+        'a [docs](https://example.com/docs "Title"), ' +
+        'a [docs](https://example.com/docs "Title") and an ![image](<_files/a b.png>):\n' +
+        'and [text over\ntwo lines](https://example.com/docs "Title").\n\nMore.',
+    );
+  });
+
+  it('leaves code, an inline link, an escaped bracket and a task alone', () => {
+    const body =
+      'See `[docs]`, [docs](https://example.com), \\[docs], \\![docs] and [other][].\n\n' +
+      '```\n[docs]\n[docs]: /d\n```\n\n- [x] done\n- [ ] open';
+    assert.equal(
+      inlineReferences(`${body}\n\n[docs]: /docs\n[x]: https://example.com/x`),
+      `${body.replace('\\![docs]', '\\![docs](/docs)')}\n`,
+    );
+  });
+
+  it('reads brackets, a code span and an image in the text of a reference', () => {
+    assert.equal(
+      inlineReferences(
+        'See [the [inner] text][docs], [the `a]b` page][docs], [`docs`] and ' +
+          '[![a [b] c][pic]][docs].\n\n' +
+          '[docs]: /d\n[`docs`]: /c\n[pic]: _files/a.png',
+      ),
+      'See [the [inner] text](/d), [the `a]b` page](/d), [`docs`](/c) and ' +
+        '[![a [b] c](_files/a.png)](/d).\n',
+    );
+  });
+
+  it('writes no link inside another, as markdown has none', () => {
+    assert.equal(
+      inlineReferences(
+        '[the [docs] page][p] and [the [web](/w) page][p]\n\n[docs]: /d\n[p]: /p',
+      ),
+      '[the [docs](/d) page][p](/p) and [the [web](/w) page][p](/p)\n',
+    );
+  });
+
+  it('takes the last label of two that belong together', () => {
+    assert.equal(
+      inlineReferences('[a][b][c]\n\n[a]: /a\n[c]: /c'),
+      '[a][b](/c)\n',
+    );
+  });
+
+  it('reads a definition in a quote, and a label that runs over two of its lines', () => {
+    assert.equal(
+      inlineReferences('> See [the\n> docs].\n>\n> [the docs]: /d\n\nAfter.'),
+      '> See [the\n> docs](/d).\n>\n>\n\nAfter.',
+    );
+  });
+
+  it('counts the first of two definitions, and one after a heading or a block of code', () => {
+    assert.equal(
+      inlineReferences(
+        '## A [b]\n[b]: /1\n\n```\ncode\n```\n[c]: /2\n[b]: /3\n\n[c]',
+      ),
+      '## A [b](/1)\n\n```\ncode\n```\n\n[c](/2)',
+    );
+  });
+
+  it('escapes a bar, which would end the cell of a table', () => {
+    assert.equal(
+      inlineReferences(
+        '| A |\n| - |\n| [b] |\n\n[b]: https://e.org/a|b "c\\|d"',
+      ),
+      '| A |\n| - |\n| [b](https://e.org/a\\|b "c\\|d") |\n',
+    );
+  });
+
+  it('takes no line for a definition that markdown does not', () => {
+    for (const md of [
+      'See [Note].\n\n[Note]: this is important',
+      'See [docs].\n\nA line of text\n[docs]: https://example.com/docs',
+      'See [docs].\n\n[docs]: https://example.com/a(b',
+      'See [docs].\n\n    [docs]: https://example.com/docs',
+    ]) {
+      assert.equal(inlineReferences(md), md);
+    }
+  });
+
+  it('takes the title on the line after a definition with it', () => {
+    // Left behind, the title printed as a paragraph of its own.
+    assert.equal(
+      inlineReferences(
+        'See [docs] and ![pic].\n\n[docs]: /docs\n  "The docs"\n[pic]: <a b.png>\n\'A (b)\'\n\nOn.',
+      ),
+      'See [docs](/docs "The docs") and ![pic](<a b.png> \'A (b)\').\n\nOn.',
+    );
+    assert.equal(
+      inlineReferences('> See [docs].\n>\n> [docs]: /docs\n> (The docs)'),
+      '> See [docs](/docs (The docs)).\n>\n>',
+    );
+    // No title: a definition with one already, and a line with more on it.
+    assert.equal(
+      inlineReferences('[a] [b]\n\n[a]: /a "A"\n"Text"\n\n[b]: /b\n"Text" on.'),
+      '[a](/a "A") [b](/b)\n\n"Text"\n\n"Text" on.',
+    );
+  });
+
+  it('reads no reference and no definition where the website reads none', () => {
+    const page = (text) =>
+      `${text}\n\nA [docs] link.\n\n[docs]: /docs\n[pic]: a.png`;
+    for (const text of [
+      // A block of HTML is no markdown up to its first blank line.
+      '<div>\n[docs] and ![pic] and [text][docs]\n</div>',
+      '<pre>\n[docs]\n</pre>',
+      '<table><tr><td>\n[docs]\n</td></tr></table>',
+      '> <div>\n> [docs]\n> </div>',
+      // Nor is a tag, or an address that is a link by itself.
+      'A <span title="[docs]">tag</span> and <https://e.org/[docs]>.',
+      // Nor an indented block, which is code.
+      'Text.\n\n    [docs] and ![pic]',
+    ]) {
+      assert.equal(
+        inlineReferences(page(text)),
+        `${text}\n\nA [docs](/docs) link.\n`,
+        text,
+      );
+    }
+    // A comment hides a definition, the blank lines in it as well.
+    const hidden = '<!--\n\n[docs]: /hidden\n\n-->\n\nA [docs] link.';
+    assert.equal(inlineReferences(hidden), hidden);
+    assert.equal(
+      inlineReferences(`${hidden}\n\n[docs]: /docs`),
+      `${hidden.replace('[docs] link', '[docs](/docs) link')}\n`,
+    );
+    // After the blank line it is markdown again.
+    assert.equal(
+      inlineReferences(
+        '<details>\n<summary>S</summary>\n\n[docs]\n\n</details>\n\n[docs]: /docs',
+      ),
+      '<details>\n<summary>S</summary>\n\n[docs](/docs)\n\n</details>\n',
+    );
+  });
+
+  it('leaves a definition over several lines, and its uses, to pandoc', () => {
+    const md = 'See [docs] and [b].\n\n[docs]:\n  /docs';
+    assert.equal(
+      inlineReferences(`${md}\n\n[b]: /b`),
+      `${md.replace('[b]', '[b](/b)')}\n`,
+    );
+  });
+});
