@@ -813,6 +813,11 @@ migration, which `npx coursewright migrate` carries out and
   project for instance. After a fence on the line of a list marker the rest of
   the page was taken for code, so its images were missing and its links led
   nowhere; it is read again.
+- A remote image in a format a PDF cannot take, a BMP or a TIFF, is left out of
+  the PDF with one line that names the page and the address and says which
+  formats it takes. It used to stop the export under a name nobody has seen. An
+  AVIF or a HEIC from the web, which no export takes, is called that and no
+  longer "not an image".
 - An image or a page link whose address spells a character as an entity,
   `![Chart](_files/q&amp;a.png)` or `[next](02-next&#46;md)`, is followed in a
   PDF or Word export as it is on the website. The image was left out, and the

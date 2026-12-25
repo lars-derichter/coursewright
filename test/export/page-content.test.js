@@ -672,6 +672,42 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     }
   });
 
+  it('leaves one out of a PDF in a format Typst cannot read, and names it', () => {
+    const TAKES = {
+      pdf: 'a PDF takes a PNG, a JPEG, a GIF, a WebP or an SVG.',
+      docx: 'a Word document takes a PNG, a JPEG, a GIF, a BMP, a TIFF, a WebP or an SVG.',
+    };
+    // How a file of each begins, and enough of it for pandoc to have a size of.
+    for (const [bytes, name, formats] of [
+      ['BM\x3a\0\0\0\0\0\0\0\x36\0\0\0', 'a BMP', ['pdf']],
+      ['II*\0\x08\0\0\0\0\0', 'a TIFF', ['pdf']],
+      ['MM\0*\0\0\0\x08\0\0', 'a TIFF', ['pdf']],
+      ['\0\0\0\x20ftypavif\0\0\0\0', 'an AVIF', ['pdf', 'docx']],
+      ['\0\0\0\x18ftypheic\0\0\0\0', 'a HEIC', ['pdf', 'docx']],
+      ['RIFF\x1a\0\0\0WEBPVP8L', 'a WebP', []],
+      ['GIF89a\x01\0\x01\0', 'a GIF', []],
+    ]) {
+      // A server's own word for it counts for nothing.
+      const address = `data:image/png;base64,${Buffer.from(bytes, 'latin1').toString('base64')}`;
+      const body = `![Alt](${address})`;
+      for (const format of ['pdf', 'docx']) {
+        assert.deepEqual(
+          said(body, format).filter((line) => line.startsWith('[export]')),
+          formats.includes(format)
+            ? [
+                `[export] Left out an image of the page "A Page": ${address}. ` +
+                  `It is ${name}, and ${TAKES[format]}`,
+              ]
+            : [],
+          `${name}, ${format}`,
+        );
+      }
+      const out = typst(body);
+      assert.equal(DATA_IMAGE.test(out), formats.length === 0, name);
+      assert.match(out, /Alt/, name);
+    }
+  });
+
   it('knows an SVG by its first element, whatever XML puts before it', () => {
     const drawing =
       '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';

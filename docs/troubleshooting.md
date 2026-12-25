@@ -161,6 +161,10 @@ file and gives Typst's reason. Open the file, save it again as an image, and
 export again. A Word export leaves out a file that is no image at all, with a
 line that names it, and takes a damaged image as it is, without a warning.
 
+A BMP or a TIFF in `_files/` stops the PDF too: save it as a PNG or a JPEG. One
+at an `https://` address is left out of the PDF, with a line that names the page
+and the address, and the export goes on.
+
 An SVG that only links to another image stops the PDF in the same way. The line
 says so, and [Limitations](limitations.md) says why: embed that image in the
 SVG.

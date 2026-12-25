@@ -386,6 +386,25 @@ local function type_of(contents)
   if head:match("^<svg[%s>]") then return "image/svg+xml" end
 end
 
+-- Why the document cannot show an image of these bytes, by its type as
+-- `type_of` has it, or nil. Typst reads no BMP and no TIFF, and stopped at one
+-- under a name of pandoc's own. An AVIF or a HEIC, as a phone or a web server
+-- gives one, is an image all the same, but one nothing here has a type for.
+local function no_format(kind, contents)
+  local brand = not kind and contents:match("^....ftyp(%w%w%w)")
+  local other = brand and ({ avi = "an AVIF", hei = "a HEIC", mif = "a HEIC" })[brand]
+  if not kind and not other then return "What is there is not an image." end
+  if not FORMAT:match("docx") then
+    other = other or ({ ["image/bmp"] = "a BMP", ["image/tiff"] = "a TIFF" })[kind]
+  end
+  return other and (
+    "It is " .. other .. ", and "
+    .. (FORMAT:match("docx") and "a Word document takes a PNG, a JPEG, a GIF, a BMP, a TIFF, "
+      or "a PDF takes a PNG, a JPEG, a GIF, ")
+    .. "a WebP or an SVG."
+  )
+end
+
 -- What an address on the web or a `data:` one holds, asked for here, once, and
 -- handed to the writer as the image it is. Left to the writer, an address that
 -- gave no answer got some twenty lines of pandoc's about the request, and one
@@ -400,8 +419,9 @@ local function fetched(el)
     return el.caption
   end
   local kind = type_of(contents)
-  if not kind then
-    report(el.src, "What is there is not an image.")
+  local reason = no_format(kind, contents)
+  if reason then
+    report(el.src, reason)
     return el.caption
   end
   -- By what it is, not by what the server or the address calls it: the type

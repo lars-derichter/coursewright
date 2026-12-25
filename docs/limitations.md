@@ -92,6 +92,8 @@ Their short list, in full:
   stays, and the export names the page and the address. The same goes for one
   that cannot be fetched and for an address that answers with something else
   than an image, a page of HTML for instance: one line, and the export goes on.
+  What the export shows is a PNG, a JPEG, a GIF, a WebP or an SVG, and in a Word
+  document a BMP or a TIFF as well, by what the file holds and not by its name.
   Pandoc follows a redirect, also one that leads to an `http://` address, and an
   export has no way to keep it from that. The website and Canvas give a reader's
   browser every address as it is.
