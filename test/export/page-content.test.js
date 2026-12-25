@@ -333,6 +333,27 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     assert.match(typst, /One two Three Centred/);
   });
 
+  it('prints markdown in a block of HTML as it was typed', () => {
+    // What a browser shows of it: the website reads no markdown there.
+    const typed =
+      '[a](02-b.md) ![b](_files/b.png) [^1] **c** _d_ `e` ~~f~~ https://e.org \\* 1 < 2 &amp; &copy;';
+    const shown =
+      '[a](02-b.md) ![b](_files/b.png) [^1] **c** _d_ `e` ~~f~~ https://e.org \\* 1 < 2 & ©';
+    const body =
+      `<div>\n  # Not a heading\n  ${typed}  \n1. no list\n- nor this\n</div>\n\n` +
+      `<table><tr><td>${typed}</td></tr></table>\n\n<p><b>${typed}</b></p>\n\n` +
+      'Read[^1]: **bold**.\n\n[^1]: Note.';
+    const text = wordText(render(body, 'docx'));
+    assert.ok(
+      text.includes(`# Not a heading ${shown} 1. no list - nor this `),
+      text,
+    );
+    assert.equal(text.split(shown).length, 4, text);
+    const typst = render(body);
+    assert.equal(plain(typst).split(shown).length, 4, typst);
+    assert.equal(typst.match(/#strong\[|#link\(|#footnote\[|^= /gm).length, 3);
+  });
+
   it('breaks a line at a <br>, in a table cell too', () => {
     const body = 'One<br>two <BR/>\nthree.\n\n| Cell |\n| ---- |\n| a<br />b |';
     const typst = render(body);
@@ -1307,8 +1328,8 @@ describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
     ),
   );
 
-  // Code the exporter's passes take for text, and so write a path into: a
-  // block that is indented, one in a list, a fence in a quote.
+  // Code, whose addresses are not touched; and a fence right under a note,
+  // which marked takes for text, so that the exporter writes a path into it.
   const body = [
     'Shown: ![shown](_files/plain.png)',
     '',
@@ -1323,7 +1344,12 @@ describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
     '> ```',
     '',
     // A link, which the exporter took for the image it is without the `\`.
-    'A link \\![to a file](_files/plain.png) too.',
+    'A link \\![to a file](_files/plain.png) too.[^1]',
+    '',
+    '[^1]: A note.',
+    '    ~~~',
+    '    ![in a note](_files/plain.png)',
+    '    ~~~',
   ].join('\n');
 
   /** The page as the exporter hands it to pandoc, its images in `images`. */
@@ -1365,17 +1391,17 @@ describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
       for (const part of parts) {
         assert.ok(!part.includes(images.mark.slice(0, -1)), format);
       }
-      // The path is still there, as the exports before the mark had it.
-      const text =
-        format === 'pdf'
-          ? parts[0]
-          : wordText(renderMarkdown(markdown, 'docx', images));
+      const text = format === 'pdf' ? parts[0] : wordText(parts.join(''));
       for (const name of ['indented', 'in a list', 'in a quote']) {
         assert.ok(
-          text.includes(`![${name}](<course/01-mod/_files/plain.png>)`),
+          text.includes(`![${name}](_files/plain.png)`),
           `${format}: ${name}`,
         );
       }
+      assert.ok(
+        text.includes('![in a note](<course/01-mod/_files/plain.png>)'),
+        `${format}: ${text}`,
+      );
     }
   });
 });

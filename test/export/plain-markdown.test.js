@@ -297,6 +297,24 @@ describe('prependTitleHeading', () => {
     );
   });
 
+  it('leaves what the website prints as typed as it is', () => {
+    const typed = '[go](01-first.md) ![b](_files/a.png) [p]';
+    const body = (text) =>
+      preprocessPlainItem(
+        `---\ntitle: T\n---\n\n${text}\n\n${typed}\n\n[p]: 01-first.md\n`,
+        page('m/p.md', 'Title'),
+        {},
+      );
+    for (const text of [
+      `<div>\n${typed}\n</div>`,
+      `A.\n\n    ${typed}`,
+      `> \`\`\`\n> ${typed}\n> \`\`\``,
+      `- \`\`\`\n  ${typed}\n  \`\`\``,
+    ]) {
+      assert.equal(body(text), `${text}\n\ngo *b* p`);
+    }
+  });
+
   it('uses the frontmatter title even when the body opens with a heading', () => {
     const out = prependTitleHeading(
       '# Other\n\nBody',

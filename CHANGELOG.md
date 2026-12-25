@@ -308,8 +308,10 @@ migration, which `npx coursewright migrate` carries out and
   your pages if you wrote them for the export: write a note as `[^1]` with its
   text below, give an image the size it should print at or write it as
   `<img src="_files/a.png" width="300">`, and leave Typst to the `template.typ`
-  of a style of your own. Quotes come out as you typed them rather than curled,
-  and `--` and `...` stay as they are. See
+  of a style of your own. Markdown inside a block of HTML prints as typed as
+  well, up to the first blank line, as the website shows it: put a blank line
+  after a `<div>` that holds a link, an image or `**bold**`. Quotes come out as
+  you typed them rather than curled, and `--` and `...` stay as they are. See
   [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
 - **For a course that exports a page with a remote image at an `http://` or a
@@ -803,6 +805,13 @@ migration, which `npx coursewright migrate` carries out and
   warning as well: the website, Canvas and Word leave its place empty and a PDF
   export stops at the drawing. A course with such a drawing gets a new warning,
   and `validate` still passes.
+- A PDF, Word or markdown export leaves a link, an image, a reference or a
+  footnote marker alone in every kind of code, as the website does: an indented
+  block, a fence in a quote and a fence on the line of a list marker
+  (` - ``` `), where they used to be rewritten, an image to a path in the
+  project for instance. After a fence on the line of a list marker the rest of
+  the page was taken for code, so its images were missing and its links led
+  nowhere; it is read again.
 - An image or a page link whose address spells a character as an entity,
   `![Chart](_files/q&amp;a.png)` or `[next](02-next&#46;md)`, is followed in a
   PDF or Word export as it is on the website. The image was left out, and the

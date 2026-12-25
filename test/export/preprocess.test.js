@@ -44,6 +44,16 @@ describe('alertsToDivs', () => {
     assert.equal(alertsToDivs(input), input);
   });
 
+  it('does not convert one in any other code, nor in a block of HTML', () => {
+    for (const input of [
+      '    > [!NOTE]\n    > example',
+      '- ```\n  > [!NOTE]\n  > example\n  ```',
+      '<div>\n> [!NOTE]\n> example\n</div>',
+    ]) {
+      assert.equal(alertsToDivs(input), input);
+    }
+  });
+
   it('leaves unknown alert kinds untouched', () => {
     const input = '> [!BOGUS]\n> x';
     assert.equal(alertsToDivs(input), input);
@@ -66,6 +76,11 @@ describe('shiftHeadings', () => {
   it('ignores hashes inside fenced code blocks', () => {
     const input = '```\n# not a heading\n```';
     assert.equal(shiftHeadings(input, 1), input);
+  });
+
+  it('ignores hashes inside a block of HTML', () => {
+    const input = '<pre>\n# a comment\n\n# another\n</pre>';
+    assert.equal(shiftHeadings(`${input}\n\n# A`, 1), `${input}\n\n## A`);
   });
 
   it('shifts a heading whose text is an inline code span', () => {
@@ -630,6 +645,49 @@ describe('preprocessItem', () => {
       ),
       '    $ ls -l\n    total 0\n\nText.',
     );
+  });
+
+  describe('of what the website prints as typed', () => {
+    const typed =
+      '[go](01-first.md) [out](99-x.md) ![b](_files/a.png) [p] ![pic] [^1] \\~';
+    const end = '\n\n[p]: 01-first.md\n[pic]: _files/a.png\n[^1]: A note.';
+    const full = {
+      ...ctx,
+      includedPaths: new Set(['01-a/01-first.md']),
+      anchorFor: () => 'sec-first',
+      headingShift: 1,
+    };
+    const run = (md) => preprocessItem(`${md}${end}`, item, full);
+    const note = '[^01-a/02-open.md:1]';
+    const read =
+      '[go](#sec-first) out ![b](<course/01-a/_files/a.png>) [p](#sec-first) ' +
+      `![pic](<course/01-a/_files/a.png>) ${note} \\~<!---->`;
+
+    for (const [name, wrap] of Object.entries({
+      'a line in a block of HTML': (text) => `<div>\n${text}\n</div>`,
+      'a line between its tags': (text) => `<p><b>${text}</b></p>`,
+      'the value of an attribute': (text) => `A <i title="${text}">b</i>.`,
+      'a comment': (text) => `A <!-- ${text} --> b.`,
+      'an indented block': (text) => `A.\n\n    ${text}`,
+      'a fence in a quote': (text) => `> \`\`\`\n> ${text}\n> \`\`\``,
+      'a fence on the line of a list marker': (text) =>
+        `- \`\`\`\n  ${text}\n  \`\`\``,
+      'an indented block in a list': (text) => `- A\n\n      ${text}`,
+    })) {
+      it(`leaves ${name} alone, and reads on after it`, () => {
+        assert.equal(
+          run(`${wrap(typed)}\n\n${typed}`),
+          `${wrap(typed)}\n\n${read}\n\n${note}: A note.`,
+        );
+      });
+    }
+
+    it('reads what stands between two tags in a line of text', () => {
+      assert.equal(
+        run(`A <span>${typed}</span>.`),
+        `A <span>${read}</span>.\n\n${note}: A note.`,
+      );
+    });
   });
 
   it('follows a reference to an image and to a page as an inline one', () => {

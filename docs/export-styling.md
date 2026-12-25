@@ -40,6 +40,13 @@ with a byte order mark in front, exports as any other. A `from:` or `reader:` in
 a `defaults.yml` of your own is ignored, with a warning, so that the website,
 Canvas and the exports read one dialect.
 
+Before pandoc, the exporter rewrites the links, images, references and footnotes
+of a page, so that they work in one document. It leaves what is code or HTML as
+it is, in the blocks the website sees: a fence in a quote or in a list, an
+indented block, and the lines of a `<div>` or a `<table>` up to the first blank
+line, where `[next](02-other.md)` prints as those characters.
+`lib/export/mask.js` tells them apart, and a test holds it to a list of pages.
+
 A page is not trusted with the tools behind it, because it can come from a pull
 or a pull request. No raw Typst, OpenXML or TeX in a page reaches a writer: a
 block marked `{=typst}` prints as code. A local image is embedded when a page

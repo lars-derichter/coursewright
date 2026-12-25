@@ -19,6 +19,12 @@ is a good introduction.
   file and the line: put code in backticks. A course with `markdown.mdx: true`
   gets no such warning, since a tag there can be a component and the build stops
   on one that is not.
+- **Markdown in a block of HTML needs a blank line.** After a tag that opens a
+  block, a `<div>` or a `<table>` on a line of its own, everything is HTML up to
+  the first blank line, and markdown there shows as typed, on the website and in
+  an export: `**bold**`, a link, an image. Put a blank line after the tag to
+  have it read. The website of a course with `markdown.mdx: true` reads it
+  either way; its exports do not.
 - **Braces are text.** `{1+1}` shows as `{1+1}`. The website reads a `.md` page
   as markdown, not as [MDX](https://mdxjs.com/); a file named `.mdx` is MDX, and
   so is every page of a course that sets `markdown.mdx: true` (see

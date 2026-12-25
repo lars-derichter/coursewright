@@ -170,13 +170,25 @@ end
 
 local IMAGE_IN_BLOCK = "html_image:"
 
+-- Text of a block of HTML as markdown for it. A browser shows `[a](b.md)`,
+-- `**bold**` or `https://…` there as those characters, since no markdown is read
+-- until a blank line ends the block. An entity is one in both.
+local function as_typed(text)
+  return (text
+    :gsub("%p", "\\%0")
+    :gsub("\\&(%w+)\\;", "&%1;")
+    :gsub("\\&\\#(%w+)\\;", "&#%1;")
+    -- Two spaces at the end of a line would break it.
+    :gsub("[ \t]+\n", "\n"))
+end
+
 -- The text in visible HTML, one paragraph per block-level element, with the
 -- tags in KEPT still in it, bare, and each image as one of markdown whose
 -- address is its number in the second answer. In markdown, so that one by itself
 -- is the figure it is outside a block of HTML.
 local function html_text(html)
   local images = {}
-  local text = html:gsub("</?%a[%w-]*[^<>]*>", function(tag)
+  local function put(tag)
     local name, closes = tag_of(tag)
     if name == "img" then
       table.insert(images, html_image(tag))
@@ -185,7 +197,15 @@ local function html_text(html)
     end
     if KEPT[name] then return (closes and "</" or "<") .. name .. ">" end
     return INLINE[name] and "" or "\n\n"
-  end)
+  end
+  local parts, from = {}, 1
+  for first, tag, after in html:gmatch("()(</?%a[%w-]*[^<>]*>)()") do
+    table.insert(parts, as_typed(html:sub(from, first - 1)))
+    table.insert(parts, put(tag))
+    from = after
+  end
+  table.insert(parts, as_typed(html:sub(from)))
+  local text = table.concat(parts)
   -- Indentation is the HTML's own, and four spaces would make a code block.
   text = ("\n" .. text):gsub("\n[ \t]+", "\n")
   -- A tag alone on its line opens a block of HTML that takes in the lines under
@@ -208,10 +228,11 @@ local approved_images = nil
 local exporter_mark = nil
 
 -- A text without the mark. The mark is for this filter alone, and it is another
--- one in every export. The exporter writes its path for an image wherever a
--- page has one in a text it does not know for code (an indented block, a fence
--- in a quote), and there the path prints, as do the target of a link and the
--- text beside it that a page made of one.
+-- one in every export. The exporter reads a page with another parser than
+-- pandoc (./mask.js), and where the two differ on what is code it writes its path
+-- for an image into some: a fence of tildes right under the line of a note. There
+-- the path prints, as do the target of a link and the text beside it that a page
+-- made of one.
 local function unmarked(text)
   if exporter_mark == nil or not text:find(exporter_mark, 1, true) then return nil end
   return (text:gsub(exporter_mark:gsub("%p", "%%%0"), ""))
@@ -702,8 +723,8 @@ local function is_text_mark(el)
   return el ~= nil and el.t == "RawInline" and el.text == "<!---->"
 end
 
--- It writes it in code as well where it does not know code for what it is, in a
--- block that is indented or stands in a quote; there it would print.
+-- It writes it in code as well where it does not know code for what it is, as
+-- `unmarked` says; there it would print.
 local function without_text_marks(el)
   el.text = el.text:gsub("([~;])<!%-%-%-%->", "%1")
   return el
