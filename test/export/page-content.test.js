@@ -244,6 +244,19 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     ]);
   });
 
+  it('writes no code for a <kbd> without a key in it', () => {
+    const body =
+      'Press <kbd> </kbd> or <kbd></kbd> now, a<kbd> </kbd>b, <kbd><b></b></kbd>c.';
+    assert.match(render(body), /^Press\s+or\s+now, a b, c\.$/m);
+    const xml = render(body, 'docx');
+    assert.doesNotMatch(xml, /VerbatimChar/);
+    // Word prints each space there is.
+    assert.match(
+      xml.replace(/>\s+</g, '><').replace(/<[^>]+>/g, ''),
+      /Press or now, a b, c\./,
+    );
+  });
+
   it('does the same inside a block of HTML', () => {
     const typst = render(
       '<table>\n<tr><td>H<sub>2</sub>O<br>\nwater</td>\n' +

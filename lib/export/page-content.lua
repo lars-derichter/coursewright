@@ -435,8 +435,14 @@ local function inline_html(inlines)
         local content = pandoc.Inlines({})
         for j = i + 1, last - 1 do content:insert(inlines[j]) end
         content = inline_html(content)
-        if #content > 0 then out:insert(ELEMENTS[name](content)) end
         i = last
+        if content:find_if(function(inline) return not is_space(inline) end) then
+          out:insert(ELEMENTS[name](content))
+        else
+          -- A key with nothing on it: of the spaces in it and around it one stays.
+          if #content > 0 and not is_space(out[#out]) then out:insert(pandoc.Space()) end
+          while is_space(out[#out]) and is_space(inlines[i + 1]) do i = i + 1 end
+        end
       elseif name == "br" and not closes then
         -- Spaces around a break are nothing in HTML; Word would print them.
         while is_space(out[#out]) do out:remove() end

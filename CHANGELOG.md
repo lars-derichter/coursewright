@@ -478,7 +478,8 @@ migration, which `npx coursewright migrate` carries out and
 - PDF and Word exports keep `<br>`, `<sub>`, `<sup>` and `<kbd>`: a line break,
   in a table cell too, a subscript, a superscript, and a key printed as code.
   They used to print the text alone, so `one<br>two` ran together and
-  H<sub>2</sub>O came out as H2O.
+  H<sub>2</sub>O came out as H2O. A `<kbd> </kbd>` without a key in it prints
+  nothing.
 - A `<pre>` in a page prints as code in a PDF or Word export, with its lines and
   spaces as they are, by itself or in the cell of a table or a `<div>`. It used
   to be left out, text and all.
