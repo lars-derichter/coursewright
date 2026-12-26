@@ -292,6 +292,13 @@ is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. It
 opens on macOS and Windows, but not where the website is built, which is a Linux
 machine, and Canvas counts capitals in a file name as well.
 
+An accented letter has two forms that look the same: one character, or a letter
+with an accent behind it. A keyboard types the first, and the Finder gives a
+file the second. A link to a page in the other form than the page's file name is
+an error that writes both out (`caf\u00e9.md` and `cafe\u0301.md`), because the
+website build finds no page behind it. A name without accents avoids the
+question.
+
 An `.mdx` file is
 [a page of the website only](customisation.md#markdown-or-mdx), so there is a
 warning for each, and one for each page that links to one. Its frontmatter and

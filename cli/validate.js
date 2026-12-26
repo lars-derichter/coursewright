@@ -25,6 +25,7 @@ const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { capitalsMessage, diskNames } = require('../lib/paths/disk-names');
 const { toPosixPath } = require('../lib/paths/posix');
+const { formMessage, nameIn } = require('../lib/paths/unicode-form');
 const {
   isSiteAddress,
   needsRootSite,
@@ -247,12 +248,17 @@ function addressProblems(
     if (sitePages.has(resolved)) {
       toSitePages.add(href);
     } else if (!pages.has(resolved)) {
+      // The build looks a page up by its name, letter for letter, so it stops
+      // on the other form of an accented letter on every system.
+      const inOtherForm =
+        nameIn(pages, resolved) ?? nameIn(sitePages, resolved);
       const onDisk = names(courseDir, resolved);
-      errors.push(
-        onDisk && onDisk !== resolved
-          ? `${relativePath}: ${capitalsMessage(resolved, onDisk)}`
-          : `${relativePath}: broken link to "${href}" (resolved: ${resolved})`,
-      );
+      let problem = `broken link to "${href}" (resolved: ${resolved})`;
+      if (inOtherForm) problem = formMessage(resolved, inOtherForm);
+      else if (onDisk && onDisk !== resolved) {
+        problem = capitalsMessage(resolved, onDisk);
+      }
+      errors.push(`${relativePath}: ${problem}`);
     }
   }
 

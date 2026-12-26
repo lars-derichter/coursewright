@@ -1416,6 +1416,15 @@ migration, which `npx coursewright migrate` carries out and
   replaces a symbolic link whose target is gone with the page it renumbers onto
   that name. Such a link is left where it is, like one that leads somewhere, and
   the page keeps its number with a warning that something is already there.
+- A link to a page whose file name has an accented letter leads there in either
+  form of that letter: `é` as one character, as a keyboard types it, or as an
+  `e` with a loose accent, as the Finder names a file. A push left such a link
+  dead on Canvas, an export took it away, and a rename or a delete did not see
+  it. The website build still finds no page behind one, so
+  `npx coursewright validate` still fails on it, and now says why, with the
+  letter written out, where it named two paths that look the same. `check-links`
+  gives the same answer on Linux as on macOS. See
+  [`validate`](docs/cli-reference.md#validate).
 
 ### For Work on Coursewright Itself
 
