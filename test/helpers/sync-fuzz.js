@@ -1401,12 +1401,14 @@ function checkPlan(fail, { report, planned, inputs, localPaths }) {
       });
     }
   }
-  // A create and a delete of one path, on whichever sides: both write the row
-  // that path keys.
+  // A create and a delete of one path, on whichever sides, or a create and a
+  // dropped row: both write the row that path keys.
   for (const create of actions.filter((a) => CREATES.has(a.type))) {
     const deletes = actions.filter(
       (a) =>
-        (DELETE_CANVAS.has(a.type) || DELETE_LOCAL.has(a.type)) &&
+        (DELETE_CANVAS.has(a.type) ||
+          DELETE_LOCAL.has(a.type) ||
+          a.type === 'drop-base-row') &&
         a.itemPath === create.itemPath,
     );
     for (const action of deletes) {
@@ -1423,6 +1425,12 @@ function checkPlan(fail, { report, planned, inputs, localPaths }) {
   const createPaths = actions
     .filter((a) => a.type === 'create-local-item')
     .map((a) => a.itemPath);
+  const rekeyed = new Map(
+    actions.filter((a) => a.type === 'rekey-base').map((a) => [a.from, a.to]),
+  );
+  const rowPaths = Object.values(inputs.base.modules || {})
+    .flatMap((mod) => Object.keys(mod.items || {}))
+    .map((p) => rekeyed.get(p) ?? p);
   for (const reorder of actions.filter(
     (a) => a.type === 'reorder-local-module',
   )) {
@@ -1440,6 +1448,18 @@ function checkPlan(fail, { report, planned, inputs, localPaths }) {
       fail('samePath', `reorder of ${reorder.folder} puts two on one path`, {
         action: reorder,
       });
+    }
+    // Nor on a path the row of another item holds, one without a file here.
+    const stays = new Set(survivors);
+    for (const row of rowPaths) {
+      if (folderOf(row) !== reorder.folder || stays.has(row)) continue;
+      const on = survivors.find((p) => finalOf(p) === finalOf(row));
+      if (on) {
+        fail('samePath', `reorder puts ${on} on the row of ${row}`, {
+          action: reorder,
+          row,
+        });
+      }
     }
     for (const final of finals) {
       if (final.split('/').length > 3) {

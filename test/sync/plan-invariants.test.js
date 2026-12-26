@@ -55,7 +55,7 @@ const WITNESSES = [
   784, // S-44: a subfolder renamed by hand while a file moves out of it
   1230, // S-51, fixed: the same, in the run that applies it
   1336, // S-50, fixed: a module folder deleted locally, with a new item on Canvas
-  2774, // NEW: a create and a delete of one path in one plan
+  2774, // S-52, fixed: a create and a delete of one path in one plan
   4105, // S-44: a subfolder deleted here while Canvas adds under its header
   5487, // S-59: a subfolder kept for a file nested too deep, and asked about again
 ];
@@ -336,47 +336,6 @@ const KNOWN = [
           deletedHeader || rows.get(subfolder)?.canvas_type === 'sub_header'
         );
       });
-    },
-  },
-  {
-    // NEW (not in the review): one plan creates an item at a path and deletes
-    // another at the same path, as when a subfolder deleted locally frees a
-    // name that a new Canvas header with the old title then takes. The delete
-    // removes the row the create has just written; under a pull, which deletes
-    // nothing, the new header takes the path of the old one's row, which the
-    // next run then creates under another name. The same goes for a row the
-    // plan only drops: an item deleted on both sides and added again in Canvas
-    // under its old title is created at the row's path, and the drop that
-    // follows removes the row of the new item. Recognised: that pair, and the
-    // next run's actions in a module where the applied run held one or
-    // created an item at the path of another item's row.
-    // Todo tests: 'NEW: one plan never creates and deletes the same path' and
-    // 'NEW: a sync never drops the row of the item it has just created at that
-    // path' in known-violations.test.js.
-    finding: 'NEW: a create and a delete of one path',
-    invariants: ['samePath', 'converges'],
-    matches(v) {
-      if (v.invariant === 'samePath') return v.extra.create != null;
-      const folder = folderOfAction(v.extra.nextAction);
-      const creates = v.report.actions.filter(
-        (a) =>
-          (a.type === 'create-local-item' || a.type === 'create-canvas-item') &&
-          folderOf(a.itemPath) === folder,
-      );
-      const rows = rowsOf(v.inputs.base);
-      return creates.some(
-        (create) =>
-          v.report.actions.some(
-            (a) =>
-              a !== create &&
-              /^(delete|unlink)-/.test(a.type) &&
-              a.itemPath === create.itemPath,
-          ) ||
-          (create.type === 'create-local-item' &&
-            rows.has(create.itemPath) &&
-            String(rows.get(create.itemPath).module_item_id) !==
-              String(create.moduleItemId)),
-      );
     },
   },
 ];

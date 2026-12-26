@@ -747,6 +747,13 @@ migration, which `npx coursewright migrate` carries out and
   long name, so the guard compared two spellings of one folder, found no file of
   the course among what git listed, and took every file for committed: a `pull`
   or a `sync` could overwrite work that was in no commit.
+- An item that you deleted here and on Canvas, and that somebody made again on
+  Canvas under the same title, comes in once. `sync` wrote the file and then
+  took its entry out of the sync state, so the next `sync` made the item a
+  second time on both sides. Where the old item is still on Canvas, a new one of
+  the same title gets the next free number, so that `--prune-canvas` deletes the
+  old one alone. If your course has such doubles, delete one of the two on
+  Canvas and its file here.
 - `--prune-local` and `--prune-canvas` find an item in a subfolder that the same
   run renumbers. With `sync --order canvas --prune-local`, an item added on
   Canvas above a text header made `02-theory` into `03-theory` before the prune

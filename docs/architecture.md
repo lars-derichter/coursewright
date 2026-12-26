@@ -911,9 +911,14 @@ into each other's slots. An item new on Canvas takes its Canvas slot in the same
 run: it is written under a free number and moved into place by that reorder,
 with the files after it renumbered to make room, so a module whose order nobody
 changed can still be renumbered by a pull. An item appended at the end, or one
-that fits between gapped numbers, renames nothing. `plan.js` has eight local
-action types in total: create, update and delete for an item, the same three for
-a module, that reorder, and the one key that is an item's
+that fits between gapped numbers, renames nothing. No file is given the path of
+a row that has lost its file, because the path is the key of the row: while the
+old item is still on Canvas, or its file goes in the same run, the next number
+is used instead (`leftoverRows`). The row of an item that is gone on both sides
+is free. An item new on Canvas that lands on its path replaces it
+(`replacesRow`), and the run plans no `drop-base-row` for it. `plan.js` has
+eight local action types in total: create, update and delete for an item, the
+same three for a module, that reorder, and the one key that is an item's
 [publish state](#the-publish-state). No local move and no local rename among
 them.
 

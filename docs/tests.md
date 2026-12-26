@@ -227,20 +227,20 @@ state for every module and item, recorded in the sync state or not. The test
 plans each course under every command crossed with the prune flags and `-m`,
 checks the invariants the helper lists (no delete without its prune flag, no
 create for a pair already unlinked on both sides, nothing written into a module
-the plan deletes, no two writes to one path and none two subfolders deep, the
-same plan for the same input in any order, no create or delete under `-m` that
-the whole-course run does not plan, nothing published or unpublished on Canvas
-for a pair without a recorded state, no plan that differs in anything else for
-having a publish state), then applies one plan to the stateful Canvas fake
-(`test/helpers/canvas-modules-fake.js`) and plans again, which has to plan
-nothing. Every delete the run reports has to have taken the item and its row,
-wherever a reorder of the run had put them. After a `push` it also compares the
-order of the linked items on the two sides: a push leaves alone a module that
-looks reordered on Canvas, so there an empty second plan does not show that the
-first run got the order right. The seeds are fixed, so a failure names the one
-that reproduces it, and the run takes about six seconds. Where today's planner
-breaks an invariant, one predicate per known defect, named by its finding id,
-sets exactly that case aside; anything else fails.
+the plan deletes, no two writes to one path, a dropped row counted as one and
+none two subfolders deep, the same plan for the same input in any order, no
+create or delete under `-m` that the whole-course run does not plan, nothing
+published or unpublished on Canvas for a pair without a recorded state, no plan
+that differs in anything else for having a publish state), then applies one plan
+to the stateful Canvas fake (`test/helpers/canvas-modules-fake.js`) and plans
+again, which has to plan nothing. Every delete the run reports has to have taken
+the item and its row, wherever a reorder of the run had put them. After a `push`
+it also compares the order of the linked items on the two sides: a push leaves
+alone a module that looks reordered on Canvas, so there an empty second plan
+does not show that the first run got the order right. The seeds are fixed, so a
+failure names the one that reproduces it, and the run takes about six seconds.
+Where today's planner breaks an invariant, one predicate per known defect, named
+by its finding id, sets exactly that case aside; anything else fails.
 `test/sync/known-violations.test.js` holds one directed test per defect in the
 smallest course that shows it, marked `todo`: each runs and fails without
 failing the suite. `node:test` says nothing when a `todo` test starts to pass,

@@ -600,78 +600,162 @@ describe('known planner defects (todo until fixed)', () => {
     });
   });
 
-  // Predicate: 'NEW: a create and a delete of one path' in
-  // plan-invariants.test.js.
-  knownDefect(
-    'NEW: one plan never creates and deletes the same path',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-week/01-s1/_category_.json': category('S1'),
-        '01-week/01-s1/01-a.md': linkFile('A', 'a'),
-        '01-week/02-b.md': linkFile('B', 'b'),
-      });
-      // The subfolder is deleted here; in Canvas a new header with the same
-      // title is added at the top, with an item under it.
-      fs.rmSync(path.join(world.courseDir, '01-week/01-s1'), {
-        recursive: true,
-      });
-      const mod = await canvasModuleNamed('Week');
-      const header = await canvasModules.createModuleItem(COURSE_ID, mod.id, {
-        title: 'S1',
-        type: 'SubHeader',
-        position: 1,
-        indent: 0,
-      });
-      await addLink(mod.id, 'New', {
-        position: header.position + 1,
-        indent: 1,
-      });
+  /** Every path this plan creates that it also deletes, or whose row it drops. */
+  const madeAndTaken = (report) => {
+    const created = new Set(
+      report.actions
+        .filter((a) => a.type.startsWith('create-') && a.itemPath)
+        .map((a) => a.itemPath),
+    );
+    return report.actions
+      .filter(
+        (a) =>
+          /^(delete-|unlink-|drop-base-row)/.test(a.type) &&
+          created.has(a.itemPath),
+      )
+      .map((a) => `${a.type} ${a.itemPath}`);
+  };
 
-      const report = await planOf(world, POLICIES.sync({ pruneCanvas: true }));
-      const created = new Set(
-        report.actions
-          .filter((a) => a.type.startsWith('create-') && a.itemPath)
-          .map((a) => a.itemPath),
-      );
-      assert.deepEqual(
-        report.actions
-          .filter(
-            (a) => a.type.startsWith('delete-') && created.has(a.itemPath),
-          )
-          .map((a) => `${a.type} ${a.itemPath}`),
-        [],
-        `no path is both created and deleted: ${actionsOf(report)}`,
-      );
-    },
-  );
+  /**
+   * The subfolder of S1 is deleted here; in Canvas a new header with the same
+   * title is added at the top, with an item under it.
+   */
+  async function worldWithSecondHeader(t) {
+    const world = await syncedWorld(t, {
+      '01-week/01-s1/_category_.json': category('S1'),
+      '01-week/01-s1/01-a.md': linkFile('A', 'a'),
+      '01-week/02-b.md': linkFile('B', 'b'),
+    });
+    fs.rmSync(path.join(world.courseDir, '01-week/01-s1'), { recursive: true });
+    const mod = await canvasModuleNamed('Week');
+    const header = await canvasModules.createModuleItem(COURSE_ID, mod.id, {
+      title: 'S1',
+      type: 'SubHeader',
+      position: 1,
+      indent: 0,
+    });
+    await addLink(mod.id, 'New', { position: header.position + 1, indent: 1 });
+    return world;
+  }
 
-  // Predicate: 'NEW: a create and a delete of one path' in
-  // plan-invariants.test.js, which recognises this form by the row.
-  knownDefect(
-    'NEW: a sync never drops the row of the item it has just created at that path',
-    async (t) => {
+  it('S-52: a new header takes no path of one the same run deletes', async (t) => {
+    const world = await worldWithSecondHeader(t);
+    const policy = POLICIES.sync({ pruneCanvas: true });
+
+    assert.deepEqual(madeAndTaken(await planOf(world, policy)), []);
+    await runCommand(world, policy);
+    assert.deepEqual(
+      (await canvasModuleNamed('Week')).items.map((item) => item.title),
+      ['S1', 'New', 'B'],
+    );
+    assert.deepEqual(Object.keys(world.state.modules['01-week'].items).sort(), [
+      '01-week/02-s1',
+      '01-week/02-s1/01-new.md',
+      '01-week/03-b.md',
+    ]);
+    assert.deepEqual(actionsOf(await planOf(world, policy)), []);
+  });
+
+  it('S-52: a new header takes no row of an old one Canvas still has', async (t) => {
+    const world = await worldWithSecondHeader(t);
+    const old = world.state.modules['01-week'].items['01-week/01-s1'];
+    const { module_item_id: id } = old;
+
+    await runCommand(world, POLICIES.pull());
+    const { items } = world.state.modules['01-week'];
+    assert.equal(items['01-week/01-s1'].module_item_id, id);
+    assert.ok(items['01-week/02-s1'], 'the new one has a row of its own');
+    assert.deepEqual(actionsOf(await planOf(world, POLICIES.pull())), []);
+  });
+
+  for (const [where, policy] of [
+    ['with its module still here', POLICIES.sync()],
+    ['in a pull', POLICIES.pull()],
+  ]) {
+    it(`S-52: an item takes over the row of one deleted on both sides, ${where}`, async (t) => {
       const world = await syncedWorld(t, {
         '01-week/01-a.md': linkFile('A', 'a'),
         '01-week/02-b.md': linkFile('B', 'b'),
         '01-week/03-c.md': linkFile('C', 'c'),
       });
       // B is deleted on both sides by hand, and a new B is then added in
-      // Canvas in the same slot. No prune flag is involved: the plan creates
-      // the new B at the path of the old one's row and drops that row after.
+      // Canvas in the same slot. No prune flag is involved.
       fs.rmSync(path.join(world.courseDir, '01-week/02-b.md'));
       const b = await canvasItemTitled('B');
       await canvasModules.deleteModuleItem(COURSE_ID, b.mod.id, b.item.id);
-      await addLink(b.mod.id, 'B', { position: b.item.position, indent: 0 });
+      const added = await addLink(b.mod.id, 'B', {
+        position: b.item.position,
+        indent: 0,
+      });
 
-      await runCommand(world, POLICIES.sync());
+      assert.deepEqual(madeAndTaken(await planOf(world, policy)), []);
+      await runCommand(world, policy);
+      const { items, item_order: order } = world.state.modules['01-week'];
+      assert.equal(items['01-week/02-b.md']?.module_item_id, added.id);
+      assert.deepEqual(
+        order,
+        ['01-week/01-a.md', '01-week/02-b.md', '01-week/03-c.md'],
+        'no other file is renumbered',
+      );
+      assert.deepEqual(actionsOf(await planOf(world, policy)), []);
       await runCommand(world, POLICIES.sync());
       assert.deepEqual(
         (await canvasModuleNamed('Week')).items.map((item) => item.title),
         ['A', 'B', 'C'],
-        'two syncs leave one B on Canvas',
+        'there is one B on Canvas',
       );
-    },
-  );
+    });
+  }
+
+  it('S-52: a renumbered file takes no path of a row without its file', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/01-a.md': linkFile('A', 'a'),
+      '01-week/02-b.md': linkFile('Old', 'old'),
+      '01-week/03-c.md': linkFile('C', 'c'),
+      '01-week/04-b.md': linkFile('B', 'b'),
+    });
+    // The first of the two files named b is deleted here, and in Canvas the
+    // other one is dragged up, to the second place.
+    fs.rmSync(path.join(world.courseDir, '01-week/02-b.md'));
+    const b = await canvasItemTitled('B');
+    const c = await canvasItemTitled('C');
+    await canvasModules.updateModuleItem(COURSE_ID, b.mod.id, b.item.id, {
+      position: c.item.position,
+    });
+
+    const policy = POLICIES.pull();
+    await runCommand(world, policy);
+    const { items } = world.state.modules['01-week'];
+    assert.equal(items['01-week/03-b.md']?.module_item_id, b.item.id);
+    assert.ok(items['01-week/02-b.md'], 'the row of the deleted file stays');
+    assert.deepEqual(actionsOf(await planOf(world, policy)), []);
+  });
+
+  it('S-52: a new item in a module that comes back takes no path of a deleted one', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/01-a.md': linkFile('A', 'a'),
+      '02-other/01-x.md': linkFile('X', 'x'),
+    });
+    // The folder is deleted here, and in Canvas a second A and a Z are added.
+    fs.rmSync(path.join(world.courseDir, '01-week'), { recursive: true });
+    const a = await canvasItemTitled('A');
+    const second = await addLink(a.mod.id, 'A', { position: 1, indent: 0 });
+    const z = await addLink(a.mod.id, 'Z', { position: 2, indent: 0 });
+
+    await runCommand(world, POLICIES.sync());
+    const { items } = world.state.modules['01-week'];
+    assert.deepEqual(
+      Object.fromEntries(
+        Object.entries(items).map(([p, row]) => [p, row.module_item_id]),
+      ),
+      {
+        '01-week/01-a.md': a.item.id,
+        '01-week/02-a.md': second.id,
+        '01-week/03-z.md': z.id,
+      },
+    );
+    assert.deepEqual(actionsOf(await planOf(world, POLICIES.sync())), []);
+  });
 
   noneFixedOrBroken(
     'make each an ordinary test (it) and remove its predicate from ' +
