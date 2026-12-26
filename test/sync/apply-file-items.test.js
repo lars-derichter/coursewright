@@ -1602,6 +1602,7 @@ describe('rows that name a file an upload replaced', () => {
     return {
       plan: { actions: [] },
       uploading: new Set(),
+      published: new Set(),
       state,
       courseDir,
       courseId: COURSE_ID,

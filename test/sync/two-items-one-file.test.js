@@ -143,6 +143,41 @@ describe('two file items on one file, one of them unpublished', () => {
     assert.match(await course.run('status'), /Nothing to do/);
   });
 
+  it('are each published with a request of their own', async (t) => {
+    // `p4f-g5-5-push`. One would do if Canvas publishes the second with its
+    // file, which no recording shows.
+    for (const [make, second] of [
+      [tree, SECOND],
+      [across, ELSEWHERE],
+    ]) {
+      const course = filesCourse(t, make(false, false));
+      await course.run('push');
+      for (const [item, text] of Object.entries(make(true, true))) {
+        course.write(item, text);
+      }
+      const out = await course.run('push');
+      assert.deepEqual(lockWrites(course), [false, false]);
+      assert.match(out, /Canvas: 2 items published/);
+      assert.equal(rowOf(course, FIRST).published, true);
+      assert.equal(rowOf(course, second).published, true);
+      assert.match(await course.run('status'), /Nothing to do/);
+    }
+  });
+
+  it('are each asked for when Canvas refused the first', async (t) => {
+    const course = filesCourse(t, tree(false, false));
+    await course.run('push');
+    course.write(FIRST, wrapper('Word', true));
+    course.write(SECOND, wrapper('Again', true));
+    course.canvas.failNext('PUT', /\/items\/\d+$/);
+    await course.run('push');
+    assert.equal(process.exitCode, 1);
+    assert.deepEqual(lockWrites(course), [false, false]);
+    assert.ok(isOpen(course));
+    assert.equal(rowOf(course, FIRST).published, false);
+    assert.equal(rowOf(course, SECOND).published, true);
+  });
+
   it('follow Canvas together when somebody opened or closed the file there', async (t) => {
     for (const published of [true, false]) {
       const course = filesCourse(t, tree(!published, !published));

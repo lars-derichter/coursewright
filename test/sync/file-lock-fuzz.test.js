@@ -300,6 +300,8 @@ async function runAndCheck(course, command, options) {
       .map((file) => `${file.folder}/${file.name}`),
   );
 
+  const { pending_locks: pending = {} } = course.state();
+
   process.exitCode = 0;
   const output = await course.run(command, options);
   const failed = process.exitCode !== 0;
@@ -320,6 +322,8 @@ async function runAndCheck(course, command, options) {
     if (isOpen(file) || stillClosed.has(file) || closed.includes(place)) {
       continue;
     }
+    // Locked until an upload of an earlier run opened it.
+    if (file.id in pending) continue;
     const closers = fileRows(course).filter(
       ([itemPath, row]) =>
         String(row.canvas_id) === String(file.id) &&
