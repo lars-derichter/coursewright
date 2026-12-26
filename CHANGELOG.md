@@ -1944,6 +1944,12 @@ migration, which `npx coursewright migrate` carries out and
   changed on Canvas. Canvas serves them with the new number of the file, and the
   next `sync` pulled each one and rewrote a file nobody had touched, or asked
   about a conflict where you had edited it.
+- A new file no longer replaces another file of the course that somebody moved
+  into its folder in the Files area. The sync went by the folder it had put that
+  file in, so the new `diagram.png` went over it and the page that showed it got
+  the new picture. It now asks Canvas where each file of that name is, one
+  request each and only before the upload of a new file, and moves the one in
+  the way to the folder of its module.
 
 ### For Work on Coursewright Itself
 

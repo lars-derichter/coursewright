@@ -217,6 +217,74 @@ describe('a new file at the old path of a moved one', () => {
   });
 });
 
+describe('a file somebody moved in the Files area', () => {
+  const elsewhere = {
+    '02-b/02-two.md': page('Two'),
+    '02-b/_files/diagram.png': 'two',
+  };
+
+  it('is not replaced by a new one that goes up where it is now', async (t) => {
+    const course = filesCourse(t, {
+      ...TREE,
+      ...elsewhere,
+      '03-c/_files/note.txt': 'x',
+      '03-c/02-note.md': page('Note', '_files/note.txt'),
+    });
+    await course.run('push');
+    const { canvas_file_id: id } =
+      course.state().files['02-b/_files/diagram.png'];
+    course.canvas.moveFile(id, '03-c/_files');
+    course.write('03-c/03-new.md', page('New'));
+    course.write('03-c/_files/diagram.png', 'a new one');
+    await course.run('push');
+
+    assert.deepEqual(course.shown('two'), ['two']);
+    assert.deepEqual(course.shown('new'), ['a new one']);
+    assert.equal(course.canvas.file(id).folder, '02-b/_files');
+    const asked = (each) =>
+      course.canvas.count('GET', new RegExp(`/files/${each}$`));
+    assert.equal(asked(id), 1);
+    assert.equal(
+      asked(course.state().files['03-c/_files/note.txt'].canvas_file_id),
+      0,
+      'nothing is asked about a file of another name',
+    );
+    await settles(course);
+  });
+
+  it('is asked for once, and not where the run knows where it is', async (t) => {
+    const course = filesCourse(t, {
+      ...TREE,
+      ...elsewhere,
+      '03-c/_files/note.txt': 'x',
+      '03-c/02-note.md': page('Note', '_files/note.txt'),
+      '04-d/_files/note.txt': 'x',
+      '04-d/01-note.md': page('More', '_files/note.txt'),
+    });
+    await course.run('push');
+    const ids = ['01-a', '02-b'].map(
+      (folder) =>
+        course.state().files[`${folder}/_files/diagram.png`].canvas_file_id,
+    );
+    for (const folder of ['03-c', '04-d']) {
+      course.write(`${folder}/05-new.md`, page(`New ${folder}`));
+      course.write(`${folder}/_files/diagram.png`, folder);
+    }
+    await course.run('push');
+    assert.deepEqual(
+      ids.map((id) => course.canvas.count('GET', new RegExp(`/files/${id}$`))),
+      [1, 1],
+    );
+    const sent = course.state().files['03-c/_files/diagram.png'];
+    assert.equal(
+      course.canvas.count('GET', new RegExp(`/files/${sent.canvas_file_id}$`)),
+      0,
+      'nothing is asked about a file this run sent',
+    );
+    await settles(course);
+  });
+});
+
 describe('a file renamed to the name of a moved one', () => {
   it('goes up without replacing it', async (t) => {
     // A renamed binary goes up beside its old self, and that folder is where
