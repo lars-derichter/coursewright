@@ -193,7 +193,10 @@ students attach to a chatbot together with a course prompt.
 
 A PDF or Word export fetches an image at an `https://` address while it runs,
 and leaves out one it cannot use: the alt text stays, one line names the page,
-the address and the reason, and the export goes on. Two limits hold.
+the address and the reason, and the export goes on. One kind stops a PDF export:
+an image that is the format it says and damaged all the same, which only Typst
+finds out. The last line of that export names the address and the page. Two
+limits hold.
 
 - **Size:** 20 MB per image. It is checked once the image is there, since
   pandoc, which does the fetching, has no limit to set. So a larger one stays

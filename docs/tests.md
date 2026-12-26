@@ -665,7 +665,9 @@ repository, and gives each a size nothing else in the course has. The checks:
   export of that course is made as well.
 - **An image Typst cannot read**: a `.png` that is no PNG, and an SVG that links
   to another image. The export of each has to fail and to name the file of the
-  course, where Typst names a copy.
+  course, where Typst names a copy. The same for half a PNG in a `data:`
+  address, which stands in for an image from the web: that export has to name
+  the address and the page.
 - **Heading structure**: `pdftotext` finds the module, page and section titles
   of the fixture and two tutorial headings; in the DOCX they sit in `Heading1`,
   `Heading2` and `Heading3` paragraphs, a module, a page and a section. The two

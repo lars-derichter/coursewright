@@ -1,11 +1,13 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
 const { buildCombinedMarkdown } = require('../../lib/export/assemble');
+const { fetchedImages } = require('../../lib/export/image-faults');
 const { PageImages } = require('../../lib/export/page-images');
 const { machinePath } = require('../helpers/machine-paths');
 const { tempDir } = require('../helpers/temp-dir');
@@ -755,6 +757,93 @@ end
       const address = `data:text/plain;base64,${Buffer.from(before + drawing).toString('base64')}`;
       assert.deepEqual(said(`![Alt](${address})`, 'pdf'), [], before);
     }
+  });
+
+  it('leaves an SVG that links to a picture out of a PDF, and names its page', () => {
+    // Typst stops at one, and names pandoc's copy of the drawing.
+    const address = (inside) =>
+      `data:image/svg+xml;base64,${Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" ' +
+          `xmlns:xlink="http://www.w3.org/1999/xlink">${inside}</svg>`,
+      ).toString('base64')}`;
+    const SHOWN = `${address('').slice(0, 40)}…`;
+    for (const inside of [
+      '<image href="photo.png" width="9" height="9"/>',
+      "<image width='9' xlink:href = ' https://example.org/photo.png'/>",
+      '<filter id="f"><feImage\n href="FILE:///p/photo.png"/></filter>',
+    ]) {
+      const body = `![Alt](${address(inside)})`;
+      assert.deepEqual(
+        said(body, 'pdf'),
+        [
+          `[export] Left out an image of the page "A Page": ${SHOWN}. It is ` +
+            'an SVG that links to a picture instead of holding it, and a PDF ' +
+            'shows no such drawing.',
+        ],
+        inside,
+      );
+      const out = typst(body);
+      assert.doesNotMatch(out, DATA_IMAGE, inside);
+      assert.match(out, /Alt/, inside);
+      // Word makes a picture of the drawing without it, or shows it as it is.
+      assert.deepEqual(
+        said(body, 'docx').filter((line) => line.startsWith('[export]')),
+        [],
+        inside,
+      );
+    }
+    // A drawing that holds its picture, or names a part of itself or nothing
+    // a PDF has to load.
+    for (const inside of [
+      `<image href="data:image/png;base64,${PIXEL}" width="9" height="9"/>`,
+      `<image xlink:href="DATA:image/png;base64,${PIXEL}" width="9" height="9"/>`,
+      '<rect id="r" width="5" height="5"/><filter id="f"><feImage href="#r"/></filter>',
+      '<a href="https://example.org/photo.png"><rect width="5" height="5"/></a>',
+      '<!-- <image href="photo.png"/> --><rect width="5" height="5"/>',
+      '<style><![CDATA[ /* <image href="photo.png"/> */ ]]></style>',
+      '<text>image href="photo.png"</text>',
+    ]) {
+      const body = `![Alt](${address(inside)})`;
+      assert.deepEqual(said(body, 'pdf'), [], inside);
+      assert.match(typst(body), DATA_IMAGE, inside);
+    }
+  });
+
+  it('notes each one it hands to a PDF by the name Typst will have for it', () => {
+    // Typst names a damaged image by the SHA-1 of its bytes, and only this
+    // list says which address and which page that was.
+    const bytes = Buffer.from(PIXEL, 'base64');
+    const sha1 = (contents) =>
+      crypto.createHash('sha1').update(contents).digest('hex');
+    const drawing =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
+    const long = `data:image/svg+xml;base64,${Buffer.from(drawing).toString('base64')}`;
+    const body = `![a](data:image/png;base64,${PIXEL}) ![b](${long})`;
+    const run = (format) => {
+      const images = new PageImages();
+      const markdown = combined(body, { courseDir, images, title: 'A "Page"' });
+      return runPandocOn(markdown, format, images).fetched;
+    };
+    assert.deepEqual(
+      [...fetchedImages(run('pdf'))],
+      [
+        [
+          sha1(bytes),
+          [
+            {
+              page: 'A "Page"',
+              address: `data:image/png;base64,${PIXEL}`.slice(0, 40) + '…',
+            },
+          ],
+        ],
+        [
+          sha1(drawing),
+          [{ page: 'A "Page"', address: `${long.slice(0, 40)}…` }],
+        ],
+      ],
+    );
+    // A Word document is not Typst's to make.
+    assert.equal(run('docx'), '');
   });
 
   it('names one in a Word document by what it is', () => {

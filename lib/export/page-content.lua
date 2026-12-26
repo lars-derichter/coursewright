@@ -258,11 +258,16 @@ local WITHOUT_MARK = {
   Link = without_mark,
 }
 
+-- Where `fetched` notes each image it hands to a PDF: beside the exporter's
+-- list, under the name ../image-faults.js reads it by (`FETCHED_LIST`).
+local fetched_list = nil
+
 local function capture_images(meta)
   local list = meta["page-images"]
   if not list then return nil end
   meta["page-images"] = nil
   approved_images = {}
+  fetched_list = pandoc.utils.stringify(list):gsub("[^/\\]+$", "fetched-images.txt")
   local file = assert(io.open(pandoc.utils.stringify(list), "rb"))
   exporter_mark = file:read("l")
   for name, path in (file:read("a") or ""):gmatch("([^\n]+)\n([^\n]+)") do
@@ -310,17 +315,22 @@ local function where()
   return current_page and ' of the page "' .. current_page .. '"' or ""
 end
 
--- An image that is left out: without the exporter's mark, and with no more of
--- a `data:` address than says what it is.
-local function report(src, reason)
-  reason = reason
-    or is_elsewhere(src) and "An export fetches one from an https:// address only."
-    or "It is not a file of the course the page links by a relative path."
+-- An address as a line shows it: without the exporter's mark, and with no more
+-- of a `data:` address than says what it is.
+local function shown(src)
   local address = unmarked(src) or src
   if address:lower():match("^data:") and #address > 60 then
     address = address:sub(1, 40) .. "…"
   end
-  say("Left out an image" .. where() .. ": " .. address .. ". " .. reason)
+  return address
+end
+
+-- An image that is left out, and why.
+local function report(src, reason)
+  reason = reason
+    or is_elsewhere(src) and "An export fetches one from an https:// address only."
+    or "It is not a file of the course the page links by a relative path."
+  say("Left out an image" .. where() .. ": " .. shown(src) .. ". " .. reason)
 end
 
 -- The address of every image of the document, as the pages have them.
@@ -410,6 +420,29 @@ local function no_format(kind, contents)
   )
 end
 
+-- Whether an SVG links to a picture rather than holds it: an `<image>` or an
+-- `<feImage>` with an address that is no `data:` one and no part of the drawing
+-- itself. Typst loads none, from a disk or from the web, and stops at the first
+-- one the drawing uses. One it never uses is rare enough to count as used.
+local function links_picture(svg)
+  svg = svg:gsub("<!%-%-.-%-%->", ""):gsub("<!%[CDATA%[.-%]%]>", "")
+  for name, attributes in svg:gmatch("<([%w_.:-]+)(%s[^<>]*)") do
+    local element = name:match("[^:]+$")
+    if element == "image" or element == "feImage" then
+      for _, quote in ipairs({ '"', "'" }) do
+        -- No more of it than tells: a picture the drawing holds is megabytes long.
+        local start = attributes:match(
+          "[%s:]href%s*=%s*" .. quote .. "%s*(" .. ("[^" .. quote .. "]?"):rep(5) .. ")"
+        )
+        if start and start ~= "" and not start:match("^#") and start:lower() ~= "data:" then
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+
 -- The most an image from the web may weigh, in MB. Pandoc has no limit of its
 -- own to set, so this one comes after the fetch: it keeps the picture out of the
 -- document, and not the download from the machine.
@@ -447,6 +480,26 @@ local function fetched(el)
   if reason then
     report(el.src, reason)
     return el.caption
+  end
+  if not FORMAT:match("docx") then
+    -- Typst stops at a drawing that links to a picture, and at an image it
+    -- cannot decode, under a name of pandoc's own. The first can be seen here.
+    -- The second only Typst finds, so the exporter gets the page and the
+    -- address of every image by the name Typst will have for it, the SHA-1 of
+    -- its bytes (`fetchedImages` in ./image-faults.js).
+    if kind == "image/svg+xml" and links_picture(contents) then
+      report(el.src, "It is an SVG that links to a picture instead of holding it, "
+        .. "and a PDF shows no such drawing.")
+      return el.caption
+    end
+    local list = fetched_list and io.open(fetched_list, "ab")
+    if list then
+      local function line(text) return (text:gsub("[\r\n]", " ")) .. "\n" end
+      list:write(
+        pandoc.utils.sha1(contents) .. "\n", line(current_page or ""), line(shown(el.src))
+      )
+      list:close()
+    end
   end
   -- By what it is, not by what the server or the address calls it: the type
   -- names the file in the document.

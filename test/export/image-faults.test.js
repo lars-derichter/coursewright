@@ -7,6 +7,7 @@ const path = require('path');
 
 const {
   describeImageFaults,
+  fetchedImages,
   imageFaults,
 } = require('../../lib/export/image-faults');
 
@@ -44,6 +45,7 @@ describe('imageFaults', () => {
     assert.deepEqual(imageFaults(typstError(bad), images), [
       {
         names: ['course/01-a/_files/bad.png'],
+        fetched: [],
         reason: 'failed to decode image (Format error)',
       },
     ]);
@@ -130,5 +132,85 @@ describe('imageFaults', () => {
       'Typst cannot use the image course/dot.bmp: unknown image format. ' +
         'A PDF takes no image of this kind: save it as a PNG or a JPEG.',
     );
+  });
+
+  describe('of an image from the web', () => {
+    const HASH = 'd9ae24c9f98dc0bebfefdc33167c73cb9212ebb9';
+    const list = (...images) => images.map((lines) => `${lines}\n`).join('');
+    const one = `${HASH}\nThe "Page"\nhttps://example.org/a.png`;
+
+    it('reads the list the filter keeps, three lines an image', () => {
+      assert.deepEqual(
+        [
+          ...fetchedImages(
+            list(
+              one,
+              `${'0'.repeat(40)}\n\ndata:image/png;base64,iVBORw0KGgoAAAANSU…`,
+              `${HASH}\nOther\nhttps://example.org/b.png`,
+              // The same image twice on a page is one.
+              one,
+            ),
+          ),
+        ],
+        [
+          [
+            HASH,
+            [
+              { page: 'The "Page"', address: 'https://example.org/a.png' },
+              { page: 'Other', address: 'https://example.org/b.png' },
+            ],
+          ],
+          [
+            '0'.repeat(40),
+            [
+              {
+                page: '',
+                address: 'data:image/png;base64,iVBORw0KGgoAAAANSU…',
+              },
+            ],
+          ],
+        ],
+      );
+      assert.deepEqual([...fetchedImages('')], []);
+      // A list that stops in the middle of an image, as an interrupted run
+      // leaves one.
+      assert.deepEqual([...fetchedImages(`${HASH}\nPage\n`)], []);
+    });
+
+    it('names its address and its page, and says what to do', () => {
+      assert.equal(
+        describeImageFaults(typstError(HASH), images, fetchedImages(list(one))),
+        'Typst cannot use the image https://example.org/a.png of the page ' +
+          '"The "Page"": failed to decode image (Format error). Put a copy ' +
+          'that a PDF takes in the course and link that, or leave the image out.',
+      );
+    });
+
+    it('names a file of the course with the same bytes too, each on a line', () => {
+      const fetched = new Map([
+        [bad, [{ page: '', address: 'https://example.org/bad.png' }]],
+      ]);
+      assert.deepEqual(
+        describeImageFaults(typstError(bad), images, fetched).split('\n'),
+        [
+          'Typst cannot use the image course/01-a/_files/bad.png: failed to ' +
+            'decode image (Format error). Save it again in the format its name says.',
+          'Typst cannot use the image https://example.org/bad.png: failed to ' +
+            'decode image (Format error). Put a copy that a PDF takes in the ' +
+            'course and link that, or leave the image out.',
+        ],
+      );
+    });
+
+    it('answers nothing where the error names no image of the list', () => {
+      assert.equal(
+        describeImageFaults(
+          typstError('1'.repeat(40)),
+          images,
+          fetchedImages(list(one)),
+        ),
+        '',
+      );
+    });
   });
 });

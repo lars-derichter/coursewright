@@ -451,6 +451,40 @@ function checkRefusedPdf(project, output) {
     check(line?.includes(named), `it names the file: ${line}`);
     check(says.test(line), `and says what is wrong with it`);
   }
+
+  // The same for an image from the web, which no file of the course has the
+  // bytes of: a PNG that stops halfway, in a `data:` address, which an export
+  // takes as it takes one it fetched.
+  const whole = png(211, 97, [90, 90, 90]);
+  const half = whole.subarray(0, Math.floor(whole.length / 2));
+  const address = `data:image/png;base64,${half.toString('base64')}`;
+  const number = 91 + UNUSABLE.length;
+  const dir = path.join(project, 'course', `${number}-unusable`);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, '01-page.md'),
+    `---\ntitle: Half a Picture\n---\n\nText.\n\n![A picture](${address})\n`,
+  );
+  const { status, stderr } = cp.spawnSync(
+    process.execPath,
+    [
+      path.join(ROOT, 'cli', 'index.js'),
+      ...['export', '-f', 'pdf', '-m', String(number), '-o', output],
+    ],
+    { env: { ...process.env, CW_PROJECT_ROOT: project }, encoding: 'utf8' },
+  );
+  check(
+    status === 1,
+    `the export of half a picture from the web fails (${status})`,
+  );
+  const line = stderr
+    .split(/\r?\n/)
+    .find((l) => l.startsWith('[export] pandoc exited'));
+  check(
+    line?.includes(`${address.slice(0, 40)}… of the page "Half a Picture"`),
+    `it names the address and the page: ${line}`,
+  );
+  check(/decode.*Put a copy/.test(line), 'and says what to do about it');
 }
 
 const sizeOf = ({ width, height }) => `${width}x${height}`;

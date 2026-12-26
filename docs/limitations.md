@@ -77,12 +77,13 @@ Their short list, in full:
   picture by its path, as `<image href="/Users/you/photo.png">`. The website,
   Canvas and a Word export leave its place empty, and a PDF export stops and
   names the drawing. That goes for a picture beside the SVG and for one at a web
-  address too. Embed the picture when you place it in the drawing, or save the
-  drawing as a PNG. The website, Canvas and a Word export take the SVG as it is,
-  so a path in it goes along, and with it the name of your folders.
-  `npx coursewright validate` names each such drawing and the address in it, and
-  a Word export says so again for a path on your computer. Neither looks at the
-  notes a drawing program leaves outside an `href`, such as the
+  address too. Such a drawing at a web address is left out of the PDF, with a
+  line that names the page. Embed the picture when you place it in the drawing,
+  or save the drawing as a PNG. The website, Canvas and a Word export take the
+  SVG as it is, so a path in it goes along, and with it the name of your
+  folders. `npx coursewright validate` names each such drawing and the address
+  in it, and a Word export says so again for a path on your computer. Neither
+  looks at the notes a drawing program leaves outside an `href`, such as the
   `sodipodi:absref` and `inkscape:export-filename` of Inkscape: save as "Plain
   SVG" there.
 - **An export takes a remote image from an `https://` address only.** Pandoc

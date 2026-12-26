@@ -3,6 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { FETCHED_LIST } = require('../../lib/export/image-faults');
 const { buildPandocArgs, listImages } = require('../../lib/export/pandoc');
 const { readZip } = require('./zip');
 
@@ -51,8 +52,9 @@ const NO_PANDOC =
  * @param {PageImages} [images] - The local images the page may embed, as
  *   `runPandoc` takes them; any image when left out.
  * @param {string} [defaults] - A defaults.yml of the author's own.
- * @returns {{ result: string|Map<string, Buffer>, messages: string }} And what
- *   it wrote to stderr.
+ * @returns {{ result: string|Map<string, Buffer>, messages: string,
+ *   fetched: string }} And what it wrote to stderr, and the list the filter
+ *   kept of the images it fetched (`FETCHED_LIST`), empty when it kept none.
  */
 function runPandocOn(markdown, format, images, defaults) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pandoc-'));
@@ -75,9 +77,20 @@ function runPandocOn(markdown, format, images, defaults) {
         defaults === undefined ? path.join(STYLES, 'defaults.yml') : own,
       imageList,
     });
+    const fetched = () => {
+      try {
+        return fs.readFileSync(path.join(dir, FETCHED_LIST), 'utf8');
+      } catch {
+        return '';
+      }
+    };
     if (format === 'docx') {
       const { stderr } = pandoc(args, dir);
-      return { result: readZip(fs.readFileSync(output)), messages: stderr };
+      return {
+        result: readZip(fs.readFileSync(output)),
+        messages: stderr,
+        fetched: fetched(),
+      };
     }
     const typst = [];
     for (let i = 0; i < args.length; i += 1) {
@@ -92,7 +105,7 @@ function runPandocOn(markdown, format, images, defaults) {
     }
     // On Windows pandoc writes CRLF to a pipe unless told otherwise.
     const { stdout, stderr } = pandoc([...typst, '--eol=lf'], dir);
-    return { result: stdout, messages: stderr };
+    return { result: stdout, messages: stderr, fetched: fetched() };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

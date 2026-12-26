@@ -851,6 +851,12 @@ migration, which `npx coursewright migrate` carries out and
   formats it takes. It used to stop the export under a name nobody has seen. An
   AVIF or a HEIC from the web, which no export takes, is called that and no
   longer "not an image".
+- A remote SVG that links to a picture instead of holding it is left out of a
+  PDF in the same way, since Typst stops at such a drawing. A remote image that
+  is damaged, a PNG that ends halfway for instance, still stops the PDF, as a
+  damaged file of the course does, and the last line now names its address and
+  its page. Both used to stop the export under a name nobody has seen, with no
+  page.
 - An image or a page link whose address spells a character as an entity,
   `![Chart](_files/q&amp;a.png)` or `[next](02-next&#46;md)`, is followed in a
   PDF or Word export as it is on the website. The image was left out, and the
