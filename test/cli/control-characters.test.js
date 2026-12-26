@@ -1,5 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('path');
 
 const { cliProject, page } = require('../helpers/cli-project');
 const { filesCourse } = require('../helpers/files-course');
@@ -33,7 +34,11 @@ describe('a control character in an address', () => {
       });
       for (const [command, line] of [
         ['validate', `not found: 01-a/_files/pic.png${shown}\n`],
-        ['check-links', `no such file: course/01-a/_files/pic.png${shown})\n`],
+        // `check-links` names a file as the system writes its path.
+        [
+          'check-links',
+          `no such file: ${path.join('course', '01-a', '_files', 'pic.png')}${shown})\n`,
+        ],
       ]) {
         const { status, output } = run(command);
         assert.equal(status, 1);
@@ -87,44 +92,57 @@ describe('a control character in an address', () => {
   // A file can have one in its own name, which no `%` escape is needed for.
   const BROKEN = '02-b\nb';
   const NAMED = `01-a/02-tw\no\u001b[31m.md`;
+  const noSuchName = {
+    skip: process.platform === 'win32' && 'no file name there holds one',
+  };
 
-  it('is an escape in the name of a file, in validate and check-links', (t) => {
-    const { run } = cliProject(t, {
-      [`course/${PAGE}`]: page('One', 'Hi'),
-      [`course/${NAMED}`]: page('Two', '[x](gone.md)'),
-      'course/01-a/03-b\nad.md': '---\ntitle: "Three\n---\n\nHi\n',
-      [`course/${BROKEN}/01-one.md`]: page('One', 'Hi'),
-    });
-    const validated = run('validate').output;
-    for (const shown of [
-      '  ✗ 01-a/02-tw\\u000ao\\u001b[31m.md: broken link to "gone.md"',
-      '  ✗ 01-a/03-b\\u000aad.md:2: the frontmatter is not valid YAML',
-      '  ⚠ 02-b\\u000ab/_category_.json: `published`',
-    ]) {
-      assert.ok(validated.includes(shown), `${shown}\n${validated}`);
-    }
-    assert.doesNotMatch(validated, /^(?:b|o|ad)/m);
-    const checked = run('check-links').output;
-    assert.ok(
-      checked.includes('  course/01-a/02-tw\\u000ao\\u001b[31m.md:6  gone.md'),
-      checked,
-    );
-    assert.ok(!raw(checked), JSON.stringify(checked));
-  });
+  it(
+    'is an escape in the name of a file, in validate and check-links',
+    noSuchName,
+    (t) => {
+      const { run } = cliProject(t, {
+        [`course/${PAGE}`]: page('One', 'Hi'),
+        [`course/${NAMED}`]: page('Two', '[x](gone.md)'),
+        'course/01-a/03-b\nad.md': '---\ntitle: "Three\n---\n\nHi\n',
+        [`course/${BROKEN}/01-one.md`]: page('One', 'Hi'),
+      });
+      const validated = run('validate').output;
+      for (const shown of [
+        '  ✗ 01-a/02-tw\\u000ao\\u001b[31m.md: broken link to "gone.md"',
+        '  ✗ 01-a/03-b\\u000aad.md:2: the frontmatter is not valid YAML',
+        '  ⚠ 02-b\\u000ab/_category_.json: `published`',
+      ]) {
+        assert.ok(validated.includes(shown), `${shown}\n${validated}`);
+      }
+      assert.doesNotMatch(validated, /^(?:b|o|ad)/m);
+      const checked = run('check-links').output;
+      assert.ok(
+        checked.includes(
+          '  course/01-a/02-tw\\u000ao\\u001b[31m.md:6  gone.md',
+        ),
+        checked,
+      );
+      assert.ok(!raw(checked), JSON.stringify(checked));
+    },
+  );
 
-  it('is an escape in the name of a file, in the report of a sync', async (t) => {
-    const course = filesCourse(t, {
-      [PAGE]: page('One', 'Hi'),
-      [NAMED]: page('Two', 'Hi'),
-      [`${BROKEN}/01-one.md`]: page('One', 'Hi'),
-    });
-    for (const command of ['status', 'push', 'status']) {
-      const output = await course.run(command);
-      assert.match(output, / {2}- 02-b\\u000ab/, output);
-      assert.doesNotMatch(output, /^b/m, output);
-      assert.ok(!raw(output), JSON.stringify(output));
-    }
-  });
+  it(
+    'is an escape in the name of a file, in the report of a sync',
+    noSuchName,
+    async (t) => {
+      const course = filesCourse(t, {
+        [PAGE]: page('One', 'Hi'),
+        [NAMED]: page('Two', 'Hi'),
+        [`${BROKEN}/01-one.md`]: page('One', 'Hi'),
+      });
+      for (const command of ['status', 'push', 'status']) {
+        const output = await course.run(command);
+        assert.match(output, / {2}- 02-b\\u000ab/, output);
+        assert.doesNotMatch(output, /^b/m, output);
+        assert.ok(!raw(output), JSON.stringify(output));
+      }
+    },
+  );
 
   it('is an escape in what a push says', async (t) => {
     const course = filesCourse(t, {
