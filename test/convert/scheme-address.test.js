@@ -114,3 +114,67 @@ describe('an address of a file on the author’s own computer', () => {
     assert.match(output, /file not found: 01-a\/C:\/Users\/me\/pic\.png/);
   });
 });
+
+/**
+ * `pathname:` tells Docusaurus to leave an address of the website alone. Built
+ * with Docusaurus 3.10, a link, an image, a tag and a definition with it all
+ * work there, and `file:` goes into the page as it stands.
+ */
+describe('an address of the website alone, or of one computer', () => {
+  const FORMS = {
+    'a link': (address) => `[x](${address})`,
+    'an image': (address) => `![x](${address})`,
+    'a tag': (address) => `<a href="${address}">x</a>`,
+    'a reference': (address) => `[x][r]\n\n[r]: ${address}`,
+  };
+  for (const [what, write] of Object.entries(FORMS)) {
+    it(`is a warning or an error of validate: ${what}`, (t) => {
+      const { run, write: save } = cliProject(t, {
+        [`course/${PAGE}`]: page('One', write('pathname:///demo.html')),
+      });
+      const warned = run('validate');
+      assert.equal(warned.status, 0, warned.output);
+      assert.match(
+        warned.output,
+        /⚠ 01-a\/01-one\.md: .*website only \(pathname:\/\/\/demo\.html\)/,
+      );
+      save(`course/${PAGE}`, page('One', write('file:///Users/me/a.pdf')));
+      const failed = run('validate');
+      assert.equal(failed.status, 1, failed.output);
+      assert.match(failed.output, /Found 1 error/);
+      assert.match(failed.output, /✗ .*"file:\/\/\/Users.*own computer/);
+    });
+  }
+
+  it('is named in one line of a push, with the site addresses', async (t) => {
+    const course = filesCourse(t, {
+      [PAGE]: page(
+        'One',
+        '[a](pathname:///demo.html) ![b](pathname:///img/b.png) ' +
+          '[c](file:///Users/me/c.pdf) [d](/d.pdf) `[e](file:///e)`',
+      ),
+      '01-a/02-two.md': page('Two', '![b](file:///Users/me/b.png)'),
+      '01-a/03-three.md': page('Three', '[a](pathname:///demo.html)'),
+    });
+    const output = await course.run('push');
+    const about = (file) => {
+      const lines = output.split('\n').filter((line) => line.includes(file));
+      const said = lines.filter((line) => line.includes('on Canvas this page'));
+      assert.equal(said.length, 1, output);
+      return said[0];
+    };
+    const one = about(PAGE);
+    assert.match(
+      one,
+      /an image that will not show: pathname:\/\/\/img\/b\.png;/,
+    );
+    assert.match(
+      one,
+      /nowhere: \/d\.pdf, pathname:\/\/\/demo\.html, file:\/\/\/Users\/me\/c\.pdf\./,
+    );
+    assert.match(one, /root of the website works there alone.*own computer/);
+    assert.doesNotMatch(about('01-a/02-two.md'), /root of the website/);
+    assert.doesNotMatch(about('01-a/03-three.md'), /own computer/);
+    assert.match(course.canvas.page('one').body, /href="pathname:\/\/\/demo/);
+  });
+});

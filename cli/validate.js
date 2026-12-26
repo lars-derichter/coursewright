@@ -19,7 +19,11 @@ const {
   silenceConfigWarnings,
 } = require('../lib/config/course-config');
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
-const { referenceLinksIn, siteLinksIn } = require('../lib/convert/site-links');
+const {
+  referenceLinksIn,
+  schemeLinksIn,
+  siteLinksIn,
+} = require('../lib/convert/site-links');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
@@ -147,7 +151,8 @@ const malformedMessage = (address) =>
  * @param {ReturnType<typeof diskNames>} where.names - The run's own.
  * @returns {{errors: string[], onSite: string[], atRoot: string[],
  *   toSitePages: string[], behindReference: Set<string>}} The addresses that
- *   work on the website alone: those that start from its root, those of them
+ *   work on the website alone: those that start from its root or say
+ *   `pathname:`, those of them
  *   that only work while the website is at the root of its address, and those
  *   of an `.mdx` page. Last, the addresses of files that a link takes from a
  *   definition and no image does, each of which is among the errors.
@@ -222,15 +227,19 @@ function addressProblems(
       if (needsRootSite(address, { image, form })) atRoot.add(address);
     }
   }
+  for (const { address, onSite: works } of schemeLinksIn(raw)) {
+    if (works) {
+      onSite.add(address);
+      continue;
+    }
+    siteErrors.add(
+      `${relativePath}: link to "${address}", a file on your own computer, which nobody else can open. Put a copy in a _files/ folder of the course and link to that.`,
+    );
+  }
   errors.push(...siteErrors);
   const toSitePages = new Set();
   const malformed = new Set();
   for (const href of hrefs) {
-    if (/^file:/i.test(href)) {
-      errors.push(
-        `${relativePath}: link to "${href}", a file on your own computer, which nobody else can open. Put a copy in a _files/ folder of the course and link to that.`,
-      );
-    }
     if (NOT_LOCAL.test(href)) continue;
     // As the site build reads it: the query and the fragment off, and `%20` a
     // space. The build fails on an escape that does not decode, without naming
@@ -537,7 +546,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       warnings.push(...rootSiteWarnings(item.relativePath, found.atRoot));
       if (found.onSite.length > 0) {
         warnings.push(
-          `${item.relativePath}: an address that starts with / or @site/ works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page: put the file in a _files/ folder of the course, or name the page's own file, if this page goes there.`,
+          `${item.relativePath}: an address that starts with /, @site/ or pathname: works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page: put the file in a _files/ folder of the course, or name the page's own file, if this page goes there.`,
         );
       }
       if (found.toSitePages.length > 0) {

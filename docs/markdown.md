@@ -135,7 +135,10 @@ project's `static/` folder) or through `@site/` works on the website alone. A
 push never sends the file: the page goes to Canvas with the address as you wrote
 it, which shows no image there and opens nothing, and the push names the page
 and the addresses. For a page that goes to Canvas, put the file in a `_files/`
-folder.
+folder. The same goes for `pathname:///demo.html`, which has the website give
+out a file of `static/` without looking for it first. An address that starts
+with `file:` is on your own computer and opens for nobody else: `validate`
+reports it as an error, and a push names it too.
 
 An image can also be its own module item instead of part of a page: a file-item
 wrapper with `file_ref` (see [Frontmatter](frontmatter.md#file-item)) renders

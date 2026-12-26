@@ -404,7 +404,9 @@ migration, which `npx coursewright migrate` carries out and
   file would not reach Canvas. A link behind a reference to a page that is not
   there, `[r]: 09-gone.md`, is an error too, where `validate` said nothing and
   the build stopped. An image written that way is shown by the website and keeps
-  its warning.
+  its warning. A reference to a file on your own computer, `[r]: file:///…`, is
+  an error as it is in an inline link: put a copy in a `_files/` folder and link
+  to that.
 - **For a course written on macOS with accented letters in a file name:** an
   address with the letter in the other Unicode form than the file, such as
   `_files/café.pdf` with a loose accent copied from the Finder, is an error in
@@ -565,8 +567,11 @@ migration, which `npx coursewright migrate` carries out and
   `pathname:///demo.html`, is no file of the course to any command. `validate`
   stopped on one with "referenced file not found", a push warned about it, and a
   markdown export took the link away; it now keeps a `tel:` link as it keeps a
-  mail address. `validate` names a `file:` link for what it is, a file on your
-  own computer that nobody else can open. See
+  mail address. An address with `pathname:` works on the website only, so
+  `validate` warns about it as it does about one that starts with `/`, and a
+  push names it, and one with `file:`, in its line about such addresses.
+  `validate` names a `file:` link for what it is, a file on your own computer
+  that nobody else can open. See
   [Internal Links](docs/markdown.md#internal-links).
 - A push names an address from the root of the website, such as `/img/logo.png`,
   as you wrote it, once for each page, and says what Canvas makes of it: the

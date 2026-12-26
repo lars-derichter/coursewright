@@ -274,7 +274,8 @@ finds it: a file in your project's `static/` folder, or a markdown file in
 `course/`. One that starts with `@site/` is a path from the project folder, into
 `course/` or `static/`. What the build does not find is an error, and what it
 does find a warning, because such an address works on the website only: Canvas
-and an export need the path from the page. Write such an address inline, as
+and an export need the path from the page. An address with `pathname:` gets the
+same warning, and is not looked up. Write such an address inline, as
 `[text](/plan.pdf)` or `![alt](/img/logo.png)`. In an HTML tag
 (`<a href="/plan.pdf">`) or behind a reference (`[r]: /plan.pdf`) the website
 build stops on a link to a file, so that is an error too; an image written so
