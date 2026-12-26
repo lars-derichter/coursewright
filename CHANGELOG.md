@@ -1515,6 +1515,13 @@ migration, which `npx coursewright migrate` carries out and
   is a link: a pull or a sync reports the module and goes on with the rest,
   `publish` and `unpublish` count it as one they could not mark, and the
   commands on modules print a warning and go on.
+- `npx coursewright movetomodule-item` no longer moves a binary out of the
+  course. When the `_files/` folder of the module an item moves to was a
+  symbolic link to a folder elsewhere, the pictures and documents of the item
+  were moved there. Such a binary now stays in the module it was in, with a line
+  that says why, and the links to it are repointed, as for one that cannot be
+  moved for another reason. A link to a folder inside the course is followed as
+  before.
 
 ### For Work on Coursewright Itself
 

@@ -6,6 +6,7 @@ const path = require('path');
 
 const {
   fileRefsRewritten,
+  moveAssets,
   planAssetCarry,
 } = require('../../lib/convert/carry-assets');
 
@@ -94,6 +95,79 @@ describe('planAssetCarry', () => {
       { courseDir },
     );
     assert.deepEqual(plan.moves, []);
+  });
+});
+
+describe('moveAssets, with a link where the binary is to go', () => {
+  const FILES = {
+    '01-a/01-p.md': page('![x](_files/pics/x.png)'),
+    '01-a/_files/pics/x.png': 'x',
+    '02-b/01-q.md': page('Q'),
+  };
+
+  /** The course, a folder beside it, and `02-b/_files` as a link to `target`. */
+  function linked(t, targetOf) {
+    const courseDir = course(FILES);
+    const beside = path.join(path.dirname(courseDir), 'beside');
+    fs.mkdirSync(beside);
+    try {
+      fs.symlinkSync(
+        targetOf({ courseDir, beside }),
+        path.join(courseDir, '02-b/_files'),
+        'dir',
+      );
+    } catch (error) {
+      if (error.code !== 'EPERM') throw error;
+      t.skip('symlinks need Developer Mode on Windows');
+      return null;
+    }
+    const plan = planAssetCarry(
+      path.join(courseDir, '01-a/01-p.md'),
+      path.join(courseDir, '02-b'),
+      { courseDir },
+    );
+    assert.deepEqual(
+      plan.moves.map(({ asset }) => asset),
+      ['_files/pics/x.png'],
+    );
+    return { courseDir, beside, carried: moveAssets(plan, { courseDir }) };
+  }
+
+  for (const [where, targetOf] of [
+    ['out of the course', ({ beside }) => beside],
+    ['nowhere, out of the course', ({ beside }) => path.join(beside, 'gone')],
+  ]) {
+    it(`leaves the binary where it is: a link that leads ${where}`, (t) => {
+      const made = linked(t, targetOf);
+      if (!made) return;
+      const { courseDir, beside, carried } = made;
+      assert.equal(carried.batch, null);
+      assert.equal(carried.failed.length, 1);
+      assert.match(
+        carried.failed[0].error.message,
+        /^02-b\/_files\/pics\/x\.png leads out of course\/ through a symbolic link$/,
+      );
+      assert.equal(
+        fs.readFileSync(path.join(courseDir, '01-a/_files/pics/x.png'), 'utf8'),
+        'x',
+      );
+      // Nothing was made beside the course either, not even a folder.
+      assert.deepEqual(fs.readdirSync(beside), []);
+    });
+  }
+
+  it('moves it through a link that stays in the course', (t) => {
+    const made = linked(t, ({ courseDir }) => {
+      fs.mkdirSync(path.join(courseDir, '03-c/_files'), { recursive: true });
+      return path.join(courseDir, '03-c/_files');
+    });
+    if (!made) return;
+    const { courseDir, carried } = made;
+    assert.deepEqual(carried.failed, []);
+    assert.equal(
+      fs.readFileSync(path.join(courseDir, '03-c/_files/pics/x.png'), 'utf8'),
+      'x',
+    );
   });
 });
 

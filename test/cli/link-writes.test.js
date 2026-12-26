@@ -83,3 +83,42 @@ describe('a _category_.json that is a link, to the item commands', () => {
     });
   }
 });
+
+describe('movetomodule-item, to a module whose _files/ is a link', () => {
+  it('leaves the binary where it is when the link leaves the course', (t) => {
+    const project = cliProject(t, {
+      'course/01-a/01-one.md': page('One', '![p](_files/pic.png)'),
+      'course/01-a/_files/pic.png': 'PNG',
+      'course/02-b/01-two.md': page('Two'),
+    });
+    const out = beside(t);
+    const at = path.join(project.dir, 'course/02-b/_files');
+    if (!link(t, out, at, 'dir')) return;
+
+    const { status, output } = project.run(
+      'movetomodule-item',
+      '--path',
+      'course/01-a/01-one.md',
+      '--to-module',
+      '02-b',
+    );
+    assert.equal(status, 0, output);
+    assert.match(
+      output,
+      /Could not move 01-a\/_files\/pic\.png along \(02-b\/_files\/pic\.png leads out of course\/ through a symbolic link\); it stays where it is/,
+    );
+    assert.deepEqual(fs.readdirSync(out), []);
+    const course = path.join(project.dir, 'course');
+    assert.equal(
+      fs.readFileSync(path.join(course, '01-a/_files/pic.png'), 'utf8'),
+      'PNG',
+    );
+    const moved = fs
+      .readdirSync(path.join(course, '02-b'))
+      .find((name) => name.endsWith('-one.md'));
+    assert.match(
+      fs.readFileSync(path.join(course, '02-b', moved), 'utf8'),
+      /!\[p\]\(\.\.\/01-a\/_files\/pic\.png\)/,
+    );
+  });
+});
