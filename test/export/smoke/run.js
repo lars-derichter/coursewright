@@ -219,6 +219,8 @@ A claim with a note.[^smoke] This is ~~struck out~~ text.
 
 Press <kbd>Ctrl</kbd> for H<sub>2</sub>O in m<sup>3</sup>.
 
+Two hyphens -- and three full stops ... stay, in a --flag as well.
+
 | Two lines             |
 | --------------------- |
 | upper<br>lower        |
@@ -692,6 +694,11 @@ function checkGfmText(text, where) {
     ['struck text', 'This is struck out text.'],
     ['a footnote', 'The text of the note.'],
     ['a key, a subscript and a superscript', 'Press Ctrl for H2O in m3.'],
+    // Signs of Typst's own, which the writer of pandoc 3.8 has no escape for.
+    [
+      'two hyphens and three full stops as typed',
+      'Two hyphens -- and three full stops ... stay, in a --flag as well.',
+    ],
     ['a line break in a table cell', 'upper lower'],
     ['a raw Typst block as code', '#read("/etc/hosts")'],
   ]) {

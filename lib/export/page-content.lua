@@ -921,6 +921,76 @@ local function strike_single(doc)
   return doc
 end
 
+-- Two characters that Typst reads as one thing where they meet in a text: `--`
+-- is a dash, `...` an ellipsis, `-?` a soft hyphen, and `//` starts a comment.
+local SIGNS = { ["--"] = true, [".."] = true, ["-?"] = true, ["//"] = true }
+
+-- Whether the Typst writer of this pandoc writes the first three so that they
+-- print as typed. That of 3.8 does not. Asked of the writer itself, so that no
+-- number of a version has to be right.
+local function escapes_signs()
+  local text = pandoc.Plain({ pandoc.Str("a--b-?c..d") })
+  local typst = pandoc.write(pandoc.Pandoc({ text }), "typst")
+  return typst:find("a-\\-b-\\?c.\\.d", 1, true) ~= nil
+end
+
+-- Such characters on either side of a tag that is gone, as in `-<b>-</b>`, in
+-- one text again, since the writer looks at each by itself.
+local function joined(inlines)
+  local out = pandoc.Inlines({})
+  for _, el in ipairs(inlines) do
+    local last = out[#out]
+    if last and last.t == "Str" and el.t == "Str"
+      and SIGNS[last.text:sub(-1) .. el.text:sub(1, 1)]
+    then
+      out[#out] = pandoc.Str(last.text .. el.text)
+    else
+      out:insert(el)
+    end
+  end
+  return out
+end
+
+-- A text with the escapes the writer leaves out, for a pandoc that does.
+local function with_escapes(el)
+  local out, from = pandoc.Inlines({}), 1
+  for i = 2, #el.text do
+    local pair = el.text:sub(i - 1, i)
+    -- The writer of every version knows `//`.
+    if SIGNS[pair] and pair ~= "//" then
+      if from < i then out:insert(pandoc.Str(el.text:sub(from, i - 1))) end
+      out:insert(pandoc.RawInline("typst", "\\" .. pair:sub(2)))
+      from = i + 1
+    end
+  end
+  if from == 1 then return nil end
+  if from <= #el.text then out:insert(pandoc.Str(el.text:sub(from))) end
+  return out
+end
+
+local function signs_as_typed(doc)
+  if not FORMAT:match("typst") then return nil end
+  local filter = { traverse = "topdown", Inlines = joined }
+  if not escapes_signs() then
+    filter.Str = with_escapes
+    -- An address that is a link by itself is no text to the writer, which
+    -- writes none for a link whose text is its address and nothing else. An
+    -- address in bold is text, and is written.
+    filter.Link = function(el)
+      local only = el.content[1]
+      if #el.content == 1 and only.t == "Str" and only.text == el.target then return el, false end
+    end
+    -- Nor is the alt text of an image, which is written as it is.
+    filter.Image = function(el) return el, false end
+  end
+  doc.blocks = doc.blocks:walk(filter)
+  -- The titles on the cover. A list or a mapping is for a style to read.
+  for name, value in pairs(doc.meta) do
+    if pandoc.utils.type(value) == "Inlines" then doc.meta[name] = value:walk(filter) end
+  end
+  return doc
+end
+
 -- The list first, then the HTML, so that what comes out of it passes the guard as well.
 return {
   { Meta = capture_images },
@@ -931,4 +1001,5 @@ return {
   { Pandoc = images_by_page },
   GUARD,
   WITHOUT_MARK,
+  { Pandoc = signs_as_typed },
 }

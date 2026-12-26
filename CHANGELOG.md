@@ -311,7 +311,8 @@ migration, which `npx coursewright migrate` carries out and
   of a style of your own. Markdown inside a block of HTML prints as typed as
   well, up to the first blank line, as the website shows it: put a blank line
   after a `<div>` that holds a link, an image or `**bold**`. Quotes come out as
-  you typed them rather than curled, and `--` and `...` stay as they are. See
+  you typed them rather than curled, and `--` and `...` stay as they are, in a
+  PDF too and with every pandoc from 3.8 on. See
   [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
 - **For a course that exports a page with a remote image at an `http://` or a

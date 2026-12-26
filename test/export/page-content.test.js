@@ -9,6 +9,7 @@ const path = require('path');
 const { buildCombinedMarkdown } = require('../../lib/export/assemble');
 const { fetchedImages } = require('../../lib/export/image-faults');
 const { PageImages } = require('../../lib/export/page-images');
+const { PAGE_FILTER, PAGE_READER } = require('../../lib/export/pandoc');
 const { machinePath } = require('../helpers/machine-paths');
 const { tempDir } = require('../helpers/temp-dir');
 const {
@@ -118,6 +119,98 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
   it('keeps ^x^, :smile:, --flag and straight quotes as typed', () => {
     const text = plain(render('A ^x^ and :smile: with --flag and "a".'));
     assert.match(text, /A \^x\^ and :smile: with --flag and "a"\./);
+  });
+
+  describe('two characters that are one sign to Typst', () => {
+    const page =
+      'a -- b ... c --- d, x-?y, --flag, 1..5\n\n- --x\n- ...\n\n' +
+      '`c--d...` [t--u](https://a.b/x--y) https://a.b/x--y ![alt -- text](a.png)';
+
+    /**
+     * The Typst source of a page by a pandoc whose writer has no escape for
+     * them, as that of 3.8 has none: here the filter is told that the writer
+     * gives none, and what texts it leaves go into the source as they are.
+     */
+    const byOldPandoc = (markdown) => {
+      const dir = tempDir('cw-old-writer-');
+      const filter = path.join(dir, 'old.lua');
+      // By its name alone, from the folder it is in: Lua on Windows opens no
+      // file under a folder with an accent in its name by its whole path.
+      fs.writeFileSync(
+        filter,
+        `local write = pandoc.write
+pandoc.write = function(...) return (write(...):gsub("\\\\([-.?])", "%1")) end
+local filters = dofile("${path.basename(PAGE_FILTER)}")
+table.insert(filters, {
+  traverse = "topdown",
+  Link = function(el)
+    local only = el.content[1]
+    if #el.content == 1 and only.t == "Str" and only.text == el.target then return el, false end
+  end,
+  Str = function(el) return pandoc.RawInline("typst", el.text) end,
+})
+return filters
+`,
+      );
+      const template = path.join(dir, 'template.typ');
+      fs.writeFileSync(template, 'title: $title$\n\n$body$\n');
+      const { status, stdout, stderr } = spawnSync(
+        'pandoc',
+        [
+          ...['-f', PAGE_READER, '-t', 'typst', '--eol=lf'],
+          ...['--template', template, '--lua-filter', filter],
+        ],
+        { input: markdown, encoding: 'utf8', cwd: path.dirname(PAGE_FILTER) },
+      );
+      assert.equal(status, 0, stderr);
+      return stdout;
+    };
+
+    /** Whether Typst would make a sign of any two characters in the source. */
+    const signs = (typst) =>
+      typst.replace(/`[^`]*`|"[^"]*"/g, '').match(/(?<!\\)-[-?]|(?<!\\)\.\./g);
+
+    it('prints as typed', () => {
+      const typst = render(page);
+      assert.equal(signs(typst), null, typst);
+      assert.match(
+        typst,
+        /a -\\- b \\?\.\\\.\\\. c -\\-\\- d, x-\\\?y, -\\-flag/,
+      );
+      // An address is a link by itself, and the text of a link is one as well.
+      assert.match(typst, /#link\("https:\/\/a\.b\/x--y"\)\[t-\\-u\]/);
+      assert.match(typst, /#link\("https:\/\/a\.b\/x--y"\)(?!\[)/);
+      assert.match(typst, /`c--d\.\.\.`/);
+    });
+
+    it('prints as typed by a pandoc that writes no escape for it', () => {
+      const typst = byOldPandoc(`---\ntitle: One -- two...\n---\n\n${page}\n`);
+      assert.equal(signs(typst), null, typst);
+      assert.match(typst, /^title: One -\\- two\.\\\.\\\.$/m);
+      assert.match(typst, /a -\\- b \.\\\.\\\. c -\\-\\- d, x-\\\?y, -\\-flag/);
+      assert.match(typst, /#link\("https:\/\/a\.b\/x--y"\)\[t-\\-u\]/);
+      assert.match(typst, /#link\("https:\/\/a\.b\/x--y"\)(?!\[)/);
+      assert.match(typst, /`c--d\.\.\.`/);
+      // An address in bold is the text of its link, which the writer writes.
+      assert.match(
+        byOldPandoc('[**x--y**](x--y) and [x--y](x--y)\n'),
+        /#link\("x--y"\)\[#strong\[x-\\-y\]\] and\s#link\("x--y"\)(?!\[)/,
+      );
+    });
+
+    it('prints as typed with a tag between the two', () => {
+      const typst = render(
+        'a-<i>-b</i>, c.<b>.d</b> and x/<i>/y</i>, which starts no comment.',
+      );
+      assert.match(typst, /a-\\-b, c\.\\\.d and x\/\\\/y, which/);
+    });
+
+    it('is as typed in a Word document', () => {
+      assert.match(
+        wordText(render(page, 'docx')),
+        /a -- b \.\.\. c --- d, x-\?y, --flag, 1\.\.5/,
+      );
+    });
   });
 
   it('strikes ~one~ through as it does ~~two~~, by the rules of the website', () => {
