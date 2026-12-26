@@ -115,7 +115,9 @@ it, and says so. Any other lock stays: a file you locked in the Files area of
 the course is still locked after a run that changed its contents, and that run
 names it under "Locked on Canvas". A new file item that says `published: true`
 does open a locked file, because publishing the item and unlocking the file are
-one thing on Canvas. Unpublishing the page that shows a file hides the link and
+one thing on Canvas. An item that was published already and gets another
+`file_ref` does not: a file you locked there stays locked, and the item is
+unpublished with it. Unpublishing the page that shows a file hides the link and
 leaves the file open.
 
 Two file items for the same file are one file on Canvas too, open or closed for

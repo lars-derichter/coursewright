@@ -1,5 +1,9 @@
 const { describeLosses, plan } = require('../../lib/sync/plan');
-const { applyPlan, foreseeUnlocks } = require('../../lib/sync/apply');
+const {
+  applyPlan,
+  foreseeFoundLocks,
+  foreseeUnlocks,
+} = require('../../lib/sync/apply');
 const {
   gatherCanvas,
   gatherLocal,
@@ -673,6 +677,7 @@ async function runCommand(command, options = {}) {
     allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
   };
   let unlocks = { would: [], may: [] };
+  let foundLocks = [];
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -687,6 +692,7 @@ async function runCommand(command, options = {}) {
       linked: local.embedded.refs,
       allPagesRead: local.embedded.complete,
       writesCanvas: write.canvas,
+      writesLocal: write.local,
       save: (next) => saveState(next, syncFile),
       log,
     });
@@ -708,10 +714,9 @@ async function runCommand(command, options = {}) {
   // would do. A pull sends nothing to Canvas, and neither does its preview.
   if (!writes && !report.collision && (write.canvas || !write.local)) {
     const { actions, withheld } = report;
-    unlocks = foreseeUnlocks(
-      { actions: write.canvas ? actions : withheld },
-      known,
-    );
+    const planned = { actions: write.canvas ? actions : withheld };
+    unlocks = foreseeUnlocks(planned, known);
+    foundLocks = await foreseeFoundLocks(planned, { ...known, log });
   }
 
   const lines = buildReport(report, {
@@ -723,6 +728,7 @@ async function runCommand(command, options = {}) {
     unlocked: outcome.unlocked,
     wouldUnlock: unlocks.would,
     mayUnlock: unlocks.may,
+    wouldLeaveLocked: foundLocks,
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
     pruneCanvas: policy.pruneCanvas === true,

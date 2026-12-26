@@ -17,6 +17,8 @@ const { hashText } = require('../../lib/project/hash');
  * - No run opens a file on Canvas unless a file item on it says
  *   `published: true` here, or an unpublished file item was on it before the
  *   run and none is after it. A pull opens none.
+ * - Such a file item is new in that run, or was not published before it: one
+ *   that only comes to a file somebody locked leaves it locked.
  * - A file an upload opened and the run leaves closed was locked in the request
  *   after the upload, whoever sent it.
  * - The file recorded for a binary that a page embeds holds its bytes, once a
@@ -318,6 +320,12 @@ async function runAndCheck(course, command, options, { dieAt = null } = {}) {
       .map((file) => `${file.folder}/${file.name}`),
   );
 
+  const publishedBefore = new Set(
+    fileRows(course)
+      .filter(([, row]) => row.published === true)
+      .map(([itemPath]) => itemPath),
+  );
+
   if (dieAt !== null) await course.die(command, dieAt, options);
   let announced = [];
   let mentioned = [];
@@ -380,7 +388,19 @@ async function runAndCheck(course, command, options, { dieAt = null } = {}) {
       command !== 'pull' && (says || closing.has(place)),
       `${place} was opened, and nothing here said so`,
     );
-    if (says) continue;
+    if (says) {
+      const publishing = fileRows(course).some(
+        ([itemPath, row]) =>
+          String(row.canvas_id) === String(file.id) &&
+          publishedIn(course, itemPath) &&
+          !publishedBefore.has(itemPath),
+      );
+      assert.ok(
+        publishing || closing.has(place),
+        `${place} was opened for a file item that was published before`,
+      );
+      continue;
+    }
     // Opened for the item the run took off it, so no such item is still there.
     const stays = fileRows(course)
       .filter(

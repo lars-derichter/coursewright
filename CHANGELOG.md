@@ -1160,6 +1160,16 @@ migration, which `npx coursewright migrate` carries out and
   writes `published: false` here, and now names the file, the item and the
   reason under "Locked on Canvas". See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- A file that somebody locked in Canvas stays locked when a file item that says
+  `published: true` gets a `file_ref` that names it. A `push` and a `sync`
+  opened it to students, without a line in the report. The run now leaves it
+  locked and names it with the item under "Locked on Canvas before this run, and
+  left locked", and a dry run and `status` say so beforehand. The item is
+  unpublished on Canvas then: a `sync` writes `published: false` into it, and a
+  `push` leaves that to the next `sync`. To open the file, publish it in
+  **Files** in the Canvas course. A new file item that says `published: true`,
+  or one you publish in the same edit, still opens its file. See
+  [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - `status` no longer lists the file behind a file item as one nothing embeds any
   more, and a dry run with `--prune-canvas` no longer says it would delete it.
   That happened once no page linked the file itself any longer, for instance

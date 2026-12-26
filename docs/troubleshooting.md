@@ -428,7 +428,7 @@ to it off the page.
 
 A file is locked on Canvas, so students cannot open it from the page that links
 to it or shows it, nor from a file item that came to it in this run. The report
-has three headings that start with these words.
+has three headings that start with these words, and a preview has a fourth.
 
 **"Locked on Canvas for an unpublished file item here".** The line ends in the
 name of a file item that closes the file. That item says `published: false`
@@ -451,10 +451,14 @@ writes `published: false` into the item. To open the file, publish the item as
 above.
 
 **"Locked on Canvas before this run, and left locked".** The run found the lock
-and did not take it off. When the line ends in a file item, a `push` brought an
+and did not take it off. When the line ends in a file item, the run brought an
 item that says `published: true` to a file that somebody had locked in Canvas.
-It stays locked, and a `sync` would write `published: false` into the item. If
-students should have the file, publish it in **Files** in the Canvas course.
+The file stays locked, so the item is unpublished on Canvas. A `push` leaves
+what the item says here, and the next `sync` writes `published: false` into it;
+a `sync` has done so in the same run. If students should have the file, publish
+it in **Files** in the Canvas course: the next `sync` writes `published: true`
+back where it said otherwise. A dry run and `status` name such a file under
+"Locked on Canvas, and would be left locked".
 
 Otherwise no file item is on the file. A sync takes such a lock off only when it
 removed the unpublished file item that had closed the file. Any other lock may

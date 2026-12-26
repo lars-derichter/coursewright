@@ -829,6 +829,24 @@ is another file the item stays closed: a binary of the same name in another
 folder, a file renamed in Canvas since the last sync, and a file without a
 wrapper, which only gets another number.
 
+The file a published item goes to can be one somebody locked, also when its old
+file was open. That lock stays, under a `push` and a `sync` alike (`heedsLock`
+on the action, `lockStays` in `lib/sync/apply.js`): what the wrapper says was
+said of the file it was on, and only an item the author publishes in the run, a
+new one or one whose `published` changed, opens a locked file. The bytes go up,
+the lock follows in the next request, and the module item made on the file reads
+as unpublished. A `push` leaves the wrapper and the row at `published: true`, so
+that the next run reads the lock as set in Canvas; a `sync` writes
+`published: false` into both at the end of the run (`settleFoundLocks`), unless
+another file item the author published in that run has opened the file. Either
+way the file is named with the item under "Locked on Canvas before this run, and
+left locked". A lock that an unpublished file item had set is no such lock: when
+the run takes that item off the file, the published one opens it. A dry run and
+`status` name the file as well (`foreseeFoundLocks`). For such an item alone
+they ask Canvas what the run would ask before its upload: the file the item is
+on, the one it goes to, and the list of the course's files when the state does
+not know that one.
+
 The other way round, a file that somebody opened in Canvas under an unpublished
 file item, or that a published one on the same file opened, stays open when a
 `push` moves that item, and the file the item goes to is closed: a `push` opens
@@ -915,7 +933,7 @@ page and for a file item alike the next request locks the file again, with a
 `PUT` of `locked: true` (`keepLocked`), whether a file item is on it or somebody
 locked it in Canvas. Between the two requests students can open the file. A
 module item made on a locked file reads as unpublished, so one that is to be
-unpublished takes no request of its own, and one whose file says
+unpublished takes no request of its own, and a new one whose file says
 `published: true` is published afterwards, which opens the file. Until the lock
 is back, the rows of the file items on it say published, so a run that stops
 there leaves a state the next run reads as still to unpublish, and a request
@@ -950,9 +968,10 @@ is the most Canvas puts on one page of a list, and one for the folder. When
 Canvas will not give the list, such a file is not sent and the page that embeds
 it fails, as when Canvas will not say what is in the place a file goes to: the
 upload could open a file somebody locked, and the next run asks again. A file
-item needs no such question. An unpublished one locks its file after the upload
-whether or not the file was locked before, and one that says `published: true`
-opens it.
+item that is on another file asks the same when it is published and stays so,
+because it leaves a locked file locked. The others need no such question. An
+unpublished one locks its file after the upload whether or not the file was
+locked before, and one the author publishes in this run opens it.
 
 Canvas does not unpublish the course's front page, nor what students have
 submitted to. Where its list says so (`unpublishable: false`) the planner plans

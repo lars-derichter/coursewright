@@ -416,3 +416,205 @@ describe('a sync of a file item whose file was locked in Canvas', () => {
     assert.equal(out.split(line).length, 2, out);
   });
 });
+
+describe('a file item that says published, on an open file', () => {
+  /** Pushed, with the second file as the test has it on Canvas. */
+  async function published(t, { known = true, tree = {}, lock = true } = {}) {
+    const course = filesCourse(t, {
+      ...START,
+      [PAGE]: known ? page('second') : page(),
+      ...tree,
+    });
+    await course.run('push');
+    const second = known
+      ? course.state().files[SECOND].canvas_file_id
+      : course.canvas.addFile({
+          folder: '01-start/_files',
+          name: 'second.docx',
+          bytes: 'second',
+        }).id;
+    if (lock) course.canvas.file(second).published = false;
+    const { canvas_id: first, module_item_id: itemId } = rowOf(course);
+    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
+    course.write(ITEM, wrapper('second'));
+    return {
+      course,
+      first,
+      second,
+      itemId,
+      items: `/modules/${moduleId}/items`,
+    };
+  }
+
+  it('leaves the file it goes to locked when somebody locked it', async (t) => {
+    for (const known of [true, false]) {
+      const { course, first, second, itemId, items } = await published(t, {
+        known,
+      });
+      const out = await course.run('push');
+      assert.deepEqual(written(course), [
+        'POST /files',
+        'POST /upload',
+        `PUT /files/${second} {"locked":true}`,
+        `POST ${items}`,
+        `DELETE ${items}/${itemId}`,
+        `DELETE /files/${first}`,
+      ]);
+      // The list of the files is asked for only when the state has no row.
+      const lists = course.canvas.count('GET', /\/courses\/\d+\/files\?/);
+      assert.equal(lists, known ? 0 : 1);
+      assert.ok(!isOpen(course, second));
+      assert.equal(itemOn(course).published, false);
+      const on = known ? `, on ${PAGE}` : '';
+      assert.match(
+        out,
+        new RegExp(
+          'Locked on Canvas before this run, and left locked\\n {2}- ' +
+            `${SECOND} \\(Canvas file ${second}\\)${on}; ${ITEM} is on it now`,
+        ),
+      );
+      assert.match(out, /unpublished on Canvas, whatever it says here/);
+      assert.match(out, /publish it in the Files area/);
+      assert.equal(process.exitCode, 0);
+
+      // As the lock was set in Canvas, which a push leaves and a sync takes.
+      assert.equal(rowOf(course).published, true);
+      assert.match(course.read(ITEM), /^published: true$/m);
+      await course.run('push');
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.match(await course.run('sync'), /1 item marked unpublished/);
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.match(course.read(ITEM), /^published: false$/m);
+      assert.match(await course.run('status'), /Nothing to do/);
+    }
+  });
+
+  it('opens it once the author publishes the file in Canvas', async (t) => {
+    const { course, second } = await published(t);
+    await course.run('push');
+    course.canvas.file(second).published = true;
+    assert.match(await course.run('status'), /Nothing to do/);
+    assert.match(course.read(ITEM), /^published: true$/m);
+  });
+
+  it('says so in the wrapper under a sync', async (t) => {
+    const { course, second } = await published(t);
+    const out = await course.run('sync');
+    assert.ok(!isOpen(course, second));
+    assert.deepEqual(locks(course), [`PUT /files/${second} {"locked":true}`]);
+    assert.match(course.read(ITEM), /^published: false$/m);
+    assert.equal(rowOf(course).published, false);
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(out, /unpublished on Canvas, and here as well/);
+    assert.match(out, /Locally: 1 item marked unpublished/);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('is announced by a dry run and by `status`', async (t) => {
+    for (const known of [true, false]) {
+      const { course, second } = await published(t, { known });
+      const state = course.state();
+      for (const [name, options] of [
+        ['push', { dryRun: true }],
+        ['sync', { dryRun: true }],
+        ['status', {}],
+      ]) {
+        const out = await course.run(name, options);
+        assert.match(
+          out,
+          new RegExp(
+            'Locked on Canvas, and would be left locked\\n {2}- ' +
+              `${SECOND} \\(Canvas file ${second}\\)[^\\n]*; ${ITEM} would be`,
+          ),
+          name,
+        );
+        assert.deepEqual(course.canvas.writes(), []);
+        assert.deepEqual(course.state(), state);
+      }
+      assert.doesNotMatch(
+        await course.run('pull', { dryRun: true }),
+        /left locked/,
+      );
+    }
+  });
+
+  it('is not announced when Canvas will not list the files', async (t) => {
+    const { course } = await published(t, { known: false });
+    course.canvas.failList('files');
+    const out = await course.run('push', { dryRun: true });
+    assert.match(out, /Whether 01-start\/_files\/second\.docx is locked/);
+    assert.doesNotMatch(out, /left locked/);
+    assert.equal(process.exitCode, 0);
+  });
+
+  it('leaves it locked with new contents as well', async (t) => {
+    const { course } = await published(t);
+    course.write(SECOND, 'second, changed');
+    const out = await course.run('push');
+    assert.ok(!isOpen(course, rowOf(course).canvas_id));
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+  });
+
+  it('is open when the file it goes to is', async (t) => {
+    const { course, second } = await published(t, { lock: false });
+    const out = await course.run('push');
+    assert.equal(rowOf(course).canvas_id, second);
+    assert.ok(isOpen(course, second));
+    assert.deepEqual(locks(course), []);
+    assert.doesNotMatch(out, /Locked on Canvas/);
+  });
+
+  it('opens a file that the item before it had closed', async (t) => {
+    // The lock is that of an unpublished file item, which leaves in this run.
+    const { course, second } = await published(t, {
+      tree: { [OTHER]: other('second', { published: false }) },
+    });
+    course.write(OTHER, other('third', { published: false }));
+    course.write('01-start/_files/third.docx', 'third');
+    const dry = await course.run('push', { dryRun: true });
+    assert.doesNotMatch(dry, /left locked/);
+    const out = await course.run('push');
+    assert.equal(rowOf(course).canvas_id, second);
+    assert.ok(isOpen(course, second));
+    assert.doesNotMatch(out, /left locked/);
+  });
+
+  it('is open when the author publishes another item on the file', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, second } = await published(t);
+      course.write(OTHER, other('second'));
+      const dry = await course.run(command, { dryRun: true });
+      assert.doesNotMatch(dry, /left locked/);
+      const out = await course.run(command);
+      assert.ok(isOpen(course, second));
+      assert.doesNotMatch(out, /left locked|marked unpublished/);
+      assert.match(course.read(ITEM), /^published: true$/m);
+      assert.match(await course.run('status'), /Nothing to do/);
+    }
+  });
+
+  it('is marked with each other one that came to the file', async (t) => {
+    const { course, second } = await published(t, {
+      tree: { [OTHER]: other('first') },
+    });
+    course.write(OTHER, other('second'));
+    const out = await course.run('sync');
+    assert.ok(!isOpen(course, second));
+    for (const item of [ITEM, OTHER]) {
+      assert.equal(rowOf(course, item).canvas_id, second);
+      assert.match(course.read(item), /^published: false$/m);
+      assert.equal(rowOf(course, item).published, false);
+    }
+    assert.match(out, /Locally: 2 items marked unpublished/);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('opens it when the author publishes the item in the same edit', async (t) => {
+    const { course, second } = await published(t, {
+      tree: { [ITEM]: wrapper('first', { published: false }) },
+    });
+    const out = await course.run('push');
+    assert.ok(isOpen(course, second));
+    assert.doesNotMatch(out, /left locked/);
+  });
+});

@@ -1,0 +1,170 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+
+/**
+ * What becomes of the file a file item goes to, for every combination of what
+ * its wrapper says, how the file it leaves is on Canvas, what is there already,
+ * and the command: 162 cells. `test/sync/retargeted-lock.test.js` looks closely
+ * at the ones with a story; this is the whole of the rule, so a change to one
+ * cell shows which others it moved.
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+/** The file the wrapper names next, in the order of the cells below. */
+const TARGETS = [
+  'new',
+  'on a page, open',
+  'on a page, locked by hand',
+  'locked by hand, with no row',
+  'of a published file item',
+  'of an unpublished file item',
+];
+
+/**
+ * What the wrapper says, the file it leaves (`agrees`: as the wrapper says;
+ * `flipped`: locked or opened in Canvas since; `other`: another file item on it
+ * says the opposite, which a sync has settled), the command, and a cell for each
+ * target.
+ *
+ * A cell is the file the item is on after the run, `O`pen or `c`losed; the
+ * wrapper after it, `t`rue, `f`alse or without the key; and where the report
+ * names the file: with the `p`air of file items on it, as closed for an
+ * unpublished file `i`tem, as `l`eft locked, or not at all. A `pull` moves no
+ * item, so its cells are about the file the item was on.
+ */
+const TABLE = [
+  ['true', 'agrees', 'push', 'Ot. Ot. ctl ctl Ot. ctp'],
+  ['true', 'agrees', 'sync', 'Ot. Ot. cfl cfl Ot. cfp'],
+  ['true', 'agrees', 'pull', 'Ot. Ot. Ot. Ot. Ot. Ot.'],
+  ['true', 'flipped', 'push', 'Ot. Ot. ctl ctl Ot. ctp'],
+  ['true', 'flipped', 'sync', 'cfi cfi cfi cfi cfpi cfi'],
+  ['true', 'flipped', 'pull', 'cf. cf. cf. cf. cf. cf.'],
+  ['true', 'other', 'push', 'cf. cfi cfi cf. cfp cf.'],
+  ['true', 'other', 'sync', 'cf. cfi cfi cf. cfp cf.'],
+  ['true', 'other', 'pull', 'cf. cf. cf. cf. cf. cf.'],
+  ['false', 'agrees', 'push', 'cf. cfi cfi cf. cfp cf.'],
+  ['false', 'agrees', 'sync', 'cf. cfi cfi cf. cfp cf.'],
+  ['false', 'agrees', 'pull', 'cf. cf. cf. cf. cf. cf.'],
+  ['false', 'flipped', 'push', 'cf. cfi cfi cf. cf. cfp'],
+  ['false', 'flipped', 'sync', 'Ot. Ot. Ot. Ot. Ot. cfp'],
+  ['false', 'flipped', 'pull', 'Ot. Ot. Ot. Ot. Ot. Ot.'],
+  ['false', 'other', 'push', 'cf. cfi cfi cf. cfp cf.'],
+  ['false', 'other', 'sync', 'cf. cfi cfi cf. cfp cf.'],
+  ['false', 'other', 'pull', 'cf. cf. cf. cf. cf. cf.'],
+  ['nothing', 'agrees', 'push', 'c-. c-i c-i c-. c-p c-.'],
+  ['nothing', 'agrees', 'sync', 'c-. c-i c-i c-. c-p c-.'],
+  ['nothing', 'agrees', 'pull', 'c-. c-. c-. c-. c-. c-.'],
+  ['nothing', 'flipped', 'push', 'c-. c-i c-i c-. c-. c-p'],
+  ['nothing', 'flipped', 'sync', 'Ot. Ot. Ot. Ot. Ot. cfp'],
+  ['nothing', 'flipped', 'pull', 'Ot. Ot. Ot. Ot. Ot. Ot.'],
+  ['nothing', 'other', 'push', 'c-. c-i c-i c-. c-p c-.'],
+  ['nothing', 'other', 'sync', 'c-. c-i c-i c-. c-p c-.'],
+  ['nothing', 'other', 'pull', 'c-. c-. c-. c-. c-. c-.'],
+];
+
+const FIRST = '01-start/_files/first.docx';
+const SECOND = '01-start/_files/second.docx';
+const PAGE = '01-start/01-basics.md';
+const ITEM = '01-start/02-word.md';
+const OTHER = '01-start/03-other.md';
+const SHARING = '01-start/04-sharing.md';
+
+const page = (...refs) =>
+  '---\ntitle: Basics\npublished: true\n---\n\n' +
+  `Text ${refs.map((ref) => `[x](_files/${ref}.docx)`).join(' ')}\n`;
+const wrapper = (ref, published, title = 'Word') =>
+  `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: _files/${ref}.docx\n` +
+  `${published === 'nothing' ? '' : `published: ${published}\n`}---\n`;
+const saidIn = (course) =>
+  /^published: (\w+)$/m.exec(course.read(ITEM))?.[1] ?? 'nothing';
+const rowOf = (course) => course.state().modules['01-start'].items[ITEM];
+
+/** The course of a cell, up to the moment the command runs. */
+async function courseOf(t, says, old, target) {
+  const opposite = says === 'true' ? 'false' : 'true';
+  const wrapped = /^of an? (un)?published/.exec(target);
+  const course = filesCourse(t, {
+    '01-start/_category_.json':
+      '{ "label": "Start", "position": 1, "customProps": { "published": true } }\n',
+    [PAGE]: page(...(target.startsWith('on a page') ? ['second'] : [])),
+    [ITEM]: wrapper('first', says),
+    [FIRST]: 'first',
+    [SECOND]: 'second',
+    ...(old === 'other' && {
+      [SHARING]: wrapper('first', opposite, 'Sharing'),
+    }),
+    ...(wrapped && { [OTHER]: wrapper('second', !wrapped[1], 'Other') }),
+  });
+  await course.run('push');
+  if (old === 'other') await course.run('sync');
+  if (old === 'flipped') {
+    course.canvas.file(rowOf(course).canvas_id).published = says !== 'true';
+  }
+  if (target === 'on a page, locked by hand') {
+    const { canvas_file_id: id } = course.state().files[SECOND];
+    course.canvas.file(id).published = false;
+  }
+  if (target === 'locked by hand, with no row') {
+    course.canvas.addFile({
+      folder: '01-start/_files',
+      name: 'second.docx',
+      bytes: 'second',
+      published: false,
+    });
+  }
+  course.write(ITEM, wrapper('second', saidIn(course)));
+  return course;
+}
+
+/** The cell a run gave. */
+function cellOf(course, out) {
+  const file = course.canvas.file(rowOf(course).canvas_id);
+  const named = [
+    ['p', 'Closed with another file item on the same file'],
+    ['i', 'Locked on Canvas for an unpublished file item here'],
+    ['l', 'Locked on Canvas before this run, and left locked'],
+  ].filter(([, title]) => out.split('\n').includes(title));
+  return (
+    (file.published === false ? 'c' : 'O') +
+    { true: 't', false: 'f', nothing: '-' }[saidIn(course)] +
+    (named.map(([letter]) => letter).join('') || '.')
+  );
+}
+
+describe('a file item that goes to another file', () => {
+  for (const [says, old, command, cells] of TABLE) {
+    it(`says ${says}, its old file ${old}, ${command}`, async (t) => {
+      const expected = cells.split(' ');
+      for (const [i, target] of TARGETS.entries()) {
+        const course = await courseOf(t, says, old, target);
+        const cell = cellOf(course, await course.run(command));
+        assert.equal(cell, expected[i], target);
+        assert.equal(process.exitCode, 0, target);
+        // The row says published while the wrapper does, also where Canvas has
+        // the item unpublished: the next run then reads a lock set in Canvas.
+        assert.equal(rowOf(course).published, cell[1] === 't', target);
+
+        // The two sides end alike, with the file as it was left.
+        await course.run('sync');
+        assert.deepEqual(command === 'pull' ? [] : course.canvas.writes(), []);
+        await course.run('sync');
+        assert.deepEqual(course.canvas.writes(), [], target);
+        if (command === 'pull') continue;
+        const settled = cellOf(course, '');
+        assert.equal(settled[0], cell[0], target);
+        assert.equal(settled[1] === 't', settled[0] === 'O', target);
+        assert.match(await course.run('status'), /Nothing to do/, target);
+        mock.restoreAll();
+      }
+    });
+  }
+});

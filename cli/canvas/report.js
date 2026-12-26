@@ -307,6 +307,7 @@ const UNLOCKED_TITLE =
   'Unlocked on Canvas (a page shows the file, and no file item is on it)';
 // Two titles, because the run found the one lock and stands behind the other.
 const LEFT_LOCKED_TITLE = 'Locked on Canvas before this run, and left locked';
+const WOULD_LEAVE_LOCKED_TITLE = 'Locked on Canvas, and would be left locked';
 const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
@@ -413,7 +414,8 @@ function leftLockedLines(files) {
       ),
     ),
     ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
-    ...foundLocked(files.filter(({ closes }) => closes)),
+    ...foundLocked(files.filter(({ closes, marked }) => closes && !marked)),
+    ...foundLocked(files.filter(({ closes, marked }) => closes && marked)),
     ...hiddenLocked(files.filter(({ hidden }) => hidden)),
   ];
 }
@@ -478,7 +480,10 @@ function movedLocks(files) {
   ];
 }
 
-/** The locked ones a file item that says `published: true` came to. */
+/**
+ * The locked ones a file item that says `published: true` came to. A sync has
+ * written `published: false` into that item (`marked`).
+ */
 function foundLocked(files) {
   if (files.length === 0) return [];
   const one = files.length === 1;
@@ -491,9 +496,28 @@ function foundLocked(files) {
     ),
     `  ${one ? 'It was' : 'They were'} locked before this run, which left ` +
       `${it} locked: somebody may have locked ${it} in Canvas on purpose. ` +
-      `So the file item is unpublished on Canvas, whatever it says here. If ` +
+      `So the file item is unpublished on Canvas, ` +
+      `${files[0].marked ? 'and here as well' : 'whatever it says here'}. If ` +
       `students should have ${it}, publish ${it} in the Files area of the ` +
       'course.',
+  ];
+}
+
+/** The ones a run would bring a file item to and leave locked, in a preview. */
+function wouldLeaveLockedLines(files) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  return [
+    ...files.map(
+      ({ ref, fileId, pages, closes }) =>
+        `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closes} ` +
+        'would be on it',
+    ),
+    `  The run would leave ${it} locked: somebody may have locked ${it} in ` +
+      'Canvas on purpose. So the file item would be unpublished on Canvas, ' +
+      `whatever it says here. If students should have ${it}, publish ${it} in ` +
+      'the Files area of the course.',
   ];
 }
 
@@ -685,7 +709,8 @@ function unpublishedLines(unpublished) {
  * @param {string[]} [options.unlocked] - The embedded files `applyPlan`
  *   unlocked on Canvas, by path.
  * @param {Array<{ref: string, fileId: number, pages: string[],
- *   itemGone?: boolean, hidden?: boolean}>} [options.leftLocked] - The locked ones a page shows that it left alone.
+ *   itemGone?: boolean, hidden?: boolean, closes?: string,
+ *   marked?: boolean}>} [options.leftLocked] - The locked ones a page shows that it left alone.
  * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
  *   and the run still prunes: false after a prune that was not confirmed.
  * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.
@@ -844,6 +869,10 @@ function buildReport(report, options = {}) {
       lockedLateLines(lockedLate, run),
     );
   }
+  section(
+    WOULD_LEAVE_LOCKED_TITLE,
+    wouldLeaveLockedLines(options.wouldLeaveLocked || []),
+  );
   section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
   section(LEFT_OPEN_TITLE, leftOpenLines(options.leftOpen || []));
   section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
