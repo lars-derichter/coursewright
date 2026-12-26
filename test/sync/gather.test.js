@@ -1742,12 +1742,13 @@ describe('gatherLocal: folders nested too deep', () => {
         'src/logo.png',
       ];
       assert.deepEqual(read, all);
-      // In the order of the names, not of the disk: Windows lists `logo.png`
-      // before `Main.java`.
+      // In the order of the names on every disk: NTFS itself lists `logo.png`
+      // before `Main.java`, and the planner names the first file that fits.
       assert.deepEqual(
-        folder.files
-          .map((file) => [file.path.slice(DEEP.length + 1), file.hash !== null])
-          .sort(([a], [b]) => (a < b ? -1 : 1)),
+        folder.files.map((file) => [
+          file.path.slice(DEEP.length + 1),
+          file.hash !== null,
+        ]),
         all.map((name) => [name, true]),
       );
     });

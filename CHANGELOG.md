@@ -758,6 +758,9 @@ migration, which `npx coursewright migrate` carries out and
   subfolder. A file you move into such a `node_modules/` is therefore no longer
   recognised as moved: it reads as deleted, and `--prune-canvas` deletes its
   item.
+- When more than one file in a folder nested too deep can be the file a synced
+  item lost, the report names the same one on every system. It named the first
+  the disk listed, and Windows lists in another order than macOS and Linux.
 - An item that you deleted here and on Canvas, and that somebody made again on
   Canvas under the same title, comes in once. `sync` wrote the file and then
   took its entry out of the sync state, so the next `sync` made the item a
