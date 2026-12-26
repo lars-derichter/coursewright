@@ -1227,7 +1227,7 @@ migration, which `npx coursewright migrate` carries out and
   that a page embeds sends the contents Canvas already has, and an unpublished
   one used to leave the file open until its module item was made. Students can
   open the file for the moment between the two requests. See
-  [The Publish State](docs/architecture.md#the-publish-state).
+  [The Lock of a File](docs/architecture.md#the-lock-of-a-file).
 - The file of an unpublished file item is locked right after its upload. Canvas
   opens every new file to students, and a push closed it again only through its
   module item, three or more requests later. A push that stopped in between left

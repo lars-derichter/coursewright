@@ -856,28 +856,26 @@ the course's front page, nor an assignment, a graded discussion or a quiz that
 students have submitted to, so there the file has to give way.
 
 A file that a page links to or shows has no publish state of its own, and
-unpublishing the page hides the link and not the file. A file item for the same
-file that says `published: false` closes it, for the page as well, and so does a
-lock you set in the Files area of the course. Apart from publishing a file item,
-which opens its file, a `push` or a `sync` opens a file on Canvas only when the
-file item that had closed it is gone, because the run removed it or somebody
-deleted it in Canvas, and a page students can see shows the file. Any other
-locked file that such a page shows is left locked, and the run that uploads it
-names it under "Locked on Canvas". A lock does not follow a file you rename
-here: under its new name it is a new file to Canvas, and open.
+unpublishing the page hides the link and not the file. Two things close the
+file, for the page as well: a file item for it that says `published: false`, and
+a lock you set in the Files area of the course. A `push` or a `sync` takes away
+the lock of such a file item once the item is gone and a page students can see
+shows the file. A lock you set stays until you publish the file there, or a file
+item on it here. [The Lock of a File](architecture.md#the-lock-of-a-file) has
+the rules in full. A lock does not follow a file you rename here: under its new
+name it is a new file to Canvas, and open.
 
-That holds for the file of a file item too. When somebody locked it in Canvas,
-or unpublished the item there, and you then have `file_ref` name another file or
+The same goes for the file of a file item. When somebody locked it in Canvas, or
+unpublished the item there, and you then have `file_ref` name another file or
 give the file another name, a `push` opens the new file to students, because the
 item says `published: true` here. Run a `sync` before you change `file_ref`: it
 writes what was set in Canvas into the item. Or say `published: false` in the
 item yourself. A `sync` after the change keeps the item closed and names it.
 
-And when the file that `file_ref` names next is one somebody locked in Canvas,
-it stays locked, whatever the item says and also when somebody opened the item
-in Canvas: neither a `push` nor a `sync` opens it. The item is unpublished on
-Canvas from then on, a `sync` writes that here, and the report names the file.
-To open it, publish it in **Files** in the Canvas course.
+That file is not opened when somebody locked it in Canvas already, or when
+somebody renamed the old one there as well. The item is unpublished on Canvas
+then, a `sync` writes that here, and the report names the file. To open it,
+publish it in **Files** in the Canvas course.
 
 Whether a file is locked, a run knows from what Canvas answered earlier in that
 run. When somebody opens the file in Canvas in between, the run sends one

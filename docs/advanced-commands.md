@@ -49,7 +49,9 @@ The sync state also holds the files a run could not lock again after an upload,
 until the next `push` or `sync` locks them ("Locked on Canvas after all" in the
 report). The command names those files before it asks: once the state is gone,
 nothing knows they were to be locked, and they stay open to students. Run a
-`sync` first, or lock them in **Files** in the Canvas course.
+`sync` first, or lock them in **Files** in the Canvas course. The same goes for
+a file that a run was to delete and did not: it stands under "Orphaned on
+Canvas" until a prune, and no run lists it once the state is gone.
 
 ## reset-canvas
 

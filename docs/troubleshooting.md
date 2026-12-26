@@ -426,9 +426,10 @@ to it off the page.
 
 ### "Locked on Canvas" in the Report
 
-A file is locked on Canvas, so students cannot open it from the page that links
-to it or shows it, nor from a file item that came to it in this run. The report
-has three headings that start with these words, and a preview has a fourth.
+A file is locked on Canvas, so students cannot open it, from a page or from a
+file item. [The Lock of a File](architecture.md#the-lock-of-a-file) has the
+rules a run goes by. The report has three headings that start with these words,
+and a preview has a fourth.
 
 **"Locked on Canvas for an unpublished file item here".** The line ends in the
 name of a file item that closes the file. That item says `published: false`
@@ -466,12 +467,13 @@ locked it since the last sync. If students should have the file, publish it in
 where it said otherwise. A dry run and `status` name such a file under "Locked
 on Canvas, and would be left locked".
 
-Otherwise no file item is on the file. A sync takes such a lock off only when it
-removed the unpublished file item that had closed the file. Any other lock may
-be there on purpose, such as one on solutions that open on the day of the
-deadline, so the run that uploads the file names it and fails nothing. New
-contents stay locked as well. When the run sends the contents Canvas already
-has, Canvas unlocks the file, and the run locks it again in the next request.
+Otherwise the run knows the file from a page. A `push` or a `sync` takes such a
+lock off only when the unpublished file item that had closed the file is gone.
+Any other lock may be there on purpose, such as one on solutions that open on
+the day of the deadline, so the run that uploads the file names it and fails
+nothing. New contents stay locked as well. When the run sends the contents
+Canvas already has, Canvas unlocks the file, and the run locks it again in the
+next request.
 
 After a `pull` the report can say that an unpublished file item had the file
 locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,
@@ -489,13 +491,13 @@ If students should have a file that no file item is on, open **Files** in the
 Canvas course and publish it there. If it is closed on purpose, nothing is
 needed.
 
-The report names a file when a page that students can see links to it or shows
-it, with one exception. A file that an unpublished file item had closed stays
-closed when that item goes and only an unpublished page shows the file. The run
-that removes the item names the file then and says that no student can see the
-page: no later run knows whose lock it was, and the run that publishes the page
-reads no file. When you publish such a page, publish its file in **Files** in
-the Canvas course as well.
+Without a file item in the line, the report names a file only when a page that
+students can see links to it or shows it, with one exception. A file that an
+unpublished file item had closed stays closed when that item goes and only an
+unpublished page shows the file. The run that removes the item names the file
+then and says that no student can see the page: no later run knows whose lock it
+was, and the run that publishes the page reads no file. When you publish such a
+page, publish its file in **Files** in the Canvas course as well.
 
 ### "Open on Canvas" in the Report
 
