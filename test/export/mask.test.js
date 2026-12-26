@@ -35,6 +35,10 @@ const PAGES = {
   'a block of HTML up to its blank line': '<div>\nhtml\n\ntext\n\n</div>\nhtml',
   'a block of HTML in a quote': '> <div>\n> html\n> </div>\n>\n> text',
   'a block of HTML in a list': '- <div>\n  html\n  </div>\n\n  text',
+  'a block of HTML that ends with its list item':
+    '- <span title="html">\ntext `code`\n\n1. <div>\n   html\n  text `code`\n   text',
+  'a block of HTML that ends with one of two list items':
+    '- - <div>\n    html\n  text `code`\ntext\n\n> - <div>\n> text\n> - <b>\ntext `code`',
   'a <pre>, which lasts until its end': '<pre>\nhtml\n\nhtml\n</pre>\ntext',
   'a comment': '<!-- html\n\nhtml -->\ntext <!-- html --> text',
   'a tag in a line': 'text <span title="html">text</span> <br> text',

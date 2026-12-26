@@ -138,6 +138,11 @@ describe('inlineReferences', () => {
         text,
       );
     }
+    // Which ends with the list item it is in.
+    assert.equal(
+      inlineReferences(page('- <span>\nSee [docs].\n- <b>\n  [docs]')),
+      '- <span>\nSee [docs](/docs).\n- <b>\n  [docs]\n\nA [docs](/docs) link.\n',
+    );
     // A comment hides a definition, the blank lines in it as well.
     const hidden = '<!--\n\n[docs]: /hidden\n\n-->\n\nA [docs] link.';
     assert.equal(inlineReferences(hidden), hidden);
