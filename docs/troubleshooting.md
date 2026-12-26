@@ -175,8 +175,10 @@ Pandoc puts the SVG itself in the DOCX, and a program that shows no SVG, such as
 a Word older than 2016, then has nothing to show. With `rsvg-convert` on the
 PATH (it ships with librsvg: `brew install librsvg`) pandoc adds a PNG of each
 SVG for those programs; without it, it warns that it could not convert the image
-and the document holds the SVG alone. Install it and export again. The PDF
-renders SVG natively. Use PNG for images that must appear in DOCX everywhere.
+and the document holds the SVG alone. For an SVG from the web that warning has
+its page and its address where a file has its path. Install it and export again.
+The PDF renders SVG natively. Use PNG for images that must appear in DOCX
+everywhere.
 
 ### The Word Table of Contents Shows Empty
 

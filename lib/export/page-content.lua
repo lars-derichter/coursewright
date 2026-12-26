@@ -496,6 +496,22 @@ local function drawing_name(src)
   return name
 end
 
+-- Whether an export has looked for the program that makes a PNG of an SVG.
+local has_looked = false
+
+-- What to install where that program is missing, once. Pandoc's own warning
+-- says which drawing goes without, under the name it has from `drawing_name`,
+-- and only that the program is not there.
+local function look_for_converter()
+  if has_looked then return end
+  has_looked = true
+  if not pcall(pandoc.pipe, "rsvg-convert", { "--version" }, "") then
+    say("An SVG from the web goes into the Word document without a PNG beside it, "
+      .. "for a program that shows no SVG. Install librsvg, which has the "
+      .. "rsvg-convert that makes one, and export again.")
+  end
+end
+
 -- The most an image from the web may weigh, in MB. Pandoc has no limit of its
 -- own to set, so this one comes after the fetch: it keeps the picture out of the
 -- document, and not the download from the machine.
@@ -560,7 +576,10 @@ local function fetched(el)
   end
   -- By what it is, not by what the server or the address calls it: the type
   -- names the file in the document.
-  if FORMAT:match("docx") and kind == "image/svg+xml" then el.src = drawing_name(el.src) end
+  if FORMAT:match("docx") and kind == "image/svg+xml" then
+    look_for_converter()
+    el.src = drawing_name(el.src)
+  end
   pandoc.mediabag.insert(el.src, kind, contents)
   return el
 end

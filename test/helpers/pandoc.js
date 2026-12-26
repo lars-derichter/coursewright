@@ -15,11 +15,35 @@ const { readZip } = require('./zip');
 
 const STYLES = path.join(__dirname, '..', '..', 'export-styles');
 
-/** Run pandoc, with its warnings kept out of the test report. */
-function pandoc(args, cwd) {
-  const { error, status, stdout, stderr } = spawnSync('pandoc', args, {
+/** Where a program is, by the PATH; its own name when it is on none. */
+function programFile(name) {
+  const file = process.platform === 'win32' ? `${name}.exe` : name;
+  return (
+    (process.env.PATH ?? '')
+      .split(path.delimiter)
+      .map((dir) => path.join(dir, file))
+      .find((found) => fs.existsSync(found)) ?? name
+  );
+}
+
+/** The environment with another PATH, which Windows may spell `Path`. */
+const withPath = (value) => ({
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !/^path$/i.test(name)),
+  ),
+  PATH: value,
+});
+
+/**
+ * Run pandoc, with its warnings kept out of the test report, and with `bin` for
+ * the only folder it finds a program in, if one is given.
+ */
+function pandoc(args, cwd, bin) {
+  const program = bin === undefined ? 'pandoc' : programFile('pandoc');
+  const { error, status, stdout, stderr } = spawnSync(program, args, {
     encoding: 'utf8',
     cwd,
+    env: bin === undefined ? process.env : withPath(bin),
     stdio: ['ignore', 'pipe', 'pipe'],
     maxBuffer: 64 * 1024 * 1024,
   });
@@ -52,11 +76,13 @@ const NO_PANDOC =
  * @param {PageImages} [images] - The local images the page may embed, as
  *   `runPandoc` takes them; any image when left out.
  * @param {string} [defaults] - A defaults.yml of the author's own.
+ * @param {string} [bin] - The one folder pandoc finds other programs in, for a
+ *   test without `rsvg-convert`; those on the PATH when left out.
  * @returns {{ result: string|Map<string, Buffer>, messages: string,
  *   fetched: string }} And what it wrote to stderr, and the list the filter
  *   kept of the images it fetched (`FETCHED_LIST`), empty when it kept none.
  */
-function runPandocOn(markdown, format, images, defaults) {
+function runPandocOn(markdown, format, images, defaults, bin) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pandoc-'));
   try {
     const input = path.join(dir, 'page.md');
@@ -85,7 +111,7 @@ function runPandocOn(markdown, format, images, defaults) {
       }
     };
     if (format === 'docx') {
-      const { stderr } = pandoc(args, dir);
+      const { stderr } = pandoc(args, dir, bin);
       return {
         result: readZip(fs.readFileSync(output)),
         messages: stderr,
@@ -104,7 +130,7 @@ function runPandocOn(markdown, format, images, defaults) {
       }
     }
     // On Windows pandoc writes CRLF to a pipe unless told otherwise.
-    const { stdout, stderr } = pandoc([...typst, '--eol=lf'], dir);
+    const { stdout, stderr } = pandoc([...typst, '--eol=lf'], dir, bin);
     return { result: stdout, messages: stderr, fetched: fetched() };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

@@ -988,6 +988,81 @@ end
     },
   );
 
+  it('names an SVG from the web by its page and address when nothing makes a PNG', () => {
+    // On a PATH without `rsvg-convert`, whatever this machine has.
+    const nowhere = tempDir('cw-no-rsvg-');
+    const drawing =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
+    const run = (address, defaults, title) => {
+      const images = new PageImages();
+      const { messages, result } = runPandocOn(
+        combined(`![a](${address}) and ![b](${address})`, {
+          courseDir,
+          images,
+          title,
+        }),
+        'docx',
+        images,
+        defaults,
+        nowhere,
+      );
+      assert.deepEqual(
+        [...result.keys()]
+          .filter((name) => name.startsWith('word/media/'))
+          .map((name) => path.extname(name)),
+        ['.svg'],
+      );
+      // The reason of the system behind pandoc's own is not the same on each.
+      return messages
+        .split(/\r?\n/)
+        .filter(Boolean)
+        .map((line) => line.replace(/(?<=rsvg-convert is in path\.).*/, ''));
+    };
+    const INSTALL =
+      '[export] An SVG from the web goes into the Word document without a ' +
+      'PNG beside it, for a program that shows no SVG. Install librsvg, ' +
+      'which has the rsvg-convert that makes one, and export again.';
+    const warning = (address, title = 'A Page') =>
+      `[WARNING] Could not convert image of the page "${title}": ${address}: ` +
+      '"check that rsvg-convert is in path.';
+
+    const inPage = `data:image/svg+xml;base64,${Buffer.from(drawing).toString('base64')}`;
+    assert.deepEqual(run(inPage), [
+      INSTALL,
+      warning(`${inPage.slice(0, 40)}…`),
+    ]);
+    // The title of the page is no address: it spells no character as `%41`.
+    assert.deepEqual(run(inPage, undefined, '100% of %41 a/b'), [
+      INSTALL,
+      warning(`${inPage.slice(0, 40)}…`, '100％ of ％41 a/b'),
+    ]);
+
+    // Stands in for the host: pandoc asks for no address it has already. It
+    // warns of what it has under that address too, by a hash, and in an export
+    // it has nothing there.
+    const filter = path.join(nowhere, 'host.lua');
+    for (const [address, shown] of [
+      ['https://example.org/a.svg?v=1', 'example.org/a.svg?v=1'],
+      ['https://example.org/pl%C3%A4n%20b.svg', 'example.org/plän b.svg'],
+      ['https://example.org/x/../50%25.svg', 'example.org/x/…/50％.svg'],
+      ['https://example.org/%FF.svg', 'example.org/％FF.svg'],
+    ]) {
+      fs.writeFileSync(
+        filter,
+        `function Pandoc()
+  pandoc.mediabag.insert("${address}", "image/svg+xml", [[${drawing}]])
+end
+`,
+      );
+      const said = run(
+        address,
+        `filters: [${JSON.stringify(filter.split(path.sep).join('/'))}]\n`,
+      );
+      assert.ok(said.includes(INSTALL), address);
+      assert.ok(said.includes(warning(shown)), said.join('\n'));
+    }
+  });
+
   it('notes each one it hands to a PDF by the name Typst will have for it', () => {
     // Typst names a damaged image by the SHA-1 of its bytes, and only this
     // list says which address and which page that was.
