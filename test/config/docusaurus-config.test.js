@@ -233,6 +233,61 @@ describe('docusaurus.config.js docs exclude', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('has a page for each file the scanner reads as one, and for no other', async () => {
+    // One name at least for each pattern of the list: what `validate` reads
+    // as a page of the website (`markdownPages` and `isOnSite`) is what the
+    // docs plugin finds. `__tests__` is left out by both, the scanner for the
+    // `_` it starts with, and a `.test.md` is a page to both: the default
+    // list names `.test.` for scripts alone.
+    const {
+      isOnSite,
+      markdownPages,
+    } = require('../../lib/convert/course-scanner');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-docs-scanner-'));
+    try {
+      const files = [
+        'index.md',
+        'LICENSE.md',
+        '01-mod/01-page.md',
+        '01-mod/02-page.test.md',
+        '01-mod/03-page.test.mdx',
+        '01-mod/04-sub/01-page.mdx',
+        '01-mod/04-sub/05-deep/01-page.md',
+        '01-mod/_draft.md',
+        '01-mod/_draft.mdx',
+        '01-mod/.hidden.md',
+        '01-mod/_parts/01-page.md',
+        '01-mod/__tests__/01-page.md',
+        '01-mod/04-sub/__tests__.md',
+        '01-mod/04-sub/_parts/01-page.md',
+        '__tests__/01-page.md',
+        '_parts/01-page.md',
+        '.git/01-page.md',
+      ];
+      for (const rel of files) {
+        const file = path.join(dir, rel);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, '---\ntitle: x\n---\n');
+      }
+      const found = await Globby(['**/*.{md,mdx}'], {
+        cwd: dir,
+        ignore: docsOptions().exclude,
+      });
+      const pages = [
+        '01-mod/01-page.md',
+        '01-mod/02-page.test.md',
+        '01-mod/03-page.test.mdx',
+        '01-mod/04-sub/01-page.mdx',
+        'LICENSE.md',
+        'index.md',
+      ];
+      assert.deepEqual(found.sort(), pages);
+      assert.deepEqual(markdownPages(dir).filter(isOnSite), pages);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('createConfig for a project apart from the package', () => {
