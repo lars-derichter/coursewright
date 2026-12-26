@@ -544,6 +544,51 @@ describe('a file moved here by hand', () => {
     await settles(course);
   });
 
+  // The run that follows the move re-keys the row of the page, and only a push
+  // of the page itself sends the body that names the other file.
+  for (const [what, between] of [
+    ['a pull', (course) => course.run('pull')],
+    [
+      'a push for the module it left',
+      (course) => course.run('push', { module: ['01-a'] }),
+    ],
+    [
+      'a push that died as it sent the page',
+      (course) => course.die('push', 1, undefined, { lost: true }),
+    ],
+  ]) {
+    it(`leaves it that file when ${what} came before the push`, async (t) => {
+      const { course } = await pushed(t, {
+        '01-a/03-two.md': page('Two'),
+        '02-b/03-three.md': page('Three'),
+        [THERE]: 'one',
+      });
+      byHand(course, PAGE_AND_IMAGE.slice(0, 1));
+      await between(course);
+      assert.equal(pagePuts(course), 0);
+      assert.match(await course.run('status'), /Canvas: .*1 item updated/);
+      await course.run('push');
+      assert.equal(pagePuts(course), 1);
+      course.write(IMAGE, 'another');
+      await course.run('push');
+
+      assert.deepEqual(course.shown('two'), ['another']);
+      assert.deepEqual(course.shown('one'), ['one']);
+      await settles(course);
+    });
+  }
+
+  it('pushes no page after a pull when its file moved along', async (t) => {
+    const { course } = await pushed(t);
+    byHand(course, PAGE_AND_IMAGE);
+    await course.run('pull');
+    await course.run('push');
+    assert.equal(pagePuts(course), 0);
+    assert.equal(uploads(course), 0);
+    assert.deepEqual(course.shown('one'), ['one']);
+    await settles(course);
+  });
+
   for (const [what, tree, change] of [
     [
       'two new files of its content',

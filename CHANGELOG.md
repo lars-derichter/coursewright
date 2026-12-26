@@ -1978,6 +1978,11 @@ migration, which `npx coursewright migrate` carries out and
   that image on Canvas.** When both images had the same contents, nothing read
   as changed, so the page kept showing the one in the folder it came from, and
   with that whatever that one became later. The sync pushes the page now.
+- **Such a page is also pushed when another run came first.** A `pull`, a run
+  with `-m` for the module the page left, or a push that failed recorded the
+  move, and with it went the only sign that the page still showed the image of
+  the folder it came from. The row of the page now keeps a mark, `relink`, until
+  the page is pushed or pulled.
 - **The `srcset` of an `<img>` goes along with its `src`.** Each address in it
   is now read like that of the image: a push uploads the file and writes its
   address on Canvas, a pull downloads it and writes the path here, the website

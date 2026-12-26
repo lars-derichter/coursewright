@@ -1589,6 +1589,17 @@ describe('loadState and the shape of the sync state', () => {
     refused('modules["01-intro"].published is not true or false');
   });
 
+  it('refuses a mark of a move by hand that is not true or false', () => {
+    write(
+      oneRow('01-intro/01-welcome.md', { canvas_type: 'page', relink: 'yes' }),
+    );
+    refused('items["01-intro/01-welcome.md"].relink', '"yes"');
+    write(
+      oneRow('01-intro/01-welcome.md', { canvas_type: 'page', relink: true }),
+    );
+    assert.doesNotThrow(() => loadState({ file, env: ENV }));
+  });
+
   it('refuses a type the engine does not know', () => {
     write(oneRow('01-intro/01-welcome.md', { canvas_type: 'wiki' }));
     refused('canvas_type is "wiki"');

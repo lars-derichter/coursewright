@@ -256,6 +256,11 @@ Key properties:
   had on the old file is deleted: the id of that module item. It goes as well in
   the run that no longer finds that module item on Canvas, and so does a
   `next_file` that no module item is on.
+- **`relink`** on the row of a page, an assignment or a discussion is only there
+  from the run that re-keyed it after a move without a command until the item is
+  pushed or pulled, and only when its links lead to other Canvas files in the
+  folder it is in now. See
+  [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 - **`left_files`** is only there while a Canvas file that a file item went away
   from is still to be deleted: its id, with its name, its folder, and whether an
   unpublished file item had locked it. See
@@ -385,6 +390,10 @@ file. Whatever is not settled that way, two files that trade places included,
 goes up under its new path, and the old copy is an orphan. A page that itself
 moved without a command, to a folder where a file of that name stood already, is
 pushed (`fileShownBefore`): its text is the same there and names another file.
+The run that records the move is not always one that pushes the page: a pull, a
+run for another module, a push that fails. So the `rekey-base` of such a page
+leaves `relink: true` on its row (`noteRelinks`), which reads as a change here
+until a push or a pull of the page takes it off.
 
 Such a file can also hold the name in the folder a moved file goes to. Canvas
 then gives the moved one a name that is free, `diagram-1.png`, and an upload
