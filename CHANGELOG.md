@@ -2089,6 +2089,10 @@ migration, which `npx coursewright migrate` carries out and
 - The warning of `npx coursewright validate` about a module or a subsection that
   is unpublished for want of a `_category_.json` says so, with the command that
   writes one. It named a key in that file, as if the file were there.
+- A pull no longer writes `canvas_type: page` into the frontmatter of a page
+  that did not have it, nor into a page it makes. A page is what a file without
+  the key is. A page that has the key keeps it, and every other type is written
+  as before.
 
 ### For Work on Coursewright Itself
 

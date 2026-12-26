@@ -54,10 +54,7 @@ describe('an address from the root of the website, back from Canvas', () => {
     await course.run('pull');
     assert.equal(
       course.read(PAGE),
-      page('One', `${body}\n\nA sentence a colleague added in Canvas.`).replace(
-        'title: One\n',
-        'title: One\ncanvas_type: page\n',
-      ),
+      page('One', `${body}\n\nA sentence a colleague added in Canvas.`),
     );
 
     for (const command of ['status', 'sync', 'push', 'pull']) {

@@ -314,7 +314,10 @@ describe('canvasItemToMarkdown', () => {
     const md = canvasItemToMarkdown(item, 'page');
 
     assert.match(md, /title: Welcome/);
-    assert.match(md, /canvas_type: page/);
+    assert.ok(
+      !md.includes('canvas_type'),
+      'a page is what a file without the key is',
+    );
     assert.ok(
       !md.includes('canvas_id'),
       'which Canvas page this is belongs to the sync state, keyed by path',
@@ -340,21 +343,26 @@ describe('canvasItemToMarkdown', () => {
     assert.ok(!md.includes('\\U'), `escaped the emoji: ${md}`);
   });
 
-  it('writes title and canvas_type and no identity at all', () => {
+  it('writes a title, the type of what is no page, and no identity', () => {
     // The whole of what a pull puts in the frontmatter about identity: what the
     // file is called, and what kind of Canvas object it should be. Which object
     // is in `.canvas-sync.json`, keyed by this file's path.
-    const md = canvasItemToMarkdown(
-      { title: 'Welcome', page_id: 100, url: 'welcome', body: '<p>Hi.</p>' },
-      'page',
-    );
-    const frontmatter = md.split('---')[1];
-
-    assert.deepEqual(
-      frontmatter
+    const keysOf = (item, type) =>
+      canvasItemToMarkdown(item, type)
+        .split('---')[1]
         .split('\n')
         .filter(Boolean)
-        .map((line) => line.split(':')[0]),
+        .map((line) => line.split(':')[0]);
+
+    assert.deepEqual(
+      keysOf(
+        { title: 'Welcome', page_id: 100, url: 'welcome', body: '<p>Hi.</p>' },
+        'page',
+      ),
+      ['title'],
+    );
+    assert.deepEqual(
+      keysOf({ name: 'Lab', id: 300, description: '<p>Hi.</p>' }, 'assignment'),
       ['title', 'canvas_type'],
     );
   });
@@ -492,7 +500,6 @@ describe('canvasItemToMarkdown', () => {
     const item = { title: 'Empty', page_id: 999, url: 'empty', body: '' };
     const md = canvasItemToMarkdown(item, 'page');
     assert.match(md, /title: Empty/);
-    assert.match(md, /canvas_type: page/);
   });
 
   it('carries over frontmatter keys Canvas knows nothing about', () => {
@@ -513,6 +520,8 @@ describe('canvasItemToMarkdown', () => {
       },
     });
 
+    // The author names the type, so it stays though it is the default.
+    assert.match(md, /^title: Welcome\ncanvas_type: page\n/m);
     assert.match(md, /export: true/);
     assert.match(md, /lesson: 3/);
     assert.match(md, /anything_at_all: kept/);
