@@ -400,4 +400,19 @@ describe('a sync of a file item whose file was locked in Canvas', () => {
       assert.match(await course.run('status'), /Nothing to do/);
     }
   });
+
+  it('names them by the path and the file they have after a renumber', async (t) => {
+    const { course, itemId } = await lockedInCanvas(t);
+    // Dragged to the top in Canvas, so the same run numbers the module anew.
+    course.canvas.moveItem(itemId, 1);
+    course.write(ITEM, wrapper('second'));
+    const out = await course.run('sync');
+    const { items } = course.state().modules['01-start'];
+    const [[path, { canvas_id: second }]] = Object.entries(items).filter(
+      ([, row]) => row.canvas_type === 'file',
+    );
+    assert.notEqual(path, ITEM);
+    const line = `  - ${SECOND} (Canvas file ${second}); ${path} closes it`;
+    assert.equal(out.split(line).length, 2, out);
+  });
 });
