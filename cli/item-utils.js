@@ -17,6 +17,7 @@ const {
 const { RefusalError } = require('../lib/errors');
 const { isInsideLexically, realPathOf } = require('../lib/paths/contain');
 const { toPosixPath } = require('../lib/paths/posix');
+const { sameName } = require('../lib/paths/unicode-form');
 
 /**
  * Whether a folder is a subsection: two levels below `course/`, or more. A
@@ -192,17 +193,21 @@ async function selectTargetDir(rl, modulePath) {
 
 /**
  * An existing path as the disk spells it, below `course/`. On a Mac and on
- * Windows `01-Intro/02-LOOPS.md` opens `02-loops.md`, and the names a command
- * works with are compared with those in the folder and in the sync state. The
+ * Windows `01-Intro/02-LOOPS.md` opens `02-loops.md`, and on a Mac a name typed
+ * with `é` as one character opens the file the Finder named with a loose accent
+ * behind the `e`. The names a command works with are compared with those in the
+ * folder and in the sync state. The
  * entry itself is looked up in its folder rather than resolved, so a link stays
  * the link it is.
  */
 function asOnDisk(itemPath) {
+  const lower = (name) => name.toLowerCase();
   const typed = path.basename(itemPath);
   const names = fs.readdirSync(path.dirname(itemPath));
-  const name = names.includes(typed)
-    ? typed
-    : names.find((entry) => entry.toLowerCase() === typed.toLowerCase());
+  const name =
+    names.find((entry) => entry === typed) ??
+    names.find((entry) => sameName(entry, typed)) ??
+    names.find((entry) => sameName(lower(entry), lower(typed)));
   const dir = path.relative(
     realPathOf(COURSE_DIR),
     realPathOf(path.dirname(itemPath)),

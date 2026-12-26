@@ -289,6 +289,52 @@ describe('a path typed in other capitals than the file has', () => {
   });
 });
 
+describe('a path typed in the other Unicode form than the file has', () => {
+  // A keyboard writes an accented letter as one character and the Finder as a
+  // letter with a loose accent behind it. A Mac opens the file in either form.
+  const DISK = 'cafe\u0301';
+  const TYPED = 'caf\u00e9';
+  const withAccents = {
+    [`course/01-intro/05-${DISK}.md`]: page('Coffee'),
+    [`course/01-intro/06-${DISK}/_category_.json`]: '{"label":"Coffee"}\n',
+  };
+  const sameFile = (dir) => fs.existsSync(path.join(dir, at(`05-${TYPED}.md`)));
+
+  it('names the file the disk has', (t) => {
+    const { dir, run, tree } = project(t, withAccents);
+    if (!sameFile(dir)) return t.skip('the two forms are two names here');
+    const { status, output } = run(
+      'move-item',
+      '--path',
+      at(`05-${TYPED}.md`),
+      '--position',
+      '1',
+    );
+    assert.equal(status, 0, output);
+    assert.ok(tree()[`course/01-intro/01-${DISK}.md`], output);
+  });
+
+  it('names the subsection the disk has', (t) => {
+    const { dir, run, tree } = project(t, withAccents);
+    if (!sameFile(dir)) return t.skip('the two forms are two names here');
+    const { status, output } = run(
+      'movetomodule-item',
+      '--path',
+      at('01-welcome.md'),
+      '--to-module',
+      '1',
+      '--to-subsection',
+      `06-${TYPED}`,
+    );
+    assert.equal(status, 0, output);
+    // The folder got a new number with the rest of the module.
+    const moved = Object.keys(tree()).filter((file) =>
+      file.endsWith('/01-welcome.md'),
+    );
+    assert.deepEqual(moved, [`course/01-intro/07-${DISK}/01-welcome.md`]);
+  });
+});
+
 describe('two items with one number', () => {
   it('move the one that was named, and lose neither', (t) => {
     const { run, tree } = project(t);

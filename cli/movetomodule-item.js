@@ -28,6 +28,7 @@ const {
 } = require('./renumber');
 const { applyRenames } = require('./course-changes');
 const log = require('./logger');
+const { nameIn } = require('../lib/paths/unicode-form');
 const { reportResult } = require('./result');
 const {
   fileRefsRewritten,
@@ -243,8 +244,11 @@ async function moveToModule(options = {}) {
       // course or out of the module it was sent to. A shell completes a folder
       // name with a slash, so one at the end is let through.
       const subsections = getSubsections(destDir);
-      const wanted = options.toSubsection.replace(/[\\/]+$/, '');
-      if (!subsections.includes(wanted)) {
+      const wanted = nameIn(
+        new Set(subsections),
+        options.toSubsection.replace(/[\\/]+$/, ''),
+      );
+      if (wanted === undefined) {
         const there =
           subsections.length > 0
             ? `has ${subsections.join(', ')}.`
