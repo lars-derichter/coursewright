@@ -83,18 +83,41 @@ describe('an .mdx page and Canvas', () => {
       const output = await course.run(command);
       assert.match(
         output,
-        /Orphaned on Canvas[\s\S]*01-a\/02-tabs\.mdx: file/,
+        /Orphaned on Canvas \(still here[^\n]*\n {2}- 01-a\/02-tabs\.mdx: file "[^"]*"[^\n]*page of the website and no longer goes to Canvas; `--prune-canvas` removes its module item there, and its file unless/,
         command,
       );
+      assert.doesNotMatch(output, /gone locally/, command);
       assert.deepEqual(course.canvas.writes(), [], command);
       assert.ok(course.canvas.file(fileId), command);
     }
     const before = course.read('01-a/02-tabs.mdx');
-    await course.run('push', { pruneCanvas: true });
+    for (const dryRun of [true, false]) {
+      const output = await course.run('push', { pruneCanvas: true, dryRun });
+      assert.match(
+        output,
+        /Prune: 1 old upload of a page of the website to remove from Canvas:\n {2}- 01-a\/02-tabs\.mdx: an \.mdx file no longer goes to Canvas\. This removes its module item there, and its file unless something else uses it; the page here stays/,
+      );
+      assert.doesNotMatch(output, /locally|gone/i);
+      // An item and its file go, so "1 item deleted" would be half of it.
+      assert.match(output, /Canvas: 1 old upload removed(?:\n|$)/);
+      assert.doesNotMatch(output, /item deleted/);
+      assert.equal(course.canvas.file(fileId) === undefined, !dryRun);
+    }
     assert.equal(course.canvas.file(fileId), undefined);
     assert.equal(course.read('01-a/02-tabs.mdx'), before);
     const rows = Object.keys(course.state().modules['01-a'].items);
     assert.deepEqual(rows, ['01-a/01-one.md', '01-a/03-two.md']);
+  });
+
+  it('is an ordinary orphan once the file is gone here as well', async (t) => {
+    const { course } = await pushedBefore(t);
+    course.remove('01-a/02-tabs.mdx');
+    const output = await course.run('push', {
+      pruneCanvas: true,
+      dryRun: true,
+    });
+    assert.match(output, /Prune: 1 locally-deleted item to remove from Canvas/);
+    assert.doesNotMatch(output, /page of the website/);
   });
 
   it('keeps a module folder that a prune would delete here', async (t) => {

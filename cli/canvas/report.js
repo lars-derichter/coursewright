@@ -126,7 +126,11 @@ function summariseActions(actions, { verbose = false } = {}) {
     if (UNREPORTED_ACTIONS.has(action.type)) continue;
     const parts = classifyAction(action.type);
     const { side, object } = parts;
-    const key = `${side}|${verbLabel(action, parts)}|${object}`;
+    // The module item and the file behind it go, and the page here stays:
+    // "1 item deleted" would say less than that and more.
+    const key = action.sitePage
+      ? `${side}|removed|old upload`
+      : `${side}|${verbLabel(action, parts)}|${object}`;
     counts.set(key, (counts.get(key) || 0) + 1);
   }
 
@@ -271,6 +275,13 @@ function orphanNotes(orphan, run) {
   }
   return notes.length > 0 ? ` (${notes.join('; ')})` : '';
 }
+
+/**
+ * What a prune takes from Canvas for an `.mdx` file that an earlier release
+ * uploaded. A file another item or a page is on stays.
+ */
+const OLD_UPLOAD =
+  'its module item there, and its file unless something else uses it';
 
 /** The file items that are closed because another one on their file is. */
 function sharedFileLines(entries) {
@@ -684,7 +695,7 @@ function buildReport(report, options = {}) {
     (orphan) => !orphanDeleted(orphan, 'canvas', run),
   );
   if (canvasOrphans.length > 0) {
-    const body = canvasOrphans.map((orphan) => {
+    const lineOf = (orphan) => {
       // A `file` orphan is a binary in the course Files area that no page
       // embeds any more, not a module item, so it says which of the two it is.
       const what =
@@ -694,17 +705,34 @@ function buildReport(report, options = {}) {
             ? `embedded file "${orphan.title}", which nothing embeds any more`
             : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"`;
       const why = orphanNotes(orphan, run);
-      return `  - ${orphan.itemPath || orphan.moduleFolder}: ${what}${canvasItemUrl(options, orphan)}${why}`;
-    });
-    body.push(
-      orphanFooter(
-        options.pruneCanvas,
-        options.pruneCanvasUnconfirmed,
-        '--prune-canvas',
-      ),
+      const site = orphan.sitePage
+        ? `. An .mdx file is a page of the website and no longer goes to ` +
+          `Canvas; \`--prune-canvas\` removes ${OLD_UPLOAD}, and ` +
+          'the page here stays'
+        : '';
+      return `  - ${orphan.itemPath || orphan.moduleFolder}: ${what}${canvasItemUrl(options, orphan)}${why}${site}`;
+    };
+    const list = (title, orphans) => {
+      if (orphans.length === 0) return;
+      const body = orphans.map(lineOf);
+      body.push(
+        orphanFooter(
+          options.pruneCanvas,
+          options.pruneCanvasUnconfirmed,
+          '--prune-canvas',
+        ),
+      );
+      if (!options.pruneCanvas) body.push(`  ${BACKUP_HINT}`);
+      section(title, body);
+    };
+    list(
+      'Orphaned on Canvas (gone locally, still there)',
+      canvasOrphans.filter((orphan) => !orphan.sitePage),
     );
-    if (!options.pruneCanvas) body.push(`  ${BACKUP_HINT}`);
-    section('Orphaned on Canvas (gone locally, still there)', body);
+    list(
+      'Orphaned on Canvas (still here, as a page of the website only)',
+      canvasOrphans.filter((orphan) => orphan.sitePage),
+    );
   }
 
   // --- Orphaned locally ----------------------------------------------------
@@ -1012,6 +1040,7 @@ function quietSections(lines) {
 module.exports = {
   buildReport,
   checkModuleFilter,
+  OLD_UPLOAD,
 
   plural,
   printErrors,

@@ -9,7 +9,7 @@ const {
   countSubmissionRisk,
   submissionWarningLines,
 } = require('./backup-warning');
-const { plural } = require('./report');
+const { OLD_UPLOAD, plural } = require('./report');
 const log = require('../logger');
 
 /**
@@ -263,6 +263,9 @@ function submissionRiskNoun(actions) {
     : 'assignment';
 }
 
+/** Whether what goes is the old upload of an `.mdx` file that is still here. */
+const isSiteUpload = (action) => action.sitePage === true;
+
 /** One unlink as the prune listing names it, with where the object stays. */
 function describeUnlink(action) {
   const kept = action.keptBecause || {};
@@ -378,21 +381,39 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
       .length,
   };
 
-  if (doomedItems.length > 0) {
+  // Neither is deleted here: each is a page of the website, which an earlier
+  // release uploaded as a file.
+  const uploads = [...doomedItems, ...unlinks].filter(isSiteUpload);
+  if (uploads.length > 0) {
     log.info(
-      `\n[${tag}] Prune: ${plural(doomedItems.length, 'locally-deleted item')} ` +
-        'to remove from Canvas:',
+      `\n[${tag}] Prune: ${plural(uploads.length, 'old upload')} of a page ` +
+        'of the website to remove from Canvas:',
     );
-    for (const action of doomedItems) log.info(describeDoomedItem(action));
+    for (const action of uploads) {
+      log.info(
+        `  - ${action.itemPath}: an .mdx file no longer goes to Canvas. This ` +
+          `removes ${OLD_UPLOAD}; the page here stays`,
+      );
+    }
   }
 
-  if (unlinks.length > 0) {
+  const gone = doomedItems.filter((action) => !isSiteUpload(action));
+  if (gone.length > 0) {
     log.info(
-      `\n[${tag}] Prune: ${plural(unlinks.length, 'locally-deleted item')} ` +
+      `\n[${tag}] Prune: ${plural(gone.length, 'locally-deleted item')} ` +
+        'to remove from Canvas:',
+    );
+    for (const action of gone) log.info(describeDoomedItem(action));
+  }
+
+  const unlinked = unlinks.filter((action) => !isSiteUpload(action));
+  if (unlinked.length > 0) {
+    log.info(
+      `\n[${tag}] Prune: ${plural(unlinked.length, 'locally-deleted item')} ` +
         'to unlink from its module only, because the object behind it is ' +
         'placed elsewhere and stays in Canvas:',
     );
-    for (const action of unlinks) log.info(describeUnlink(action));
+    for (const action of unlinked) log.info(describeUnlink(action));
   }
 
   if (doomedFiles.length > 0) {

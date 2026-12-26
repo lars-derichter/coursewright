@@ -551,8 +551,9 @@ migration, which `npx coursewright migrate` carries out and
   `npx coursewright validate` warns about each one, and about each page that
   links to one, since Canvas and an export have nothing to link to. `validate`
   and `check-links` read its own links as they read a page's. A file an earlier
-  push uploaded stays on Canvas: a sync names it as orphaned, and
-  `npx coursewright push --prune-canvas` deletes it. See
+  push uploaded stays on Canvas: a sync names it as orphaned, with the reason,
+  and `npx coursewright push --prune-canvas` deletes its module item and the
+  file there. Your page stays. See
   [Markdown or MDX](docs/customisation.md#markdown-or-mdx).
 - The commands on items and modules, and the Course Manager, take for an item
   what a sync and an export take for one. A symbolic link and a folder nested
