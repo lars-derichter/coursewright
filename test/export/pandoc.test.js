@@ -323,6 +323,13 @@ describe(
       path.join(bin, 'pandoc'),
       [
         '#!/bin/sh',
+        // Until a signal ends it, as pandoc ends on one; a minute at most, so
+        // that a run nobody passes the signal on to still ends. On a busy
+        // machine the signal took longer than the five seconds this once had.
+        // Before anything else, with none but the shell's own commands ahead of
+        // `sleep`: a shell that gets SIGINT while a program it started runs
+        // (`ls`, `cat`) goes on when that one ends well, and the signal is lost.
+        '[ "$CW_TEST_DOES" != wait ] || { : > "$CW_TEST_SEEN.waits"; exec sleep 60; }',
         '{ pwd; echo "--files"; ls; echo "--theirs"; cat variables.yaml page-images.txt; ' +
           'echo "--images"; cat .coursewright/page-images.txt; echo; ' +
           'echo "--variables"; cat .coursewright/variables.yaml; echo; ' +
@@ -334,10 +341,6 @@ describe(
         // As Typst does, which has the copy pandoc made of the image.
         `  image) echo "error: no image" >&2; echo " media-1/${sha1('LOGO')}.png" >&2; ` +
           'exit 43 ;;',
-        // Until a signal ends it, as pandoc ends on one; a minute at most, so
-        // that a run nobody passes the signal on to still ends. On a busy
-        // machine the signal took longer than the five seconds this once had.
-        '  wait) : > "$CW_TEST_SEEN.waits"; exec sleep 60 ;;',
         'esac',
         '',
       ].join('\n'),
@@ -346,8 +349,22 @@ describe(
     const library = (name) =>
       JSON.stringify(path.join(__dirname, '../../lib/export', name));
     // With CW_TEST_LATE the program that runs pandoc gets no further than having
-    // started it until the test has sent its signal, as on a busy machine.
+    // started it until the test has sent its signal, as on a busy machine. With
+    // CW_TEST_EARLY it gets no further than having made its folder.
     const driver = `
+      if (process.env.CW_TEST_EARLY) {
+        const fs = require('fs');
+        const { mkdtempSync } = fs;
+        fs.mkdtempSync = (...args) => {
+          const made = mkdtempSync(...args);
+          fs.writeFileSync(process.env.CW_TEST_SEEN + '.waits', '');
+          const clock = new Int32Array(new SharedArrayBuffer(4));
+          while (!fs.existsSync(process.env.CW_TEST_EARLY)) {
+            Atomics.wait(clock, 0, 0, 20);
+          }
+          return made;
+        };
+      }
       if (process.env.CW_TEST_LATE) {
         const childProcess = require('child_process');
         const { spawn } = childProcess;
@@ -398,9 +415,11 @@ describe(
      *
      * @param {string} does - What the stand-in does.
      * @param {string} [interrupt] - The signal to send once the stand-in waits.
-     * @param {boolean} [late] - Whether the driver is still starting it then.
+     * @param {'CW_TEST_LATE'|'CW_TEST_EARLY'} [held] - Where the driver is kept
+     *   until the signal is sent: starting pandoc, or with its folder just made,
+     *   which is then the moment the signal is sent at.
      */
-    function run(does, interrupt, late = false) {
+    function run(does, interrupt, held) {
       const sent = `${seen}.sent`;
       for (const file of [seen, `${seen}.waits`, sent])
         fs.rmSync(file, { force: true });
@@ -415,7 +434,7 @@ describe(
             TMPDIR: temp,
             CW_TEST_SEEN: seen,
             CW_TEST_DOES: does,
-            ...(late && { CW_TEST_LATE: sent }),
+            ...(held && { [held]: sent }),
           },
           stdio: ['ignore', 'pipe', 'pipe'],
         });
@@ -510,12 +529,13 @@ describe(
     });
 
     for (const signal of ['SIGINT', 'SIGTERM']) {
-      for (const [when, late] of [
-        ['', false],
-        [' while it is starting pandoc', true],
+      for (const [when, held] of [
+        ['', undefined],
+        [' while it is starting pandoc', 'CW_TEST_LATE'],
+        [' while it is filling the folder', 'CW_TEST_EARLY'],
       ]) {
         it(`removes the folder when the export is stopped by ${signal}${when}`, async () => {
-          const ended = await run('wait', signal, late);
+          const ended = await run('wait', signal, held);
           assert.equal(
             ended.out.trim(),
             `rejected: pandoc was stopped by ${signal}.`,

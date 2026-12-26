@@ -2125,6 +2125,11 @@ migration, which `npx coursewright migrate` carries out and
   CLI alone at the moment it starts Docusaurus, stop Docusaurus too. In that
   moment the signal ended the CLI and left Docusaurus running, a preview holding
   its port. A signal that comes later was passed on already.
+- An export that is stopped by Ctrl+C before it has started pandoc cleans up
+  after itself too. By then it has written the text of the pages to a working
+  file among the temporary files of the system and made the folder pandoc runs
+  in, and both stayed behind. It now ends as a failed export, a moment later,
+  with "pandoc was stopped by SIGINT".
 
 ### For Work on Coursewright Itself
 

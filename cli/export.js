@@ -23,7 +23,11 @@ const {
   layoutVariables,
 } = require('../lib/export/layout-variables');
 const { PageImages } = require('../lib/export/page-images');
-const { runPandoc, typstFontPaths } = require('../lib/export/pandoc');
+const {
+  runPandoc,
+  takeSignals,
+  typstFontPaths,
+} = require('../lib/export/pandoc');
 const {
   buildCombinedMarkdown,
   contentsDepth,
@@ -964,32 +968,39 @@ async function exportCmd(paths = [], options = {}) {
   const mdPath = options.keepMarkdown
     ? path.join(EXPORTS_DIR, `${slug}.combined.md`)
     : path.join(os.tmpdir(), `course-export-${process.pid}-${Date.now()}.md`);
-  fs.writeFileSync(mdPath, combined, 'utf8');
-
+  // Before the working file is there: a signal that ended this process between
+  // here and the start of pandoc left it among the temporary files.
+  const signals = takeSignals();
   try {
-    await writeThroughTemp(output, (tmp) =>
-      run({
-        ...common,
-        input: mdPath,
-        output: tmp,
-        resourcePath: COURSE_DIR,
-        images,
-        tocDepth: contentsDepth(mode.groups, mode.regime),
-      }),
-    );
-  } catch (err) {
-    // exitCode, not exit(): the finally below still removes the working file.
-    log.error(`[export] ${err.message}`);
-    process.exitCode = 1;
-    return;
-  } finally {
-    if (!options.keepMarkdown) {
-      try {
-        fs.unlinkSync(mdPath);
-      } catch {
-        /* ignore */
+    fs.writeFileSync(mdPath, combined, 'utf8');
+    try {
+      await writeThroughTemp(output, (tmp) =>
+        run({
+          ...common,
+          input: mdPath,
+          output: tmp,
+          resourcePath: COURSE_DIR,
+          images,
+          tocDepth: contentsDepth(mode.groups, mode.regime),
+          signals,
+        }),
+      );
+    } catch (err) {
+      // exitCode, not exit(): the finally below still removes the working file.
+      log.error(`[export] ${err.message}`);
+      process.exitCode = 1;
+      return;
+    } finally {
+      if (!options.keepMarkdown) {
+        try {
+          fs.unlinkSync(mdPath);
+        } catch {
+          /* ignore */
+        }
       }
     }
+  } finally {
+    signals.release();
   }
 
   log.info(`[export] Wrote ${visible(path.relative(process.cwd(), output))}`);
@@ -1007,7 +1018,7 @@ async function exportCmd(paths = [], options = {}) {
  *
  * @param {object} opts - The style, the theme and the `--var` values, and what
  *   runPandoc takes: input, output, format, resourcePath, tocDepth,
- *   numberSections, images.
+ *   numberSections, images, signals.
  */
 async function run({ style, theme, variables, ...opts }) {
   await runPandoc({
