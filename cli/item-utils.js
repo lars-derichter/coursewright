@@ -15,13 +15,17 @@ const {
   parseFrontmatter,
 } = require('../lib/convert/frontmatter');
 const { RefusalError } = require('../lib/errors');
-const { realPathOf } = require('../lib/paths/contain');
+const { isInsideLexically, realPathOf } = require('../lib/paths/contain');
 const { toPosixPath } = require('../lib/paths/posix');
 
-/** Whether a folder is a subsection: two levels below `course/`, or more. */
+/**
+ * Whether a folder is a subsection: two levels below `course/`, or more. A
+ * folder outside the course is none, also on another drive, from where Windows
+ * has no relative path and answers with the absolute one.
+ */
 function isInModule(dirPath) {
-  const parts = path.relative(COURSE_DIR, dirPath).split(path.sep);
-  return parts[0] !== '..' && parts.length > 1;
+  if (!isInsideLexically(COURSE_DIR, dirPath)) return false;
+  return path.relative(COURSE_DIR, dirPath).split(path.sep).length > 1;
 }
 
 /**
