@@ -838,7 +838,11 @@ the lock follows in the next request, and the module item made on the file reads
 as unpublished. A `push` leaves the wrapper and the row at `published: true`, so
 that the next run reads the lock as set in Canvas; a `sync` writes
 `published: false` into both at the end of the run (`settleFoundLocks`), unless
-another file item the author published in that run has opened the file. Either
+another file item the author published in that run has opened the file. The same
+goes for an unpublished item that somebody opened in Canvas: a `sync` takes that
+state along to a file that is open, and on a locked one the item stays
+unpublished, there and here. So the state from Canvas is written only at the end
+of the run (`takePublishState`), when it is known what the item ended as. Either
 way the file is named with the item under "Locked on Canvas before this run, and
 left locked". A lock that an unpublished file item had set is no such lock: when
 the run takes that item off the file, the published one opens it. A dry run and
@@ -857,7 +861,7 @@ the name of the old file went to another one, and the request after the upload
 closes it (`closesAnother` on the action). A binary of the same name in another
 folder is no other file to Canvas. It replaces the one the item is on, which
 stays as somebody set it. A `sync` takes that state along as well, and writes
-`published: true` here.
+`published: true` here, unless the file the item goes to is locked.
 
 An embedded file has no `published` of its own, yet it can be locked: by an
 unpublished file item on the same Canvas file. The lock stays when that item is
@@ -968,10 +972,11 @@ is the most Canvas puts on one page of a list, and one for the folder. When
 Canvas will not give the list, such a file is not sent and the page that embeds
 it fails, as when Canvas will not say what is in the place a file goes to: the
 upload could open a file somebody locked, and the next run asks again. A file
-item that is on another file asks the same when it is published and stays so,
-because it leaves a locked file locked. The others need no such question. An
-unpublished one locks its file after the upload whether or not the file was
-locked before, and one the author publishes in this run opens it.
+item that is on another file asks the same when it is open on Canvas and nobody
+publishes it in this run, because it leaves a locked file locked. The others
+need no such question. An unpublished one locks its file after the upload
+whether or not the file was locked before, and one the author publishes in this
+run opens it.
 
 Canvas does not unpublish the course's front page, nor what students have
 submitted to. Where its list says so (`unpublishable: false`) the planner plans

@@ -870,10 +870,10 @@ writes what was set in Canvas into the item. Or say `published: false` in the
 item yourself. A `sync` after the change keeps the item closed and names it.
 
 And when the file that `file_ref` names next is one somebody locked in Canvas,
-it stays locked, whatever the item says: neither a `push` nor a `sync` opens it.
-The item is unpublished on Canvas from then on, a `sync` writes that here, and
-the report names the file. To open it, publish it in **Files** in the Canvas
-course.
+it stays locked, whatever the item says and also when somebody opened the item
+in Canvas: neither a `push` nor a `sync` opens it. The item is unpublished on
+Canvas from then on, a `sync` writes that here, and the report names the file.
+To open it, publish it in **Files** in the Canvas course.
 
 Whether a file is locked, a run knows from what Canvas answered earlier in that
 run. When somebody opens the file in Canvas in between, the run sends one

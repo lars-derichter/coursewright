@@ -609,6 +609,21 @@ describe('a file item that says published, on an open file', () => {
     assert.match(await course.run('status'), /Nothing to do/);
   });
 
+  it('is marked when an item gone on Canvas had closed the file', async (t) => {
+    // New contents replace the file, lock and all, and nothing opens it.
+    const { course } = await published(t, {
+      known: false,
+      tree: { [OTHER]: other('second', { published: false }) },
+    });
+    course.canvas.dropItem(rowOf(course, OTHER).module_item_id);
+    course.write(SECOND, 'second, changed');
+    const out = await course.run('sync');
+    assert.ok(!isOpen(course, rowOf(course).canvas_id));
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(course.read(ITEM), /^published: false$/m);
+    assert.equal(rowOf(course).published, false);
+  });
+
   it('opens it when the author publishes the item in the same edit', async (t) => {
     const { course, second } = await published(t, {
       tree: { [ITEM]: wrapper('first', { published: false }) },
@@ -616,5 +631,143 @@ describe('a file item that says published, on an open file', () => {
     const out = await course.run('push');
     assert.ok(isOpen(course, second));
     assert.doesNotMatch(out, /left locked/);
+  });
+});
+
+describe('a sync of an unpublished file item that was opened in Canvas', () => {
+  const unsaid = (ref) => wrapper(ref).replace('published: true\n', '');
+
+  /** Pushed, opened in Canvas, and pointed at a second file, locked by hand. */
+  async function opened(t, { known = true, says, tree = {} } = {}) {
+    const wrap = says ?? ((ref) => wrapper(ref, { published: false }));
+    const course = filesCourse(t, {
+      ...START,
+      [PAGE]: known ? page('second') : page(),
+      [ITEM]: wrap('first'),
+      ...tree,
+    });
+    await course.run('push');
+    const { canvas_id: first, module_item_id: itemId } = rowOf(course);
+    course.canvas.file(first).published = true;
+    const second = known
+      ? course.state().files[SECOND].canvas_file_id
+      : course.canvas.addFile({
+          folder: '01-start/_files',
+          name: 'second.docx',
+          bytes: 'second',
+        }).id;
+    course.canvas.file(second).published = false;
+    course.write(ITEM, wrap('second'));
+    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
+    return {
+      course,
+      first,
+      second,
+      itemId,
+      items: `/modules/${moduleId}/items`,
+    };
+  }
+
+  it('leaves the file it goes to locked, and the item closed', async (t) => {
+    for (const known of [true, false]) {
+      const { course, first, second, itemId, items } = await opened(t, {
+        known,
+      });
+      const out = await course.run('sync');
+      assert.deepEqual(written(course), [
+        'POST /files',
+        'POST /upload',
+        `PUT /files/${second} {"locked":true}`,
+        `POST ${items}`,
+        `DELETE ${items}/${itemId}`,
+        `DELETE /files/${first}`,
+      ]);
+      // The list of the files is asked for only when the state has no row.
+      const lists = course.canvas.count('GET', /\/courses\/\d+\/files\?/);
+      assert.equal(lists, known ? 0 : 1);
+      assert.ok(!isOpen(course, second));
+      assert.equal(itemOn(course).published, false);
+      assert.match(course.read(ITEM), /^published: false$/m);
+      assert.equal(rowOf(course).published, false);
+      assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+      assert.match(out, /unpublished on Canvas, and here as well/);
+      assert.doesNotMatch(out, /marked (un)?published/);
+      assert.equal(process.exitCode, 0);
+      assert.match(await course.run('status'), /Nothing to do/);
+    }
+  });
+
+  it('writes no key into a wrapper that has none', async (t) => {
+    const { course, second } = await opened(t, { says: unsaid });
+    await course.run('sync');
+    assert.ok(!isOpen(course, second));
+    assert.doesNotMatch(course.read(ITEM), /published/);
+    assert.equal(rowOf(course).published, false);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('is announced by a dry run and by `status`', async (t) => {
+    const { course } = await opened(t);
+    for (const [name, options] of [
+      ['sync', { dryRun: true }],
+      ['status', {}],
+    ]) {
+      const out = await course.run(name, options);
+      assert.match(out, /would be left locked\n[^\n]*02-word\.md would be/);
+      assert.doesNotMatch(out, /marked published/, name);
+      assert.deepEqual(course.canvas.writes(), []);
+    }
+  });
+
+  it('is not sent while Canvas will not list the files', async (t) => {
+    const { course, first, second } = await opened(t, { known: false });
+    course.canvas.failList('files');
+    await course.run('sync');
+    assert.equal(process.exitCode, 1);
+    assert.ok(!isOpen(course, second));
+    assert.equal(rowOf(course).canvas_id, first);
+  });
+
+  it('takes the state along when another item opens the file', async (t) => {
+    const { course, second } = await opened(t);
+    course.write(OTHER, other('second'));
+    await course.run('sync');
+    assert.ok(isOpen(course, second));
+    assert.match(course.read(ITEM), /^published: true$/m);
+    assert.equal(rowOf(course).published, true);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('leaves the lock of an item that the run takes off the file', async (t) => {
+    // Nobody published the file here, so nothing here says it is open.
+    const { course, second } = await opened(t, {
+      tree: {
+        [OTHER]: other('second', { published: false }),
+        '01-start/_files/third.docx': 'third',
+      },
+    });
+    course.write(OTHER, other('third', { published: false }));
+    const out = await course.run('sync');
+    assert.ok(!isOpen(course, second));
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(course.read(ITEM), /^published: false$/m);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('leaves it locked when no sync recorded a state of the item', async (t) => {
+    for (const published of [true, false]) {
+      const { course, second } = await opened(t, {
+        says: (ref) => wrapper(ref, { published }),
+      });
+      const state = course.state();
+      delete state.modules['01-start'].items[ITEM].published;
+      course.setState(state);
+      const out = await course.run('sync');
+      assert.ok(!isOpen(course, second));
+      assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+      assert.match(course.read(ITEM), /^published: false$/m);
+      assert.equal(rowOf(course).published, false);
+      assert.match(await course.run('status'), /Nothing to do/);
+    }
   });
 });

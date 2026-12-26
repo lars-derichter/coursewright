@@ -1170,6 +1170,12 @@ migration, which `npx coursewright migrate` carries out and
   **Files** in the Canvas course. A new file item that says `published: true`,
   or one you publish in the same edit, still opens its file. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- A `sync` leaves such a file locked for an unpublished file item that somebody
+  opened in Canvas as well. It took the state from Canvas along to the file that
+  `file_ref` names now, opened that one to students and wrote `published: true`
+  here. The item now ends unpublished on both sides, and the report names the
+  file. On a file that is open, or new to Canvas, a `sync` still takes the state
+  along.
 - `status` no longer lists the file behind a file item as one nothing embeds any
   more, and a dry run with `--prune-canvas` no longer says it would delete it.
   That happened once no page linked the file itself any longer, for instance

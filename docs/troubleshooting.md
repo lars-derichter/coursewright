@@ -452,13 +452,14 @@ above.
 
 **"Locked on Canvas before this run, and left locked".** The run found the lock
 and did not take it off. When the line ends in a file item, the run brought an
-item that says `published: true` to a file that somebody had locked in Canvas.
-The file stays locked, so the item is unpublished on Canvas. A `push` leaves
-what the item says here, and the next `sync` writes `published: false` into it;
-a `sync` has done so in the same run. If students should have the file, publish
-it in **Files** in the Canvas course: the next `sync` writes `published: true`
-back where it said otherwise. A dry run and `status` name such a file under
-"Locked on Canvas, and would be left locked".
+item that says `published: true`, or that somebody opened in Canvas, to a file
+that somebody had locked there. The file stays locked, so the item is
+unpublished on Canvas. A `push` leaves what the item says here, and the next
+`sync` writes `published: false` into it; a `sync` has done so in the same run.
+If students should have the file, publish it in **Files** in the Canvas course:
+the next `sync` writes `published: true` back where it said otherwise. A dry run
+and `status` name such a file under "Locked on Canvas, and would be left
+locked".
 
 Otherwise no file item is on the file. A sync takes such a lock off only when it
 removed the unpublished file item that had closed the file. Any other lock may

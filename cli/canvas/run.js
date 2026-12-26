@@ -717,6 +717,15 @@ async function runCommand(command, options = {}) {
     const planned = { actions: write.canvas ? actions : withheld };
     unlocks = foreseeUnlocks(planned, known);
     foundLocks = await foreseeFoundLocks(planned, { ...known, log });
+    // Open on Canvas now, and closed with the file it goes to: not a state the
+    // run would take.
+    const closed = new Set(foundLocks.map(({ closes }) => closes));
+    for (const list of ['actions', 'withheld']) {
+      report[list] = report[list].filter(
+        ({ type, itemPath, published }) =>
+          !(type === 'publish-local-item' && published && closed.has(itemPath)),
+      );
+    }
   }
 
   const lines = buildReport(report, {

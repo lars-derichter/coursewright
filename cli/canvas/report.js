@@ -481,8 +481,8 @@ function movedLocks(files) {
 }
 
 /**
- * The locked ones a file item that says `published: true` came to. A sync has
- * written `published: false` into that item (`marked`).
+ * The locked ones that a file item came to which says `published: true`, or was
+ * opened in Canvas. After a sync it says `published: false` here (`marked`).
  */
 function foundLocked(files) {
   if (files.length === 0) return [];
@@ -516,7 +516,7 @@ function wouldLeaveLockedLines(files) {
     ),
     `  The run would leave ${it} locked: somebody may have locked ${it} in ` +
       'Canvas on purpose. So the file item would be unpublished on Canvas, ' +
-      `whatever it says here. If students should have ${it}, publish ${it} in ` +
+      `and a \`sync\` writes that here. If students should have ${it}, publish ${it} in ` +
       'the Files area of the course.',
   ];
 }
