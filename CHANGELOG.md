@@ -1325,6 +1325,14 @@ migration, which `npx coursewright migrate` carries out and
   locally" until you say what becomes of it. The line now says so, and what does
   open the file: deleting the file item here as well, or having a push make it
   anew.
+- A file that stays locked for an unpublished page is named by the run that
+  removes the unpublished file item on it. The lock was that of the item, Canvas
+  keeps it, and no run opens a file for a page students cannot see. Nothing said
+  so, and nothing did when the page was published later: students got a link
+  that would not open. The run now names the file and the page under "Locked on
+  Canvas before this run, and left locked", and says to publish the file in the
+  Files area when you publish the page. A `pull` that finds the item deleted in
+  Canvas says the same, for one more request.
 - A `sync` or a `pull` with a sync state from before an upload keeps the file of
   a page under its own name. That happens after a run that was cut off just
   after it updated the page, and when the state was not committed. New contents

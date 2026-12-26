@@ -400,17 +400,44 @@ function unlockedLines(refs) {
  * pages. The run may have locked one again itself, after an upload opened it.
  * No failure: somebody may have locked each on purpose. A pull names the ones
  * whose unpublished file item is gone (`itemGone`), which a push would unlock.
- * And one that a file item came to is named with the item (`closes`).
+ * And one that a file item came to is named with the item (`closes`), and one
+ * that only a page students cannot see shows (`hidden`).
  */
 function leftLockedLines(files) {
   return [
     ...leftLockedGroup(
       files.filter(
-        ({ itemGone, closedBy, closes }) => !itemGone && !closedBy && !closes,
+        ({ itemGone, closedBy, closes, hidden }) =>
+          !itemGone && !closedBy && !closes && !hidden,
       ),
     ),
     ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
     ...foundLocked(files.filter(({ closes }) => closes)),
+    ...hiddenLocked(files.filter(({ hidden }) => hidden)),
+  ];
+}
+
+/**
+ * The ones the run took an unpublished file item from, which only pages that
+ * students cannot see show (`hidden`). No later run names them: the one that
+ * publishes the page reads no file.
+ */
+function hiddenLocked(files) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  const pages = thosePages(files);
+  return [
+    ...files.map(
+      ({ ref, fileId, pages: shown }) =>
+        `  - ${ref} (Canvas file ${fileId}), on ${shown.join(', ')}`,
+    ),
+    `  No student can see ${pages} now, so the run left ${it} locked. An ` +
+      `unpublished file item had ${it} locked, that item is off the ` +
+      `${one ? 'file' : 'files'} now, and Canvas keeps the lock. No later ` +
+      `run knows that the lock was that of the item, and none opens ${it}: ` +
+      `when you publish ${pages === 'that page' ? 'the page' : 'such a page'}, ` +
+      'publish the file in the Files area of the course as well.',
   ];
 }
 
@@ -657,7 +684,7 @@ function unpublishedLines(unpublished) {
  * @param {string[]} [options.unlocked] - The embedded files `applyPlan`
  *   unlocked on Canvas, by path.
  * @param {Array<{ref: string, fileId: number, pages: string[],
- *   itemGone?: boolean}>} [options.leftLocked] - The locked ones a page shows that it left alone.
+ *   itemGone?: boolean, hidden?: boolean}>} [options.leftLocked] - The locked ones a page shows that it left alone.
  * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
  *   and the run still prunes: false after a prune that was not confirmed.
  * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.

@@ -479,10 +479,13 @@ If students should have a file that no file item is on, open **Files** in the
 Canvas course and publish it there. If it is closed on purpose, nothing is
 needed.
 
-The report names a file only when a page that students can see links to it or
-shows it. A file that an unpublished file item had closed stays closed for an
-unpublished page, without a line. When you publish such a page after its file
-item is gone, look in **Files** whether its files are published.
+The report names a file when a page that students can see links to it or shows
+it, with one exception. A file that an unpublished file item had closed stays
+closed when that item goes and only an unpublished page shows the file. The run
+that removes the item names the file then and says that no student can see the
+page: no later run knows whose lock it was, and the run that publishes the page
+reads no file. When you publish such a page, publish its file in **Files** in
+the Canvas course as well.
 
 ### "Open on Canvas" in the Report
 

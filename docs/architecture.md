@@ -854,19 +854,22 @@ while its row names another file on Canvas (`closedHere`): a binary has two
 files there once a recorded id answered with another file and the file item went
 to a place of its own. A file whose last link is gone stays locked as well, and
 so does one that only an unpublished page shows, so that nobody finds it open in
-the Files area. The report lists what was unlocked under "Unlocked on Canvas".
-When Canvas refuses, or would not list a module that may hold a file item, the
-file is under "Skipped" as `file-locked` and the run exits non-zero, because the
-file item is gone and no later run would look at the file. A dry run and
-`status` announce it under "Would unlock on Canvas" (`foreseeUnlocks`): the plan
-is played on a copy of the sync state and what is left is judged by the same
-rules. That takes no request, because the gather reads every file a file item is
-on, with its lock. A file whose item was deleted in Canvas is not read, so it is
-under "May unlock on Canvas": its row says that the item had it closed, and the
-run asks Canvas for the lock before it unlocks anything. What is not announced
-is a file that a page here shows for the first time in that run. The sections
-about a lock are printed under `--quiet` as well, since what students can open
-is no detail of a run.
+the Files area. That last one is named under "Locked on Canvas before this run,
+and left locked" by the run that took the item away (`nameHiddenLocks`, from
+`shownHidden` in `lib/sync/gather.js`), because the run that publishes the page
+reads no file and would say nothing. The report lists what was unlocked under
+"Unlocked on Canvas". When Canvas refuses, or would not list a module that may
+hold a file item, the file is under "Skipped" as `file-locked` and the run exits
+non-zero, because the file item is gone and no later run would look at the file.
+A dry run and `status` announce it under "Would unlock on Canvas"
+(`foreseeUnlocks`): the plan is played on a copy of the sync state and what is
+left is judged by the same rules. That takes no request, because the gather
+reads every file a file item is on, with its lock. A file whose item was deleted
+in Canvas is not read, so it is under "May unlock on Canvas": its row says that
+the item had it closed, and the run asks Canvas for the lock before it unlocks
+anything. What is not announced is a file that a page here shows for the first
+time in that run. The sections about a lock are printed under `--quiet` as well,
+since what students can open is no detail of a run.
 
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the

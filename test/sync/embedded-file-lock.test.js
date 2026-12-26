@@ -1323,18 +1323,78 @@ describe('a locked file that no page students can see shows', () => {
     '02-next/02-more.md': page('More', 'More.'),
   };
 
-  it('stays locked when its file item is pruned, without a word', async (t) => {
-    for (const tree of [{ ...ACROSS, [BASICS]: HIDDEN_PAGE }, HIDDEN_MODULE]) {
-      const { course } = await pushed(t, tree);
-      assert.ok(!isOpen(course));
-      course.remove(NEXT_ITEM);
-      const out = await course.run('push', { pruneCanvas: true });
-      assert.match(out, /1 item deleted/);
-      assert.deepEqual(filePuts(course), []);
-      assert.ok(!isOpen(course));
-      assert.doesNotMatch(out, /Locked on Canvas|Unlocked on Canvas|Skipped/);
-      assert.equal(process.exitCode, 0);
+  // The lock was that of the item, and no later run knows: the run that
+  // publishes the page reads no file. So this one says it.
+  const HIDDEN =
+    /Locked on Canvas before this run, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md\n {2}No student can see that page now, so the run left it locked\. [^\n]*publish the file in the Files area of the course as well\./;
+
+  it('stays locked when its file item is pruned, and is named', async (t) => {
+    for (const command of ['push', 'sync']) {
+      for (const tree of [
+        { ...ACROSS, [BASICS]: HIDDEN_PAGE },
+        HIDDEN_MODULE,
+      ]) {
+        const { course } = await pushed(t, tree);
+        assert.ok(!isOpen(course));
+        course.remove(NEXT_ITEM);
+        const out = await course.run(command, { pruneCanvas: true });
+        assert.match(out, /1 item deleted/);
+        assert.deepEqual(filePuts(course), []);
+        assert.ok(!isOpen(course));
+        assert.match(out, HIDDEN);
+        assert.doesNotMatch(out, /Unlocked on Canvas|Skipped/);
+        assert.equal(process.exitCode, 0);
+        // And by no later run, which is why this one does.
+        course.write(
+          BASICS,
+          page('Basics', '[The course](_files/course.docx).'),
+        );
+        course.write('01-start/_category_.json', category('Start', 1));
+        const later = await course.run(command);
+        assert.match(later, /published/);
+        assert.doesNotMatch(later, /Locked on Canvas/);
+        assert.ok(!isOpen(course));
+      }
     }
+  });
+
+  it('is named when its file item goes to another file', async (t) => {
+    const { course } = await pushed(t, {
+      ...SHARED,
+      [BASICS]: HIDDEN_PAGE,
+      '01-start/_files/other.docx': 'other',
+    });
+    course.write(ITEM, wrapper({ ref: '_files/other.docx' }));
+    const out = await course.run('push');
+    assert.match(out, HIDDEN);
+    assert.ok(!isOpen(course));
+  });
+
+  it('is not named when the file item was published', async (t) => {
+    const { course } = await pushed(t, {
+      ...ACROSS,
+      [BASICS]: HIDDEN_PAGE,
+      [NEXT_ITEM]: wrapper({
+        ref: '../01-start/_files/course.docx',
+        published: true,
+      }),
+    });
+    course.remove(NEXT_ITEM);
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.doesNotMatch(out, /Locked on Canvas/);
+    assert.ok(isOpen(course));
+  });
+
+  it('is not named when another unpublished file item is on it', async (t) => {
+    const { course } = await pushed(t, {
+      ...ACROSS,
+      [BASICS]: HIDDEN_PAGE,
+      [ITEM]: wrapper(),
+    });
+    course.remove(NEXT_ITEM);
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.doesNotMatch(out, /Locked on Canvas/);
+    assert.ok(!isOpen(course));
   });
 
   it('is not named when somebody locked it and new bytes went up', async (t) => {
@@ -1579,7 +1639,7 @@ describe('an embedded file whose unpublished file item was deleted in Canvas', (
     }
   });
 
-  it('costs a pull nothing when no page students can see shows it', async (t) => {
+  it('costs a pull one request when only a page students cannot see shows it', async (t) => {
     const { course, id } = await gone(t, {
       tree: {
         ...SHARED,
@@ -1587,8 +1647,13 @@ describe('an embedded file whose unpublished file item was deleted in Canvas', (
       },
     });
     const out = await course.run('pull');
-    assert.equal(course.canvas.count('GET', new RegExp(`/files/${id}$`)), 0);
-    assert.doesNotMatch(out, /Locked on Canvas/);
+    assert.equal(course.canvas.count('GET', new RegExp(`/files/${id}$`)), 1);
+    // The last run that knows whose lock it was: the row is gone after it.
+    assert.match(
+      out,
+      /Locked on Canvas before this run, and left locked\n[^\n]*\n {2}No student can see that page now/,
+    );
+    assert.deepEqual(course.canvas.writes(), []);
   });
 });
 

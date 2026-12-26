@@ -4,6 +4,7 @@ const {
   gatherCanvas,
   gatherLocal,
   gitDirtyPaths,
+  shownHidden,
   shownToStudents,
 } = require('../../lib/sync/gather');
 const { loadState, saveState } = require('../../lib/sync/state');
@@ -668,6 +669,7 @@ async function runCommand(command, options = {}) {
     state,
     canvasContent: canvas.content,
     shownBy: shownToStudents(local, courseDir),
+    hiddenBy: shownHidden(local, courseDir),
     allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
   };
   let unlocks = { would: [], may: [] };
