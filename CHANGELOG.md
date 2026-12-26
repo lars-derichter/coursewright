@@ -2121,6 +2121,10 @@ migration, which `npx coursewright migrate` carries out and
   file of yours holds such a block, which starts with `---` and has a `file_ref`
   line that names its copy in `_files/`, put that copy back over the file,
   delete the copy and push.
+- `npx coursewright preview` and `build`, stopped by a signal that reaches the
+  CLI alone at the moment it starts Docusaurus, stop Docusaurus too. In that
+  moment the signal ended the CLI and left Docusaurus running, a preview holding
+  its port. A signal that comes later was passed on already.
 
 ### For Work on Coursewright Itself
 

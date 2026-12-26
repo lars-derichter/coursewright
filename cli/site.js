@@ -131,20 +131,28 @@ const FORWARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
  * this one alone (npm passing on a SIGTERM, a closed terminal that signals
  * only its direct child) would otherwise end it and leave the dev server
  * running on its port. So each is passed on, and this process waits for
- * Docusaurus to exit before it does.
+ * Docusaurus to exit before it does. That is arranged before Docusaurus is
+ * started: a signal that came in between ended this process and left the other
+ * running. One that comes now waits until there is a child to have it.
  */
 function runDocusaurus(subcommand, extra) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, docusaurusArgs(subcommand, extra), {
-      cwd: PROJECT_ROOT,
-      env: environmentWithoutProjectEnv(),
-      stdio: 'inherit',
-    });
+    let child;
     const forward = (signal) => child.kill(signal);
     for (const signal of FORWARDED_SIGNALS) process.on(signal, forward);
     const stopForwarding = () => {
       for (const signal of FORWARDED_SIGNALS) process.off(signal, forward);
     };
+    try {
+      child = spawn(process.execPath, docusaurusArgs(subcommand, extra), {
+        cwd: PROJECT_ROOT,
+        env: environmentWithoutProjectEnv(),
+        stdio: 'inherit',
+      });
+    } catch (err) {
+      stopForwarding();
+      throw err;
+    }
     child.on('error', (err) => {
       stopForwarding();
       reject(err);

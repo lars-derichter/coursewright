@@ -201,6 +201,21 @@ describe('the Docusaurus process', () => {
          shell: process.env.CW_PROBE_SHELL ?? null,
        }) + ' END');\n`,
     );
+    // In front of the CLI: `spawn` comes back only once the test has sent its
+    // signal, so the signal finds the CLI with Docusaurus just started.
+    fs.writeFileSync(
+      path.join(scratch, 'late.js'),
+      `const childProcess = require('child_process');
+       const { spawn } = childProcess;
+       childProcess.spawn = (...args) => {
+         const child = spawn(...args);
+         const clock = new Int32Array(new SharedArrayBuffer(4));
+         while (!require('fs').existsSync(process.env.CW_TEST_LATE)) {
+           Atomics.wait(clock, 0, 0, 20);
+         }
+         return child;
+       };\n`,
+    );
     fs.writeFileSync(
       path.join(scratch, 'hang.config.js'),
       `require('fs').writeFileSync(process.env.CW_PROBE_PID_FILE, String(process.pid));
@@ -282,18 +297,44 @@ describe('the Docusaurus process', () => {
     }
   });
 
-  it('is stopped by a SIGTERM sent to the CLI alone', async (t) => {
-    if (process.platform === 'win32') return t.skip('no signals on Windows');
-    // npm, or a terminal that signals only its direct child, ends the CLI
-    // without the terminal's Ctrl+C reaching Docusaurus. Unforwarded, that
-    // leaves a dev server holding its port.
+  for (const [when, late] of [
+    ['', false],
+    [' while it is starting Docusaurus', true],
+  ]) {
+    it(`is stopped by a SIGTERM sent to the CLI alone${when}`, async (t) => {
+      if (process.platform === 'win32') return t.skip('no signals on Windows');
+      await stoppedBySigterm(late);
+    });
+  }
+
+  /**
+   * npm, or a terminal that signals only its direct child, ends the CLI
+   * without the terminal's Ctrl+C reaching Docusaurus. Unforwarded, that
+   * leaves a dev server holding its port.
+   *
+   * With `late` the CLI gets no further than having started Docusaurus until
+   * the signal is sent, as on a busy machine: a signal that found the CLI
+   * there ended it, and Docusaurus ran on.
+   */
+  async function stoppedBySigterm(late) {
     const pidFile = path.join(scratch, 'docusaurus.pid');
+    const sent = path.join(scratch, 'sent');
+    for (const file of [pidFile, sent]) fs.rmSync(file, { force: true });
     const child = spawn(
       process.execPath,
-      [CLI, 'build', '--config', path.join(scratch, 'hang.config.js')],
+      [
+        ...(late ? ['--require', path.join(scratch, 'late.js')] : []),
+        CLI,
+        'build',
+        '--config',
+        path.join(scratch, 'hang.config.js'),
+      ],
       {
         cwd: REPO,
-        env: probeEnv({ CW_PROBE_PID_FILE: pidFile }),
+        env: probeEnv({
+          CW_PROBE_PID_FILE: pidFile,
+          ...(late && { CW_TEST_LATE: sent }),
+        }),
         stdio: 'ignore',
       },
     );
@@ -337,6 +378,7 @@ describe('the Docusaurus process', () => {
       assert.ok(alive(docusaurusPid));
 
       child.kill('SIGTERM');
+      fs.writeFileSync(sent, '');
       await exited;
       assert.ok(
         await until(() => !alive(docusaurusPid), 10000),
@@ -350,7 +392,7 @@ describe('the Docusaurus process', () => {
         child.kill('SIGKILL');
       }
     }
-  });
+  }
 });
 
 describe('a theme that resolves to nothing', () => {
