@@ -1308,6 +1308,15 @@ migration, which `npx coursewright migrate` carries out and
   for the item, as after an update from an older version, the next `sync` read
   the file as published on Canvas, wrote `published: true` into the item and
   left the file open. It now locks the file and leaves the item as it is.
+- A run that is cut off while a file item goes to another file no longer leaves
+  two module items. When `file_ref` names another file, or the file is renamed
+  here, the item gets a new module item on Canvas and the old one is deleted
+  after it. A run that ended just after the new one was made had not recorded
+  it: the next run made a second one, and a `sync` took the first for an item
+  somebody had added in Canvas, wrote a second file item for it here and
+  numbered the module anew. `--prune-canvas` did not remove it. The sync state
+  now says which file the item is going to before the request, as `next_file` on
+  its row, and the next `push` or `sync` takes the module item that is there.
 - A `sync` or a `pull` with a sync state from before an upload keeps the file of
   a page under its own name. That happens after a run that was cut off just
   after it updated the page, and when the state was not committed. New contents

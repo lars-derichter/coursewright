@@ -235,6 +235,10 @@ Key properties:
 - **`pending_locks`** is only there when a run could not finish the lock of a
   file: the Canvas files the next run is to lock, by id, each with its name. See
   [The Publish State](#the-publish-state).
+- **`next_file`** on the row of a file item is only there while the item is
+  going to another Canvas file: the id of that file, from before its new module
+  item is made until the row names both. See
+  [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 
 ### Where a File Goes on Canvas
 
@@ -299,7 +303,12 @@ cannot be changed. The new item is made in the module the old one is in at that
 moment (`homeModuleOf`): an update comes before a move, so a file item on its
 way to another module is still in the one it came from. What follows in the same
 run, a move, a reorder or a change of the publish state, then goes to the new
-item (`replacedItems`).
+item (`replacedItems`). Before the new item is made the row says which file the
+item is going to (`next_file`), and it says so until the row names the new item
+and that file: a run that is cut off in between leaves two module items on
+Canvas, and the next one takes the new one for this item's, rather than for one
+somebody added there, and deletes the old one (`makeOnNewFile` and `madeBefore`
+in `lib/sync/apply.js`, `claimMadeItem` in `lib/sync/plan.js`).
 
 A file that moves here therefore stays in its old folder on Canvas until
 something else needs that place. Before an upload that is no replacement, the

@@ -1225,7 +1225,12 @@ describe('a renamed binary’s module item replaced one request at a time', () =
       [],
       'the old item and the old file stay: they are still the only link',
     );
-    assert.deepEqual(state.modules['01-intro'].items[WRAPPER], rowBefore);
+    // As it was, and with the file the item was going to: a request that
+    // failed may have landed, and the next run looks for its module item.
+    assert.deepEqual(state.modules['01-intro'].items[WRAPPER], {
+      ...rowBefore,
+      next_file: NEW_FILE_ID,
+    });
   });
 
   it('records the new item and keeps the old file when the old item cannot be removed', async () => {
