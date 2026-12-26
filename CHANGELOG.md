@@ -1500,6 +1500,12 @@ migration, which `npx coursewright migrate` carries out and
   that saves it may rewrite such keys once: commit that change with the rest.
   The website, an export and the extension find the Canvas id of such a path in
   either form too.
+- `validate` and a push name the address behind a picture that is a link,
+  `[![logo](/img/logo.png)](/plan.pdf)`, when it starts from the root of the
+  website or has a `pathname:` or `file:` scheme. They named the picture alone,
+  and counted it as a link: a `/plan.pdf` with no file behind it passed
+  `validate` and stopped the website build, and one that is there went to Canvas
+  as a dead link without a line about it.
 
 ### For Work on Coursewright Itself
 

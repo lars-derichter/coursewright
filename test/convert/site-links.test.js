@@ -1,0 +1,95 @@
+const { describe, it, mock, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const {
+  linksIn,
+  schemeLinksIn,
+  siteLinksIn,
+} = require('../../lib/convert/site-links');
+const { cliProject, page } = require('../helpers/cli-project');
+const { filesCourse } = require('../helpers/files-course');
+
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const inline = (address, image) => ({ address, image, form: 'inline' });
+
+describe('linksIn, on an image that is a link', () => {
+  it('gives the link and the image, each as what it is', () => {
+    assert.deepEqual(linksIn('[![logo](/img/logo.png)](/plan.pdf)'), [
+      inline('/plan.pdf', false),
+      inline('/img/logo.png', true),
+    ]);
+  });
+
+  it('gives every image of a link with several, and the text around', () => {
+    assert.deepEqual(
+      linksIn('[see ![a](a.png "A") and ![b](<b c.png>)](../02-next/01-a.md)'),
+      [
+        inline('../02-next/01-a.md', false),
+        inline('a.png', true),
+        inline('b c.png', true),
+      ],
+    );
+  });
+
+  it('reads a link and an image side by side as before', () => {
+    assert.deepEqual(linksIn('[a](a.md) ![b](b.png) [c](c.md)'), [
+      inline('a.md', false),
+      inline('b.png', true),
+      inline('c.md', false),
+    ]);
+    assert.deepEqual(linksIn('[a [b](b.md)'), [inline('b.md', false)]);
+    assert.deepEqual(linksIn('![a](a.png)](b.md)'), [inline('a.png', true)]);
+  });
+
+  it('leaves one in code alone', () => {
+    assert.deepEqual(linksIn('`[![l](/img/l.png)](/plan.pdf)`'), []);
+  });
+
+  it('names both to whoever asks for addresses of the website', () => {
+    const raw = '[![logo](/img/logo.png)](pathname:///demo.html)';
+    assert.deepEqual(siteLinksIn(raw), [inline('/img/logo.png', true)]);
+    assert.deepEqual(schemeLinksIn(raw), [
+      { address: 'pathname:///demo.html', image: false, onSite: true },
+    ]);
+  });
+});
+
+describe('an image that is a link, with both addresses from the root', () => {
+  const PAGE = '01-a/01-one.md';
+  const BODY = '[![logo](/img/logo.png)](/plan.pdf)';
+
+  it('has both named by validate', (t) => {
+    const { run } = cliProject(t, {
+      [`course/${PAGE}`]: page('One', BODY),
+      'static/img/logo.png': 'png',
+      'static/plan.pdf': 'pdf',
+    });
+    const { status, output } = run('validate');
+    assert.equal(status, 0, output);
+    assert.match(
+      output,
+      /works on the website only \(\/plan\.pdf, \/img\/logo\.png\)/,
+    );
+  });
+
+  it('fails validate on the link when no file is behind it', (t) => {
+    const { run } = cliProject(t, {
+      [`course/${PAGE}`]: page('One', BODY),
+      'static/img/logo.png': 'png',
+    });
+    const { status, output } = run('validate');
+    assert.equal(status, 1, output);
+    assert.match(output, /\/plan\.pdf/);
+  });
+
+  it('has both named by a push', async (t) => {
+    const course = filesCourse(t, { [PAGE]: page('One', BODY) });
+    const output = await course.run('push');
+    assert.match(output, /\/plan\.pdf/, output);
+    assert.match(output, /\/img\/logo\.png/, output);
+  });
+});
