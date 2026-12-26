@@ -40,6 +40,8 @@ const PAGES = {
   'a block of HTML that ends with one of two list items':
     '- - <div>\n    html\n  text `code`\ntext\n\n> - <div>\n> text\n> - <b>\ntext `code`',
   'a <pre>, which lasts until its end': '<pre>\nhtml\n\nhtml\n</pre>\ntext',
+  'a <pre>, which any closing tag of its kind ends':
+    '<pre>\nhtml\n\nhtml\n</style>\ntext `code`\n\n<style>\nhtml</pre>\ntext `code`',
   'a comment': '<!-- html\n\nhtml -->\ntext <!-- html --> text',
   'a tag in a line': 'text <span title="html">text</span> <br> text',
   'a tag that spans two lines': 'text <a\n title="html"> text',
@@ -50,6 +52,28 @@ const PAGES = {
   'a definition': '[text]: <text> "text"\n[text]: text\n\ntext',
   'a footnote':
     'text\n\n[^1]: text\n\n    text\n\n        code\n\n    ```\n    code\n    ```\n\ntext\n\n    code',
+  'a fence without an end in a list, which ends with the item':
+    '> - text\n>\n>   ```\n>   code\n> text `code`\n\ntext\n\n1. ~~~\n   code\ntext `code`',
+  'HTML in a footnote':
+    'text\n\n[^1]: text\n      <div>\n      html `html`\n      </div>\n\n    text\n\ntext',
+  'HTML on the line of a footnote, with a second one under it':
+    'text\n[^1]: <div>\n    html\n\n    text `code`\n[^2]: text `code`\n    text\n\ntext',
+  'a line outside the quote a footnote is in, and one left of its text':
+    '> [^1]: text\n    <div>text `code`</div>\n\n[^2]: text\n      <div>\n      html\ntext `code`',
+  'a list in a footnote':
+    '[^1]: - text\n\n        text `code`\n\n      text\n\n          code\n\ntext',
+  'a block of HTML outside the quote its first line is in':
+    '- > <div>\n  > html\n</pre>\nhtml `html`\n\n- > </pre>\n</pre>\nhtml `html`',
+  'a block of HTML on a line outside its item, after a heading and after text':
+    '- text\n  ===\n</span>\nhtml `html`\n\n> - text\n     </table>\ntext `code`',
+  'a line outside a list item that ends a fence, and a fence under it that is none':
+    '- ~~~\n  code\ntext\n    ~~~text\n    text `code`',
+  'a line outside a footnote that ends its HTML, and the lines under it':
+    '[^1]: text\n    <![CDATA[\ntext\n    ~~~\n    text `code`',
+  'a tag on a line outside a footnote, which is HTML for that one line':
+    '- [^1]: text\n<span>\ntext `code`\n\n> [^1]: text\n> ===\n> <span>\n> text `code`',
+  'a block of HTML in a quote under a footnote, with a definition in it':
+    '> [^1]: [a]\n[a]:  \n><div>\n>[a]: <html> (html)',
   'an alert the exporter has made a div of':
     '::: {.alert .note}\n<div>html</div>\n:::\ntext\n::: {.alert .note}\n    code\n:::\ntext',
 };

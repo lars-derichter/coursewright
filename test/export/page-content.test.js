@@ -1719,8 +1719,9 @@ describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
     ),
   );
 
-  // Code, whose addresses are not touched; and a fence right under a note,
-  // which marked takes for text, so that the exporter writes a path into it.
+  // Code, whose addresses are not touched: also a fence right under a note,
+  // and one under a label without an address, which the exporter once took
+  // for text and wrote a path into.
   const body = [
     'Shown: ![shown](_files/plain.png)',
     '',
@@ -1741,6 +1742,12 @@ describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
     '    ~~~',
     '    ![in a note](_files/plain.png)',
     '    ~~~',
+    '',
+    '[^2]: Another.',
+    '[later]:',
+    '~~~',
+    '![under a label](_files/plain.png)',
+    '~~~',
   ].join('\n');
 
   /** The page as the exporter hands it to pandoc, its images in `images`. */
@@ -1771,7 +1778,11 @@ describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
   it('is in no part of a document, whatever keeps the path from being an image', () => {
     for (const format of ['pdf', 'docx']) {
       const images = new PageImages();
-      const markdown = assembled(images);
+      // With a marked path in code, as the exporter writes one wherever it
+      // takes for text what pandoc reads as code. Written here: each place
+      // where the two were known to differ has been mended since.
+      const inCode = `![marked](<${images.mark}course/01-mod/_files/plain.png>)`;
+      const markdown = `${assembled(images)}\n\n~~~\n${inCode}\n~~~\n`;
       assert.ok(markdown.includes(images.mark), 'the page has the mark');
       const parts =
         format === 'pdf'
@@ -1783,14 +1794,20 @@ describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
         assert.ok(!part.includes(images.mark.slice(0, -1)), format);
       }
       const text = format === 'pdf' ? parts[0] : wordText(parts.join(''));
-      for (const name of ['indented', 'in a list', 'in a quote']) {
+      for (const name of [
+        'indented',
+        'in a list',
+        'in a quote',
+        'in a note',
+        'under a label',
+      ]) {
         assert.ok(
           text.includes(`![${name}](_files/plain.png)`),
           `${format}: ${name}`,
         );
       }
       assert.ok(
-        text.includes('![in a note](<course/01-mod/_files/plain.png>)'),
+        text.includes('![marked](<course/01-mod/_files/plain.png>)'),
         `${format}: ${text}`,
       );
     }

@@ -868,7 +868,10 @@ migration, which `npx coursewright migrate` carries out and
   (` - ``` `), where they used to be rewritten, an image to a path in the
   project for instance. After a fence on the line of a list marker the rest of
   the page was taken for code, so its images were missing and its links led
-  nowhere; it is read again.
+  nowhere; it is read again. So is the text after a fence without an end in a
+  list item, and after a `<pre>`, a `<script>` or a `<style>` that another
+  closing tag of these ends; and what a footnote holds is read as the page is, a
+  block of HTML or a list in it included.
 - A push, `validate` and a rename read such a fence as code too, and the page
   below it again. A fence that opens on the line of a list marker (`- ```js` or
   `1. ~~~`), which is how Prettier and a pull write a code block that starts a

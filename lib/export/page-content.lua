@@ -230,9 +230,9 @@ local exporter_mark = nil
 -- A text without the mark. The mark is for this filter alone, and it is another
 -- one in every export. The exporter reads a page with another parser than
 -- pandoc (./mask.js), and where the two differ on what is code it writes its path
--- for an image into some: a fence of tildes right under the line of a note. There
--- the path prints, as do the target of a link and the text beside it that a page
--- made of one.
+-- for an image into some: a fence right under a note that ends in a label without
+-- an address, `[a]:`. There the path prints, as do the target of a link and the
+-- text beside it that a page made of one.
 local function unmarked(text)
   if exporter_mark == nil or not text:find(exporter_mark, 1, true) then return nil end
   return (text:gsub(exporter_mark:gsub("%p", "%%%0"), ""))

@@ -244,6 +244,15 @@ describe('inlineReferences', () => {
     }
   });
 
+  it('takes a line indented right under a definition for code', () => {
+    // Not as the website does, which has a paragraph there: docs/limitations.md
+    // says so. What matters is that the line is still there, as typed.
+    assert.equal(
+      inlineReferences('A [docs].\n\n[docs]: /docs\n    See [docs].'),
+      'A [docs](/docs).\n\n    See [docs].',
+    );
+  });
+
   it('takes no line under a footnote for a definition', () => {
     const md = 'A.[^1] [docs]\n\n[^1]: Word\n[docs]: /docs';
     assert.equal(inlineReferences(md), md);
