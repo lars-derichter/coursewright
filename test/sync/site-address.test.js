@@ -71,6 +71,34 @@ describe('a site address in a page that is pushed', () => {
     });
   }
 
+  for (const [what, body, advice] of [
+    [
+      'a file',
+      '![l](/img/logo.png) [p](/plan.pdf) [w](@site/static/w.html)',
+      'Put the file in a _files/ folder of the course and name it from this page.',
+    ],
+    [
+      'a page',
+      '[t](/01-a/02-two.md) [u](/01-a/02-two#a)',
+      "Link to the page's own .md file.",
+    ],
+    [
+      'a file and a page',
+      '![l](/img/logo.png) [t](/01-a/02-two.md)',
+      'Put the file in a _files/ folder of the course and name it from this ' +
+        'page, and link to the page by its own .md file.',
+    ],
+  ]) {
+    it(`says what to do about ${what}`, async (t) => {
+      const course = filesCourse(t, {
+        [PAGE]: page('One', body),
+        [TWO]: page('Two', 'Hi'),
+      });
+      const [said] = warnings(await course.run('push'));
+      assert.ok(said.endsWith(advice), said);
+    });
+  }
+
   it('never takes a file of the module for it', async (t) => {
     const course = filesCourse(t, {
       [PAGE]: page('One', '![l](/_files/logo.png)'),

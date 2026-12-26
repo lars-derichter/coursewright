@@ -81,6 +81,16 @@ describe('validateModules: an address from the root of the site', () => {
     });
   }
 
+  // A page of the website alone never gets to Canvas or into an export.
+  it('says nothing of Canvas to an .mdx page', (t) => {
+    const { errors } = validate(t, '![l](/img/none.png)', {
+      file: '05-more.mdx',
+    });
+    assert.deepEqual(errors, [
+      '01-intro/05-more.mdx: broken link to "/img/none.png": static/ has no img/none.png',
+    ]);
+  });
+
   it('names every such address of a page in one warning', (t) => {
     const { warnings } = validate(
       t,
@@ -89,6 +99,38 @@ describe('validateModules: an address from the root of the site', () => {
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /\(\/img\/logo\.png, \/plan\.pdf\)/);
   });
+
+  // The words a push ends its line with, so the two never advise apart.
+  for (const [what, body, advice] of [
+    [
+      'a file',
+      '![l](/img/logo.png) [p](/plan.pdf) [d](pathname:///demo.html)',
+      'Put the file in a _files/ folder of the course and name it from this page.',
+    ],
+    [
+      'a page',
+      '[l](/01-intro/02-other.md#hi) [m](/index.md)',
+      "Link to the page's own .md file.",
+    ],
+    [
+      'a file and a page',
+      '![l](/img/logo.png) [l](/01-intro/02-other.md)',
+      'Put the file in a _files/ folder of the course and name it from this ' +
+        'page, and link to the page by its own .md file.',
+    ],
+  ]) {
+    it(`says what to do about ${what}`, (t) => {
+      const { errors, warnings } = validate(t, body);
+      assert.deepEqual(errors, []);
+      assert.equal(warnings.length, 1);
+      assert.ok(
+        warnings[0].endsWith(
+          `Canvas and an export need the path from this page. ${advice}`,
+        ),
+        warnings[0],
+      );
+    });
+  }
 
   it('says nothing about the home page, or an address in code', (t) => {
     const { errors, warnings } = validate(t, '[l](/) `![l](/img/none.png)`');
@@ -99,7 +141,7 @@ describe('validateModules: an address from the root of the site', () => {
     [
       'an image nothing has',
       '![l](/img/none.png)',
-      /static\/ has no img\/none\.png/,
+      /static\/ has no img\/none\.png, and with the file there the address would still lead nowhere on Canvas and in an export$/,
     ],
     ['a link nothing has', '[l](/none.pdf)', /static\/ has no none\.pdf/],
     [

@@ -24,6 +24,7 @@ const {
   linksIn,
   referenceLinksIn,
   schemeLinksIn,
+  siteAddressAdvice,
   siteLinksIn,
 } = require('../lib/convert/site-links');
 const { siteRoutes } = require('../lib/convert/site-routes');
@@ -193,6 +194,10 @@ function folderAt(courseDir, file, names) {
   return stat?.isDirectory() ? onDisk : null;
 }
 
+/** The address to type on a page in `itemDir` for a path under `course/`. */
+const typedFrom = (itemDir, onDisk) =>
+  addressOf(path.posix.relative(itemDir, onDisk));
+
 /**
  * What is wrong with the links and the images of a page that lead to a folder
  * of the course. Read off builds with Docusaurus 3.10: a link to one is an
@@ -225,7 +230,10 @@ function folderProblems(
     const folder = folderAt(courseDir, target, names);
     if (folder === null) continue;
     const asked = target.replace(/^\.?\/?$|\/$/, '');
-    const misspelt = spellingMessage(asked, folder);
+    const misspelt = spellingMessage(asked, folder, {
+      address,
+      typed: `${typedFrom(itemDir, folder)}${written.endsWith('/') ? '/' : ''}`,
+    });
     if (misspelt) {
       problems.add(misspelt);
       continue;
@@ -342,6 +350,8 @@ function addressProblems(
   // An address from the root of the site, or through `@site/`: what the
   // build finds is right, and works on the website alone.
   const onSite = new Set();
+  const fromRoot = [];
+  const withScheme = [];
   const atRoot = new Set();
   const siteErrors = new Set();
   for (const { address, image, form } of siteLinksIn(raw, { mdx })) {
@@ -353,18 +363,21 @@ function addressProblems(
           form,
           courseDir,
           projectDir: projectRoot,
+          siteOnly: sitePages.has(relativePath),
           names,
         });
     if (problem) {
       siteErrors.add(`${relativePath}: ${problem}`);
     } else if (pathOf(address) !== '/') {
       onSite.add(address);
+      fromRoot.push({ address, image });
       if (needsRootSite(address, { image, form })) atRoot.add(address);
     }
   }
-  for (const { address, onSite: works } of schemeLinksIn(raw)) {
+  for (const { address, image, onSite: works } of schemeLinksIn(raw)) {
     if (works) {
       onSite.add(address);
+      withScheme.push({ address, image });
       continue;
     }
     siteErrors.add(
@@ -372,6 +385,23 @@ function addressProblems(
     );
   }
   errors.push(...siteErrors);
+  const links = linksIn(raw, { mdx });
+  /** The message about a path under `course/` that is misspelt, or null. */
+  const misspelt = (target, { opens = false, address } = {}) => {
+    const onDisk = names(courseDir, target);
+    return spellingMessage(target, onDisk, {
+      opens,
+      address,
+      typed: onDisk === null ? undefined : typedFrom(itemDir, onDisk),
+    });
+  };
+  /** The address on the page that leads to a path under `course/`. */
+  const addressFor = (target) =>
+    links.find(
+      ({ address }) =>
+        isRelativeAddress(address) &&
+        path.posix.join(itemDir, pathOf(address)) === target,
+    )?.address;
   const toSitePages = new Set();
   const malformed = new Set();
   for (const href of hrefs) {
@@ -394,14 +424,14 @@ function addressProblems(
       // The build looks a page up by its name, letter for letter, so it stops
       // on the other form of an accented letter on every system.
       const problem =
-        spellingMessage(resolved, names(courseDir, resolved)) ??
+        misspelt(resolved, { address: href }) ??
         `broken link to "${href}" (resolved: ${resolved})`;
       errors.push(`${relativePath}: ${problem}`);
     }
   }
 
   errors.push(
-    ...folderProblems(relativePath, linksIn(raw, { mdx }), {
+    ...folderProblems(relativePath, links, {
       courseDir,
       names,
       routes,
@@ -422,11 +452,12 @@ function addressProblems(
         continue;
       }
       if (malformed.has(ref)) continue;
-      const misspelt = spellingMessage(ref, names(courseDir, ref), {
+      const problem = misspelt(ref, {
         opens: status !== 'missing',
+        address: addressFor(ref),
       });
-      if (misspelt) {
-        errors.push(`${relativePath}: ${misspelt}`);
+      if (problem) {
+        errors.push(`${relativePath}: ${problem}`);
       } else if (status === 'missing') {
         errors.push(`${relativePath}: referenced file not found: ${ref}`);
       }
@@ -438,6 +469,7 @@ function addressProblems(
     errors,
     unsure,
     onSite: [...onSite],
+    onSiteAdvice: siteAddressAdvice(fromRoot, withScheme),
     atRoot: [...atRoot],
     toSitePages: [...toSitePages],
     behindReference: new Set([...behindReference].filter((a) => !shown.has(a))),
@@ -501,10 +533,17 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   let ofSite = null;
   const routes = () => (ofSite ??= siteRoutes(courseDir, projectRoot));
   /** The message about a path in the frontmatter that is misspelt, or null. */
-  const misspeltPath = (root, file) => {
+  const misspeltPath = (root, file, { written, from = root }) => {
     const wanted = toPosixPath(path.relative(root, file));
-    return spellingMessage(wanted, names(root, wanted), {
+    const onDisk = names(root, wanted);
+    // No address, so nothing in it is escaped.
+    const typed = toPosixPath(
+      path.relative(from, path.resolve(root, onDisk ?? wanted)),
+    );
+    return spellingMessage(wanted, onDisk, {
       opens: fs.existsSync(file),
+      address: written,
+      typed,
     });
   };
 
@@ -642,7 +681,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           );
         } else {
           const refPath = path.resolve(projectRoot, data.quiz_ref);
-          const spelled = misspeltPath(projectRoot, refPath);
+          const spelled = misspeltPath(projectRoot, refPath, {
+            written: data.quiz_ref,
+          });
           if (spelled) {
             errors.push(`${item.relativePath}: quiz_ref ${spelled}`);
           } else if (!fs.existsSync(refPath)) {
@@ -666,7 +707,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           // that rather than as missing: moving the file is the fix either way.
           const refPath = path.resolve(path.dirname(filePath), data.file_ref);
           const status = assetStatus(courseDir, refPath);
-          const spelled = misspeltPath(courseDir, refPath);
+          const spelled = misspeltPath(courseDir, refPath, {
+            written: data.file_ref,
+            from: path.dirname(filePath),
+          });
           if (status === 'outside') {
             errors.push(
               `${item.relativePath}: file_ref ${outsideMessage(data.file_ref)}`,
@@ -712,7 +756,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       warnings.push(...rootSiteWarnings(item.relativePath, found.atRoot));
       if (found.onSite.length > 0) {
         warnings.push(
-          `${item.relativePath}: an address that starts with /, @site/ or pathname: works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page: put the file in a _files/ folder of the course, or name the page's own file, if this page goes there.`,
+          `${item.relativePath}: an address that starts with /, @site/ or pathname: works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page. ${found.onSiteAdvice}`,
         );
       }
       if (found.toSitePages.length > 0) {

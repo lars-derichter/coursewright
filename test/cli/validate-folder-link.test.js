@@ -72,7 +72,10 @@ for (const [form, write] of Object.entries(FORMS)) {
     it('names a folder in other capitals', (t) => {
       const errors = validate(t, write('../02-Next/'));
       assert.equal(errors.length, 1, errors.join('\n'));
-      assert.match(errors[0], /"02-Next" has other capitals/);
+      assert.match(
+        errors[0],
+        /"\.\.\/02-Next\/" has other capitals.* Write it as \.\.\/02-next\/$/,
+      );
     });
   });
 }

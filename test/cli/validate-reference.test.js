@@ -158,7 +158,7 @@ describe('validateModules: a link behind a reference, from the page', () => {
   it('names a page in other capitals', (t) => {
     const { errors } = validate(t, '[a][r]\n\n[r]: 02-Other.md');
     assert.equal(errors.length, 1, errors.join('\n'));
-    assert.match(errors[0], /"01-intro\/02-Other\.md" has other capitals/);
+    assert.match(errors[0], /"02-Other\.md" has other capitals/);
   });
 
   it('passes to a page, which the website follows', (t) => {

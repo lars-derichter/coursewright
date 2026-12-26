@@ -1477,6 +1477,13 @@ migration, which `npx coursewright migrate` carries out and
   and a push no longer said anything of it. Where an earlier pull wrote the host
   into a page, take it out by hand. An address on Canvas that your page does not
   have still comes in as Canvas gives it.
+- The error about an address in other capitals than its file ends with the
+  address to type (`Write it as ../_files/my%20plan.pdf`), where it gave the
+  file's path under `course/`. The error about an address from the root of the
+  website that leads nowhere says at once that a file there would still not
+  reach Canvas or an export. A push and the warning of `validate` no longer
+  advise to link to "the page's own .md file" for an address of a picture or a
+  document: each ends with the one sentence that fits the addresses it names.
 
 ### For Work on Coursewright Itself
 
