@@ -1532,6 +1532,11 @@ migration, which `npx coursewright migrate` carries out and
   the keyboard for a file named in the Finder was refused: "has no numeric
   prefix or is not a course item" by `move-item`, "Destination subsection not
   found" for the subsection.
+- `npx coursewright publish` and `unpublish` take a path typed in other capitals
+  than the file or the folder has, on a Mac and on Windows, and in the other
+  Unicode form of an accented letter, on a Mac. The file opens there under
+  either spelling, and the path was refused as "not an item, a subsection or a
+  module, so it has no publish state".
 - `npx coursewright export --toc` takes a path in the list with an accented
   letter in either Unicode form. A list made on a Mac whose folder had the name
   from the Finder was refused in a clone of the course, as naming a path that is

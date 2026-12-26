@@ -20,6 +20,7 @@ const {
 const { awaitsCanvasState } = require('../lib/project/publish-state');
 const { publishables } = require('../lib/project/publishables');
 const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
+const { diskNames } = require('../lib/paths/disk-names');
 const { toPosixPath } = require('../lib/paths/posix');
 
 /**
@@ -60,15 +61,19 @@ function resolveTarget(given, everything) {
   // through a link: a project folder VS Code opened by one.
   const real = () =>
     path.join(fs.realpathSync(path.dirname(absolute)), path.basename(absolute));
-  const key = courseKey(absolute) ?? courseKey(real());
-  if (key === null) {
+  const typed = courseKey(absolute) ?? courseKey(real());
+  if (typed === null) {
     throw new RefusalError(`${given} is outside course/.`);
   }
-  if (key === '') {
+  if (typed === '') {
     throw new RefusalError(
       `${given} is the whole course. Use --all without a path for that.`,
     );
   }
+  // A Mac and Windows open `01-INTRO` for `01-intro`, and a Mac a name typed
+  // with `é` as one character for one with a loose accent. What can be marked
+  // is listed under the names of the disk.
+  const key = diskNames()(COURSE_DIR, typed) ?? typed;
   const target = everything.get(key);
   if (target) return target;
   const reason = whyNoItemAt(path.join(COURSE_DIR, key));

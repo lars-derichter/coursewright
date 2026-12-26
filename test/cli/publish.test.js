@@ -330,3 +330,58 @@ describe('publish and unpublish', () => {
     assert.doesNotMatch(text, /npx coursewright sync/);
   });
 });
+
+describe('a path typed otherwise than the disk spells it', () => {
+  // A Mac opens `01-INTRO` for `01-intro`, and a name typed with `é` as one
+  // character for the one the Finder gave a loose accent. The scan has the
+  // names of the disk, and the two forms are two names on Linux.
+  const DISK = 'cafe\u0301';
+  const TYPED = 'caf\u00e9';
+  const tree = {
+    [`03-${DISK}/_category_.json`]: '{ "label": "Coffee", "position": 3 }\n',
+    [`03-${DISK}/01-${DISK}.md`]: '---\ntitle: Coffee\n---\n\nCoffee.\n',
+  };
+  const opens = (dir, name) => fs.existsSync(path.join(dir, 'course', name));
+
+  it('marks the item in the other Unicode form', (t) => {
+    const dir = project({ tree });
+    if (!opens(dir, `03-${TYPED}`)) return t.skip('two names here');
+    const before = files(dir);
+    const { status, text } = run(dir, [
+      'unpublish',
+      `course/03-${TYPED}/01-${TYPED}.md`,
+    ]);
+    assert.equal(status, 0, text);
+    assert.deepEqual(changes(dir, before), {
+      [`03-${DISK}/01-${DISK}.md`]:
+        '---\ntitle: Coffee\npublished: false\n---\n\nCoffee.\n',
+    });
+  });
+
+  it('marks the module in the other Unicode form', (t) => {
+    const dir = project({ tree });
+    if (!opens(dir, `03-${TYPED}`)) return t.skip('two names here');
+    const before = files(dir);
+    const { status, text } = run(dir, ['unpublish', `course/03-${TYPED}`]);
+    assert.equal(status, 0, text);
+    assert.deepEqual(
+      Object.keys(changes(dir, before)),
+      [`03-${DISK}/_category_.json`],
+      text,
+    );
+  });
+
+  it('marks the item in other capitals', (t) => {
+    const dir = project();
+    if (!opens(dir, '01-INTRO')) return t.skip('two names here');
+    const before = files(dir);
+    const { status, text } = run(dir, [
+      'publish',
+      'course/01-INTRO/01-Page.md',
+    ]);
+    assert.equal(status, 0, text);
+    assert.deepEqual(Object.keys(changes(dir, before)), [
+      '01-intro/01-page.md',
+    ]);
+  });
+});
