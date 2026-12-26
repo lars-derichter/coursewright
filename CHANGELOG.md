@@ -1143,6 +1143,19 @@ migration, which `npx coursewright migrate` carries out and
   longer counts on deleting it. The prune found the new item in time and left
   the file, except when the upload for that item failed in the same run: then it
   deleted the file.
+- A `push` leaves a lock that somebody set in Canvas on the file it was set on.
+  When a file item that says `published: true` went to another file afterwards,
+  the push took the lock along: it closed the new file, and every other file
+  item on that one, and only said "1 item marked unpublished". The item now has
+  the state of the file it goes to. A new file is open, and one that is locked
+  already, or closed by another file item, stays closed and is named. **An item
+  that somebody unpublished in Canvas on purpose is therefore open to students
+  again when you push it with another `file_ref`, or with a new name for its
+  file.** To keep it closed, run a `sync` before you change `file_ref`, or write
+  `published: false` into the item. A `sync` still closes the new file and
+  writes `published: false` here, and now names the file, the item and the
+  reason under "Locked on Canvas". See
+  [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - `status` no longer lists the file behind a file item as one nothing embeds any
   more, and a dry run with `--prune-canvas` no longer says it would delete it.
   That happened once no page linked the file itself any longer, for instance

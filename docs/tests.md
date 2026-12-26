@@ -264,9 +264,10 @@ After each it checks that the run opened no file on Canvas without a file item
 that says `published: true`, or an unpublished one that had it closed and is on
 it no longer, that a file an upload opened was locked in the next request when
 the run left it closed, that no file a file item here is on is called unused or
-deleted, that a file a page was given holds the bytes it has here, that the dry
-run before it announced only what it unlocked, and that after a `sync` the file
-items on one file have the state of that file.
+deleted, that it closed a file only for a file item here that does not say
+`published: true`, that a file a page was given holds the bytes it has here,
+that the dry run before it announced only what it unlocked, and that after a
+`sync` the file items on one file have the state of that file.
 
 ## Manual End-to-End Checks
 

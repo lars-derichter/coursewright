@@ -267,25 +267,28 @@ describe('a file item that leaves the file of another one', () => {
   });
 
   it('is closed with one that Canvas unpublished, which is said of Canvas', async (t) => {
-    // Somebody locked the file of a published file item, which then goes to
-    // the file of another one. A push takes the state Canvas has along, and
-    // writes no file here: the item still says published.
+    // Somebody locked the file of a published file item, and another one comes
+    // to it. A push takes the state Canvas has for the file, and writes no file
+    // here: both items still say published.
     const course = filesCourse(t, {
       ...tree(true, true),
       [SECOND]: wrapper('Again', true, '_files/other.docx'),
       [OTHER]: 'other',
     });
     await course.run('push');
-    course.canvas.file(rowOf(course, SECOND).canvas_id).published = false;
+    const { canvas_id: id } = rowOf(course, FIRST);
+    course.canvas.file(id).published = false;
     course.write(SECOND, wrapper('Again', true));
     const out = await course.run('push');
 
     assert.ok(out.includes(SECTION), out);
     assert.match(
       out,
-      /01-word\.md: 01-start\/02-again\.md is unpublished on Canvas/,
+      /02-again\.md: 01-start\/01-word\.md is unpublished on Canvas/,
     );
-    assert.doesNotMatch(out, /02-again\.md says `published: false`/);
+    assert.doesNotMatch(out, /01-word\.md says `published: false`/);
+    assert.equal(rowOf(course, SECOND).canvas_id, id);
+    assert.equal(course.canvas.file(id).published, false);
     assert.equal(says(course, SECOND), true);
   });
 

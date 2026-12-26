@@ -345,15 +345,63 @@ function unlockedLines(refs) {
  * No failure: somebody may have locked each on purpose. A pull names the ones
  * whose unpublished file item is gone (`itemGone`), which a push would unlock.
  * And the run that uploads a file names one that an unpublished file item here
- * closes (`closedBy`).
+ * closes (`closedBy`), one closed by a lock that came along with its item
+ * (`movedLock`), and one an item came to that was locked already (`closes`).
  */
 function leftLockedLines(files) {
   return [
     ...leftLockedGroup(
-      files.filter(({ itemGone, closedBy }) => !itemGone && !closedBy),
+      files.filter(
+        ({ itemGone, closedBy, closes }) => !itemGone && !closedBy && !closes,
+      ),
     ),
     ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
-    ...closedUploads(files.filter(({ closedBy }) => closedBy)),
+    ...closedUploads(
+      files.filter(({ closedBy, movedLock }) => closedBy && !movedLock),
+    ),
+    ...movedLocks(files.filter(({ movedLock }) => movedLock)),
+    ...foundLocked(files.filter(({ closes }) => closes)),
+  ];
+}
+
+const onPages = (pages) => (pages.length > 0 ? `, on ${pages.join(', ')}` : '');
+
+/** The ones a file item closed by a lock from the file it was on before. */
+function movedLocks(files) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  return [
+    ...files.map(
+      ({ ref, fileId, pages, closedBy }) =>
+        `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closedBy} ` +
+        'closes it',
+    ),
+    `  ${one ? 'That item was' : 'Those items were'} on another file, which ` +
+      'was locked in Canvas since the last sync. On Canvas that unpublishes ' +
+      `the item, so ${one ? 'it says' : 'they say'} \`published: false\` ` +
+      `here now, and ${one ? 'its new file is' : 'their new files are'} ` +
+      'closed. If students should have ' +
+      `${one ? 'it' : 'them'}, publish the file item: ` +
+      '`npx coursewright publish <path>`, then sync.',
+  ];
+}
+
+/** The locked ones a file item that says `published: true` came to. */
+function foundLocked(files) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  return [
+    ...files.map(
+      ({ ref, fileId, pages, closes }) =>
+        `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closes} is ` +
+        'on it now',
+    ),
+    `  ${one ? 'It was' : 'They were'} locked before this run, which left ` +
+      `${it} locked: somebody may have locked ${it} in Canvas on purpose. ` +
+      `So the file item is unpublished on Canvas, whatever it says here. If ` +
+      `students should have ${it}, publish ${it} in the Files area of the ` +
+      'course.',
   ];
 }
 

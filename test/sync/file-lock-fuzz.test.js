@@ -23,6 +23,9 @@ const { hashText } = require('../../lib/project/hash');
  *   run says they are there.
  * - No file that a file item here is on is listed as orphaned, announced for a
  *   prune, or gone after the run.
+ * - A run closes a file only for a file item here that does not say
+ *   `published: true`: a lock set in Canvas closes the file it was set on and no
+ *   other.
  * - A dry run writes nothing, and names as "Would unlock" only what the run
  *   after it unlocks.
  * - After a sync of the whole course, the file items on one file have one
@@ -31,10 +34,11 @@ const { hashText } = require('../../lib/project/hash');
 const RANGE = 40;
 
 /**
- * Seeds outside the range under which the engine once opened a file, and one
- * (139) under which it called a file unused that a new file item is on.
+ * Seeds outside the range under which the engine once opened a file, called one
+ * unused that a new file item is on (139), or closed one for a lock that was set
+ * on another (1416).
  */
-const WITNESSES = [139, 431, 575, 632, 776];
+const WITNESSES = [139, 431, 575, 632, 776, 1416];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
 
@@ -265,6 +269,10 @@ async function runAndCheck(course, command, options) {
   const closed = [...filesOnCanvas(course)]
     .filter(([, file]) => !isOpen(file))
     .map(([place]) => place);
+  // By id as well, since a file can be moved and replaced.
+  const closedFiles = [...filesOnCanvas(course).values()].filter(
+    (file) => !isOpen(file),
+  );
   const closing = new Set(
     fileRows(course)
       .filter(([, row]) => row.published === false)
@@ -285,6 +293,24 @@ async function runAndCheck(course, command, options) {
   if (!failed) assert.deepEqual(closedLate(course), [], 'locked late');
   if (!failed) assert.deepEqual(otherBytes(course), [], 'other bytes');
   const files = filesOnCanvas(course);
+  const stillClosed = new Set(
+    closedFiles.map(({ id }) => course.canvas.file(id)).filter(Boolean),
+  );
+  for (const [place, file] of files) {
+    if (isOpen(file) || stillClosed.has(file) || closed.includes(place)) {
+      continue;
+    }
+    const closers = fileRows(course).filter(
+      ([itemPath, row]) =>
+        String(row.canvas_id) === String(file.id) &&
+        publishedIn(course, itemPath) !== true,
+    );
+    assert.notDeepEqual(
+      closers,
+      [],
+      `${place} was closed, and nothing here said so`,
+    );
+  }
   for (const place of closed) {
     const file = files.get(place);
     if (!file || !isOpen(file)) continue;

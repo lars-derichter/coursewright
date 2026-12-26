@@ -780,6 +780,25 @@ quiz is in Canvas before its reference is, with a state of its own, so placing
 one never publishes or unpublishes it: a `sync` writes the state the quiz has
 into the file.
 
+A lock that somebody sets in Canvas on the file of a published file item reads
+as that item being unpublished there, and the item can go to another binary
+before the two sides meet again. A `sync` takes the state along: it closes the
+new file, writes `published: false` here in the same run, and names the file and
+the item under "Locked on Canvas" (`carriesLock` on the action). A `push` cannot
+write it here, and would close a file nobody locked, with every other file item
+on it, against the word of each of them. So under a `push` a lock set in Canvas
+closes the file it was set on and no other: the item takes the state of the file
+it goes to (`leavesLockedFile` in `lib/sync/plan.js`, `takesLock` on the
+action). A new file is open. One that is locked stays locked, by another file
+item that is unpublished or by somebody in Canvas. For the latter the run reads
+the list of the course's files, as for a page, when the state does not know the
+place of the binary (`lockedInPlace`), and names the file it leaves locked. The
+price is that a file item somebody unpublished in Canvas on purpose is open to
+students again once the wrapper names another file. Where nothing proves that it
+is another file the item stays closed: a binary of the same name in another
+folder, a file renamed in Canvas since the last sync, and a file without a
+wrapper, which only gets another number.
+
 An embedded file has no `published` of its own, yet it can be locked: by an
 unpublished file item on the same Canvas file. The lock stays when that item is
 deleted, goes with its module, is taken out of its module or goes to another

@@ -859,6 +859,13 @@ locked file that such a page shows is left locked, and the run that uploads it
 names it under "Locked on Canvas". A lock does not follow a file you rename
 here: under its new name it is a new file to Canvas, and open.
 
+That holds for the file of a file item too. When somebody locked it in Canvas,
+or unpublished the item there, and you then have `file_ref` name another file or
+give the file another name, a `push` opens the new file to students, because the
+item says `published: true` here. Run a `sync` before you change `file_ref`: it
+writes what was set in Canvas into the item. Or say `published: false` in the
+item yourself. A `sync` after the change keeps the item closed and names it.
+
 Whether a file is locked, a run knows from what Canvas answered earlier in that
 run. When somebody opens the file in Canvas in between, the run sends one
 request too many to open it and lists it under "Unlocked on Canvas" all the
