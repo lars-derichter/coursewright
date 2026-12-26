@@ -1701,6 +1701,10 @@ migration, which `npx coursewright migrate` carries out and
   made one for each test and removed none, some 550 a run. They are removed now,
   and `npm test` fails a test file that leaves one
   (`test/helpers/temp-guard.js`).
+- `validate` parses each page once a run, where it did so up to seven times:
+  `markdownTokens` in `lib/convert/markdown-tokens.js` gives the tokens, and
+  what asks a page something takes them. On a course of 310 pages that halves
+  the time it takes.
 
 ## 1.10.0 (2026-12-09)
 

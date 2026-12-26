@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const { Lexer } = require('marked');
 
 const {
   scanCourse,
@@ -20,13 +19,13 @@ const {
   loadCourseConfig,
   silenceConfigWarnings,
 } = require('../lib/config/course-config');
+const { markdownTokens } = require('../lib/convert/markdown-tokens');
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
 const {
   linksIn,
-  referenceLinksIn,
-  schemeLinksIn,
+  schemeLinksAmong,
   siteAddressAdvice,
-  siteLinksIn,
+  siteLinksAmong,
 } = require('../lib/convert/site-links');
 const { siteRoutes } = require('../lib/convert/site-routes');
 const { isWebUrl } = require('../lib/convert/web-url');
@@ -89,27 +88,21 @@ const DEFINITION_LABEL = /^\s*\[([\s\S]*?)\]:/;
  * definition and is not one; a definition inside a blockquote or a list item
  * does not look like a top-level line and is one, resolving references
  * anywhere in the file. Lexing is local and synchronous — no network, no HTML
- * conversion — so it keeps validate's character. `Lexer.lex` is the static
- * form, which builds a fresh lexer with default options rather than picking up
- * whatever extensions another module registered on a shared one.
+ * conversion — so it keeps validate's character.
  *
- * @param {string} body - Markdown with the frontmatter already stripped.
+ * @param {Array<object>} tokens - From `markdownTokens`.
  * @returns {Array<object>} Marked's `def` tokens, outermost first.
  */
-function referenceDefinitions(body) {
+function referenceDefinitions(tokens) {
   const defs = [];
-  const walk = (tokens) => {
-    for (const token of tokens || []) {
+  const walk = (nested) => {
+    for (const token of nested || []) {
       if (token.type === 'def') defs.push(token);
       walk(token.tokens);
       walk(token.items);
     }
   };
-  try {
-    walk(Lexer.lex(body));
-  } catch {
-    // Lexing may fail on unusual content
-  }
+  walk(tokens);
   return defs;
 }
 
@@ -151,19 +144,12 @@ const malformedMessage = (address) =>
  * The site build refuses such a definition whether a link uses it or not
  * (`src/plugins/remark-course-boundary.js`), in a page read as MDX too.
  *
- * @param {string} raw - The whole file.
+ * @param {Array<object>} tokens - Of the page, from `markdownTokens`.
  * @param {string} itemDir - The page's folder, under `course/`.
  * @param {{ courseDir: string, projectRoot: string }} where
  * @returns {Set<string>}
  */
-function definitionsOutside(raw, itemDir, { courseDir, projectRoot }) {
-  let body;
-  try {
-    body = parseFrontmatter(raw).content;
-  } catch {
-    // Reported by whoever reads the page.
-    return new Set();
-  }
+function definitionsOutside(tokens, itemDir, { courseDir, projectRoot }) {
   const leaves = (address) => {
     if (isSiteAddress(address)) {
       const where = { courseDir, projectDir: projectRoot };
@@ -177,7 +163,7 @@ function definitionsOutside(raw, itemDir, { courseDir, projectRoot }) {
     );
   };
   return new Set(
-    referenceDefinitions(body)
+    referenceDefinitions(tokens)
       .map((def) => def.href || '')
       .filter(leaves),
   );
@@ -277,6 +263,7 @@ function folderProblems(
  * @param {string} raw - The whole file.
  * @param {object} where
  * @param {string} where.scannable - `raw` with its code blanked out.
+ * @param {Array<object>} where.tokens - Its body, from `markdownTokens`.
  * @param {Set<string>} where.pages - Every item, by its path under `course/`.
  * @param {Set<string>} where.sitePages - Every page on the website alone.
  * @param {string} where.courseDir
@@ -297,11 +284,22 @@ function folderProblems(
 function addressProblems(
   relativePath,
   raw,
-  { scannable, pages, sitePages, courseDir, projectRoot, mdx, names, routes },
+  {
+    scannable,
+    tokens,
+    pages,
+    sitePages,
+    courseDir,
+    projectRoot,
+    mdx,
+    names,
+    routes,
+  },
 ) {
   const errors = [];
   const unsure = [];
   const itemDir = path.posix.dirname(relativePath);
+  const links = linksIn(raw, { mdx, tokens });
   const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
   const hrefs = [];
   let match;
@@ -322,7 +320,7 @@ function addressProblems(
   // being there or not. An image behind a reference is shown, so it passes.
   const behindReference = new Set();
   const shown = new Set();
-  const definedOutside = definitionsOutside(raw, itemDir, {
+  const definedOutside = definitionsOutside(tokens, itemDir, {
     courseDir,
     projectRoot,
   });
@@ -331,7 +329,8 @@ function addressProblems(
       `${relativePath}: reference-style definition ${outsideMessage(address)}`,
     );
   }
-  for (const { address, image } of referenceLinksIn(raw)) {
+  for (const { address, image, form } of links) {
+    if (form !== 'reference') continue;
     if (image) shown.add(address);
     if (image || !isRelativeAddress(address) || isMalformed(address)) continue;
     if (definedOutside.has(address)) continue;
@@ -372,7 +371,7 @@ function addressProblems(
   const withScheme = [];
   const atRoot = new Set();
   const siteErrors = new Set();
-  for (const { address, image, form } of siteLinksIn(raw, { mdx })) {
+  for (const { address, image, form } of siteLinksAmong(links)) {
     if (form === 'reference' && definedOutside.has(address)) continue;
     if (!image && leadsToPage(address)) continue;
     const problem = isMalformed(address)
@@ -398,7 +397,7 @@ function addressProblems(
       if (needsRootSite(address, { image, form })) atRoot.add(address);
     }
   }
-  for (const { address, image, onSite: works } of schemeLinksIn(raw)) {
+  for (const { address, image, onSite: works } of schemeLinksAmong(links)) {
     if (works) {
       onSite.add(address);
       withScheme.push({ address, image });
@@ -409,7 +408,6 @@ function addressProblems(
     );
   }
   errors.push(...siteErrors);
-  const links = linksIn(raw, { mdx });
   /** The message about a path under `course/` that is misspelt, or null. */
   const misspelt = (target, { opens = false, address } = {}) => {
     const onDisk = names(courseDir, target);
@@ -554,11 +552,11 @@ const linesBefore = (raw, body) =>
  * gone from the page, on the site and on Canvas alike. One for each tag and
  * line.
  */
-function tagWarnings(relativePath, raw, body) {
+function tagWarnings(relativePath, raw, body, tokens) {
   const before = linesBefore(raw, body);
   return [
     ...new Set(
-      unknownHtmlTags(body).map(
+      unknownHtmlTags(body, tokens).map(
         ({ tag, line }) =>
           `${relativePath}:${before + line}: ${tag} reads as an HTML tag that does not exist, not as text, so it does not show on the page. Put code in backticks (\`List<String>\`), or write the < as \\<.`,
       ),
@@ -746,8 +744,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         );
       }
 
+      const tokens = markdownTokens(body);
       if (!readsMdx) {
-        warnings.push(...tagWarnings(item.relativePath, raw, body));
+        warnings.push(...tagWarnings(item.relativePath, raw, body, tokens));
       }
 
       // Footnotes are GitHub Flavored Markdown, and the site and the exports
@@ -838,6 +837,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       const scannable = maskCodeRegions(raw);
       const found = addressProblems(item.relativePath, raw, {
         scannable,
+        tokens,
         pages: allPaths,
         sitePages,
         courseDir,
@@ -892,7 +892,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       // references yet is warned about too: it is one reference away from
       // being the same broken page.
       const seenDefs = new Set();
-      for (const def of referenceDefinitions(body)) {
+      for (const def of referenceDefinitions(tokens)) {
         const dest = def.href || '';
         if (!dest.includes('_files/')) continue;
         // Same skip as above: only a relative path is the broken case. One
@@ -932,9 +932,11 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         `${file}: an .mdx file is a page on the website only. It never goes to Canvas and is in no export; make it a .md file if it has to.`,
       );
     }
+    let tokens = [];
     try {
       const { data, content } = parseFrontmatter(raw);
-      if (!mdx) warnings.push(...tagWarnings(file, raw, content));
+      tokens = markdownTokens(content);
+      if (!mdx) warnings.push(...tagWarnings(file, raw, content, tokens));
       // The website makes a card of it here too. Without a `file_ref` it is a
       // page like any other.
       errors.push(...fileRefErrors(file, data));
@@ -943,6 +945,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     }
     const found = addressProblems(file, raw, {
       scannable: maskCodeRegions(raw),
+      tokens,
       pages: allPaths,
       sitePages,
       courseDir,

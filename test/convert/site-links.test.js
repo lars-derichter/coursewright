@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 
 const {
   linksIn,
-  schemeLinksIn,
-  siteLinksIn,
+  schemeLinksAmong,
+  siteLinksAmong,
 } = require('../../lib/convert/site-links');
 const { cliProject, page } = require('../helpers/cli-project');
 const { filesCourse } = require('../helpers/files-course');
@@ -50,9 +50,9 @@ describe('linksIn, on an image that is a link', () => {
   });
 
   it('names both to whoever asks for addresses of the website', () => {
-    const raw = '[![logo](/img/logo.png)](pathname:///demo.html)';
-    assert.deepEqual(siteLinksIn(raw), [inline('/img/logo.png', true)]);
-    assert.deepEqual(schemeLinksIn(raw), [
+    const links = linksIn('[![logo](/img/logo.png)](pathname:///demo.html)');
+    assert.deepEqual(siteLinksAmong(links), [inline('/img/logo.png', true)]);
+    assert.deepEqual(schemeLinksAmong(links), [
       { address: 'pathname:///demo.html', image: false, onSite: true },
     ]);
   });
