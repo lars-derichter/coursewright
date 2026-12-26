@@ -835,8 +835,8 @@ is played on a copy of the sync state and what is left is judged by the same
 rules. That takes no request, because the gather reads every file a file item is
 on, with its lock. What takes one is not announced: a file whose item was
 deleted in Canvas, or one a page here shows for the first time in that run. The
-two sections about a lock are printed under `--quiet` as well, since what
-students can open is no detail of a run.
+sections about a lock are printed under `--quiet` as well, since what students
+can open is no detail of a run.
 
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the
@@ -846,8 +846,10 @@ mistake is not. Where a page students can see shows such a file and the answer
 to an upload says it is locked, the report names it under "Locked on Canvas",
 with the page. That is no failure and costs no request, so a locked file that no
 run uploads is not found. An upload of a file that an unpublished file item here
-closes is named there too, with the item (`nameClosedUploads`): the counts of
-the report read as contents that students have.
+closes is named too, with the item (`nameClosedUploads`): the counts of the
+report read as contents that students have. It has a heading of its own, "Locked
+on Canvas for an unpublished file item here", because the run stands behind that
+lock and only found the other.
 
 The same bytes uploaded again do the opposite: Canvas keeps the id of the file
 and unlocks it, whatever locked it. Within one run a file goes up once
@@ -1018,11 +1020,11 @@ The other runs that exit non-zero are those that could not do what they were
 asked: a side with no module in it (`reportEmptySide`), a prune with nobody to
 ask, and a course-wide list Canvas would not give, which `gatherCanvas` hands
 over as `failedLists`. `runCommand` in `cli/canvas/run.js` holds the rule. Under
-`--quiet` the report is not printed, so the runner sends four of its sections to
+`--quiet` the report is not printed, so the runner sends five of its sections to
 stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused", so
 that a run that fails on an entry there still says why, and "Unlocked on Canvas"
-and "Locked on Canvas", which fail nothing and say what students can open since,
-or cannot.
+and the two that start with "Locked on Canvas", which fail nothing and say what
+students can open since, or cannot.
 
 ## Link Resolution
 

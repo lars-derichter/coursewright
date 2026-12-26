@@ -1770,6 +1770,63 @@ describe('new bytes for a page whose file item went to another file', () => {
   });
 });
 
+describe('the heading over a locked file', () => {
+  const BEFORE = 'Locked on Canvas before this run, and left locked\n';
+  const FOR_ITEM = 'Locked on Canvas for an unpublished file item here\n';
+
+  it('says so of one the run locked for an unpublished file item', async (t) => {
+    // `p4f-g1b-push` and `p4f-g1c-push`: the file is new in that run.
+    for (const command of ['push', 'sync']) {
+      const course = filesCourse(t, SHARED);
+      const out = await course.run(command);
+      assert.ok(out.includes(`${FOR_ITEM}  - ${DOCX}`), out);
+      assert.ok(!out.includes(BEFORE));
+    }
+  });
+
+  it('says so of one that was locked, in every command that leaves it', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, id } = await pushed(t, START);
+      course.canvas.file(id).published = false;
+      course.write(DOCX, 'v2');
+      const out = await course.run(command);
+      assert.ok(out.includes(`${BEFORE}  - ${DOCX}`), out);
+      assert.ok(!out.includes(FOR_ITEM));
+    }
+    const { course } = await pushed(t, SHARED);
+    const row = course.state().modules['01-start'].items[ITEM];
+    course.canvas.dropItem(row.module_item_id);
+    course.remove(ITEM);
+    const out = await course.run('pull');
+    assert.ok(out.includes(`${BEFORE}  - ${DOCX}`), out);
+    assert.ok(!out.includes(FOR_ITEM));
+  });
+
+  it('stands twice when a run has both, and under --quiet as well', async (t) => {
+    const more = '01-start/_files/more.docx';
+    const { course } = await pushed(t, {
+      ...SHARED,
+      [BASICS]: page(
+        'Basics',
+        '[A](_files/course.docx) [B](_files/more.docx).',
+      ),
+      [more]: 'm1',
+    });
+    course.canvas.file(course.state().files[more].canvas_file_id).published =
+      false;
+    course.write(DOCX, 'v2');
+    course.write(more, 'm2');
+    log.configure({ quiet: true });
+    try {
+      const out = await course.run('push');
+      assert.ok(out.includes(`${BEFORE}  - ${more}`), out);
+      assert.ok(out.includes(`${FOR_ITEM}  - ${DOCX}`), out);
+    } finally {
+      log.configure({ quiet: false });
+    }
+  });
+});
+
 describe('new contents for a file that an unpublished file item closes', () => {
   const CLOSED =
     /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md; 01-start\/02-word\.md closes it\n {2}Students cannot open it from that page, new contents and all\./;

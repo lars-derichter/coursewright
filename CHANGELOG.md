@@ -1223,8 +1223,10 @@ migration, which `npx coursewright migrate` carries out and
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - A `push` or a `sync` that uploads a file an unpublished file item closes,
   while a page students can see shows it, names the file, the page and the item
-  under "Locked on Canvas". It only counted the items it updated, and only
-  `npx coursewright validate` said that students could not open the file. See
+  under "Locked on Canvas for an unpublished file item here". A file the run
+  found locked is under "Locked on Canvas before this run, and left locked". The
+  report only counted the items it updated, and only `npx coursewright validate`
+  said that students could not open the file. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - An upload that fails no longer leaves an unpublished file item marked as
   published in `.canvas-sync.json` while its file is still locked on Canvas. A

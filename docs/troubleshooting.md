@@ -423,32 +423,34 @@ to it off the page.
 
 ### "Locked on Canvas" in the Report
 
-A page students can see links to or shows a file that is locked on Canvas, so
-they cannot open it from there. Under the file the report says why.
+A file is locked on Canvas, so students cannot open it from the page that links
+to it or shows it, nor from a file item that came to it in this run. The report
+has two headings that start with these words.
 
-When the line ends in the name of a file item that closes it, that item says
-`published: false` here, which closes the file for the page as well. The run
-that uploads the file says so, a first time or with new contents. Publish the
-item with `npx coursewright publish <path>` and sync, or take the link off the
-page.
+**"Locked on Canvas for an unpublished file item here".** The line ends in the
+name of a file item that closes the file. That item says `published: false`
+here, which closes the file for the page as well. The run that uploads the file
+says so, a first time or with new contents. Publish the item with
+`npx coursewright publish <path>` and sync, or take the link off the page.
 
-The report can add that the item was on another file, which was locked in Canvas
-since the last sync. Canvas shows that lock as the item being unpublished, so a
-`sync` that finds the item on a new file closes that one and writes
-`published: false` into the item. To open the file, publish the item as above.
+The report can add that this item was on another file, which was locked in
+Canvas since the last sync. Canvas shows that lock as the item being
+unpublished, so a `sync` that finds the item on a new file closes that one and
+writes `published: false` into the item. To open the file, publish the item as
+above.
 
-When the line ends in a file item that is on the file now, a `push` brought an
+**"Locked on Canvas before this run, and left locked".** The run found the lock
+and did not take it off. When the line ends in a file item, a `push` brought an
 item that says `published: true` to a file that somebody had locked in Canvas.
 It stays locked, and a `sync` would write `published: false` into the item. If
 students should have the file, publish it in **Files** in the Canvas course.
 
-Otherwise no file item is on the file. It was locked before the run, which left
-it locked. A sync takes such a lock off only when it removed the unpublished
-file item that had closed the file. Any other lock may be there on purpose, such
-as one on solutions that open on the day of the deadline, so the run that
-uploads the file names it and fails nothing. New contents stay locked as well.
-When the run sends the contents Canvas already has, Canvas unlocks the file, and
-the run locks it again in the next request.
+Otherwise no file item is on the file. A sync takes such a lock off only when it
+removed the unpublished file item that had closed the file. Any other lock may
+be there on purpose, such as one on solutions that open on the day of the
+deadline, so the run that uploads the file names it and fails nothing. New
+contents stay locked as well. When the run sends the contents Canvas already
+has, Canvas unlocks the file, and the run locks it again in the next request.
 
 After a `pull` the report can say that an unpublished file item had the file
 locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,

@@ -303,8 +303,9 @@ function sharedFileLines(entries) {
 
 const UNLOCKED_TITLE =
   'Unlocked on Canvas (a page shows the file, and no file item is on it)';
-const LOCKED_TITLE =
-  'Locked on Canvas (a page shows the file, and it was left locked)';
+// Two titles, because the run found the one lock and stands behind the other.
+const LEFT_LOCKED_TITLE = 'Locked on Canvas before this run, and left locked';
+const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 
 /** What takes a file from students, under a list of files a run opens to them. */
 const KEEP_CLOSED =
@@ -344,9 +345,7 @@ function unlockedLines(refs) {
  * pages. The run may have locked one again itself, after an upload opened it.
  * No failure: somebody may have locked each on purpose. A pull names the ones
  * whose unpublished file item is gone (`itemGone`), which a push would unlock.
- * And the run that uploads a file names one that an unpublished file item here
- * closes (`closedBy`), one closed by a lock that came along with its item
- * (`movedLock`), and one an item came to that was locked already (`closes`).
+ * And one that a file item came to is named with the item (`closes`).
  */
 function leftLockedLines(files) {
   return [
@@ -356,11 +355,21 @@ function leftLockedLines(files) {
       ),
     ),
     ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
+    ...foundLocked(files.filter(({ closes }) => closes)),
+  ];
+}
+
+/**
+ * The files that an unpublished file item here closes, whether the run locked
+ * them or they were: the run that uploads one names it (`closedBy`), and one
+ * closed by a lock that came along with its item (`movedLock`).
+ */
+function closedForItemLines(files) {
+  return [
     ...closedUploads(
       files.filter(({ closedBy, movedLock }) => closedBy && !movedLock),
     ),
     ...movedLocks(files.filter(({ movedLock }) => movedLock)),
-    ...foundLocked(files.filter(({ closes }) => closes)),
   ];
 }
 
@@ -715,7 +724,8 @@ function buildReport(report, options = {}) {
     wouldUnlockLines(options.wouldUnlock || []),
   );
   section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
-  section(LOCKED_TITLE, leftLockedLines(options.leftLocked || []));
+  section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
+  section(LEFT_LOCKED_TITLE, leftLockedLines(options.leftLocked || []));
 
   // --- Adopted -------------------------------------------------------------
   // An adoption is an ordinary update in the summary above, so without this
@@ -1055,13 +1065,14 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
 
 /**
  * The sections of the report a run under `--quiet` prints: the two that fail
- * it, and the two that say what students can open on Canvas since, or cannot.
+ * it, and the three that say what students can open on Canvas since, or cannot.
  */
 const QUIET_SECTIONS = new Set([
   'Skipped',
   'Refused',
   UNLOCKED_TITLE,
-  LOCKED_TITLE,
+  CLOSED_TITLE,
+  LEFT_LOCKED_TITLE,
 ]);
 
 /**
