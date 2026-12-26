@@ -303,14 +303,64 @@ describe('a file that a run would unlock', () => {
     await holds(course, 'push', { pruneCanvas: true }, false);
   });
 
-  it('is not named when the item was deleted in Canvas, which only a request would show', async (t) => {
-    const { course } = await pushed(t, SHARED);
+  /** Named with a doubt: only a request says whether the file is locked. */
+  const MAY =
+    /May unlock on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx\n[^\n]*asks Canvas/;
+
+  it('is named as one it may unlock when the item was deleted in Canvas', async (t) => {
+    for (const here of [true, false]) {
+      const { course } = await pushed(t, SHARED);
+      const row = course.state().modules['01-start'].items[ITEM];
+      course.canvas.dropItem(row.module_item_id);
+      if (here) course.remove(ITEM);
+      const options = here ? {} : { pruneLocal: true };
+      for (const [command, more] of [
+        ['sync', { ...options, dryRun: true }],
+        ...(here ? [['push', { dryRun: true }], ['status']] : []),
+      ]) {
+        const said = await preview(course, command, more);
+        assert.match(said, MAY, command);
+        assert.doesNotMatch(said, /Would unlock/);
+      }
+      assert.match(await course.run('sync', options), REPORT);
+    }
+  });
+
+  it('is named so when the module of the item was deleted in Canvas', async (t) => {
+    const { course } = await pushed(t, ACROSS);
+    course.canvas.dropModule(
+      course.state().modules['02-next'].canvas_module_id,
+    );
+    course.remove('02-next');
+    assert.match(await preview(course, 'sync', { dryRun: true }), MAY);
+    assert.match(await course.run('sync'), REPORT);
+  });
+
+  it('is not named when that item was published at the last sync, or by a pull', async (t) => {
+    for (const published of [true, false]) {
+      const { course } = await pushed(t, {
+        ...SHARED,
+        [ITEM]: wrapper({ published }),
+      });
+      const row = course.state().modules['01-start'].items[ITEM];
+      course.canvas.dropItem(row.module_item_id);
+      course.remove(ITEM);
+      const command = published ? 'push' : 'pull';
+      const said = await preview(course, command, { dryRun: true });
+      assert.doesNotMatch(said, /(May|Would) unlock/);
+    }
+  });
+
+  it('is not named while an unpublished file item here is for it', async (t) => {
+    const { course } = await pushed(t, {
+      ...SHARED,
+      '01-start/03-again.md': wrapper({ title: 'Again' }),
+    });
     const row = course.state().modules['01-start'].items[ITEM];
     course.canvas.dropItem(row.module_item_id);
     course.remove(ITEM);
     const said = await preview(course, 'push', { dryRun: true });
-    assert.doesNotMatch(said, /Would unlock/);
-    assert.match(await course.run('push'), REPORT);
+    assert.doesNotMatch(said, /(May|Would) unlock/);
   });
 });
 

@@ -367,6 +367,20 @@ function wouldUnlockLines(refs) {
   return [...refs.map((ref) => `  - ${ref}`), `  ${why} ${KEEP_CLOSED}`];
 }
 
+/** The ones it takes asking Canvas for, whose file item is gone there. */
+function mayUnlockLines(refs) {
+  if (refs.length === 0) return [];
+  const one = refs.length === 1;
+  const it = one ? 'it' : 'them';
+  return [
+    ...refs.map((ref) => `  - ${ref}`),
+    `  An unpublished file item had ${it} locked at the last sync, and Canvas ` +
+      `no longer has that item. The run asks Canvas for ${it}. If ` +
+      `${one ? 'it is' : 'one is'} still locked, the run unlocks it, and ` +
+      `students can open it. ${KEEP_CLOSED}`,
+  ];
+}
+
 /** The files a run unlocked, and why it did. */
 function unlockedLines(refs) {
   if (refs.length === 0) return [];
@@ -763,6 +777,10 @@ function buildReport(report, options = {}) {
   section(
     'Would unlock on Canvas (a page shows the file, and no file item would be on it)',
     wouldUnlockLines(options.wouldUnlock || []),
+  );
+  section(
+    'May unlock on Canvas (a page shows the file, and its file item is gone there)',
+    mayUnlockLines(options.mayUnlock || []),
   );
   const lockedLate = (
     run.executed ? written : [...written, ...(report.withheld || [])]

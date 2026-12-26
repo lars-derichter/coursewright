@@ -838,10 +838,12 @@ file item is gone and no later run would look at the file. A dry run and
 `status` announce it under "Would unlock on Canvas" (`foreseeUnlocks`): the plan
 is played on a copy of the sync state and what is left is judged by the same
 rules. That takes no request, because the gather reads every file a file item is
-on, with its lock. What takes one is not announced: a file whose item was
-deleted in Canvas, or one a page here shows for the first time in that run. The
-sections about a lock are printed under `--quiet` as well, since what students
-can open is no detail of a run.
+on, with its lock. A file whose item was deleted in Canvas is not read, so it is
+under "May unlock on Canvas": its row says that the item had it closed, and the
+run asks Canvas for the lock before it unlocks anything. What is not announced
+is a file that a page here shows for the first time in that run. The sections
+about a lock are printed under `--quiet` as well, since what students can open
+is no detail of a run.
 
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the

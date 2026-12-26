@@ -670,7 +670,7 @@ async function runCommand(command, options = {}) {
     shownBy: shownToStudents(local, courseDir),
     allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
   };
-  let wouldUnlock = [];
+  let unlocks = { would: [], may: [] };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -698,7 +698,7 @@ async function runCommand(command, options = {}) {
   // would do. A pull sends nothing to Canvas, and neither does its preview.
   if (!writes && !report.collision && (write.canvas || !write.local)) {
     const { actions, withheld } = report;
-    wouldUnlock = foreseeUnlocks(
+    unlocks = foreseeUnlocks(
       { actions: write.canvas ? actions : withheld },
       known,
     );
@@ -711,7 +711,8 @@ async function runCommand(command, options = {}) {
     applied: writes ? outcome.applied : undefined,
     kept: outcome.kept,
     unlocked: outcome.unlocked,
-    wouldUnlock,
+    wouldUnlock: unlocks.would,
+    mayUnlock: unlocks.may,
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
     pruneCanvas: policy.pruneCanvas === true,

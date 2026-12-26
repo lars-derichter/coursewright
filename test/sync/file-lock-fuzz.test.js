@@ -27,7 +27,8 @@ const { hashText } = require('../../lib/project/hash');
  *   `published: true`: a lock set in Canvas closes the file it was set on and no
  *   other.
  * - A dry run writes nothing, and names as "Would unlock" only what the run
- *   after it unlocks.
+ *   after it unlocks, and what that run unlocks for a file item gone on Canvas
+ *   as "May unlock".
  * - After a sync of the whole course, the file items on one file have one
  *   publish state, which is that of the file.
  * - What the report calls locked is locked after the run, and what it calls open
@@ -279,11 +280,13 @@ function otherBytes(course) {
 async function runAndCheck(course, command, options) {
   const isOpen = (file) => file.published !== false;
   let announced = [];
+  let mentioned = [];
   if (command !== 'pull') {
     const dry = await course.run(command, { ...options, dryRun: true });
     assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
     assert.deepEqual(calledUnused(course, dry), [], 'called unused');
     announced = listedUnder('Would unlock on Canvas', dry);
+    mentioned = [...announced, ...listedUnder('May unlock on Canvas', dry)];
   }
   const closed = [...filesOnCanvas(course)]
     .filter(([, file]) => !isOpen(file))
@@ -300,7 +303,8 @@ async function runAndCheck(course, command, options) {
       .map((file) => `${file.folder}/${file.name}`),
   );
 
-  const { pending_locks: pending = {} } = course.state();
+  const { pending_locks: pending = {}, files: embedded } = course.state();
+  const known = Object.keys(embedded);
 
   process.exitCode = 0;
   const output = await course.run(command, options);
@@ -368,6 +372,11 @@ async function runAndCheck(course, command, options) {
   const unlocked = listedUnder('Unlocked on Canvas', output);
   for (const ref of failed ? [] : announced) {
     assert.ok(unlocked.includes(ref), `${ref} was announced and not unlocked`);
+  }
+  for (const ref of command === 'pull' ? [] : unlocked) {
+    // Not one that a page here shows for the first time in this run.
+    if (!known.includes(ref)) continue;
+    assert.ok(mentioned.includes(ref), `${ref} was unlocked, unannounced`);
   }
 
   if (command !== 'sync' || options.module || failed) return;

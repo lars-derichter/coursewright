@@ -1281,6 +1281,9 @@ migration, which `npx coursewright migrate` carries out and
   of that name is in the list. It locks the file again and names it under
   "Locked on Canvas". When Canvas will not give that list, the file is not sent
   and its page fails with the reason; the next run sends both.
+- A dry run and `status` name a file that the run may open to students because
+  its unpublished file item was deleted in Canvas, under "May unlock on Canvas".
+  They only said "1 row dropped", and the run after them unlocked the file.
 - A `push` or a `sync` that uploads the file of an unpublished file item, and
   finds that somebody opened it in Canvas, names the file and the item under
   "Open on Canvas with an unpublished file item here". It said that the file was

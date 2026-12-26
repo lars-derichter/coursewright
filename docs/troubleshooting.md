@@ -413,9 +413,12 @@ off the file: you deleted it and pruned, or its `file_ref` names another file
 now. A page students can see still shows the file, so the run unlocked it, and
 students can open it. The run says so under `--quiet` too.
 
-Under "Would unlock on Canvas" a dry run and `status` say it beforehand. They
-ask Canvas nothing extra for it, so they cannot tell when somebody deleted the
-item in Canvas, or when a page shows the file for the first time in that run.
+Under "Would unlock on Canvas" a dry run and `status` say it beforehand. When
+somebody deleted the item in Canvas, or its module, they name the file under
+"May unlock on Canvas" instead. They ask Canvas nothing extra, so they do not
+know whether that file is still locked; the run itself asks, and unlocks it when
+it is. They cannot tell when a page shows the file for the first time in that
+run.
 
 To keep the file from students, give it a file item that says
 `published: false`, lock it in **Files** in the Canvas course, or take the link
