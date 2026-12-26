@@ -894,8 +894,10 @@ migration, which `npx coursewright migrate` carries out and
   the PDF with one line that names the page and the address and says which
   formats it takes. It used to stop the export under a name nobody has seen. An
   AVIF, a HEIC, an ICO, a PSD or a JPEG 2000 from the web, which no export
-  takes, is called that and no longer "not an image". So is one in `_files/`
-  under the name of a PNG, in a Word export.
+  takes, is called that and no longer "not an image". So is one in `_files/` in
+  a Word export, under the name of a PNG or under its own: named `icon.ico` or
+  `scan.jp2`, such a file went into the document without a word, and is left out
+  with that line now.
 - A remote SVG that links to a picture instead of holding it is left out of a
   PDF in the same way, since Typst stops at such a drawing. A remote image that
   is damaged, a PNG that ends halfway for instance, still stops the PDF, as a

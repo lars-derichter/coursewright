@@ -660,13 +660,19 @@ local function embedded(el, name)
       -- finds a type itself; the empty one is no type a document may hold.
       local kind = type_of(contents)
       if mime == "" then mime = kind end
+      -- An image no document shows, under its own name or another: an ICO, a
+      -- PSD. Pandoc has no type for a JPEG 2000 or a HEIC, so those went in as
+      -- `rId9.so` too. A PDF export stops at each and names it.
+      if not kind and shown_nowhere(contents) then
+        report(name, no_format(kind, contents))
+        return el.caption
+      end
       -- A name that says PNG over a file that is none, a text or a page of
       -- HTML: Word shows an empty frame for it and says nothing. A PDF export
       -- stops at such a file and names it.
       if is_known_by_bytes(mime) then
         if not kind then
-          report(name, shown_nowhere(contents) and no_format(kind, contents)
-            or "Its file is not an image, whatever its name says.")
+          report(name, "Its file is not an image, whatever its name says.")
           return el.caption
         end
         -- And a PNG that is named `.jpg` goes in as the PNG it is.

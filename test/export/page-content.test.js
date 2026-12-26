@@ -1294,6 +1294,39 @@ end
     }
   });
 
+  it('leaves an image no Word document takes out of one, under its own name too', () => {
+    // Under the name of a PNG each is called what it is. Under its own it went
+    // into the document without a word, a JPEG 2000 and a HEIC as `rId9.so`.
+    for (const [file, contents, what] of [
+      ['icon.ico', '\0\0\x01\0\x01\0\x20\x20\0\0\x01\0', 'an ICO'],
+      ['layers.psd', '8BPS\0\x01\0\0\0\0\0\0', 'a PSD'],
+      ['scan.jp2', '\0\0\0\x0CjP  \r\n\x87\n', 'a JPEG 2000'],
+      ['phone.heic', '\0\0\0\x24ftypheic\0\0\0\0', 'a HEIC'],
+    ]) {
+      fs.writeFileSync(path.join(files, file), Buffer.from(contents, 'latin1'));
+      const images = new PageImages();
+      const { result, messages } = runPandocOn(
+        combined(`See ![The picture](_files/${file}) here.`, {
+          courseDir,
+          images,
+        }),
+        'docx',
+        images,
+      );
+      assert.deepEqual(messages.split(/\r?\n/).filter(Boolean), [
+        '[export] Left out an image of the page "A Page": ' +
+          `course/01-mod/_files/${file}. It is ${what}, and a Word document ` +
+          'takes a PNG, a JPEG, a GIF, a BMP, a TIFF, a WebP or an SVG.',
+      ]);
+      const xml = result.get('word/document.xml').toString('utf8');
+      assert.match(wordText(xml), /See The picture here\./);
+      assert.deepEqual(
+        [...result.keys()].filter((name) => name.startsWith('word/media/')),
+        [],
+      );
+    }
+  });
+
   it('finds the path of a machine in an SVG where `validate` finds one', () => {
     drawings.forEach(({ svg }, n) =>
       fs.writeFileSync(path.join(files, `case-${n}.svg`), svg),
