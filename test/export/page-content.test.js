@@ -232,6 +232,20 @@ return filters
       }
     });
 
+    it('keeps a hyphen before a number from being a minus sign', () => {
+      const body =
+        'a -5, x:-5, **b**-5, UTF-8, 2026-12-27, a-1 and -½, [t -1](https://e.org/-1) https://e.org/-1';
+      for (const typst of [render(body), byOldPandoc(`${body}\n`)]) {
+        // Typst reads one where the hyphen begins a text, and not in a word.
+        assert.match(
+          typst,
+          /a \\-5, x:\\-5, #strong\[b\]\\-5, UTF-8, 2026-12-27, a-1 and\s\\-½,/,
+        );
+        assert.match(typst, /#link\("https:\/\/e\.org\/-1"\)\[t \\-1\]/);
+        assert.match(typst, /#link\("https:\/\/e\.org\/-1"\)(?!\[)/);
+      }
+    });
+
     it('prints as typed with a tag between the two', () => {
       const typst = render(
         'a-<i>-b</i>, c.<b>.d</b> and x/<i>/y</i>, which starts no comment.',

@@ -981,12 +981,15 @@ local SIGNS = { ["--"] = true, [".."] = true, ["-?"] = true, ["//"] = true }
 -- Whether the Typst writer of this pandoc writes the first three so that they
 -- print as typed, and a full stop behind an element so that it is one: Typst
 -- takes `#strong[notes].txt` for a field of the element, and stops at it. That
--- of 3.8 does neither. Asked of the writer itself, so that no number of a
--- version has to be right.
+-- of 3.8 does neither. And whether it keeps a hyphen before a number from
+-- being a minus sign, which none does so far. Asked of the writer itself, so
+-- that no number of a version has to be right.
 local function escapes_signs()
-  local text = pandoc.Plain({ pandoc.Strong({ pandoc.Str("a--b-?c..d") }), pandoc.Str(".e") })
+  local text = pandoc.Plain({
+    pandoc.Strong({ pandoc.Str("a--b-?c..d") }), pandoc.Str(".e"), pandoc.Space(), pandoc.Str("-1"),
+  })
   local typst = pandoc.write(pandoc.Pandoc({ text }), "typst")
-  return typst:find("[a-\\-b-\\?c.\\.d]\\.e", 1, true) ~= nil
+  return typst:find("[a-\\-b-\\?c.\\.d]\\.e", 1, true) ~= nil, typst:find("\\-1", 1, true) ~= nil
 end
 
 -- The texts on either side of a tag that is gone, as in `-<b>-</b>`, in one
@@ -1005,32 +1008,46 @@ local function joined(inlines)
   return out
 end
 
--- A text with the escapes the writer leaves out, for a pandoc that does.
-local function with_escapes(el)
+-- A text with the escapes the writer leaves out: those of the signs, for a
+-- pandoc that has none, and that of a hyphen before a number. Typst makes a
+-- minus sign of that hyphen where it begins a text, so behind a space, an
+-- element or a colon, and not in a word (`UTF-8`) or a date: `-5` printed with
+-- a hyphen at the start of a line of the source pandoc wrote and with a minus
+-- sign elsewhere. A hyphen behind a letter or a digit of ASCII is left, and
+-- one before a character outside it gets the escape too, which costs nothing:
+-- `½` is a number to Typst.
+local function with_escapes(el, signs, minus)
+  local text = el.text
+  if not text:find("[-.]") then return nil end
   local out, from = pandoc.Inlines({}), 1
-  if el.text:match("^%..") then
-    out:insert(pandoc.RawInline("typst", "\\."))
-    from = 2
+  local function escape(i)
+    if from < i then out:insert(pandoc.Str(text:sub(from, i - 1))) end
+    out:insert(pandoc.RawInline("typst", "\\" .. text:sub(i, i)))
+    from = i + 1
   end
-  for i = 2, #el.text do
-    local pair = el.text:sub(i - 1, i)
+  if signs and text:match("^%..") then escape(1) end
+  for i = 1, #text do
+    local pair = text:sub(i - 1, i)
     -- The writer of every version knows `//`.
-    if SIGNS[pair] and pair ~= "//" then
-      if from < i then out:insert(pandoc.Str(el.text:sub(from, i - 1))) end
-      out:insert(pandoc.RawInline("typst", "\\" .. pair:sub(2)))
-      from = i + 1
+    if signs and SIGNS[pair] and pair ~= "//" then
+      escape(i)
+    elseif minus and text:sub(i, i) == "-" and text:match("^[0-9\x80-\xFF]", i + 1)
+      and (i == 1 or not text:match("^[0-9A-Za-z]", i - 1))
+    then
+      escape(i)
     end
   end
   if from == 1 then return nil end
-  if from <= #el.text then out:insert(pandoc.Str(el.text:sub(from))) end
+  if from <= #text then out:insert(pandoc.Str(text:sub(from))) end
   return out
 end
 
 local function signs_as_typed(doc)
   if not FORMAT:match("typst") then return nil end
   local filter = { traverse = "topdown", Inlines = joined }
-  if not escapes_signs() then
-    filter.Str = with_escapes
+  local has_signs, has_minus = escapes_signs()
+  if not has_signs or not has_minus then
+    filter.Str = function(el) return with_escapes(el, not has_signs, not has_minus) end
     -- An address that is a link by itself is no text to the writer, which
     -- writes none for a link whose text is its address and nothing else. An
     -- address in bold is text, and is written.

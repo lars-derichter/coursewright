@@ -690,9 +690,10 @@ repository, and gives each a size nothing else in the course has. The checks:
   section is in that PDF once, under its page.
 - **GitHub Flavored Markdown**: a second fixture page with an `@Override`, a `$`
   in prose, a table, a task list, a footnote, strikethrough, `<br>`, `<sub>`,
-  `<sup>` and `<kbd>`, `--` and `...`, which Typst makes a dash and an ellipsis
-  of, and a raw Typst block that reads a file. Each has to come out as the text
-  it is, in the PDF and the DOCX, and unchanged in the markdown.
+  `<sup>` and `<kbd>`, `--`, `...` and the hyphen of `-5`, which Typst makes a
+  dash, an ellipsis and a minus sign of, and a raw Typst block that reads a
+  file. Each has to come out as the text it is, in the PDF and the DOCX, and
+  unchanged in the markdown.
 
 It needs pandoc 3.8 or later and Typst, installed as
 [What You Need](exporting.md#what-you-need) describes, plus `pdftotext`,

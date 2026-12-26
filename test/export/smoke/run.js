@@ -221,6 +221,8 @@ Press <kbd>Ctrl</kbd> for H<sub>2</sub>O in m<sup>3</sup>.
 
 Two hyphens -- and three full stops ... stay, in a --flag as well.
 
+At -5 degrees, tail -5 shows the last five lines.
+
 Open **notes**.txt first.
 
 | Two lines             |
@@ -700,6 +702,11 @@ function checkGfmText(text, where) {
     [
       'two hyphens and three full stops as typed',
       'Two hyphens -- and three full stops ... stay, in a --flag as well.',
+    ],
+    // Typst makes a minus sign of this hyphen, and no writer has an escape.
+    [
+      'a hyphen before a number as typed',
+      'At -5 degrees, tail -5 shows the last five lines.',
     ],
     ['a full stop right behind bold text', 'Open notes.txt first.'],
     ['a line break in a table cell', 'upper lower'],

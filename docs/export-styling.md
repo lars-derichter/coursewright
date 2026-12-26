@@ -33,15 +33,16 @@ Pandoc reads a page as GitHub Flavored Markdown, as the website and Canvas do,
 and not as pandoc's own markdown. So `@Override` and `$5` are text, a list may
 follow a line of text directly, and what only pandoc knows shows as typed: maths
 between dollar signs, citations, definition lists, `^super^`, and attributes in
-braces. Quotes stay straight, `--` stays two hyphens and `...` three full stops,
-as on the website: Typst would make a dash and an ellipsis of the two, so
-`lib/export/page-content.lua` sees to their escapes where the Typst writer of
-the installed pandoc, that of 3.8 for one, writes none. The reader is
-`PAGE_READER` in `lib/export/pandoc.js`, which names every extension it uses and
-why. Line endings make no difference: a page with Windows ones, or with a byte
-order mark in front, exports as any other. A `from:` or `reader:` in a
-`defaults.yml` of your own is ignored, with a warning, so that the website,
-Canvas and the exports read one dialect.
+braces. Quotes stay straight, `--` stays two hyphens, `...` three full stops and
+the hyphen of `-5` a hyphen, as on the website: Typst would make a dash, an
+ellipsis and a minus sign of them, so `lib/export/page-content.lua` sees to
+their escapes where the Typst writer of the installed pandoc writes none: that
+of 3.8 has none for the first two, and no writer so far has one for the third.
+The reader is `PAGE_READER` in `lib/export/pandoc.js`, which names every
+extension it uses and why. Line endings make no difference: a page with Windows
+ones, or with a byte order mark in front, exports as any other. A `from:` or
+`reader:` in a `defaults.yml` of your own is ignored, with a warning, so that
+the website, Canvas and the exports read one dialect.
 
 Before pandoc, the exporter rewrites the links, images, references and footnotes
 of a page, so that they work in one document. It leaves what is code or HTML as
