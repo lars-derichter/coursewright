@@ -1368,6 +1368,11 @@ migration, which `npx coursewright migrate` carries out and
   that another unpublished file item comes to in the same run. When no page
   shows the file that item was on, the preview did not see that it goes to
   another one, and the run after it left the file closed, as it should.
+- A file item that goes to another file no longer takes the old file from a
+  module item that is still on it in Canvas: one a colleague added there, or one
+  whose file here is deleted and that waits for your decision. The run asked
+  only the sync state whether something uses the old file, deleted it, and left
+  that item with nothing behind it.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and

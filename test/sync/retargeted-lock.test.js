@@ -64,6 +64,30 @@ const written = (course) =>
 const locks = (course) =>
   written(course).filter((request) => request.startsWith('PUT /files/'));
 
+describe('the file a file item goes away from', () => {
+  it('stays when a module item made in Canvas is on it', async (t) => {
+    const course = filesCourse(t, START);
+    await course.run('push');
+    const { canvas_id: first } = rowOf(course);
+    const { canvas_module_id: moduleId } = course.state().modules['01-start'];
+    await fetch(
+      `https://canvas.example.com/api/v1/courses/4242/modules/${moduleId}/items`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          module_item: { type: 'File', content_id: first, title: 'Theirs' },
+        }),
+      },
+    );
+    course.write(ITEM, wrapper('second'));
+    const out = await course.run('push');
+    assert.ok(course.canvas.file(first), 'the other item shows it');
+    assert.notEqual(rowOf(course).canvas_id, first);
+    assert.doesNotMatch(out, /Orphaned on Canvas[^]*first\.docx/);
+    assert.equal(process.exitCode, 0);
+  });
+});
+
 /** Pushed, and then the file of the item is locked in Canvas. */
 async function lockedInCanvas(t, tree = {}) {
   const course = filesCourse(t, { ...START, ...tree });
