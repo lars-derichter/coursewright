@@ -1957,6 +1957,11 @@ migration, which `npx coursewright migrate` carries out and
   the new picture. It now asks Canvas where each file of that name is, one
   request each and only before the upload of a new file, and moves the one in
   the way to the folder of its module.
+- A file of `course/_files/` no longer replaces the file of a module called
+  `shared` that you deleted here and did not prune from Canvas. Both go to the
+  folder `shared` there, so the new `logo.png` went over the module's, and the
+  item it still has on Canvas showed the new picture. The module's file now gets
+  its number in its name first, `logo-7000.png`.
 - New contents for a file that a sync moved to its own folder in the Files area
   go over that file, also where Canvas gave it another name there because yours
   was taken. A `diagram.png` that Canvas had made `diagram-1.png` used to go up

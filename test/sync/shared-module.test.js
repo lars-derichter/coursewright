@@ -76,6 +76,49 @@ describe('a module folder named shared', () => {
   });
 });
 
+describe('a module named shared that was pushed before and is gone here', () => {
+  // Its rows stay until a prune, and its files are in the Canvas folder that
+  // `course/_files/` goes to. The folder its own path mirrors is that same one,
+  // so moving its file there cleared nothing.
+  async function left(t) {
+    const course = filesCourse(t, {
+      '01-intro/01-welcome.md': '---\ntitle: Welcome\n---\n\nSoon.\n',
+      '02-shared/logo.png': 'of the module',
+    });
+    await course.run('push');
+    const { canvas_id: id } =
+      course.state().modules['02-shared'].items['02-shared/logo.png'];
+    // As an engine without the rule left it: the folder had no number.
+    course.setState(
+      JSON.parse(
+        JSON.stringify(course.state()).replaceAll('02-shared', 'shared'),
+      ),
+    );
+    course.canvas.moveFile(id, 'shared');
+    course.remove('02-shared');
+    return { course, id };
+  }
+
+  it('keeps its file when a shared file of that name goes up', async (t) => {
+    const { course, id } = await left(t);
+    for (const [relative, contents] of Object.entries(TREE)) {
+      course.write(relative, contents);
+    }
+    await course.run('push');
+
+    assert.equal(String(course.canvas.file(id).bytes), 'of the module');
+    assert.deepEqual(course.shown('welcome'), ['of the course']);
+    assert.deepEqual(course.canvas.fileList(), [
+      'icons/note.svg',
+      `shared/logo-${id}.png`,
+      'shared/logo.png',
+    ]);
+
+    await course.run('push');
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+});
+
 describe('a command that names a module Shared', () => {
   it('gives it a number, so its files stay apart', (t) => {
     const project = cliProject(t, {
