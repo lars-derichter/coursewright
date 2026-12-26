@@ -578,12 +578,13 @@ The scanner is strict, and quiet about most of it:
   of the course: the binary stays in the module it was in, and the links to it
   are repointed. The website does follow a link. To a page of the course it has
   a page for the link as well, one that only the website has, so `validate`
-  warns about a link from another page to it. On a link to anything else its
-  build stops, a page from outside `course/` or a file in it that is no page of
-  the website itself (a name that starts with `_` or a dot, a folder nested too
-  deep, no markdown), so `validate` reports such a link as an error. Put the
-  file itself in the module, or offer it through a
-  [`file_ref`](frontmatter.md#file-item) in a `_files/` folder.
+  warns about a link from another page to it, and a push says the same and
+  leaves the link as it is written. On a link to anything else its build stops,
+  a page from outside `course/` or a file in it that is no page of the website
+  itself (a name that starts with `_` or a dot, a folder nested too deep, no
+  markdown), so `validate` reports such a link as an error. Put the file itself
+  in the module, or offer it through a [`file_ref`](frontmatter.md#file-item) in
+  a `_files/` folder.
 - **Numeric prefixes drive order.** A file or folder without a `NN-` prefix gets
   position 0, so it sorts first and ties with every other unprefixed sibling in
   whatever order the filesystem returns. `validate` warns, but push proceeds.

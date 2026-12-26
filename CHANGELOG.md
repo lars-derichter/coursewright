@@ -2134,6 +2134,9 @@ migration, which `npx coursewright migrate` carries out and
   It sent the page a second time at the end of the run, with the same text, as
   it does for a link to a page it still has to make: one request too many for
   each push of such a page, since 1.0.0.
+- A push says of a link to a page behind a symbolic link what
+  `npx coursewright validate` says of it: that it is left as written and leads
+  nowhere on Canvas. It said nothing, and wrote the page twice as well.
 
 ### For Work on Coursewright Itself
 

@@ -1,5 +1,7 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
 
 const { cliProject, page } = require('../helpers/cli-project');
 const { filesCourse } = require('../helpers/files-course');
@@ -26,12 +28,30 @@ const TREE = {
 };
 const PAGE = '01-a/01-one.md';
 
-const pushed = async (t, body, more = {}) => {
+/**
+ * A link beside the page to the licence. False where none may be made, which is
+ * Windows for a user without the right to.
+ */
+function linkBesidePage(courseDir) {
+  try {
+    fs.symlinkSync(
+      path.join('..', 'LICENSE.md'),
+      path.join(courseDir, '01-a', '04-link.md'),
+    );
+    return true;
+  } catch (error) {
+    if (error.code !== 'EPERM') throw error;
+    return false;
+  }
+}
+
+const pushed = async (t, body, more = {}, prepare = () => {}) => {
   const course = filesCourse(t, {
     ...TREE,
     ...more,
     [PAGE]: page('One', body),
   });
+  prepare(course.path('.'));
   const output = await course.run('push');
   const said = output
     .split('\n')
@@ -41,12 +61,14 @@ const pushed = async (t, body, more = {}) => {
 };
 
 /** What `validate` warns about the page, past its name. */
-const validated = (t, body) => {
+const validated = (t, body, prepare = () => {}) => {
   const files = Object.entries({ ...TREE, [PAGE]: page('One', body) });
-  const { output } = cliProject(
+  const project = cliProject(
     t,
     Object.fromEntries(files.map(([name, text]) => [`course/${name}`, text])),
-  ).run('validate');
+  );
+  prepare(path.join(project.dir, 'course'));
+  const { output } = project.run('validate');
   return output
     .split('\n')
     .filter((line) => line.includes(`⚠ ${PAGE}: links to `))
@@ -99,6 +121,45 @@ describe('a push of a page that links to what only the website has', () => {
       assert.deepEqual(course.canvas.uploads, []);
     });
   }
+
+  it('says so of a page behind a symbolic link, as validate does', async (t) => {
+    let made = true;
+    const prepare = (courseDir) => (made &&= linkBesidePage(courseDir));
+    const body = '[h](04-link.md#x)';
+    const { course, output, said } = await pushed(t, body, {}, prepare);
+    if (!made) return t.skip('Windows refuses a symbolic link here');
+    assert.equal(said.length, 1, output);
+    assert.ok(
+      said[0].startsWith(
+        `[sync] ${PAGE}: links to a page behind a symbolic link, `,
+      ),
+      output,
+    );
+    assert.ok(said[0].includes(' (04-link.md#x). '), said[0]);
+    assert.deepEqual(validated(t, body, prepare), [
+      said[0].replace('[sync] ', ''),
+    ]);
+    assert.ok(course.canvas.page('one').body.includes('href="04-link.md#x"'));
+    // Nor is it waited for, as a page this run still has to make is.
+    assert.deepEqual(pagesSent(course), ['POST Extra', 'POST One'], output);
+  });
+
+  it('says nothing of a link that leads out of the course', async (t) => {
+    let made = true;
+    const { said, output } = await pushed(t, '[h](05-out.md)', {}, (dir) => {
+      const outside = path.join(dir, '..', 'outside.md');
+      fs.writeFileSync(outside, page('Outside'));
+      try {
+        fs.symlinkSync(outside, path.join(dir, '01-a', '05-out.md'));
+      } catch (error) {
+        if (error.code !== 'EPERM') throw error;
+        made = false;
+      }
+    });
+    if (!made) return t.skip('Windows refuses a symbolic link here');
+    // The website has no page for it either: `validate` gives an error.
+    assert.deepEqual(said, [], output);
+  });
 
   // A link to a page that is still to be made is filled in at the end of the
   // run, by a second write of the page. No run makes a page for this one.
