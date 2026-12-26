@@ -186,6 +186,23 @@ describe('inlineReferences', () => {
     );
   });
 
+  it('takes one in a quote that runs on without the marker of the quote', () => {
+    for (const [md, expected] of [
+      [
+        '> See [docs].\n\n> [docs]:\n/docs\n\nOn.',
+        '> See [docs](/docs).\n\n>\n\nOn.',
+      ],
+      [
+        '> ![Plan][p] and [docs].\n\n> [docs]:\n/docs\n> [p]:\n_files/a.png\n"T"\n\nOn.',
+        '> ![Plan](_files/a.png "T") and [docs](/docs).\n\n>\n>\n\nOn.',
+      ],
+      // A definition does not interrupt a paragraph, in a quote either.
+      ['> See [docs]\n> [docs]:\n/docs', '> See [docs]\n> [docs]:\n/docs'],
+    ]) {
+      assert.equal(inlineReferences(md), expected);
+    }
+  });
+
   it('takes no line under a footnote for a definition', () => {
     const md = 'A.[^1] [docs]\n\n[^1]: Word\n[docs]: /docs';
     assert.equal(inlineReferences(md), md);

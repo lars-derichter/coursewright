@@ -583,11 +583,11 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
   });
 
   /**
-   * A definition the exporter does not read, because marked does not: the
-   * address is on a line without the marker of the quote. Pandoc does, and so
-   * has the address as it is.
+   * A definition the exporter does not read, because marked does not: a tab
+   * follows the colon, where marked takes spaces only. Pandoc reads it, as the
+   * website does, and so has the address as it is.
    */
-  const unread = (label, address) => `> [${label}]:\n${address}`;
+  const unread = (label, address) => `[${label}]:\t${address}`;
 
   /** The ways a page writes one image. */
   const written = (address) => [
@@ -869,7 +869,7 @@ end
 
   it('embeds one whose address spells a character as an entity', () => {
     fs.writeFileSync(path.join(files, 'q&a.png'), Buffer.from(PIXEL, 'base64'));
-    const read = (body) => !body.includes(unread('a', '').trim());
+    const read = (body) => !body.includes(unread('a', ''));
     for (const body of [
       '![a](_files/pl&#97;in.png)',
       ...written('_files/q&amp;a.png').filter(read),
