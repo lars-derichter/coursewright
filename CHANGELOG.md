@@ -1969,6 +1969,11 @@ migration, which `npx coursewright migrate` carries out and
   in one order and one spelling, so only what a save added counts: the `height`
   the editor gives a `<video>` without one. A page pulled before stays as it is
   until it is pulled for another reason, and its tags take the new order then.
+- **An image or a handout moved in the editor or with `git mv` is no longer
+  uploaded again.** A sync knows it by its name and its contents and goes on
+  with the file it has on Canvas, with its lock and without a push of the page.
+  One that got another name goes up as before, and so do two files with the same
+  contents.
 
 ### For Work on Coursewright Itself
 

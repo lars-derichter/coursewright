@@ -422,6 +422,170 @@ describe('a file somebody moved in the Files area', () => {
   });
 });
 
+/**
+ * The same move made in the editor or with `git mv`, which no command writes
+ * into the sync state. The image went up a second time and the page was pushed
+ * again, while the old copy stayed for the sweep (S-78 of the review). In the
+ * live run one commit moved a page with its image and put another image and
+ * another page at the old place (`p4l-c6-push`).
+ */
+describe('a file moved here by hand', () => {
+  const IMAGE = '01-a/_files/diagram.png';
+  const THERE = '02-b/_files/diagram.png';
+
+  /** Move files without a word to the sync state. */
+  const byHand = (course, moves) => {
+    for (const [from, to] of moves) {
+      const contents = course.read(from);
+      course.remove(from);
+      course.write(to, contents);
+    }
+  };
+  const PAGE_AND_IMAGE = [
+    ['01-a/01-one.md', '02-b/02-one.md'],
+    [IMAGE, THERE],
+  ];
+  const pushed = async (t, tree = {}) => {
+    const course = filesCourse(t, { ...TREE, ...tree });
+    await course.run('push');
+    return { course, id: course.state().files[IMAGE].canvas_file_id };
+  };
+  const uploads = (course) =>
+    course.canvas.count('POST', /\/folders\/\d+\/files|\/courses\/\d+\/files/);
+  const pagePuts = (course) => course.canvas.count('PUT', /\/pages\//);
+
+  it('is the same file on Canvas, and its page is not pushed again', async (t) => {
+    const { course, id } = await pushed(t);
+    const row = course.state().files[IMAGE];
+    byHand(course, PAGE_AND_IMAGE);
+    await course.run('push');
+
+    assert.equal(uploads(course), 0);
+    assert.equal(pagePuts(course), 0);
+    assert.deepEqual(course.state().files, { [THERE]: row });
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.ok(course.canvas.file(id));
+    await settles(course);
+  });
+
+  it('moves with one request when another file takes its place', async (t) => {
+    const { course, id } = await pushed(t);
+    byHand(course, PAGE_AND_IMAGE);
+    course.write('01-a/03-new.md', page('New'));
+    course.write(IMAGE, 'a new one');
+    await course.run('push');
+
+    assert.equal(course.canvas.count('PUT', new RegExp(`/files/${id}$`)), 1);
+    assert.equal(uploads(course), 1, 'the new one');
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.deepEqual(course.shown('new'), ['a new one']);
+    assert.deepEqual(course.canvas.fileList(), [
+      IMAGE,
+      THERE,
+      'icons/note.svg',
+    ]);
+    assert.equal(course.state().files[THERE].canvas_file_id, id);
+    await settles(course);
+  });
+
+  it('keeps the lock somebody put on it', async (t) => {
+    const { course, id } = await pushed(t);
+    course.canvas.file(id).published = false;
+    byHand(course, PAGE_AND_IMAGE);
+    course.write('01-a/03-new.md', page('New'));
+    course.write(IMAGE, 'a new one');
+    await course.run('push');
+
+    assert.equal(course.state().files[THERE].canvas_file_id, id);
+    assert.equal(course.canvas.file(id).published, false);
+    assert.equal(uploads(course), 1, 'the new one');
+  });
+
+  it('is found by a page that was changed for it', async (t) => {
+    const { course, id } = await pushed(t);
+    byHand(course, [[IMAGE, '03-c/_files/diagram.png']]);
+    course.write('01-a/01-one.md', page('One', '../03-c/_files/diagram.png'));
+    await course.run('push');
+
+    assert.equal(uploads(course), 0);
+    assert.equal(
+      course.state().files['03-c/_files/diagram.png'].canvas_file_id,
+      id,
+    );
+    assert.deepEqual(course.shown('one'), ['one']);
+    await settles(course);
+  });
+
+  it('is followed by status, which writes nothing', async (t) => {
+    const { course } = await pushed(t);
+    const had = course.state();
+    byHand(course, PAGE_AND_IMAGE);
+    await course.run('status');
+    assert.deepEqual(course.state(), had);
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  for (const [what, tree, change] of [
+    [
+      'two new files of its content',
+      {},
+      (course) => {
+        byHand(course, PAGE_AND_IMAGE);
+        course.write('03-c/02-two.md', page('Two'));
+        course.write('03-c/_files/diagram.png', 'one');
+      },
+    ],
+    [
+      'two files of its content that are gone',
+      { '03-c/02-two.md': page('Two'), '03-c/_files/diagram.png': 'one' },
+      (course) => {
+        byHand(course, PAGE_AND_IMAGE);
+        course.remove('03-c/02-two.md');
+        course.remove('03-c/_files/diagram.png');
+      },
+    ],
+    [
+      // It would keep the old name on Canvas, for a later file to go up over.
+      'a file of its content under another name',
+      { '02-b/_files/diagram.png': 'other', '02-b/03-two.md': page('Two') },
+      (course) => {
+        course.remove(IMAGE);
+        course.write('01-a/_files/schema.png', 'one');
+        course.write('01-a/01-one.md', page('One', '_files/schema.png'));
+      },
+    ],
+    [
+      'a copy, with the file still at its place',
+      {},
+      (course) => {
+        course.write('02-b/02-two.md', page('Two'));
+        course.write(THERE, 'one');
+      },
+    ],
+    [
+      'other contents at its place, for the page that was there',
+      {},
+      (course) => {
+        course.write('02-b/02-two.md', page('Two'));
+        course.write(THERE, 'one');
+        course.write(IMAGE, 'a new one');
+      },
+    ],
+  ]) {
+    it(`is not guessed from ${what}`, async (t) => {
+      const { course, id } = await pushed(t, tree);
+      change(course);
+      await course.run('push');
+      assert.ok(uploads(course) > 0);
+      const { [IMAGE]: _, ...others } = course.state().files;
+      for (const [ref, row] of Object.entries(others)) {
+        assert.notEqual(row.canvas_file_id, id, ref);
+      }
+      assert.equal(course.canvas.count('PUT', /\/files\/\d+$/), 0);
+    });
+  }
+});
+
 describe('a file renamed to the name of a moved one', () => {
   it('goes up without replacing it', async (t) => {
     // A renamed binary goes up beside its old self, and that folder is where

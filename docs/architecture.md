@@ -373,6 +373,17 @@ will not move it, nothing is uploaded and the item fails with the path of the
 file in the way. A file that no row records is not known to the sync, so an
 upload into its folder under its name still replaces it.
 
+A binary that a page links to or shows can also move without a command, in the
+editor or with `git mv`. Then `followMovedFiles` in `lib/sync/plan.js` re-keys
+its row before anything else is planned, a `rekey-base` like that of an item, so
+the file on Canvas keeps its id and its lock and no page is pushed for it. It
+goes by the bytes and never guesses: one recorded binary has left its path, and
+one path without a row holds its contents under the same name. Where other
+contents stand at the old path, the binary has left it only when every item that
+uses them is new; for a page that was there they are the new contents of its
+file. Whatever is not settled that way, two files that trade places included,
+goes up under its new path, and the old copy is an orphan.
+
 Such a file can also hold the name in the folder a moved file goes to. Canvas
 then gives the moved one a name that is free, `diagram-1.png`, and an upload
 under the name it has here would replace the other file and leave this one

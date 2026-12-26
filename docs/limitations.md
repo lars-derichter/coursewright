@@ -613,8 +613,10 @@ elsewhere and a few kinds of link fall outside that:
 
 - **Renames made elsewhere.** A file renamed in the VS Code Explorer, in Finder,
   with `git mv` or by a merge from a colleague is not seen until the next sync,
-  and the sync re-keys its row without touching a link. `npx coursewright check`
-  lists the links it broke.
+  and the sync re-keys its row without touching a link. The row of an image or a
+  handout in `_files/` is re-keyed as well when its name and its contents are
+  the same and no second file has them; otherwise it is uploaded again.
+  `npx coursewright check` lists the links it broke.
 - **Other HTML.** An `<a href>` and an `<img src>` written as HTML are followed
   like a link and an image in markdown. An address in any other tag or
   attribute, the `src` of a `<video>` or a `srcset`, is not.
