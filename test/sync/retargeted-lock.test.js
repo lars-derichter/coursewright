@@ -610,6 +610,56 @@ describe('a file item that says published, on an open file', () => {
     assert.doesNotMatch(out, /left locked/);
   });
 
+  it('waits for the item that leaves the file later in the run', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const { course, second, items } = await published(t, {
+        tree: { [OTHER]: other('second', { published: false }) },
+      });
+      const { module_item_id: closer } = rowOf(course, OTHER);
+      course.remove(OTHER);
+      const options = { pruneCanvas: true };
+      const dry = await course.run(command, { ...options, dryRun: true });
+      assert.doesNotMatch(dry, /left locked/);
+      const out = await course.run(command, options);
+      assert.ok(isOpen(course, second));
+      assert.equal(itemOn(course).published, true);
+      const requests = written(course);
+      const last = `PUT ${items}/${rowOf(course).module_item_id}`;
+      assert.equal(requests.at(-1), last);
+      assert.ok(requests.includes(`DELETE ${items}/${closer}`));
+      assert.doesNotMatch(out, /left locked|marked unpublished/);
+      assert.match(course.read(ITEM), /^published: true$/m);
+      assert.match(await course.run('status'), /Nothing to do/);
+    }
+  });
+
+  it('leaves it locked while the item that closed it is on it', async (t) => {
+    // Its file here is gone, and nothing said to delete it on Canvas.
+    const { course, second } = await published(t, {
+      tree: { [OTHER]: other('second', { published: false }) },
+    });
+    course.remove(OTHER);
+    const dry = await course.run('push', { dryRun: true });
+    assert.match(dry, /would be left locked\n[^\n]*02-word\.md would be/);
+    const out = await course.run('push');
+    assert.ok(!isOpen(course, second));
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.equal(rowOf(course).published, true);
+  });
+
+  it('leaves it locked when Canvas refuses the delete of that item', async (t) => {
+    const { course, second, items } = await published(t, {
+      tree: { [OTHER]: other('second', { published: false }) },
+    });
+    const { module_item_id: closer } = rowOf(course, OTHER);
+    course.remove(OTHER);
+    course.canvas.failNext('DELETE', new RegExp(`${items}/${closer}$`));
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.equal(process.exitCode, 1);
+    assert.ok(!isOpen(course, second));
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+  });
+
   it('is open when the author publishes another item on the file', async (t) => {
     for (const command of ['push', 'sync']) {
       const { course, second } = await published(t);

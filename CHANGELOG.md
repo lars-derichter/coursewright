@@ -1168,7 +1168,9 @@ migration, which `npx coursewright migrate` carries out and
   unpublished on Canvas then: a `sync` writes `published: false` into it, and a
   `push` leaves that to the next `sync`. To open the file, publish it in
   **Files** in the Canvas course. A new file item that says `published: true`,
-  or one you publish in the same edit, still opens its file. See
+  or one you publish in the same edit, still opens its file. So does one that
+  takes the place of an unpublished file item, once that item is gone from
+  Canvas. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - A `sync` leaves such a file locked for an unpublished file item that somebody
   opened in Canvas as well. It took the state from Canvas along to the file that

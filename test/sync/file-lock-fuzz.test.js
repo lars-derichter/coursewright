@@ -19,7 +19,8 @@ const { hashText } = require('../../lib/project/hash');
  *   run and none is after it. A pull opens none.
  * - Such a file item said so before the run, and is new in it or was not
  *   published before it: one that only comes to a file somebody locked leaves it
- *   locked, and so does one that was opened in Canvas.
+ *   locked, and so does one that was opened in Canvas. A file that unpublished
+ *   items had closed is open for it once all of them are gone from Canvas.
  * - A file an upload opened and the run leaves closed was locked in the request
  *   after the upload, whoever sent it: also for an item whose old file somebody
  *   opened and renamed in Canvas, so that the plan cannot tell the two apart.
@@ -52,11 +53,12 @@ const RANGE = 12;
  * Seeds outside the range under which the engine once opened a file, called one
  * unused that a new file item is on (139), closed one for a lock that was set on
  * another (1416), called one locked that it had published (954), published one
- * for an item that says `published: false` (1923), or gave a page an open copy
- * of a locked one (2019).
+ * for an item that says `published: false` (1923), gave a page an open copy of a
+ * locked one (2019), or opened one that an unpublished item on Canvas still had
+ * closed (908).
  */
 const WITNESSES = [
-  139, 343, 431, 575, 632, 776, 954, 1198, 1416, 1735, 1923, 2019, 2425,
+  139, 343, 431, 575, 632, 776, 908, 954, 1198, 1416, 1735, 1923, 2019, 2425,
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
@@ -356,13 +358,14 @@ async function runAndCheck(
   const closedFiles = [...filesOnCanvas(course).values()].filter(
     (file) => !isOpen(file),
   );
-  const closing = new Set(
-    fileRows(course)
-      .filter(([, row]) => row.published === false)
-      .map(([, row]) => course.canvas.file(row.canvas_id))
-      .filter(Boolean)
-      .map((file) => `${file.folder}/${file.name}`),
-  );
+  // The unpublished file items on each file.
+  const closing = new Map();
+  for (const [, row] of fileRows(course)) {
+    const file = course.canvas.file(row.canvas_id);
+    if (row.published !== false || !file) continue;
+    const place = `${file.folder}/${file.name}`;
+    closing.set(place, [...(closing.get(place) ?? []), row]);
+  }
 
   const publishedBefore = new Set(
     fileRows(course)
@@ -453,8 +456,9 @@ async function runAndCheck(
           saidBefore.has(itemPath) &&
           !publishedBefore.has(itemPath),
       );
+      const leftIt = closing.get(place)?.every((row) => !isListed(course, row));
       assert.ok(
-        publishing || closing.has(place),
+        publishing || leftIt,
         `${place} was opened for a file item nobody published here`,
       );
       continue;

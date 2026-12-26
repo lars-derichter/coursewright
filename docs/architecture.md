@@ -846,12 +846,14 @@ state along to a file that is open, and on a locked one the item stays
 unpublished, there and here. So the state from Canvas is written only at the end
 of the run (`takePublishState`), when it is known what the item ended as. Either
 way the file is named with the item under "Locked on Canvas before this run, and
-left locked". A lock that an unpublished file item had set is no such lock: when
-the run takes that item off the file, the published one opens it. A dry run and
-`status` name the file as well (`foreseeFoundLocks`). For such an item alone
-they ask Canvas what the run would ask before its upload: the file the item is
-on, the one it goes to, and the list of the course's files when the state does
-not know that one.
+left locked". A lock that an unpublished file item had set is no such lock: once
+that item is off the file (`closersGone`), the published one opens it, at the
+end of the run when the other leaves after it. While the other is still on
+Canvas, because its file here is gone and no prune deleted it or because Canvas
+refused the delete, the file stays locked. A dry run and `status` name the file
+as well (`foreseeFoundLocks`). For such an item alone they ask Canvas what the
+run would ask before its upload: the file the item is on, the one it goes to,
+and the list of the course's files when the state does not know that one.
 
 The other way round, a file that somebody opened in Canvas under an unpublished
 file item, or that a published one on the same file opened, stays open when a
