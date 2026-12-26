@@ -2093,6 +2093,9 @@ migration, which `npx coursewright migrate` carries out and
   that did not have it, nor into a page it makes. A page is what a file without
   the key is. A page that has the key keeps it, and every other type is written
   as before.
+- An export that is stopped by Ctrl+C at the moment it starts pandoc cleans up
+  after itself, as one that is stopped later does. It left its working files
+  among the temporary files of the system, the text of the pages among them.
 
 ### For Work on Coursewright Itself
 

@@ -334,9 +334,10 @@ describe(
         // As Typst does, which has the copy pandoc made of the image.
         `  image) echo "error: no image" >&2; echo " media-1/${sha1('LOGO')}.png" >&2; ` +
           'exit 43 ;;',
-        // Until a signal ends it, as pandoc ends on one; five seconds at most,
-        // so that a run nobody passes the signal on to still ends.
-        '  wait) : > "$CW_TEST_SEEN.waits"; exec sleep 5 ;;',
+        // Until a signal ends it, as pandoc ends on one; a minute at most, so
+        // that a run nobody passes the signal on to still ends. On a busy
+        // machine the signal took longer than the five seconds this once had.
+        '  wait) : > "$CW_TEST_SEEN.waits"; exec sleep 60 ;;',
         'esac',
         '',
       ].join('\n'),
@@ -344,7 +345,21 @@ describe(
     );
     const library = (name) =>
       JSON.stringify(path.join(__dirname, '../../lib/export', name));
+    // With CW_TEST_LATE the program that runs pandoc gets no further than having
+    // started it until the test has sent its signal, as on a busy machine.
     const driver = `
+      if (process.env.CW_TEST_LATE) {
+        const childProcess = require('child_process');
+        const { spawn } = childProcess;
+        childProcess.spawn = (...args) => {
+          const child = spawn(...args);
+          const clock = new Int32Array(new SharedArrayBuffer(4));
+          while (!require('fs').existsSync(process.env.CW_TEST_LATE)) {
+            Atomics.wait(clock, 0, 0, 20);
+          }
+          return child;
+        };
+      }
       const { runPandoc } = require(${library('pandoc')});
       const { PageImages } = require(${library('page-images')});
       runPandoc({
@@ -378,10 +393,20 @@ describe(
       );
     `;
 
-    /** Run it, and resolve with what the driver printed and how it ended. */
-    function run(does, interrupt) {
-      for (const file of [seen, `${seen}.waits`])
+    /**
+     * Run it, and resolve with what the driver printed and how it ended.
+     *
+     * @param {string} does - What the stand-in does.
+     * @param {string} [interrupt] - The signal to send once the stand-in waits.
+     * @param {boolean} [late] - Whether the driver is still starting it then.
+     */
+    function run(does, interrupt, late = false) {
+      const sent = `${seen}.sent`;
+      for (const file of [seen, `${seen}.waits`, sent])
         fs.rmSync(file, { force: true });
+      // What another case left behind is the failure of that one.
+      fs.rmSync(temp, { recursive: true, force: true });
+      fs.mkdirSync(temp);
       return new Promise((resolve) => {
         const child = spawn(process.execPath, ['-e', driver], {
           env: {
@@ -390,6 +415,7 @@ describe(
             TMPDIR: temp,
             CW_TEST_SEEN: seen,
             CW_TEST_DOES: does,
+            ...(late && { CW_TEST_LATE: sent }),
           },
           stdio: ['ignore', 'pipe', 'pipe'],
         });
@@ -407,6 +433,7 @@ describe(
             if (!fs.existsSync(`${seen}.waits`)) return;
             clearInterval(poll);
             child.kill(interrupt);
+            fs.writeFileSync(sent, '');
           }, 20);
         }
       });
@@ -483,11 +510,20 @@ describe(
     });
 
     for (const signal of ['SIGINT', 'SIGTERM']) {
-      it(`removes the folder when the export is stopped by ${signal}`, async () => {
-        const { out } = await run('wait', signal);
-        assert.match(out, /^rejected: pandoc /);
-        assert.deepEqual(fs.readdirSync(temp), []);
-      });
+      for (const [when, late] of [
+        ['', false],
+        [' while it is starting pandoc', true],
+      ]) {
+        it(`removes the folder when the export is stopped by ${signal}${when}`, async () => {
+          const ended = await run('wait', signal, late);
+          assert.equal(
+            ended.out.trim(),
+            `rejected: pandoc was stopped by ${signal}.`,
+            JSON.stringify(ended),
+          );
+          assert.deepEqual(fs.readdirSync(temp), []);
+        });
+      }
     }
   },
 );
