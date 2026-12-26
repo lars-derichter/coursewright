@@ -9,7 +9,12 @@
  *   log.warn('...');     // Something met on the way (suppressed in quiet mode)
  *   log.refusal('...');  // Why the run did less than it was asked (always shown)
  *   log.error('...');    // Always shown
+ *
+ * Every level shows a control character in its text as an escape
+ * (`lib/visible-text.js`).
  */
+
+const { visibleLines } = require('../lib/visible-text');
 
 let verboseMode = false;
 let quietMode = false;
@@ -35,25 +40,29 @@ function isQuiet() {
   return quietMode;
 }
 
+/** What is printed for the arguments of a level. */
+const shown = (args) =>
+  args.map((arg) => (typeof arg === 'string' ? visibleLines(arg) : arg));
+
 function info(...args) {
   if (!quietMode) {
-    console.log(...args);
+    console.log(...shown(args));
   }
 }
 
 function verbose(...args) {
   if (verboseMode) {
-    console.log('[debug]', ...args);
+    console.log('[debug]', ...shown(args));
   }
 }
 
 function error(...args) {
-  console.error(...args);
+  console.error(...shown(args));
 }
 
 function warn(...args) {
   if (!quietMode) {
-    console.warn(...args);
+    console.warn(...shown(args));
   }
 }
 
@@ -84,7 +93,7 @@ function warn(...args) {
  * reading its stdout, and the reason it wrote nothing is not part of that.
  */
 function refusal(...args) {
-  console.warn(...args);
+  console.warn(...shown(args));
 }
 
 module.exports = {

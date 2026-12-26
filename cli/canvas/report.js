@@ -1,6 +1,7 @@
 const { describeLosses } = require('../../lib/sync/plan');
 const { BACKUP_HINT } = require('./backup-warning');
 const log = require('../logger');
+const { visible } = require('../../lib/visible-text');
 const { docPath } = require('../project-root');
 
 /**
@@ -482,7 +483,7 @@ function unpublishedLines(unpublished) {
           ? `  - ${entry.moduleFolder}: the module, with everything in it`
           : `  - ${entry.itemPath}`,
     ),
-  ];
+  ].map(visible);
 }
 
 /**
@@ -812,16 +813,22 @@ function buildReport(report, options = {}) {
   // --- Ordering ------------------------------------------------------------
   section(
     'Ordering',
-    (report.ordering || []).map((entry) => {
+    (report.ordering || []).flatMap((entry) => {
       if (entry.skipped) {
         const orders =
           entry.local && entry.canvas
-            ? `\n      here:   ${entry.local.join(' → ')}\n      Canvas: ${entry.canvas.join(' → ')}`
-            : '';
+            ? [
+                `      here:   ${entry.local.join(' → ')}`,
+                `      Canvas: ${entry.canvas.join(' → ')}`,
+              ]
+            : [];
         // `remedy` is the planner's, and only push carries one: see
         // `decideOrdering` in `lib/sync/plan.js`.
         const remedy = entry.remedy ? ` ${entry.remedy}` : '';
-        return `  - ${entry.folder}: left as it is: ${entry.reason}.${remedy}${orders}`;
+        return [
+          `  - ${entry.folder}: left as it is: ${entry.reason}.${remedy}`,
+          ...orders,
+        ];
       }
       const from =
         entry.winner === 'local' ? 'the local order' : 'the Canvas order';
@@ -881,7 +888,9 @@ function buildReport(report, options = {}) {
     lines.push(`  ${report.collision.message}`);
   }
 
-  return lines;
+  // Each entry is one line, so a line break in the name of a file is shown as
+  // its escape and does not start a line of its own.
+  return lines.map(visible);
 }
 
 // ---------------------------------------------------------------------------
@@ -911,7 +920,7 @@ function printErrors(errors, { tag }) {
     log.error(
       // A run-wide failure — the icon upload — names no path and no folder,
       // so it falls back to its own name rather than printing "undefined".
-      `  - ${failure.action.itemPath || failure.action.folder || failure.action.type}: ${failure.error}`,
+      `  - ${visible(failure.action.itemPath || failure.action.folder || failure.action.type)}: ${failure.error}`,
     );
   }
   // What to do about it once, and not under each of forty items that met the

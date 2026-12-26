@@ -37,6 +37,7 @@ const {
   needsRootSite,
   siteAddressProblem,
 } = require('../lib/paths/site-address');
+const { visible, visibleLines } = require('../lib/visible-text');
 const { envIsTracked } = require('../lib/project/env-in-git');
 const { hashBinaryFile } = require('../lib/project/hash');
 const { publishWarnings } = require('./validate-published');
@@ -454,7 +455,8 @@ function rootSiteWarnings(relativePath, atRoot) {
 
 /**
  * Validate scanned modules against the files on disk.
- * Collects messages instead of printing them, so it can be unit tested.
+ * Collects messages instead of printing them, so it can be unit tested. A
+ * control character in what a message quotes is shown as an escape.
  *
  * @param {Array<object>} modules - Modules from scanCourse().
  * @param {string} courseDir - Absolute path to the scanned course directory.
@@ -464,6 +466,17 @@ function rootSiteWarnings(relativePath, atRoot) {
 function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   const errors = [];
   const warnings = [];
+  // Every message is one line but the ones that quote the YAML of a page.
+  const quotesYaml = new Set();
+  const report = (messages) =>
+    messages.map((message) =>
+      quotesYaml.has(message) ? message : visible(message),
+    );
+  const unreadablePage = (error, file) => {
+    const message = error.describe(visible(file));
+    quotesYaml.add(message);
+    errors.push(message);
+  };
   // The items whose frontmatter the loop below already reported as unreadable.
   const unreadable = new Set();
   // A course that reads `.md` as MDX writes components as tags (`<Tabs>`),
@@ -535,7 +548,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       try {
         ({ data, content: body } = parseFrontmatter(raw));
       } catch (err) {
-        errors.push(err.describe(item.relativePath));
+        unreadablePage(err, item.relativePath);
         unreadable.add(item.relativePath);
         continue;
       }
@@ -798,14 +811,14 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   // What the site reads and the loops above did not: course/index.md, a page in
   // a folder nested too deep for a sync, and the frontmatter of an .mdx page.
   for (const { file, error } of findUnreadable(courseDir)) {
-    if (!unreadable.has(file)) errors.push(error.describe(file));
+    if (!unreadable.has(file)) unreadablePage(error, file);
   }
 
   for (const warning of filesFolderWarnings(courseDir)) {
     warnings.push(warning);
   }
 
-  return { errors, warnings };
+  return { errors: report(errors), warnings: report(warnings) };
 }
 
 /**
@@ -951,13 +964,15 @@ async function validate() {
   const { errors, warnings } = validateModules(modules, COURSE_DIR);
   errors.unshift(...wrongSettings);
   if (envIsTracked(PROJECT_ROOT)) errors.unshift(TRACKED_ENV);
-  warnings.push(...publishWarnings(modules, COURSE_DIR, PROJECT_ROOT));
+  warnings.push(
+    ...publishWarnings(modules, COURSE_DIR, PROJECT_ROOT).map(visible),
+  );
 
   // Report results
   if (warnings.length > 0) {
     console.log(`Warnings (${warnings.length}):`);
     for (const w of warnings) {
-      console.log(`  ⚠ ${w}`);
+      console.log(visibleLines(`  ⚠ ${w}`));
     }
     console.log();
   }
@@ -965,7 +980,7 @@ async function validate() {
   if (errors.length > 0) {
     console.log(`Errors (${errors.length}):`);
     for (const e of errors) {
-      console.log(`  ✗ ${e}`);
+      console.log(visibleLines(`  ✗ ${e}`));
     }
     console.log();
     console.log(

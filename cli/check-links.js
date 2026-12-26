@@ -7,6 +7,7 @@ const { loadCourseConfig } = require('../lib/config/course-config');
 const { htmlAddresses } = require('../lib/convert/html-addresses');
 const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { diskNames, openable } = require('../lib/paths/disk-names');
+const { visible } = require('../lib/visible-text');
 const { linkDestination } = require('../lib/convert/link-resolver');
 
 // The plain filesystem check beside `validate`. Validate knows the course tree
@@ -228,7 +229,7 @@ async function checkLinksCommand(options = {}) {
       `[check-links] ${broken.length} broken link(s) in ${filesChecked} file(s):`,
     );
     for (const b of broken) {
-      log.error(`  ${b.file}:${b.line}  ${b.target}  (${b.reason})`);
+      log.error(visible(`  ${b.file}:${b.line}  ${b.target}  (${b.reason})`));
     }
     process.exit(1);
   }

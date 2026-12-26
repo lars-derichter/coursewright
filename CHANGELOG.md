@@ -1455,6 +1455,12 @@ migration, which `npx coursewright migrate` carries out and
   unpublished stays hidden when the list has the other form, as it does after a
   commit on a Mac: a website built on Linux took it along for a page that links
   to it.
+- A file or a folder with a line break in its name no longer breaks a line of
+  `validate`, `check-links` or the report of a sync in two: the break shows as
+  `\u000a`.
+- A control character in an address, which a `%00` or a `%0A` in it stands for,
+  shows as an escape (`\u0000`) in what `validate`, `check-links` and a sync say
+  about it, where a terminal swallowed it or broke the line on it.
 
 ### For Work on Coursewright Itself
 
