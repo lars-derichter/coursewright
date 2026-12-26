@@ -317,7 +317,7 @@ function draftProblems(relativePath, links, where) {
     if (leftOut(target) !== 'draft') continue;
     if (leftOut(relativePath)) break;
     problems.add(
-      `${relativePath}: link to "${link.address}": ${target} says \`draft: true\`, so the website leaves it out, and its build stops on a link to it. Take that line out of the page, or take the link away. With \`published: false\` in its place the page is unpublished, and the build keeps the words of the link.`,
+      `${relativePath}: link to "${link.address}": ${target} says \`draft: true\`, so the website leaves it out when it is built, and that build stops on a link to it. The preview shows a draft, so there the link works. Take that line out of the page, or take the link away. With \`published: false\` in its place the page is unpublished, and the build keeps the words of the link.`,
     );
   }
   return [...problems];

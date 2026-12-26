@@ -299,13 +299,14 @@ link is a warning: `validate` does not read the pages those add, and one of them
 may have that address.
 
 A link to a page that says `draft: true` is an error. That is a key of
-Docusaurus's own: the website leaves the page out, and its build stops on a link
-to it. A sync and an export do not know the key and take the page as any other.
-To keep a page from students everywhere, write `published: false` instead: the
-build then keeps the words of a link to it. Two forms the build does not stop
-on, an inline link through `@site/` and the page shown as an image, are no
-error: the website leaves the link or the image out, as it does for an
-unpublished page.
+Docusaurus's own: the website leaves the page out when it is built, and that
+build stops on a link to it. The preview shows a draft, so the link works there,
+and `validate` speaks of the build. A sync and an export do not know the key and
+take the page as any other. To keep a page from students everywhere, write
+`published: false` instead: the build then keeps the words of a link to it. Two
+forms the build does not stop on, an inline link through `@site/` and the page
+shown as an image, are no error: the website leaves the link or the image out,
+as it does for an unpublished page.
 
 A website without a page at its root is an error too: the title in the
 navigation bar leads there from every page, and the build stops on it. That is

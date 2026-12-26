@@ -485,12 +485,13 @@ migration, which `npx coursewright migrate` carries out and
   there, or take the link away.
 - **For a course with a page that says `draft: true`:** a link to such a page is
   an error in `npx coursewright validate`, and so in `check`. The key is
-  Docusaurus's own: the website leaves the page out, and its build stopped on
-  the link. Take `draft: true` out of the page or take the link away, or write
-  `published: false` instead, which hides the page on Canvas and in an export as
-  well and lets the build keep the words of the link. A draft that no page of
-  the website links to is no error, and a sync and an export treat it as they
-  did.
+  Docusaurus's own: the website leaves the page out when it is built, and that
+  build stopped on the link, though the preview shows the page and the link
+  works there. Take `draft: true` out of the page or take the link away, or
+  write `published: false` instead, which hides the page on Canvas and in an
+  export as well and lets the build keep the words of the link. A draft that no
+  page of the website links to is no error, and a sync and an export treat it as
+  they did.
 - **For a course whose website has no page at its root:** that is an error of
   `npx coursewright validate` now, so `npm run check` fails on it and the shared
   deploy workflow stops there. The website build stopped on it already, with a

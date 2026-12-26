@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const { cliProject, page } = require('../helpers/cli-project');
 
 /**
- * `draft: true` is Docusaurus's key: the website leaves the page out and its
- * build stops on a link to it. Which links it stops on was read off builds with
+ * `draft: true` is Docusaurus's key: the website leaves the page out when it
+ * is built, the preview shows it, and the build stops on a link to it. Which links it stops on was read off builds with
  * Docusaurus 3.10 of a course with a page for each form.
  */
 
@@ -35,7 +35,8 @@ function found(t, body, { at = '01-a/01-one.md', files = {} } = {}) {
 
 const message = (address, target, from = '01-a/01-one.md') =>
   `✗ ${from}: link to "${address}": ${target} says \`draft: true\`, so the ` +
-  'website leaves it out, and its build stops on a link to it. Take that ' +
+  'website leaves it out when it is built, and that build stops on a link ' +
+  'to it. The preview shows a draft, so there the link works. Take that ' +
   'line out of the page, or take the link away. With `published: false` in ' +
   'its place the page is unpublished, and the build keeps the words of the ' +
   'link.';
