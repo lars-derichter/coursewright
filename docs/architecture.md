@@ -308,7 +308,10 @@ item is going to (`next_file`), and it says so until the row names the new item
 and that file: a run that is cut off in between leaves two module items on
 Canvas, and the next one takes the new one for this item's, rather than for one
 somebody added there, and deletes the old one (`makeOnNewFile` and `madeBefore`
-in `lib/sync/apply.js`, `claimMadeItem` in `lib/sync/plan.js`).
+in `lib/sync/apply.js`, `claimMadeItem` in `lib/sync/plan.js`). The plan says
+which module item that is, and keeps it from the row of any other file item on
+that file: a row whose module item was deleted in Canvas finds its item again by
+the file, and would take this one (`madeFor` in `matchBaseToCanvas`).
 
 A file that moves here therefore stays in its old folder on Canvas until
 something else needs that place. Before an upload that is no replacement, the

@@ -132,3 +132,51 @@ describe('a run that dies while a file item goes to another binary', () => {
     assert.equal(fileItems(course).length, 2);
   });
 });
+
+describe('a module item made before a run died, beside a row whose item is gone', () => {
+  // Another file item was on the file the item goes to, and somebody deleted
+  // its module item in Canvas. Its row still names that file, and a row finds
+  // its item again by the file. So the module item that the run made for the
+  // one was taken for the other's as well: two rows on one module item.
+  const OTHER = '01-start/04-other.md';
+  const both = {
+    ...tree(true),
+    [OTHER]:
+      '---\ntitle: Other\ncanvas_type: file\n' +
+      'file_ref: _files/second.docx\npublished: false\n---\n',
+  };
+
+  for (const [command, next] of [
+    ['push', 'push'],
+    ['push', 'sync'],
+    ['sync', 'sync'],
+  ]) {
+    it(`is the item's own after the next run: ${command}, then ${next}`, async (t) => {
+      let made = false;
+      for (let at = 1; ; at += 1) {
+        const course = filesCourse(t, both);
+        await course.run('push');
+        const rows = () => course.state().modules['01-start'].items;
+        const before = here(course);
+        course.canvas.dropItem(rows()[OTHER].module_item_id);
+        course.write(ITEM, wrapper('second', true));
+        const died = await course.die(command, at);
+        if (died === null) break;
+        if (!/\/modules\/\d+\/items$/.test(died)) continue;
+        made = true;
+
+        await course.run(next);
+        assert.deepEqual(here(course), before);
+        const ids = Object.values(rows())
+          .map(({ module_item_id: id }) => id)
+          .filter((id) => id != null);
+        assert.equal(new Set(ids).size, ids.length, JSON.stringify(rows()));
+        const items = fileItems(course);
+        assert.equal(items.length, 1);
+        assert.equal(rows()[ITEM].module_item_id, items[0].id);
+        assert.equal(rows()[ITEM].next_file, undefined);
+      }
+      assert.ok(made);
+    });
+  }
+});
