@@ -1281,6 +1281,13 @@ migration, which `npx coursewright migrate` carries out and
   of that name is in the list. It locks the file again and names it under
   "Locked on Canvas". When Canvas will not give that list, the file is not sent
   and its page fails with the reason; the next run sends both.
+- A `push` or a `sync` that uploads the file of an unpublished file item, and
+  finds that somebody opened it in Canvas, names the file and the item under
+  "Open on Canvas with an unpublished file item here". It said that the file was
+  locked when a page shows it, and nothing when it made the module item again.
+  The file stays open as before, and the next `sync` writes `published: true`
+  into the item. See
+  [Troubleshooting](docs/troubleshooting.md#open-on-canvas-in-the-report).
 - A file that a run could not lock again is locked by the next one. An upload of
   the contents Canvas already has opens the file, and the run locks it in the
   next request; when Canvas refused that request, the file of a page stayed open

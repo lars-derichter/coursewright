@@ -473,6 +473,17 @@ shows it. A file that an unpublished file item had closed stays closed for an
 unpublished page, without a line. When you publish such a page after its file
 item is gone, look in **Files** whether its files are published.
 
+### "Open on Canvas" in the Report
+
+A file item says `published: false` here, and its file was open on Canvas before
+the run. Somebody may have opened it there on purpose, so the run left it open,
+and students can open it. The run that uploads the file names it, or the one
+that puts its item back in the module.
+
+The next `sync` writes `published: true` into the file item, as it does for any
+item somebody published in Canvas. To keep the file from students, open
+**Files** in the Canvas course and lock it before you sync.
+
 ### "Closed with Another File Item on the Same File" in the Report
 
 Two file items here are for the same file, and one of them is unpublished. A

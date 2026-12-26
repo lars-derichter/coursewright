@@ -308,8 +308,28 @@ const UNLOCKED_TITLE =
 const LEFT_LOCKED_TITLE = 'Locked on Canvas before this run, and left locked';
 const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 
+const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
 const LOCKED_LATE_TITLE =
   'Locked on Canvas after all (an earlier run could not)';
+
+/** The files a run uploaded that are open against what a file item here says. */
+function leftOpenLines(files) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  return [
+    ...files.map(
+      ({ ref, fileId, itemPath }) =>
+        `  - ${ref} (Canvas file ${fileId}); ${itemPath} says ` +
+        '`published: false`',
+    ),
+    `  ${one ? 'It was' : 'They were'} open on Canvas before this run, which ` +
+      `left that as it is, because somebody may have opened ${it} there on ` +
+      `purpose. Students can open ${it}. The next \`sync\` writes \`published: true\` into the ` +
+      `file ${one ? 'item' : 'items'}. If students should not have ${it}, ` +
+      `lock ${it} in the Files area of the course first.`,
+  ];
+}
 
 /** The files a run locks, or would, because an earlier one could not. */
 function lockedLateLines(actions, { executed }) {
@@ -756,6 +776,7 @@ function buildReport(report, options = {}) {
     );
   }
   section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
+  section(LEFT_OPEN_TITLE, leftOpenLines(options.leftOpen || []));
   section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
   section(LEFT_LOCKED_TITLE, leftLockedLines(options.leftLocked || []));
 
@@ -1097,13 +1118,14 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
 
 /**
  * The sections of the report a run under `--quiet` prints: the two that fail
- * it, and the four that say what students can open on Canvas since, or cannot.
+ * it, and the five that say what students can open on Canvas since, or cannot.
  */
 const QUIET_SECTIONS = new Set([
   'Skipped',
   'Refused',
   UNLOCKED_TITLE,
   LOCKED_LATE_TITLE,
+  LEFT_OPEN_TITLE,
   CLOSED_TITLE,
   LEFT_LOCKED_TITLE,
 ]);

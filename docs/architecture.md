@@ -854,7 +854,13 @@ run uploads is not found. An upload of a file that an unpublished file item here
 closes is named too, with the item (`nameClosedUploads`): the counts of the
 report read as contents that students have. It has a heading of its own, "Locked
 on Canvas for an unpublished file item here", because the run stands behind that
-lock and only found the other.
+lock and only found the other. A file that is open under such a file item is
+named under "Open on Canvas with an unpublished file item here" (`leftOpen`), on
+a page or not. Somebody opened it in Canvas, and that state is weighed as that
+of any item: a `push` leaves it and says so, a `sync` and a `pull` write
+`published: true` here. A run that makes the module item of such a file has no
+item to read the state from yet, so it leaves the file as it is and the next
+`sync` takes the state.
 
 The same bytes uploaded again do the opposite: Canvas keeps the id of the file
 and unlocks it, whatever locked it. Within one run a file goes up once
@@ -1035,11 +1041,11 @@ The other runs that exit non-zero are those that could not do what they were
 asked: a side with no module in it (`reportEmptySide`), a prune with nobody to
 ask, and a course-wide list Canvas would not give, which `gatherCanvas` hands
 over as `failedLists`. `runCommand` in `cli/canvas/run.js` holds the rule. Under
-`--quiet` the report is not printed, so the runner sends six of its sections to
-stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused", so
-that a run that fails on an entry there still says why, and "Unlocked on Canvas"
-and the three that start with "Locked on Canvas", which fail nothing and say
-what students can open since, or cannot.
+`--quiet` the report is not printed, so the runner sends seven of its sections
+to stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused",
+so that a run that fails on an entry there still says why, and "Unlocked on
+Canvas", "Open on Canvas" and the three that start with "Locked on Canvas",
+which fail nothing and say what students can open since, or cannot.
 
 ## Link Resolution
 

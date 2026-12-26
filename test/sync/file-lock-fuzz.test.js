@@ -30,6 +30,8 @@ const { hashText } = require('../../lib/project/hash');
  *   after it unlocks.
  * - After a sync of the whole course, the file items on one file have one
  *   publish state, which is that of the file.
+ * - What the report calls locked is locked after the run, and what it calls open
+ *   is open.
  * - A file that a run opened with an upload and could not lock is in the sync
  *   state as that, and the next push or sync locks it.
  */
@@ -241,6 +243,21 @@ const calledUnused = (course, output) =>
       output.includes(`- ${ref} ("`),
   );
 
+/** The files a report calls locked and that are open, or the other way round. */
+const wronglyNamed = (course, output) =>
+  [
+    ['Locked on Canvas for', false],
+    ['Locked on Canvas before', false],
+    ['Locked on Canvas after', false],
+    ['Open on Canvas', true],
+  ].flatMap(([title, open]) =>
+    listedUnder(title, output).filter((line) => {
+      const [, id] = /\(Canvas file (\d+)\)/.exec(line);
+      const file = course.canvas.file(id);
+      return file && (file.published !== false) !== open;
+    }),
+  );
+
 /** The binaries whose row says that Canvas has them, and it has others. */
 function otherBytes(course) {
   const { files } = course.state();
@@ -292,6 +309,7 @@ async function runAndCheck(course, command, options) {
     if (!isListed(course, row)) continue;
     assert.ok(course.canvas.file(row.canvas_id), `the file of ${itemPath}`);
   }
+  if (!failed) assert.deepEqual(wronglyNamed(course, output), [], 'named');
   if (!failed) assert.deepEqual(closedLate(course), [], 'locked late');
   if (!failed) assert.deepEqual(otherBytes(course), [], 'other bytes');
   const files = filesOnCanvas(course);

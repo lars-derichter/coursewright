@@ -398,6 +398,47 @@ describe('the file of an unpublished file item', () => {
   });
 });
 
+const OPEN =
+  /Open on Canvas with an unpublished file item here\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\); 01-start\/02-word\.md says `published: false`\n/;
+
+describe('a file that somebody opened under an unpublished file item', () => {
+  it('is named as open by the push that uploads it, and not as locked', async (t) => {
+    for (const tree of [
+      ALONE,
+      { ...ALONE, [PAGE]: page('_files/course.docx') },
+    ]) {
+      const course = filesCourse(t, tree);
+      await course.run('push');
+      course.canvas.file(rowOf(course).canvas_id).published = true;
+      course.write(DOCX, 'v2');
+      const out = await course.run('push');
+      assert.ok(isOpen(course, rowOf(course).canvas_id));
+      assert.match(out, OPEN);
+      assert.doesNotMatch(out, /Locked on Canvas/);
+      // As a state set in Canvas is reported for every item.
+      assert.match(
+        out,
+        /Left alone[^\n]*\n {2}Locally: 1 item marked published/,
+      );
+      assert.equal(process.exitCode, 0);
+    }
+  });
+
+  it('is taken as published by the sync that uploads it', async (t) => {
+    const course = filesCourse(t, {
+      ...ALONE,
+      [PAGE]: page('_files/course.docx'),
+    });
+    await course.run('push');
+    course.canvas.file(rowOf(course).canvas_id).published = true;
+    course.write(DOCX, 'v2');
+    const out = await course.run('sync');
+    assert.match(out, /Locally: 1 item marked published/);
+    assert.doesNotMatch(out, /(Open|Locked) on Canvas/);
+    assert.match(course.read(ITEM), /^published: true$/m);
+  });
+});
+
 describe('an unpublished file item whose row has no module item', () => {
   /** As after a run that stopped before the module item was made. */
   const placing = async (t, recorded) => {
@@ -434,12 +475,13 @@ describe('an unpublished file item whose row has no module item', () => {
     }
   });
 
-  it('leaves a file open that was open before', async (t) => {
+  it('leaves a file open that was open before, and says so', async (t) => {
     // Somebody opened it in Canvas, which is for the next run to weigh.
     for (const recorded of [false, undefined]) {
       const { course, id } = await placing(t, recorded);
       course.canvas.file(id).published = true;
-      await course.run('push');
+      const out = await course.run('push');
+      assert.match(out, OPEN);
       assert.deepEqual(written(course), [
         'POST /files',
         'POST /upload',
@@ -448,6 +490,27 @@ describe('an unpublished file item whose row has no module item', () => {
       assert.ok(isOpen(course, id));
       assert.match(course.read(ITEM), /^published: false$/m);
     }
+  });
+
+  it('is named in a sync as well, which takes the state in the next run', async (t) => {
+    const { course, id } = await placing(t, false);
+    course.canvas.file(id).published = true;
+    assert.match(await course.run('sync'), OPEN);
+    assert.ok(isOpen(course, id));
+    const out = await course.run('sync');
+    assert.match(out, /Locally: 1 item marked published/);
+    assert.doesNotMatch(out, /Open on Canvas/);
+    assert.match(course.read(ITEM), /^published: true$/m);
+  });
+
+  it('is not named as locked under a page that shows the file', async (t) => {
+    const { course, id } = await placing(t, false);
+    course.canvas.file(id).published = true;
+    course.write(PAGE, page('_files/course.docx'));
+    const out = await course.run('push');
+    assert.ok(isOpen(course, id));
+    assert.match(out, OPEN);
+    assert.doesNotMatch(out, /Locked on Canvas/);
   });
 });
 
