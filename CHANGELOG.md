@@ -416,6 +416,14 @@ migration, which `npx coursewright migrate` carries out and
   that looked right. The message writes the letter out in both, and says which
   of the two to change: type the accented letters of the address again, or give
   the file a name without accents.
+- **For a course with a link to a folder:** `[next](../02-next/)` is an error in
+  `npx coursewright validate`, and so in `check`, behind a reference and in an
+  HTML tag as well, where `validate` said nothing and the website build stopped.
+  Link to a page in the folder; the message names the first one. A link to the
+  home page (`../`), which the website follows, was an error and passes now, and
+  a push no longer refuses the page that holds it. In a project with a
+  `docusaurus.config.js` of its own or a `src/pages` folder such a link is a
+  warning: one of the pages those add may have that address.
 
 ### New
 

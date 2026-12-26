@@ -288,6 +288,15 @@ the website follows such a link to a page (`[r]: 02-setup.md`) and to nothing
 else, and its build stops on it. An image written that way is shown on the
 website and gets the warning that it does not reach Canvas.
 
+A link to a folder, `[next](../02-next/)`, is an error in every form, with a
+page of that folder to link to instead: the website has no page at the name of a
+numbered folder, and its build stops on the link. One that leads to the page of
+a folder without a number (`../extra/` with an `extra/index.md`) or to the home
+page (`../`) passes. An inline image that names a folder is an error too. In a
+project with a `docusaurus.config.js` of its own or a `src/pages` folder the
+link is a warning: `validate` does not read the pages those add, and one of them
+may have that address.
+
 An address in other capitals than its file (`_files/Photo.JPG` for `photo.jpg`)
 is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. It
 opens on macOS and Windows, but not where the website is built, which is a Linux

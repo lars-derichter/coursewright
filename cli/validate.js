@@ -5,6 +5,7 @@ const { Lexer } = require('marked');
 const {
   scanCourse,
   findSitePages,
+  markdownPages,
   findUnreadable,
   flattenItems,
 } = require('../lib/convert/course-scanner');
@@ -20,12 +21,14 @@ const {
 } = require('../lib/config/course-config');
 const { unknownHtmlTags } = require('../lib/convert/raw-html');
 const {
+  linksIn,
   referenceLinksIn,
   schemeLinksIn,
   siteLinksIn,
 } = require('../lib/convert/site-links');
+const { siteRoutes } = require('../lib/convert/site-routes');
 const { isWebUrl } = require('../lib/convert/web-url');
-const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
+const { NOT_LOCAL, addressOf, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { diskNames, spellingMessage } = require('../lib/paths/disk-names');
 const { toPosixPath } = require('../lib/paths/posix');
@@ -136,6 +139,84 @@ const malformedMessage = (address) =>
   'sign % itself as %25)';
 
 /**
+ * The folder a path under `course/` names, as the disk spells it and `''` for
+ * `course/` itself, or null when it names none.
+ */
+function folderAt(courseDir, file, names) {
+  const onDisk = names(courseDir, file);
+  if (onDisk === null) return null;
+  const stat = fs.statSync(path.join(courseDir, onDisk), {
+    throwIfNoEntry: false,
+  });
+  return stat?.isDirectory() ? onDisk : null;
+}
+
+/**
+ * What is wrong with the links and the images of a page that lead to a folder
+ * of the course. Read off builds with Docusaurus 3.10: a link to one is an
+ * address of the website, so the build stops on it unless a page has that very
+ * address, as the page of a folder without a number does. An inline image that
+ * is a folder stops it always, and one in a tag or behind a reference never.
+ * Nor does a link in a tag with a `target`, or in any tag of a page read as MDX.
+ *
+ * @param {string} relativePath - Of the page, under `course/`.
+ * @param {Array<object>} links - From `linksIn`.
+ * @param {object} where - As `addressProblems` takes it.
+ * @param {string[]} where.unsure - Takes the warnings: what is an error in
+ *   the website Coursewright sets up, said of one that has pages of its own
+ *   (`ownPages` in lib/convert/site-routes.js).
+ * @returns {string[]}
+ */
+function folderProblems(
+  relativePath,
+  links,
+  { courseDir, names, routes, unsure },
+) {
+  const itemDir = path.posix.dirname(relativePath);
+  const problems = new Set();
+  for (const { address, image, form } of links) {
+    if (!isRelativeAddress(address) || isMalformed(address)) continue;
+    if (form === 'jsx' || form === 'new-tab') continue;
+    if (image && form !== 'inline') continue;
+    const written = pathOf(address);
+    const target = path.posix.join(itemDir, written);
+    const folder = folderAt(courseDir, target, names);
+    if (folder === null) continue;
+    const asked = target.replace(/^\.?\/?$|\/$/, '');
+    const misspelt = spellingMessage(asked, folder);
+    if (misspelt) {
+      problems.add(misspelt);
+      continue;
+    }
+    if (image) {
+      problems.add(
+        `"${address}" is a folder and no image, and the website build stops on it.`,
+      );
+      continue;
+    }
+    if (routes().leadsToPage(relativePath, written)) continue;
+    const page = markdownPages(courseDir).find((file) =>
+      folder === '' ? !file.includes('/') : file.startsWith(`${folder}/`),
+    );
+    const instead = page
+      ? `a page in it, as in [text](${addressOf(path.posix.relative(itemDir, page))})`
+      : 'a file in it';
+    // A website with pages this run did not read may have one at that address.
+    const { unread } = routes();
+    if (unread) {
+      unsure.push(
+        `${relativePath}: link to "${address}": that is a folder, and the website as Coursewright sets it up has no page there, so its build stops on the link. Yours has pages that are not read here (${unread}): unless one of them has that address, link to ${instead}.`,
+      );
+      continue;
+    }
+    problems.add(
+      `broken link to "${address}": that is a folder, not a page of the website, and its build stops on a link to one. Link to ${instead}.`,
+    );
+  }
+  return [...problems].map((problem) => `${relativePath}: ${problem}`);
+}
+
+/**
  * What is wrong with the links and the images of a page, an `.mdx` page of the
  * website alike.
  *
@@ -149,7 +230,9 @@ const malformedMessage = (address) =>
  * @param {string} where.projectRoot
  * @param {boolean} where.mdx - Whether the site reads the page as MDX.
  * @param {ReturnType<typeof diskNames>} where.names - The run's own.
- * @returns {{errors: string[], onSite: string[], atRoot: string[],
+ * @param {() => ReturnType<typeof siteRoutes>} where.routes - Likewise.
+ * @returns {{errors: string[], unsure: string[], onSite: string[],
+ *   atRoot: string[],
  *   toSitePages: string[], behindReference: Set<string>}} The addresses that
  *   work on the website alone: those that start from its root or say
  *   `pathname:`, those of them
@@ -160,9 +243,10 @@ const malformedMessage = (address) =>
 function addressProblems(
   relativePath,
   raw,
-  { scannable, pages, sitePages, courseDir, projectRoot, mdx, names },
+  { scannable, pages, sitePages, courseDir, projectRoot, mdx, names, routes },
 ) {
   const errors = [];
+  const unsure = [];
   const itemDir = path.posix.dirname(relativePath);
   const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
   const hrefs = [];
@@ -192,6 +276,7 @@ function addressProblems(
       hrefs.push(address);
     } else if (
       path.posix.extname(pathPart) &&
+      folderAt(courseDir, path.posix.join(itemDir, pathPart), names) === null &&
       // One that leads out of course/ is an error of its own, at the
       // definition.
       assetStatus(courseDir, path.resolve(courseDir, itemDir, pathPart)) !==
@@ -265,11 +350,23 @@ function addressProblems(
     }
   }
 
+  errors.push(
+    ...folderProblems(relativePath, linksIn(raw, { mdx }), {
+      courseDir,
+      names,
+      routes,
+      unsure,
+    }),
+  );
+
   // Check file references exist on disk
   try {
     const refs = extractFileReferences(raw, relativePath);
     for (const ref of refs) {
-      const status = assetStatus(courseDir, path.resolve(courseDir, ref));
+      const file = path.resolve(courseDir, ref);
+      const status = assetStatus(courseDir, file);
+      const isFolder = folderAt(courseDir, ref, names) !== null;
+      if (isFolder && (status !== 'outside' || /^\.\/?$/.test(ref))) continue;
       if (status === 'outside') {
         errors.push(`${relativePath}: referenced file ${outsideMessage(ref)}`);
         continue;
@@ -289,6 +386,7 @@ function addressProblems(
   }
   return {
     errors,
+    unsure,
     onSite: [...onSite],
     atRoot: [...atRoot],
     toSitePages: [...toSitePages],
@@ -336,6 +434,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
 
   const sitePages = new Set(findSitePages(courseDir));
   const names = diskNames();
+  // Every page is read for it, and a link to a folder is rare.
+  let ofSite = null;
+  const routes = () => (ofSite ??= siteRoutes(courseDir, projectRoot));
   /** The message about a path in the frontmatter that is misspelt, or null. */
   const misspeltPath = (root, file) => {
     const wanted = toPosixPath(path.relative(root, file));
@@ -541,8 +642,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         projectRoot,
         mdx: readsMdx,
         names,
+        routes,
       });
       errors.push(...found.errors);
+      warnings.push(...found.unsure);
       warnings.push(...rootSiteWarnings(item.relativePath, found.atRoot));
       if (found.onSite.length > 0) {
         warnings.push(
@@ -656,8 +759,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       projectRoot,
       mdx: true,
       names,
+      routes,
     });
     errors.push(...found.errors);
+    warnings.push(...found.unsure);
     warnings.push(...rootSiteWarnings(file, found.atRoot));
   }
 
