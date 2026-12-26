@@ -2,15 +2,21 @@ const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
 const { setImmediate } = require('node:timers/promises');
+const path = require('path');
+const readline = require('readline');
+const { Writable } = require('stream');
 
 const log = require('../../../cli/logger');
-const { page } = require('../../helpers/cli-project');
+const { answered } = require('../../helpers/answered');
+const { cliProject, page } = require('../../helpers/cli-project');
+const { fakeResponse } = require('../../helpers/canvas-mock');
 const { filesCourse } = require('../../helpers/files-course');
 
 /**
  * The Canvas half of `test/cli/line-break-names.test.js`: what the four sync
  * commands say of a file and a folder with a line break in their name, in each
- * thing a run can do to them. Every name goes on with `zz` behind it.
+ * thing a run can do to them, and what `init` and the resets say of a name that
+ * Canvas gives them. Every name goes on with `zz` behind it.
  */
 const skip = process.platform === 'win32' && 'no such name on Windows';
 
@@ -37,11 +43,16 @@ const COURSE = {
   [`${B}/03-task\nzz.md`]: typed('assignment', 'points_possible: 5\n'),
 };
 
+/** No line of `output` starts in the middle of a name. */
+function assertWhole(output) {
+  const cut = output.split('\n').filter((line) => /^\s*zz/.test(line));
+  assert.deepEqual(cut, [], output);
+}
+
 /** A run, with no line of it that starts in the middle of a name. */
 async function whole(course, command, options = {}) {
   const output = await course.run(command, options);
-  const cut = output.split('\n').filter((line) => /^\s*zz/.test(line));
-  assert.deepEqual(cut, [], output);
+  assertWhole(output);
   return output;
 }
 
@@ -254,5 +265,156 @@ describe('a line break in a name, in what a sync says', { skip }, () => {
     course.move(TWO, `${A}/__cw_order_02-two\nzz.md`);
     course.write(TWO, page('Two', 'Again'));
     await whole(course, 'push');
+  });
+});
+
+describe('a line break in a name on Canvas, in what the others say', () => {
+  afterEach(() => {
+    log.configure();
+    mock.restoreAll();
+    process.exitCode = 0;
+  });
+
+  const NAMED = {
+    name: 'Loops\nzz',
+    course_code: 'LP\nzz',
+    term: { name: 'Term\nzz' },
+  };
+  const homework = (id, more) => ({ id, name: `Task ${id}\nzz`, ...more });
+  const onCanvas = {
+    course: NAMED,
+    modules: [{ id: 1, name: 'One\nzz', position: 1, items: [] }],
+    pages: [{ page_id: 2, url: 'one', title: 'One\nzz', body: '' }],
+    assignments: [
+      homework(3, { has_submitted_submissions: true }),
+      homework(4),
+      homework(5, { is_quiz_assignment: true, quiz_id: 9 }),
+      homework(6, {
+        is_quiz_lti_assignment: true,
+        has_submitted_submissions: false,
+      }),
+    ],
+    files: [{ id: 7, folder: 'x', name: 'doc\nzz.pdf', bytes: 'PDF' }],
+  };
+
+  /** What readline writes: the question, and nothing of the test runner's. */
+  function questions() {
+    const asked = [];
+    const { createInterface } = readline;
+    const output = new Writable({
+      write(chunk, encoding, done) {
+        asked.push(String(chunk));
+        done();
+      },
+    });
+    mock.method(readline, 'createInterface', (given) =>
+      createInterface({ ...given, output }),
+    );
+    return asked;
+  }
+
+  it('is an escape in reset-canvas', async (t) => {
+    log.configure({ verbose: true });
+    const course = filesCourse(t, {}, onCanvas);
+    const preview = await whole(course, 'reset-canvas', { dryRun: true });
+    for (const id of [3, 4, 5, 6]) {
+      assert.match(preview, new RegExp(`- Task ${id}\\\\u000azz \\(`));
+    }
+
+    const wrong = await whole(course, 'reset-canvas', {
+      confirmCourse: 'Other\nzz',
+    });
+    assert.match(
+      wrong,
+      /names "Other\\u000azz", and .* is \d+, "Loops\\u000azz"/,
+    );
+    assert.deepEqual(course.canvas.writes(), []);
+
+    // The name is confirmed as the question shows it.
+    const asked = questions();
+    answers(t, ['Loops\\u000azz']);
+    const output = await whole(course, 'reset-canvas');
+    assert.match(output, /"Loops\\u000azz" \(LP\\u000azz, Term\\u000azz\)/);
+    assert.match(asked.join(''), /name of the course, "Loops\\u000azz": /);
+    for (const gone of [
+      /module: One\\u000azz/,
+      /page: One\\u000azz/,
+      /assignment: Task 3\\u000azz/,
+      /Skipped assignment: Task 5\\u000azz/,
+      /file: doc\\u000azz\.pdf/,
+    ]) {
+      assert.match(output, gone);
+    }
+    assert.equal(course.canvas.page('one'), undefined);
+  });
+
+  it('is an escape in reset-canvas when Canvas refuses a deletion', async (t) => {
+    const course = filesCourse(t, {}, onCanvas);
+    const { fetch } = global;
+    global.fetch = (url, options = {}) =>
+      options.method === 'DELETE'
+        ? Promise.resolve(fakeResponse({ message: 'no' }, { status: 403 }))
+        : fetch(url, options);
+    t.after(() => {
+      global.fetch = fetch;
+    });
+    const output = await whole(course, 'reset-canvas', {
+      confirmCourse: '4242',
+    });
+    for (const kept of [
+      /delete page "One\\u000azz"/,
+      /delete assignment "Task 3\\u000azz"/,
+      /delete file "doc\\u000azz\.pdf"/,
+    ]) {
+      assert.match(output, kept);
+    }
+  });
+
+  it('is an escape in reset-sync-state', (t) => {
+    const { runWith } = cliProject(t, {
+      '.canvas-sync.json': JSON.stringify({
+        schema_version: 4,
+        modules: {},
+        pending_locks: { 7001: 'solutions\nzz.pdf' },
+        unanswered_uploads: { '01-a/_files/key\nzz.pdf': {} },
+      }),
+    });
+    const { output, status } = runWith({ input: 'y\n' }, 'reset-sync-state');
+    assertWhole(output);
+    assert.match(output, /- solutions\\u000azz\.pdf \(Canvas file 7001\)/);
+    assert.match(output, /- 01-a\/_files\/key\\u000azz\.pdf \(if/);
+    assert.match(output, /Deleted \.canvas-sync\.json/);
+    assert.equal(status, 0);
+  });
+
+  it('is an escape in init', async (t) => {
+    const { dir } = cliProject(t, {
+      '.env': 'CANVAS_COURSE_ID="45\\nzz"\n',
+    });
+    const output = await answered(dir, ['init'], {
+      preload: [path.join(__dirname, '../../helpers/canvas-preload.js')],
+      env: { CW_TEST_CANVAS: JSON.stringify({ courses: { 45: NAMED } }) },
+      answers: ['https://canvas.example.com', 'token', '45\u202e', '45', 'n'],
+    });
+    assertWhole(output);
+    assert.match(output, /CANVAS_COURSE_ID=45\\u000azz, which is not/);
+    assert.match(output, /"45\\u202e" is not a Canvas course ID/);
+    assert.match(output, /: "Loops\\u000azz" \(LP\\u000azz, Term\\u000azz\)/);
+  });
+
+  it('is asked of every command of Canvas', (t) => {
+    const { run } = cliProject(t, {
+      '.canvas-sync.json': JSON.stringify({ schema_version: 4, modules: {} }),
+    });
+    const [, listed] = run('--help').stdout.split(/^Canvas:$/m);
+    assert.deepEqual(
+      [...listed.matchAll(/^ {2}([a-z][a-z-]+)(?= )/gm)]
+        .map(([, name]) => name)
+        .sort(),
+      [
+        ...['init', 'pull', 'push', 'reset-canvas', 'reset-sync-state'],
+        ...['status', 'sync'],
+      ],
+    );
   });
 });

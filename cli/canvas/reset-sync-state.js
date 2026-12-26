@@ -2,6 +2,7 @@ const fs = require('fs');
 const log = require('../logger');
 const { confirm } = require('./backup-warning');
 const { SYNC_FILE } = require('../../lib/sync/state');
+const { visible } = require('../../lib/visible-text');
 
 /**
  * Forget which Canvas objects this course's files are.
@@ -72,7 +73,7 @@ function unlockedLines() {
   return [
     `[reset] An earlier run could not lock ${one ? 'a file' : 'files'} on ` +
       'Canvas again after an upload:',
-    ...files.map((file) => `  - ${file}`),
+    ...files.map((file) => `  - ${visible(file)}`),
     `  Students can open ${one ? 'it' : 'them'} now. The sync state is what ` +
       `makes the next push or sync lock ${one ? 'it' : 'them'}, and this ` +
       `deletes it. Run a sync first, or lock ${one ? 'the file' : 'them'} in ` +

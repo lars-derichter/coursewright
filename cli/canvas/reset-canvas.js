@@ -12,6 +12,7 @@ const {
 const { listFiles, deleteFile } = require('../../lib/canvas/files');
 const { instanceOrigin } = require('../../lib/canvas/client');
 const { shortReason } = require('../../lib/canvas/problems');
+const { visible } = require('../../lib/visible-text');
 const {
   courseState,
   describeCourse,
@@ -137,8 +138,8 @@ async function confirmCourse(
       return true;
     }
     log.error(
-      `[reset-canvas] --confirm-course names "${given}", and the course in ` +
-        `.env is ${courseId}, "${course.name}". Nothing was deleted.`,
+      `[reset-canvas] --confirm-course names "${visible(given)}", and the course in ` +
+        `.env is ${courseId}, "${visible(course.name)}". Nothing was deleted.`,
     );
     return false;
   }
@@ -147,7 +148,7 @@ async function confirmCourse(
   const answer = await ask(
     rl,
     `[reset-canvas] To delete all content of course ${courseId}${suffix}, ` +
-      `type the name of the course, "${course.name}"`,
+      `type the name of the course, "${visible(course.name)}"`,
   );
   rl.close();
   if (answer !== EOF && isNameOf(course, answer)) return true;
@@ -227,14 +228,14 @@ async function resetCanvas(options = {}) {
   if (quizNotice) {
     log.info(`[reset-canvas] ${quizNotice}`);
     for (const assignment of quizBacked) {
-      log.info(`  - ${assignment.name} (kept, with its quiz)`);
+      log.info(`  - ${visible(assignment.name)} (kept, with its quiz)`);
     }
   }
   if (newQuizzesNotice) {
     log.warn(`[reset-canvas] ${newQuizzesNotice}`);
     for (const assignment of newQuizzes) {
       log.warn(
-        `  - ${assignment.name} (New Quiz: deleted, with its questions)`,
+        `  - ${visible(assignment.name)} (New Quiz: deleted, with its questions)`,
       );
     }
   }
@@ -254,9 +255,9 @@ async function resetCanvas(options = {}) {
   }
   for (const { assignment, state } of submissionStates) {
     if (state === true) {
-      log.warn(`  - ${assignment.name} (has student submissions)`);
+      log.warn(`  - ${visible(assignment.name)} (has student submissions)`);
     } else if (state === null) {
-      log.warn(`  - ${assignment.name} (submission status unknown)`);
+      log.warn(`  - ${visible(assignment.name)} (submission status unknown)`);
     }
   }
   if (deletable.length > 0 && risk.graded === 0 && risk.unknown === 0) {
@@ -305,7 +306,7 @@ async function resetCanvas(options = {}) {
   for (const mod of modules) {
     try {
       await deleteModule(courseId, mod.id);
-      log.verbose(`  Deleted module: ${mod.name} (id=${mod.id})`);
+      log.verbose(`  Deleted module: ${visible(mod.name)} (id=${mod.id})`);
     } catch (err) {
       log.error(`  Failed to delete module ${mod.id}: ${shortReason(err)}`);
       errors.push(`module ${mod.id}`);
@@ -317,9 +318,11 @@ async function resetCanvas(options = {}) {
   for (const page of pages) {
     try {
       await deletePage(courseId, page.url);
-      log.verbose(`  Deleted page: ${page.title}`);
+      log.verbose(`  Deleted page: ${visible(page.title)}`);
     } catch (err) {
-      log.error(`  Failed to delete page "${page.title}": ${shortReason(err)}`);
+      log.error(
+        `  Failed to delete page "${visible(page.title)}": ${shortReason(err)}`,
+      );
       errors.push(`page "${page.title}"`);
     }
   }
@@ -334,17 +337,17 @@ async function resetCanvas(options = {}) {
   );
   for (const assignment of quizBacked) {
     log.verbose(
-      `  Skipped assignment: ${assignment.name}, because deleting it would delete ` +
+      `  Skipped assignment: ${visible(assignment.name)}, because deleting it would delete ` +
         `quiz ${assignment.quiz_id ?? '(id unknown)'} with it`,
     );
   }
   for (const assignment of deletable) {
     try {
       await deleteAssignment(courseId, assignment.id);
-      log.verbose(`  Deleted assignment: ${assignment.name}`);
+      log.verbose(`  Deleted assignment: ${visible(assignment.name)}`);
     } catch (err) {
       log.error(
-        `  Failed to delete assignment "${assignment.name}": ${shortReason(err)}`,
+        `  Failed to delete assignment "${visible(assignment.name)}": ${shortReason(err)}`,
       );
       errors.push(`assignment "${assignment.name}"`);
     }
@@ -355,10 +358,10 @@ async function resetCanvas(options = {}) {
   for (const file of files) {
     try {
       await deleteFile(file.id);
-      log.verbose(`  Deleted file: ${file.display_name}`);
+      log.verbose(`  Deleted file: ${visible(file.display_name)}`);
     } catch (err) {
       log.error(
-        `  Failed to delete file "${file.display_name}": ${shortReason(err)}`,
+        `  Failed to delete file "${visible(file.display_name)}": ${shortReason(err)}`,
       );
       errors.push(`file "${file.display_name}"`);
     }

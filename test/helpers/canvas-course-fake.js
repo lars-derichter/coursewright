@@ -43,8 +43,13 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   bytes uploaded under its name keep the lock it had. An item and the
  *   object behind it have one publish state, which either can change; a file
  *   shows it as `locked`, and a `PUT` of the file with `locked` sets it.
+ * - The course itself comes with its name, its code, its term and the number of
+ *   its students (recorded on 25 December 2026, `p6-21-reset-y`), and the
+ *   `DELETE` of a page or an assignment answers with what is gone (recorded on
+ *   11 December 2026, `a2-cleanup`).
  *
  * @param {object} options
+ * @param {object} [options.course] - Fields of the course, over the usual ones.
  * @param {Array<object>} [options.modules] - As `fakeCanvasModules` takes them.
  * @param {Array<object>} [options.pages] - `{page_id, url, title, body, updated_at}`.
  * @param {Array<object>} [options.assignments] - As the list returns them.
@@ -54,6 +59,7 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  * @param {Array<object>} [options.files] - `{id, folder, name, bytes}`.
  */
 function fakeCanvasCourse({
+  course = {},
   modules = [],
   pages = [],
   assignments = [],
@@ -258,7 +264,18 @@ function fakeCanvasCourse({
     }
 
     // api, v1, courses, :course, <kind>, [:id]
-    const [, , , , kind, id] = parts;
+    const [, , , courseId, kind, id] = parts;
+    if (kind === undefined && method === 'GET') {
+      return fakeResponse({
+        id: Number(courseId),
+        name: 'API-tester',
+        course_code: 'API-tester',
+        workflow_state: 'unpublished',
+        term: { id: 2, name: 'BASE-TERM' },
+        total_students: 0,
+        ...course,
+      });
+    }
     if (id === undefined && method === 'GET' && failingLists.has(kind)) {
       const left = failingLists.get(kind);
       if (left === 0) {
@@ -333,6 +350,7 @@ function fakeCanvasCourse({
       if (method === 'PUT') {
         Object.assign(page, stored(body.wiki_page), { updated_at: now() });
       }
+      if (method === 'DELETE') pageStore.delete(page.url);
       return fakeResponse(served(page));
     }
     if (kind === 'assignments') {
@@ -356,6 +374,7 @@ function fakeCanvasCourse({
       if (method === 'PUT') {
         Object.assign(row, stored(body.assignment), { updated_at: now() });
       }
+      if (method === 'DELETE') assignmentStore.delete(id);
       return fakeResponse(served(row));
     }
     if (kind === 'quizzes' && method === 'GET') return fakeList(quizzes, url);

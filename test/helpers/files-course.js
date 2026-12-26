@@ -16,6 +16,7 @@ const COMMANDS = {
   push: require('../../cli/canvas/push'),
   pull: require('../../cli/canvas/pull'),
   status: require('../../cli/canvas/status'),
+  'reset-canvas': require('../../cli/canvas/reset-canvas'),
 };
 const CLEAN = {
   available: true,

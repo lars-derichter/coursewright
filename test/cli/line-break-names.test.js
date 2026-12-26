@@ -1,11 +1,10 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('child_process');
-const { once } = require('events');
 const fs = require('fs');
 const path = require('path');
 
-const { CLI, cliProject, page } = require('../helpers/cli-project');
+const { answered } = require('../helpers/answered');
+const { cliProject, page } = require('../helpers/cli-project');
 
 /**
  * A file and a folder can hold a line break in their name, on every system but
@@ -57,6 +56,11 @@ const GLOSSARY = {
   [`course/${A}/09-x\nzz-glossary.md`]: page('Glossary', 'Old'),
 };
 
+const GITHUB_THEME = fs.readFileSync(
+  path.join(__dirname, '..', '..', 'src', 'css', 'themes', 'github.css'),
+  'utf8',
+);
+
 const at = (...parts) => path.join('course', ...parts);
 
 /** No line of `output` starts in the middle of a name. */
@@ -80,35 +84,27 @@ function assertNoneWritten(dir) {
   }
 }
 
-/**
- * What a run prints. An answer is typed when a question has come: the reader
- * drops a line that arrives before one.
- */
-async function answered(dir, args, { cwd, answers = [] }) {
-  const child = spawn(process.execPath, [CLI, ...args], {
-    cwd,
-    env: { ...process.env, CW_PROJECT_ROOT: dir },
-  });
-  const left = [...answers];
-  let output = '';
-  for (const stream of [child.stdout, child.stderr]) {
-    stream.setEncoding('utf8').on('data', (chunk) => {
-      output += chunk;
-      if (!output.endsWith(': ')) return;
-      if (left.length > 0) child.stdin.write(`${left.shift()}\n`);
-      else child.stdin.end();
-    });
-  }
-  if (answers.length === 0) child.stdin.end();
-  await once(child, 'close');
-  assert.deepEqual(left, [], `not every answer was asked for:\n${output}`);
-  return output;
-}
+/** Makes a command take its piped input for a terminal. */
+const TTY = path.join(__dirname, '..', 'helpers', 'tty-preload.js');
+
+/** A course whose own settings have a line break in what the wizard shows. */
+const SETTINGS = {
+  whole: true,
+  files: {
+    'course.config.yml':
+      'title: "Loops\\nzz"\ntagline: "Again\\nzz"\n' +
+      'theme: "sources/own\\nzz.css"\nexport:\n  style: "sources/own\\nzz"\n',
+    'sources/own\nzz.css': GITHUB_THEME,
+    'sources/own\nzz/template.typ': 'x',
+    'sources/own\nzz/reference.docx': 'x',
+  },
+};
 
 /**
  * Per command the runs that quote a name: the arguments, and `answers` to what
  * it asks, the folder it runs in and more files. `whole` is a course with no
- * page that cannot be read, which stops an export.
+ * page that cannot be read, which stops an export, and `tty` a run that takes
+ * its input for a terminal.
  */
 const RUNS = {
   'new-item': [
@@ -219,6 +215,19 @@ const RUNS = {
     [['-f', 'md', '--toc', 'none\nzz.md'], { whole: true }],
     [['-f', 'x\nzz'], { whole: true }],
   ],
+  setup: [
+    [['-y'], SETTINGS],
+    [['-y', '--language', 'x\nzz'], { whole: true }],
+    [['-y', '--theme', 'none\nzz.css'], { whole: true }],
+    [['-y', '--export-style', 'none\nzz'], { whole: true }],
+    // Enter keeps each setting as it is, which the question shows.
+    [
+      ['--no-canvas', '--readme', 'keep', '--course-home', 'keep'].concat([
+        ...['--course-context', 'keep', '--writing-style', 'keep'],
+      ]),
+      { ...SETTINGS, tty: true, answers: ['', '', '', '', '', '', ''] },
+    ],
+  ],
   'build-glossary': [
     [['-g', 'none\nzz.yml'], { whole: true }],
     [[], { whole: true, files: GLOSSARY }],
@@ -234,7 +243,7 @@ const RUNS = {
  * (`canvas/line-break-names.test.js`).
  */
 const ELSEWHERE = [
-  ...['help', 'setup', 'paths', 'skills', 'hooks', 'upgrade', 'migrate'],
+  ...['help', 'paths', 'skills', 'hooks', 'upgrade', 'migrate'],
   ...['preview', 'build', 'serve', 'clear'],
 ];
 
@@ -253,7 +262,8 @@ describe('a line break in the name of a file or a folder', { skip }, () => {
   });
 
   for (const [command, runs] of Object.entries(RUNS)) {
-    for (const [args, { answers, cwd = '.', files, whole } = {}] of runs) {
+    for (const [args, options = {}] of runs) {
+      const { answers, cwd = '.', files, whole, tty } = options;
       const label = [command, ...args, ...(answers ? ['<', ...answers] : [])]
         .map((part) => (/\s/.test(part) ? JSON.stringify(part) : part))
         .join(' ');
@@ -267,6 +277,7 @@ describe('a line break in the name of a file or a folder', { skip }, () => {
         const output = await answered(dir, [command, ...args], {
           cwd: path.join(dir, cwd),
           answers,
+          preload: tty ? [TTY] : [],
         });
         assertWhole(output);
         assertNoneWritten(dir);

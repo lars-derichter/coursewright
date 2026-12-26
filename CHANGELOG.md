@@ -2074,6 +2074,11 @@ migration, which `npx coursewright migrate` carries out and
   where it was silent, and `npx coursewright validate` warns in the same words,
   for `../` as well. The line about a link to an `.mdx` page has these words
   too. What goes to Canvas is the same: the link as it is written.
+- `npx coursewright setup`, `init`, `reset-canvas` and `reset-sync-state` show a
+  line break and any other control character in the title of the course or in a
+  name on Canvas as its escape, `\u000a`, as the other commands do. So do the
+  messages about a theme and an export style that cannot be found. At the
+  question of `reset-canvas` you may type the name of the course as it is shown.
 
 ### For Work on Coursewright Itself
 

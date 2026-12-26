@@ -34,6 +34,7 @@ const { readTheme } = require('../lib/config/theme');
 const { RefusalError } = require('../lib/errors');
 const { loadYaml } = require('../lib/load-yaml');
 const { resolveStyle } = require('../lib/export/style-resolver');
+const { visible } = require('../lib/visible-text');
 
 const CONFIG_FILE = path.join(PROJECT_ROOT, 'course.config.yml');
 const TEMPLATES_DIR = path.join(PACKAGE_ROOT, 'templates');
@@ -485,14 +486,14 @@ async function choose(rl, question, choices, defaultValue) {
   for (const [index, choice] of choices.entries()) {
     const label = choice.label ? `: ${choice.label}` : '';
     const current = choice.id === defaultValue ? '  (current)' : '';
-    log.info(`  ${index + 1}) ${choice.id}${label}${current}`);
+    log.info(`  ${index + 1}) ${visible(choice.id)}${label}${current}`);
   }
   for (;;) {
     const answer = await prompt(rl, 'Choice', defaultValue);
     const byNumber = choices[Number(answer) - 1];
     if (byNumber) return byNumber.id;
     if (choices.some((choice) => choice.id === answer)) return answer;
-    log.warn(`  "${answer}" is not one of the choices.`);
+    log.warn(`  "${visible(answer)}" is not one of the choices.`);
   }
 }
 
@@ -640,7 +641,9 @@ function flagProblems(options) {
   const problems = [];
   const oneOf = (flag, value, ids) => {
     if (value === undefined || ids.includes(value)) return;
-    problems.push(`${flag} takes one of ${ids.join(', ')}, not "${value}".`);
+    problems.push(
+      `${flag} takes one of ${ids.join(', ')}, not "${visible(value)}".`,
+    );
   };
   const line = (flag, value) => {
     if (value === undefined || !/[\r\n]/.test(value)) return;
@@ -699,7 +702,7 @@ async function setup(options = {}) {
 
   const source = readIfPresent(CONFIG_FILE);
   if (source == null) {
-    log.error(`[setup] Error: ${CONFIG_FILE} is missing.`);
+    log.error(`[setup] Error: ${visible(CONFIG_FILE)} is missing.`);
     process.exit(1);
   }
 
@@ -986,9 +989,11 @@ async function setup(options = {}) {
     _clearCache();
     const resolved = loadCourseConfig();
     log.info(
-      `[setup]   title: ${resolved.title} | language: ${resolved.language} | ` +
-        `theme: ${resolved.theme} | export style: ${resolved.export.style} | ` +
-        `licence: ${resolved.footer.license || 'none'}`,
+      visible(
+        `[setup]   title: ${resolved.title} | language: ${resolved.language} | ` +
+          `theme: ${resolved.theme} | export style: ${resolved.export.style} | ` +
+          `licence: ${resolved.footer.license || 'none'}`,
+      ),
     );
 
     // 9. The built-in tutorial module.

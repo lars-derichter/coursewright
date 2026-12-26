@@ -17,6 +17,7 @@ const { envIsIgnored, envIsTracked } = require('../../lib/project/env-in-git');
 const { normaliseBaseUrl } = require('../../lib/project/sync-file');
 const { RefusalError } = require('../../lib/errors');
 const { eolOf } = require('../../lib/text-form');
+const { visible } = require('../../lib/visible-text');
 const {
   emptyState,
   loadState,
@@ -64,7 +65,7 @@ function describeSyncTarget(syncData) {
       ? `course ${syncData.course_id}`
       : 'another course';
   const url = normaliseBaseUrl(syncData.canvas_base_url);
-  return url ? `${course} on ${url}` : course;
+  return visible(url ? `${course} on ${url}` : course);
 }
 
 /**
@@ -583,7 +584,7 @@ const LIKE_A_TOKEN = /^(?:\d+~\w{20,}|(?=\d*[A-Za-z])[A-Za-z0-9]{32,})$/;
  * is not repeated: it is one Canvas would accept.
  */
 function quoted(answer) {
-  return LIKE_A_TOKEN.test(answer) ? 'An API token' : `"${answer}"`;
+  return LIKE_A_TOKEN.test(answer) ? 'An API token' : `"${visible(answer)}"`;
 }
 
 /** What `init` says about an answer that names no course. */
@@ -738,7 +739,7 @@ async function askForCourse(rl) {
     );
   }
 
-  if (quoted(typedUrl) !== `"${typedUrl}"`) {
+  if (LIKE_A_TOKEN.test(typedUrl)) {
     throw new RefusalError(
       '[init] Error: that is an API token, and the first question is for the ' +
         'Canvas URL. Nothing was written. Run `npx coursewright init` ' +
@@ -786,7 +787,7 @@ async function askForCourse(rl) {
     const offered = parseCourseId(existingEnv.courseId);
     if (existingEnv.courseId && offered == null) {
       console.log(
-        `[init] .env holds CANVAS_COURSE_ID=${existingEnv.courseId}, which is ` +
+        `[init] .env holds CANVAS_COURSE_ID=${visible(existingEnv.courseId)}, which is ` +
           'not a Canvas course ID, so it is not offered below.',
       );
     }
@@ -853,7 +854,7 @@ async function init() {
 
   writeEnvFile(envContent);
   console.log(
-    `[init] Wrote ${ENV_FILE}` +
+    `[init] Wrote ${visible(ENV_FILE)}` +
       (previous ? '. What else it holds is as it was.' : ''),
   );
 
@@ -875,7 +876,7 @@ async function init() {
 
   if (existing && !sameCourse) {
     console.log(
-      `[init] The existing ${SYNC_FILE} describes ` +
+      `[init] The existing ${visible(SYNC_FILE)} describes ` +
         `${describeSyncTarget(existing)}, so its module, file and icon ids are ` +
         'left behind: they mean nothing in course ' +
         `${courseId}. The next push creates everything fresh there.`,
@@ -894,7 +895,7 @@ async function init() {
   }
 
   saveState(syncData);
-  console.log(`[init] Wrote ${SYNC_FILE}`);
+  console.log(`[init] Wrote ${visible(SYNC_FILE)}`);
 
   console.log(
     inGit === 'ignored'
