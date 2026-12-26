@@ -196,6 +196,24 @@ describe('inlineReferences', () => {
         '> ![Plan][p] and [docs].\n\n> [docs]:\n/docs\n> [p]:\n_files/a.png\n"T"\n\nOn.',
         '> ![Plan](_files/a.png "T") and [docs](/docs).\n\n>\n>\n\nOn.',
       ],
+      // A title, or the rest of a label, there.
+      [
+        '> See [docs].\n\n> [docs]: /docs\n"T"\n\nOn.',
+        '> See [docs](/docs "T").\n\n>\n\nOn.',
+      ],
+      [
+        '> See [a] and [b].\n\n> [a]: /a\n"The\nfirst"\n> [b]: /b\n"T"\nOn.',
+        '> See [a](/a "The first") and [b](/b "T").\n\n>\n>\nOn.',
+      ],
+      [
+        '> See [the docs].\n\n> [the\ndocs]: /docs\n\nOn.',
+        '> See [the docs](/docs).\n\n>\n\nOn.',
+      ],
+      // Which is no title when more is on its line.
+      [
+        '> See [docs].\n\n> [docs]: /docs\n"T" on.',
+        '> See [docs](/docs).\n\n>\n"T" on.',
+      ],
       // A definition does not interrupt a paragraph, in a quote either.
       ['> See [docs]\n> [docs]:\n/docs', '> See [docs]\n> [docs]:\n/docs'],
     ]) {

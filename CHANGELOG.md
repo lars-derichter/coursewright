@@ -756,10 +756,11 @@ migration, which `npx coursewright migrate` carries out and
   the definition is gone. A link to a page with a title behind its address,
   `[text](other.md "Title")`, is followed as well. The definition may have its
   address or its title on the next line, and may stand in a quote or in a list.
-  In a quote the address may be on the next line without the `>` of the quote,
-  as the website reads it; a link to a page defined so led nowhere in an export,
-  and nothing said so. Nor did a tab after the colon of the definition, in the
-  place of a space, which is read now too.
+  In a quote the address, the title or the rest of the label may be on the next
+  line without the `>` of the quote, as the website reads it; a link to a page
+  defined so led nowhere in an export, and nothing said so, or the title was
+  printed as text under it. A tab after the colon of the definition, in the
+  place of a space, had the same effect, and is read now too.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word
