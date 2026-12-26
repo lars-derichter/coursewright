@@ -67,7 +67,7 @@ describe('an .mdx page and Canvas', () => {
     assert.equal(named.length, 1, output);
     assert.match(
       named[0],
-      /01-a\/01-one\.md links to 02-tabs\.mdx#b, a page of the website only/,
+      /01-a\/01-one\.md: links to an \.mdx page,.*only \(02-tabs\.mdx#b\)/,
     );
     const { body } = course.canvas.page('one');
     assert.match(body, /<a href="02-tabs\.mdx#b">/);

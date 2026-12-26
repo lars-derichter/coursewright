@@ -29,6 +29,7 @@ const {
   siteLinksAmong,
 } = require('../lib/convert/site-links');
 const { isDraft, siteRoutes } = require('../lib/convert/site-routes');
+const { siteOnlyMessages } = require('../lib/convert/site-only-links');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { NOT_LOCAL, addressOf, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
@@ -207,23 +208,28 @@ const typedFrom = (itemDir, onDisk) =>
  * @param {string[]} where.unsure - Takes the warnings: what is an error in
  *   the website Coursewright sets up, said of one that has pages of its own
  *   (`ownPages` in lib/convert/site-routes.js).
+ * @param {Set<string>} where.toFolders - Takes the addresses of the links that
+ *   nothing is wrong with, which work on the website alone.
  * @returns {string[]}
  */
 function folderProblems(
   relativePath,
   links,
-  { courseDir, names, routes, unsure },
+  { courseDir, names, routes, unsure, toFolders },
 ) {
   const itemDir = path.posix.dirname(relativePath);
   const problems = new Set();
   for (const { address, image, form } of links) {
     if (!isRelativeAddress(address) || isMalformed(address)) continue;
-    if (form === 'jsx' || form === 'new-tab') continue;
     if (image && form !== 'inline') continue;
     const written = pathOf(address);
     const target = path.posix.join(itemDir, written);
     const folder = folderAt(courseDir, target, names);
     if (folder === null) continue;
+    if (form === 'jsx' || form === 'new-tab') {
+      toFolders.add(address);
+      continue;
+    }
     const asked = target.replace(/^\.?\/?$|\/$/, '');
     const misspelt = spellingMessage(asked, folder, {
       root: courseDir,
@@ -240,7 +246,10 @@ function folderProblems(
       );
       continue;
     }
-    if (routes().leadsToPage(relativePath, written)) continue;
+    if (routes().leadsToPage(relativePath, written)) {
+      toFolders.add(address);
+      continue;
+    }
     const page = markdownPages(courseDir).find((file) =>
       folder === '' ? !file.includes('/') : file.startsWith(`${folder}/`),
     );
@@ -335,12 +344,12 @@ function draftProblems(relativePath, links, where) {
  *   the website has no page for a file that could be one.
  * @returns {{errors: string[], unsure: string[], onSite: string[],
  *   atRoot: string[],
- *   toSitePages: string[], toLinkedPages: string[],
+ *   toSite: Object<string, Set<string>>,
  *   behindReference: Set<string>}} The addresses that
  *   work on the website alone: those that start from its root or say
  *   `pathname:`, those of them that only work while the website is at the root
- *   of its address, those of a page on the website alone and those of a page
- *   behind a symbolic link. Last, the
+ *   of its address, and by kind those of what only the website has a page for
+ *   (`siteOnlyMessages`). Last, the
  *   addresses of files that a link takes from a definition and no image does,
  *   and those of the definitions that lead out of `course/`, each of which is
  *   among the errors.
@@ -491,8 +500,12 @@ function addressProblems(
         isRelativeAddress(address) &&
         path.posix.join(itemDir, pathOf(address)) === target,
     );
-  const toSitePages = new Set();
-  const toLinkedPages = new Set();
+  const toSite = {
+    mdx: new Set(),
+    page: new Set(),
+    linked: new Set(),
+    folder: new Set(),
+  };
   const malformed = new Set();
   for (const href of hrefs) {
     if (NOT_LOCAL.test(href)) continue;
@@ -509,9 +522,9 @@ function addressProblems(
     if (!/\.mdx?$/.test(pathPart)) continue;
 
     if (sitePages.has(resolved)) {
-      toSitePages.add(href);
+      toSite[pathPart.endsWith('.mdx') ? 'mdx' : 'page'].add(href);
     } else if (linked.has(resolved)) {
-      toLinkedPages.add(href);
+      toSite.linked.add(href);
     } else if (!pages.has(resolved)) {
       // The build looks a page up by its name, letter for letter, so it stops
       // on the other form of an accented letter on every system.
@@ -532,6 +545,7 @@ function addressProblems(
       names,
       routes,
       unsure,
+      toFolders: toSite.folder,
     }),
     ...draftProblems(relativePath, links, {
       courseDir,
@@ -578,8 +592,7 @@ function addressProblems(
     onSite: [...onSite],
     onSiteAdvice: siteAddressAdvice(fromRoot, withScheme),
     atRoot: [...atRoot],
-    toSitePages: [...toSitePages],
-    toLinkedPages: [...toLinkedPages],
+    toSite,
     behindReference: new Set([...behindReference].filter((a) => !shown.has(a))),
     definedOutside,
   };
@@ -590,29 +603,6 @@ function rootSiteWarnings(relativePath, atRoot) {
   if (atRoot.length === 0) return [];
   return [
     `${relativePath}: an address in an HTML tag or a reference works only while the website is at the root of its address (${atRoot.join(', ')}), as on https://example.org/ and not on https://example.org/course/. Write it inline, as ![alt](${atRoot[0]}) or [text](${atRoot[0]}), and it works on both.`,
-  ];
-}
-
-/**
- * The warnings about links to a page that only the website has, which is where
- * they work.
- */
-function toSiteWarnings(relativePath, addresses, linked = []) {
-  const isMdx = (address) => pathOf(address).endsWith('.mdx');
-  const warning = (what, to, instead) =>
-    to.length === 0
-      ? []
-      : [
-          `${relativePath}: links to ${what}, which is on the website only (${to.join(', ')}). On Canvas such a link leads nowhere, and an export keeps its words without the link. Link to ${instead} if this page goes there.`,
-        ];
-  return [
-    ...warning('an .mdx page', addresses.filter(isMdx), 'a .md page'),
-    ...warning(
-      'a page outside the modules',
-      addresses.filter((address) => !isMdx(address)),
-      'a page in a module',
-    ),
-    ...warning('a page behind a symbolic link', linked, 'the page itself'),
   ];
 }
 
@@ -1008,10 +998,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         );
       }
       warnings.push(
-        ...toSiteWarnings(
-          item.relativePath,
-          found.toSitePages,
-          found.toLinkedPages,
+        ...siteOnlyMessages(found.toSite).map(
+          (message) => `${item.relativePath}: ${message}`,
         ),
       );
 

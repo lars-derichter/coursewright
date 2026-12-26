@@ -2067,6 +2067,13 @@ migration, which `npx coursewright migrate` carries out and
   browser report each click to another address, and whoever edits the page on
   Canvas could set it. The `style` of such HTML stays, and a `ping` you write in
   a page yourself is pushed as it is.
+- A push no longer prints "Referenced file not found: ./" for a link to the home
+  page, `[home](../)`, or for one to a folder of the course. The link was no
+  missing file: it works on the website, and Canvas has no page for it. The push
+  says that now, in one line for each page, also for `[home](../index.md)`,
+  where it was silent, and `npx coursewright validate` warns in the same words,
+  for `../` as well. The line about a link to an `.mdx` page has these words
+  too. What goes to Canvas is the same: the link as it is written.
 
 ### For Work on Coursewright Itself
 

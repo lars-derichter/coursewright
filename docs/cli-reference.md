@@ -292,7 +292,8 @@ A link to a folder, `[next](../02-next/)`, is an error in every form, with a
 page of that folder to link to instead: the website has no page at the name of a
 numbered folder, and its build stops on the link. One that leads to the page of
 a folder without a number (`../extra/` with an `extra/index.md`) or to the home
-page (`../`) passes. An inline image that names a folder is an error too. In a
+page (`../`) gets a warning: it works on the website only, and Canvas has no
+page for a folder. An inline image that names a folder is an error too. In a
 project with a `docusaurus.config.js` of its own or a `src/pages` folder the
 link is a warning: `validate` does not read the pages those add, and one of them
 may have that address.
@@ -344,7 +345,8 @@ page in a module; what concerns Canvas and an export alone is not. They and an
 `.mdx` page may also name a page by its address on the website, as in
 `[start](/getting-started/first-steps)`, which is an error in a page that can go
 to Canvas. A page in a module that links to one of them gets a warning, since
-the link leads nowhere on Canvas.
+the link leads nowhere on Canvas. A push says the same of each of these links,
+in the same words, and leaves them as they are written.
 
 An `.svg` under `course/` that links to a picture instead of holding it is a
 warning, with the file and the address: the picture shows nowhere, and a path on

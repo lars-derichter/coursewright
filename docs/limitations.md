@@ -57,6 +57,10 @@ Their short list, in full:
   page, on Canvas it leads nowhere (a push says so and leaves it as written),
   and an export keeps its words alone. See
   [Markdown or MDX](customisation.md#markdown-or-mdx).
+- **A link to the home page or to a folder works on the website only.** Canvas
+  has no page for `[home](../)`, `[home](../index.md)` or `[extra](../extra/)`.
+  A push leaves such a link as it is written and says so, once for each page,
+  and `npx coursewright validate` warns about it.
 - **GitHub Flavored Markdown is the baseline, with known gaps.** Pages are GFM
   in all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are
