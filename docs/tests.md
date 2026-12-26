@@ -284,6 +284,16 @@ report of a run says is held to Canvas for one that failed as well. In a variant
 of its own somebody opens and renames a file in Canvas whose file item then goes
 to another binary.
 
+`test/sync/hand-move-fuzz.test.js` covers what neither of the two moves: a page
+and its image, carried to another module in the editor or with `git mv`. A seed
+is three modules whose pages show images of two names and four contents, so a
+page often lands beside an image of its name. Each of three rounds moves pages,
+adds one or changes an image, locks files in Canvas, runs a `pull`, a `sync`, a
+`status`, a push for one module, a push that dies before a write arrives, or
+nothing, and then pushes. After the push every page has to show the bytes its
+link leads to here, a locked file has to be locked still, no file here may have
+changed, and a second push has to send nothing.
+
 ## Manual End-to-End Checks
 
 Some paths need the real pandoc/Typst toolchain (and, for the sidebar, VS Code),
