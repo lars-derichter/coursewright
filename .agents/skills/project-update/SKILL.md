@@ -166,9 +166,9 @@ stands: step 8 has nothing left to install, and the rest of the job is the same.
 
 6. **Check the course against the new rules.** For each entry step 4 marked as a
    rule for course content, scan `course/` for what it now flags, the two root
-   pages `course/index.md` and `course/LICENSE.md` included: only module items
-   are validated. Propose the fixes, marked as the author's call: `course/` is
-   theirs.
+   pages `course/index.md` and `course/LICENSE.md` included: `validate` applies
+   to them only what holds for a page of the website. Propose the fixes, marked
+   as the author's call: `course/` is theirs.
 
 7. **Propose.** One report: `<from>` to `<to>` and what kind of bump it is; what
    changes for this course, breaking entries first; the table of parts from step

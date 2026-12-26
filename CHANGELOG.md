@@ -429,6 +429,17 @@ migration, which `npx coursewright migrate` carries out and
   a push no longer refuses the page that holds it. In a project with a
   `docusaurus.config.js` of its own or a `src/pages` folder such a link is a
   warning: one of the pages those add may have that address.
+- **For a course with a broken link on its home page:**
+  `npx coursewright validate`, and so `check`, reads `course/index.md` and any
+  other `.md` page beside the modules, such as `course/LICENSE.md`, and reports
+  what is wrong with a link, an image or an address on it as it does for a page
+  in a module. It passed those pages by, and the website build stopped on them.
+  Correct each address it names, on a page that says `published: false` too,
+  where the build did not look. A link from a page in a module to one of them,
+  `[home](../index.md)`, was an error although the website follows it, and is a
+  warning now: on Canvas it leads nowhere. A link to a page by its address on
+  the website, `[start](/getting-started/first-steps)`, is right on such a page
+  and in an `.mdx` page, where it was an error.
 
 ### New
 

@@ -11,12 +11,12 @@ const { visible } = require('../lib/visible-text');
 const { linkDestination } = require('../lib/convert/link-resolver');
 
 // The plain filesystem check beside `validate`. Validate knows the course tree
-// and resolves a link against the items it scanned, so it never sees
-// `course/index.md`, `course/LICENSE.md`, a folder nested deeper than a module
-// takes, or markdown kept outside course/ altogether. This command reads every
-// .md and .mdx file under each root and asks one question of each relative link and
-// image: does the target exist on disk. The roots are `checks.links.roots` in
-// course.config.yml, `course` alone by default, or a repeated --root flag.
+// and resolves a link against the pages of the website, so it never sees a page
+// in `_files/`, a folder nested deeper than a module takes, or markdown kept
+// outside course/ altogether. This command reads every .md and .mdx file under
+// each root and asks one question of each relative link and image: does the
+// target exist on disk. The roots are `checks.links.roots` in course.config.yml,
+// `course` alone by default, or a repeated --root flag.
 
 /**
  * Blank out inline `code` spans on one line, keeping the line's length so the

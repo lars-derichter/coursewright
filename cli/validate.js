@@ -4,7 +4,7 @@ const { Lexer } = require('marked');
 
 const {
   scanCourse,
-  findSitePages,
+  findSiteOnlyPages,
   markdownPages,
   findUnreadable,
   flattenItems,
@@ -276,7 +276,7 @@ function folderProblems(
  * @param {object} where
  * @param {string} where.scannable - `raw` with its code blanked out.
  * @param {Set<string>} where.pages - Every item, by its path under `course/`.
- * @param {Set<string>} where.sitePages - Every `.mdx` page.
+ * @param {Set<string>} where.sitePages - Every page on the website alone.
  * @param {string} where.courseDir
  * @param {string} where.projectRoot
  * @param {boolean} where.mdx - Whether the site reads the page as MDX.
@@ -286,11 +286,11 @@ function folderProblems(
  *   atRoot: string[],
  *   toSitePages: string[], behindReference: Set<string>}} The addresses that
  *   work on the website alone: those that start from its root or say
- *   `pathname:`, those of them
- *   that only work while the website is at the root of its address, and those
- *   of an `.mdx` page. Last, the addresses of files that a link takes from a
- *   definition and no image does, and those of the definitions that lead out
- *   of `course/`, each of which is among the errors.
+ *   `pathname:`, those of them that only work while the website is at the root
+ *   of its address, and those of a page on the website alone. Last, the
+ *   addresses of files that a link takes from a definition and no image does,
+ *   and those of the definitions that lead out of `course/`, each of which is
+ *   among the errors.
  */
 function addressProblems(
   relativePath,
@@ -348,6 +348,21 @@ function addressProblems(
       `${relativePath}: broken link to "${address}": the website does not follow a link to a file behind a reference, and its build stops on one. Write the link inline: [text](${address})`,
     );
   }
+  // A page of the website alone can name another by its address there, in any
+  // form. One that also goes to Canvas has to name the file.
+  const siteOnly = sitePages.has(relativePath);
+  const leadsToPage = (address) =>
+    siteOnly && routes().leadsToPage(relativePath, pathOf(address));
+  /** Whether a page this run did not read may have the address, and says so. */
+  const mayLeadToPage = (address) => {
+    if (!siteOnly || path.posix.extname(pathOf(address))) return false;
+    const { unread } = routes();
+    if (!unread) return false;
+    unsure.push(
+      `${relativePath}: link to "${address}": the website as Coursewright sets it up has no page there, so its build stops on the link. Yours has pages that are not read here (${unread}): unless one of them has that address, link to the page's file.`,
+    );
+    return true;
+  };
   // An address from the root of the site, or through `@site/`: what the
   // build finds is right, and works on the website alone.
   const onSite = new Set();
@@ -357,6 +372,7 @@ function addressProblems(
   const siteErrors = new Set();
   for (const { address, image, form } of siteLinksIn(raw, { mdx })) {
     if (form === 'reference' && definedOutside.has(address)) continue;
+    if (!image && leadsToPage(address)) continue;
     const problem = isMalformed(address)
       ? malformedMessage(address)
       : siteAddressProblem(address, {
@@ -364,10 +380,15 @@ function addressProblems(
           form,
           courseDir,
           projectDir: projectRoot,
-          siteOnly: sitePages.has(relativePath),
+          siteOnly,
           names,
         });
     if (problem) {
+      const route =
+        !image &&
+        address.startsWith('/') &&
+        problem !== outsideMessage(address);
+      if (route && mayLeadToPage(address)) continue;
       siteErrors.add(`${relativePath}: ${problem}`);
     } else if (pathOf(address) !== '/') {
       onSite.add(address);
@@ -397,13 +418,13 @@ function addressProblems(
       typed: onDisk === null ? undefined : typedFrom(itemDir, onDisk),
     });
   };
-  /** The address on the page that leads to a path under `course/`. */
-  const addressFor = (target) =>
-    links.find(
+  /** The links and images on the page that lead to a path under `course/`. */
+  const linksTo = (target) =>
+    links.filter(
       ({ address }) =>
         isRelativeAddress(address) &&
         path.posix.join(itemDir, pathOf(address)) === target,
-    )?.address;
+    );
   const toSitePages = new Set();
   const malformed = new Set();
   for (const href of hrefs) {
@@ -460,11 +481,15 @@ function addressProblems(
       if (malformed.has(ref)) continue;
       const problem = misspelt(ref, {
         opens: status !== 'missing',
-        address: addressFor(ref),
+        address: linksTo(ref)[0]?.address,
       });
       if (problem) {
         errors.push(`${relativePath}: ${problem}`);
       } else if (status === 'missing') {
+        const to = siteOnly ? linksTo(ref) : [];
+        const route = to.length > 0 && to.every(({ image }) => !image);
+        const { address } = to[0] ?? {};
+        if (route && (leadsToPage(address) || mayLeadToPage(address))) continue;
         errors.push(`${relativePath}: referenced file not found: ${ref}`);
       }
     }
@@ -488,6 +513,54 @@ function rootSiteWarnings(relativePath, atRoot) {
   if (atRoot.length === 0) return [];
   return [
     `${relativePath}: an address in an HTML tag or a reference works only while the website is at the root of its address (${atRoot.join(', ')}), as on https://example.org/ and not on https://example.org/course/. Write it inline, as ![alt](${atRoot[0]}) or [text](${atRoot[0]}), and it works on both.`,
+  ];
+}
+
+/**
+ * The warnings about links to a page that only the website has, which is where
+ * they work.
+ */
+function toSiteWarnings(relativePath, addresses) {
+  const isMdx = (address) => pathOf(address).endsWith('.mdx');
+  const warning = (what, to, instead) =>
+    to.length === 0
+      ? []
+      : [
+          `${relativePath}: links to ${what}, which is on the website only (${to.join(', ')}). On Canvas such a link leads nowhere, and an export keeps its words without the link. Link to ${instead} if this page goes there.`,
+        ];
+  return [
+    ...warning('an .mdx page', addresses.filter(isMdx), 'a .md page'),
+    ...warning(
+      'a page outside the modules',
+      addresses.filter((address) => !isMdx(address)),
+      'a page in a module',
+    ),
+  ];
+}
+
+/**
+ * How many lines of a file come before its body, so a line found in the body is
+ * reported as the line the author sees in the editor. gray-matter's `content`
+ * is a suffix of what it was handed.
+ */
+const linesBefore = (raw, body) =>
+  raw.slice(0, raw.length - body.length).split('\n').length - 1;
+
+/**
+ * The warnings about a tag no HTML element has. GitHub Flavored Markdown reads
+ * `<String>` in `List<String>` as a tag, so the build passes and the word is
+ * gone from the page, on the site and on Canvas alike. One for each tag and
+ * line.
+ */
+function tagWarnings(relativePath, raw, body) {
+  const before = linesBefore(raw, body);
+  return [
+    ...new Set(
+      unknownHtmlTags(body).map(
+        ({ tag, line }) =>
+          `${relativePath}:${before + line}: ${tag} reads as an HTML tag that does not exist, not as text, so it does not show on the page. Put code in backticks (\`List<String>\`), or write the < as \\<.`,
+      ),
+    ),
   ];
 }
 
@@ -533,7 +606,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     }
   }
 
-  const sitePages = new Set(findSitePages(courseDir));
+  const sitePages = new Set(findSiteOnlyPages(courseDir));
   const names = diskNames();
   // Every page is read for it, and a link to a folder is rare.
   let ofSite = null;
@@ -616,24 +689,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         );
       }
 
-      // Where the body starts in the file, so a line found in the body is
-      // reported as the line the author sees in the editor. gray-matter's
-      // `content` is a suffix of what it was handed.
-      const bodyStart =
-        raw.slice(0, raw.length - body.length).split('\n').length - 1;
-
-      // A tag no HTML element has. GitHub Flavored Markdown reads `<String>`
-      // in `List<String>` as a tag, so the build passes and the word is gone
-      // from the page, on the site and on Canvas alike. One warning per tag
-      // and line.
-      const seenTags = new Set();
-      for (const { tag, line } of readsMdx ? [] : unknownHtmlTags(body)) {
-        const at = bodyStart + line;
-        if (seenTags.has(`${at} ${tag}`)) continue;
-        seenTags.add(`${at} ${tag}`);
-        warnings.push(
-          `${item.relativePath}:${at}: ${tag} reads as an HTML tag that does not exist, not as text, so it does not show on the page. Put code in backticks (\`List<String>\`), or write the < as \\<.`,
-        );
+      if (!readsMdx) {
+        warnings.push(...tagWarnings(item.relativePath, raw, body));
       }
 
       // Footnotes are GitHub Flavored Markdown, and the site and the exports
@@ -642,7 +699,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       const footnoteLine = firstFootnoteLine(body);
       if (footnoteLine) {
         warnings.push(
-          `${item.relativePath}:${bodyStart + footnoteLine}: footnotes show on the website and in PDF and Word exports only. On Canvas the marker and the note arrive as plain text; write the note in the text or as a link if the page goes to Canvas.`,
+          `${item.relativePath}:${linesBefore(raw, body) + footnoteLine}: footnotes show on the website and in PDF and Word exports only. On Canvas the marker and the note arrive as plain text; write the note in the text or as a link if the page goes to Canvas.`,
         );
       }
 
@@ -766,11 +823,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           `${item.relativePath}: an address that starts with /, @site/ or pathname: works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page. ${found.onSiteAdvice}`,
         );
       }
-      if (found.toSitePages.length > 0) {
-        warnings.push(
-          `${item.relativePath}: links to an .mdx page, which is on the website only (${found.toSitePages.join(', ')}). On Canvas such a link leads nowhere, and an export keeps its words without the link. Link to a .md page if this page goes there.`,
-        );
-      }
+      warnings.push(...toSiteWarnings(item.relativePath, found.toSitePages));
 
       // Check for file references in an HTML tag a push does not follow. It
       // uploads and rewrites what extractFileReferences finds, and a player or
@@ -836,21 +889,32 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     }
   }
 
-  // A page of the website and nothing else, which its author has to know. Its
-  // links are a page's, and what is said above about Canvas and an export is
-  // not for it.
+  // A page of the website and nothing else, which its author has to know when
+  // it is an `.mdx` file. Its links are a page's, and what is said above about
+  // Canvas and an export is not for it. Nor is what is said about a level-1
+  // heading: the website shows that one instead of the title, not below it.
   for (const file of sitePages) {
-    warnings.push(
-      `${file}: an .mdx file is a page on the website only. It never goes to Canvas and is in no export; make it a .md file if it has to.`,
-    );
     const raw = fs.readFileSync(path.resolve(courseDir, file), 'utf8');
+    const mdx = readsMdx || file.endsWith('.mdx');
+    if (file.endsWith('.mdx')) {
+      warnings.push(
+        `${file}: an .mdx file is a page on the website only. It never goes to Canvas and is in no export; make it a .md file if it has to.`,
+      );
+    }
+    if (!mdx) {
+      try {
+        warnings.push(...tagWarnings(file, raw, parseFrontmatter(raw).content));
+      } catch {
+        // Reported below, with every other page that cannot be read.
+      }
+    }
     const found = addressProblems(file, raw, {
       scannable: maskCodeRegions(raw),
       pages: allPaths,
       sitePages,
       courseDir,
       projectRoot,
-      mdx: true,
+      mdx,
       names,
       routes,
     });
@@ -859,8 +923,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     warnings.push(...rootSiteWarnings(file, found.atRoot));
   }
 
-  // What the site reads and the loops above did not: course/index.md, a page in
-  // a folder nested too deep for a sync, and the frontmatter of an .mdx page.
+  // What the site reads and the loops above did not: a page in a folder nested
+  // too deep for a sync, and the frontmatter of a page that is no item.
   for (const { file, error } of findUnreadable(courseDir)) {
     if (!unreadable.has(file)) unreadablePage(error, file);
   }

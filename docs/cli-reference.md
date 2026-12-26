@@ -322,6 +322,15 @@ An `.mdx` file is
 warning for each, and one for each page that links to one. Its frontmatter and
 its links are checked like those of a page.
 
+The home page, `course/index.md`, and any other `.md` page beside the modules,
+such as `course/LICENSE.md`, are on the website only as well. Their frontmatter,
+their links and images, and the HTML tags in them are checked like those of a
+page in a module; what concerns Canvas and an export alone is not. They and an
+`.mdx` page may also name a page by its address on the website, as in
+`[start](/getting-started/first-steps)`, which is an error in a page that can go
+to Canvas. A page in a module that links to one of them gets a warning, since
+the link leads nowhere on Canvas.
+
 `course.config.yml` is checked as well: a key Coursewright does not know, or a
 value it cannot use, is an error with the path of the key. See
 [Mistakes in the Settings](customisation.md#mistakes-in-the-settings).
@@ -697,7 +706,7 @@ npx coursewright check-links [options]
 | `--root <folder>` | Scan this folder instead of the configured roots (repeatable) |
 
 The roots are `checks.links.roots` in `course.config.yml`, `course` alone by
-default. `validate` already resolves the links between the items it scans; this
+default. `validate` already resolves the links of the pages of the website; this
 is the plain filesystem check beside it. It reads every `.md` and `.mdx` file
 under each root, `course/index.md`, `course/LICENSE.md` and folders nested
 deeper than a module takes included, and asks of each relative link only whether
