@@ -1618,6 +1618,51 @@ describe('an embedded file whose binary an unpublished file item stands for', ()
   });
 });
 
+describe('a pruned file item whose binary a page outside the run links', () => {
+  const MORE = '02-next/02-more.md';
+  /** Pushed with the item, which then goes while a page comes to link its file. */
+  async function pruned(t, { published, locked }) {
+    const course = filesCourse(t, {
+      ...ACROSS,
+      [BASICS]: page('Basics', 'Nothing yet.'),
+      [NEXT_ITEM]: page('Late', 'Late.'),
+      [ITEM]: wrapper({ published }),
+    });
+    await course.run('push');
+    const { canvas_id: id } = course.state().modules['01-start'].items[ITEM];
+    if (locked) course.canvas.file(id).published = false;
+    course.remove(ITEM);
+    course.write(MORE, page('More', '[It](../01-start/_files/course.docx).'));
+    await course.run('push', { module: '01-start', pruneCanvas: true });
+    const kept = course.canvas.file(id) !== undefined;
+    assert.equal(course.state().modules['01-start'].items[ITEM], undefined);
+    return { course, id, kept };
+  }
+
+  it('leaves a file somebody locked, and the page takes it locked', async (t) => {
+    const { course, id, kept } = await pruned(t, {
+      published: true,
+      locked: true,
+    });
+    assert.ok(kept);
+    assert.ok(!isOpen(course, id));
+    const out = await course.run('push');
+    assert.equal(embedded(course).canvas_file_id, id);
+    assert.ok(!isOpen(course));
+    assert.match(out, /Locked on Canvas before this run, and left locked/);
+  });
+
+  for (const published of [true, false]) {
+    const what = published ? 'an open file' : 'a file the item had closed';
+    it(`takes ${what} along, and the page has it open`, async (t) => {
+      const { course, kept } = await pruned(t, { published });
+      assert.ok(!kept);
+      await course.run('push');
+      assert.ok(isOpen(course));
+    });
+  }
+});
+
 describe('two local files that an older version put on one Canvas file', () => {
   const HERE = '01-start/_files/course.docx';
   const THERE = '02-next/_files/course.docx';

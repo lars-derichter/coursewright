@@ -1272,6 +1272,8 @@ migration, which `npx coursewright migrate` carries out and
   and for a page in a module that a push with `-m` leaves out. It keeps its
   lock, because an unpublished page opens nothing: when you publish the page
   later, look in **Files** in the Canvas course whether the file is published.
+  `--prune-canvas` keeps a file that somebody locked in Canvas in the same way,
+  when it removes the file item on it and a page outside the run links it.
 - A file that somebody locked in the Files area of the course stays locked when
   a page sends it for the first time, or for the first time after
   `reset-sync-state`. The upload replaced the locked file and opened it to
