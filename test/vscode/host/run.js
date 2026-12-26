@@ -341,6 +341,11 @@ function hostArgs(folder, userDataDir) {
     // activated at all, and every case below would fail for that reason
     // rather than any real one.
     '--disable-workspace-trust',
+    // Without it the editor starts a `chrome_crashpad_handler`, which Electron
+    // puts in a session of its own: no kill of the host's process group or
+    // tree reaches it, and now and then one outlived the host for good. There
+    // is no crash of this window anyone would send in.
+    '--disable-crash-reporter',
     // What makes the sidebar draw on a Windows runner. Chromium decides
     // there whether a window is covered by other windows and stops painting
     // the ones that are; a session with no desktop to draw on can look that

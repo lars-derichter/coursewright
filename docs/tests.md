@@ -532,7 +532,10 @@ line as Node options and dies on `bad option: --extensionTestsPath`.
 `runTests()` from `@vscode/test-electron` does not scrub them, which is one of
 the reasons the launcher spawns the host itself; the other is that a wedged
 extension host is a CI job that never finishes rather than one that fails, and
-neither `runTests()` nor Electron has a timeout.
+neither `runTests()` nor Electron has a timeout. The host runs with
+`--disable-crash-reporter`: the `chrome_crashpad_handler` the editor starts
+otherwise sits in a session of its own, where that kill does not reach it, and
+now and then one stayed behind after a run.
 
 Two environment variables steer it. `CW_VSCODE_VERSION` picks the VS Code to
 run, defaulting to `1.93.0`, the floor in the extension's `engines.vscode`, so
