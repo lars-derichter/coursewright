@@ -59,6 +59,34 @@ describe('imageFaults', () => {
     );
   });
 
+  it('gives the whole of a reason that Typst has over more lines, in one', () => {
+    // As Typst 0.15 says it of a JPEG that ends too soon, and of an address in
+    // an SVG with a line break in it.
+    for (const [said, reason] of [
+      [
+        'failed to decode image (Format error decoding Jpeg: I/O errors Not ' +
+          'enough bytes, expected 5 but found 1\n)',
+        'failed to decode image (Format error decoding Jpeg: I/O errors Not ' +
+          'enough bytes, expected 5 but found 1)',
+      ],
+      [
+        'failed to load linked image a\nb.png in SVG (file not found, ' +
+          'searched at /p/a\nb.png)',
+        'failed to load linked image a b.png in SVG (file not found)',
+      ],
+    ]) {
+      const output = typstError(bad).replace(/(?<=^error: ).*/, said);
+      for (const text of [output, output.replace(/\n/g, '\r\n')]) {
+        assert.equal(imageFaults(text, images)[0].reason, reason);
+      }
+    }
+    // Without the line that says where, there is no telling where it ends.
+    assert.equal(
+      imageFaults(`error: no image\n${bad}.png\n`, images)[0].reason,
+      'no image',
+    );
+  });
+
   it('names every file with those bytes', () => {
     const twice = new Map([
       ...images,

@@ -775,7 +775,8 @@ migration, which `npx coursewright migrate` carries out and
 - A PDF export that stops at an image names it. Typst's error named the copy
   pandoc hands it, `media-84a8e52f655b2464/7a96fc09….png`, so a `.png` that is
   no PNG was a matter of trying one image after another. The last line now says
-  which file of the course it is and what is wrong with it.
+  which file of the course it is and what is wrong with it. The reason is there
+  whole, also one that Typst gives over several lines.
 - A PDF export that stops at an SVG with a link to another image in it, by a
   path on the author's machine for instance, names the SVG and says why: neither
   a PDF nor the website shows such an image. It has to be embedded in the SVG.
