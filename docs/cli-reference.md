@@ -307,10 +307,15 @@ An accented letter has two forms that look the same: one character, or a letter
 with an accent behind it. A keyboard types the first, and the Finder gives a
 file the second. An address in the other form than its file is an error that
 writes both out (`caf\u00e9.pdf` and `cafe\u0301.pdf`): macOS opens the file all
-the same, and the machine that builds the website does not. One case passes on a
-Mac: a typed address of a file named in the Finder, for anything but a page,
-because git gives the file the form in one character when you commit it. A name
-without accents avoids the question.
+the same, and the machine that builds the website does not. That machine has the
+names as git commits them, and on a Mac git commits an accented letter as one
+character whatever the Finder gave the file (the `core.precomposeunicode`
+setting, which `git init` and `git clone` turn on there). So on a Mac one case
+passes, a typed address of a file named in the Finder, for anything but a page,
+and one that looks right is an error: an address with the loose accent, also
+when the file has the very same name. In a repository without that setting, and
+on Linux and Windows, the name as the folder lists it is the one that counts. A
+name without accents avoids the question.
 
 An `.mdx` file is
 [a page of the website only](customisation.md#markdown-or-mdx), so there is a

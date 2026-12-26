@@ -416,7 +416,11 @@ migration, which `npx coursewright migrate` carries out and
   deploy, which runs on Linux, stopped on it with "file not found" and a path
   that looked right. The message writes the letter out in both, and says which
   of the two to change: type the accented letters of the address again, or give
-  the file a name without accents.
+  the file a name without accents. An address with a loose accent is an error on
+  a Mac also when the file has the very same name, as after a copy from the
+  Finder: git commits the name with the letter as one character there
+  (`core.precomposeunicode`), so the deploy has another name than your folder
+  lists. Where git commits a name as it is listed, that name counts.
 - **For a course with a link to a folder:** `[next](../02-next/)` is an error in
   `npx coursewright validate`, and so in `check`, behind a reference and in an
   HTML tag as well, where `validate` said nothing and the website build stopped.

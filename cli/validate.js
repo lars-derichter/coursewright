@@ -231,6 +231,7 @@ function folderProblems(
     if (folder === null) continue;
     const asked = target.replace(/^\.?\/?$|\/$/, '');
     const misspelt = spellingMessage(asked, folder, {
+      root: courseDir,
       address,
       typed: `${typedFrom(itemDir, folder)}${written.endsWith('/') ? '/' : ''}`,
     });
@@ -390,6 +391,7 @@ function addressProblems(
   const misspelt = (target, { opens = false, address } = {}) => {
     const onDisk = names(courseDir, target);
     return spellingMessage(target, onDisk, {
+      root: courseDir,
       opens,
       address,
       typed: onDisk === null ? undefined : typedFrom(itemDir, onDisk),
@@ -427,6 +429,10 @@ function addressProblems(
         misspelt(resolved, { address: href }) ??
         `broken link to "${href}" (resolved: ${resolved})`;
       errors.push(`${relativePath}: ${problem}`);
+    } else if (/[^\0-\x7f]/.test(resolved)) {
+      // The page is there by this name, and git may commit it under another.
+      const problem = misspelt(resolved, { address: href });
+      if (problem) errors.push(`${relativePath}: ${problem}`);
     }
   }
 
@@ -541,6 +547,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       path.relative(from, path.resolve(root, onDisk ?? wanted)),
     );
     return spellingMessage(wanted, onDisk, {
+      root,
       opens: fs.existsSync(file),
       address: written,
       typed,

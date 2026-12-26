@@ -7,10 +7,12 @@ const { checkLinks } = require('../../cli/check-links');
 const { scanCourse } = require('../../lib/convert/course-scanner');
 const { rewriteImagePaths } = require('../../lib/export/preprocess');
 const names = require('../../lib/paths/disk-names');
+const gitNames = require('../../lib/paths/git-names');
 const { createVisibility } = require('../../lib/project/visibility');
 const { _validateModules: validateModules } = require('../../cli/validate');
 const { cliProject, page } = require('../helpers/cli-project');
 const { filesCourse } = require('../helpers/files-course');
+const { gitInit } = require('../helpers/git-init');
 
 /**
  * A file in `_files/` whose name and whose address have an accented letter in
@@ -94,12 +96,125 @@ describe('the lookup of a name on disk', () => {
 
   // git on macOS commits the letter as one character whatever the disk has, so
   // that is the name on the machine that builds the website.
-  it('goes by the name git keeps where the disk opens either form', () => {
-    assert.equal(names.spellingMessage(ONE, LOOSE, { opens: true }), null);
+  it('goes by the name git keeps where the disk opens either form', (t) => {
+    const asked = [];
+    t.mock.method(gitNames, 'commitsComposed', (dir) => {
+      asked.push(dir);
+      return true;
+    });
+    const here = { opens: true, root: '/c' };
+    assert.equal(names.spellingMessage(ONE, LOOSE, here), null);
     assert.match(
-      names.spellingMessage(LOOSE, ONE, { opens: true }),
+      names.spellingMessage(LOOSE, ONE, here),
       /Type the accented letters of the address again/,
     );
+    // Asked about a name it could commit in another form, and no other.
+    assert.deepEqual(asked, ['/c']);
+    assert.equal(names.spellingMessage(ONE, ONE, here), null);
+    assert.equal(names.spellingMessage('a.png', 'a.png', here), null);
+    assert.deepEqual(asked, ['/c']);
+  });
+
+  it('fails an address with a loose accent that is the name here alone', (t) => {
+    t.mock.method(gitNames, 'commitsComposed', () => true);
+    const file = names.spellingMessage(LOOSE, LOOSE, {
+      opens: true,
+      root: '/c',
+    });
+    assert.match(file, /^"cafe\\u0301" has an accented letter as a letter/);
+    assert.match(file, /Git commits that name with the letter as a single/);
+    assert.match(file, /Type the accented letters of the address again\.$/);
+    // A page is looked up by its name, so a typed address finds none here.
+    assert.match(
+      names.spellingMessage(LOOSE, LOOSE, { root: '/c' }),
+      /Give the file a name without accents, and write that in the address\.$/,
+    );
+  });
+
+  it('takes a name as listed where git commits it as listed', (t) => {
+    t.mock.method(gitNames, 'commitsComposed', () => false);
+    const here = { opens: true, root: '/c' };
+    assert.equal(names.spellingMessage(LOOSE, LOOSE, here), null);
+    assert.match(
+      names.spellingMessage(ONE, LOOSE, here),
+      /Give the file a name without accents/,
+    );
+    assert.match(
+      names.spellingMessage(LOOSE, ONE, here),
+      /Type the accented letters of the address again/,
+    );
+  });
+});
+
+describe('the form git commits a name in', () => {
+  const { execFileSync } = require('node:child_process');
+  const os = require('node:os');
+
+  const folder = (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-git-names-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    return dir;
+  };
+
+  /** A repository with the setting as given, or with none for null. */
+  function repository(t, setting) {
+    const dir = folder(t);
+    const git = (...args) =>
+      execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    gitInit(dir);
+    // `git init` sets it on a Mac and nowhere else, so it is set either way.
+    git('config', 'core.precomposeunicode', setting ?? 'true');
+    if (setting === null) git('config', '--unset', 'core.precomposeunicode');
+    return dir;
+  }
+
+  /** Git without the settings of whoever runs the tests. */
+  function ownSettingsOff(t) {
+    const before = { ...process.env };
+    t.after(() => {
+      for (const key of ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM']) {
+        if (before[key] === undefined) delete process.env[key];
+        else process.env[key] = before[key];
+      }
+    });
+    const empty = path.join(folder(t), 'gitconfig');
+    fs.writeFileSync(empty, '');
+    process.env.GIT_CONFIG_GLOBAL = empty;
+    process.env.GIT_CONFIG_NOSYSTEM = '1';
+  }
+
+  const composed = (dir) => gitNames.commitsComposed(dir, 'darwin');
+
+  it('is one character on a Mac whose repository says so', (t) => {
+    ownSettingsOff(t);
+    assert.equal(composed(repository(t, 'true')), true);
+    assert.equal(composed(repository(t, 'false')), false);
+  });
+
+  it('is as listed in a repository that does not say', (t) => {
+    ownSettingsOff(t);
+    assert.equal(composed(repository(t, null)), false);
+  });
+
+  it('is one character in a folder that is no repository yet', (t) => {
+    ownSettingsOff(t);
+    const dir = folder(t);
+    try {
+      execFileSync('git', ['rev-parse', '--git-dir'], {
+        cwd: dir,
+        stdio: 'ignore',
+      });
+      return t.skip('the temp folder is in a repository');
+    } catch {
+      // In none, which is what this is about.
+    }
+    assert.equal(composed(dir), true);
+  });
+
+  it('is as listed on every other system, and git is not asked', () => {
+    for (const platform of ['linux', 'win32']) {
+      assert.equal(gitNames.commitsComposed('/nowhere', platform), false);
+    }
   });
 });
 
@@ -147,9 +262,65 @@ describe('validate, on a file with a loose accent and a typed address', () => {
   });
 
   it('passes where it does', { skip: process.platform !== 'darwin' }, (t) => {
-    const { status, output } = cliProject(t, TREE).run('validate');
-    assert.equal(status, 0, output);
-    assert.doesNotMatch(output, /nothing references/);
+    t.mock.method(gitNames, 'commitsComposed', () => true);
+    const { dir } = cliProject(t, TREE);
+    const course = path.join(dir, 'course');
+    const found = validateModules(scanCourse(course), course, dir);
+    assert.deepEqual(found.errors, []);
+    assert.deepEqual(about(found.warnings, 'nothing references'), []);
+  });
+
+  it(
+    'is an error where git commits the name as the folder lists it',
+    { skip: process.platform !== 'darwin' },
+    (t) => {
+      t.mock.method(gitNames, 'commitsComposed', () => false);
+      const { dir } = cliProject(t, TREE);
+      const course = path.join(dir, 'course');
+      const { errors } = validateModules(scanCourse(course), course, dir);
+      assert.equal(errors.length, 1, errors.join('\n'));
+      assert.match(errors[0], /Give the file a name without accents/);
+    },
+  );
+});
+
+describe('validate, on an address and a file that both have a loose accent', () => {
+  const TREE = {
+    'course/01-a/01-one.md': page(
+      'One',
+      `![b](_files/${LOOSE}.png) [c](02-${LOOSE}.md) [d](/${LOOSE}.pdf)`,
+    ),
+    [`course/01-a/02-${LOOSE}.md`]: page('Two'),
+    [`course/01-a/_files/${LOOSE}.png`]: 'png',
+    [`static/${LOOSE}.pdf`]: 'pdf',
+    'course/01-a/03-file.md': `---\ntitle: File\ncanvas_type: file\nfile_ref: _files/${LOOSE}.png\n---\n`,
+  };
+
+  it('fails where git commits the name in one character', (t) => {
+    t.mock.method(gitNames, 'commitsComposed', () => true);
+    const { dir } = cliProject(t, TREE);
+    const course = path.join(dir, 'course');
+    const { errors } = validateModules(scanCourse(course), course, dir);
+    assert.equal(errors.length, 4, errors.join('\n'));
+    for (const error of errors) {
+      assert.match(error, /Git commits that name with the letter as a single/);
+    }
+    assert.match(
+      about(errors, `02-cafe\\u0301.md`)[0],
+      /Give the file a name without accents/,
+    );
+    assert.match(
+      about(errors, `01-one.md: "01-a/_files/cafe\\u0301.png"`)[0],
+      /Type the accented letters of the address again/,
+    );
+  });
+
+  it('passes where git commits the name as it is listed', (t) => {
+    t.mock.method(gitNames, 'commitsComposed', () => false);
+    const { dir } = cliProject(t, TREE);
+    const course = path.join(dir, 'course');
+    const { errors } = validateModules(scanCourse(course), course, dir);
+    assert.deepEqual(errors, []);
   });
 });
 
