@@ -120,6 +120,24 @@ function readFrontmatter(filePath) {
 }
 
 /**
+ * A name a folder is asked for, as the folder spells it: the two forms of an
+ * accented letter are one name. A copy of `spellingIn` in
+ * lib/project/category-file.js.
+ */
+function spellingIn(folder, name) {
+  if (/^[\0-\x7f]*$/.test(name)) return name;
+  let names = [];
+  try {
+    names = fs.readdirSync(folder);
+  } catch {
+    // Nothing there has a spelling to take.
+  }
+  if (names.includes(name)) return name;
+  const form = name.normalize();
+  return names.find((other) => other.normalize() === form) ?? name;
+}
+
+/**
  * What a folder's `_category_.json` says about the publish state, or null when
  * it cannot be read. A copy of `readPublishState` in
  * lib/project/category-file.js.
@@ -134,7 +152,9 @@ function readFolderPublishState(folder) {
   const files = props.unpublished_files;
   return {
     published: typeof props.published === 'boolean' ? props.published : null,
-    unpublishedFiles: Array.isArray(files) ? files : [],
+    unpublishedFiles: (Array.isArray(files) ? files : [])
+      .filter((name) => typeof name === 'string')
+      .map((name) => spellingIn(folder, name)),
   };
 }
 

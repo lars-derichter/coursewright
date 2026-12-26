@@ -115,6 +115,55 @@ describe('the file of an unpublished file item', () => {
     await closedAndSettled(course, pdf);
   });
 
+  for (const [disk, listed] of [
+    ['NFC', 'NFD'],
+    ['NFD', 'NFC'],
+  ]) {
+    it(`is locked when its folder lists it in another Unicode form: ${listed} for ${disk}`, async (t) => {
+      const name = '02-th\u00e9.pdf'.normalize(disk);
+      const course = filesCourse(t, {
+        ...EMPTY,
+        '01-start/_category_.json': category({
+          unpublished_files: [name.normalize(listed)],
+        }),
+        [`01-start/${name}`]: 'v1',
+      });
+      for (const command of ['push', 'sync']) {
+        await course.run(command);
+        const row = rowOf(course, `01-start/${name}`.normalize());
+        assert.equal(isOpen(course, row.canvas_id), false, command);
+        assert.equal(row.published, false, command);
+      }
+    });
+  }
+
+  // What an earlier version left: the file went up open, since the list was
+  // not taken to name it, and the sync state says it is published.
+  it('is closed by the next run when it went up open under a list in another form', async (t) => {
+    const name = '02-th\u00e9.pdf';
+    const item = `01-start/${name}`;
+    const course = filesCourse(t, { ...EMPTY, [item]: 'v1' });
+    await course.run('push');
+    const id = rowOf(course, item).canvas_id;
+    assert.equal(isOpen(course, id), true);
+    assert.equal(rowOf(course, item).published, true);
+
+    course.write(
+      '01-start/_category_.json',
+      category({ unpublished_files: [name.normalize('NFD')] }),
+    );
+    const planned = await course.run('status');
+    assert.match(planned, /\n {2}Canvas: 1 item unpublished\n/);
+    assert.deepEqual(course.canvas.writes(), []);
+
+    // One request, to the module item: Canvas locks the file with it.
+    await course.run('sync');
+    const itemId = rowOf(course, item).module_item_id;
+    assert.deepEqual(written(course), [`PUT ${itemsUrl(course)}/${itemId}`]);
+    assert.equal(isOpen(course, id), false);
+    await closedAndSettled(course, item);
+  });
+
   it('is locked when a page before it sent the file already', async (t) => {
     const course = filesCourse(t, {
       ...ALONE,

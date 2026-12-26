@@ -421,6 +421,18 @@ migration, which `npx coursewright migrate` carries out and
   Finder: git commits the name with the letter as one character there
   (`core.precomposeunicode`), so the deploy has another name than your folder
   lists. Where git commits a name as it is listed, that name counts.
+- **For a course that syncs with Canvas and lists a file with an accented letter
+  under `unpublished_files`:** where a `_category_.json` writes the letter in
+  the other Unicode form than the folder lists the file in, as in a clone of a
+  course from a Mac, where git changed the form of the file name and not of the
+  list, a push on macOS published the file on Canvas although the list says it
+  is unpublished, and students could open it. The next sync or push closes such
+  a file: students who could open it no longer can. To see whether your course
+  has one, run `npx coursewright status` after the update and before the next
+  sync. It says `Canvas: 1 item unpublished`, or a higher number, for what it is
+  about to close, in a course where you unpublished nothing yourself since the
+  last sync. A file students have to keep comes off the list with
+  `npx coursewright publish <path>`.
 - **For a course with a link to a folder:** `[next](../02-next/)` is an error in
   `npx coursewright validate`, and so in `check`, behind a reference and in an
   HTML tag as well, where `validate` said nothing and the website build stopped.
@@ -1485,11 +1497,16 @@ migration, which `npx coursewright migrate` carries out and
 - A file whose name has an accented letter is one file to a sync and an export,
   in whichever form a page writes the letter. On Linux a push left it out as
   "not found" and an export dropped the image; on macOS two pages that each used
-  a form of their own sent it to Canvas twice. A file a folder lists as
-  unpublished stays hidden when the list has the other form, as it does after a
-  commit on a Mac: a website built on Linux took it along for a page that links
-  to it. The Course Manager marks such a page or module as unpublished where the
-  website leaves it out, also while other modules wait for their first sync.
+  a form of their own sent it to Canvas twice.
+- A file a folder lists as unpublished stays hidden when the list has the other
+  form of an accented letter, as in a clone of a course from a Mac, where git
+  changed the form of the file name and not of the list. A website took such a
+  file along for a page that links to it, and `npx coursewright publish` said it
+  was published already. What it means for a file that is on Canvas is under the
+  breaking changes.
+- The Course Manager marks a page or a module with an accented letter in its
+  name as unpublished where the website leaves it out, in either form of the
+  letter, also while other modules wait for their first sync.
 - A file or a folder with a line break in its name no longer breaks a line of
   the CLI in two: the break shows as `\u000a` in what every command says of it,
   from the list `rename-item` lets you choose from to the warnings of a sync. A

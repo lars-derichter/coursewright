@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { cliProject, page } = require('../helpers/cli-project');
 const { seedPrettierConfig } = require('../helpers/prettier-config');
 const {
   carryUnpublishedFiles,
@@ -137,6 +138,43 @@ describe('the list of unpublished files, after an item or module command', () =>
     // 03-solution.zip is 02-solution.zip now, and is a published file.
     assert.ok(fs.existsSync(path.join(dir, at('02-solution.zip'))));
     assert.deepEqual(lists(dir), { '01-intro/03-part': ['01-key.pdf'] });
+  });
+
+  it('has a file in either form of an accented letter', (t) => {
+    // As in a clone of a course whose list was written beside the name the
+    // Finder gave the file: git changed the form of the name and not the list.
+    const name = (number) => `${number}-th\u00e9.pdf`;
+    const listed = name('02').normalize('NFD');
+    const text = `{ "customProps": { "unpublished_files": ["${listed}"] } }\n`;
+    const project = cliProject(t, {
+      'course/01-a/01-one.md': page('One'),
+      [`course/01-a/${name('02')}`]: 'PDF',
+      'course/01-a/03-three.md': page('Three'),
+      'course/01-a/_category_.json': text,
+    });
+    const list = () => project.read('course/01-a/_category_.json');
+    const run = (...args) => {
+      const { status, output } = project.run(...args);
+      assert.equal(status, 0, output);
+      return output;
+    };
+
+    assert.doesNotMatch(run('validate'), /no such file/);
+    run('rename-item', '--path', 'course/01-a/03-three.md', '--name', 'Third');
+    assert.equal(list(), text, 'a rename of another item leaves it');
+    assert.match(
+      run('unpublish', `course/01-a/${name('02')}`),
+      /1 already was/,
+    );
+    assert.equal(list(), text);
+    run('delete-item', '--path', 'course/01-a/01-one.md', '--yes');
+    assert.deepEqual(
+      JSON.parse(list()).customProps.unpublished_files,
+      [name('01')],
+      'its number follows the file',
+    );
+    assert.match(run('publish', `course/01-a/${name('01')}`), /1 marked/);
+    assert.doesNotMatch(list(), /unpublished_files/);
   });
 
   it('moves with its own folder', () => {

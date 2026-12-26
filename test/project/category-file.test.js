@@ -43,6 +43,30 @@ describe('the publish state in _category_.json', () => {
     assert.equal(read('[]'), null);
   });
 
+  it('knows a file in either form of an accented letter', (t) => {
+    for (const [disk, listed] of [
+      ['NFC', 'NFD'],
+      ['NFD', 'NFC'],
+    ]) {
+      const name = 'th\u00e9.pdf'.normalize(disk);
+      const text = `{"customProps":{"unpublished_files":["${name.normalize(listed)}"]}}`;
+      const { dir, read } = folder(t, text);
+      fs.writeFileSync(path.join(dir, name), '');
+      assert.deepEqual([...readPublishState(dir).unpublishedFiles], [name]);
+      assert.equal(setFilePublished(dir, name, false), false);
+      assert.equal(read(), text, 'and its list stays as it is');
+      assert.equal(setFilePublished(dir, name, true), true);
+      assert.deepEqual([...readPublishState(dir).unpublishedFiles], []);
+    }
+    // A name the folder does not hold stays as it is written.
+    const gone = 'th\u00e9.pdf';
+    const { dir } = folder(
+      t,
+      `{"customProps":{"unpublished_files":["${gone}"]}}`,
+    );
+    assert.deepEqual([...readPublishState(dir).unpublishedFiles], [gone]);
+  });
+
   it('sets one key and keeps the others, their order and the formatting', (t) => {
     const text =
       '{\r\n\t"customProps": {\r\n\t\t"icon": "x",\r\n\t\t"published": true\r\n\t},\r\n\t"label": "A é",\r\n\t"className": "b"\r\n}';

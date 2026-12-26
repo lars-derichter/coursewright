@@ -126,6 +126,24 @@ describe('the extension reads the publish state as the CLI does', () => {
     }
   });
 
+  it('of a file its folder lists in the other form of an accented letter', () => {
+    for (const [disk, listed] of [
+      ['NFC', 'NFD'],
+      ['NFD', 'NFC'],
+    ]) {
+      const name = 'th\u00e9.pdf'.normalize(disk);
+      const folder = `01-${disk}`;
+      write(`${folder}/${name}`, '');
+      write(
+        `${folder}/_category_.json`,
+        JSON.stringify({
+          customProps: { unpublished_files: [name.normalize(listed)] },
+        }),
+      );
+      assert.equal(agreed(`${folder}/${name}`, 'file', disk), false);
+    }
+  });
+
   it('and asks this very engine whether it has the commands', () => {
     // The module it looks for beside `cli/index.js` is a file name, which a
     // rename of that module would leave behind.
