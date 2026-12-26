@@ -627,6 +627,33 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     });
   };
 
+  /**
+   * What is wrong with the file a page is a card for. The same question push
+   * asks before it uploads, so an asset that would be refused there is an error
+   * here first. A reference that leaves course/, by `../` or through a symlink,
+   * is reported as that rather than as missing: moving the file is the fix
+   * either way.
+   */
+  const fileRefErrors = (file, data) => {
+    const { canvas_type: type, file_ref: ref } = data;
+    if (type !== 'file' || !ref || typeof ref !== 'string') return [];
+    const folder = path.dirname(path.resolve(courseDir, file));
+    const refPath = path.resolve(folder, ref);
+    const status = assetStatus(courseDir, refPath);
+    if (status === 'outside') {
+      return [`${file}: file_ref ${outsideMessage(ref)}`];
+    }
+    const spelled = misspeltPath(courseDir, refPath, {
+      written: ref,
+      from: folder,
+    });
+    if (spelled) return [`${file}: file_ref ${spelled}`];
+    if (status === 'missing') return [`${file}: file_ref not found: ${ref}`];
+    return status === 'not-a-file'
+      ? [`${file}: file_ref names a folder, not a file: ${ref}`]
+      : [];
+  };
+
   for (const mod of modules) {
     // Check module naming convention
     if (!mod.folderName.match(/^\d{2}-/)) {
@@ -759,39 +786,13 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       }
 
       // Check file wrapper has a file_ref pointing at a file on disk
-      if (data.canvas_type === 'file') {
-        if (!data.file_ref || typeof data.file_ref !== 'string') {
-          errors.push(
-            `${item.relativePath}: file type requires a file_ref field`,
-          );
-        } else {
-          // The same question push asks before it uploads, so an asset that
-          // would be refused there is an error here first. A reference that
-          // leaves course/, by `../` or through a symlink, is reported as
-          // that rather than as missing: moving the file is the fix either way.
-          const refPath = path.resolve(path.dirname(filePath), data.file_ref);
-          const status = assetStatus(courseDir, refPath);
-          const spelled = misspeltPath(courseDir, refPath, {
-            written: data.file_ref,
-            from: path.dirname(filePath),
-          });
-          if (status === 'outside') {
-            errors.push(
-              `${item.relativePath}: file_ref ${outsideMessage(data.file_ref)}`,
-            );
-          } else if (spelled) {
-            errors.push(`${item.relativePath}: file_ref ${spelled}`);
-          } else if (status === 'missing') {
-            errors.push(
-              `${item.relativePath}: file_ref not found: ${data.file_ref}`,
-            );
-          } else if (status === 'not-a-file') {
-            errors.push(
-              `${item.relativePath}: file_ref names a folder, not a file: ${data.file_ref}`,
-            );
-          }
-        }
+      const { canvas_type: type, file_ref: ref } = data;
+      if (type === 'file' && (!ref || typeof ref !== 'string')) {
+        errors.push(
+          `${item.relativePath}: file type requires a file_ref field`,
+        );
       }
+      errors.push(...fileRefErrors(item.relativePath, data));
 
       // An external_url is a link someone follows, on the site, in an
       // export, on Canvas and from the extension: a web address only.
@@ -901,12 +902,14 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         `${file}: an .mdx file is a page on the website only. It never goes to Canvas and is in no export; make it a .md file if it has to.`,
       );
     }
-    if (!mdx) {
-      try {
-        warnings.push(...tagWarnings(file, raw, parseFrontmatter(raw).content));
-      } catch {
-        // Reported below, with every other page that cannot be read.
-      }
+    try {
+      const { data, content } = parseFrontmatter(raw);
+      if (!mdx) warnings.push(...tagWarnings(file, raw, content));
+      // The website makes a card of it here too. Without a `file_ref` it is a
+      // page like any other.
+      errors.push(...fileRefErrors(file, data));
+    } catch {
+      // Reported below, with every other page that cannot be read.
     }
     const found = addressProblems(file, raw, {
       scannable: maskCodeRegions(raw),

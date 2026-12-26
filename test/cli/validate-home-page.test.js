@@ -244,6 +244,27 @@ describe('validate: a page beside the modules', () => {
     assert.match(found[0], /link to the page's file/);
   });
 
+  for (const file of ['index.md', '01-a/02-x.mdx']) {
+    for (const [ref, message] of [
+      ['_files/none.pdf', /file_ref not found: _files\/none\.pdf/],
+      ['../../key.pdf', /file_ref \.\.\/\.\.\/key\.pdf resolves outside/],
+      ['_files', /file_ref names a folder/],
+      ['_files/Plan.pdf', /file_ref .*other capitals/],
+    ]) {
+      it(`has the file it is a card for looked up: ${ref}, on ${file}`, (t) => {
+        const folder = file.includes('/') ? 'course/01-a' : 'course';
+        const { status, found } = validate(t, {
+          [`course/${file}`]: `---\ntitle: F\ncanvas_type: file\nfile_ref: ${ref}\n---\n`,
+          [`${folder}/_files/plan.pdf`]: 'pdf',
+        });
+        assert.equal(status, 1);
+        const errors = found.filter((line) => line.startsWith('✗'));
+        assert.equal(errors.length, 1, found.join('\n'));
+        assert.match(errors[0], message);
+      });
+    }
+  }
+
   it('is not read where the website has no page for it', (t) => {
     const { found } = validate(t, {
       'course/_draft.md': page('Draft', '[x](gone.md)'),

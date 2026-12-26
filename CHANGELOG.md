@@ -446,6 +446,11 @@ migration, which `npx coursewright migrate` carries out and
   warning now: on Canvas it leads nowhere. A link to a page by its address on
   the website, `[start](/getting-started/first-steps)`, is right on such a page
   and in an `.mdx` page, where it was an error.
+- **For a course with a download card on its home page or in an `.mdx` page:** a
+  `file_ref` that names no file, a folder or a file outside `course/` is an
+  error in `npx coursewright validate`, and so in `check`, on a page beside the
+  modules and in an `.mdx` page as well. The website build stopped on it.
+  Correct the path, or take `canvas_type: file` off the page.
 
 ### New
 
