@@ -1,6 +1,7 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
+const { fakeResponse } = require('../helpers/canvas-mock');
 const { filesCourse } = require('../helpers/files-course');
 
 /**
@@ -294,4 +295,120 @@ describe('an unpublished file item whose row has no module item', () => {
       assert.match(course.read(ITEM), /^published: false$/m);
     }
   });
+});
+
+/**
+ * The binary of an unpublished file item gets another name, and the run that
+ * sends it is killed. The upload is open to students and the lock is the
+ * request after it, so a kill in between leaves an open file that only the
+ * next run can close. With no publish state recorded for the pair, that run
+ * has nothing but the two sides to go by, and Canvas must not be read as
+ * saying that the item is published (S-63 of the engine review).
+ *
+ * Only the publish state is held here. A kill right after the new module item
+ * is made leaves that item on Canvas beside the one the next run makes.
+ */
+describe('a run killed while it sends a renamed binary of an unpublished file item', () => {
+  const SAID = {
+    'published: false': 'published: false\n',
+    'no publish state': '',
+    'published: true': 'published: true\n',
+  };
+  const item = (said, ref) =>
+    `---\ntitle: Word\ncanvas_type: file\nfile_ref: ${ref}\n${said}---\n`;
+
+  /** Unpublished on Canvas, with no publish state in its row, and renamed. */
+  async function renamed(t, said) {
+    const course = filesCourse(t, ALONE);
+    await course.run('push');
+    const state = course.state();
+    delete state.modules['01-start'].items[ITEM].published;
+    course.setState(state);
+    course.remove(DOCX);
+    course.write(HANDOUT, 'v1');
+    course.write(ITEM, item(said, '_files/handout.docx'));
+    return course;
+  }
+
+  /**
+   * Run a command that is killed right after its `nth` write: Canvas gets that
+   * request and none after it, and the sync state and the file item are put
+   * back as they were when it was sent, which is how a kill leaves them.
+   *
+   * @returns {{last: string, uploaded: number[]}|null} The request it was
+   *   killed after and the files it had sent, or null when the run makes fewer
+   *   writes than that.
+   */
+  async function killedAfter(course, command, nth) {
+    const live = global.fetch;
+    let writes = 0;
+    let left = null;
+    global.fetch = async (url, options = {}) => {
+      if ((options.method || 'GET') !== 'GET') writes += 1;
+      if (writes > nth || (writes === nth && left)) {
+        return fakeResponse({ message: 'killed' }, { status: 400 });
+      }
+      if (writes === nth) {
+        left = {
+          last: `${options.method} ${new URL(url).pathname}`,
+          state: course.state(),
+          item: course.read(ITEM),
+        };
+      }
+      return live(url, options);
+    };
+    try {
+      await course.run(command);
+    } finally {
+      global.fetch = live;
+    }
+    if (!left) return null;
+    course.setState(left.state);
+    course.write(ITEM, left.item);
+    process.exitCode = 0;
+    return {
+      last: left.last,
+      uploaded: course.canvas.uploads.map(({ id }) => id),
+    };
+  }
+
+  for (const command of ['push', 'sync']) {
+    for (const [name, said] of Object.entries(SAID)) {
+      it(`stays unpublished after any write of a ${command}, with ${name} here`, async (t) => {
+        const killedAt = [];
+        for (let nth = 1; ; nth += 1) {
+          const course = await renamed(t, said);
+          const killed = await killedAfter(course, command, nth);
+          if (!killed) break;
+          killedAt.push(killed.last.replace(/\/\d+/g, '/N'));
+
+          await course.run('sync');
+          await course.run('sync');
+          const where = `killed after ${killed.last}`;
+          assert.deepEqual(written(course), [], `${where}: settled`);
+          const row = rowOf(course);
+          for (const id of [row.canvas_id, ...killed.uploaded]) {
+            const open = course.canvas.file(id) && isOpen(course, id);
+            assert.ok(!open, `${where}: students cannot open file ${id}`);
+          }
+          assert.deepEqual(
+            itemsOf(course).filter((one) => one.published !== false),
+            [],
+            `${where}: no file item is published on Canvas`,
+          );
+          assert.notEqual(row.published, true, where);
+          assert.doesNotMatch(course.read(ITEM), /^published: true$/m, where);
+          assert.equal(process.exitCode, 0, where);
+        }
+        assert.deepEqual(killedAt, [
+          'POST /api/v1/courses/N/files',
+          'POST /upload',
+          'PUT /api/v1/files/N',
+          'POST /api/v1/courses/N/modules/N/items',
+          'DELETE /api/v1/courses/N/modules/N/items/N',
+          'DELETE /api/v1/files/N',
+        ]);
+      });
+    }
+  }
 });
