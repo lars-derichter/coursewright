@@ -269,7 +269,10 @@ deleted, that it closed a file only for a file item here that does not say
 that the dry run before it announced only what it unlocked, and that after a
 `sync` the file items on one file have the state of that file. Then the same
 courses go through runs in which Canvas refuses a lock, each followed by one in
-which it does not, and that one has to close every file the first left open.
+which it does not, and that one has to close every file the first left open. And
+they go through runs that die at one of their first eight writes, just after
+Canvas carried it out, each followed by the same command run whole, and the two
+together may do no more than one run may.
 
 ## Manual End-to-End Checks
 

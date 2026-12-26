@@ -35,6 +35,8 @@ const { hashText } = require('../../lib/project/hash');
  *   is open.
  * - A file that a run opened with an upload and could not lock is in the sync
  *   state as that, and the next push or sync locks it.
+ * - All of this holds for a run and the one before it together, when that one
+ *   died just after one of its writes.
  */
 const RANGE = 40;
 
@@ -276,18 +278,13 @@ function otherBytes(course) {
   });
 }
 
-/** Run a command, after its dry run, and check what it did to the files. */
-async function runAndCheck(course, command, options) {
+/**
+ * Run a command, after its dry run, and check what it did to the files. With
+ * `dieAt`, the same command died at that write before it, and the two together
+ * are held to what one is.
+ */
+async function runAndCheck(course, command, options, { dieAt = null } = {}) {
   const isOpen = (file) => file.published !== false;
-  let announced = [];
-  let mentioned = [];
-  if (command !== 'pull') {
-    const dry = await course.run(command, { ...options, dryRun: true });
-    assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
-    assert.deepEqual(calledUnused(course, dry), [], 'called unused');
-    announced = listedUnder('Would unlock on Canvas', dry);
-    mentioned = [...announced, ...listedUnder('May unlock on Canvas', dry)];
-  }
   const closed = [...filesOnCanvas(course)]
     .filter(([, file]) => !isOpen(file))
     .map(([place]) => place);
@@ -303,6 +300,16 @@ async function runAndCheck(course, command, options) {
       .map((file) => `${file.folder}/${file.name}`),
   );
 
+  if (dieAt !== null) await course.die(command, dieAt, options);
+  let announced = [];
+  let mentioned = [];
+  if (command !== 'pull') {
+    const dry = await course.run(command, { ...options, dryRun: true });
+    assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
+    assert.deepEqual(calledUnused(course, dry), [], 'called unused');
+    announced = listedUnder('Would unlock on Canvas', dry);
+    mentioned = [...announced, ...listedUnder('May unlock on Canvas', dry)];
+  }
   const { pending_locks: pending = {}, files: embedded } = course.state();
   const known = Object.keys(embedded);
 
@@ -411,8 +418,10 @@ async function runRefused(course, command, options) {
   }
 }
 
-async function runSeed(t, seed, { refusing = false } = {}) {
+async function runSeed(t, seed, { refusing = false, dying = false } = {}) {
   const r = rng(seed);
+  // Of its own, so that a seed is the same course with and without.
+  const dies = rng(seed + 100000);
   const world = firstWorld(r);
   let tree = treeOf(world);
   const course = filesCourse(t, tree);
@@ -445,8 +454,12 @@ async function runSeed(t, seed, { refusing = false } = {}) {
         JSON.stringify(world),
         `${command} ${JSON.stringify(options)}`,
       );
-      const run = refusing && command !== 'pull' ? runRefused : runAndCheck;
-      await run(course, command, options);
+      if (refusing && command !== 'pull') {
+        await runRefused(course, command, options);
+      } else {
+        const dieAt = dying && command !== 'pull' ? 1 + dies.int(8) : null;
+        await runAndCheck(course, command, options, { dieAt });
+      }
     }
   } catch (err) {
     throw new Error(`seed ${seed}: ${err.message}\n${steps.join('\n')}`, {
@@ -466,6 +479,13 @@ describe('the locks of the files of a random course', () => {
   it('are set by the next run when Canvas refuses one', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { refusing: true });
+      mock.restoreAll();
+    }
+  });
+
+  it('hold when the run before died at one of its writes', async (t) => {
+    for (const seed of SEEDS) {
+      await runSeed(t, seed, { dying: true });
       mock.restoreAll();
     }
   });

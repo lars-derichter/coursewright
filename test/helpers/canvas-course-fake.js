@@ -98,7 +98,7 @@ function fakeCanvasCourse({
   let beforeUpload = () => {};
   let droppedAssignment = null;
   const failingLists = new Map();
-  const failingFiles = new Set();
+  const failingFiles = new Map();
 
   const addFile = ({ id = nextId++, folder, name, bytes, published }) => {
     folderId(folder);
@@ -194,8 +194,12 @@ function fakeCanvasCourse({
     if (parts[2] === 'files') {
       const file = fileOf(parts[3]);
       if (!file) return gone();
-      if (failingFiles.has(`${method} ${file.id}`)) {
+      const failing = `${method} ${file.id}`;
+      if (failingFiles.get(failing) === 0) {
         return fakeResponse({ message: 'not allowed' }, { status: 403 });
+      }
+      if (failingFiles.has(failing)) {
+        failingFiles.set(failing, failingFiles.get(failing) - 1);
       }
       if (method === 'DELETE') fileStore.delete(String(file.id));
       if (method === 'PUT') {
@@ -426,8 +430,9 @@ function fakeCanvasCourse({
     },
     /** Have one list answer 403, once it has answered `after` more times. */
     failList: (kind, { after = 0 } = {}) => failingLists.set(kind, after),
-    /** Have one kind of request for one file answer 403 from now on. */
-    failFile: (method, id) => failingFiles.add(`${method} ${id}`),
+    /** The same for one kind of request for one file. */
+    failFile: (method, id, { after = 0 } = {}) =>
+      failingFiles.set(`${method} ${id}`, after),
     /** A save made in Canvas: the fields change and `updated_at` moves. */
     editPage(url, fields = {}) {
       Object.assign(pageStore.get(url), fields, { updated_at: now() });

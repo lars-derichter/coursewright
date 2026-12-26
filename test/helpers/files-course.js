@@ -2,7 +2,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { silence } = require('./canvas-mock');
+const { fakeResponse, silence } = require('./canvas-mock');
 const { fakeCanvasCourse } = require('./canvas-course-fake');
 const { ICON_FILES } = require('../../lib/convert/alert-icons');
 const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
@@ -75,7 +75,61 @@ function filesCourse(t, tree, onCanvas = {}) {
   });
   const sinks = silence();
 
+  async function run(name, options = {}) {
+    canvas.reset();
+    canvas.uploads.splice(0);
+    for (const sink of Object.values(sinks)) sink.mock.resetCalls();
+    await COMMANDS[name]({
+      courseDir,
+      syncFile,
+      gitDirty: CLEAN,
+      interactive: false,
+      yes: true,
+      ...options,
+    });
+    return Object.values(sinks)
+      .flatMap((sink) => sink.mock.calls.map((c) => c.arguments.join(' ')))
+      .join('\n');
+  }
+
+  /**
+   * Run a command that dies once Canvas has carried out its write number `at`:
+   * Canvas is left as that write made it, and the course and the sync state as
+   * they were when it was sent.
+   *
+   * @returns {Promise<string|null>} The write, or null when the run made fewer.
+   */
+  async function die(name, at, options) {
+    const live = global.fetch;
+    let writes = 0;
+    let died = null;
+    let restore = () => {};
+    global.fetch = async (url, init = {}) => {
+      const { method = 'GET' } = init;
+      if (died) return fakeResponse({ message: 'dead' }, { status: 400 });
+      if (method !== 'GET' && (writes += 1) === at) {
+        died = `${method} ${new URL(url).pathname}`;
+        const kept = `${dir}-kept`;
+        fs.cpSync(dir, kept, { recursive: true });
+        restore = () => {
+          fs.rmSync(dir, { recursive: true });
+          fs.renameSync(kept, dir);
+        };
+      }
+      return live(url, init);
+    };
+    try {
+      await run(name, options);
+    } finally {
+      global.fetch = live;
+      restore();
+    }
+    process.exitCode = 0;
+    return died;
+  }
+
   return {
+    die,
     canvas,
     write,
     path: (relative) => path.join(courseDir, relative),
@@ -94,22 +148,7 @@ function filesCourse(t, tree, onCanvas = {}) {
         const file = canvas.file(id);
         return file ? file.bytes.toString() : null;
       }),
-    async run(name, options = {}) {
-      canvas.reset();
-      canvas.uploads.splice(0);
-      for (const sink of Object.values(sinks)) sink.mock.resetCalls();
-      await COMMANDS[name]({
-        courseDir,
-        syncFile,
-        gitDirty: CLEAN,
-        interactive: false,
-        yes: true,
-        ...options,
-      });
-      return Object.values(sinks)
-        .flatMap((sink) => sink.mock.calls.map((c) => c.arguments.join(' ')))
-        .join('\n');
-    },
+    run,
   };
 }
 

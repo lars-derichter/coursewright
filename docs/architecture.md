@@ -883,30 +883,36 @@ Canvas refuses fails the page or the file item. A run that goes on after such a
 failure asks Canvas for the file, and the rows say unpublished again when it is
 locked (`settleHalfway`). No row says anything of a lock that somebody set, so
 the state has the file itself under `pending_locks` (`markLock`), from before
-the upload of a file that was locked and until the lock is back. The next `push`
-or `sync`, whatever module it is for, asks Canvas for that file first and, when
-it is open, locks it before it writes anything else (`planPendingLocks` in
-`lib/sync/plan.js`, `lockAgain` in `lib/sync/apply.js`). It names the file under
-"Locked on Canvas after all", a dry run and `status` announce it, and a `pull`
-leaves it. The mark goes when the file is locked, by a run or by hand, when it
-is gone, and when a run publishes a file item on it, which is the author's word.
-Somebody who opens the file in Canvas before that next run cannot be told from
-the upload that opened it, so the run closes it once more and says so. The date
-the upload moved goes into the rows of those file items (`recordFileFacts`),
-which would otherwise read as changed on Canvas. It takes knowing that the file
-was locked: from the file its row named, read before the upload, or from a file
-item Canvas listed on it. A file that neither names can be on Canvas all the
-same, uploaded and locked there by hand or forgotten by `reset-sync-state`. So
-before a page sends a file whose place the state does not know, the run reads
-the list of the course's files (`lockedInPlace`), once, and asks for the folder
-only when a locked file of that name is in it. That is one request for every
-hundred files of the course, which is the most Canvas puts on one page of a
-list, and one for the folder. When Canvas will not give the list, such a file is
-not sent and the page that embeds it fails, as when Canvas will not say what is
-in the place a file goes to: the upload could open a file somebody locked, and
-the next run asks again. A file item needs no such question. An unpublished one
-locks its file after the upload whether or not the file was locked before, and
-one that says `published: true` opens it.
+the upload of a file that was locked and until the lock is back. Neither does a
+row that recorded no publish state, so the mark is made for every locked file,
+whatever its rows say, and also when Canvas gave the file to the gather and not
+to the upload. As long as it is there the planner reads the file items on that
+file as unpublished (`closePending` in `lib/sync/plan.js`): Canvas says
+published because of the upload, and a `sync` or a `pull` would otherwise write
+that here. The next `push` or `sync`, whatever module it is for, asks Canvas for
+that file first and, when it is open, locks it before it writes anything else
+(`planPendingLocks` in `lib/sync/plan.js`, `lockAgain` in `lib/sync/apply.js`).
+It names the file under "Locked on Canvas after all", a dry run and `status`
+announce it, and a `pull` leaves it. The mark goes when the file is locked, by a
+run or by hand, when it is gone, and when a run publishes a file item on it,
+which is the author's word. Somebody who opens the file in Canvas before that
+next run cannot be told from the upload that opened it, so the run closes it
+once more and says so. The date the upload moved goes into the rows of those
+file items (`recordFileFacts`), which would otherwise read as changed on Canvas.
+It takes knowing that the file was locked: from the file its row named, read
+before the upload, or from a file item Canvas listed on it. A file that neither
+names can be on Canvas all the same, uploaded and locked there by hand or
+forgotten by `reset-sync-state`. So before a page sends a file whose place the
+state does not know, the run reads the list of the course's files
+(`lockedInPlace`), once, and asks for the folder only when a locked file of that
+name is in it. That is one request for every hundred files of the course, which
+is the most Canvas puts on one page of a list, and one for the folder. When
+Canvas will not give the list, such a file is not sent and the page that embeds
+it fails, as when Canvas will not say what is in the place a file goes to: the
+upload could open a file somebody locked, and the next run asks again. A file
+item needs no such question. An unpublished one locks its file after the upload
+whether or not the file was locked before, and one that says `published: true`
+opens it.
 
 Canvas does not unpublish the course's front page, nor what students have
 submitted to. Where its list says so (`unpublishable: false`) the planner plans

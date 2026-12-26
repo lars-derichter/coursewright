@@ -1301,6 +1301,11 @@ migration, which `npx coursewright migrate` carries out and
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
   `reset-sync-state` names such a file before it asks, because nothing knows
   that it was to be locked once the sync state is gone.
+- A run that is cut off between the upload of a closed file and its lock no
+  longer gets the file item published. Where the sync state had no publish state
+  for the item, as after an update from an older version, the next `sync` read
+  the file as published on Canvas, wrote `published: true` into the item and
+  left the file open. It now locks the file and leaves the item as it is.
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a
