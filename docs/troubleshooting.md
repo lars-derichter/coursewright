@@ -436,6 +436,14 @@ here, which closes the file for the page as well. The run that uploads the file
 says so, a first time or with new contents. Publish the item with
 `npx coursewright publish <path>` and sync, or take the link off the page.
 
+The line says something else when that file item is gone on Canvas: somebody
+deleted it there, and Canvas keeps the lock of an item that is deleted. To
+publish the item here opens nothing then, because no run writes into an item
+that is gone. The same report names the item under "Needs a decision" or
+"Orphaned locally". Delete the file item here as well and a sync opens the file,
+or have a push make the item anew, as that part of the report says, and the file
+takes the state the item has here.
+
 The report can add that this item was on another file, which was locked in
 Canvas since the last sync. Canvas shows that lock as the item being
 unpublished, so a `sync` that finds the item on a new file closes that one and

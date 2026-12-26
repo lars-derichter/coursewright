@@ -474,10 +474,35 @@ const thosePages = (files) =>
     ? 'that page'
     : 'those pages';
 
-/** The ones this run uploaded, closed by the author's own word. */
+/**
+ * The ones this run uploaded, closed by the author's own word. Those whose file
+ * item is gone on Canvas (`closerGone`) stand apart: to publish that item here
+ * opens nothing, because no run writes into it before the author has said what
+ * becomes of it.
+ */
 function closedUploads(files) {
+  return [
+    ...closedUploadGroup(files.filter(({ closerGone }) => !closerGone)),
+    ...closedUploadGroup(files.filter(({ closerGone }) => closerGone)),
+  ];
+}
+
+function closedUploadGroup(files) {
   if (files.length === 0) return [];
-  const it = files.length === 1 ? 'it' : 'them';
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  const what = files[0].closerGone
+    ? `${one ? 'This one is' : 'These are'} gone on Canvas, which keeps the ` +
+      `lock ${one ? 'it' : 'they'} set, and publishing ` +
+      `${one ? 'the item' : 'one'} here opens nothing as long as it is. This ` +
+      `report says what can be done about ${one ? 'the item' : 'each'}: a ` +
+      `sync opens the file once ${one ? 'the item' : 'its item'} is deleted ` +
+      'here as well, and a push that makes the item anew gives the file the ' +
+      'state the item has here. If students should not have ' +
+      `${it}, take the link off the page.`
+    : `If students should have ${it}, publish the file item: ` +
+      '`npx coursewright publish <path>`, then sync. If not, take the link ' +
+      'off the page.';
   return [
     ...files.map(
       ({ ref, fileId, pages, closedBy }) =>
@@ -486,9 +511,7 @@ function closedUploads(files) {
     ),
     `  Students cannot open ${it} from ${thosePages(files)}, new contents and ` +
       'all. A file item that says `published: false` closes its file wherever ' +
-      `it is shown. If students should have ${it}, publish the file item: ` +
-      '`npx coursewright publish <path>`, then sync. If not, take the link off ' +
-      'the page.',
+      `it is shown. ${what}`,
   ];
 }
 

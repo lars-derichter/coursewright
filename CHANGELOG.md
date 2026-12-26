@@ -1317,6 +1317,14 @@ migration, which `npx coursewright migrate` carries out and
   numbered the module anew. `--prune-canvas` did not remove it. The sync state
   now says which file the item is going to before the request, as `next_file` on
   its row, and the next `push` or `sync` takes the module item that is there.
+- The report no longer says to publish a file item that is gone on Canvas. Under
+  "Locked on Canvas for an unpublished file item here", the run that uploads a
+  file names the file item that closes it and said to publish that item and
+  sync. When somebody deleted the item in Canvas, that opens nothing: the file
+  keeps its lock, and the item stands under "Needs a decision" or "Orphaned
+  locally" until you say what becomes of it. The line now says so, and what does
+  open the file: deleting the file item here as well, or having a push make it
+  anew.
 - A `sync` or a `pull` with a sync state from before an upload keeps the file of
   a page under its own name. That happens after a run that was cut off just
   after it updated the page, and when the state was not committed. New contents

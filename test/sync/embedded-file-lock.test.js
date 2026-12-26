@@ -2082,6 +2082,88 @@ describe('new contents for a file that an unpublished file item closes', () => {
     course.write(DOCX, 'v2');
     assert.doesNotMatch(await course.run('push'), /Locked on Canvas/);
   });
+
+  describe('when that file item is gone on Canvas', () => {
+    const GONE =
+      /; 01-start\/02-word\.md closes it\n {2}Students cannot open it from that page, new contents and all\. [^\n]*`published: false`[^\n]*gone on Canvas[^\n]*\n/;
+    const dropped = async (t, tree = SHARED) => {
+      const course = filesCourse(t, tree);
+      await course.run('push');
+      const { module_item_id: itemId } =
+        course.state().modules['01-start'].items[ITEM];
+      course.canvas.dropItem(itemId);
+      return { course };
+    };
+
+    it('do not come with the advice to publish it', async (t) => {
+      for (const command of ['push', 'sync']) {
+        const { course } = await dropped(t);
+        course.write(DOCX, 'v2');
+        const out = await course.run(command);
+        assert.match(out, GONE);
+        assert.match(out, /Needs a decision/);
+        assert.doesNotMatch(out, /publish <path>/);
+        assert.ok(!isOpen(course));
+      }
+    });
+
+    it('nor when the item is as it was, and a page takes the file', async (t) => {
+      for (const command of ['push', 'sync']) {
+        const { course } = await dropped(t, {
+          ...SHARED,
+          [BASICS]: page('Basics', 'No link.'),
+        });
+        course.write(
+          BASICS,
+          page('Basics', '[The course](_files/course.docx).'),
+        );
+        const out = await course.run(command);
+        assert.match(out, GONE);
+        assert.match(out, /Orphaned locally/);
+        assert.doesNotMatch(out, /publish <path>/);
+      }
+    });
+
+    // What the advice was: the item published here, and a sync. And what the
+    // line says in its place.
+    it('stay closed when the item is published here', async (t) => {
+      for (const command of ['push', 'sync']) {
+        const { course } = await dropped(t);
+        course.write(DOCX, 'v2');
+        await course.run('push');
+        course.write(ITEM, wrapper({ published: true }));
+        await course.run(command);
+        assert.deepEqual(course.canvas.writes(), []);
+        assert.ok(!isOpen(course));
+      }
+    });
+
+    it('are opened by the run that finds the item deleted here', async (t) => {
+      for (const command of ['push', 'sync']) {
+        const { course } = await dropped(t);
+        course.write(DOCX, 'v2');
+        await course.run('push');
+        course.remove(ITEM);
+        assert.match(await course.run(command), REPORT);
+        assert.ok(isOpen(course));
+      }
+    });
+
+    it('take the state of the item that a push makes anew', async (t) => {
+      for (const published of [true, false]) {
+        const { course } = await dropped(t);
+        course.write(DOCX, 'v2');
+        await course.run('push');
+        const state = course.state();
+        delete state.modules['01-start'].items[ITEM];
+        course.setState(state);
+        course.write(ITEM, wrapper({ published }));
+        const out = await course.run('push');
+        assert.match(out, /1 item created/);
+        assert.equal(isOpen(course), published);
+      }
+    });
+  });
 });
 
 describe('an unpublished file item whose upload fails', () => {
