@@ -458,29 +458,44 @@ function closedForItemLines(files) {
     ...closedUploads(
       files.filter(({ closedBy, movedLock }) => closedBy && !movedLock),
     ),
-    ...movedLocks(files.filter(({ movedLock }) => movedLock)),
+    ...movedLocks(files.filter(({ movedLock, kept }) => movedLock && !kept)),
+    ...movedLocks(
+      files.filter(({ kept }) => kept),
+      { kept: true },
+    ),
   ];
 }
 
 const onPages = (pages) => (pages.length > 0 ? `, on ${pages.join(', ')}` : '');
 
-/** The ones a file item closed by a lock from the file it was on before. */
-function movedLocks(files) {
+/**
+ * The ones a file item closed by a lock from the file it was on before. A sync
+ * writes that lock here. With `kept` it was a push, which does not, and which
+ * could not tell that the item goes to another file.
+ */
+function movedLocks(files, { kept = false } = {}) {
   if (files.length === 0) return [];
   const one = files.length === 1;
+  const lock =
+    `  ${one ? 'That item was' : 'Those items were'} on another file, which ` +
+    'was locked in Canvas since the last sync. On Canvas that unpublishes ' +
+    'the item, so ';
   return [
     ...files.map(
       ({ ref, fileId, pages, closedBy }) =>
         `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closedBy} ` +
         'closes it',
     ),
-    `  ${one ? 'That item was' : 'Those items were'} on another file, which ` +
-      'was locked in Canvas since the last sync. On Canvas that unpublishes ' +
-      `the item, so ${one ? 'it says' : 'they say'} \`published: false\` ` +
-      `here now, and ${one ? 'its new file is' : 'their new files are'} ` +
-      'closed. If students should have ' +
-      `${one ? 'it' : 'them'}, publish the file item: ` +
-      '`npx coursewright publish <path>`, then sync.',
+    kept
+      ? `${lock}${one ? 'its new file is' : 'their new files are'} closed as ` +
+        'well. The next `sync` writes `published: false` here. If students ' +
+        `should have ${one ? 'it' : 'them'}, publish ` +
+        `${one ? 'it' : 'them'} in the Files area of the course.`
+      : `${lock}${one ? 'it says' : 'they say'} \`published: false\` ` +
+        `here now, and ${one ? 'its new file is' : 'their new files are'} ` +
+        'closed. If students should have ' +
+        `${one ? 'it' : 'them'}, publish the file item: ` +
+        '`npx coursewright publish <path>`, then sync.',
   ];
 }
 

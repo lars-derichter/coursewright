@@ -73,10 +73,11 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
  * whose item then goes to another binary. Outside the range: a page left a file
  * open that an item was to close (9), or two (304), or one beside a published
  * one (447), an item kept `published: true` on a closed file (115),
- * a dry run announced a file that the run left closed (772), and a file was
- * deleted that another module item was on (2005).
+ * a dry run announced a file that the run left closed (772), a file was
+ * deleted that another module item was on (2005), and a file closed for an item
+ * was not named (1978).
  */
-const RENAMED = [...SEEDS.slice(0, RANGE), 9, 115, 304, 447, 772, 2005];
+const RENAMED = [...SEEDS.slice(0, RANGE), 9, 115, 304, 447, 772, 1978, 2005];
 
 const BINARIES = [
   '01-start/_files/a.docx',

@@ -448,7 +448,10 @@ The report can add that this item was on another file, which was locked in
 Canvas since the last sync. Canvas shows that lock as the item being
 unpublished, so a `sync` that finds the item on a new file closes that one and
 writes `published: false` into the item. To open the file, publish the item as
-above.
+above. A `push` opens the new file, unless somebody renamed the old one in
+Canvas as well: then it cannot tell the two apart, and closes the new one. The
+next `sync` writes that here. To open the file, publish it in **Files** in the
+Canvas course.
 
 **"Locked on Canvas before this run, and left locked".** The run found the lock
 and did not take it off. When the line ends in a file item, the run brought an

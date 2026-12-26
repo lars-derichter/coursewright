@@ -1373,6 +1373,11 @@ migration, which `npx coursewright migrate` carries out and
   whose file here is deleted and that waits for your decision. The run asked
   only the sync state whether something uses the old file, deleted it, and left
   that item with nothing behind it.
+- A `push` names the new file it closes for a file item whose old file somebody
+  locked and renamed in Canvas. Nothing tells such a run that the item goes to
+  another file, so it keeps the item closed, and it said only "1 item marked
+  unpublished" under "Left alone". The file is under "Locked on Canvas for an
+  unpublished file item here" now, with the way to open it.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and
