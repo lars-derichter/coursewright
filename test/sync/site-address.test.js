@@ -47,8 +47,8 @@ describe('a site address in a page that is pushed', () => {
     assert.doesNotMatch(output, /not found|01-a\/img|01-a\/plan/);
     assert.deepEqual(course.canvas.uploads, []);
     const { body } = course.canvas.page('one');
-    assert.match(body, /src="\/img\/logo\.png"/);
-    assert.match(body, /href="\/plan\.pdf"/);
+    assert.match(body, /src="https:\/\/canvas\.example\.com\/img\/logo\.png"/);
+    assert.match(body, /href="https:\/\/canvas\.example\.com\/plan\.pdf"/);
   });
 
   for (const [what, body, address] of [
@@ -78,7 +78,10 @@ describe('a site address in a page that is pushed', () => {
     });
     await course.run('push');
     assert.deepEqual(course.canvas.uploads, []);
-    assert.match(course.canvas.page('one').body, /src="\/_files\/logo\.png"/);
+    assert.match(
+      course.canvas.page('one').body,
+      /src="https:\/\/canvas\.example\.com\/_files\/logo\.png"/,
+    );
   });
 
   it('says nothing about a home page, code or an address of Canvas', async (t) => {

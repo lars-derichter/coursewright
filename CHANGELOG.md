@@ -1469,6 +1469,13 @@ migration, which `npx coursewright migrate` carries out and
   line that names the link, and the rest of the run goes on. A file from Canvas
   that would land in a `_files/` folder at the name of a link is skipped too,
   where one whose target was gone was replaced.
+- A pull of a page somebody changed in Canvas leaves an address from the root of
+  the website as you wrote it, `/img/logo.png`, in markdown and in an HTML tag.
+  Canvas gives such an address back with its own host in front, and the pull
+  wrote that into the page: the image was gone from the website, and `validate`
+  and a push no longer said anything of it. Where an earlier pull wrote the host
+  into a page, take it out by hand. An address on Canvas that your page does not
+  have still comes in as Canvas gives it.
 
 ### For Work on Coursewright Itself
 

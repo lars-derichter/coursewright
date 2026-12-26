@@ -27,6 +27,9 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   sandbox on 25 December 2026.
  * - The list of the course's files gives each with its folder, its name and
  *   `locked` (recorded on the sandbox on 11 December 2026, `a2-cleanup`).
+ * - A body comes back with the host of Canvas in front of every address in it
+ *   that starts from the root, in the answer to the write itself (recorded on
+ *   26 December 2026, `p6b-g2-push`).
  * - A page and an assignment are created unpublished unless the request says
  *   `published: true`, and a file is published by its first upload. Other
  *   bytes uploaded under its name keep the lock it had. An item and the
@@ -52,6 +55,19 @@ function fakeCanvasCourse({
 } = {}) {
   let clock = Date.parse('2026-09-01T10:00:00.000Z');
   let nextId = 7000;
+  /** The fields of a write, with the body as Canvas keeps it. */
+  const stored = (fields) =>
+    Object.fromEntries(
+      Object.entries(fields).map(([name, value]) => [
+        name,
+        /^(?:body|description|message)$/.test(name) && value
+          ? value.replace(
+              /(\s(?:href|src)=")(?=\/(?!\/))/g,
+              '$1https://canvas.example.com',
+            )
+          : value,
+      ]),
+    );
   const now = () => new Date((clock += 60000)).toISOString();
   const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -270,7 +286,7 @@ function fakeCanvasCourse({
           page_id: nextId++,
           url: String(body.wiki_page.title).toLowerCase().replace(/\W+/g, '-'),
           published: false,
-          ...body.wiki_page,
+          ...stored(body.wiki_page),
           updated_at: now(),
         };
         pageStore.set(page.url, page);
@@ -282,7 +298,7 @@ function fakeCanvasCourse({
       const page = pageOf(id);
       if (!page) return gone();
       if (method === 'PUT') {
-        Object.assign(page, body.wiki_page, { updated_at: now() });
+        Object.assign(page, stored(body.wiki_page), { updated_at: now() });
       }
       return fakeResponse(page);
     }
@@ -296,7 +312,7 @@ function fakeCanvasCourse({
         const created = {
           id: nextId++,
           published: false,
-          ...body.assignment,
+          ...stored(body.assignment),
           updated_at: now(),
         };
         assignmentStore.set(String(created.id), created);
@@ -305,7 +321,7 @@ function fakeCanvasCourse({
       const row = assignmentStore.get(id);
       if (!row) return gone();
       if (method === 'PUT') {
-        Object.assign(row, body.assignment, { updated_at: now() });
+        Object.assign(row, stored(body.assignment), { updated_at: now() });
       }
       return fakeResponse(row);
     }
@@ -323,7 +339,7 @@ function fakeCanvasCourse({
         const created = {
           id: nextId++,
           published: false,
-          ...body,
+          ...stored(body),
           updated_at: now(),
         };
         discussionStore.set(String(created.id), created);
@@ -331,7 +347,8 @@ function fakeCanvasCourse({
       }
       const row = discussionStore.get(id);
       if (!row) return gone();
-      if (method === 'PUT') Object.assign(row, body, { updated_at: now() });
+      if (method === 'PUT')
+        Object.assign(row, stored(body), { updated_at: now() });
       return fakeResponse(row);
     }
     return null;

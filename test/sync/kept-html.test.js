@@ -57,7 +57,9 @@ describe('a video added to a page on Canvas', () => {
     assert.match(body, /<iframe src="https:\/\/example\.org\/embed\/1"/);
     assert.match(
       body,
-      new RegExp(`<video controls src="/courses/4242/files/${clip.id}/`),
+      new RegExp(
+        `<video controls src="https://canvas.example.com/courses/4242/files/${clip.id}/`,
+      ),
     );
     assert.match(body, /<summary>Still<\/summary>/);
     assert.match(body, /More\./);

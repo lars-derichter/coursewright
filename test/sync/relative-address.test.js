@@ -34,7 +34,10 @@ describe('an address with an escape or a query, in a course on Canvas', () => {
     assert.deepEqual(course.shown('one'), ['pdf', 'png', 'pdf']);
     const { body } = course.canvas.page('one');
     assert.match(body, /\/preview#page=3">a</);
-    assert.match(body, /href="\/courses\/4242\/pages\/my-two#part">d</);
+    assert.match(
+      body,
+      /href="https:\/\/canvas\.example\.com\/courses\/4242\/pages\/my-two#part">d</,
+    );
     assert.doesNotMatch(body, /%20|\?/);
 
     course.canvas.editPage('one', { body: `${body}<p>More</p>` });

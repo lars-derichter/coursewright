@@ -71,7 +71,10 @@ describe('an .mdx page and Canvas', () => {
     );
     const { body } = course.canvas.page('one');
     assert.match(body, /<a href="02-tabs\.mdx#b">/);
-    assert.match(body, /<a href="\/courses\/4242\/pages\/two">/);
+    assert.match(
+      body,
+      /<a href="https:\/\/canvas\.example\.com\/courses\/4242\/pages\/two">/,
+    );
   });
 
   it('pushed by an earlier release is an orphan, kept until a prune', async (t) => {

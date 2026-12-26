@@ -140,6 +140,17 @@ out a file of `static/` without looking for it first. An address that starts
 with `file:` is on your own computer and opens for nobody else: `validate`
 reports it as an error, and a push names it too.
 
+Canvas puts its own address in front of one from the root
+(`https://school.instructure.com/img/logo.png`). When somebody changes the page
+there, a pull writes it as your page has it, `/img/logo.png` again. It asks the
+page as it is on your computer, so an address your page does not have comes in
+as Canvas gives it: one a colleague wrote in Canvas, one you changed here since
+the last push, and every address of a page you pull for the first time, in a
+fresh clone without the page for example. A pull of an earlier version wrote the
+Canvas address into every such page it changed. Search `course/` for the address
+of your Canvas, and where a hit is not a link to Canvas itself (`/courses/…`),
+take the host off again.
+
 An image can also be its own module item instead of part of a page: a file-item
 wrapper with `file_ref` (see [Frontmatter](frontmatter.md#file-item)) renders
 the image above its download card in the preview.

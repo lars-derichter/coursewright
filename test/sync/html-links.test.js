@@ -70,8 +70,14 @@ describe('links and images in HTML a pull keeps', () => {
     course.write('01-a/01-one.md', pulled.replace('End', 'The end'));
     await course.run('push');
     const { body } = course.canvas.page('one');
-    assert.match(body, /<a title="T" href="\/courses\/4242\/pages\/two#a">/);
-    assert.match(body, /<li><a href="\/courses\/4242\/pages\/two">/);
+    assert.match(
+      body,
+      /<a title="T" href="https:\/\/canvas\.example\.com\/courses\/4242\/pages\/two#a">/,
+    );
+    assert.match(
+      body,
+      /<li><a href="https:\/\/canvas\.example\.com\/courses\/4242\/pages\/two">/,
+    );
     assert.deepEqual(ids(body, /\/files\/(\d+)/g), [
       String(fresh.id),
       String(diagram),
@@ -114,7 +120,10 @@ describe('links and images an author writes as HTML', () => {
     });
     await course.run('push');
     const { body } = course.canvas.page('one');
-    assert.match(body, /<a href="\/courses\/4242\/pages\/two">/);
+    assert.match(
+      body,
+      /<a href="https:\/\/canvas\.example\.com\/courses\/4242\/pages\/two">/,
+    );
     assert.deepEqual(course.shown('one'), ['photo']);
     await course.run('push');
     assert.deepEqual(course.canvas.writes(), []);
