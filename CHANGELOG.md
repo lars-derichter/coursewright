@@ -1400,6 +1400,15 @@ migration, which `npx coursewright migrate` carries out and
   says that in a line of its output, and
   [Links Follow a Rename](docs/user-guide.md#links-follow-a-rename) says the
   same.
+- A `sync` no longer writes `published: false` into a published file item whose
+  file stays open, when a second file item for the same binary is unpublished
+  and somebody renamed the first one's file in Canvas. The binary then has two
+  files there, the renamed one the first item stays on and one under its own
+  name for the second, each with its own lock, and the engine treated them as
+  one: it reported the first as "Closed with another file item on the same file"
+  and closed it here, while its file stayed open to students. Two file items now
+  count as one file only while they are on one. Without a rename in Canvas
+  nothing changes.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and

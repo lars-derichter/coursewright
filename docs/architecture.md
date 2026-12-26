@@ -872,7 +872,10 @@ state as a change somebody had made to the others in Canvas, so an unpublished
 file item could be opened and marked published here for its place in the module
 alone. The pass runs once the modules are planned, over the actions of both
 sides, and lists each such item in the report. A `push` keeps the file closed,
-writes nothing here and says so again on every run, until the files agree.
+writes nothing here and says so again on every run, until the files agree. An
+item that stays on a file somebody renamed in Canvas is not one of them: the
+binary goes up beside that file under its own name for the other item, so there
+are two files, each with the lock of its own item.
 
 Canvas publishes a file on its first upload, so the request after the upload of
 one that is to be unpublished locks it (`lockUnpublished` in

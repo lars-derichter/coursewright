@@ -1,0 +1,114 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+
+/**
+ * Two file items here for one binary are on one Canvas file, and that file has
+ * one lock: unpublished wins, for both (`settleSharedFiles` in
+ * `lib/sync/plan.js`). Not once somebody renamed the file in Canvas. The binary
+ * then goes up under its own name, beside the renamed file, for whichever item
+ * sends it, and the item that stays where it is has a file and a lock of its
+ * own. Closing it here for the other one left its file open on Canvas, under a
+ * wrapper that said `published: false`.
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const DOCX = '01-start/_files/course.docx';
+const FIRST = '01-start/01-first.md';
+const SECOND = '01-start/02-second.md';
+
+const wrapper = (title, published) =>
+  `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: _files/course.docx\n` +
+  `published: ${published}\n---\n`;
+const TREE = {
+  '01-start/_category_.json':
+    '{ "label": "Start", "position": 1, "customProps": { "published": true } }\n',
+  [FIRST]: wrapper('First', true),
+  [DOCX]: 'v1',
+};
+
+const rowOf = (course, item) => course.state().modules['01-start'].items[item];
+const saidIn = (course, item) =>
+  /^published: (\w+)$/m.exec(course.read(item))[1];
+
+/** A published item whose file somebody renamed, and a second one for it. */
+async function renamed(t, command) {
+  const course = filesCourse(t, TREE);
+  await course.run('push');
+  const { canvas_id: first } = rowOf(course, FIRST);
+  course.canvas.file(first).name = 'renamed.docx';
+  course.write(SECOND, wrapper('Second', false));
+  const out = await course.run(command);
+  return { course, first, out };
+}
+
+describe('two file items for one binary whose file was renamed in Canvas', () => {
+  for (const command of ['push', 'sync']) {
+    it(`are on two files after a ${command}, each with its own lock`, async (t) => {
+      const { course, first, out } = await renamed(t, command);
+      assert.equal(process.exitCode, 0, out);
+      const { canvas_id: second } = rowOf(course, SECOND);
+      assert.equal(rowOf(course, FIRST).canvas_id, first);
+      assert.notEqual(second, first);
+      assert.equal(course.canvas.file(first).published, true);
+      assert.equal(course.canvas.file(second).published, false);
+      assert.doesNotMatch(out, /Closed with another file item/);
+
+      // Each wrapper says what its file is, and a sync leaves it at that.
+      const settled = await course.run('sync');
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.doesNotMatch(settled, /marked unpublished/);
+      assert.equal(saidIn(course, FIRST), 'true');
+      assert.equal(rowOf(course, FIRST).published, true);
+      assert.equal(saidIn(course, SECOND), 'false');
+      assert.equal(course.canvas.file(first).published, true);
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  for (const command of ['push', 'sync']) {
+    it(`leave the new file open for a published one after a ${command}`, async (t) => {
+      // The other way round: the renamed file is closed for its item.
+      const course = filesCourse(t, {
+        ...TREE,
+        [FIRST]: wrapper('First', false),
+      });
+      await course.run('push');
+      const { canvas_id: first } = rowOf(course, FIRST);
+      course.canvas.file(first).name = 'renamed.docx';
+      course.write(SECOND, wrapper('Second', true));
+      const out = await course.run(command);
+      assert.equal(process.exitCode, 0, out);
+      const { canvas_id: second } = rowOf(course, SECOND);
+      assert.notEqual(second, first);
+      assert.equal(course.canvas.file(first).published, false);
+      assert.equal(course.canvas.file(second).published, true);
+      assert.doesNotMatch(out, /Closed with another file item/);
+      await course.run('sync');
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.equal(saidIn(course, FIRST), 'false');
+      assert.equal(saidIn(course, SECOND), 'true');
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  it('are still one pair while the file has the name of the binary', async (t) => {
+    const course = filesCourse(t, TREE);
+    await course.run('push');
+    const { canvas_id: first } = rowOf(course, FIRST);
+    course.write(SECOND, wrapper('Second', false));
+    const out = await course.run('sync');
+    assert.equal(rowOf(course, SECOND).canvas_id, first);
+    assert.equal(course.canvas.file(first).published, false);
+    assert.match(out, /Closed with another file item on the same file/);
+    assert.equal(saidIn(course, FIRST), 'false');
+  });
+});

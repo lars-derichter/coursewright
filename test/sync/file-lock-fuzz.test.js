@@ -78,10 +78,21 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
  * open that an item was to close (9), or two (304), or one beside a published
  * one (447), an item kept `published: true` on a closed file (115),
  * a dry run announced a file that the run left closed (772), a file was
- * deleted that another module item was on (2005), and a file closed for an item
- * was not named (1978).
+ * deleted that another module item was on (2005), a file closed for an item
+ * was not named (1978), and a published item was closed here for another item
+ * of its binary, which had a file of its own on Canvas (2298).
  */
-const RENAMED = [...SEEDS.slice(0, RANGE), 9, 115, 304, 447, 772, 1978, 2005];
+const RENAMED = [
+  ...SEEDS.slice(0, RANGE),
+  9,
+  115,
+  304,
+  447,
+  772,
+  1978,
+  2005,
+  2298,
+];
 
 const BINARIES = [
   '01-start/_files/a.docx',
@@ -535,11 +546,6 @@ async function runAndCheck(
     const said = publishedIn(course, itemPath);
     if (said === null) continue;
     const file = course.canvas.file(row.canvas_id);
-    // Two file items for one binary can be on two files after a rename in Canvas,
-    // and the state of one then goes to the other here, and not to its file. A
-    // defect that is known and stands; it closes a wrapper and opens nothing.
-    const place = `${file.folder}/${file.name}`;
-    if (renaming && wrappedBy(course, itemPath) !== place) continue;
     const open = isOpen(file);
     assert.equal(row.published, open, `the lock and the row of ${itemPath}`);
     assert.equal(said, open, `the lock and the file ${itemPath}`);
