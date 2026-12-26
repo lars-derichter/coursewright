@@ -1318,7 +1318,8 @@ migration, which `npx coursewright migrate` carries out and
   to students and no later run closed it. The sync state now keeps such a file
   under `pending_locks`, from before the upload, so a run that is cut off counts
   as well. The next `push` or `sync`, for any module, locks the file and names
-  it under "Locked on Canvas after all"; a dry run and `status` announce it. See
+  it under "Locked on Canvas after all", unless it opens the file again for a
+  file item you published or for a page; a dry run and `status` announce it. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
   `reset-sync-state` names such a file before it asks, because nothing knows
   that it was to be locked once the sync state is gone.

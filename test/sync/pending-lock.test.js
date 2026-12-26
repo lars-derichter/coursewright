@@ -176,6 +176,76 @@ describe('a lock that Canvas refused after an upload', () => {
   });
 });
 
+describe('a lock that is set for an earlier run and taken off again', () => {
+  const FIRST = '01-start/_files/first.docx';
+  const MOVED = '01-start/00-moved.md';
+  const moved = (ref, published) =>
+    wrapper(published).replace('course', ref).replace('Word', 'Moved');
+  const onlyText = page('').replace(/\[.*/, 'x');
+
+  /** An unpublished item on a file that is open, and still to be locked. */
+  async function open(t, { basics = onlyText, before = false } = {}) {
+    const course = filesCourse(t, {
+      ...TREE,
+      [BASICS]: basics,
+      [FIRST]: 'first',
+      [MOVED]: moved('first', before),
+      [ITEM]: wrapper(false),
+    });
+    await course.run('push');
+    const { canvas_id: id } = course.state().modules['01-start'].items[ITEM];
+    course.canvas.file(id).published = true;
+    course.setState({
+      ...course.state(),
+      pending_locks: { [id]: 'course.docx' },
+    });
+    // Its file here is gone, so nothing says which binary the file was for.
+    course.remove(ITEM);
+    return { course, id };
+  }
+
+  for (const [what, before, options] of [
+    ['published in the same edit', false, {}],
+    ['published as it was', true, { pruneCanvas: true }],
+  ]) {
+    it(`is not named when a moved item opens the file, ${what}`, async (t) => {
+      const { course, id } = await open(t, { before });
+      course.write(MOVED, moved('course', true));
+      const out = await course.run('push', options);
+      assert.ok(isOpen(course, id));
+      assert.doesNotMatch(out, /Locked on Canvas after all|This run locked/);
+      assert.equal(course.state().pending_locks, undefined);
+      assert.equal(process.exitCode, 0);
+    });
+  }
+
+  it('is not named when the file has new contents by then', async (t) => {
+    const { course, id } = await open(t);
+    course.write(MOVED, moved('course', true));
+    course.write(DOCX, 'v2');
+    const out = await course.run('push');
+    const { canvas_id: now } = course.state().modules['01-start'].items[MOVED];
+    assert.notEqual(now, id);
+    assert.ok(isOpen(course, now));
+    assert.doesNotMatch(out, /Locked on Canvas after all|This run locked/);
+  });
+
+  it('is not named when the run unlocks the file for a page', async (t) => {
+    const { course, id } = await open(t, { basics: page('') });
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.ok(isOpen(course, id));
+    assert.match(out, /Unlocked on Canvas/);
+    assert.doesNotMatch(out, /Locked on Canvas after all|This run locked/);
+  });
+
+  it('is named when the file stays locked', async (t) => {
+    const { course, id } = await open(t);
+    const out = await course.run('push');
+    assert.ok(!isOpen(course, id));
+    assert.match(out, /Locked on Canvas after all/);
+  });
+});
+
 describe('the lock of an unpublished file item that Canvas refused', () => {
   it('is over when the author publishes a new file item on the file', async (t) => {
     // No page links the binary, so only the row of the item names the file.

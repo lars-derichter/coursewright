@@ -958,18 +958,19 @@ published because of the upload, and a `sync` or a `pull` would otherwise write
 that here. The next `push` or `sync`, whatever module it is for, asks Canvas for
 that file first and, when it is open, locks it before it writes anything else
 (`planPendingLocks` in `lib/sync/plan.js`, `lockAgain` in `lib/sync/apply.js`).
-It names the file under "Locked on Canvas after all", a dry run and `status`
-announce it, and a `pull` leaves it. The mark goes when the file is locked, by a
-run or by hand, when it is gone, and when a run publishes a file item on it,
-which is the author's word. Somebody who opens the file in Canvas before that
-next run cannot be told from the upload that opened it, so the run closes it
-once more and says so. The date the upload moved goes into the rows of those
-file items (`recordFileFacts`), which would otherwise read as changed on Canvas.
-It takes knowing that the file was locked: from the file its row named, read
-before the upload, or from a file item Canvas listed on it. A file that neither
-names can be on Canvas all the same, uploaded and locked there by hand or
-forgotten by `reset-sync-state`. So before a page sends a file whose place the
-state does not know, the run reads the list of the course's files
+It names the file under "Locked on Canvas after all", unless it opens the file
+again later on, for a file item or for a page (`takenOffAgain`). A dry run and
+`status` announce it, and a `pull` leaves it. The mark goes when the file is
+locked, by a run or by hand, when it is gone, and when a run publishes a file
+item on it, which is the author's word. Somebody who opens the file in Canvas
+before that next run cannot be told from the upload that opened it, so the run
+closes it once more and says so. The date the upload moved goes into the rows of
+those file items (`recordFileFacts`), which would otherwise read as changed on
+Canvas. It takes knowing that the file was locked: from the file its row named,
+read before the upload, or from a file item Canvas listed on it. A file that
+neither names can be on Canvas all the same, uploaded and locked there by hand
+or forgotten by `reset-sync-state`. So before a page sends a file whose place
+the state does not know, the run reads the list of the course's files
 (`lockedInPlace`), once, and asks for the folder only when a locked file of that
 name is in it. That is one request for every hundred files of the course, which
 is the most Canvas puts on one page of a list, and one for the folder. When
