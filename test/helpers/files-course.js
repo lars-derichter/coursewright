@@ -97,18 +97,27 @@ function filesCourse(t, tree, onCanvas = {}) {
    * Canvas is left as that write made it, and the course and the sync state as
    * they were when it was sent. With `lost`, it dies as it sends that write,
    * which Canvas never gets: what was saved after the write before it stays.
+   * With `read`, it dies as it sends its read number `at` after its first write.
    *
-   * @returns {Promise<string|null>} The write, or null when the run made fewer.
+   * @returns {Promise<string|null>} The request, or null when the run made
+   *   fewer.
    */
-  async function die(name, at, options, { lost = false } = {}) {
+  async function die(name, at, options, { lost = false, read = false } = {}) {
     const live = global.fetch;
     let writes = 0;
+    let reads = 0;
     let died = null;
     let restore = () => {};
     global.fetch = async (url, init = {}) => {
       const { method = 'GET' } = init;
       if (died) return fakeResponse({ message: 'dead' }, { status: 400 });
-      if (method !== 'GET' && (writes += 1) === at) {
+      if (method === 'GET' && writes > 0) reads += 1;
+      if (method !== 'GET') writes += 1;
+      if (
+        read
+          ? method === 'GET' && reads === at
+          : method !== 'GET' && writes === at
+      ) {
         died = `${method} ${new URL(url).pathname}`;
         const kept = `${dir}-kept`;
         fs.cpSync(dir, kept, { recursive: true });
@@ -117,7 +126,7 @@ function filesCourse(t, tree, onCanvas = {}) {
           fs.renameSync(kept, dir);
         };
       }
-      if (lost && died && method !== 'GET' && writes === at) {
+      if (died && (lost || read)) {
         return fakeResponse({ message: 'dead' }, { status: 400 });
       }
       return live(url, init);
@@ -132,8 +141,38 @@ function filesCourse(t, tree, onCanvas = {}) {
     return died;
   }
 
+  /**
+   * Run a command that gets no answer to its POST number `at`, which Canvas has
+   * carried out, and goes on. A PUT, a DELETE or a GET is sent again then.
+   *
+   * @returns {Promise<{output: string, upload: number|null}>} What it printed,
+   *   and which of `canvas.uploads` it was, where the POST sent a file.
+   */
+  async function unanswered(name, at, options) {
+    const live = global.fetch;
+    let posts = 0;
+    let upload = null;
+    global.fetch = async (url, init = {}) => {
+      const answer = await live(url, init);
+      if (init.method === 'POST' && (posts += 1) === at) {
+        if (new URL(url).pathname.endsWith('/upload')) {
+          upload = canvas.uploads.length - 1;
+        }
+        throw new TypeError('fetch failed');
+      }
+      return answer;
+    };
+    try {
+      const output = await run(name, options);
+      return { output, upload };
+    } finally {
+      global.fetch = live;
+    }
+  }
+
   return {
     die,
+    unanswered,
     canvas,
     write,
     path: (relative) => path.join(courseDir, relative),
