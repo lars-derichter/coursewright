@@ -238,7 +238,8 @@ function placeLines(previous, lines) {
   let text = previous.toString('latin1');
   const mark = text.startsWith(MARK_BYTES) ? MARK_BYTES : '';
   text = text.slice(mark.length);
-  const eol = eolOf(text);
+  // CR alone, as an old Mac wrote it: `dotenv` reads such a file too.
+  const eol = /\r/.test(text) && !/\n/.test(text) ? '\r' : eolOf(text);
 
   const spans = new Map();
   for (const { 1: key, 2: between, 3: value, indices } of text.matchAll(

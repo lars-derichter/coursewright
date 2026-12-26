@@ -598,8 +598,9 @@ migration, which `npx coursewright migrate` carries out and
   in a stack trace with the module already renumbered; each is refused now, and
   a file that is in the course already with the command that moves it.
 - `npx coursewright init` changes only its own three lines in an existing
-  `.env`. It wrote the file anew, which dropped every other variable and every
-  comment in it, with no copy in git to get them back from.
+  `.env`, and keeps its line endings, whichever they are. It wrote the file
+  anew, which dropped every other variable and every comment in it, with no copy
+  in git to get them back from.
 - `npx coursewright split-item`, `merge-items` and `rename-item` leave the
   frontmatter as you wrote it: comments, the order of the keys and quotes, in
   the form Prettier gives the page. Each wrote the block anew, which dropped

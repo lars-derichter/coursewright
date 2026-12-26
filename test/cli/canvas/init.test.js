@@ -1434,6 +1434,18 @@ describe('npx coursewright init and the other lines of .env', () => {
     assert.equal(bytes.toString('latin1'), after.toString('latin1'));
   });
 
+  it('keeps line endings of CR alone', async () => {
+    const { bytes, values } = await over(
+      '# Canvas\rCANVAS_API_TOKEN=old\rOTHER=secret',
+    );
+    assert.equal(
+      bytes.toString(),
+      '# Canvas\rCANVAS_API_TOKEN=new-token\rOTHER=secret\r' +
+        `CANVAS_API_URL=${URL}\rCANVAS_COURSE_ID=58155\r`,
+    );
+    assert.equal(values.OTHER, 'secret');
+  });
+
   it('changes nothing in a file whose values stay', async () => {
     const before =
       `export CANVAS_API_URL='${URL}'\r\nCANVAS_API_TOKEN: "secret" # mine\n` +
