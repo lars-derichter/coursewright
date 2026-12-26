@@ -1320,6 +1320,11 @@ migration, which `npx coursewright migrate` carries out and
   and the old one stays as it is, also when somebody renamed the old file in
   Canvas since the last sync. A `sync` still opens the new file and writes
   `published: true` here.
+- The report names an embedded file that got a file of its own on Canvas and is
+  closed there. An older version could put two files of one name on one Canvas
+  file. The next upload of one of them gives it its own file, which stays closed
+  when the shared one was, and nothing said so when a file item closed that one.
+  It is under "Locked on Canvas before this run, and left locked".
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a

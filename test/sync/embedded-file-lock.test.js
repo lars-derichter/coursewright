@@ -1618,6 +1618,52 @@ describe('an embedded file whose binary an unpublished file item stands for', ()
   });
 });
 
+describe('two local files that an older version put on one Canvas file', () => {
+  const HERE = '01-start/_files/course.docx';
+  const THERE = '02-next/_files/course.docx';
+  const NAMED =
+    /Locked on Canvas before this run, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md\n/;
+
+  /** Both on the file of the second one, which is closed. */
+  async function onOne(t, { item }) {
+    const { course } = await pushed(t, {
+      ...ACROSS,
+      [THERE]: 'v1',
+      [NEXT_ITEM]: item ? wrapper() : page('Late', 'Late.'),
+      [BASICS]: page(
+        'Basics',
+        '[It](_files/course.docx), [it](../02-next/_files/course.docx).',
+      ),
+    });
+    const state = course.state();
+    course.canvas.dropFile(state.files[HERE].canvas_file_id);
+    state.files[HERE] = { ...state.files[THERE] };
+    course.setState(state);
+    const { canvas_file_id: shared } = state.files[THERE];
+    course.canvas.file(shared).published = false;
+    return { course, shared };
+  }
+
+  for (const [who, item] of [
+    ['a file item closes', true],
+    ['somebody locked', false],
+  ]) {
+    it(`names the file one of them gets of its own, locked as the one ${who}`, async (t) => {
+      const { course, shared } = await onOne(t, { item });
+      course.write(HERE, 'v2');
+      const out = await course.run('push');
+      const { canvas_file_id: own } = course.state().files[HERE];
+      assert.notEqual(own, shared);
+      assert.ok(!isOpen(course, own));
+      assert.ok(!isOpen(course, shared));
+      assert.match(out, NAMED);
+      assert.equal(out.match(NAMED).length, 1);
+      await course.run('push');
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
+});
+
 it('leaves an open file alone when its file item goes with its module', async (t) => {
   // No answer about the file is in hand there, so the run reads it.
   const { course } = await pushed(t, {
