@@ -14,7 +14,7 @@ const { AsyncLocalStorage } = require('async_hooks');
  * tree show the title Canvas will get, so helpers.test.js pins them together.
  */
 function displayTitle(name) {
-  const stripped = name.replace(/^\d+-/, '');
+  const stripped = name.normalize().replace(/^\d+-/, '');
   const spaced = stripped.replace(/[-_]+/g, ' ').trim();
   // Sentence case, matching the library: only the first character is raised,
   // so the tree shows the same label Canvas gets.

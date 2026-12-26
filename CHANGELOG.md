@@ -2079,6 +2079,13 @@ migration, which `npx coursewright migrate` carries out and
   name on Canvas as its escape, `\u000a`, as the other commands do. So do the
   messages about a theme and an export style that cannot be found. At the
   question of `reset-canvas` you may type the name of the course as it is shown.
+- A title that is made from the name of a file or a folder goes to Canvas with
+  each accented letter in one character: that of a text header, of a module
+  without a `label`, of a page without a `title` and of a file without a
+  wrapper. The Finder writes `é` as two characters and git as one, so two clones
+  of one course sent Canvas the title in turn, each time as an update. A title
+  that is on Canvas in the other form gets one update at the next push, and then
+  none. A `title` or a `label` you wrote is sent as you wrote it.
 
 ### For Work on Coursewright Itself
 

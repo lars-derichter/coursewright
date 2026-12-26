@@ -136,6 +136,7 @@ describe('helpers: displayTitle', () => {
       '04-rest-API',
       '15-e2e-sub',
       '01-über-uns',
+      '01-cafe\u0301',
       'introduction',
       '01-',
       '',

@@ -70,6 +70,13 @@ describe('displayTitle', () => {
     assert.equal(displayTitle('01-über-uns'), 'Über uns');
   });
 
+  it('writes an accented letter as one character, whatever the disk has', () => {
+    assert.equal(displayTitle('01-cafe\u0301'), 'Caf\u00e9');
+    assert.equal(displayTitle('01-caf\u00e9'), 'Caf\u00e9');
+    // The first letter is raised as one, so the accent stays on it.
+    assert.equal(displayTitle('02-e\u0301te\u0301.txt'), '\u00c9t\u00e9.txt');
+  });
+
   it('returns an empty string for a name that is only a prefix', () => {
     assert.equal(displayTitle('01-'), '');
   });
