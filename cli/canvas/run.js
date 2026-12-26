@@ -681,6 +681,8 @@ async function runCommand(command, options = {}) {
       ...known,
       gitDirty,
       namedFiles: local.embedded.canvasFiles,
+      linked: local.embedded.refs,
+      allPagesRead: local.embedded.complete,
       writesCanvas: write.canvas,
       save: (next) => saveState(next, syncFile),
       log,

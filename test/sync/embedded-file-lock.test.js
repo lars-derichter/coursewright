@@ -1607,13 +1607,14 @@ describe('a page that comes to show the file its file item goes away from', () =
    * A file item alone is on the file. Before one push it goes to another
    * binary, and a page links the first one: `first` says whether that page is
    * before the item in the module. A published item's file was locked by hand.
+   * Students see the page unless `hidden` says that they do not.
    */
-  const moved = async (t, published, first) => {
+  const moved = async (t, published, first, { hidden = false } = {}) => {
     const course = filesCourse(t, {
       '01-start/_category_.json': category('Start', 1),
       [BASICS]: page('Basics', 'Nothing yet.'),
       [ITEM]: wrapper({ published }),
-      [LATE]: page('Late', 'Nothing yet.'),
+      [LATE]: page('Late', 'Nothing yet.', !hidden),
       [DOCX]: 'v1',
       [OTHER]: 'handout',
     });
@@ -1623,7 +1624,7 @@ describe('a page that comes to show the file its file item goes away from', () =
     course.write(ITEM, wrapper({ ref: '_files/handout.docx', published }));
     course.write(
       first ? BASICS : LATE,
-      page('Shows', '[The course](_files/course.docx).'),
+      page('Shows', '[The course](_files/course.docx).', !hidden),
     );
     return { course, id };
   };
@@ -1652,7 +1653,70 @@ describe('a page that comes to show the file its file item goes away from', () =
       assert.ok(isOpen(course));
       assert.match(out, REPORT);
     });
+
+    for (const published of [true, false]) {
+      const who = published ? 'somebody locked' : 'the item had closed';
+      it(`keeps a file ${who} closed for an unpublished page, the page ${order} the item`, async (t) => {
+        const { course, id } = await moved(t, published, first, {
+          hidden: true,
+        });
+        const out = await course.run('push');
+
+        assert.equal(process.exitCode, 0);
+        assert.deepEqual(deleted(course), []);
+        assert.equal(embedded(course).canvas_file_id, id);
+        assert.ok(!isOpen(course), 'an unpublished page opens nothing');
+        assert.doesNotMatch(out, REPORT);
+      });
+    }
+
+    it(`keeps an open file for an unpublished page, the page ${order} the item`, async (t) => {
+      const { course, id } = await moved(t, true, first, { hidden: true });
+      course.canvas.file(id).published = true;
+      await course.run('push');
+
+      assert.deepEqual(deleted(course), []);
+      assert.equal(embedded(course).canvas_file_id, id);
+      assert.ok(isOpen(course));
+    });
   }
+
+  it('is kept for an unpublished page of a module the run leaves out', async (t) => {
+    const { course, id } = await moved(t, true, true, { hidden: true });
+    course.write('02-next/_category_.json', category('Next', 2));
+    course.write(
+      '02-next/01-more.md',
+      page('More', '[The course](../01-start/_files/course.docx).', false),
+    );
+    course.write(BASICS, page('Basics', 'Nothing yet.', false));
+    await course.run('push', { module: '01-start' });
+
+    assert.deepEqual(deleted(course), []);
+    assert.equal(course.canvas.file(id).published, false);
+    await course.run('push');
+    assert.equal(embedded(course).canvas_file_id, id);
+    assert.ok(!isOpen(course));
+  });
+
+  it('is kept while a page could not be read to say what it links', async (t) => {
+    const { course, id } = await moved(t, true, true, { hidden: true });
+    course.write(BASICS, page('Basics', 'Nothing yet.', false));
+    course.write('02-next/_category_.json', category('Next', 2));
+    course.write('02-next/01-more.md', '---\ntitle: [More\n---\n\nMore.\n');
+    await course.run('push', { module: '01-start' });
+
+    assert.deepEqual(deleted(course), []);
+    assert.equal(course.canvas.file(id).published, false);
+  });
+
+  it('goes with the item when no page links the binary', async (t) => {
+    const { course, id } = await moved(t, true, true, { hidden: true });
+    course.write(BASICS, page('Basics', 'Nothing yet.', false));
+    await course.run('push');
+
+    assert.equal(deleted(course).length, 1);
+    assert.match(deleted(course)[0], new RegExp(`/files/${id}`));
+  });
 
   it('is not done for a file item that comes to it, which sets its own lock', async (t) => {
     // The unpublished item goes to the binary that the published one leaves.

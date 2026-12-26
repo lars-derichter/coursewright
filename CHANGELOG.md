@@ -1268,7 +1268,10 @@ migration, which `npx coursewright migrate` carries out and
   after it, and nothing said so. The new contents now replace the locked file.
   So does the file of a page that comes to show it in that same run: the push
   deleted the locked file, as one the file item had left behind, and sent the
-  page's copy as a new file.
+  page's copy as a new file. The file is kept for an unpublished page as well,
+  and for a page in a module that a push with `-m` leaves out. It keeps its
+  lock, because an unpublished page opens nothing: when you publish the page
+  later, look in **Files** in the Canvas course whether the file is published.
 - A file that somebody locked in the Files area of the course stays locked when
   a page sends it for the first time, or for the first time after
   `reset-sync-state`. The upload replaced the locked file and opened it to

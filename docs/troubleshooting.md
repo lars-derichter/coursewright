@@ -462,6 +462,11 @@ If students should have a file that no file item is on, open **Files** in the
 Canvas course and publish it there. If it is closed on purpose, nothing is
 needed.
 
+The report names a file only when a page that students can see links to it or
+shows it. A file that an unpublished file item had closed stays closed for an
+unpublished page, without a line. When you publish such a page after its file
+item is gone, look in **Files** whether its files are published.
+
 ### "Closed with Another File Item on the Same File" in the Report
 
 Two file items here are for the same file, and one of them is unpublished. A
