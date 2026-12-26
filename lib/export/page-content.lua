@@ -926,12 +926,14 @@ end
 local SIGNS = { ["--"] = true, [".."] = true, ["-?"] = true, ["//"] = true }
 
 -- Whether the Typst writer of this pandoc writes the first three so that they
--- print as typed. That of 3.8 does not. Asked of the writer itself, so that no
--- number of a version has to be right.
+-- print as typed, and a full stop behind an element so that it is one: Typst
+-- takes `#strong[notes].txt` for a field of the element, and stops at it. That
+-- of 3.8 does neither. Asked of the writer itself, so that no number of a
+-- version has to be right.
 local function escapes_signs()
-  local text = pandoc.Plain({ pandoc.Str("a--b-?c..d") })
+  local text = pandoc.Plain({ pandoc.Strong({ pandoc.Str("a--b-?c..d") }), pandoc.Str(".e") })
   local typst = pandoc.write(pandoc.Pandoc({ text }), "typst")
-  return typst:find("a-\\-b-\\?c.\\.d", 1, true) ~= nil
+  return typst:find("[a-\\-b-\\?c.\\.d]\\.e", 1, true) ~= nil
 end
 
 -- Such characters on either side of a tag that is gone, as in `-<b>-</b>`, in
@@ -954,6 +956,10 @@ end
 -- A text with the escapes the writer leaves out, for a pandoc that does.
 local function with_escapes(el)
   local out, from = pandoc.Inlines({}), 1
+  if el.text:match("^%..") then
+    out:insert(pandoc.RawInline("typst", "\\."))
+    from = 2
+  end
   for i = 2, #el.text do
     local pair = el.text:sub(i - 1, i)
     -- The writer of every version knows `//`.

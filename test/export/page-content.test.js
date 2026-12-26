@@ -187,7 +187,10 @@ return filters
       const typst = byOldPandoc(`---\ntitle: One -- two...\n---\n\n${page}\n`);
       assert.equal(signs(typst), null, typst);
       assert.match(typst, /^title: One -\\- two\.\\\.\\\.$/m);
-      assert.match(typst, /a -\\- b \.\\\.\\\. c -\\-\\- d, x-\\\?y, -\\-flag/);
+      assert.match(
+        typst,
+        /a -\\- b \\\.\\\.\\\. c -\\-\\- d, x-\\\?y, -\\-flag/,
+      );
       assert.match(typst, /#link\("https:\/\/a\.b\/x--y"\)\[t-\\-u\]/);
       assert.match(typst, /#link\("https:\/\/a\.b\/x--y"\)(?!\[)/);
       assert.match(typst, /`c--d\.\.\.`/);
@@ -196,6 +199,16 @@ return filters
         byOldPandoc('[**x--y**](x--y) and [x--y](x--y)\n'),
         /#link\("x--y"\)\[#strong\[x-\\-y\]\] and\s#link\("x--y"\)(?!\[)/,
       );
+    });
+
+    it('keeps a full stop behind an element from naming a field of it', () => {
+      const body = '**notes**.txt, *a*...b, [t](https://e.org).nl and **c**.';
+      for (const typst of [render(body), byOldPandoc(`${body}\n`)]) {
+        assert.match(
+          typst,
+          /#strong\[notes\]\\\.txt, #emph\[a\]\\\.\\\.\\\.b,\s#link\("https:\/\/e\.org"\)\[t\]\\\.nl and\s#strong\[c\]\./,
+        );
+      }
     });
 
     it('prints as typed with a tag between the two', () => {

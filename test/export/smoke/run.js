@@ -221,6 +221,8 @@ Press <kbd>Ctrl</kbd> for H<sub>2</sub>O in m<sup>3</sup>.
 
 Two hyphens -- and three full stops ... stay, in a --flag as well.
 
+Open **notes**.txt first.
+
 | Two lines             |
 | --------------------- |
 | upper<br>lower        |
@@ -699,6 +701,7 @@ function checkGfmText(text, where) {
       'two hyphens and three full stops as typed',
       'Two hyphens -- and three full stops ... stay, in a --flag as well.',
     ],
+    ['a full stop right behind bold text', 'Open notes.txt first.'],
     ['a line break in a table cell', 'upper lower'],
     ['a raw Typst block as code', '#read("/etc/hosts")'],
   ]) {
