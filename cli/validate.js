@@ -5,9 +5,10 @@ const {
   scanCourse,
   findSiteOnlyPages,
   markdownPages,
-  pagesFromOutside,
+  pagesBehindLinks,
   findUnreadable,
   flattenItems,
+  isInternal,
 } = require('../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const {
@@ -266,6 +267,8 @@ function folderProblems(
  * @param {Array<object>} where.tokens - Its body, from `markdownTokens`.
  * @param {Set<string>} where.pages - Every item, by its path under `course/`.
  * @param {Set<string>} where.sitePages - Every page on the website alone.
+ * @param {Set<string>} where.linked - Every page the website builds through a
+ *   symbolic link, which nothing else reads.
  * @param {string} where.courseDir
  * @param {string} where.projectRoot
  * @param {boolean} where.mdx - Whether the site reads the page as MDX.
@@ -273,10 +276,12 @@ function folderProblems(
  * @param {() => ReturnType<typeof siteRoutes>} where.routes - Likewise.
  * @returns {{errors: string[], unsure: string[], onSite: string[],
  *   atRoot: string[],
- *   toSitePages: string[], behindReference: Set<string>}} The addresses that
+ *   toSitePages: string[], toLinkedPages: string[],
+ *   behindReference: Set<string>}} The addresses that
  *   work on the website alone: those that start from its root or say
  *   `pathname:`, those of them that only work while the website is at the root
- *   of its address, and those of a page on the website alone. Last, the
+ *   of its address, those of a page on the website alone and those of a page
+ *   behind a symbolic link. Last, the
  *   addresses of files that a link takes from a definition and no image does,
  *   and those of the definitions that lead out of `course/`, each of which is
  *   among the errors.
@@ -289,6 +294,7 @@ function addressProblems(
     tokens,
     pages,
     sitePages,
+    linked,
     courseDir,
     projectRoot,
     mdx,
@@ -426,6 +432,7 @@ function addressProblems(
         path.posix.join(itemDir, pathOf(address)) === target,
     );
   const toSitePages = new Set();
+  const toLinkedPages = new Set();
   const malformed = new Set();
   for (const href of hrefs) {
     if (NOT_LOCAL.test(href)) continue;
@@ -443,6 +450,8 @@ function addressProblems(
 
     if (sitePages.has(resolved)) {
       toSitePages.add(href);
+    } else if (linked.has(resolved)) {
+      toLinkedPages.add(href);
     } else if (!pages.has(resolved)) {
       // The build looks a page up by its name, letter for letter, so it stops
       // on the other form of an accented letter on every system.
@@ -503,6 +512,7 @@ function addressProblems(
     onSiteAdvice: siteAddressAdvice(fromRoot, withScheme),
     atRoot: [...atRoot],
     toSitePages: [...toSitePages],
+    toLinkedPages: [...toLinkedPages],
     behindReference: new Set([...behindReference].filter((a) => !shown.has(a))),
     definedOutside,
   };
@@ -520,7 +530,7 @@ function rootSiteWarnings(relativePath, atRoot) {
  * The warnings about links to a page that only the website has, which is where
  * they work.
  */
-function toSiteWarnings(relativePath, addresses) {
+function toSiteWarnings(relativePath, addresses, linked = []) {
   const isMdx = (address) => pathOf(address).endsWith('.mdx');
   const warning = (what, to, instead) =>
     to.length === 0
@@ -535,6 +545,7 @@ function toSiteWarnings(relativePath, addresses) {
       addresses.filter((address) => !isMdx(address)),
       'a page in a module',
     ),
+    ...warning('a page behind a symbolic link', linked, 'the page itself'),
   ];
 }
 
@@ -565,31 +576,67 @@ function tagWarnings(relativePath, raw, body, tokens) {
 }
 
 /**
- * One error for each symbolic link that brings a page into the course from
- * outside it, unless the website leaves the page out.
+ * The pages the website has through a symbolic link, by what the build does
+ * with them. It leaves out a draft and a page that is unpublished, and stops on
+ * any other whose file is no page of the website itself.
+ *
+ * @returns {{stops: Array<object>, built: Set<string>}} The entries of
+ *   `pagesBehindLinks` the build stops on, and the pages a link may name: the
+ *   ones it builds and the unpublished ones among them.
  */
-function linkedPageErrors(courseDir, projectRoot) {
+function linkedPages(courseDir, projectRoot) {
   const { hidesItem } = createVisibility({
     projectDir: projectRoot,
     courseDir,
   });
-  const byLink = new Map();
-  for (const { link, file } of pagesFromOutside(courseDir)) {
-    if (byLink.has(link)) continue;
+  const stops = [];
+  const built = new Set();
+  for (const entry of pagesBehindLinks(courseDir)) {
     let data = {};
     try {
-      const raw = fs.readFileSync(path.join(courseDir, file), 'utf8');
-      data = parseFrontmatter(raw).data;
+      const raw = fs.readFileSync(path.join(courseDir, entry.file), 'utf8');
+      data = parseFrontmatter(raw).data ?? {};
     } catch {
       // A page the build stops on for its own reason as well.
     }
-    if (data.draft !== true && !hidesItem(file, data)) byLink.set(link, file);
+    if (data.draft === true) continue;
+    // A link to a page that is unpublished is taken off in the build, so it
+    // passes like one to a page that is there.
+    if (entry.built) built.add(entry.file);
+    else if (!hidesItem(entry.file, data)) stops.push(entry);
   }
-  return [...byLink].map(([link, file]) =>
-    link === file
-      ? `${link}: a symbolic link to a page outside course/, and the website build stops on it. Put the page itself here, or take the link away.`
-      : `${link}: a symbolic link to a folder outside course/ with a page in it (${file}), and the website build stops on that page. Put the folder itself here, or take the link away.`,
-  );
+  return { stops, built };
+}
+
+/** Why the website has no page of its own for a file under `course/`. */
+function whyNoPage(real) {
+  if (!/\.mdx?$/.test(real)) return 'which is no markdown file';
+  if (real.split('/').some(isInternal)) {
+    return 'which the website leaves out, as it does every name that starts with _ or a dot';
+  }
+  return 'which is nested too deep to be a page of the website';
+}
+
+/**
+ * One error for each symbolic link that gives the website a page it stops on:
+ * one from outside the course, or one from a file in it that is no page of the
+ * website itself.
+ */
+function linkedPageErrors(stops) {
+  const byLink = new Map();
+  for (const entry of stops) {
+    if (!byLink.has(entry.link)) byLink.set(entry.link, entry);
+  }
+  return [...byLink.values()].map(({ link, file, real }) => {
+    if (real === null) {
+      return link === file
+        ? `${link}: a symbolic link to a page outside course/, and the website build stops on it. Put the page itself here, or take the link away.`
+        : `${link}: a symbolic link to a folder outside course/ with a page in it (${file}), and the website build stops on that page. Put the folder itself here, or take the link away.`;
+    }
+    return link === file
+      ? `${link}: a symbolic link to ${real}, ${whyNoPage(real)}, and the website build stops on the link. Put the page itself here, or take the link away.`
+      : `${link}: a symbolic link to a folder with a page in it (${file}) that is ${real} itself, ${whyNoPage(real)}, and the website build stops on that page. Put the folder itself here, or take the link away.`;
+  });
 }
 
 /**
@@ -635,6 +682,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   }
 
   const sitePages = new Set(findSiteOnlyPages(courseDir));
+  const behindLinks = linkedPages(courseDir, projectRoot);
   const names = diskNames();
   // Every page is read for it, and a link to a folder is rare.
   let ofSite = null;
@@ -842,6 +890,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         tokens,
         pages: allPaths,
         sitePages,
+        linked: behindLinks.built,
         courseDir,
         projectRoot,
         mdx: readsMdx,
@@ -856,7 +905,13 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           `${item.relativePath}: an address that starts with /, @site/ or pathname: works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page. ${found.onSiteAdvice}`,
         );
       }
-      warnings.push(...toSiteWarnings(item.relativePath, found.toSitePages));
+      warnings.push(
+        ...toSiteWarnings(
+          item.relativePath,
+          found.toSitePages,
+          found.toLinkedPages,
+        ),
+      );
 
       // Check for file references in an HTML tag a push does not follow. It
       // uploads and rewrites what extractFileReferences finds, and a player or
@@ -950,6 +1005,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       tokens,
       pages: allPaths,
       sitePages,
+      linked: behindLinks.built,
       courseDir,
       projectRoot,
       mdx,
@@ -961,7 +1017,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     warnings.push(...rootSiteWarnings(file, found.atRoot));
   }
 
-  errors.push(...linkedPageErrors(courseDir, projectRoot));
+  errors.push(...linkedPageErrors(behindLinks.stops));
 
   // What the site reads and the loops above did not: a page in a folder nested
   // too deep for a sync, and the frontmatter of a page that is no item.

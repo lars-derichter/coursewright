@@ -469,6 +469,13 @@ migration, which `npx coursewright migrate` carries out and
   and the website build stopped on it with a message that did not name it. Put
   the page itself in the course, or take the link away. A link to a page that is
   unpublished or a draft passes, as in the build.
+- **For a course with a symbolic link to a file in `course/` that is no page of
+  the website:** a link named as a page, `02-link.md`, that leads to a file the
+  website leaves out (a name that starts with `_` or a dot, a folder nested too
+  deep) or to a file that is no markdown, and a link to a folder of such files,
+  is an error in `npx coursewright validate`, and so in `check`. The website
+  build stopped on it with a message that did not name it. Put the page itself
+  there, or take the link away.
 
 ### New
 
@@ -1597,6 +1604,11 @@ migration, which `npx coursewright migrate` carries out and
   it. `npx coursewright validate` still reports such a link, whatever the page
   it leads to.
 
+- A link to a page behind a symbolic link in the course, one that leads to
+  another page of the course, is a warning in `npx coursewright validate` where
+  it was an error: the website has that page and follows the link, and on Canvas
+  it leads nowhere. A page beside the modules or an `.mdx` page may name it by
+  its address on the website.
 - `npx coursewright new-item` names the folder of the new item as its path in
   the project, `Created 03-new.md in course/02-week-2/`, whatever folder you ran
   it in. Run inside the module folder it said `in /`, and from a subsection
