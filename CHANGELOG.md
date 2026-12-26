@@ -2137,6 +2137,11 @@ migration, which `npx coursewright migrate` carries out and
 - A push says of a link to a page behind a symbolic link what
   `npx coursewright validate` says of it: that it is left as written and leads
   nowhere on Canvas. It said nothing, and wrote the page twice as well.
+- A PDF or Word export keeps the words of a link to a folder of the course,
+  `[home](../)` or `[extra](../extra/)`, and leaves the link out, as it does for
+  a link to the home page or to an `.mdx` page. The link stayed in the document,
+  where it led nowhere. The warning of `npx coursewright validate` and the line
+  of a push about such a link say so.
 
 ### For Work on Coursewright Itself
 

@@ -60,7 +60,8 @@ Their short list, in full:
 - **A link to the home page or to a folder works on the website only.** Canvas
   has no page for `[home](../)`, `[home](../index.md)` or `[extra](../extra/)`.
   A push leaves such a link as it is written and says so, once for each page,
-  and `npx coursewright validate` warns about it.
+  and `npx coursewright validate` warns about it. A PDF or Word export keeps the
+  words of the link and leaves the link out.
 - **GitHub Flavored Markdown is the baseline, with known gaps.** Pages are GFM
   in all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are

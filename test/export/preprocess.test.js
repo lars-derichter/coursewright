@@ -1,5 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { PageImages } = require('../../lib/export/page-images');
 const {
@@ -437,6 +439,32 @@ describe('rewriteCrossLinks', () => {
       ctx,
     );
     assert.equal(out, `[Other](#${anchorFor('01-mod/02-other.md')})`);
+  });
+
+  it('unlinks a link to a folder of the course, which has no page here', (t) => {
+    const courseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-folders-'));
+    t.after(() => fs.rmSync(courseDir, { recursive: true, force: true }));
+    for (const folder of ['01-mod/_files', 'extra']) {
+      fs.mkdirSync(path.join(courseDir, folder), { recursive: true });
+    }
+    fs.writeFileSync(path.join(courseDir, '01-mod', '_files', 'a.pdf'), 'A');
+    const ctx = { includedPaths: new Set(), anchorFor, courseDir };
+    assert.equal(
+      rewriteCrossLinks(
+        '[home](../), [up](..), [extra](../extra/#x), [bare](../extra), ' +
+          '[here](.) and [own](./ "Title")',
+        '01-mod/01-page.md',
+        ctx,
+      ),
+      'home, up, extra, bare, here and own',
+    );
+    // A file, a folder that is not there, one outside the course and an
+    // address from the root of the website are not this rule's: they stay as
+    // they are written.
+    const kept =
+      '[file](_files/a.pdf), [gone](../gone/), [out](../../elsewhere/), ' +
+      '[root](/) and [site](/extra/)';
+    assert.equal(rewriteCrossLinks(kept, '01-mod/01-page.md', ctx), kept);
   });
 
   it('unlinks a link to an excluded item', () => {
