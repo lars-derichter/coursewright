@@ -405,6 +405,15 @@ migration, which `npx coursewright migrate` carries out and
   there, `[r]: 09-gone.md`, is an error too, where `validate` said nothing and
   the build stopped. An image written that way is shown by the website and keeps
   its warning.
+- **For a course written on macOS with accented letters in a file name:** an
+  address with the letter in the other Unicode form than the file, such as
+  `_files/café.pdf` with a loose accent copied from the Finder, is an error in
+  `npx coursewright validate`, and so in `check`, where a Mac said nothing. The
+  same goes for an address in `static/`, a `file_ref` and a `quiz_ref`. The
+  deploy, which runs on Linux, stopped on it with "file not found" and a path
+  that looked right. The message writes the letter out in both, and says which
+  of the two to change: type the accented letters of the address again, or give
+  the file a name without accents.
 
 ### New
 
@@ -1425,6 +1434,13 @@ migration, which `npx coursewright migrate` carries out and
   letter written out, where it named two paths that look the same. `check-links`
   gives the same answer on Linux as on macOS. See
   [`validate`](docs/cli-reference.md#validate).
+- A file whose name has an accented letter is one file to a sync and an export,
+  in whichever form a page writes the letter. On Linux a push left it out as
+  "not found" and an export dropped the image; on macOS two pages that each used
+  a form of their own sent it to Canvas twice. A file a folder lists as
+  unpublished stays hidden when the list has the other form, as it does after a
+  commit on a Mac: a website built on Linux took it along for a page that links
+  to it.
 
 ### For Work on Coursewright Itself
 

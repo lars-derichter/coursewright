@@ -101,16 +101,6 @@ describe('validate: the case of an address', () => {
     assert.doesNotMatch(output, /capitals/);
   });
 
-  it('takes one form of an accented letter for the other', (t) => {
-    const name = (form) => 'caf\u00e9.jpg'.normalize(form);
-    const { status, output } = validate(t, `![p](_files/${name('NFC')})`, {
-      [`course/01-a/_files/${name('NFD')}`]: 'jpg',
-    });
-    assert.doesNotMatch(output, /capitals/);
-    // Whether the system opens it is another matter.
-    if (process.platform === 'darwin') assert.equal(status, 0, output);
-  });
-
   it('still calls a file that is not there missing', (t) => {
     const { output } = validate(t, '![p](_files/gone.jpg) [q](/gone.pdf)');
     assert.match(output, /referenced file not found: 01-a\/_files\/gone\.jpg/);

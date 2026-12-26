@@ -294,10 +294,12 @@ machine, and Canvas counts capitals in a file name as well.
 
 An accented letter has two forms that look the same: one character, or a letter
 with an accent behind it. A keyboard types the first, and the Finder gives a
-file the second. A link to a page in the other form than the page's file name is
-an error that writes both out (`caf\u00e9.md` and `cafe\u0301.md`), because the
-website build finds no page behind it. A name without accents avoids the
-question.
+file the second. An address in the other form than its file is an error that
+writes both out (`caf\u00e9.pdf` and `cafe\u0301.pdf`): macOS opens the file all
+the same, and the machine that builds the website does not. One case passes on a
+Mac: a typed address of a file named in the Finder, for anything but a page,
+because git gives the file the form in one character when you commit it. A name
+without accents avoids the question.
 
 An `.mdx` file is
 [a page of the website only](customisation.md#markdown-or-mdx), so there is a

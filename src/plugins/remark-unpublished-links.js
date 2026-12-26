@@ -5,6 +5,7 @@ const { isDraft } = require('@docusaurus/utils');
 const { isInternal } = require('../../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../../lib/convert/frontmatter');
 const { isInsideLexically } = require('../../lib/paths/contain');
+const { nameIn } = require('../../lib/paths/unicode-form');
 const { createVisibility } = require('../../lib/project/visibility');
 
 /** A URL with a scheme, protocol-relative, site-absolute or a bare anchor. */
@@ -178,7 +179,7 @@ function remarkUnpublishedLinks(options = {}) {
       if (!isInsideLexically(courseDir, target)) return false;
       return /\.mdx?$/i.test(pathname)
         ? isUnpublished(target)
-        : files.has(target);
+        : nameIn(files, target) !== undefined;
     };
 
     // A definition can follow the links that use it, so they are found first.

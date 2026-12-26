@@ -5,6 +5,7 @@ const { flattenItems } = require('../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { extractFileReferences } = require('../lib/convert/link-resolver');
 const { toPosixPath } = require('../lib/paths/posix');
+const { nameIn } = require('../lib/paths/unicode-form');
 const { canvasInUse } = require('../lib/project/canvas-in-use');
 const { readPublishState } = require('../lib/project/category-file');
 const { publishables, publishedKey } = require('../lib/project/publishables');
@@ -184,7 +185,8 @@ function closedFiles(modules, courseDir, projectRoot) {
 
   return pages.flatMap(({ relativePath, raw }) => [
     ...extractFileReferences(raw, relativePath)
-      .filter((ref) => wrappers.has(ref))
+      .map((ref) => nameIn(wrappers, ref))
+      .filter(Boolean)
       .map((ref) => {
         const wrapper = wrappers.get(ref);
         return (
@@ -197,7 +199,8 @@ function closedFiles(modules, courseDir, projectRoot) {
         );
       }),
     ...extractFileReferences(raw, relativePath, { images: true })
-      .filter((ref) => dropped.has(ref))
+      .map((ref) => nameIn(dropped, ref))
+      .filter(Boolean)
       .map((ref) =>
         listedUnpublished(courseDir, ref)
           ? `${relativePath}: shows ${ref}, an unpublished file that is an ` +

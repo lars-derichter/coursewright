@@ -6,9 +6,7 @@ const { PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { htmlAddresses } = require('../lib/convert/html-addresses');
 const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
-const { diskNames } = require('../lib/paths/disk-names');
-const { toPosixPath } = require('../lib/paths/posix');
-const { sameName } = require('../lib/paths/unicode-form');
+const { diskNames, openable } = require('../lib/paths/disk-names');
 const { linkDestination } = require('../lib/convert/link-resolver');
 
 // The plain filesystem check beside `validate`. Validate knows the course tree
@@ -163,14 +161,6 @@ function checkLinks(options = {}) {
   const roots = options.roots || loadCourseConfig(root).checks.links.roots;
 
   const names = diskNames();
-  /** Whether a file is there, in either Unicode form of its name. */
-  const exists = (file) => {
-    if (fs.existsSync(file)) return true;
-    const wanted = toPosixPath(path.relative(root, file));
-    const onDisk = names(root, wanted);
-    return onDisk !== null && sameName(onDisk, wanted);
-  };
-
   const broken = [];
   let filesChecked = 0;
   let linksChecked = 0;
@@ -202,7 +192,7 @@ function checkLinks(options = {}) {
           continue;
         }
         const resolved = path.resolve(path.dirname(file), decoded);
-        if (!exists(resolved)) {
+        if (!fs.existsSync(openable(root, resolved, names))) {
           broken.push({
             file: path.relative(root, file),
             line,

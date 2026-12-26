@@ -23,9 +23,8 @@ const { referenceLinksIn, siteLinksIn } = require('../lib/convert/site-links');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
-const { capitalsMessage, diskNames } = require('../lib/paths/disk-names');
+const { diskNames, spellingMessage } = require('../lib/paths/disk-names');
 const { toPosixPath } = require('../lib/paths/posix');
-const { formMessage, nameIn } = require('../lib/paths/unicode-form');
 const {
   isSiteAddress,
   needsRootSite,
@@ -250,14 +249,9 @@ function addressProblems(
     } else if (!pages.has(resolved)) {
       // The build looks a page up by its name, letter for letter, so it stops
       // on the other form of an accented letter on every system.
-      const inOtherForm =
-        nameIn(pages, resolved) ?? nameIn(sitePages, resolved);
-      const onDisk = names(courseDir, resolved);
-      let problem = `broken link to "${href}" (resolved: ${resolved})`;
-      if (inOtherForm) problem = formMessage(resolved, inOtherForm);
-      else if (onDisk && onDisk !== resolved) {
-        problem = capitalsMessage(resolved, onDisk);
-      }
+      const problem =
+        spellingMessage(resolved, names(courseDir, resolved)) ??
+        `broken link to "${href}" (resolved: ${resolved})`;
       errors.push(`${relativePath}: ${problem}`);
     }
   }
@@ -272,9 +266,11 @@ function addressProblems(
         continue;
       }
       if (malformed.has(ref)) continue;
-      const onDisk = names(courseDir, ref);
-      if (onDisk && onDisk !== ref) {
-        errors.push(`${relativePath}: ${capitalsMessage(ref, onDisk)}`);
+      const misspelt = spellingMessage(ref, names(courseDir, ref), {
+        opens: status !== 'missing',
+      });
+      if (misspelt) {
+        errors.push(`${relativePath}: ${misspelt}`);
       } else if (status === 'missing') {
         errors.push(`${relativePath}: referenced file not found: ${ref}`);
       }
@@ -331,12 +327,12 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
 
   const sitePages = new Set(findSitePages(courseDir));
   const names = diskNames();
-  /** The message about a path in the frontmatter in other capitals, or null. */
-  const otherCapitals = (root, file) => {
+  /** The message about a path in the frontmatter that is misspelt, or null. */
+  const misspeltPath = (root, file) => {
     const wanted = toPosixPath(path.relative(root, file));
-    const onDisk = names(root, wanted);
-    if (!onDisk || onDisk === wanted) return null;
-    return capitalsMessage(wanted, onDisk);
+    return spellingMessage(wanted, names(root, wanted), {
+      opens: fs.existsSync(file),
+    });
   };
 
   for (const mod of modules) {
@@ -473,7 +469,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           );
         } else {
           const refPath = path.resolve(projectRoot, data.quiz_ref);
-          const spelled = otherCapitals(projectRoot, refPath);
+          const spelled = misspeltPath(projectRoot, refPath);
           if (spelled) {
             errors.push(`${item.relativePath}: quiz_ref ${spelled}`);
           } else if (!fs.existsSync(refPath)) {
@@ -497,7 +493,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           // that rather than as missing: moving the file is the fix either way.
           const refPath = path.resolve(path.dirname(filePath), data.file_ref);
           const status = assetStatus(courseDir, refPath);
-          const spelled = otherCapitals(courseDir, refPath);
+          const spelled = misspeltPath(courseDir, refPath);
           if (status === 'outside') {
             errors.push(
               `${item.relativePath}: file_ref ${outsideMessage(data.file_ref)}`,
@@ -724,6 +720,7 @@ function filesFolderWarnings(courseDir) {
   // Everything the markdown names, however it names it: inline references are
   // the resolved paths push uploads, `file_ref` is the file-item route, and
   // the raw text backs the basename fallback above.
+  // One Unicode form for all of it: which one an address has is no matter here.
   const referenced = new Set();
   const texts = [];
   for (const page of pages) {
@@ -733,10 +730,10 @@ function filesFolderWarnings(courseDir) {
     } catch {
       continue;
     }
-    texts.push(raw);
+    texts.push(raw.normalize());
     try {
       for (const ref of extractFileReferences(raw, page)) {
-        referenced.add(ref);
+        referenced.add(ref.normalize());
       }
     } catch {
       // extractFileReferences may fail on unusual content
@@ -745,9 +742,9 @@ function filesFolderWarnings(courseDir) {
       const { data } = parseFrontmatter(raw);
       if (data && data.file_ref && typeof data.file_ref === 'string') {
         referenced.add(
-          path.posix.normalize(
-            path.posix.join(path.posix.dirname(page), data.file_ref),
-          ),
+          path.posix
+            .normalize(path.posix.join(path.posix.dirname(page), data.file_ref))
+            .normalize(),
         );
       }
     } catch {
@@ -766,8 +763,8 @@ function filesFolderWarnings(courseDir) {
     if (!byHash.has(hash)) byHash.set(hash, []);
     byHash.get(hash).push(binary);
 
-    if (referenced.has(binary)) continue;
-    const basename = path.posix.basename(binary);
+    if (referenced.has(binary.normalize())) continue;
+    const basename = path.posix.basename(binary).normalize();
     if (texts.some((text) => text.includes(basename))) continue;
     warnings.push(
       `${binary}: nothing references this file. It is never synced, exported or shown; reference it or delete it.`,
