@@ -1357,6 +1357,13 @@ migration, which `npx coursewright migrate` carries out and
   Canvas refused to delete. It costs one request a run for each such file, while
   it is there. The `left_item` and `next_file` such a run leaves on a row now go
   when the module item they name is gone, too.
+- A file no longer opens to students when a run takes one unpublished file item
+  off it and could not make another one for it. The new item says
+  `published: false` here, and its upload failed, so nothing in the sync state
+  spoke for it: the run unlocked the file for a page that shows it, until the
+  next run made the item. It stays closed now. And a file the run had locked for
+  such an item is named with the item, and no longer as one that somebody may
+  have locked in Canvas.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and

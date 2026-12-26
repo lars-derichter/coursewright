@@ -2263,6 +2263,42 @@ describe('an unpublished file item whose upload fails', () => {
   });
 });
 
+describe('a new unpublished file item whose upload fails', () => {
+  const NEW = '01-start/00-again.md';
+
+  it('is named as what closes the file its page sent', async (t) => {
+    const course = filesCourse(t, {
+      ...START,
+      [BASICS]: page('Basics', 'Text.'),
+    });
+    await course.run('push');
+    course.write(BASICS, START[BASICS]);
+    course.write(NEW, wrapper());
+    course.canvas.failNext('POST', /\/files$/);
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 1);
+    assert.ok(!isOpen(course), 'the run of the page locked it for the item');
+    assert.match(
+      out,
+      /on Canvas for an unpublished file item here\n.*closes it/,
+    );
+    assert.doesNotMatch(out, /somebody may have locked it/);
+  });
+
+  it('keeps the file closed that another item goes away from', async (t) => {
+    const { course, id } = await pushed(t, SHARED);
+    course.write('01-start/_files/handout.docx', 'handout');
+    course.write(ITEM, wrapper({ ref: '_files/handout.docx' }));
+    course.write(NEW, wrapper());
+    course.canvas.failNext('POST', /\/files$/);
+    const out = await course.run('push');
+    course.canvas.failNext(null, /./);
+    assert.equal(process.exitCode, 1);
+    assert.ok(!isOpen(course, id));
+    assert.doesNotMatch(out, /Unlocked on Canvas/);
+  });
+});
+
 describe('a sync that prunes one side', () => {
   it('says nothing of the other', async (t) => {
     const { course } = await pushed(t, SHARED);
