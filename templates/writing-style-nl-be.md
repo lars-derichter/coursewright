@@ -97,8 +97,9 @@ Begin met één of twee zinnen context en kom dan ter zake. Geen meta-inleidinge
 
 - **Geen kop van niveau 1 in de tekst.** De `title` in de frontmatter is de kop
   van de pagina, overal waar je cursus verschijnt: op de website, in Canvas en
-  in de export naar PDF, Word en markdown. Een `#` in de tekst toont die titel
-  dus een tweede keer, en `npx coursewright validate` meldt de pagina.
+  in de export naar PDF, Word en markdown. Begint de tekst met een `#`, dan
+  staan er in Canvas en in een export twee koppen, en op de website staat die
+  regel op de plaats van de titel. `npx coursewright validate` meldt de pagina.
   Tussenkoppen beginnen bij `##`.
 - **Alleen zinskapitaal.** Enkel het eerste woord en eigennamen of afkortingen.
   Nooit elk woord met een hoofdletter.

@@ -103,7 +103,8 @@ section, we will…" meta-introductions.
 
 - **No level-1 heading in the body.** The `title` in the frontmatter is the page
   heading in every output: the website, Canvas, and the PDF, Word and markdown
-  exports. A `#` in the body prints that title a second time, and
+  exports. A body that opens with a `#` shows two headings on Canvas and in an
+  export, and on the website it shows that line in place of the title.
   `npx coursewright validate` reports the page. Sections start at `##`.
 - **Title case, Chicago style.** Capitalise the first and last word plus every
   major word. Lowercase articles (a, an, the), coordinating conjunctions (and,

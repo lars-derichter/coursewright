@@ -2096,6 +2096,11 @@ migration, which `npx coursewright migrate` carries out and
 - An export that is stopped by Ctrl+C at the moment it starts pandoc cleans up
   after itself, as one that is stopped later does. It left its working files
   among the temporary files of the system, the text of the pages among them.
+- The writing style guide of the starter, and the four baselines in
+  `templates/`, say what a level-1 heading at the top of a page does: Canvas and
+  an export show two headings, and the website shows that line in place of the
+  title. They said the title showed twice everywhere. Your own
+  `context/writing-style.md` stays as it is.
 
 ### For Work on Coursewright Itself
 
@@ -2203,8 +2208,8 @@ migration, which `npx coursewright migrate` carries out and
   and said "Docusaurus outlived the CLI". It waits for the number now.
 - `validate` parses each page once a run, where it did so up to seven times:
   `markdownTokens` in `lib/convert/markdown-tokens.js` gives the tokens, and
-  what asks a page something takes them. On a course of 310 pages that halves
-  the time it takes.
+  what asks a page something takes them. On fourteen copies of the module of the
+  starter in one course, 310 pages together, that halves the time it takes.
 - The export job of the test workflow has a third leg, on Linux with pandoc
   3.8.3: 3.8 is the oldest pandoc an export accepts, and nothing ran on it. See
   [The Export Smoke Test](docs/tests.md#the-export-smoke-test).
