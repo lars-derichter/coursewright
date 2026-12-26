@@ -6,7 +6,7 @@ const path = require('path');
 const { filesCourse } = require('../helpers/files-course');
 const { page } = require('../helpers/cli-project');
 const { readSyncFile } = require('../../lib/project/sync-file');
-const { loadState } = require('../../lib/sync/state');
+const { loadState, saveState } = require('../../lib/sync/state');
 const {
   recordRenames,
   syncStateListener,
@@ -127,6 +127,23 @@ describe('a sync state with its paths in the other Unicode form', () => {
     assert.deepEqual(Object.keys(state.files), [
       `${folder}/_files/${LOOSE}.png`,
     ]);
+  });
+
+  it('keeps the mark of an upload without an answer the same way', async (t) => {
+    // The mark is keyed by the path of the binary, like a row of `files`.
+    const { course, folder } = await pushed(t, LOOSE);
+    const file = path.join(path.dirname(course.path('.')), '.canvas-sync.json');
+    const mark = (form) => ({
+      [`01-${form}/_files/${form}.png`]: { name: 'key.png', folder_id: 3 },
+    });
+    for (const inFile of [ONE, LOOSE]) {
+      const raw = { ...course.state(), unanswered_uploads: mark(inFile) };
+      fs.writeFileSync(file, JSON.stringify(raw));
+      const state = loadState({ file, skipEnvCheck: true });
+      assert.deepEqual(state.unanswered_uploads, mark(LOOSE), folder);
+      saveState(state, file);
+      assert.deepEqual(course.state().unanswered_uploads, mark(ONE));
+    }
   });
 
   it('is read by the export, the website and the extension', async (t) => {

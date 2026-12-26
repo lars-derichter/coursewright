@@ -30,6 +30,10 @@ const stateWith = (name) => ({
   },
   icons: { note: { canvas_file_id: 9 } },
   files: { [`02-${name}/_files/${name}.png`]: { canvas_file_id: 7 } },
+  // The folder is one of Canvas, named as the upload named it: no path here.
+  unanswered_uploads: {
+    [`02-${name}/_files/${name}.docx`]: { name: 'key.docx', folder: LOOSE },
+  },
 });
 
 describe('respell', () => {
@@ -67,9 +71,13 @@ describe('respell', () => {
     for (const data of [null, [], 'x', {}, { modules: [], files: 'x' }]) {
       assert.equal(respell(data, composed), data);
     }
-    const odd = { modules: { [`01-${LOOSE}`]: null, '02-b': { items: [] } } };
+    const odd = {
+      modules: { [`01-${LOOSE}`]: null, '02-b': { items: [] } },
+      unanswered_uploads: [],
+    };
     assert.deepEqual(respell(odd, composed), {
       modules: { [`01-${ONE}`]: null, '02-b': { items: [] } },
+      unanswered_uploads: [],
     });
   });
 });
