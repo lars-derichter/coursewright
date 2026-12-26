@@ -9,7 +9,8 @@ const { filesCourse } = require('../helpers/files-course');
  * reads as the item being unpublished there, while the wrapper says
  * `published: true`. A push leaves the lock on the file it was set on: the item
  * takes the state of the file it goes to. A sync takes the state of the item
- * along, writes it into the wrapper, and names the file it closed.
+ * along, writes it into the wrapper, and names the file it closed. The same goes
+ * for a file somebody opened there under a wrapper that says `published: false`.
  */
 
 beforeEach(() => {
@@ -239,6 +240,142 @@ describe('a push of a file item whose file was locked in Canvas', () => {
     const out = await course.run('push');
     assert.ok(!isOpen(course, rowOf(course).canvas_id));
     assert.match(out, /1 item marked unpublished/);
+  });
+});
+
+describe('a push of an unpublished file item whose file was opened in Canvas', () => {
+  /** Pushed, and then the file of the item is opened in Canvas. */
+  async function openedInCanvas(t, tree = {}) {
+    const course = filesCourse(t, {
+      ...START,
+      [ITEM]: wrapper('first', { published: false }),
+      ...tree,
+    });
+    await course.run('push');
+    const { canvas_id: first } = rowOf(course);
+    course.canvas.file(first).published = true;
+    return { course, first };
+  }
+
+  it('closes the file it goes to, straight after the upload', async (t) => {
+    const { course } = await openedInCanvas(t);
+    course.write(ITEM, wrapper('second', { published: false }));
+    const out = await course.run('push');
+    const { canvas_id: second } = rowOf(course);
+    assert.ok(!isOpen(course, second));
+    assert.equal(rowOf(course).published, false);
+    assert.equal(itemOn(course).content_id, second);
+    assert.deepEqual(locks(course), [`PUT /files/${second} {"locked":true}`]);
+    const requests = written(course);
+    assert.match(
+      requests[requests.indexOf(locks(course)[0]) - 1],
+      /^POST \/upload/,
+    );
+    assert.doesNotMatch(out, /marked published|Open on Canvas/);
+
+    await course.run('sync');
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.match(course.read(ITEM), /^published: false$/m);
+  });
+
+  it('leaves the file it was on open for another file item', async (t) => {
+    const { course, first } = await openedInCanvas(t);
+    // The author published another item on the same file, which opened it.
+    course.write(OTHER, other('first'));
+    await course.run('push');
+    assert.ok(isOpen(course, first));
+    course.write(ITEM, wrapper('second', { published: false }));
+    await course.run('push');
+    assert.ok(isOpen(course, first));
+    assert.ok(!isOpen(course, rowOf(course).canvas_id));
+  });
+
+  it('leaves the file open when it stays on it with new contents', async (t) => {
+    const { course } = await openedInCanvas(t);
+    course.write(FIRST, 'changed');
+    await course.run('push');
+    assert.ok(isOpen(course, rowOf(course).canvas_id));
+  });
+
+  it('closes the file it goes to when somebody renamed the old one', async (t) => {
+    // Renamed in Canvas, so its name no longer tells the two files apart.
+    const { course, first } = await openedInCanvas(t);
+    course.canvas.file(first).name = 'solutions.docx';
+    course.write(ITEM, wrapper('second', { published: false }));
+    const out = await course.run('push');
+    const { canvas_id: second } = rowOf(course);
+    assert.notEqual(second, first);
+    assert.ok(!isOpen(course, second));
+    assert.equal(itemOn(course).published, false);
+    assert.equal(rowOf(course).published, false);
+    const requests = written(course);
+    assert.equal(
+      requests[requests.indexOf('POST /upload') + 1],
+      `PUT /files/${second} {"locked":true}`,
+    );
+    assert.doesNotMatch(out, /marked published|Open on Canvas/);
+    assert.equal(process.exitCode, 0);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('closes it when no sync recorded a state of the item', async (t) => {
+    const { course, first } = await openedInCanvas(t);
+    const state = course.state();
+    delete state.modules['01-start'].items[ITEM].published;
+    course.setState(state);
+    course.write(ITEM, wrapper('second', { published: false }));
+    await course.run('push');
+    assert.notEqual(rowOf(course).canvas_id, first);
+    assert.ok(!isOpen(course, rowOf(course).canvas_id));
+    assert.equal(itemOn(course).published, false);
+  });
+
+  it('closes a file that somebody locked, which no row names', async (t) => {
+    const { course, first } = await openedInCanvas(t);
+    course.canvas.file(first).name = 'solutions.docx';
+    const { id: second } = course.canvas.addFile({
+      folder: '01-start/_files',
+      name: 'second.docx',
+      bytes: 'second',
+      published: false,
+    });
+    course.write(ITEM, wrapper('second', { published: false }));
+    await course.run('push');
+    assert.equal(rowOf(course).canvas_id, second);
+    assert.ok(!isOpen(course, second));
+    assert.equal(itemOn(course).published, false);
+  });
+
+  it('leaves a file of the same name in another folder as it was', async (t) => {
+    // The bytes go over the file the item is on, which somebody opened.
+    const { course, first } = await openedInCanvas(t, {
+      '02-next/_category_.json':
+        '{ "label": "Next", "position": 2, "customProps": { "published": true } }\n',
+      '02-next/01-more.md': page().replace('Basics', 'More'),
+      '02-next/_files/first.docx': 'another first',
+    });
+    const { folder_id: folder } = course.canvas.file(first);
+    course.write(
+      ITEM,
+      wrapper('first', { published: false }).replace(
+        '_files/first.docx',
+        '../02-next/_files/first.docx',
+      ),
+    );
+    await course.run('push');
+    const now = course.canvas.file(rowOf(course).canvas_id);
+    assert.equal(now.bytes.toString(), 'another first');
+    assert.equal(now.folder_id, folder);
+    assert.ok(now.published !== false);
+    assert.deepEqual(locks(course), []);
+  });
+
+  it('is what a sync takes for the word of the author', async (t) => {
+    const { course } = await openedInCanvas(t);
+    course.write(ITEM, wrapper('second', { published: false }));
+    await course.run('sync');
+    assert.ok(isOpen(course, rowOf(course).canvas_id));
+    assert.match(course.read(ITEM), /^published: true$/m);
   });
 });
 

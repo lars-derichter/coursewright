@@ -793,7 +793,7 @@ the item under "Locked on Canvas" (`carriesLock` on the action). A `push` cannot
 write it here, and would close a file nobody locked, with every other file item
 on it, against the word of each of them. So under a `push` a lock set in Canvas
 closes the file it was set on and no other: the item takes the state of the file
-it goes to (`leavesLockedFile` in `lib/sync/plan.js`, `takesLock` on the
+it goes to (`leavesChangedFile` in `lib/sync/plan.js`, `takesLock` on the
 action). A new file is open. One that is locked stays locked, by another file
 item that is unpublished or by somebody in Canvas. For the latter the run reads
 the list of the course's files, as for a page, when the state does not know the
@@ -803,6 +803,18 @@ students again once the wrapper names another file. Where nothing proves that it
 is another file the item stays closed: a binary of the same name in another
 folder, a file renamed in Canvas since the last sync, and a file without a
 wrapper, which only gets another number.
+
+The other way round, a file that somebody opened in Canvas under an unpublished
+file item, or that a published one on the same file opened, stays open when a
+`push` moves that item, and the file the item goes to is closed: a `push` opens
+a file for what the item says here only. Where the plan cannot tell that it is
+another file, because somebody renamed the old one in Canvas as well or no sync
+recorded a state of the item, the upload can: bytes that replaced nothing under
+the name of the old file went to another one, and the request after the upload
+closes it (`closesAnother` on the action). A binary of the same name in another
+folder is no other file to Canvas. It replaces the one the item is on, which
+stays as somebody set it. A `sync` takes that state along as well, and writes
+`published: true` here.
 
 An embedded file has no `published` of its own, yet it can be locked: by an
 unpublished file item on the same Canvas file. The lock stays when that item is

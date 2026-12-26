@@ -692,6 +692,14 @@ async function runCommand(command, options = {}) {
     // and is read by the same two things below: the "Skipped" listing and the
     // exit code. Merged before the report is built, never after.
     report.skipped.push(...outcome.skipped);
+    // A file item that was open on Canvas and went to a file the run closed
+    // (`lockUnpublished`) is as its file here says, on that file: no sync
+    // marks it published any more.
+    const closed = new Set(outcome.closedAnother);
+    report.withheld = report.withheld.filter(
+      ({ type, itemPath }) =>
+        type !== 'publish-local-item' || !closed.has(itemPath),
+    );
   }
 
   // A `status` withholds every write, and what it holds back is what a sync

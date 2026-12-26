@@ -1313,6 +1313,13 @@ migration, which `npx coursewright migrate` carries out and
   downloaded the same contents a second time as `course-7003.docx` and pointed
   the page at that copy. When the file was in the folder of another module and
   locked, the next upload also gave students an open copy of it.
+- A `push` no longer opens the new file of an unpublished file item. When
+  somebody had opened the old file in Canvas, or another file item on it was
+  published, and `file_ref` then named another file, the push gave students the
+  new one although the item says `published: false`. The new file is now closed,
+  and the old one stays as it is, also when somebody renamed the old file in
+  Canvas since the last sync. A `sync` still opens the new file and writes
+  `published: true` here.
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a
