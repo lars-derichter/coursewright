@@ -1169,7 +1169,9 @@ out to be gone already loses its row and is not counted as deleted.
   `<img src>` in the HTML it keeps are resolved as a link and an image in
   markdown are, by the same resolvers, and an image is downloaded. The filter
   comes first, so only an address it lets through is asked about, and the answer
-  has to pass it too. One that names nothing here keeps its address on Canvas
+  has to pass it too. One that names nothing here keeps its address on Canvas.
+  An embed is asked about one kind of address alone, one from the root of the
+  website (`rootAddressesOf` in `lib/convert/site-links.js`).
 - A table no pipe table can hold, one with a list, a heading, a rule, a code
   block or a quotation in a cell, is written as HTML by the same rules
   (`tableHtml`), a row to a line. Every attribute those rules let through stays:

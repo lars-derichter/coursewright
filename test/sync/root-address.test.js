@@ -100,6 +100,24 @@ describe('an address from the root of the website, back from Canvas', () => {
       '<details><summary><a href="/plan.pdf">p</a> <img src="/img/l.png" alt="l"></summary>\n\nB\n\n</details>',
       '<summary><a href="/plan.pdf">p</a> <img src="/img/l.png" alt="l"',
     ],
+    ['a video', '<video src="/v.mp4" controls>\nNo video.\n</video>', null],
+    ['a frame', '<iframe src="/demo.html?a=1#b"></iframe>', null],
+    ['a sound', '<audio controls src="/s.mp3">\nNo sound.\n</audio>', null],
+    [
+      'the sources and the captions of a video',
+      '<video controls>\n<source src="/v.mp4" type="video/mp4"><source src="/v.webm"><track src="/v.vtt" kind="captions">No video.\n</video>',
+      '<source src="/v.mp4" type="video/mp4" /><source src="/v.webm" /><track src="/v.vtt" kind="captions" />',
+    ],
+    [
+      'a video with a still',
+      '<video poster="/p.png" src="/v.mp4">\nNo video.\n</video>',
+      null,
+    ],
+    [
+      'a frame in a block that opens',
+      '<details>\n<summary>S</summary>\n\n<iframe src="/demo.html"></iframe>\n\n</details>',
+      '<iframe src="/demo.html"></iframe>',
+    ],
     ['a table', '| a |\n| --- |\n| ![l](/img/l.png) |', '![l](/img/l.png)'],
   ]) {
     it(`is the address of the page: ${what}`, async (t) => {
@@ -130,6 +148,28 @@ describe('an address from the root of the website, back from Canvas', () => {
       assert.ok(course.read(PAGE).includes(`[x](${address})`), address);
     }
     assert.match(course.read(PAGE), /!\[l\]\(\/img\/logo\.png\)/);
+  });
+
+  it('stays as Canvas gives it in a player the page never had', async (t) => {
+    const course = await pushed(
+      t,
+      '<video src="/v.mp4"></video>\n\n`<video src="/code.mp4">`',
+    );
+    const others = [
+      `${HOST}/other.mp4`,
+      `${HOST}/code.mp4`,
+      `${HOST}/courses/4242/files/7/download`,
+      `${HOST}/media_objects_iframe/m-1?type=video`,
+    ];
+    colleagueAdds(
+      course,
+      others.map((address) => `<iframe src="${address}"></iframe>`).join(''),
+    );
+    await course.run('pull');
+    for (const address of others) {
+      assert.ok(course.read(PAGE).includes(`src="${address}"`), address);
+    }
+    assert.match(course.read(PAGE), /<video src="\/v\.mp4">/);
   });
 
   it('stays as Canvas gives it in a page that is not here yet', async (t) => {

@@ -29,7 +29,9 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   `locked` (recorded on the sandbox on 11 December 2026, `a2-cleanup`).
  * - A body comes back with the host of Canvas in front of every address in it
  *   that starts from the root, in the answer to the write itself (recorded on
- *   26 December 2026, `p6b-g2-push`).
+ *   26 December 2026, `p6b-g2-push`, for a link and an image; that it does the
+ *   same in a player and a frame is read from the source of Canvas, which
+ *   corrects every `href` and `src`, `lib/api/html/content.rb`).
  * - A page and an assignment are created unpublished unless the request says
  *   `published: true`, and a file is published by its first upload. Other
  *   bytes uploaded under its name keep the lock it had. An item and the
