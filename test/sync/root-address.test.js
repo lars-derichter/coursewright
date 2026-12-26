@@ -102,7 +102,7 @@ describe('an address from the root of the website, back from Canvas', () => {
     ],
     ['a video', '<video src="/v.mp4" controls>\nNo video.\n</video>', null],
     ['a frame', '<iframe src="/demo.html?a=1#b"></iframe>', null],
-    ['a sound', '<audio controls src="/s.mp3">\nNo sound.\n</audio>', null],
+    ['a sound', '<audio src="/s.mp3" controls>\nNo sound.\n</audio>', null],
     [
       'the sources and the captions of a video',
       '<video controls>\n<source src="/v.mp4" type="video/mp4"><source src="/v.webm"><track src="/v.vtt" kind="captions">No video.\n</video>',
@@ -110,7 +110,7 @@ describe('an address from the root of the website, back from Canvas', () => {
     ],
     [
       'a video with a still',
-      '<video poster="/p.png" src="/v.mp4">\nNo video.\n</video>',
+      '<video src="/v.mp4" poster="/p.png">\nNo video.\n</video>',
       null,
     ],
     [

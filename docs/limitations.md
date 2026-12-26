@@ -721,7 +721,8 @@ to merge against even in principle.
   unchanged is therefore no change, and neither is one where somebody only
   coloured a word or widened a column. The next push of that page overwrites
   such formatting without reporting a conflict. An element that would be lost, a
-  merged table cell say, does count.
+  merged table cell say, does count. So does the `height` the editor gives a
+  `<video>` that has none, once.
 - **A file holding uncommitted work is never overwritten and never deleted.** A
   single `git status` covers the whole run, and any file it reports as modified,
   untracked or ignored is left exactly as it is, named in the report with the

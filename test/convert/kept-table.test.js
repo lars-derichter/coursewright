@@ -52,7 +52,7 @@ describe('a table a pull keeps as HTML', () => {
     assert.equal(
       markdown,
       [
-        '<table border="1" style="width: 50%">',
+        '<table style="width: 50%" border="1">',
         '<caption>Plan</caption>',
         '<colgroup><col style="width: 20%" /><col /></colgroup>',
         '<thead>',

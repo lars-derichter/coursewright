@@ -48,17 +48,23 @@ describe('a video added to a page on Canvas', () => {
   it('is in the page after a pull, and still on Canvas after the next push', async (t) => {
     const { course, clip } = await withVideos(t);
     await course.run('pull');
-    assert.match(course.read(PAGE), /<iframe src="https:\/\/example\.org/);
+    assert.match(
+      course.read(PAGE),
+      /<iframe title="Demo" src="https:\/\/example\.org/,
+    );
     assert.match(course.read(PAGE), /!\[Still\]\(\.\/_files\/still\.png\)/);
 
     course.write(PAGE, `${course.read(PAGE)}\nMore.\n`);
     await course.run('push');
     const { body } = course.canvas.page('page');
-    assert.match(body, /<iframe src="https:\/\/example\.org\/embed\/1"/);
+    assert.match(
+      body,
+      /<iframe title="Demo" src="https:\/\/example\.org\/embed\/1"/,
+    );
     assert.match(
       body,
       new RegExp(
-        `<video controls src="https://canvas.example.com/courses/4242/files/${clip.id}/`,
+        `<video src="https://canvas.example.com/courses/4242/files/${clip.id}/[^"]*" controls>`,
       ),
     );
     assert.match(body, /<summary>Still<\/summary>/);

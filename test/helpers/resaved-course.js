@@ -32,7 +32,7 @@ const COMMANDS = {
 const FIXTURES = path.join(__dirname, '..', 'fixtures', 'rce-save');
 const recorded = (name) =>
   fs.readFileSync(path.join(FIXTURES, `${name}.html`), 'utf8');
-const RESAVED = ['alerts-21', 'markdown-basics-34'];
+const RESAVED = ['alerts-21', 'markdown-basics-34', 'embeds'];
 const EDITED = 'content-types-34';
 
 const PAGE = '01-intro/01-basics.md';
@@ -178,6 +178,7 @@ function syncedCourse(t, { markdownHash = true, body = RESAVED[1] } = {}) {
   return {
     canvas,
     read: (itemPath) => fs.readFileSync(path.join(courseDir, itemPath), 'utf8'),
+    write,
     append: (itemPath, text) =>
       fs.appendFileSync(path.join(courseDir, itemPath), text),
     remove: (itemPath) => fs.rmSync(path.join(courseDir, itemPath)),

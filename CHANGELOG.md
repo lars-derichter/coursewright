@@ -1961,6 +1961,14 @@ migration, which `npx coursewright migrate` carries out and
   spellings than the plain one: percent-encoded in the address of a viewer
   (`…/embed?src=https%3A%2F%2F…`), with character references, escaped for JSON,
   or run together with the next address without a space.
+- **A save in Canvas's editor no longer reads as a change of an embedded player
+  or frame.** The editor puts the attributes of an `<iframe>`, a `<video>` or an
+  `<audio>` in another order and spells `controls` and `allowfullscreen` in
+  another way, and `status` named the page as changed on Canvas although nobody
+  had changed it. A pull now writes the attributes of every tag it keeps as HTML
+  in one order and one spelling, so only what a save added counts: the `height`
+  the editor gives a `<video>` without one. A page pulled before stays as it is
+  until it is pulled for another reason, and its tags take the new order then.
 
 ### For Work on Coursewright Itself
 

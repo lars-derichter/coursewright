@@ -13,7 +13,7 @@ const { markdownToHtml } = require('../../lib/convert/markdown-to-html');
 
 /** What Canvas's editor writes for a video from an outside site. */
 const IFRAME =
-  '<iframe style="width: 560px; height: 314px;" title="Demo" src="https://example.org/embed/1?a=1&amp;b=2" allowfullscreen="" loading="lazy"></iframe>';
+  '<iframe style="width: 560px; height: 314px;" title="Demo" src="https://example.org/embed/1?a=1&amp;b=2" loading="lazy" allowfullscreen=""></iframe>';
 const VIDEO =
   '<video controls="" width="320"><source src="https://example.org/a.mp4" type="video/mp4"> No <em>video</em>.</video>';
 
@@ -23,6 +23,59 @@ function settles(html, options) {
   assert.equal(htmlToMarkdown(markdownToHtml(markdown), options), markdown);
   return markdown;
 }
+
+/**
+ * The three embeds of a page as Canvas stored them and as its editor saved them
+ * without a change (recorded on 25 December 2026, `rce-save-2`, `stored-page`
+ * and `after-page`). The height of the video is the editor's own.
+ */
+const STORED =
+  '<video controls="" width="320"><source src="https://example.com/a.mp4" type="video/mp4"></video>\n' +
+  '<audio controls="" src="https://example.com/a.mp3"></audio>\n' +
+  '<iframe src="https://www.youtube.com/embed/aqz-KE-bpKQ" width="560" height="315" allowfullscreen="" loading="lazy"></iframe>';
+const RESAVED =
+  '<p><video width="320" height="150" controls="controls"><source src="https://example.com/a.mp4" type="video/mp4"></video> ' +
+  '<audio src="https://example.com/a.mp3" controls="controls"></audio> ' +
+  '<iframe src="https://www.youtube.com/embed/aqz-KE-bpKQ" width="560" height="315" loading="lazy" allowfullscreen="allowfullscreen"></iframe></p>';
+
+describe('a kept tag', () => {
+  it('is written alike before and after a save in the editor of Canvas', () => {
+    for (const mdx of [false, true]) {
+      const before = settles(STORED, { escapeBraces: mdx });
+      const after = settles(RESAVED, { escapeBraces: mdx });
+      assert.notEqual(after, before);
+      assert.equal(after.replace(' height="150"', ''), before);
+    }
+  });
+
+  it('has one spelling for an attribute that is there or not', () => {
+    for (const value of ['', '=""', '="controls"', '="true"']) {
+      assert.equal(
+        settles(
+          `<audio controls${value} src="https://example.org/a.mp3"></audio>`,
+        ),
+        '<audio src="https://example.org/a.mp3" controls>\n</audio>',
+      );
+      assert.equal(
+        settles(
+          `<iframe src="https://example.org/" allowfullscreen${value}></iframe>`,
+        ),
+        '<iframe src="https://example.org/" allowfullscreen=""></iframe>',
+      );
+    }
+  });
+
+  it('keeps every attribute, and the value of one that has more than one', () => {
+    assert.equal(
+      settles(
+        '<iframe loading="eager" data-x="1" hidden="until-found" name="n" ' +
+          'src="https://example.org/" id="i"></iframe>',
+      ),
+      '<iframe id="i" name="n" src="https://example.org/" loading="eager" ' +
+        'data-x="1" hidden="until-found"></iframe>',
+    );
+  });
+});
 
 describe('HTML a pull keeps', () => {
   it('keeps an iframe, as a block of its own', () => {
@@ -41,7 +94,7 @@ describe('HTML a pull keeps', () => {
   it('keeps a video and an audio player with what is in them', () => {
     assert.equal(
       settles(`<p>${VIDEO}</p>`),
-      '<video controls width="320">\n' +
+      '<video width="320" controls>\n' +
         '<source src="https://example.org/a.mp4" type="video/mp4" /> No <em>video</em>.\n' +
         '</video>',
     );
@@ -49,7 +102,7 @@ describe('HTML a pull keeps', () => {
       settles(
         '<p><audio controls="" src="https://example.org/a.mp3"></audio></p>',
       ),
-      '<audio controls src="https://example.org/a.mp3">\n</audio>',
+      '<audio src="https://example.org/a.mp3" controls>\n</audio>',
     );
   });
 
@@ -213,7 +266,7 @@ describe('HTML a pull keeps, from a body nobody vouches for', () => {
       htmlToMarkdown(`<details>${summary}<p>a</p></details>`),
       `<details>\n${summary}\n\na\n\n</details>`,
     );
-    const audio = '<audio controls src="data:audio/mpeg;base64,AAAA"></audio>';
+    const audio = '<audio src="data:audio/mpeg;base64,AAAA" controls></audio>';
     assert.equal(
       htmlToMarkdown(audio.replace('controls', 'controls=""')),
       audio.replace('></audio>', '>\n</audio>'),
@@ -313,7 +366,7 @@ describe('HTML a pull keeps, in a course that reads .md as MDX', () => {
     const rendered = renderToStaticMarkup(runtime.jsx(page.default, {}));
     assert.match(rendered, /<iframe [^>]*width="560" height="314"/);
     assert.match(rendered, /<iframe [^>]*allowfullscreen=""/i);
-    assert.match(rendered, /<video controls=""/);
+    assert.match(rendered, /<video [^>]*controls=""/);
     assert.match(rendered, /<details open="">/);
     assert.match(rendered, /A \{hint\}[\s\S]*Text \{here\}/);
     assert.match(rendered, /\{alert\(1\)\}/);

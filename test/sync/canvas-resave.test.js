@@ -19,7 +19,8 @@ const {
  * A page opened in Canvas's rich content editor and saved without a change
  * comes back in other HTML (S-35 of the engine review). The bodies in
  * `test/fixtures/rce-save/` are three pages as the API returned them before
- * and after such a save, recorded on a live course.
+ * and after such a save, recorded on a live course; `embeds` is a player and a
+ * frame out of a fourth (`rce-save-2`), whose attributes the editor reorders.
  */
 
 beforeEach(() => {
@@ -109,6 +110,22 @@ describe('a body saved unchanged in the Canvas editor', () => {
       assert.equal(process.exitCode, 0);
     });
   }
+
+  it('is no change to a page whose tags are here as they were', async (t) => {
+    // Written by an earlier version: the row and the file know the tags as
+    // Canvas stored them then.
+    const course = syncedCourse(t, { body: 'embeds' });
+    const text = `---\ntitle: Basics\npublished: true\n---\n\n${recorded('before-embeds')}`;
+    course.setRow(PAGE, {
+      canvas_markdown_hash: 'a'.repeat(64),
+      local_hash: course.write(PAGE, text),
+    });
+
+    await course.run('sync');
+
+    assert.equal(course.read(PAGE), text);
+    assert.deepEqual(course.canvas.writes(), []);
+  });
 
   it('is recorded, so the next run reads no page again', async (t) => {
     const course = syncedCourse(t);

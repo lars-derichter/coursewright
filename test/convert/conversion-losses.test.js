@@ -108,7 +108,7 @@ describe('what the conversion loses of a page this tool pushed', () => {
   it('is nothing after a save in the editor of Canvas', () => {
     const folder = path.join(ROOT, 'test', 'fixtures', 'rce-save');
     const files = fs.readdirSync(folder).filter((f) => f.endsWith('.html'));
-    assert.equal(files.length, 6);
+    assert.equal(files.length, 8);
     for (const file of files) {
       const html = fs.readFileSync(path.join(folder, file), 'utf8');
       assert.deepEqual(losses(html), [], file);
