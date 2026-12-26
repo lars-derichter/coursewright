@@ -52,6 +52,11 @@ serves a page's HTML as you wrote it, a script included, and the test holds that
 as it is. `SECURITY.md` in the Coursewright repository says what follows from it
 for a course you did not write.
 
+A pull leaves out of the HTML it copies from Canvas whatever runs a script, and
+the `ping` of a link, which reports each click to an address of its author's
+choosing. A `style` stays. In a page you write yourself, a push sends a `ping`
+as it is written.
+
 ## Headings
 
 A page's `title` in the frontmatter is its heading. The preview site renders it

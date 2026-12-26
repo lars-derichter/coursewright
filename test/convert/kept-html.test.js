@@ -257,6 +257,27 @@ describe('HTML a pull keeps, from a body nobody vouches for', () => {
     }
   });
 
+  it('copies no ping, which reports a click, and leaves a style', () => {
+    const link = (attributes) =>
+      `<a${attributes} href="https://example.org/">x</a>`;
+    for (const ping of ['https://example.org/p', '/p https://e.org/q', '']) {
+      for (const mdx of [false, true]) {
+        const markdown = htmlToMarkdown(
+          `<details><summary>${link(` ping="${ping}" PING="x" title="t"`)}</summary><p>a</p></details>`,
+          { escapeBraces: mdx },
+        );
+        assert.ok(markdown.includes(link(' title="t"')), markdown);
+      }
+    }
+    const styled = '<summary style="color: red">S</summary>';
+    assert.ok(
+      htmlToMarkdown(`<details>${styled}<p>a</p></details>`).includes(styled),
+    );
+    // One in a page here is the author's own, and goes up as it is written.
+    const own = `<div>${link(' ping="https://example.org/p"')}</div>`;
+    assert.equal(markdownToHtml(own), own);
+  });
+
   it('copies a srcset when every address in it is one of those', () => {
     const image = (srcset) =>
       htmlToMarkdown(

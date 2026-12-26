@@ -1985,6 +1985,10 @@ migration, which `npx coursewright migrate` carries out and
   that is not there. A push used to send the path as written, and a pull left a
   `srcset` with a full web address out of the page. A page here that has a
   `srcset` with files of the course is pushed once more at the next sync.
+- **A pull no longer copies the `ping` of a link in HTML it keeps.** It has the
+  browser report each click to another address, and whoever edits the page on
+  Canvas could set it. The `style` of such HTML stays, and a `ping` you write in
+  a page yourself is pushed as it is.
 
 ### For Work on Coursewright Itself
 

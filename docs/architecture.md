@@ -1428,10 +1428,10 @@ out to be gone already loses its row and is not counted as deleted.
   from it and nothing else. The website serves that HTML as it stands and the
   page is not the author's own text, so the copy holds nothing that runs,
   whatever Canvas let through (`isCopiedAttribute` and `NEVER_COPIED` in
-  `lib/convert/raw-html.js`): no event handler, no `srcdoc`, no `<script>`,
-  `<style>`, `<object>` or `<svg>` inside a kept element, and an address only
-  when it is a web address or names no scheme, `mailto:` or `tel:` in a link, or
-  `data:` holding a recording, a still or captions in a player
+  `lib/convert/raw-html.js`): no event handler, no `srcdoc`, no `ping`, no
+  `<script>`, `<style>`, `<object>` or `<svg>` inside a kept element, and an
+  address only when it is a web address or names no scheme, `mailto:` or `tel:`
+  in a link, or `data:` holding a recording, a still or captions in a player
   (`isCopiedAddress`), which Canvas keeps as well. The Canvas file an embed
   plays is not downloaded (`COPIED_HTML` in the same file): the page keeps the
   address, so a copy would be a file nothing references. An `<a href>` and an
