@@ -1974,6 +1974,10 @@ migration, which `npx coursewright migrate` carries out and
   with the file it has on Canvas, with its lock and without a push of the page.
   One that got another name goes up as before, and so do two files with the same
   contents.
+- **A page moved by hand to a folder that has an image of the same name shows
+  that image on Canvas.** When both images had the same contents, nothing read
+  as changed, so the page kept showing the one in the folder it came from, and
+  with that whatever that one became later. The sync pushes the page now.
 
 ### For Work on Coursewright Itself
 

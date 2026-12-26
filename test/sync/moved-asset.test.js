@@ -525,6 +525,25 @@ describe('a file moved here by hand', () => {
     assert.deepEqual(course.canvas.writes(), []);
   });
 
+  it('leaves its page the file of that name that was there already', async (t) => {
+    // Both hold the same bytes, so the page and its image read as unchanged,
+    // and the page went on showing the one in the folder it had left.
+    const { course } = await pushed(t, {
+      '01-a/03-two.md': page('Two'),
+      '02-b/03-three.md': page('Three'),
+      [THERE]: 'one',
+    });
+    byHand(course, PAGE_AND_IMAGE.slice(0, 1));
+    await course.run('push');
+    course.write(IMAGE, 'another');
+    await course.run('push');
+
+    assert.deepEqual(course.shown('two'), ['another']);
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.deepEqual(course.shown('three'), ['one']);
+    await settles(course);
+  });
+
   for (const [what, tree, change] of [
     [
       'two new files of its content',

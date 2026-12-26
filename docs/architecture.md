@@ -382,7 +382,9 @@ one path without a row holds its contents under the same name. Where other
 contents stand at the old path, the binary has left it only when every item that
 uses them is new; for a page that was there they are the new contents of its
 file. Whatever is not settled that way, two files that trade places included,
-goes up under its new path, and the old copy is an orphan.
+goes up under its new path, and the old copy is an orphan. A page that itself
+moved without a command, to a folder where a file of that name stood already, is
+pushed (`fileShownBefore`): its text is the same there and names another file.
 
 Such a file can also hold the name in the folder a moved file goes to. Canvas
 then gives the moved one a name that is free, `diagram-1.png`, and an upload
