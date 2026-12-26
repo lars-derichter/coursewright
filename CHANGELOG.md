@@ -2130,6 +2130,10 @@ migration, which `npx coursewright migrate` carries out and
   file among the temporary files of the system and made the folder pandoc runs
   in, and both stayed behind. It now ends as a failed export, a moment later,
   with "pandoc was stopped by SIGINT".
+- A push writes a page that links to the home page, `[home](../index.md)`, once.
+  It sent the page a second time at the end of the run, with the same text, as
+  it does for a link to a page it still has to make: one request too many for
+  each push of such a page, since 1.0.0.
 
 ### For Work on Coursewright Itself
 

@@ -53,6 +53,13 @@ const validated = (t, body) => {
     .map((line) => line.trim().replace('⚠ ', ''));
 };
 
+/** The pages the last run wrote, in order: `POST One`. */
+const pagesSent = (course) =>
+  course.canvas
+    .writes()
+    .filter(({ url }) => /\/pages(\/|$)/.test(new URL(url).pathname))
+    .map(({ method, body }) => `${method} ${body.wiki_page.title}`);
+
 describe('a push of a page that links to what only the website has', () => {
   for (const [what, body, kind, address] of [
     ['course/ itself', '[h](../)', 'a folder', '../'],
@@ -92,6 +99,32 @@ describe('a push of a page that links to what only the website has', () => {
       assert.deepEqual(course.canvas.uploads, []);
     });
   }
+
+  // A link to a page that is still to be made is filled in at the end of the
+  // run, by a second write of the page. No run makes a page for this one.
+  it('writes the page once: the home page', async (t) => {
+    const { course, output } = await pushed(t, '[h](../index.md)');
+    assert.deepEqual(pagesSent(course), ['POST Extra', 'POST One'], output);
+    course.write(PAGE, page('One', '[h](../index.md) and more'));
+    await course.run('push');
+    assert.deepEqual(pagesSent(course), ['PUT One']);
+  });
+
+  it('still writes a page again for a link to a page made after it', async (t) => {
+    const { course, output } = await pushed(
+      t,
+      '[h](../index.md) [t](03-two.md)',
+      {
+        '01-a/03-two.md': page('Two'),
+      },
+    );
+    assert.deepEqual(
+      pagesSent(course).filter((sent) => sent.endsWith(' One')),
+      ['POST One', 'PUT One'],
+      output,
+    );
+    assert.match(course.canvas.page('one').body, /href="[^"]*\/pages\/two"/);
+  });
 
   it('names the links of one kind together, and each once', async (t) => {
     const { said, output } = await pushed(
