@@ -309,18 +309,19 @@ most of them are yours. The exporter has its own answer to the ones below. It
 ignores such a line with a warning that names it, reads the rest of the file,
 and the export goes on.
 
-| Line                         | What holds instead                                                                                                                              |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `from:`, `reader:`           | A page is [GitHub Flavored Markdown](export-styling.md#how-a-page-is-read), as on the website and on Canvas.                                    |
-| `to:`, `writer:`             | `-f` says the format.                                                                                                                           |
-| `output-file:`               | `-o` says the file.                                                                                                                             |
-| `template:`                  | The template of a PDF is the `template.typ` of the style, one in `sources/export-style/`, or what `--template` names. A Word document has none. |
-| `reference-doc:`             | The styles of a Word document come from the `reference.docx` of the style, one in `sources/export-style/`, or what `--reference-doc` names.     |
-| `pdf-engine:`                | Typst makes the PDF.                                                                                                                            |
-| `ignore-args:`, `dump-args:` | The exporter hands pandoc the page, the filters and the file to write as arguments. With the first of these the document was empty.             |
-| `strip-comments:`            | No comment of a page is in an export as it is, and the exporter marks a `\~` with one of its own.                                               |
-| `metadata: page-images:`     | The list of images a page may use goes to the exporter's filter by that name. Give a value of your own another.                                 |
-| `variables: body:`           | The text of the document goes to a template by that name. Give a value of your own another. `--var body=…` is refused for the same reason.      |
+| Line                                  | What holds instead                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `from:`, `reader:`                    | A page is [GitHub Flavored Markdown](export-styling.md#how-a-page-is-read), as on the website and on Canvas.                                                  |
+| `to:`, `writer:`                      | `-f` says the format.                                                                                                                                         |
+| `output-file:`                        | `-o` says the file.                                                                                                                                           |
+| `template:`                           | The template of a PDF is the `template.typ` of the style, one in `sources/export-style/`, or what `--template` names. A Word document has none.               |
+| `reference-doc:`                      | The styles of a Word document come from the `reference.docx` of the style, one in `sources/export-style/`, or what `--reference-doc` names.                   |
+| `pdf-engine:`                         | Typst makes the PDF.                                                                                                                                          |
+| `ignore-args:`, `dump-args:`          | The exporter hands pandoc the page, the filters and the file to write as arguments. With the first of these the document was empty.                           |
+| `strip-comments:`                     | No comment of a page is in an export as it is, and the exporter marks a `\~` with one of its own.                                                             |
+| `metadata: page-images:`              | The list of images a page may use goes to the exporter's filter by that name. Give a value of your own another.                                               |
+| `input-files:`, `input-file:`         | The page is the one file an export reads. A file before it took the title page, the contents and the titles of the alerts out of the document.                |
+| `metadata: body:`, `variables: body:` | The text of the document goes to a template by that name, from either place. Give a value of your own another. `--var body=…` is refused for the same reason. |
 
 Pandoc also reads the files a `defaults:` or a `metadata-files:` line brings in,
 and the exporter does not look into those: a `template:` there stops a Word

@@ -64,6 +64,27 @@ describe('readDefaults', () => {
     );
   });
 
+  it('finds a second file to read, and the text of the document as metadata', () => {
+    // A file before the page took the exporter's own metadata from the top of
+    // the document: no title page, no contents and no titles on the alerts.
+    // And metadata reaches a template as a variable does.
+    const { ignored, rest } = read(
+      'input-files: ["${.}/first.md"]\ninput-file: more.md\n' +
+        'metadata:\n  body: gone\n  author: Me\n',
+    );
+    assert.deepEqual(
+      ignored.map(({ line }) => line),
+      [
+        'input-files: ["${.}/first.md"]',
+        'input-file: more.md',
+        'metadata: body: gone',
+      ],
+    );
+    assert.match(ignored[0].reason, /hands pandoc the page/);
+    assert.match(ignored[2].reason, /goes to a template by that name/);
+    assert.deepEqual(JSON.parse(rest), { metadata: { author: 'Me' } });
+  });
+
   it('gives pandoc the rest of the file, read as pandoc reads it', () => {
     const { rest, variables } = read(
       'template: my.typ\ntoc-depth: 2\nfilters: ["${.}/a.lua", b.lua]\n' +

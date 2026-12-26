@@ -811,6 +811,12 @@ migration, which `npx coursewright migrate` carries out and
   `body` is the name the text of the document goes to a template by. The export
   used to write a PDF with that value in the place of every page and report it
   as written.
+- Three more lines of a `defaults.yml` of your own are ignored with that
+  warning. A file named by `input-files:` or `input-file:` came before the page
+  in the document, which then had no title page, no contents and no titles on
+  its alerts, and printed the exporter's own settings as text. A `body:` under
+  `metadata:` took the place of every page of a PDF, as the one under
+  `variables:` did.
 - A PDF or Word export says which image it leaves out, and of which page, when
   the page names it by an absolute path, a `file:` address or a path that leads
   out of `course/`. The alt text took the image's place without a word, where an
