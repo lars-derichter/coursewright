@@ -1281,6 +1281,16 @@ migration, which `npx coursewright migrate` carries out and
   of that name is in the list. It locks the file again and names it under
   "Locked on Canvas". When Canvas will not give that list, the file is not sent
   and its page fails with the reason; the next run sends both.
+- A file that a run could not lock again is locked by the next one. An upload of
+  the contents Canvas already has opens the file, and the run locks it in the
+  next request; when Canvas refused that request, the file of a page stayed open
+  to students and no later run closed it. The sync state now keeps such a file
+  under `pending_locks`, from before the upload, so a run that is cut off counts
+  as well. The next `push` or `sync`, for any module, locks the file and names
+  it under "Locked on Canvas after all"; a dry run and `status` announce it. See
+  [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+  `reset-sync-state` names such a file before it asks, because nothing knows
+  that it was to be locked once the sync state is gone.
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a

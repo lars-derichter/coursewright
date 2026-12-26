@@ -232,6 +232,9 @@ Key properties:
   rows. A fault is refused naming the row and the field. Missing fields and
   unknown ones pass, so a hand-written adoption row and a row a create recorded
   before placing its object both load.
+- **`pending_locks`** is only there when a run could not finish the lock of a
+  file: the Canvas files the next run is to lock, by id, each with its name. See
+  [The Publish State](#the-publish-state).
 
 ### Where a File Goes on Canvas
 
@@ -764,22 +767,23 @@ item is made on it. That item reads as unpublished by itself and takes no
 request for it. Whatever else came out the other way is set through the module
 item afterwards. The row is recorded in between with the state Canvas has at
 that moment, so a run that stops there is finished by the next, and when Canvas
-refuses the lock the item fails and gets no module item. A file that was open
-before the upload is not locked where the run is to leave the state as Canvas
-has it. Other bytes uploaded under the name of a file replace it and keep its
-lock, which the answer to the upload says (`locked`), so an unpublished file
-that is uploaded again takes no second request. The same bytes uploaded again
-unlock it, and the next request locks it again. One uploaded under another name
-is a new file to Canvas, and is locked before its new module item is made. So
-students can open a file that is to be unpublished for one request. That goes
-for a file that a page earlier in the same run sends as well: where the plan
-holds an unpublished file item for the binary, or the row of one says so,
-whoever uploads it locks it in the next request (`closedByAnItem`), and the turn
-of the file item finds the bytes there and the file locked. When Canvas refuses
-that lock the page fails, and the file item asks for it again in its own turn. A
-quiz is in Canvas before its reference is, with a state of its own, so placing
-one never publishes or unpublishes it: a `sync` writes the state the quiz has
-into the file.
+refuses the lock the item fails and gets no module item. The state keeps that
+the file is to be locked, as it does for any upload that opens a locked file
+(`pending_locks`, further down). A file that was open before the upload is not
+locked where the run is to leave the state as Canvas has it. Other bytes
+uploaded under the name of a file replace it and keep its lock, which the answer
+to the upload says (`locked`), so an unpublished file that is uploaded again
+takes no second request. The same bytes uploaded again unlock it, and the next
+request locks it again. One uploaded under another name is a new file to Canvas,
+and is locked before its new module item is made. So students can open a file
+that is to be unpublished for one request. That goes for a file that a page
+earlier in the same run sends as well: where the plan holds an unpublished file
+item for the binary, or the row of one says so, whoever uploads it locks it in
+the next request (`closedByAnItem`), and the turn of the file item finds the
+bytes there and the file locked. When Canvas refuses that lock the page fails,
+and the file item asks for it again in its own turn. A quiz is in Canvas before
+its reference is, with a state of its own, so placing one never publishes or
+unpublishes it: a `sync` writes the state the quiz has into the file.
 
 A lock that somebody sets in Canvas on the file of a published file item reads
 as that item being unpublished there, and the item can go to another binary
@@ -869,22 +873,32 @@ is back, the rows of the file items on it say published, so a run that stops
 there leaves a state the next run reads as still to unpublish, and a request
 Canvas refuses fails the page or the file item. A run that goes on after such a
 failure asks Canvas for the file, and the rows say unpublished again when it is
-locked (`settleHalfway`). The date the upload moved goes into the rows of those
-file items (`recordFileFacts`), which would otherwise read as changed on Canvas.
-It takes knowing that the file was locked: from the file its row named, read
-before the upload, or from a file item Canvas listed on it. A file that neither
-names can be on Canvas all the same, uploaded and locked there by hand or
-forgotten by `reset-sync-state`. So before a page sends a file whose place the
-state does not know, the run reads the list of the course's files
-(`lockedInPlace`), once, and asks for the folder only when a locked file of that
-name is in it. That is one request for every hundred files of the course, which
-is the most Canvas puts on one page of a list, and one for the folder. When
-Canvas will not give the list, such a file is not sent and the page that embeds
-it fails, as when Canvas will not say what is in the place a file goes to: the
-upload could open a file somebody locked, and the next run asks again. A file
-item needs no such question. An unpublished one locks its file after the upload
-whether or not the file was locked before, and one that says `published: true`
-opens it.
+locked (`settleHalfway`). No row says anything of a lock that somebody set, so
+the state has the file itself under `pending_locks` (`markLock`), from before
+the upload of a file that was locked and until the lock is back. The next `push`
+or `sync`, whatever module it is for, asks Canvas for that file first and, when
+it is open, locks it before it writes anything else (`planPendingLocks` in
+`lib/sync/plan.js`, `lockAgain` in `lib/sync/apply.js`). It names the file under
+"Locked on Canvas after all", a dry run and `status` announce it, and a `pull`
+leaves it. The mark goes when the file is locked, by a run or by hand, when it
+is gone, and when a run publishes a file item on it, which is the author's word.
+Somebody who opens the file in Canvas before that next run cannot be told from
+the upload that opened it, so the run closes it once more and says so. The date
+the upload moved goes into the rows of those file items (`recordFileFacts`),
+which would otherwise read as changed on Canvas. It takes knowing that the file
+was locked: from the file its row named, read before the upload, or from a file
+item Canvas listed on it. A file that neither names can be on Canvas all the
+same, uploaded and locked there by hand or forgotten by `reset-sync-state`. So
+before a page sends a file whose place the state does not know, the run reads
+the list of the course's files (`lockedInPlace`), once, and asks for the folder
+only when a locked file of that name is in it. That is one request for every
+hundred files of the course, which is the most Canvas puts on one page of a
+list, and one for the folder. When Canvas will not give the list, such a file is
+not sent and the page that embeds it fails, as when Canvas will not say what is
+in the place a file goes to: the upload could open a file somebody locked, and
+the next run asks again. A file item needs no such question. An unpublished one
+locks its file after the upload whether or not the file was locked before, and
+one that says `published: true` opens it.
 
 Canvas does not unpublish the course's front page, nor what students have
 submitted to. Where its list says so (`unpublishable: false`) the planner plans
@@ -1021,11 +1035,11 @@ The other runs that exit non-zero are those that could not do what they were
 asked: a side with no module in it (`reportEmptySide`), a prune with nobody to
 ask, and a course-wide list Canvas would not give, which `gatherCanvas` hands
 over as `failedLists`. `runCommand` in `cli/canvas/run.js` holds the rule. Under
-`--quiet` the report is not printed, so the runner sends five of its sections to
+`--quiet` the report is not printed, so the runner sends six of its sections to
 stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused", so
 that a run that fails on an entry there still says why, and "Unlocked on Canvas"
-and the two that start with "Locked on Canvas", which fail nothing and say what
-students can open since, or cannot.
+and the three that start with "Locked on Canvas", which fail nothing and say
+what students can open since, or cannot.
 
 ## Link Resolution
 

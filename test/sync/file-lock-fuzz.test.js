@@ -30,6 +30,8 @@ const { hashText } = require('../../lib/project/hash');
  *   after it unlocks.
  * - After a sync of the whole course, the file items on one file have one
  *   publish state, which is that of the file.
+ * - A file that a run opened with an upload and could not lock is in the sync
+ *   state as that, and the next push or sync locks it.
  */
 const RANGE = 40;
 
@@ -314,6 +316,8 @@ async function runAndCheck(course, command, options) {
   for (const place of closed) {
     const file = files.get(place);
     if (!file || !isOpen(file)) continue;
+    // Canvas refused the lock, which the next run sets.
+    if (failed && course.state().pending_locks?.[file.id]) continue;
     const says = fileRows(course).some(
       ([itemPath, row]) =>
         String(row.canvas_id) === String(file.id) &&
@@ -340,7 +344,7 @@ async function runAndCheck(course, command, options) {
     );
   }
   const unlocked = listedUnder('Unlocked on Canvas', output);
-  for (const ref of announced) {
+  for (const ref of failed ? [] : announced) {
     assert.ok(unlocked.includes(ref), `${ref} was announced and not unlocked`);
   }
 
@@ -356,7 +360,27 @@ async function runAndCheck(course, command, options) {
   }
 }
 
-async function runSeed(t, seed) {
+/** Run a push or a sync that Canvas may refuse a lock, and then one it does not. */
+async function runRefused(course, command, options) {
+  course.canvas.failNext('PUT', /\/files\/\d+$/);
+  await runAndCheck(course, command, options);
+  course.canvas.failNext(null, /./);
+  const { pending_locks: pending = {} } = course.state();
+  await runAndCheck(course, command, options);
+  assert.equal(course.state().pending_locks, undefined, 'a lock is pending');
+  for (const id of Object.keys(pending)) {
+    const file = course.canvas.file(id);
+    if (!file || file.published === false) continue;
+    const says = fileRows(course).some(
+      ([itemPath, row]) =>
+        String(row.canvas_id) === String(file.id) &&
+        publishedIn(course, itemPath),
+    );
+    assert.ok(says, `${file.name} was left open`);
+  }
+}
+
+async function runSeed(t, seed, { refusing = false } = {}) {
   const r = rng(seed);
   const world = firstWorld(r);
   let tree = treeOf(world);
@@ -390,7 +414,8 @@ async function runSeed(t, seed) {
         JSON.stringify(world),
         `${command} ${JSON.stringify(options)}`,
       );
-      await runAndCheck(course, command, options);
+      const run = refusing && command !== 'pull' ? runRefused : runAndCheck;
+      await run(course, command, options);
     }
   } catch (err) {
     throw new Error(`seed ${seed}: ${err.message}\n${steps.join('\n')}`, {
@@ -403,6 +428,13 @@ describe('the locks of the files of a random course', () => {
   it('hold for every seed', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed);
+      mock.restoreAll();
+    }
+  });
+
+  it('are set by the next run when Canvas refuses one', async (t) => {
+    for (const seed of SEEDS) {
+      await runSeed(t, seed, { refusing: true });
       mock.restoreAll();
     }
   });

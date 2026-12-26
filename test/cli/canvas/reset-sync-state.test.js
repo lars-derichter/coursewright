@@ -91,4 +91,55 @@ describe('npx coursewright reset-sync-state', () => {
       /Cancelled/,
     );
   });
+
+  describe('with a file the last run could not lock', () => {
+    // Only the sync state says that the next run is to lock it
+    // (`pending_locks`), so deleting the state leaves the file open for good.
+    const { SYNC_FILE } = require('../../../lib/sync/state');
+    const withState = (state) => {
+      const read = fs.readFileSync;
+      mock.method(fs, 'readFileSync', (file, ...rest) =>
+        file === SYNC_FILE ? JSON.stringify(state) : read(file, ...rest),
+      );
+    };
+    const said = (out) =>
+      out.log.mock.calls.map((call) => call.arguments.join(' ')).join('\n');
+
+    it('names it before the question', async () => {
+      const out = noWrites();
+      withState({
+        schema_version: 3,
+        modules: {},
+        pending_locks: { 7001: 'solutions.pdf', 7002: 'key.docx' },
+      });
+
+      assert.equal(await reset('n\n'), 'settled');
+
+      const all = said(out);
+      assert.match(all, /solutions\.pdf \(Canvas file 7001\)/);
+      assert.match(all, /key\.docx \(Canvas file 7002\)/);
+      assert.match(all, /Files area of the course/);
+      assert.equal(out.unlink.mock.callCount(), 0);
+    });
+
+    it('says nothing of it for a state without one', async () => {
+      const out = noWrites();
+      withState({ schema_version: 3, modules: {} });
+
+      assert.equal(await reset('n\n'), 'settled');
+
+      assert.doesNotMatch(said(out), /Canvas file/);
+    });
+
+    it('does not stop on a state it cannot read', async () => {
+      const out = noWrites();
+      const read = fs.readFileSync;
+      mock.method(fs, 'readFileSync', (file, ...rest) =>
+        file === SYNC_FILE ? '{ not json' : read(file, ...rest),
+      );
+
+      assert.equal(await reset('n\n'), 'settled');
+      assert.match(said(out), /Cancelled/);
+    });
+  });
 });

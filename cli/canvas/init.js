@@ -884,6 +884,9 @@ async function init() {
     if (existing.modules) syncData.modules = existing.modules;
     if (existing.files) syncData.files = existing.files;
     if (existing.icons) syncData.icons = existing.icons;
+    if (existing.pending_locks) {
+      syncData.pending_locks = existing.pending_locks;
+    }
   }
 
   saveState(syncData);

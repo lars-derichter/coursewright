@@ -23,6 +23,7 @@ const { SYNC_FILE } = require('../../lib/sync/state');
  * does: not deleting.
  */
 async function resetSyncState() {
+  for (const line of unlockedLines()) log.info(line);
   const ok = await confirm(
     '[reset] This will delete .canvas-sync.json, so the course forgets every ' +
       'Canvas id it holds. Continue? (y/N)',
@@ -39,6 +40,37 @@ async function resetSyncState() {
   } else {
     log.info('[reset] No .canvas-sync.json found.');
   }
+}
+
+/**
+ * What to say before the question about the files a run could not lock again
+ * after an upload (`pending_locks`). The sync state is the only thing that
+ * knows the next run is to lock them, and these are files somebody locked in
+ * Canvas or that an unpublished file item closes: once the state is gone they
+ * stay open, and no run says so. Nothing for a state without one, or one that
+ * cannot be read: the reset is what such a state is for.
+ */
+function unlockedLines() {
+  let pending;
+  try {
+    pending = JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8')).pending_locks;
+  } catch {
+    return [];
+  }
+  const files = Object.entries(
+    pending && typeof pending === 'object' ? pending : {},
+  );
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  return [
+    `[reset] An earlier run could not lock ${one ? 'a file' : 'files'} on ` +
+      'Canvas again after an upload:',
+    ...files.map(([id, name]) => `  - ${name} (Canvas file ${id})`),
+    `  Students can open ${one ? 'it' : 'them'} now. The sync state is what ` +
+      `makes the next push or sync lock ${one ? 'it' : 'them'}, and this ` +
+      `deletes it. Run a sync first, or lock ${one ? 'the file' : 'them'} in ` +
+      'the Files area of the course.',
+  ];
 }
 
 module.exports = resetSyncState;

@@ -45,6 +45,12 @@ direction, adopting what it can pair by type and title and creating a second
 copy of what it cannot. Read the report rather than assuming either outcome. See
 [Push reconciles a module's item list](limitations.md#push-reconciles-a-modules-item-list).
 
+The sync state also holds the files a run could not lock again after an upload,
+until the next `push` or `sync` locks them ("Locked on Canvas after all" in the
+report). The command names those files before it asks: once the state is gone,
+nothing knows they were to be locked, and they stay open to students. Run a
+`sync` first, or lock them in **Files** in the Canvas course.
+
 ## reset-canvas
 
 ```bash

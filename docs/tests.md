@@ -267,7 +267,9 @@ the run left it closed, that no file a file item here is on is called unused or
 deleted, that it closed a file only for a file item here that does not say
 `published: true`, that a file a page was given holds the bytes it has here,
 that the dry run before it announced only what it unlocked, and that after a
-`sync` the file items on one file have the state of that file.
+`sync` the file items on one file have the state of that file. Then the same
+courses go through runs in which Canvas refuses a lock, each followed by one in
+which it does not, and that one has to close every file the first left open.
 
 ## Manual End-to-End Checks
 

@@ -425,7 +425,7 @@ to it off the page.
 
 A file is locked on Canvas, so students cannot open it from the page that links
 to it or shows it, nor from a file item that came to it in this run. The report
-has two headings that start with these words.
+has three headings that start with these words.
 
 **"Locked on Canvas for an unpublished file item here".** The line ends in the
 name of a file item that closes the file. That item says `published: false`
@@ -457,6 +457,12 @@ locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,
 and a pull changes nothing on Canvas. A `push` or a `sync` in its place would
 have unlocked the file. After the pull no run does, because the sync state no
 longer knows of the item.
+
+**"Locked on Canvas after all".** An earlier run uploaded the file, which opens
+it on Canvas, and Canvas refused the request to lock it. That run failed and
+named the file. This run locked it, or a dry run and `status` say that the next
+one would. A run locks a file after an upload for an unpublished file item, or
+because somebody had locked it before.
 
 If students should have a file that no file item is on, open **Files** in the
 Canvas course and publish it there. If it is closed on purpose, nothing is

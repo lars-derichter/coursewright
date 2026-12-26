@@ -62,6 +62,7 @@ const VERB_LABELS = {
   reorder: 'reordered',
   rekey: 're-keyed',
   link: 'linked',
+  lock: 'locked',
   drop: 'dropped',
 };
 
@@ -306,6 +307,26 @@ const UNLOCKED_TITLE =
 // Two titles, because the run found the one lock and stands behind the other.
 const LEFT_LOCKED_TITLE = 'Locked on Canvas before this run, and left locked';
 const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
+
+const LOCKED_LATE_TITLE =
+  'Locked on Canvas after all (an earlier run could not)';
+
+/** The files a run locks, or would, because an earlier one could not. */
+function lockedLateLines(actions, { executed }) {
+  if (actions.length === 0) return [];
+  const it = actions.length === 1 ? 'it' : 'them';
+  return [
+    ...actions.map(
+      ({ itemPath, canvasFileId }) =>
+        `  - ${itemPath} (Canvas file ${canvasFileId})`,
+    ),
+    `  That run was to lock ${it} after an upload, for an unpublished file ` +
+      `item or because somebody had locked ${it} before, and Canvas refused. ` +
+      `${executed ? 'This run locked' : 'The run would lock'} ${it}. If ` +
+      `students should have ${it}, publish ${it} in the Files area of the ` +
+      'course.',
+  ];
+}
 
 /** What takes a file from students, under a list of files a run opens to them. */
 const KEEP_CLOSED =
@@ -723,6 +744,17 @@ function buildReport(report, options = {}) {
     'Would unlock on Canvas (a page shows the file, and no file item would be on it)',
     wouldUnlockLines(options.wouldUnlock || []),
   );
+  const lockedLate = (
+    run.executed ? written : [...written, ...(report.withheld || [])]
+  ).filter((action) => action.type === 'lock-canvas-file');
+  if (run.executed || options.sendsToCanvas !== false) {
+    section(
+      run.executed
+        ? LOCKED_LATE_TITLE
+        : 'Would lock on Canvas after all (an earlier run could not)',
+      lockedLateLines(lockedLate, run),
+    );
+  }
   section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
   section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
   section(LEFT_LOCKED_TITLE, leftLockedLines(options.leftLocked || []));
@@ -1065,12 +1097,13 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
 
 /**
  * The sections of the report a run under `--quiet` prints: the two that fail
- * it, and the three that say what students can open on Canvas since, or cannot.
+ * it, and the four that say what students can open on Canvas since, or cannot.
  */
 const QUIET_SECTIONS = new Set([
   'Skipped',
   'Refused',
   UNLOCKED_TITLE,
+  LOCKED_LATE_TITLE,
   CLOSED_TITLE,
   LEFT_LOCKED_TITLE,
 ]);

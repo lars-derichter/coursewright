@@ -95,6 +95,7 @@ function fakeCanvasCourse({
   };
   const uploads = [];
   let failingPage = null;
+  let beforeUpload = () => {};
   let droppedAssignment = null;
   const failingLists = new Map();
   const failingFiles = new Set();
@@ -180,6 +181,7 @@ function fakeCanvasCourse({
         name: searchParams.get('name'),
       };
       const bytes = Buffer.from(await body.get('file').arrayBuffer());
+      beforeUpload();
       const file = store(grant, bytes);
       uploads.push({ ...grant, id: file.id, open: file.published !== false });
       return fakeResponse(fileJson(file));
@@ -385,6 +387,10 @@ function fakeCanvasCourse({
      * and whether students could open the file from then on.
      */
     uploads,
+    /** Have something looked at when the bytes of a file arrive. */
+    onUpload(look) {
+      beforeUpload = look;
+    },
     /** Every file in the course, as `folder/name`, sorted. */
     fileList: () =>
       [...fileStore.values()].map((f) => `${f.folder}/${f.name}`).sort(),
