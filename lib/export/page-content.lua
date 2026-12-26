@@ -265,6 +265,10 @@ local fetched_list = nil
 local function capture_images(meta)
   local list = meta["page-images"]
   if not list then return nil end
+  -- A defaults file may name one too, and pandoc then has a list of both. The
+  -- exporter's comes last, from the command line. It takes the name out of the
+  -- file it reads itself, and not out of one a `defaults:` line there brings in.
+  if pandoc.utils.type(list) == "List" then list = list[#list] end
   meta["page-images"] = nil
   approved_images = {}
   fetched_list = pandoc.utils.stringify(list):gsub("[^/\\]+$", "fetched-images.txt")

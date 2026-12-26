@@ -759,6 +759,31 @@ end
     }
   });
 
+  it('takes its own list of images where a defaults file names one too', () => {
+    // As a file does that a `defaults:` line of the course's own brings in,
+    // which the exporter does not read. Pandoc then has two values, and the
+    // filter opened a file by the name of both and stopped with a stack trace.
+    for (const format of ['pdf', 'docx']) {
+      const images = new PageImages();
+      const { result, messages } = runPandocOn(
+        combined('![Alt](_files/plain.png)', { courseDir, images }),
+        format,
+        images,
+        'metadata:\n  page-images: mine\n',
+      );
+      assert.equal(messages, '', format);
+      if (format === 'pdf') {
+        assert.match(result, /image\("[^"]*\/plain\.png"/);
+        // And none of it is metadata of the document.
+        assert.doesNotMatch(result, /mine/);
+      } else {
+        assert.ok(
+          [...result.keys()].some((name) => name.startsWith('word/media/')),
+        );
+      }
+    }
+  });
+
   it('leaves an SVG that links to a picture out of a PDF, and names its page', () => {
     // Typst stops at one, and names pandoc's copy of the drawing.
     const address = (inside) =>

@@ -817,6 +817,11 @@ migration, which `npx coursewright migrate` carries out and
   its alerts, and printed the exporter's own settings as text. A `body:` under
   `metadata:` took the place of every page of a PDF, as the one under
   `variables:` did.
+- A `page-images:` under `metadata:` in a file that a `defaults:` line of your
+  `defaults.yml` brings in no longer stops an export with the stack trace of a
+  filter. The exporter still does not read such a file, so its other lines are
+  between you and pandoc: a `template:` there stops a Word export, and a `body:`
+  takes the place of every page of a PDF.
 - A PDF or Word export says which image it leaves out, and of which page, when
   the page names it by an absolute path, a `file:` address or a path that leads
   out of `course/`. The alt text took the image's place without a word, where an

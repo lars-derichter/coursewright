@@ -325,7 +325,7 @@ and the export goes on.
 
 Pandoc also reads the files a `defaults:` or a `metadata-files:` line brings in,
 and the exporter does not look into those: a `template:` there stops a Word
-export as it always did.
+export as it always did, and a `body:` takes the place of every page of a PDF.
 
 ### A Theme and Style from a Folder
 
