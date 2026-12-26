@@ -133,6 +133,52 @@ describe('a run that dies while a file item goes to another binary', () => {
   });
 });
 
+describe('a run that dies as it sends a write, while a file item goes to another binary', () => {
+  // The new module item is made and recorded, and the delete of the old one
+  // never reaches Canvas. The row names the new one by then, so nothing here
+  // knew the old one: a sync took it for an item somebody had added, wrote a
+  // file for it and numbered the module anew.
+  for (const [command, next] of [
+    ['push', 'sync'],
+    ['push', 'push'],
+    ['sync', 'sync'],
+    ['sync', 'pull'],
+  ]) {
+    it(`leaves one module item after the next run: ${command}, then ${next}`, async (t) => {
+      const lost = [];
+      for (let at = 1; ; at += 1) {
+        const course = filesCourse(t, tree(true));
+        await course.run('push');
+        const before = here(course);
+        course.write(ITEM, wrapper('second', true));
+        const died = await course.die(command, at, {}, { lost: true });
+        if (died === null) break;
+        lost.push(died.replace(/\d+/g, 'N'));
+        const where = `write ${at} lost, ${died}`;
+
+        await course.run(next);
+        assert.equal(process.exitCode, 0, where);
+        assert.deepEqual(here(course), before, where);
+        if (next === 'pull') await course.run('sync');
+        const items = fileItems(course);
+        assert.equal(items.length, 1, where);
+        assert.equal(rowOf(course).module_item_id, items[0].id, where);
+        assert.equal(rowOf(course).canvas_id, items[0].content_id, where);
+        assert.equal(rowOf(course).left_item, undefined, where);
+        assert.equal(rowOf(course).next_file, undefined, where);
+
+        await course.run('sync');
+        assert.deepEqual(course.canvas.writes(), [], where);
+        assert.deepEqual(here(course), before, where);
+      }
+      assert.ok(
+        lost.includes('DELETE /api/vN/courses/N/modules/N/items/N'),
+        lost.join(', '),
+      );
+    });
+  }
+});
+
 describe('a module item made before a run died, beside a row whose item is gone', () => {
   // Another file item was on the file the item goes to, and somebody deleted
   // its module item in Canvas. Its row still names that file, and a row finds

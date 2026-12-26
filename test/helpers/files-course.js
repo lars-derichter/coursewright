@@ -95,11 +95,12 @@ function filesCourse(t, tree, onCanvas = {}) {
   /**
    * Run a command that dies once Canvas has carried out its write number `at`:
    * Canvas is left as that write made it, and the course and the sync state as
-   * they were when it was sent.
+   * they were when it was sent. With `lost`, it dies as it sends that write,
+   * which Canvas never gets: what was saved after the write before it stays.
    *
    * @returns {Promise<string|null>} The write, or null when the run made fewer.
    */
-  async function die(name, at, options) {
+  async function die(name, at, options, { lost = false } = {}) {
     const live = global.fetch;
     let writes = 0;
     let died = null;
@@ -115,6 +116,9 @@ function filesCourse(t, tree, onCanvas = {}) {
           fs.rmSync(dir, { recursive: true });
           fs.renameSync(kept, dir);
         };
+      }
+      if (lost && died && method !== 'GET' && writes === at) {
+        return fakeResponse({ message: 'dead' }, { status: 400 });
       }
       return live(url, init);
     };

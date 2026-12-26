@@ -239,6 +239,8 @@ Key properties:
   going to another Canvas file: the id of that file, from before its new module
   item is made until the row names both. See
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
+- **`left_item`** on such a row is only there from then until the module item it
+  had on the old file is deleted: the id of that module item.
 
 ### Where a File Goes on Canvas
 
@@ -312,6 +314,15 @@ in `lib/sync/apply.js`, `claimMadeItem` in `lib/sync/plan.js`). The plan says
 which module item that is, and keeps it from the row of any other file item on
 that file: a row whose module item was deleted in Canvas finds its item again by
 the file, and would take this one (`madeFor` in `matchBaseToCanvas`).
+
+The old module item goes last, so a run can end, or Canvas can refuse, between
+the record of the new one and that delete. The row says which module item is
+still to go (`left_item`). The next plan keeps it from reading as an item
+somebody added, and a `push` or a `sync`, for any module that Canvas listed it
+in, removes it first (`remove-canvas-item`, `planLeftItems` in
+`lib/sync/plan.js` and `removeLeftItem` in `lib/sync/apply.js`). The file it was
+on stays where it is when nothing else names it: the row that knew it names the
+new file by then.
 
 A file that moves here therefore stays in its old folder on Canvas until
 something else needs that place. Before an upload that is no replacement, the

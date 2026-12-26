@@ -63,6 +63,7 @@ const VERB_LABELS = {
   rekey: 're-keyed',
   link: 'linked',
   lock: 'locked',
+  remove: 'removed',
   drop: 'dropped',
 };
 

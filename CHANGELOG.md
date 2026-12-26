@@ -1317,6 +1317,10 @@ migration, which `npx coursewright migrate` carries out and
   numbered the module anew. `--prune-canvas` did not remove it. The sync state
   now says which file the item is going to before the request, as `next_file` on
   its row, and the next `push` or `sync` takes the module item that is there.
+  The same went for a run that ended, or that Canvas refused, before the old
+  module item was deleted: it stayed in the module, and a `sync` wrote a file
+  item for it here. The row now names it as `left_item` until it is gone, and
+  the next `push` or `sync` removes it, as "1 item removed" in the report.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and
