@@ -448,6 +448,78 @@ describe('extractFileReferences', () => {
     const refs = extractFileReferences(md, '01-intro/01-welcome.md');
     assert.deepEqual(refs, ['01-intro/_files/real.png']);
   });
+
+  describe('a fence that opens on the line of a list marker', () => {
+    const refsIn = (lines) =>
+      extractFileReferences(lines.join('\n'), '01-intro/01-welcome.md');
+
+    it('ends where it is closed, and the page is read on after it', () => {
+      for (const open of [
+        '- ```',
+        '* ```js',
+        '+ ~~~',
+        '1. ```',
+        '12) ~~~~ sh',
+      ]) {
+        const indent = ' '.repeat(open.indexOf(open.match(/[`~]/)[0]));
+        const close = open.includes('~') ? '~~~~' : '```';
+        const refs = refsIn([
+          open,
+          `${indent}![In](_files/in.png)`,
+          `${indent}${close}`,
+          '',
+          '![After](_files/after.png) and [a file](_files/plan.pdf)',
+        ]);
+        assert.deepEqual(
+          refs,
+          ['01-intro/_files/after.png', '01-intro/_files/plan.pdf'],
+          open,
+        );
+      }
+    });
+
+    it('ends with its list item when nothing closes it', () => {
+      const refs = refsIn([
+        '- ```',
+        '  ![In](_files/in.png)',
+        '',
+        '- ![Next](_files/next.png)',
+        '',
+        '![After](_files/after.png)',
+      ]);
+      assert.deepEqual(refs, [
+        '01-intro/_files/next.png',
+        '01-intro/_files/after.png',
+      ]);
+    });
+
+    it('is none where the backticks are a span of code in the item', () => {
+      const refs = refsIn([
+        '- ```[no](_files/no.pdf)``` and ![Shown](_files/shown.png)',
+        '',
+        '![After](_files/after.png)',
+      ]);
+      assert.deepEqual(refs, [
+        '01-intro/_files/shown.png',
+        '01-intro/_files/after.png',
+      ]);
+    });
+
+    it('leaves the fences after it what they are', () => {
+      const refs = refsIn([
+        '1. ```',
+        '   ![One](_files/one.png)',
+        '   ```',
+        '',
+        '```',
+        '![Two](_files/two.png)',
+        '```',
+        '',
+        '![After](_files/after.png)',
+      ]);
+      assert.deepEqual(refs, ['01-intro/_files/after.png']);
+    });
+  });
 });
 
 // --- replaceOutsideCode ---

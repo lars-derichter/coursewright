@@ -827,6 +827,18 @@ migration, which `npx coursewright migrate` carries out and
   project for instance. After a fence on the line of a list marker the rest of
   the page was taken for code, so its images were missing and its links led
   nowhere; it is read again.
+- A push, `validate` and a rename read such a fence as code too, and the page
+  below it again. A fence that opens on the line of a list marker (`- ```js` or
+  `1. ~~~`), which is how Prettier and a pull write a code block that starts a
+  list item, was not seen, so the line that closes it opened a block instead and
+  everything below counted as code. A push uploaded no image or file linked from
+  there, which left the link dead on Canvas, took such a file for unused, and
+  sent an `[!ATTENTION]` alert there as a plain quote; `validate` checked no
+  address there; a rename rewrote no link there. A page that has such a fence
+  with an image or a file below it reads as changed at the next push or sync,
+  which uploads the file and sends the page again. Any other such page is sent
+  right the next time you change it. `validate` may now report an address it
+  never looked at.
 - A remote image in a format a PDF cannot take, a BMP or a TIFF, is left out of
   the PDF with one line that names the page and the address and says which
   formats it takes. It used to stop the export under a name nobody has seen. An
