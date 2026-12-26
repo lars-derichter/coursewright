@@ -828,6 +828,10 @@ end
       ['MM\0*\0\0\0\x08\0\0', 'a TIFF', ['pdf']],
       ['\0\0\0\x20ftypavif\0\0\0\0', 'an AVIF', ['pdf', 'docx']],
       ['\0\0\0\x18ftypheic\0\0\0\0', 'a HEIC', ['pdf', 'docx']],
+      ['\0\0\x01\0\x01\0\x10\x10\0\0', 'an ICO', ['pdf', 'docx']],
+      ['8BPS\0\x01\0\0\0\0\0\0', 'a PSD', ['pdf', 'docx']],
+      ['\0\0\0\x0cjP  \r\n\x87\n', 'a JPEG 2000', ['pdf', 'docx']],
+      ['\xff\x4f\xff\x51\0\x2f', 'a JPEG 2000', ['pdf', 'docx']],
       ['RIFF\x1a\0\0\0WEBPVP8L', 'a WebP', []],
       ['GIF89a\x01\0\x01\0', 'a GIF', []],
     ]) {
@@ -1122,24 +1126,33 @@ end
   it('leaves a file that is no image out of a Word document, and says so', () => {
     // Under a name that says PNG. A PDF export stops at it and names it; Word
     // got the file as it was, and showed an empty frame for it.
-    fs.writeFileSync(path.join(files, 'notes.png'), 'Not a picture.\n');
-    const body = 'See ![The notes](_files/notes.png) here.';
-    const images = new PageImages();
-    const { result, messages } = runPandocOn(
-      combined(body, { courseDir, images }),
-      'docx',
-      images,
-    );
-    assert.deepEqual(messages.split(/\r?\n/).filter(Boolean), [
-      '[export] Left out an image of the page "A Page": ' +
-        'course/01-mod/_files/notes.png. Its file is not an image, whatever its name says.',
-    ]);
-    const xml = result.get('word/document.xml').toString('utf8');
-    assert.match(wordText(xml), /See The notes here\./);
-    assert.deepEqual(
-      [...result.keys()].filter((name) => name.startsWith('word/media/')),
-      [],
-    );
+    for (const [contents, reason] of [
+      ['Not a picture.\n', 'Its file is not an image, whatever its name says.'],
+      // An image, but one a Word document does not take.
+      [
+        '8BPS\0\x01\0\0\0\0\0\0',
+        'It is a PSD, and a Word document takes a PNG, a JPEG, a GIF, a BMP, a TIFF, a WebP or an SVG.',
+      ],
+    ]) {
+      fs.writeFileSync(path.join(files, 'notes.png'), contents);
+      const body = 'See ![The notes](_files/notes.png) here.';
+      const images = new PageImages();
+      const { result, messages } = runPandocOn(
+        combined(body, { courseDir, images }),
+        'docx',
+        images,
+      );
+      assert.deepEqual(messages.split(/\r?\n/).filter(Boolean), [
+        '[export] Left out an image of the page "A Page": ' +
+          `course/01-mod/_files/notes.png. ${reason}`,
+      ]);
+      const xml = result.get('word/document.xml').toString('utf8');
+      assert.match(wordText(xml), /See The notes here\./);
+      assert.deepEqual(
+        [...result.keys()].filter((name) => name.startsWith('word/media/')),
+        [],
+      );
+    }
   });
 
   it('finds the path of a machine in an SVG where `validate` finds one', () => {

@@ -405,13 +405,29 @@ local function type_of(contents)
   if head:match("^<svg[%s>]") then return "image/svg+xml" end
 end
 
+-- Images all the same, as a phone, a web server or a drawing program gives one,
+-- but none a PDF or a Word document shows, so `type_of` has no type for them.
+local SHOWN_NOWHERE = {
+  { "^....ftypavi", "an AVIF" },
+  { "^....ftyphei", "a HEIC" },
+  { "^....ftypmif", "a HEIC" },
+  { "^\0\0\1\0[^\0]", "an ICO" },
+  { "^8BPS\0", "a PSD" },
+  { "^\0\0\0\x0CjP  \r\n", "a JPEG 2000" },
+  { "^\xFF\x4F\xFF\x51", "a JPEG 2000" },
+}
+
+local function shown_nowhere(contents)
+  for _, kind in ipairs(SHOWN_NOWHERE) do
+    if contents:match(kind[1]) then return kind[2] end
+  end
+end
+
 -- Why the document cannot show an image of these bytes, by its type as
 -- `type_of` has it, or nil. Typst reads no BMP and no TIFF, and stopped at one
--- under a name of pandoc's own. An AVIF or a HEIC, as a phone or a web server
--- gives one, is an image all the same, but one nothing here has a type for.
+-- under a name of pandoc's own.
 local function no_format(kind, contents)
-  local brand = not kind and contents:match("^....ftyp(%w%w%w)")
-  local other = brand and ({ avi = "an AVIF", hei = "a HEIC", mif = "a HEIC" })[brand]
+  local other = not kind and shown_nowhere(contents)
   if not kind and not other then return "What is there is not an image." end
   if not FORMAT:match("docx") then
     other = other or ({ ["image/bmp"] = "a BMP", ["image/tiff"] = "a TIFF" })[kind]
@@ -612,7 +628,8 @@ local function embedded(el, name)
       -- stops at such a file and names it.
       if is_known_by_bytes(mime) then
         if not kind then
-          report(name, "Its file is not an image, whatever its name says.")
+          report(name, shown_nowhere(contents) and no_format(kind, contents)
+            or "Its file is not an image, whatever its name says.")
           return el.caption
         end
         -- And a PNG that is named `.jpg` goes in as the PNG it is.
