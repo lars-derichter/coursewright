@@ -483,6 +483,14 @@ migration, which `npx coursewright migrate` carries out and
   is an error in `npx coursewright validate`, and so in `check`. The website
   build stopped on it with a message that did not name it. Put the page itself
   there, or take the link away.
+- **For a course with a page that says `draft: true`:** a link to such a page is
+  an error in `npx coursewright validate`, and so in `check`. The key is
+  Docusaurus's own: the website leaves the page out, and its build stopped on
+  the link. Take `draft: true` out of the page or take the link away, or write
+  `published: false` instead, which hides the page on Canvas and in an export as
+  well and lets the build keep the words of the link. A draft that no page of
+  the website links to is no error, and a sync and an export treat it as they
+  did.
 
 - **For a course with a module folder called `shared`, without a number:**
   `npx coursewright validate` fails on it, and `push` and `sync` stop before

@@ -297,6 +297,12 @@ project with a `docusaurus.config.js` of its own or a `src/pages` folder the
 link is a warning: `validate` does not read the pages those add, and one of them
 may have that address.
 
+A link to a page that says `draft: true` is an error. That is a key of
+Docusaurus's own: the website leaves the page out, and its build stops on a link
+to it. A sync and an export do not know the key and take the page as any other.
+To keep a page from students everywhere, write `published: false` instead: the
+build then keeps the words of a link to it.
+
 An address in other capitals than its file (`_files/Photo.JPG` for `photo.jpg`)
 is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. The
 error ends with the address as you have to type it, `%20` for a space included.

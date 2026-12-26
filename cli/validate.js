@@ -28,7 +28,7 @@ const {
   siteAddressAdvice,
   siteLinksAmong,
 } = require('../lib/convert/site-links');
-const { siteRoutes } = require('../lib/convert/site-routes');
+const { isDraft, siteRoutes } = require('../lib/convert/site-routes');
 const { isWebUrl } = require('../lib/convert/web-url');
 const { NOT_LOCAL, addressOf, pathOf } = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
@@ -262,6 +262,57 @@ function folderProblems(
 }
 
 /**
+ * The page a link names by its file, as a path under `course/`, or null. An
+ * address from the root is one of `course/` or of the project, as the build
+ * looks it up. An inline one through `@site/` gets the file itself for a
+ * download, so it leads to no page.
+ */
+function pageLinkedTo(relativePath, { address, image, form }, where) {
+  if (image || form === 'jsx' || form === 'new-tab') return null;
+  const written = pathOf(address);
+  if (!/\.mdx?$/.test(written) || NOT_LOCAL.test(address)) return null;
+  const { courseDir, projectRoot } = where;
+  if (!isSiteAddress(address)) {
+    return path.posix.join(path.posix.dirname(relativePath), written);
+  }
+  const alias = written.startsWith('@site/');
+  if (alias && form !== 'reference') return null;
+  const below = written.replace(/^(?:@site)?\//, '');
+  const file = [...(alias ? [] : [courseDir]), projectRoot]
+    .map((dir) => path.join(dir, below))
+    .find((candidate) => fs.existsSync(candidate));
+  return file ? toPosixPath(path.relative(courseDir, file)) : null;
+}
+
+/**
+ * The errors about the links of a page to one that says `draft: true`. Read off
+ * builds with Docusaurus 3.10: it leaves the draft out and stops on a link to
+ * it, in markdown, behind a reference and in a tag alike. A link on a page that
+ * is left out itself it never reads, and one to a page that is unpublished as
+ * well is taken off (src/plugins/remark-unpublished-links.js).
+ *
+ * @param {string} relativePath - Of the page, under `course/`.
+ * @param {Array<object>} links - From `linksIn`.
+ * @param {object} where - As `addressProblems` takes it.
+ * @returns {string[]}
+ */
+function draftProblems(relativePath, links, where) {
+  const { leftOut, pages, sitePages } = where;
+  const problems = new Set();
+  for (const link of links) {
+    const target = pageLinkedTo(relativePath, link, where);
+    // Any other file is no page, draft or not: a broken link already.
+    if (!pages.has(target) && !sitePages.has(target)) continue;
+    if (leftOut(target) !== 'draft') continue;
+    if (leftOut(relativePath)) break;
+    problems.add(
+      `${relativePath}: link to "${link.address}": ${target} says \`draft: true\`, so the website leaves it out, and its build stops on a link to it. Take that line out of the page, or take the link away. With \`published: false\` in its place the page is unpublished, and the build keeps the words of the link.`,
+    );
+  }
+  return [...problems];
+}
+
+/**
  * What is wrong with the links and the images of a page, an `.mdx` page of the
  * website alike.
  *
@@ -279,6 +330,8 @@ function folderProblems(
  * @param {boolean} where.mdx - Whether the site reads the page as MDX.
  * @param {ReturnType<typeof diskNames>} where.names - The run's own.
  * @param {() => ReturnType<typeof siteRoutes>} where.routes - Likewise.
+ * @param {(file: string) => null|'draft'|'unpublished'} where.leftOut - Why
+ *   the website has no page for a file that could be one.
  * @returns {{errors: string[], unsure: string[], onSite: string[],
  *   atRoot: string[],
  *   toSitePages: string[], toLinkedPages: string[],
@@ -305,6 +358,7 @@ function addressProblems(
     mdx,
     names,
     routes,
+    leftOut,
   },
 ) {
   const errors = [];
@@ -478,6 +532,13 @@ function addressProblems(
       routes,
       unsure,
     }),
+    ...draftProblems(relativePath, links, {
+      courseDir,
+      projectRoot,
+      leftOut,
+      pages,
+      sitePages,
+    }),
   );
 
   // Check file references exist on disk
@@ -581,6 +642,35 @@ function tagWarnings(relativePath, raw, body, tokens) {
 }
 
 /**
+ * Why the website leaves out a page, asked of one that a link names: each file
+ * is read once a run. One that is unpublished is that before it is a draft, as
+ * in the build. Null for a page that is there, and for a file that is not.
+ *
+ * @returns {(file: string) => null|'draft'|'unpublished'}
+ */
+function pagesLeftOut(courseDir, projectRoot) {
+  const { hidesItem } = createVisibility({
+    projectDir: projectRoot,
+    courseDir,
+  });
+  const answers = new Map();
+  const answerFor = (file) => {
+    try {
+      const raw = fs.readFileSync(path.join(courseDir, file), 'utf8');
+      const data = parseFrontmatter(raw).data ?? {};
+      if (hidesItem(file, data)) return 'unpublished';
+      return isDraft(data) ? 'draft' : null;
+    } catch {
+      return null;
+    }
+  };
+  return (file) => {
+    if (!answers.has(file)) answers.set(file, answerFor(file));
+    return answers.get(file);
+  };
+}
+
+/**
  * The pages the website has through a symbolic link, by what the build does
  * with them. It leaves out a draft and a page that is unpublished, and stops on
  * any other whose file is no page of the website itself.
@@ -604,7 +694,7 @@ function linkedPages(courseDir, projectRoot) {
     } catch {
       // A page the build stops on for its own reason as well.
     }
-    if (data.draft === true) continue;
+    if (isDraft(data)) continue;
     // A link to a page that is unpublished is taken off in the build, so it
     // passes like one to a page that is there.
     if (entry.built) built.add(entry.file);
@@ -688,6 +778,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
 
   const sitePages = new Set(findSiteOnlyPages(courseDir));
   const behindLinks = linkedPages(courseDir, projectRoot);
+  const leftOut = pagesLeftOut(courseDir, projectRoot);
   const names = diskNames();
   // Every page is read for it, and a link to a folder is rare.
   let ofSite = null;
@@ -905,6 +996,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         mdx: readsMdx,
         names,
         routes,
+        leftOut,
       });
       errors.push(...found.errors);
       warnings.push(...found.unsure);
@@ -1020,6 +1112,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       mdx,
       names,
       routes,
+      leftOut,
     });
     errors.push(...found.errors);
     warnings.push(...found.unsure);

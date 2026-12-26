@@ -7,7 +7,15 @@ const {
   DefaultNumberPrefixParser: parser,
 } = require('@docusaurus/plugin-content-docs/lib/numberPrefix.js');
 
-const { routeOf, siteRoutes } = require('../../lib/convert/site-routes');
+const {
+  validateDocFrontMatter,
+} = require('@docusaurus/plugin-content-docs/lib/frontMatter.js');
+
+const {
+  isDraft,
+  routeOf,
+  siteRoutes,
+} = require('../../lib/convert/site-routes');
 const { cliProject, page } = require('../helpers/cli-project');
 
 /** `routeOf` is a copy of a rule of Docusaurus, which decides. */
@@ -50,6 +58,15 @@ describe('the address of a page', () => {
         });
         assert.equal(routeOf(file, data), theirs, JSON.stringify(data));
       }
+    });
+  }
+});
+
+describe('a draft', () => {
+  for (const draft of [true, false, 'true', 'True', 'false', undefined]) {
+    it(`is what Docusaurus takes for one: ${JSON.stringify(draft)}`, () => {
+      const theirs = validateDocFrontMatter({ draft }).draft ?? false;
+      assert.equal(isDraft({ draft }), theirs);
     });
   }
 });
