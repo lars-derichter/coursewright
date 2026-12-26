@@ -7,6 +7,7 @@ const { RefusalError } = require('../lib/errors');
 const { whyNoItem } = require('../lib/convert/course-scanner');
 const { slugify } = require('../lib/convert/slug');
 const { toPosixPath } = require('../lib/paths/posix');
+const { nameIn } = require('../lib/paths/unicode-form');
 const {
   CATEGORY_FILE,
   updateCategory,
@@ -284,8 +285,11 @@ function resolveModuleSelectors(
   const picked = new Set();
   const unknown = new Set();
   for (const token of tokens) {
-    if (folderNames.includes(token)) {
-      picked.add(token);
+    // As the folder has it: a typed name can have an accented letter in the
+    // other Unicode form than the folder, and looks the same.
+    const named = nameIn(new Set(folderNames), token);
+    if (named !== undefined) {
+      picked.add(named);
       continue;
     }
     const number = token.match(/^(\d+)$/);

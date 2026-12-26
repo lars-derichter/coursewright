@@ -108,6 +108,21 @@ describe('resolveModuleSelectors', () => {
     assert.deepEqual(resolve(['03']), ['03-css-basics']);
   });
 
+  it('takes a name in the other Unicode form, as the folder has it', () => {
+    const one = '07-caf\u00e9';
+    const loose = '07-cafe\u0301';
+    assert.deepEqual(resolveModuleSelectors([one], [...folders, loose]), [
+      loose,
+    ]);
+    assert.deepEqual(resolveModuleSelectors([loose], [...folders, one]), [one]);
+    // The folder that has the name as typed, where two differ in that alone.
+    assert.deepEqual(resolveModuleSelectors([one], [loose, one]), [one]);
+    assert.throws(
+      () => resolveModuleSelectors(['07-cafe'], [...folders, loose]),
+      /Module not found: 07-cafe/,
+    );
+  });
+
   it('takes a number without its leading zero', () => {
     assert.deepEqual(resolve(['3']), ['03-css-basics']);
   });

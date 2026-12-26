@@ -1522,6 +1522,10 @@ migration, which `npx coursewright migrate` carries out and
   that says why, and the links to it are repointed, as for one that cannot be
   moved for another reason. A link to a folder inside the course is followed as
   before.
+- `-m` takes the name of a module with an accented letter in either Unicode
+  form, in a sync and in the commands on modules and items. A name typed on the
+  keyboard for a folder named in the Finder was refused as "Module not found",
+  with two names that look the same.
 
 ### For Work on Coursewright Itself
 
