@@ -11,7 +11,6 @@ global.fetch = async (url) => {
 process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 
-const { finalPathsOf } = require('../../lib/sync/paths');
 const { INVARIANTS, runSeed } = require('../helpers/sync-fuzz');
 
 /**
@@ -45,7 +44,7 @@ const RANGE = 60;
  * finding that is fixed keeps its seed, as a course that once broke.
  */
 const WITNESSES = [
-  116, // NEW: a reorder renames a subfolder a delete still names by its old path
+  116, // S-51, fixed: a reorder renames a subfolder a delete names by its old path
   147, // S-48, fixed: a file Canvas never had, in a module deleted on Canvas
   238, // S-41: a header indented in Canvas
   253, // S-39, fixed: a header deleted in Canvas, the prune and the run after it
@@ -54,6 +53,7 @@ const WITNESSES = [
   282, // S-06, fixed: a module emptied into another and deleted in Canvas
   392, // S-59, fixed: a file nested too deep, in a module deleted on Canvas
   784, // S-44: a subfolder renamed by hand while a file moves out of it
+  1230, // S-51, fixed: the same, in the run that applies it
   1336, // S-50, fixed: a module folder deleted locally, with a new item on Canvas
   2774, // NEW: a create and a delete of one path in one plan
   4105, // S-44: a subfolder deleted here while Canvas adds under its header
@@ -336,43 +336,6 @@ const KNOWN = [
           deletedHeader || rows.get(subfolder)?.canvas_type === 'sub_header'
         );
       });
-    },
-  },
-  {
-    // NEW (not in the review): a local reorder renames a subfolder (and
-    // re-keys its rows), and a delete later in the same plan names a file in
-    // it by its old path: the local delete removes nothing, the Canvas delete
-    // leaves the re-keyed row behind. Recognised: such a delete, and the next
-    // run's action on the same file under the folder's new name.
-    // Todo test: 'NEW: a prune in the run that renumbers its subfolder deletes the file' in known-violations.test.js.
-    finding: 'NEW: reorder renames a subfolder a delete names',
-    invariants: ['samePath', 'converges'],
-    matches(v) {
-      const isDelete = (a) =>
-        [
-          'delete-local-item',
-          'delete-canvas-item',
-          'unlink-canvas-item',
-        ].includes(a.type);
-      if (v.invariant === 'samePath') {
-        return v.extra.renamed != null && isDelete(v.extra.action);
-      }
-      const action = v.extra.nextAction;
-      if (action.itemPath == null) return false;
-      const deletes = v.report.actions.filter(isDelete);
-      return v.report.actions
-        .filter((a) => a.type === 'reorder-local-module')
-        .some((reorder) => {
-          const finalOf = finalPathsOf(reorder.order);
-          return reorder.order.some((entry) => {
-            const renamed = finalOf(entry.itemPath);
-            return (
-              renamed !== entry.itemPath &&
-              action.itemPath.startsWith(`${renamed}/`) &&
-              deletes.some((d) => d.itemPath.startsWith(`${entry.itemPath}/`))
-            );
-          });
-        });
     },
   },
   {

@@ -532,36 +532,73 @@ describe('known planner defects (todo until fixed)', () => {
     );
   });
 
-  // Predicate: 'NEW: reorder renames a subfolder a delete names' in
-  // plan-invariants.test.js.
-  knownDefect(
-    'NEW: a prune in the run that renumbers its subfolder deletes the file',
-    async (t) => {
+  describe('S-51: a prune in the run that renumbers its subfolder', () => {
+    /** "Theory" at 02, and an item added above it on Canvas: it becomes 03. */
+    async function renumberedWorld(t) {
       const world = await syncedWorld(t, {
         '01-week/01-intro.md': linkFile('Intro', 'intro'),
         '01-week/02-theory/_category_.json': category('Theory'),
         '01-week/02-theory/01-a.md': linkFile('A', 'a'),
         '01-week/02-theory/02-b.md': linkFile('B', 'b'),
       });
-      // In Canvas: A deleted, and an item added above "Theory", which moves the
-      // subfolder from 02 to 03 under the Canvas order.
-      const a = await canvasItemTitled('A');
-      await canvasModules.deleteModuleItem(COURSE_ID, a.mod.id, a.item.id);
       const theory = await canvasItemTitled('Theory');
       await addLink(theory.mod.id, 'New', {
         position: theory.item.position,
         indent: 0,
       });
-
-      const policy = POLICIES.sync({ order: 'canvas', pruneLocal: true });
-      await runCommand(world, policy);
-      const left = fs
+      return world;
+    }
+    const namesHere = (world) =>
+      fs
         .readdirSync(world.courseDir, { recursive: true })
         .map((p) => p.split(path.sep).join('/'))
-        .filter((p) => p.endsWith('-a.md'));
-      assert.deepEqual(left, [], 'the pruned file A is gone');
-    },
-  );
+        .filter((p) => p.endsWith('.md'))
+        .sort();
+
+    it('deletes the file under its new path', async (t) => {
+      const world = await renumberedWorld(t);
+      const a = await canvasItemTitled('A');
+      await canvasModules.deleteModuleItem(COURSE_ID, a.mod.id, a.item.id);
+
+      const policy = POLICIES.sync({ order: 'canvas', pruneLocal: true });
+      const { outcome } = await runCommand(world, policy);
+      assert.deepEqual(namesHere(world), [
+        '01-week/01-intro.md',
+        '01-week/02-new.md',
+        '01-week/03-theory/02-b.md',
+      ]);
+      assert.deepEqual(
+        outcome.applied
+          .filter((action) => action.type === 'delete-local-item')
+          .map((action) => action.itemPath),
+        ['01-week/02-theory/01-a.md'],
+        'the report names it as the plan did',
+      );
+      assert.deepEqual(actionsOf(await planOf(world, policy)), []);
+    });
+
+    it('takes the row of an item deleted here off its new path', async (t) => {
+      const world = await renumberedWorld(t);
+      fs.rmSync(path.join(world.courseDir, '01-week/02-theory/01-a.md'));
+
+      const policy = POLICIES.sync({ order: 'canvas', pruneCanvas: true });
+      await runCommand(world, policy);
+      assert.deepEqual(
+        (await canvasModuleNamed('Week')).items.map((item) => item.title),
+        ['Intro', 'New', 'Theory', 'B'],
+      );
+      assert.deepEqual(
+        Object.keys(world.state.modules['01-week'].items).sort(),
+        [
+          '01-week/01-intro.md',
+          '01-week/02-new.md',
+          '01-week/03-theory',
+          '01-week/03-theory/02-b.md',
+        ],
+      );
+      assert.deepEqual(actionsOf(await planOf(world, policy)), []);
+    });
+  });
 
   // Predicate: 'NEW: a create and a delete of one path' in
   // plan-invariants.test.js.

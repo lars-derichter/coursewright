@@ -4841,6 +4841,91 @@ describe('applyPlan, per action type', () => {
     assert.deepEqual(state.modules['01-intro'].items, {});
   });
 
+  it('reports no delete of a local file that was gone already', async () => {
+    silence();
+    const gone = '01-intro/01-gone.md';
+    const courseDir = tempCourse({ '01-intro/02-here.md': 'x\n' });
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: [gone],
+      items: { [gone]: { canvas_type: 'page' } },
+    };
+    mockCanvas([]);
+
+    const outcome = await run(
+      {
+        actions: [
+          {
+            type: 'delete-local-item',
+            folder: '01-intro',
+            itemPath: gone,
+            canvasType: 'page',
+          },
+        ],
+      },
+      { courseDir, state },
+    );
+
+    assert.deepEqual(outcome.applied, []);
+    assert.deepEqual(outcome.errors, []);
+    assert.deepEqual(outcome.skipped, [], 'nothing that fails the run');
+    assert.deepEqual(outcome.kept, [
+      { itemPath: gone, why: 'its file was gone already', gone: true },
+    ]);
+    assert.deepEqual(state.modules['01-intro'].items, {}, 'its row goes');
+  });
+
+  it('deletes the Canvas file of a binary in a folder the run renumbered', async () => {
+    silence();
+    const courseDir = tempCourse({
+      '01-intro/01-part/_category_.json': '{ "label": "Part" }\n',
+    });
+    const state = emptyState();
+    state.modules['01-intro'] = {
+      canvas_module_id: 10,
+      item_order: ['01-intro/01-part'],
+      items: {
+        '01-intro/01-part': { canvas_type: 'sub_header', module_item_id: 30 },
+      },
+    };
+    const refs = ['a.png', 'b.png'].map((n) => `01-intro/01-part/_files/${n}`);
+    for (const ref of refs) state.files[ref] = { canvas_file_id: 500 };
+    const calls = mockCanvas([
+      {
+        method: 'GET',
+        path: '/api/v1/files/500',
+        body: { id: 500, display_name: 'a.png' },
+      },
+      { method: 'DELETE', path: '/api/v1/files/500', body: {} },
+    ]);
+
+    const { errors } = await run(
+      {
+        actions: [
+          {
+            type: 'reorder-local-module',
+            folder: '01-intro',
+            order: [{ itemPath: '01-intro/01-part', position: 2 }],
+          },
+          {
+            type: 'delete-canvas-file',
+            itemPath: refs[0],
+            canvasFileId: 500,
+            title: 'a.png',
+            alsoPaths: [refs[1]],
+          },
+        ],
+      },
+      { courseDir, state },
+    );
+
+    assert.deepEqual(errors, []);
+    assert.ok(fs.existsSync(path.join(courseDir, '01-intro/02-part')));
+    assert.equal(calls.filter((call) => call.method === 'DELETE').length, 1);
+    assert.deepEqual(state.files, {});
+  });
+
   describe('a subfolder whose text header is pruned', () => {
     const HEADER = '01-intro/02-part';
     const plan = {

@@ -233,20 +233,21 @@ the whole-course run does not plan, nothing published or unpublished on Canvas
 for a pair without a recorded state, no plan that differs in anything else for
 having a publish state), then applies one plan to the stateful Canvas fake
 (`test/helpers/canvas-modules-fake.js`) and plans again, which has to plan
-nothing. After a `push` it also compares the order of the linked items on the
-two sides: a push leaves alone a module that looks reordered on Canvas, so there
-an empty second plan does not show that the first run got the order right. The
-seeds are fixed, so a failure names the one that reproduces it, and the run
-takes about six seconds. Where today's planner breaks an invariant, one
-predicate per known defect, named by its finding id, sets exactly that case
-aside; anything else fails. `test/sync/known-violations.test.js` holds one
-directed test per defect in the smallest course that shows it, marked `todo`:
-each runs and fails without failing the suite. `node:test` says nothing when a
-`todo` test starts to pass, so the tests are declared through
-`test/helpers/known-defect.js`, and the last test of the file fails as soon as
-one of them passes, or stops before the assertion that states its finding. The
-fix of a defect therefore turns its test into an ordinary one and removes its
-predicate in the same commit.
+nothing. Every delete the run reports has to have taken the item and its row,
+wherever a reorder of the run had put them. After a `push` it also compares the
+order of the linked items on the two sides: a push leaves alone a module that
+looks reordered on Canvas, so there an empty second plan does not show that the
+first run got the order right. The seeds are fixed, so a failure names the one
+that reproduces it, and the run takes about six seconds. Where today's planner
+breaks an invariant, one predicate per known defect, named by its finding id,
+sets exactly that case aside; anything else fails.
+`test/sync/known-violations.test.js` holds one directed test per defect in the
+smallest course that shows it, marked `todo`: each runs and fails without
+failing the suite. `node:test` says nothing when a `todo` test starts to pass,
+so the tests are declared through `test/helpers/known-defect.js`, and the last
+test of the file fails as soon as one of them passes, or stops before the
+assertion that states its finding. The fix of a defect therefore turns its test
+into an ordinary one and removes its predicate in the same commit.
 
 `test/sync/file-lock-fuzz.test.js` does the same for the lock of a file. Three
 binaries that pages embed and file items wrap go through a run and then four

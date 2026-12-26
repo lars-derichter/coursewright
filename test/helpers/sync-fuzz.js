@@ -5,7 +5,7 @@ const { mock } = require('node:test');
 const { fakeCanvasModules } = require('./canvas-modules-fake');
 
 const { applyPlan } = require('../../lib/sync/apply');
-const { ACTION_RANK, plan } = require('../../lib/sync/plan');
+const { plan } = require('../../lib/sync/plan');
 const {
   gatherCanvas,
   gatherLocal,
@@ -1221,6 +1221,7 @@ const INVARIANTS = {
   inputOrder: 'the plan does not depend on the order of an input array',
   scope: 'a -m run creates and deletes nothing the whole-course run does not',
   vanished: 'nothing disappears from either side that no delete named',
+  deleted: 'a delete that is reported took the item and its row',
   executor: 'the executor carries out the plan without an error',
   converges: 'apply, then plan again, plans nothing',
   sameOrder: 'a push that leaves no order open ends with one on both sides',
@@ -1454,23 +1455,6 @@ function checkPlan(fail, { report, planned, inputs, localPaths }) {
           deleted: deletedPaths.find((dp) => under(entry.itemPath, dp)),
         });
       }
-      // A subfolder the reorder renames takes its files and their rows with
-      // it, so an action that runs after the reorder and names a file inside
-      // it by its old path names a path that is gone.
-      if (finalOf(entry.itemPath) === entry.itemPath) continue;
-      for (const action of actions) {
-        if (
-          ACTION_RANK[action.type] > ACTION_RANK[reorder.type] &&
-          action.itemPath != null &&
-          action.itemPath.startsWith(`${entry.itemPath}/`)
-        ) {
-          fail(
-            'samePath',
-            `reorder renames ${entry.itemPath}, ${action.type} names ${action.itemPath}`,
-            { action, renamed: entry.itemPath },
-          );
-        }
-      }
     }
   }
   for (const action of actions.filter((a) => a.type === 'create-canvas-item')) {
@@ -1638,7 +1622,12 @@ const publishedOn = (snapshot) =>
   );
 
 /** What the executor did, against what the plan named. */
-function checkApplied(fail, { report, policy, before, after, result }) {
+function checkApplied(
+  fail,
+  { report, policy, before, after, result, base, state },
+) {
+  const rowOf = (itemPath) =>
+    base.modules[folderOf(itemPath)]?.items?.[itemPath] ?? null;
   for (const error of result.outcome.errors || []) {
     fail(
       'executor',
@@ -1680,6 +1669,41 @@ function checkApplied(fail, { report, policy, before, after, result }) {
         path: was,
         deleted: deletePaths.find((dp) => under(was, dp)),
       });
+    }
+  }
+  // Every delete of the plan was carried out on what it named, wherever the run
+  // had put that by then, or the run said why not.
+  const applied = new Set(result.outcome.applied);
+  const keysBefore = new Map(
+    [...keysOf(before.local)].map(([key, was]) => [was, key]),
+  );
+  const rowsAfter = new Set(
+    Object.values(state.modules)
+      .flatMap((mod) => Object.values(mod.items || {}))
+      .map((row) => String(row.module_item_id)),
+  );
+  for (const action of report.actions) {
+    const isLocal = action.type === 'delete-local-item';
+    if (!isLocal && !/^(delete|unlink)-canvas-item$/.test(action.type)) {
+      continue;
+    }
+    if (!applied.has(action)) {
+      const said = [...result.outcome.skipped, ...result.outcome.errors];
+      if (said.length === 0) {
+        fail('deleted', `${action.type} ${action.itemPath} not done`, {
+          action,
+        });
+      }
+      continue;
+    }
+    const row = rowOf(action.itemPath);
+    if (row && rowsAfter.has(String(row.module_item_id))) {
+      fail('deleted', `the row of ${action.itemPath} is still there`, {
+        action,
+      });
+    }
+    if (isLocal && keysAfter.has(keysBefore.get(action.itemPath))) {
+      fail('deleted', `${action.itemPath} is still there`, { action });
     }
   }
   const ids = (snapshot) =>
@@ -1867,7 +1891,15 @@ async function runSeed(root, seed) {
       local: snapshotLocal(world),
       canvas: await snapshotCanvas(),
     };
-    checkApplied(record, { report, policy: planned, before, after, result });
+    checkApplied(record, {
+      report,
+      policy: planned,
+      before,
+      after,
+      result,
+      base: inputs.base,
+      state: world.state,
+    });
     const nextInputs = await gather(world);
     const next = planAnswered(nextInputs, chosen.policy, chosen.answers);
     if (!next.report.collision) {

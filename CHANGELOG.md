@@ -747,6 +747,12 @@ migration, which `npx coursewright migrate` carries out and
   long name, so the guard compared two spellings of one folder, found no file of
   the course among what git listed, and took every file for committed: a `pull`
   or a `sync` could overwrite work that was in no commit.
+- `--prune-local` and `--prune-canvas` find an item in a subfolder that the same
+  run renumbers. With `sync --order canvas --prune-local`, an item added on
+  Canvas above a text header made `02-theory` into `03-theory` before the prune
+  looked for `02-theory/01-a.md`: the file stayed, the report counted it as
+  deleted, and the next prune found it again. A file that was gone before the
+  prune reached it is no longer counted as deleted either.
 - A `push` or a `pull` that finds an item again by its type and title, after its
   row was lost from the sync state or after `reset-sync-state`, records the
   order of the module in the same run. The next run used to change

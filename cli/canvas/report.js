@@ -265,9 +265,7 @@ function orphanNotes(orphan, run) {
   if (run.executed && orphan.pruned === true) {
     const why = run.kept.get(orphan.itemPath);
     notes.push(
-      why
-        ? `left there: ${why}`
-        : 'the delete was attempted and it failed; see the errors below',
+      why ?? 'the delete was attempted and it failed; see the errors below',
     );
   }
   return notes.length > 0 ? ` (${notes.join('; ')})` : '';
@@ -506,8 +504,9 @@ function unpublishedLines(unpublished) {
  * @param {object} [options]
  * @param {object[]} [options.applied]    - The actions `applyPlan` actually
  *   ran. Absent means "nothing was executed": report the plan as a preview.
- * @param {Array<{itemPath: string, why: string}>} [options.kept] - The Canvas
- *   files `applyPlan` left where a delete was planned, with what kept each.
+ * @param {Array<{itemPath: string, why: string, gone?: boolean}>}
+ *   [options.kept] - The Canvas files `applyPlan` left where a delete was
+ *   planned, with what kept each, and the local ones that were gone before it.
  * @param {string[]} [options.unlocked] - The embedded files `applyPlan`
  *   unlocked on Canvas, by path.
  * @param {Array<{ref: string, fileId: number, pages: string[],
@@ -540,7 +539,10 @@ function buildReport(report, options = {}) {
     executed: Array.isArray(options.applied),
     landed: appliedIndex(options.applied),
     kept: new Map(
-      (options.kept || []).map(({ itemPath, why }) => [itemPath, why]),
+      (options.kept || []).map(({ itemPath, why, gone }) => [
+        itemPath,
+        gone ? why : `left there: ${why}`,
+      ]),
     ),
   };
 

@@ -1056,6 +1056,13 @@ local change, so the next sync pushes it. A relink that fails warns and leaves
 the reorder standing. `status` and `--dry-run` never call `applyPlan`, so they
 neither rename nor relink.
 
+The deletes of a run come after its reorders, and the plan names what they
+delete by the path it had before. So the executor asks, for each action, where
+the reorders of the run have put that path (`whereItIsNow`): a file pruned out
+of a subfolder that has just gone from `02-theory` to `03-theory` is deleted in
+`03-theory`. The report keeps the name the plan gave it. A local file that turns
+out to be gone already loses its row and is not counted as deleted.
+
 ## Content Conversion
 
 **Markdown to HTML** (`lib/convert/markdown-to-html.js`):

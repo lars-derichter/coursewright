@@ -1951,6 +1951,39 @@ describe('the sync report', () => {
     );
   });
 
+  it('says of an orphan that was gone already that it was', () => {
+    const plan = planOf(
+      [{ type: 'delete-local-item', itemPath: '01-intro/04-x.md' }],
+      {
+        orphans: {
+          canvas: [],
+          local: [
+            {
+              kind: 'item',
+              moduleFolder: '01-intro',
+              itemPath: '01-intro/04-x.md',
+              canvasType: 'page',
+              pruned: true,
+            },
+          ],
+        },
+      },
+    );
+
+    const text = buildReport(plan, {
+      applied: [],
+      kept: [
+        {
+          itemPath: '01-intro/04-x.md',
+          why: 'its file was gone already',
+          gone: true,
+        },
+      ],
+      pruneLocal: true,
+    }).join('\n');
+    assert.match(text, /04-x\.md.*\(its file was gone already\)/);
+  });
+
   it('leaves the planner\u2019s own reason for an orphan it declined to delete', () => {
     // A different fact, and the planner is the only one who knows it. It has to
     // survive untouched, and must not be joined by a failure that never
