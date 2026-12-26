@@ -28,6 +28,33 @@ function writeItem(relativePath, content) {
   fs.writeFileSync(target, content);
 }
 
+describe('validateModules — a module folder named shared', () => {
+  beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-test-'));
+  });
+  afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+  const errorsFor = (folder) => {
+    fs.mkdirSync(path.join(tmpDir, folder));
+    return run().errors;
+  };
+
+  for (const folder of ['shared', 'Shared']) {
+    it(`fails ${folder}, whose files meet those of course/_files/`, () => {
+      const [error, ...others] = errorsFor(folder);
+      assert.match(error, /^shared: .*course\/_files\/.*"01-shared"/i);
+      assert.deepEqual(others, []);
+    });
+  }
+
+  for (const folder of ['01-shared', 'shared-files', 'sharéd']) {
+    it(`takes ${folder}, which is another folder on Canvas`, () => {
+      assert.deepEqual(errorsFor(folder), []);
+    });
+  }
+});
+
 describe('validateModules — file items', () => {
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-test-'));

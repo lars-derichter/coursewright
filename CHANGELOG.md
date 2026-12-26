@@ -482,6 +482,15 @@ migration, which `npx coursewright migrate` carries out and
   build stopped on it with a message that did not name it. Put the page itself
   there, or take the link away.
 
+- **For a course with a module folder called `shared`, without a number:**
+  `npx coursewright validate` fails on it, and `push` and `sync` stop before
+  they send anything. The files such a module holds go to the same folder on
+  Canvas as those of `course/_files/`, where two files of one name replaced each
+  other without a word. Give the folder a number (`01-shared`) and run
+  `npx coursewright check`, which names the links to correct. `status` and
+  `pull` warn about it and go on. A folder that a command or a pull made has a
+  number already.
+
 ### New
 
 - Coursewright is an npm package. The package carries the CLI, the site
