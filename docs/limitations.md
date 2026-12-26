@@ -811,8 +811,11 @@ to merge against even in principle.
   over a page. The binary goes into the `_files/` beside the wrapper instead,
   under the Canvas file's name, and the wrapper is rewritten with
   `file_ref: _files/<name>`. For a wrapper in a subfolder that is the
-  subfolder's own `_files/`, not the module's. A file item first met on Canvas
-  has no `file_ref` to keep, so its binary lands there too.
+  subfolder's own `_files/`, not the module's. The same goes for a `file_ref`
+  that names the binary of another Canvas file, one that another file item is on
+  or that a page shows: the bytes of this item's file never land over it, and
+  the run says in a warning which file it left alone. A file item first met on
+  Canvas has no `file_ref` to keep, so its binary lands there too.
 - **A pull writes a binary path only for the Canvas file that owns it.** The
   name a pull chooses is the Canvas file's name made lowercase and hyphenated,
   accents taken off (`file-<id>` when it has no letter from a to z and no

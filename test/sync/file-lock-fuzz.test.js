@@ -79,8 +79,9 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
  * one (447), an item kept `published: true` on a closed file (115),
  * a dry run announced a file that the run left closed (772), a file was
  * deleted that another module item was on (2005), a file closed for an item
- * was not named (1978), and a published item was closed here for another item
- * of its binary, which had a file of its own on Canvas (2298).
+ * was not named (1978), a published item was closed here for another item of
+ * its binary, which had a file of its own on Canvas (2298), and a pull wrote
+ * the file of one item over the binary of another (1525).
  */
 const RENAMED = [
   ...SEEDS.slice(0, RANGE),
@@ -89,6 +90,7 @@ const RENAMED = [
   304,
   447,
   772,
+  1525,
   1978,
   2005,
   2298,
@@ -440,11 +442,7 @@ async function runAndCheck(
     [],
     'locked late',
   );
-  // A pull writes the bytes of the file an item is on into the binary its wrapper
-  // names, which is another one after such a rename and a new `file_ref`.
-  if (!renaming || command !== 'pull') {
-    assert.deepEqual(otherBytes(course), [], 'other bytes');
-  }
+  assert.deepEqual(otherBytes(course), [], 'other bytes');
   const files = filesOnCanvas(course);
   const stillClosed = new Set(
     closedFiles.map(({ id }) => course.canvas.file(id)).filter(Boolean),

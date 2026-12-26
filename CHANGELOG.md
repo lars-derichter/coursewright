@@ -1409,6 +1409,18 @@ migration, which `npx coursewright migrate` carries out and
   and closed it here, while its file stayed open to students. Two file items now
   count as one file only while they are on one. Without a rename in Canvas
   nothing changes.
+- A `pull`, or a `sync` that Canvas wins, no longer writes the file of one item
+  over the binary of another. A pull downloads a file item's Canvas file onto
+  the path its `file_ref` names. When the author had pointed the wrapper at the
+  binary of another file item, or at one a page shows, and somebody changed the
+  item in Canvas in the meantime, the bytes of the first Canvas file landed over
+  the binary of the second, and the next push sent them up over that file for
+  every item and page that uses it. A `file_ref` that names a binary the sync
+  state has for another Canvas file is now not followed: the file comes down
+  beside the wrapper under the name it has on Canvas, `file_ref` is rewritten to
+  say so, as for a ref that leaves `_files/`, and a warning names both. A ref to
+  a binary no other Canvas file has is kept as before, also when two items share
+  one file, and when an upload in Canvas gave the file a new id.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and
