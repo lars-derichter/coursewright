@@ -148,6 +148,18 @@ Key properties:
   matches nothing and fails silently. Renames do not orphan a row: every command
   that renames re-keys as it goes, and one made by hand is picked up by
   `lib/sync/rename-detect.js`.
+- **The Unicode form of a path.** An accented letter is one character (`é`) or a
+  letter with a loose accent behind it, and a folder does not list a name in the
+  same form everywhere: the Finder writes the second, git on a Mac commits the
+  first, and a clone has the first on every system. The file holds every path in
+  the form in one character, whatever computer saves it (`saveState`). In memory
+  a path has the form the folder lists, which is what the scan and every write
+  of the run have: `loadState` and `readSyncFile` take it from `course/`, for a
+  file with keys in either form, and an item command, which renames before the
+  state hears of it, from its own batches. `lib/project/sync-paths.js` holds all
+  three. It is how the file is read and written, and no migration: a path that
+  is in no folder stays as the file has it, and so does a file in which two rows
+  would come to share a key.
 - **local_hash / canvas_hash**: what each side looked like at the last sync.
   They are never compared to each other, only each against its own stored value,
   which is how the engine tells "changed here" from "changed there".

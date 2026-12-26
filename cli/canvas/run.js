@@ -493,7 +493,10 @@ async function runCommand(command, options = {}) {
 
   // Loading the state is also what refuses a clone pointed at somebody else's
   // Canvas course.
-  const state = loadState(syncFile ? { file: syncFile } : {});
+  const state = loadState({
+    ...(syncFile ? { file: syncFile } : {}),
+    courseDir,
+  });
 
   // One `git status` for the run. A file with uncommitted changes cannot be
   // overwritten by Canvas winning, because git is the undo for this whole

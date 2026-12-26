@@ -1484,6 +1484,18 @@ migration, which `npx coursewright migrate` carries out and
   reach Canvas or an export. A push and the warning of `validate` no longer
   advise to link to "the page's own .md file" for an address of a picture or a
   document: each ends with the one sentence that fits the addresses it names.
+- A sync finds the rows of a module, an item and an embedded file with an
+  accented letter in its name whichever form of that letter `.canvas-sync.json`
+  and the folder have it in. The file kept the form of the computer that pushed,
+  an `e` with a loose accent for a name given in the Finder, while git commits
+  the name with `é` as one character. In a clone, a colleague's or your own, no
+  such row matched: the next sync or push made the module on Canvas a second
+  time, moved its items into it and listed the first module as orphaned, and
+  `rename-module` and the other item commands left the rows behind. The file now
+  has every path in the form in one character on every computer, so the next run
+  that saves it may rewrite such keys once: commit that change with the rest.
+  The website, an export and the extension find the Canvas id of such a path in
+  either form too.
 
 ### For Work on Coursewright Itself
 

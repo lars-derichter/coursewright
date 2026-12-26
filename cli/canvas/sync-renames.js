@@ -7,6 +7,28 @@ const syncState = require('../../lib/sync/state');
 const { allItems, deleteItem, deleteModule, getModule, loadState } = syncState;
 const { renameFolders, renamePaths } = syncState;
 const { courseRelativePath } = require('../../lib/convert/relink-files');
+const { respell, spelledLike } = require('../../lib/project/sync-paths');
+
+/**
+ * The sync state for the batches of a command, or null when the course has
+ * none. A command renames on disk before the state hears of it, so the name
+ * an entry had is no longer in a folder for `loadState` to take the spelling
+ * of: its rows get the spelling the batch has, which is the one the command
+ * read from the folder, and every lookup below is by that.
+ */
+function loadStateFor(batches, { file, courseDir }) {
+  const state = loadState({ allowNull: true, file, courseDir });
+  if (!state) return null;
+  const named = (batches || []).flatMap((batch) =>
+    batch
+      ? [
+          ...(batch.renames || []).map((rename) => rename.from),
+          ...(batch.deleted ? [batch.deleted] : []),
+        ].map((name) => courseRelativePath(courseDir, batch.fromDir, name))
+      : [],
+  );
+  return respell(state, spelledLike(named));
+}
 
 /**
  * Carry the renames a command has just applied to disk into the sync state.
@@ -52,7 +74,7 @@ function recordRenames(
 
   // A course that has never been synced has no rows to carry, and inventing a
   // state file here would claim it had.
-  const state = held || loadState({ allowNull: true, file });
+  const state = held || loadStateFor(groups, { file, courseDir });
   if (!state) return 0;
 
   let moved = 0;
@@ -237,7 +259,7 @@ function dropRowsRenumberedOver(
 
   // A course nobody has pushed has no rows to give up, and inventing a state
   // file here would claim it had — the same reason `recordRenames` allows null.
-  const held = state || loadState({ allowNull: true, file });
+  const held = state || loadStateFor(batches, { file, courseDir });
   if (!held) return [];
 
   const { dropped, stranded } = dropCollisions(held, batches, {
@@ -330,7 +352,7 @@ function recordCourseRenames({ batches, courseDir, tag, file }) {
   );
   if (!renames) return 0;
 
-  const state = loadState({ allowNull: true, file });
+  const state = loadStateFor(batches, { file, courseDir });
   if (!state) return 0;
 
   const { dropped } = dropCollisions(state, batches, { tag, courseDir });

@@ -426,8 +426,12 @@ into the package fails.
   in `lib/project/sync-file.js`, which answers null for a file it cannot use and
   owns the file name, the schema version, the migrations from an older schema
   (`registerMigration`, one line per migration, none yet: an added field needs
-  no new version) and `normaliseBaseUrl`. Only `.canvas-sync.json.tmp-*`, the
-  half-written temp file an interrupted save leaves behind, is ignored.
+  no new version) and `normaliseBaseUrl`. A path in the file has each accented
+  letter in one character; in memory it has the Unicode form `course/` lists,
+  which both readers and the save see to through `lib/project/sync-paths.js`, so
+  never compare a path with a key read any other way. Only
+  `.canvas-sync.json.tmp-*`, the half-written temp file an interrupted save
+  leaves behind, is ignored.
 - `.canvas-sync.lock`: gitignored. The project lock a writing command holds
   while it runs (`lib/project/lock.js`, with the list of commands that take it
   in `cli/project-lock.js`), so two runs cannot each save a sync state that

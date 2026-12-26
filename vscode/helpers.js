@@ -834,6 +834,26 @@ function readSyncState(workspaceRoot) {
 }
 
 /**
+ * The row a record of `.canvas-sync.json` holds under a path. An accented
+ * letter has two Unicode forms, and the file writes it in one character where
+ * a folder may list the other, so a path that is in the record in neither
+ * spelling is looked up by what both come to. The CLI's rule is
+ * lib/project/sync-paths.js.
+ *
+ * @param {object} record - `modules`, a module's `items`, or `files`.
+ * @param {string} key
+ * @returns {object|undefined}
+ */
+function rowUnder(record, key) {
+  if (!isRecord(record)) return undefined;
+  if (Object.hasOwn(record, key)) return record[key];
+  if (/^[\0-\x7f]*$/.test(key)) return undefined;
+  const form = key.normalize();
+  const name = Object.keys(record).find((other) => other.normalize() === form);
+  return name === undefined ? undefined : record[name];
+}
+
+/**
  * The Canvas id recorded for a course file, or null.
  *
  * @param {string} workspaceRoot
@@ -846,7 +866,7 @@ function getCanvasId(workspaceRoot, filePath) {
   const key = relative.split(path.sep).join('/');
   const state = readSyncState(workspaceRoot);
   for (const module of Object.values((state && state.modules) || {})) {
-    const row = (module.items || {})[key];
+    const row = rowUnder(module && module.items, key);
     if (row && row.canvas_id != null) return String(row.canvas_id);
   }
   return null;
@@ -980,7 +1000,7 @@ function unpublishedNotes(workspaceRoot) {
  * @param {string} folderName - Local module folder, e.g. '01-introduction'.
  */
 function moduleCanvasId(state, folderName) {
-  const entry = state && state.modules && state.modules[folderName];
+  const entry = rowUnder(state && state.modules, folderName);
   const id = entry && entry.canvas_module_id;
   return id == null ? null : String(id);
 }
