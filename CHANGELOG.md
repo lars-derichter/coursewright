@@ -1189,6 +1189,13 @@ migration, which `npx coursewright migrate` carries out and
   shows one: that keeps the folder too. The same holds for a subfolder whose
   text header was deleted in Canvas. See
   [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
+- `pull --prune-local` and `sync --prune-local` no longer delete a subfolder
+  whose `_files/` holds an image or another asset that a page outside the
+  subfolder shows, in the same module or in another. The asset went with the
+  folder, the page showed nothing in its place, and no later run said so. The
+  run now deletes the subfolder's own pages, leaves the folder, names the file
+  and the page that shows it, and exits non-zero. See
+  [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
 - A prune no longer deletes a module that holds something the other side never
   had. A file added to a folder whose module was deleted in Canvas keeps the
   folder from `--prune-local`, and an item added in Canvas to a module whose

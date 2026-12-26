@@ -201,3 +201,94 @@ describe('a local prune of a module that holds a file a page elsewhere shows', (
     assert.equal(process.exitCode, 0);
   });
 });
+
+/**
+ * The same one level down: the text header and the item of a subfolder went on
+ * Canvas, and a page that stays shows an image in the subfolder's `_files/`
+ * (S-65 of the engine review).
+ */
+describe('a local prune of a subfolder that holds a file a page outside shows', () => {
+  const shows = (title, ref) =>
+    `---\ntitle: ${title}\npublished: true\n---\n\n![x](${ref})\n`;
+  const SUBFOLDER = {
+    '01-a/01-one.md': page('One'),
+    '02-b/01-two.md': page('Two'),
+    '02-b/02-sub/01-three.md': shows('Three', '_files/x.png'),
+    '02-b/02-sub/_files/x.png': 'png',
+  };
+  const OUTSIDE = {
+    'in another module': {
+      '01-a/01-one.md': shows('One', '../02-b/02-sub/_files/x.png'),
+    },
+    'in the module itself': {
+      '02-b/01-two.md': shows('Two', '02-sub/_files/x.png'),
+    },
+  };
+
+  async function withoutItems(t, extra, gone = []) {
+    const course = filesCourse(t, { ...SUBFOLDER, ...extra });
+    await course.run('push');
+    const { items } = course.state().modules['02-b'];
+    for (const itemPath of [
+      '02-b/02-sub',
+      '02-b/02-sub/01-three.md',
+      ...gone,
+    ]) {
+      course.canvas.dropItem(items[itemPath].module_item_id);
+    }
+    return course;
+  }
+
+  for (const [name, extra] of Object.entries(OUTSIDE)) {
+    const [[shownIn]] = Object.entries(extra);
+    for (const command of ['pull', 'sync']) {
+      it(`leaves the folder and names the page and the file: ${name}, ${command}`, async (t) => {
+        const course = await withoutItems(t, extra);
+        const output = await course.run(command, { pruneLocal: true });
+        assert.equal(course.read('02-b/02-sub/_files/x.png'), 'png');
+        assert.match(
+          output,
+          new RegExp(
+            'Skipped\\n {2}- 02-b/02-sub \\(shown-elsewhere\\): ' +
+              `.*02-b/02-sub/_files/x\\.png.*${shownIn}`,
+          ),
+        );
+        assert.equal(process.exitCode, 1);
+        assert.throws(() => course.read('02-b/02-sub/01-three.md'), /ENOENT/);
+      });
+    }
+  }
+
+  it('deletes the folder once the page no longer shows the file', async (t) => {
+    const course = await withoutItems(t, OUTSIDE['in another module']);
+    await course.run('pull', { pruneLocal: true });
+    course.write('01-a/01-one.md', page('One'));
+    process.exitCode = 0;
+    await course.run('pull', { pruneLocal: true });
+    assert.throws(() => course.read('02-b/02-sub/_files/x.png'), /ENOENT/);
+    assert.equal(process.exitCode, 0);
+  });
+
+  it('deletes a folder whose files only its own pages show', async (t) => {
+    const course = await withoutItems(t);
+    await course.run('pull', { pruneLocal: true });
+    assert.throws(() => course.read('02-b/02-sub/_files/x.png'), /ENOENT/);
+    assert.equal(process.exitCode, 0);
+  });
+
+  it('deletes the folder along with the page of the module that shows the file', async (t) => {
+    const course = await withoutItems(t, OUTSIDE['in the module itself'], [
+      '02-b/01-two.md',
+    ]);
+    await course.run('pull', { pruneLocal: true });
+    assert.throws(() => course.read('02-b/01-two.md'), /ENOENT/);
+    assert.throws(() => course.read('02-b/02-sub/_files/x.png'), /ENOENT/);
+    assert.equal(process.exitCode, 0);
+  });
+
+  it('says nothing of it without the flag', async (t) => {
+    const course = await withoutItems(t, OUTSIDE['in another module']);
+    assert.doesNotMatch(await course.run('pull'), /Skipped/);
+    assert.equal(process.exitCode, 0);
+  });
+});

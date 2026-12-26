@@ -387,8 +387,10 @@ item), since the page that stays would lose it. A subfolder that is deleted by
 itself, after its text header went on Canvas, is held to the rule for a file no
 sync reads by the executor, which looks into the folder before it deletes it
 (`firstFileIn`): what it finds there is an entry under "Skipped" as well, and
-the planner still names the delete in a dry run. Nothing asks there whether a
-page outside the subfolder shows one of its assets.
+the planner still names the delete in a dry run. A page outside the subfolder,
+in the same module or in another, that shows one of its assets holds the folder
+back in the planner, as it does for a module. The items in the subfolder still
+go, and a page of the same module that this run deletes too does not count.
 
 Content is looked up first, the filename second, and a match on the name alone
 is marked `heldByName` on the orphan, which the report and the prompt word as a

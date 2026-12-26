@@ -777,7 +777,8 @@ A subfolder stays while a file in it stays. Deleting a text header in Canvas
 leaves the items under it in place, so `--prune-local` deletes the subfolder
 only when every file in it goes too, and otherwise lists it with the files that
 kept it. A file no sync reads keeps a subfolder as it keeps a module: the run
-leaves the folder, names the file under "Skipped" and exits non-zero.
+leaves the folder, names the file under "Skipped" and exits non-zero. So does an
+image or another asset in its `_files/` that a page outside the subfolder shows.
 
 An empty side is never read as an instruction. When `course/` holds no module,
 or the Canvas course holds none, while the sync state still tracks some, the run
