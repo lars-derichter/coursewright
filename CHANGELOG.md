@@ -1178,6 +1178,13 @@ migration, which `npx coursewright migrate` carries out and
   here. The item now ends unpublished on both sides, and the report names the
   file. On a file that is open, or new to Canvas, a `sync` still takes the state
   along.
+- A `push` names a locked file that it sends new contents for a file item that
+  says `published: true`. Somebody had locked the file in Canvas, and the push
+  only said "1 item marked unpublished" under "Left alone". That goes for a
+  `file_ref` that names a file of the same name in another folder too, which
+  Canvas takes for the same file. The file and the item are under "Locked on
+  Canvas before this run, and left locked" now, also after a `sync`, and a dry
+  run and `status` say so beforehand.
 - `status` no longer lists the file behind a file item as one nothing embeds any
   more, and a dry run with `--prune-canvas` no longer says it would delete it.
   That happened once no page linked the file itself any longer, for instance

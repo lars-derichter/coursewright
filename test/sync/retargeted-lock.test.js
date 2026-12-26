@@ -234,12 +234,71 @@ describe('a push of a file item whose file was locked in Canvas', () => {
     assert.ok(!isOpen(course, rowOf(course).canvas_id));
   });
 
+  it('names the file when the new one has its name elsewhere', async (t) => {
+    // Canvas has no folder in the name of an upload over a file it knows, so
+    // the bytes go over the locked file.
+    const MORE = '02-next/_files/first.docx';
+    for (const command of ['push', 'sync']) {
+      const { course, first } = await lockedInCanvas(t, {
+        '02-next/_category_.json':
+          '{ "label": "Next", "position": 2, "customProps": { "published": true } }\n',
+        '02-next/01-more.md': page().replace('Basics', 'More'),
+        [MORE]: 'another first',
+      });
+      course.write(
+        ITEM,
+        wrapper('first').replace('_files', '../02-next/_files'),
+      );
+      const dry = await course.run(command, { dryRun: true });
+      assert.match(
+        dry,
+        new RegExp(
+          'Locked on Canvas, and would be left locked\\n {2}- ' +
+            `${MORE} \\(Canvas file ${first}\\); ${ITEM} would be on it`,
+        ),
+      );
+      const out = await course.run(command);
+      const { canvas_id: now } = rowOf(course);
+      assert.ok(!isOpen(course, now));
+      assert.match(
+        out,
+        new RegExp(
+          'Locked on Canvas before this run, and left locked\\n {2}- ' +
+            `${MORE} \\(Canvas file ${now}\\); ${ITEM} is on it now`,
+        ),
+      );
+      assert.match(out, /publish it in the Files area of the course/);
+      const says = command === 'sync' ? /and here as well/ : /whatever it says/;
+      assert.match(out, says);
+      assert.equal(process.exitCode, 0);
+      // Its lock was set there: nothing opens it, and no request locks it.
+      assert.deepEqual(locks(course), []);
+      if (command === 'sync') continue;
+      assert.equal(rowOf(course).published, true);
+      await course.run('push');
+      assert.deepEqual(course.canvas.writes(), []);
+    }
+  });
+
+  it('names no file twice that another file item closes', async (t) => {
+    const { course } = await lockedInCanvas(t, {
+      [OTHER]: other('first', { published: false }),
+    });
+    course.write(FIRST, 'changed');
+    assert.doesNotMatch(
+      await course.run('push', { dryRun: true }),
+      /left locked/,
+    );
+    assert.doesNotMatch(await course.run('push'), /left locked/);
+  });
+
   it('keeps the file locked when it stays on it with new contents', async (t) => {
     const { course } = await lockedInCanvas(t);
     course.write(FIRST, 'first, changed');
     const out = await course.run('push');
     assert.ok(!isOpen(course, rowOf(course).canvas_id));
     assert.match(out, /1 item marked unpublished/);
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
   });
 });
 

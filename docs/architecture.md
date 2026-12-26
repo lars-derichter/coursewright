@@ -851,9 +851,12 @@ that item is off the file (`closersGone`), the published one opens it, at the
 end of the run when the other leaves after it. While the other is still on
 Canvas, because its file here is gone and no prune deleted it or because Canvas
 refused the delete, the file stays locked. A dry run and `status` name the file
-as well (`foreseeFoundLocks`). For such an item alone they ask Canvas what the
-run would ask before its upload: the file the item is on, the one it goes to,
-and the list of the course's files when the state does not know that one.
+as well (`foreseeFoundLocks`). A lock on the file the item stays on is named in
+the same way when new bytes go over it, new contents or a binary of the same
+name in another folder: the gather read that file, so it takes no request. For
+an item that goes to another file they ask Canvas what the run would ask before
+its upload: the file the item is on, the one it goes to, and the list of the
+course's files when the state does not know that one.
 
 The other way round, a file that somebody opened in Canvas under an unpublished
 file item, or that a published one on the same file opened, stays open when a
