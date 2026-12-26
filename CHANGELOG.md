@@ -1143,6 +1143,10 @@ migration, which `npx coursewright migrate` carries out and
   longer counts on deleting it. The prune found the new item in time and left
   the file, except when the upload for that item failed in the same run: then it
   deleted the file.
+- `npx coursewright publish` says so when it opens nothing, because another file
+  item for the same file is still unpublished, and names that item. It only said
+  "1 marked published", and the next `sync` marked the item unpublished again.
+  `unpublish` names the items whose file it closes as well.
 - A `push` leaves a lock that somebody set in Canvas on the file it was set on.
   When a file item that says `published: true` went to another file afterwards,
   the push took the lock along: it closed the new file, and every other file

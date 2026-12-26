@@ -385,3 +385,72 @@ describe('a path typed otherwise than the disk spells it', () => {
     ]);
   });
 });
+
+describe('two file items for one file', () => {
+  const wrapper = (title, published, ref = '_files/a.docx') =>
+    `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: ${ref}\n` +
+    `published: ${published}\n---\n`;
+  const ONE = '01-intro/05-one.md';
+  const TWO = '02-more/02-two.md';
+  const pair = (one, two, options = {}) =>
+    project({
+      ...options,
+      tree: {
+        '01-intro/_files/a.docx': 'a',
+        [ONE]: wrapper('One', one),
+        [TWO]: wrapper('Two', two, '../01-intro/_files/a.docx'),
+      },
+    });
+  const says = (dir, item) => /^published: (.*)$/m.exec(files(dir)[item])[1];
+
+  it('says that a published one leaves the file closed for the other', () => {
+    const dir = pair(false, false);
+    for (const count of ['1 marked published', '1 already was']) {
+      const { status, text } = run(dir, ['publish', ONE]);
+      assert.equal(status, 0);
+      assert.ok(text.includes(count), text);
+      assert.match(
+        text,
+        /01-intro\/_files\/a\.docx stays closed to students until 02-more\/02-two\.md is published too/,
+      );
+    }
+    assert.equal(says(dir, ONE), 'true');
+    assert.equal(says(dir, TWO), 'false', 'the other one is as it was');
+
+    const { text } = run(dir, ['publish', TWO]);
+    assert.doesNotMatch(text, /stays closed/);
+  });
+
+  it('says nothing when both are published at once', () => {
+    const { text } = run(pair(false, false), ['publish', ONE, TWO]);
+    assert.match(text, /2 marked published/);
+    assert.doesNotMatch(text, /closed/);
+  });
+
+  it('says that an unpublished one closes the file for the other', () => {
+    const dir = pair(true, true);
+    const { status, text } = run(dir, ['unpublish', ONE]);
+    assert.equal(status, 0);
+    assert.match(
+      text,
+      /closes 01-intro\/_files\/a\.docx for 02-more\/02-two\.md as well/,
+    );
+    assert.equal(says(dir, TWO), 'true', 'the other one is as it was');
+    assert.doesNotMatch(run(dir, ['unpublish', TWO]).text, /closes/);
+  });
+
+  it('counts a file without a wrapper as an item on itself', () => {
+    const dir = project({
+      tree: {
+        [ONE]: wrapper('One', false, '03-solution.zip'),
+      },
+    });
+    const { text } = run(dir, ['publish', '01-intro/03-solution.zip']);
+    assert.match(text, /03-solution\.zip stays closed to students until/);
+  });
+
+  it('says nothing in a course without Canvas, which has no locks', () => {
+    const dir = pair(false, false, { state: null });
+    assert.doesNotMatch(run(dir, ['publish', ONE]).text, /stays closed/);
+  });
+});

@@ -5,6 +5,7 @@ const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { whyNoItemAt } = require('./item-utils');
 const { COURSE_DIR } = require('./module-utils');
+const { itemsByFile } = require('./validate-published');
 const { scanCourse } = require('../lib/convert/course-scanner');
 const {
   FrontmatterError,
@@ -32,13 +33,8 @@ const { messageOf, visible } = require('../lib/visible-text');
  */
 
 /** Everything with a publish state, by its path under `course/`. */
-const byPath = () =>
-  new Map(
-    // A file that cannot be read is named when it is to be marked (`mark`).
-    publishables(scanCourse(COURSE_DIR, { onUnreadable: () => {} })).map(
-      (entry) => [entry.key, entry],
-    ),
-  );
+const byPath = (modules) =>
+  new Map(publishables(modules).map((entry) => [entry.key, entry]));
 
 /** A path under `course/` with forward slashes, or null for one outside it. */
 function courseKey(absolute) {
@@ -95,8 +91,8 @@ function resolveTarget(given, everything) {
 }
 
 /** The things to mark, each once, in course order. */
-function selectTargets(paths, { all }) {
-  const everything = byPath();
+function selectTargets(modules, paths, { all }) {
+  const everything = byPath(modules);
   if (paths.length === 0) {
     if (!all) {
       throw new RefusalError(
@@ -144,10 +140,43 @@ function mark({ key, kind }, published) {
   return true;
 }
 
+/**
+ * Say where another file item for the same file decides what a mark does. The
+ * two are one file on Canvas, open or closed for both, and unpublished wins, so
+ * publishing one of them opens nothing, and unpublishing one closes the other.
+ */
+function nameSharedFiles(command, modules, targets, syncFile) {
+  const marked = new Set(targets.map(({ key }) => key));
+  const list = (items) => items.join(' and ');
+  for (const [ref, items] of itemsByFile(modules, COURSE_DIR, syncFile)) {
+    const { open, closed } = items;
+    if (open.length === 0 || closed.length === 0) continue;
+    const those = open.length === 1 ? 'it' : 'them';
+    const rule =
+      'They are for one file, which is open or closed on Canvas for all of ' +
+      `them, and the next sync writes \`published: false\` into ${those}.`;
+    if (command === 'publish' && open.some((item) => marked.has(item))) {
+      const are = closed.length === 1 ? 'is' : 'are';
+      log.warn(
+        `[publish] ${ref} stays closed to students until ${list(closed)} ` +
+          `${are} published too, so ${list(open)} opens nothing yet. ${rule}`,
+      );
+    }
+    if (command === 'unpublish' && closed.some((item) => marked.has(item))) {
+      log.warn(
+        `[unpublish] This closes ${ref} for ${list(open)} as well. ${rule} ` +
+          'To keep one open, give it a copy of the file under another name.',
+      );
+    }
+  }
+}
+
 function run(command, paths, options) {
   const published = command === 'publish';
   const state = published ? 'published' : 'unpublished';
-  const targets = selectTargets(paths || [], options);
+  // A file that cannot be read is named when it is to be marked (`mark`).
+  const modules = scanCourse(COURSE_DIR, { onUnreadable: () => {} });
+  const targets = selectTargets(modules, paths || [], options);
 
   const changed = [];
   const failed = [];
@@ -186,6 +215,7 @@ function run(command, paths, options) {
     return;
   }
   const syncFile = readSyncFile(syncFilePath(PROJECT_ROOT));
+  nameSharedFiles(command, modules, targets, syncFile);
   const overruled = targets.filter(({ key }) =>
     awaitsCanvasState(syncFile, key),
   );

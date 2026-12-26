@@ -620,6 +620,13 @@ unless you add `--all`. A path that names something else (a file in `_files/`,
 the course home page) is refused, and then nothing is changed for the other
 paths either.
 
+Two file items can be for one file, which on Canvas is open or closed for both.
+Unpublished wins, so a `publish` of one of them names the other when that one is
+still unpublished: students cannot open the file until both are published, and
+the next `sync` would unpublish the first again. An `unpublish` names the items
+it closes the file for as well. Neither changes the other item; see
+[Published or Not](frontmatter.md#published-or-not).
+
 ```bash
 npx coursewright publish course/03-loops/02-lab.md   # one item
 npx coursewright publish --all course/03-loops       # a module and all in it

@@ -72,12 +72,13 @@ function publishWarnings(modules, courseDir, projectRoot) {
 }
 
 /**
- * A warning for each file that a published and an unpublished file item are for.
- * It is one file on Canvas, with one lock, and a sync has it closed for both.
+ * The file items for each file under `course/`, by its path: those that say they
+ * are published, and those that do not. What a sync has not taken from Canvas
+ * yet says nothing here. `publish` asks it as well.
  *
- * What a sync has not taken from Canvas yet says nothing here either.
+ * @returns {Map<string, {open: string[], closed: string[]}>}
  */
-function splitFiles(modules, courseDir, syncFile) {
+function itemsByFile(modules, courseDir, syncFile) {
   const byFile = new Map();
   for (const item of modules.flatMap((mod) => flattenItems(mod.items))) {
     const { canvasType, relativePath } = item;
@@ -97,7 +98,15 @@ function splitFiles(modules, courseDir, syncFile) {
     on[published ? 'open' : 'closed'].push(relativePath);
     byFile.set(ref, on);
   }
-  return [...byFile]
+  return byFile;
+}
+
+/**
+ * A warning for each file that a published and an unpublished file item are for.
+ * It is one file on Canvas, with one lock, and a sync has it closed for both.
+ */
+function splitFiles(modules, courseDir, syncFile) {
+  return [...itemsByFile(modules, courseDir, syncFile)]
     .filter(([, { open, closed }]) => open.length > 0 && closed.length > 0)
     .map(
       ([ref, { open, closed }]) =>
@@ -241,4 +250,4 @@ function missingFiles(courseDir, folder) {
     );
 }
 
-module.exports = { publishWarnings };
+module.exports = { itemsByFile, publishWarnings };
