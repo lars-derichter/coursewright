@@ -1597,6 +1597,10 @@ migration, which `npx coursewright migrate` carries out and
   it. `npx coursewright validate` still reports such a link, whatever the page
   it leads to.
 
+- `npx coursewright new-item` names the folder of the new item as its path in
+  the project, `Created 03-new.md in course/02-week-2/`, whatever folder you ran
+  it in. Run inside the module folder it said `in /`, and from a subsection
+  `in ../`.
 - The warning of `npx coursewright validate` about a body that opens with a
   level-1 heading says what each output does with that line: Canvas and an
   export show it as a second heading below the title, and the website shows it

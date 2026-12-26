@@ -246,6 +246,16 @@ function sourceProblem(given) {
 }
 
 /**
+ * A folder of the course as its path in the project, `course/01-intro`, for the
+ * line that says where an item went. Relative to the folder the command ran in
+ * it is nothing at all from inside the module, the one place an item command
+ * finds its module by itself, and `..` from a subsection of it.
+ */
+function folderInProject(dir) {
+  return toPosixPath(path.relative(path.dirname(COURSE_DIR), dir));
+}
+
+/**
  * Create the item on disk. Shared by the interactive and flag-driven paths.
  * Returns the created entry name.
  *
@@ -430,7 +440,7 @@ async function newItem(options = {}) {
       filePath,
     });
     console.log(
-      `\n[new-item] Created ${visible(createdName)} in ${visible(path.relative(process.cwd(), targetDir))}/`,
+      `\n[new-item] Created ${visible(createdName)} in ${visible(folderInProject(targetDir))}/`,
     );
     reportResult({ created: [path.join(targetDir, createdName)] });
     return;
@@ -536,7 +546,7 @@ async function newItem(options = {}) {
   });
 
   console.log(
-    `\n[new-item] Created ${visible(createdName)} in ${visible(path.relative(process.cwd(), targetDir))}/`,
+    `\n[new-item] Created ${visible(createdName)} in ${visible(folderInProject(targetDir))}/`,
   );
   reportResult({ created: [path.join(targetDir, createdName)] });
 }

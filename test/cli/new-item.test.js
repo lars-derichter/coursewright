@@ -90,10 +90,10 @@ function assignment(dir, points) {
  * The timeout is what turns a question this list does not answer into a failure
  * that names the transcript, rather than a suite that hangs.
  */
-function interactively(dir, answers, args = []) {
+function interactively(dir, answers, args = [], cwd = dir) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [CLI, 'new-item', ...args], {
-      cwd: dir,
+      cwd,
       env: { ...process.env, CW_PROJECT_ROOT: dir },
     });
     let stdout = '';
@@ -647,6 +647,64 @@ describe('npx coursewright new-item --type url', () => {
       ),
     );
     assert.equal(data.external_url, 'https://example.com/docs');
+  });
+});
+
+describe('where npx coursewright new-item says the item is', () => {
+  // The folder as its path in the project, whatever folder the command ran in:
+  // relative to that folder it was nothing at all from inside the module,
+  // which left "in /", and `../` from a subsection of it.
+  const LINE = /^\[new-item\] Created 0\d-new\.md in course\/01-intro\/$/m;
+  const FLAGS = ['--module', '01-intro', '--type', 'page', '--name', 'New'];
+  const inside = (dir, ...more) =>
+    path.join(dir, 'course', '01-intro', ...more);
+
+  it('is the folder in the project, from the project root', () => {
+    const dir = project();
+    assert.match(newItem(dir, FLAGS).stdout, LINE);
+  });
+
+  it('is the same from inside the module and from a subsection of it', () => {
+    const dir = project();
+    fs.mkdirSync(inside(dir, '01-part'));
+    for (const cwd of [inside(dir), inside(dir, '01-part')]) {
+      const run = spawnSync(process.execPath, [CLI, 'new-item', ...FLAGS], {
+        cwd,
+        env: { ...process.env, CW_PROJECT_ROOT: dir },
+        input: '',
+        encoding: 'utf8',
+        timeout: 30000,
+      });
+      assert.equal(run.status, 0, run.stderr);
+      assert.match(run.stdout, LINE);
+    }
+  });
+
+  it('is the same after the questions, asked inside the module', async () => {
+    const dir = project();
+    const run = await interactively(
+      dir,
+      [
+        ['Item type', 'page'],
+        ['Item name', 'New'],
+        ['Position', ''],
+      ],
+      [],
+      inside(dir),
+    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, LINE);
+  });
+
+  it('names a subsection below its module', () => {
+    const dir = project();
+    fs.mkdirSync(inside(dir, '01-part'));
+    const run = newItem(dir, [...FLAGS, '--subsection', '01-part']);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(
+      run.stdout,
+      /^\[new-item\] Created 01-new\.md in course\/01-intro\/01-part\/$/m,
+    );
   });
 });
 
