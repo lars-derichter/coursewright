@@ -296,4 +296,67 @@ describe('the tree marks what the website leaves out, and nothing else', () => {
       });
     }
   }
+
+  // A sync writes its rows with `é` as one character, and the Finder names a
+  // file with a loose accent behind the `e`.
+  for (const [label, disk, recorded] of [
+    ['a file named in the Finder', 'NFD', 'NFC'],
+    ['a sync file from before', 'NFC', 'NFD'],
+  ]) {
+    it(`and finds the row of an accented name in either form: ${label}`, () => {
+      const recordedAs = (rows) =>
+        Object.fromEntries(
+          Object.entries(rows).map(([key, row]) => [
+            key.normalize(recorded),
+            row,
+          ]),
+        );
+      const onDisk = (name) => name.normalize(disk);
+      // The other modules wait for a sync. Of the pages here one was synced and
+      // one was not, and nothing of the last module says anything but its row.
+      const module = '05-caf\u00e9';
+      const silent = '06-th\u00e9';
+      const states = { '01-caf\u00e9.md': true, '02-th\u00e9.md': null };
+      const entry = synced(module, true, states);
+      write(
+        '.canvas-sync.json',
+        file({
+          ...every(undefined, older),
+          ...recordedAs({
+            [module]: { ...entry, items: recordedAs(entry.items) },
+            [silent]: synced(silent, true),
+          }),
+        }),
+      );
+      write(
+        `course/${onDisk(module)}/_category_.json`,
+        JSON.stringify({ customProps: { published: true } }),
+      );
+      const pages = Object.keys(states).map((page) =>
+        onDisk(`${module}/${page}`),
+      );
+      for (const page of pages) write(`course/${page}`, '---\ntitle: A\n---\n');
+      write(`course/${onDisk(silent)}/01-a.md`, '');
+
+      const courseDir = path.join(dir, 'course');
+      const site = createVisibility({ projectDir: dir, courseDir });
+      const note = unpublishedNotes(dir);
+      const marked = (name, kind) =>
+        note(path.join(courseDir, name), kind) !== null;
+      assert.deepEqual(
+        [
+          marked(onDisk(silent), 'folder'),
+          ...pages.map((page) => marked(page, 'markdown')),
+        ],
+        [true, true, false],
+      );
+      assert.deepEqual(
+        [
+          site.hidesModule(onDisk(silent)),
+          ...pages.map((page) => site.hidesItem(page)),
+        ],
+        [true, true, false],
+      );
+    });
+  }
 });

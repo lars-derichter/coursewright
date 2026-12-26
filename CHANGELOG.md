@@ -1488,7 +1488,8 @@ migration, which `npx coursewright migrate` carries out and
   a form of their own sent it to Canvas twice. A file a folder lists as
   unpublished stays hidden when the list has the other form, as it does after a
   commit on a Mac: a website built on Linux took it along for a page that links
-  to it.
+  to it. The Course Manager marks such a page or module as unpublished where the
+  website leaves it out, also while other modules wait for their first sync.
 - A file or a folder with a line break in its name no longer breaks a line of
   the CLI in two: the break shows as `\u000a` in what every command says of it,
   from the list `rename-item` lets you choose from to the warnings of a sync. A

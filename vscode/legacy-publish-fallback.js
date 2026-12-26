@@ -15,8 +15,14 @@
  * @returns {boolean} Whether its publish state was not taken from Canvas yet.
  */
 module.exports = function waitsForCanvas(state, folder, itemPath) {
-  const row = itemPath === null ? undefined : state?.items.get(itemPath);
-  const entry = row ?? state?.modules.get(folder);
+  // An accented letter has two forms, and a row can have another than the disk.
+  const find = (rows, name) =>
+    rows?.get(name) ??
+    [...(rows ?? [])].find(
+      ([key]) => key.normalize() === name.normalize(),
+    )?.[1];
+  const row = itemPath === null ? undefined : find(state?.items, itemPath);
+  const entry = row ?? find(state?.modules, folder);
   if (entry) return typeof entry.published !== 'boolean';
   const onCanvas = [...(state?.modules.values() ?? [])].filter(
     (module) => module.canvas_module_id != null,

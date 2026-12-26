@@ -119,6 +119,28 @@ describe('what waits for Canvas', () => {
     }
   });
 
+  it('finds a row in either form of an accented letter', () => {
+    for (const [disk, recorded] of [
+      ['NFD', 'NFC'],
+      ['NFC', 'NFD'],
+    ]) {
+      const [folder, page] = ['01-caf\u00e9', '01-caf\u00e9/01-a.md'].map(
+        (name) => name.normalize(disk),
+      );
+      const rows = (published) => ({
+        modules: new Map([
+          [folder.normalize(recorded), { canvas_module_id: 1, published }],
+          ['02-b', { canvas_module_id: 2 }],
+        ]),
+        items: new Map([[page.normalize(recorded), { published }]]),
+      });
+      for (const itemPath of [null, page]) {
+        assert.equal(waitsForCanvas(rows(true), folder, itemPath), false);
+        assert.equal(waitsForCanvas(rows(undefined), folder, itemPath), true);
+      }
+    }
+  });
+
   it('is no module made since every module on Canvas has its state', () => {
     const modules = (rows) => ({
       modules: new Map(Object.entries(rows)),
