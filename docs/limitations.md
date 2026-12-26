@@ -545,7 +545,9 @@ The scanner is strict, and quiet about most of it:
 - **A symbolic link is no item.** A link to a file or a folder kept elsewhere is
   skipped, by a sync and an export as by the commands on items and modules: they
   leave its name and its number alone, and refuse one you point them at. They
-  also stop before they give another item the name a link has. Put the file
+  also stop before they give another item the name a link has. A pull and a sync
+  write nothing through a link: an item or a file from Canvas that would land at
+  the name of one is skipped, with a line that names the link. Put the file
   itself in the module, or offer it through a
   [`file_ref`](frontmatter.md#file-item) in a `_files/` folder.
 - **Numeric prefixes drive order.** A file or folder without a `NN-` prefix gets

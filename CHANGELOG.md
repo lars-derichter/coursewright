@@ -1462,6 +1462,13 @@ migration, which `npx coursewright migrate` carries out and
 - A control character in an address, which a `%00` or a `%0A` in it stands for,
   shows as an escape (`\u0000`) in what `validate`, `check-links` and a sync say
   about it, where a terminal swallowed it or broke the line on it.
+- A pull or a sync no longer writes a new item through a symbolic link that has
+  its name. The write followed the link, so it replaced a file outside the
+  course or made one there, and a link in place of a module folder or a
+  subsection took the whole folder along. Such an item is skipped now, with a
+  line that names the link, and the rest of the run goes on. A file from Canvas
+  that would land in a `_files/` folder at the name of a link is skipped too,
+  where one whose target was gone was replaced.
 
 ### For Work on Coursewright Itself
 

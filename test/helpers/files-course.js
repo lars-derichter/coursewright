@@ -78,6 +78,7 @@ function filesCourse(t, tree, onCanvas = {}) {
   return {
     canvas,
     write,
+    path: (relative) => path.join(courseDir, relative),
     remove: (relative) =>
       fs.rmSync(path.join(courseDir, relative), { recursive: true }),
     move: (from, to) =>
