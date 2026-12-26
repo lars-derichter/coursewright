@@ -34,9 +34,13 @@ const {
  *   where an extension author runs everything — starts the downloaded Electron
  *   as a Node interpreter and it dies on `bad option: --extensionTestsPath`.
  *   `runTests()` from `@vscode/test-electron` does not scrub them.
- * - **It runs twice, against two layouts, both built in the system temp
- *   directory.** First the 1.x layout, where the CLI sits beside `course/` in
- *   `cli/index.js`: copies of `cli/`, `lib/`, `src/` and `package.json` with
+ * - **Everything it makes goes into one folder of its own**, made under the
+ *   system temp directory for this run and removed when it ends, the `.vsix`
+ *   included. Two runs at once would otherwise install from, open and delete
+ *   each other's.
+ * - **It runs twice, against two layouts, both built in that folder.** First
+ *   the 1.x layout, where the CLI sits beside `course/` in `cli/index.js`:
+ *   copies of `cli/`, `lib/`, `src/` and `package.json` with
  *   `starter/course/` and `starter/course.config.yml` beside them, which is
  *   what a course made from the 1.x template looks like and what this
  *   checkout was until the course moved to `starter/`. Then a thin project: a
@@ -61,8 +65,6 @@ const {
  */
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EXTENSION_DIR = path.join(ROOT, 'vscode');
-const VSIX = path.join(EXTENSION_DIR, 'coursewright.vsix');
 
 /**
  * The downloaded VS Code. Inside the repository, gitignored, and the one thing
@@ -71,7 +73,16 @@ const VSIX = path.join(EXTENSION_DIR, 'coursewright.vsix');
 const CACHE_DIR = path.join(ROOT, '.vscode-test');
 
 /**
- * The window state of the run, thrown away and rebuilt every time.
+ * This run's own folder, which holds everything below. `removeRunDir` takes it
+ * away again. A short name, for the reason `USER_DATA_DIR` gives.
+ */
+const RUN_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-smoke-'));
+
+/** The extension as this run packages it. */
+const VSIX = path.join(RUN_DIR, 'coursewright.vsix');
+
+/**
+ * The window state of the run, thrown away with it.
  *
  * Outside the repository because throwaway state does not belong in somebody's
  * checkout, and because it leaves `.vscode-test/` holding nothing but the
@@ -86,7 +97,7 @@ const CACHE_DIR = path.join(ROOT, '.vscode-test');
  * characters. Length alone is not the rule, and this does not claim to know
  * what is; it keeps the path short and stays out of the way.
  */
-const USER_DATA_DIR = path.join(os.tmpdir(), 'cw-smoke-user-data');
+const USER_DATA_DIR = path.join(RUN_DIR, 'user');
 
 /**
  * Where the `.vsix` is installed, and the path whose location is an assertion
@@ -103,19 +114,19 @@ const USER_DATA_DIR = path.join(os.tmpdir(), 'cw-smoke-user-data');
  * passed. Out here the same edit fails at activation, which is what an install
  * does.
  */
-const EXTENSIONS_DIR = path.join(os.tmpdir(), 'cw-smoke-extensions');
+const EXTENSIONS_DIR = path.join(RUN_DIR, 'ext');
 
 /**
  * The thin project the second run opens, and that run's own window state.
- * Rebuilt every run, outside the repository for the reasons `USER_DATA_DIR`
- * gives, and with a user-data directory of its own so the first run's
- * remembered views cannot wake the extension before the lazy-activation case.
+ * Outside the repository for the reasons `USER_DATA_DIR` gives, and with a
+ * user-data directory of its own so the first run's remembered views cannot
+ * wake the extension before the lazy-activation case.
  */
-const THIN_PROJECT_DIR = path.join(os.tmpdir(), 'cw-smoke-thin');
+const THIN_PROJECT_DIR = path.join(RUN_DIR, 'thin');
 
-/** The 1.x-layout course the first run opens, rebuilt every run likewise. */
-const LEGACY_PROJECT_DIR = path.join(os.tmpdir(), 'cw-smoke-legacy');
-const THIN_USER_DATA_DIR = path.join(os.tmpdir(), 'cw-smoke-user-data-thin');
+/** The 1.x-layout course the first run opens. */
+const LEGACY_PROJECT_DIR = path.join(RUN_DIR, 'legacy');
+const THIN_USER_DATA_DIR = path.join(RUN_DIR, 'user2');
 
 /** What of this checkout the thin project's engine is made of. */
 const ENGINE_COPIES = ['cli', 'lib', 'schemas', 'src', 'package.json'];
@@ -182,6 +193,9 @@ function killTree(pid, signal) {
   }
 }
 
+/** The pid of the command that is running, for a run that is stopped. */
+let running = null;
+
 /**
  * Run a command to completion, or kill it and everything under it when
  * `timeoutMs` runs out. Resolves with the exit code; rejects only when the
@@ -210,6 +224,7 @@ function spawnBounded(command, args, timeoutMs, extraEnv = {}) {
       },
     );
 
+    running = child.pid;
     let timedOut = false;
     let hardKill;
     const timer = setTimeout(() => {
@@ -231,6 +246,7 @@ function spawnBounded(command, args, timeoutMs, extraEnv = {}) {
       reject(error);
     });
     child.on('exit', (code, signal) => {
+      running = null;
       clearTimeout(timer);
       clearTimeout(hardKill);
       resolve({ code, signal, timedOut });
@@ -254,7 +270,6 @@ function linkNodeModules(dir) {
  * project's engine is a copy.
  */
 function buildLegacyProject() {
-  fs.rmSync(LEGACY_PROJECT_DIR, { recursive: true, force: true });
   fs.mkdirSync(LEGACY_PROJECT_DIR, { recursive: true });
   for (const entry of ENGINE_COPIES) {
     fs.cpSync(path.join(ROOT, entry), path.join(LEGACY_PROJECT_DIR, entry), {
@@ -277,7 +292,6 @@ function buildLegacyProject() {
  * describes it.
  */
 function buildThinProject() {
-  fs.rmSync(THIN_PROJECT_DIR, { recursive: true, force: true });
   const engineDir = path.join(THIN_PROJECT_DIR, 'node_modules', 'coursewright');
   fs.mkdirSync(engineDir, { recursive: true });
   for (const entry of ENGINE_COPIES) {
@@ -314,6 +328,27 @@ function buildThinProject() {
     fs.writeFileSync(
       path.join(dir, `01-${name}-page.md`),
       `---\ntitle: Page ${name}\ncanvas_type: page\n---\n\nText.\n`,
+    );
+  }
+}
+
+/**
+ * Remove this run's folder, however the run ended. `rmSync` removes the links
+ * to this checkout's `node_modules`, not what they lead to. An editor that is
+ * still closing can hold a file on Windows, hence the retries, and a folder
+ * that stays behind fails no test.
+ */
+function removeRunDir() {
+  try {
+    fs.rmSync(RUN_DIR, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 200,
+    });
+  } catch (error) {
+    process.stderr.write(
+      `test:vscode: could not remove ${RUN_DIR} (${error.message})\n`,
     );
   }
 }
@@ -370,14 +405,6 @@ function hostArgs(folder, userDataDir) {
 }
 
 async function main() {
-  if (!fs.existsSync(VSIX)) {
-    fail(
-      `no packaged extension at ${path.relative(ROOT, VSIX)}. This test runs ` +
-        'against the .vsix rather than the source folder, so run it as ' +
-        '`npm run test:vscode`, which packages it first.',
-    );
-  }
-
   const version = process.env.CW_VSCODE_VERSION || DEFAULT_VERSION;
   const timeoutMs =
     Number(process.env.CW_VSCODE_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS;
@@ -388,13 +415,22 @@ async function main() {
   });
   const cli = resolveCliPathFromVSCodeExecutablePath(executable);
 
-  // Both directories are rebuilt every run. A stale install would let a
-  // command that no longer exists answer for itself, and a stale user-data
-  // directory remembers which views were open, which decides whether the
-  // extension is already awake when the first case asserts that it is not.
-  fs.rmSync(EXTENSIONS_DIR, { recursive: true, force: true });
-  fs.rmSync(USER_DATA_DIR, { recursive: true, force: true });
+  // The script `vscode:install` packages with, so this is the artifact an
+  // author installs. The last `-o` is the one that counts, and it is what
+  // keeps two runs from writing one file.
+  const packaged = await spawnBounded(
+    process.platform === 'win32' ? 'npm.cmd' : 'npm',
+    ['--prefix', ROOT, 'run', 'vscode:package', '--', '-o', VSIX],
+    timeoutMs,
+  );
+  if (packaged.code !== 0) {
+    fail(`packaging the extension exited ${packaged.code ?? packaged.signal}`);
+  }
 
+  // Both directories are new. A stale install would let a command that no
+  // longer exists answer for itself, and a stale user-data directory remembers
+  // which views were open, which decides whether the extension is already awake
+  // when the first case asserts that it is not.
   const install = await spawnBounded(
     cli,
     [
@@ -418,22 +454,17 @@ async function main() {
       layout: 'legacy',
       folder: LEGACY_PROJECT_DIR,
       userDataDir: USER_DATA_DIR,
-      prepare: buildLegacyProject,
+      build: buildLegacyProject,
     },
     {
       layout: 'thin',
       folder: THIN_PROJECT_DIR,
       userDataDir: THIN_USER_DATA_DIR,
-      prepare: buildThinProject,
+      build: buildThinProject,
     },
   ];
   for (const run of runs) {
-    // The legacy run's user-data directory was rebuilt above and holds the
-    // install; the thin run starts from an empty one of its own.
-    if (run.prepare) run.prepare();
-    if (run.userDataDir !== USER_DATA_DIR) {
-      fs.rmSync(run.userDataDir, { recursive: true, force: true });
-    }
+    run.build();
     process.stdout.write(`\n# layout: ${run.layout} (${run.folder})\n`);
     const host = await spawnBounded(
       executable,
@@ -458,4 +489,11 @@ async function main() {
   process.stdout.write(`\ntest:vscode: passed against VS Code ${version}\n`);
 }
 
+process.on('exit', () => {
+  if (running) killTree(running, 'SIGKILL');
+  removeRunDir();
+});
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => process.exit(1));
+}
 main().catch((error) => fail(error && error.stack ? error.stack : error));

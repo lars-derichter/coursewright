@@ -480,7 +480,9 @@ would find a course here. `smoke.js` learns which run it is in from
 
 It is not part of `npm test`. The first run downloads about 130MB of VS Code
 into `.vscode-test/` (gitignored, and cached in CI); after that a run is about
-twenty seconds for the two runs.
+twenty seconds for the two runs. The launcher makes one folder in the system
+temp directory for each run and removes it at the end, so two runs can go at
+once.
 
 Five things about how it is put together are load-bearing, and all five are easy
 to undo by accident.

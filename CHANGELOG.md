@@ -1548,6 +1548,9 @@ migration, which `npx coursewright migrate` carries out and
 - The export job of the test workflow installs `rsvg-convert` on Linux, so the
   test of an image that has the name pandoc gives its rendering of an SVG runs
   in CI. It skips without the program, and no CI machine had it.
+- `npm run test:vscode` makes a folder of its own in the system temp directory
+  for each run, packages the extension into it and removes it at the end, so two
+  runs at once no longer install from and delete each other's files.
 
 ## 1.10.0 (2026-12-09)
 
