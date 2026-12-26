@@ -6,6 +6,7 @@ const {
   scanCourse,
   findSiteOnlyPages,
   markdownPages,
+  pagesFromOutside,
   findUnreadable,
   flattenItems,
 } = require('../lib/convert/course-scanner');
@@ -41,6 +42,7 @@ const {
 const { visible, visibleLines } = require('../lib/visible-text');
 const { envIsTracked } = require('../lib/project/env-in-git');
 const { hashBinaryFile } = require('../lib/project/hash');
+const { createVisibility } = require('../lib/project/visibility');
 const { publishWarnings } = require('./validate-published');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
@@ -565,6 +567,34 @@ function tagWarnings(relativePath, raw, body) {
 }
 
 /**
+ * One error for each symbolic link that brings a page into the course from
+ * outside it, unless the website leaves the page out.
+ */
+function linkedPageErrors(courseDir, projectRoot) {
+  const { hidesItem } = createVisibility({
+    projectDir: projectRoot,
+    courseDir,
+  });
+  const byLink = new Map();
+  for (const { link, file } of pagesFromOutside(courseDir)) {
+    if (byLink.has(link)) continue;
+    let data = {};
+    try {
+      const raw = fs.readFileSync(path.join(courseDir, file), 'utf8');
+      data = parseFrontmatter(raw).data;
+    } catch {
+      // A page the build stops on for its own reason as well.
+    }
+    if (data.draft !== true && !hidesItem(file, data)) byLink.set(link, file);
+  }
+  return [...byLink].map(([link, file]) =>
+    link === file
+      ? `${link}: a symbolic link to a page outside course/, and the website build stops on it. Put the page itself here, or take the link away.`
+      : `${link}: a symbolic link to a folder outside course/ with a page in it (${file}), and the website build stops on that page. Put the folder itself here, or take the link away.`,
+  );
+}
+
+/**
  * Validate scanned modules against the files on disk.
  * Collects messages instead of printing them, so it can be unit tested. A
  * control character in what a message quotes is shown as an escape.
@@ -925,6 +955,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     warnings.push(...found.unsure);
     warnings.push(...rootSiteWarnings(file, found.atRoot));
   }
+
+  errors.push(...linkedPageErrors(courseDir, projectRoot));
 
   // What the site reads and the loops above did not: a page in a folder nested
   // too deep for a sync, and the frontmatter of a page that is no item.

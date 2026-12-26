@@ -553,7 +553,9 @@ The scanner is strict, and quiet about most of it:
   folder: each says so and leaves the file the link leads to as it is.
   `movetomodule-item` moves no binary into a `_files/` folder that is a link out
   of the course: the binary stays in the module it was in, and the links to it
-  are repointed. Put the file itself in the module, or offer it through a
+  are repointed. The website does follow a link, and its build stops on a page
+  from outside `course/`, so `validate` reports a link to one as an error. Put
+  the file itself in the module, or offer it through a
   [`file_ref`](frontmatter.md#file-item) in a `_files/` folder.
 - **Numeric prefixes drive order.** A file or folder without a `NN-` prefix gets
   position 0, so it sorts first and ties with every other unprefixed sibling in

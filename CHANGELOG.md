@@ -451,6 +451,12 @@ migration, which `npx coursewright migrate` carries out and
   error in `npx coursewright validate`, and so in `check`, on a page beside the
   modules and in an `.mdx` page as well. The website build stopped on it.
   Correct the path, or take `canvas_type: file` off the page.
+- **For a course with a symbolic link to a page outside `course/`:** such a
+  link, or one to a folder with a page in it, is an error in
+  `npx coursewright validate`, and so in `check`. A sync and an export skip it,
+  and the website build stopped on it with a message that did not name it. Put
+  the page itself in the course, or take the link away. A link to a page that is
+  unpublished or a draft passes, as in the build.
 
 ### New
 
