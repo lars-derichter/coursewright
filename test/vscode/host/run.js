@@ -210,10 +210,14 @@ function spawnBounded(command, args, timeoutMs, extraEnv = {}) {
   const viaShell =
     process.platform === 'win32' && /\.(cmd|bat)$/i.test(command);
   const quoted = (value) => `"${value}"`;
+  // Not the bare name of a script the shell finds on the PATH, though: in one
+  // that `cmd` was given in quotes, `%~dp0` is the working directory, and
+  // `npm.cmd` then looks for its own files in this repository.
+  const named = (value) => (/[\\/\s]/.test(value) ? quoted(value) : value);
 
   return new Promise((resolve, reject) => {
     const child = cp.spawn(
-      viaShell ? quoted(command) : command,
+      viaShell ? named(command) : command,
       viaShell ? args.map(quoted) : args,
       {
         env: { ...hostEnv(), ...extraEnv },
