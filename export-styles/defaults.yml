@@ -2,8 +2,9 @@
 # Override by placing a defaults.yml in sources/export-style/.
 #
 # Template, filter, reference-doc, input and output paths are supplied on the
-# command line, and so is the reader: a page is GitHub Flavored Markdown, and a
-# `from:` here is ignored. Layout defaults (papersize, fontsize, margin, lang,
+# command line, and so is the reader: a page is GitHub Flavored Markdown. A line
+# here for one of those is ignored, with a warning; docs/customisation.md of the
+# package lists every such line. Layout defaults (papersize, fontsize, margin, lang,
 # region) live in template.typ's conf() signature. A `variables:` of your own
 # goes over those, and `--var` over both.
 #

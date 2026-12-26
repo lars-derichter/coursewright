@@ -810,23 +810,16 @@ async function exportCmd(paths = [], options = {}) {
   }
   log.verbose(`[export] style ${style.name}, theme ${theme.name}`);
 
-  // A course's own defaults.yml goes to pandoc as it is, but for two things.
+  // A course's own defaults.yml goes to pandoc as it is, but for these.
   const defaults = readDefaults(style.defaultsFile);
   const defaultsName = displayPath(style.defaultsFile);
-  if (defaults.reader) {
+  for (const { line, reason } of defaults.ignored) {
     log.warn(
-      `[export] Ignored \`${defaults.reader}\` in ${defaultsName}: a page is ` +
-        'GitHub Flavored Markdown in an export, as it is on the website and ' +
-        'on Canvas. Take the line out.',
-    );
-  }
-  for (const line of defaults.overruled) {
-    log.warn(
-      `[export] Ignored \`${line}\` in ${defaultsName}: the format of an ` +
-        'export and the file it goes to are what `-f` and `-o` say. Take the ' +
+      `[export] Ignored \`${line}\` in ${defaultsName}: ${reason}. Take the ` +
         'line out.',
     );
   }
+  style.defaults = defaults.rest;
   if (format === 'pdf') {
     try {
       variables = {
@@ -1008,6 +1001,7 @@ async function run({ style, theme, variables, ...opts }) {
     ...opts,
     filter: style.filter,
     defaultsFile: style.defaultsFile,
+    defaults: style.defaults,
     template: style.template,
     referenceDoc: style.referenceDoc,
     // Theme colours travel as pandoc variables so template.typ reads them

@@ -575,8 +575,14 @@ function checkLaidOutPdf(file) {
   );
 }
 
-/** A defaults.yml of the author's own; it names a reader, which is ignored. */
+/**
+ * A defaults.yml of the author's own. What would break the export is in it as
+ * well: `template:` stopped a Word export, and `page-images:` either of them.
+ */
 const OWN_DEFAULTS = `from: markdown
+template: my.typ
+metadata:
+  page-images: mine
 variables:
   margin: 3.5cm
   papersize: letter
@@ -589,6 +595,9 @@ function checkOwnDefaults(project, output) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'defaults.yml'), OWN_DEFAULTS);
   exportCourse(project, 'pdf', output, ['-m', '90', '--var', 'papersize=a5']);
+  const word = output.replace(/\.pdf$/, '.docx');
+  exportCourse(project, 'docx', word, ['-m', '90']);
+  check(startsWith(word, [0x50, 0x4b]), 'a Word export is made as well');
   const boxes = run('pdftotext', ['-bbox', '-enc', 'UTF-8', output, '-']);
   const [, width] = /<page width="([\d.]+)"/.exec(boxes);
   check(

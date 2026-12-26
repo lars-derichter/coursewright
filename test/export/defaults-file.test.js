@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { readDefaults } = require('../../lib/export/defaults-file');
+const { IGNORED, readDefaults } = require('../../lib/export/defaults-file');
 
 describe('readDefaults', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-defaults-'));
@@ -16,17 +16,19 @@ describe('readDefaults', () => {
     return readDefaults(file);
   };
 
+  const lines = (yaml) => read(yaml).ignored.map(({ line }) => line);
+
   it('finds the reader under each of its two names', () => {
-    assert.equal(read('from: markdown\n').reader, 'from: markdown');
-    assert.equal(
-      read('reader: markdown+smart\n').reader,
+    assert.deepEqual(lines('from: markdown\n'), ['from: markdown']);
+    assert.deepEqual(lines('reader: markdown+smart\n'), [
       'reader: markdown+smart',
-    );
+    ]);
   });
 
-  it('has none for a file that names none, or the one pages are in', () => {
+  it('has nothing to ignore in a file without one, or with the one pages are in', () => {
     for (const yaml of ['', 'toc-depth: 2\n', 'from: gfm\n', '- a list\n']) {
-      assert.equal(read(yaml).reader, null, yaml);
+      assert.deepEqual(read(yaml).ignored, [], yaml);
+      assert.equal(read(yaml).rest, null, yaml);
     }
   });
 
@@ -38,16 +40,49 @@ describe('readDefaults', () => {
     assert.deepEqual(read('toc-depth: 2\n').variables, {});
   });
 
-  it("finds what names a format or a file to write, which are the command's", () => {
-    assert.deepEqual(read('toc-depth: 2\n').overruled, []);
+  it('finds each line that would break an export or that it answers itself', () => {
     assert.deepEqual(
-      read('to: html\nwriter: docx\noutput-file: out/x.pdf\n').overruled,
-      ['to: html', 'writer: docx', 'output-file: out/x.pdf'],
+      lines(
+        'to: html\nwriter: docx\noutput-file: out/x.pdf\ntemplate: my.typ\n' +
+          'reference-doc: my.docx\npdf-engine: xelatex\nignore-args: true\n' +
+          'dump-args: true\nstrip-comments: true\n' +
+          'metadata:\n  page-images: [a, b]\nvariables:\n  body: gone\n',
+      ),
+      [
+        'to: html',
+        'writer: docx',
+        'output-file: out/x.pdf',
+        'template: my.typ',
+        'reference-doc: my.docx',
+        'pdf-engine: xelatex',
+        'ignore-args: true',
+        'dump-args: true',
+        'strip-comments: true',
+        'metadata: page-images: ["a","b"]',
+        'variables: body: gone',
+      ],
     );
   });
 
+  it('gives pandoc the rest of the file, read as pandoc reads it', () => {
+    const { rest, variables } = read(
+      'template: my.typ\ntoc-depth: 2\nfilters: ["${.}/a.lua", b.lua]\n' +
+        'metadata:\n  page-images: x\n  date: 2026-01-01\n  note: ${.} yes\n' +
+        '  draft: yes\nvariables:\n  body: gone\n  margin: 2cm\n',
+    );
+    assert.deepEqual(JSON.parse(rest), {
+      'toc-depth': 2,
+      // The folder of the file, which the copy is not in.
+      filters: [`${root.split(path.sep).join('/')}/a.lua`, 'b.lua'],
+      // Text to pandoc, all of it.
+      metadata: { date: '2026-01-01', note: '${.} yes', draft: 'yes' },
+      variables: { margin: '2cm' },
+    });
+    assert.deepEqual(variables, { margin: '2cm' });
+  });
+
   it('leaves a file that is no YAML, or not there, to pandoc', () => {
-    const nothing = { reader: null, overruled: [], variables: {} };
+    const nothing = { ignored: [], rest: null, variables: {} };
     assert.deepEqual(read('from: [markdown\n'), nothing);
     assert.deepEqual(readDefaults(path.join(root, 'none.yml')), nothing);
   });
@@ -55,7 +90,23 @@ describe('readDefaults', () => {
   it('finds nothing to say about the shipped one', () => {
     assert.deepEqual(
       readDefaults(path.join(__dirname, '../../export-styles/defaults.yml')),
-      { reader: null, overruled: [], variables: {} },
+      { ignored: [], rest: null, variables: {} },
+    );
+  });
+
+  it('has each key in the list of the docs, and no other', () => {
+    const docs = fs.readFileSync(
+      path.join(__dirname, '../../docs/customisation.md'),
+      'utf8',
+    );
+    const [, section] = docs.split('### What a `defaults.yml` Cannot Set');
+    const rows = section.split(/^###? /m)[0].match(/^\| `.*$/gm);
+    const listed = rows.flatMap((row) =>
+      [...row.split(' | ')[0].matchAll(/`([^`]+)`/g)].map(([, key]) => key),
+    );
+    assert.deepEqual(
+      listed.sort(),
+      IGNORED.map(([keys]) => `${keys.join(': ')}:`).sort(),
     );
   });
 });

@@ -791,6 +791,15 @@ migration, which `npx coursewright migrate` carries out and
   `to: html` there, a Word export wrote HTML into a file named `.docx` and
   reported it as written, and a PDF export stopped; with `output-file:` the
   document went to that file and the export failed looking for it.
+- The same goes for the other lines of that file the exporter cannot work with,
+  and each warning says what to use instead. A `page-images:` under `metadata:`
+  stopped any export with the stack trace of a filter, `template:` stopped a
+  Word export, and `dump-args:` either one. `ignore-args:` left an empty
+  document that was reported as written, a `body:` under `variables:` took the
+  place of every page of a PDF, and `strip-comments:` lost the backslash of a
+  `\~`. `reference-doc:` and `pdf-engine:` never did anything.
+  [What a `defaults.yml` Cannot Set](docs/customisation.md#what-a-defaultsyml-cannot-set)
+  lists them all.
 - A PDF or Word export says which image it leaves out, and of which page, when
   the page names it by an absolute path, a `file:` address or a path that leads
   out of `course/`. The alt text took the image's place without a word, where an
