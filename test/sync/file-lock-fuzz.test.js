@@ -42,10 +42,10 @@ const RANGE = 40;
 
 /**
  * Seeds outside the range under which the engine once opened a file, called one
- * unused that a new file item is on (139), or closed one for a lock that was set
- * on another (1416).
+ * unused that a new file item is on (139), closed one for a lock that was set on
+ * another (1416), or called one locked that it had published (954).
  */
-const WITNESSES = [139, 431, 575, 632, 776, 1416];
+const WITNESSES = [139, 431, 575, 632, 776, 954, 1416];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
 

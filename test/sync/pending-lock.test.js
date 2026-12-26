@@ -177,6 +177,37 @@ describe('a lock that Canvas refused after an upload', () => {
 });
 
 describe('the lock of an unpublished file item that Canvas refused', () => {
+  it('is over when the author publishes a new file item on the file', async (t) => {
+    // No page links the binary, so only the row of the item names the file.
+    const course = filesCourse(t, {
+      ...TREE,
+      [BASICS]: page('').replace(/\[.*/, 'x'),
+      [ITEM]: wrapper(false),
+    });
+    await course.run('push');
+    const row = course.state().modules['01-start'].items[ITEM];
+    const id = row.canvas_id;
+    // Somebody deleted its module item, so nothing on Canvas is on the file.
+    course.canvas.dropItem(row.module_item_id);
+    course.canvas.file(id).published = true;
+    course.setState({
+      ...course.state(),
+      pending_locks: { [id]: 'course.docx' },
+    });
+    course.write(
+      '02-next/02-word.md',
+      wrapper(true).replace('_files', '../01-start/_files'),
+    );
+
+    const out = await course.run('push');
+    assert.ok(isOpen(course, id));
+    assert.equal(course.state().pending_locks, undefined);
+    assert.doesNotMatch(out, /Locked on Canvas after all/);
+    // The run opened it, for the new item.
+    assert.doesNotMatch(out, /Open on Canvas with an unpublished file item/);
+    assert.equal(process.exitCode, 0);
+  });
+
   it('is set by a push for another module alone', async (t) => {
     const course = filesCourse(t, {
       ...TREE,
