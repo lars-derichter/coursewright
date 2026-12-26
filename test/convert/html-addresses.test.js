@@ -47,6 +47,54 @@ describe('mapHtmlAddresses', () => {
   });
 });
 
+describe('the srcset of an image', () => {
+  // The other versions of the image, of which a browser takes the one that
+  // fits, before the `src` (the half of C-38 of the review that was left).
+  const TAG =
+    '<img srcset="_files/a.png 1x, _files/b.png 480w" alt="d" src="_files/a.png">';
+
+  it('is read as a list of addresses, each up to its descriptor', () => {
+    for (const [srcset, addresses] of [
+      ['a.png 1x, b.png 2x', ['a.png', 'b.png']],
+      ['a.png, b.png 2x', ['a.png', 'b.png']],
+      [' a.png 480w,\n b,c.png 800w ', ['a.png', 'b,c.png']],
+      [
+        'data:image/png;base64,AA 1x,b.png',
+        ['data:image/png;base64,AA', 'b.png'],
+      ],
+      [' , ', []],
+    ]) {
+      assert.deepEqual(
+        found(`<img srcset="${srcset}">`),
+        addresses.map((address) => `img ${address}`),
+        srcset,
+      );
+    }
+    assert.deepEqual(found('<source srcset="a.png 1x">'), []);
+  });
+
+  it('keeps its descriptors and stays one list, whatever the answers hold', () => {
+    assert.equal(
+      mapHtmlAddresses(TAG, ({ address }) =>
+        address === '_files/b.png' ? 'my "b".png,' : null,
+      ),
+      TAG.replace('_files/b.png', 'my%20&quot;b&quot;.png%2C'),
+    );
+  });
+
+  it('names files of the page, and follows a rename', () => {
+    assert.deepEqual(extractFileReferences(TAG, '01-a/01-one.md'), [
+      '01-a/_files/a.png',
+      '01-a/_files/b.png',
+    ]);
+    const lookup = (p) => (p === '01-a/_files/b.png' ? '01-a/_files/c.png' : p);
+    assert.deepEqual(
+      relinkMarkdown(TAG, '01-a/01-one.md', '01-a/01-one.md', lookup),
+      { text: TAG.replace('b.png', 'c.png'), changed: 1 },
+    );
+  });
+});
+
 describe('what reads the links of a page, for one written as HTML', () => {
   it('finds the file it needs', () => {
     assert.deepEqual(

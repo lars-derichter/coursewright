@@ -4,6 +4,7 @@ const path = require('path');
 const {
   htmlAddresses,
   isRelativeAddress,
+  mapSrcset,
 } = require('../../lib/convert/html-addresses');
 
 /**
@@ -20,7 +21,8 @@ const {
  * first half of this puts each address in the page a second time, as a markdown
  * link or image of its own in a carrier at the end, before any of them runs.
  * The second half, once the HTML of the page is parsed, takes the carriers out
- * and writes what became of each into the tag it stands for.
+ * and writes what became of each into the tag it stands for. So for each address
+ * in the `srcset` of an image, which a browser prefers to its `src`.
  */
 
 const CARRIER = 'cwHtmlAddress';
@@ -41,10 +43,26 @@ function textAttribute(node, name) {
 function addressesOf(node) {
   if (node.type === 'html') return htmlAddresses(node.value);
   if (JSX.has(node.type) && ADDRESS_OF[node.name]) {
-    const address = textAttribute(node, ADDRESS_OF[node.name]);
-    if (address) return [{ element: node.name, address }];
+    const element = node.name;
+    const address = textAttribute(node, ADDRESS_OF[element]);
+    const found = address ? [address] : [];
+    mapSrcset(srcsetOf(node) ?? '', (each) => {
+      found.push(each);
+      return null;
+    });
+    return found.map((each) => ({ element, address: each }));
   }
   return [];
+}
+
+/** The other versions of an image, as its tag or its JSX names them. */
+function srcsetOf(node) {
+  if (JSX.has(node.type)) {
+    if (node.name !== 'img') return null;
+    return textAttribute(node, 'srcSet') ?? textAttribute(node, 'srcset');
+  }
+  const { srcSet } = node.properties ?? {};
+  return node.tagName === 'img' && typeof srcSet === 'string' ? srcSet : null;
 }
 
 /**
@@ -183,6 +201,80 @@ function bundled(node, answer, element) {
   };
 }
 
+/** The JavaScript a bundled file has for its address, `require(…).default`. */
+function expressionOf(answer) {
+  const src = answer.attributes?.find(({ name }) => name === 'src')?.value;
+  return src?.data?.estree?.body[0]?.expression ?? null;
+}
+
+/**
+ * An image with the addresses in its `srcset` answered as its `src` is. A file
+ * the site bundles has its address in JavaScript, so then the whole of it is a
+ * sum of that and the text in between. One with an image a plugin took away is
+ * left out: the image itself is still there.
+ */
+function withSrcset(node, value, answers) {
+  const MARK = /cwHtmlAddress:(\d+);/;
+  const found = [];
+  let isLeftOut = false;
+  const marked = mapSrcset(value, (address) => {
+    const key = keyOf('img', address);
+    if (!answers.has(key)) return null;
+    const answer = answers.get(key);
+    if (!answer) isLeftOut = true;
+    return `cwHtmlAddress:${found.push(answer) - 1};`;
+  });
+  if (marked === null) return node;
+  const others = attributesOf(node).filter(
+    ({ name }) => !/^srcset$/i.test(name),
+  );
+  const image = {
+    type: node.type === 'mdxJsxFlowElement' ? node.type : 'mdxJsxTextElement',
+    name: 'img',
+    attributes: others,
+    children: [],
+  };
+  if (isLeftOut) return image;
+  const literal = (text) => ({
+    type: 'Literal',
+    value: text,
+    raw: JSON.stringify(text),
+  });
+  const expression = marked
+    .split(MARK)
+    .map((part, index) => {
+      if (index % 2 === 0) return literal(part);
+      const answer = found[Number(part)];
+      return expressionOf(answer) ?? literal(answer.properties?.src ?? '');
+    })
+    .reduce((left, right) => ({
+      type: 'BinaryExpression',
+      operator: '+',
+      left,
+      right,
+    }));
+  image.attributes = [
+    ...others,
+    {
+      type: 'mdxJsxAttribute',
+      name: 'srcSet',
+      value: {
+        type: 'mdxJsxAttributeValueExpression',
+        value: '',
+        data: {
+          estree: {
+            type: 'Program',
+            sourceType: 'module',
+            comments: [],
+            body: [{ type: 'ExpressionStatement', expression }],
+          },
+        },
+      },
+    },
+  ];
+  return image;
+}
+
 /** The second half: to run once the HTML of the page is parsed. */
 function rehypeHtmlAddresses() {
   return (tree) => {
@@ -225,10 +317,14 @@ function rehypeHtmlAddresses() {
       }
       return [node];
     };
+    const withAnswers = (node) => {
+      const srcset = srcsetOf(node);
+      return answered(srcset ? withSrcset(node, srcset, answers) : node);
+    };
     const walk = (node) => {
       if (!node.children) return;
       for (const child of node.children) walk(child);
-      node.children = node.children.flatMap(answered);
+      node.children = node.children.flatMap(withAnswers);
     };
     walk(tree);
   };

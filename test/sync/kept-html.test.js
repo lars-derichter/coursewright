@@ -44,6 +44,51 @@ async function withVideos(t) {
   return { course, clip, still };
 }
 
+describe('an image with a srcset', () => {
+  const text = (srcset) =>
+    '---\ntitle: Page\npublished: true\n---\n\n<details>\n' +
+    `<summary>A <img src="_files/a.png" srcset="${srcset}" /></summary>\n\nx\n\n</details>\n`;
+  const HERE = '_files/a.png 1x, _files/b.png 480w';
+
+  it('takes every version to Canvas and back', async (t) => {
+    const course = filesCourse(t, {
+      [PAGE]: text(HERE),
+      '01-intro/_files/a.png': 'a',
+      '01-intro/_files/b.png': 'b',
+    });
+    await course.run('push');
+    const { body } = course.canvas.page('page');
+    const [a, b] = ['a', 'b'].map(
+      (name) => course.state().files[`01-intro/_files/${name}.png`],
+    );
+    const url = ({ canvas_file_id: id }) =>
+      `https://canvas.example.com/courses/4242/files/${id}/preview`;
+    assert.ok(body.includes(`srcset="${url(a)} 1x, ${url(b)} 480w"`), body);
+
+    course.canvas.editPage('page', { body: `${body}<p>more</p>` });
+    await course.run('pull');
+    assert.match(course.read(PAGE), /more/);
+    assert.ok(
+      course
+        .read(PAGE)
+        .includes(`srcset="./_files/a.png 1x, ./_files/b.png 480w"`),
+      course.read(PAGE),
+    );
+    await course.run('push', { pruneCanvas: true });
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('names the page for a version that is not there, and leaves it', async (t) => {
+    const course = filesCourse(t, {
+      [PAGE]: text(HERE),
+      '01-intro/_files/a.png': 'a',
+    });
+    const printed = await course.run('push');
+    assert.match(printed, /_files\/b\.png/);
+    assert.match(course.canvas.page('page').body, / 1x, _files\/b\.png 480w"/);
+  });
+});
+
 describe('a video added to a page on Canvas', () => {
   it('is in the page after a pull, and still on Canvas after the next push', async (t) => {
     const { course, clip } = await withVideos(t);

@@ -1374,8 +1374,9 @@ out to be gone already loses its row and is not counted as deleted.
   an image in markdown. `lib/convert/html-addresses.js` finds the two in text,
   and everything that reads the links of a page asks it: the push, the uploads
   and the sweep of unused files (`extractFileReferences`), a rename,
-  `npx coursewright validate` and `check-links`. The rest of the tag stays as it
-  is written
+  `npx coursewright validate` and `check-links`. Each address in the `srcset` of
+  an `<img>` counts as one more image, and its descriptor (`2x`, `480w`) stays
+  (`mapSrcset`). The rest of the tag stays as it is written
 - Custom table renderers style a pipe table inline, from the theme's
   `--cw-border` and `--cw-surface-subtle`: collapsed borders, a border and
   padding on every cell, a filled header row with a heavier rule under it, and a
@@ -1434,12 +1435,13 @@ out to be gone already loses its row and is not counted as deleted.
   (`isCopiedAddress`), which Canvas keeps as well. The Canvas file an embed
   plays is not downloaded (`COPIED_HTML` in the same file): the page keeps the
   address, so a copy would be a file nothing references. An `<a href>` and an
-  `<img src>` in the HTML it keeps are resolved as a link and an image in
-  markdown are, by the same resolvers, and an image is downloaded. The filter
-  comes first, so only an address it lets through is asked about, and the answer
-  has to pass it too. One that names nothing here keeps its address on Canvas.
-  An embed is asked about one kind of address alone, one from the root of the
-  website (`rootAddressesOf` in `lib/convert/site-links.js`).
+  `<img src>` in the HTML it keeps, with its `srcset`, are resolved as a link
+  and an image in markdown are, by the same resolvers, and an image is
+  downloaded. The filter comes first, so only an address it lets through is
+  asked about, and the answer has to pass it too. One that names nothing here
+  keeps its address on Canvas. An embed is asked about one kind of address
+  alone, one from the root of the website (`rootAddressesOf` in
+  `lib/convert/site-links.js`).
 - A table no pipe table can hold, one with a list, a heading, a rule, a code
   block or a quotation in a cell, is written as HTML by the same rules
   (`tableHtml`), a row to a line. Every attribute those rules let through stays:
@@ -1551,9 +1553,9 @@ agree on them. `siteLinksAmong` in `lib/convert/site-links.js` finds those of a
 page for `validate` and for a push, which warns about them; `validate` also
 knows there what Docusaurus does with one in an HTML tag or behind a reference,
 which it does not bundle. Only markdown nodes are read, which a relative
-`<a href>` or `<img src>` in HTML is by then as well: any other attribute in
-HTML, whose file no build takes along, and an `import` in an MDX page are not
-checked.
+`<a href>`, `<img src>` or `srcset` in HTML is by then as well: any other
+attribute in HTML, whose file no build takes along, and an `import` in an MDX
+page are not checked.
 
 **Unpublished items**: the `markdown.parseFrontMatter` hook in
 `create-config.js` makes an unpublished page a Docusaurus draft, which a

@@ -738,13 +738,22 @@ describe('validateModules — raw HTML file references', () => {
     assert.deepEqual(warnings, []);
   });
 
-  it('leaves srcset and poster unwarned', () => {
-    // Both are as dead on Canvas as everything this warns about, and both are
-    // out of the checked set on purpose (see the table in cli/validate.js and
-    // the bullet in docs/limitations.md).
+  it('checks a srcset as it does a src', () => {
     writePage(
-      '<img srcset="_files/diagram.png 1x, _files/diagram@2x.png 2x" alt="D">\n\n' +
-        '<video poster="_files/diagram.png" src="https://example.org/clip.mp4"></video>\n',
+      '<img srcset="_files/diagram.png 1x, _files/diagram@2x.png 2x" alt="D">\n',
+    );
+
+    const { errors } = run();
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /_files\/diagram@2x\.png/);
+  });
+
+  it('leaves a poster unwarned', () => {
+    // It is as dead on Canvas as everything this warns about, and out of the
+    // checked set on purpose (see the table in cli/validate.js and the bullet
+    // in docs/limitations.md).
+    writePage(
+      '<video poster="_files/diagram.png" src="https://example.org/clip.mp4"></video>\n',
     );
 
     const { warnings } = run();

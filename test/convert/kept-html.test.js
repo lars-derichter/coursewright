@@ -257,6 +257,26 @@ describe('HTML a pull keeps, from a body nobody vouches for', () => {
     }
   });
 
+  it('copies a srcset when every address in it is one of those', () => {
+    const image = (srcset) =>
+      htmlToMarkdown(
+        `<details><summary><img alt="d" srcset="${srcset}"></summary><p>a</p></details>`,
+      );
+    for (const srcset of [
+      'https://example.org/a.png 1x, https://example.org/b.png 480w',
+      'https://example.org/a.png, /courses/1/files/9/preview 2x',
+    ]) {
+      assert.ok(image(srcset).includes(`srcset="${srcset}"`), srcset);
+    }
+    for (const srcset of [
+      'a.png 1x, javascript:alert(1) 2x',
+      'data:text/html,x 1x',
+      'a.png, vbscript:x',
+    ]) {
+      assert.doesNotMatch(image(srcset), /srcset/, srcset);
+    }
+  });
+
   it('copies a mail or phone link, and a recording held in its own address', () => {
     // Canvas keeps these, and none of them runs anything.
     const summary =

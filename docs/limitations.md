@@ -618,8 +618,9 @@ elsewhere and a few kinds of link fall outside that:
   the same and no second file has them; otherwise it is uploaded again.
   `npx coursewright check` lists the links it broke.
 - **Other HTML.** An `<a href>` and an `<img src>` written as HTML are followed
-  like a link and an image in markdown. An address in any other tag or
-  attribute, the `src` of a `<video>` or a `srcset`, is not.
+  like a link and an image in markdown, and so is each address in the `srcset`
+  of an `<img>`. An address in any other tag or attribute, the `src` of a
+  `<video>` say, is not.
 - **An href with a parenthesis in it.** `[notes](week(1).md)` is not matched, so
   it is not rewritten. Wrapping the href in angle brackets,
   `[notes](<week(1).md>)`, makes it followable.
@@ -793,8 +794,8 @@ to merge against even in principle.
   markdown. Write a link to the file instead; `npx coursewright validate` warns
   about the attribute each of the other tags names its file with: `src` on
   `video`, `audio`, `source`, `iframe` and `embed`, and `data` on `object`. A
-  path written in another attribute (`srcset`, `poster`) or on a `<track>` tag
-  is just as dead on Canvas and is not warned about.
+  path written in another attribute (`poster`, the `srcset` of a `<source>`) or
+  on a `<track>` tag is just as dead on Canvas and is not warned about.
 - **A file referenced through a link definition is not uploaded either.**
   `![diagram][d]` with `[d]: _files/diagram.png` further down the page renders
   locally, but push reads inline destinations only, so the file is never

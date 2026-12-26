@@ -1978,6 +1978,13 @@ migration, which `npx coursewright migrate` carries out and
   that image on Canvas.** When both images had the same contents, nothing read
   as changed, so the page kept showing the one in the folder it came from, and
   with that whatever that one became later. The sync pushes the page now.
+- **The `srcset` of an `<img>` goes along with its `src`.** Each address in it
+  is now read like that of the image: a push uploads the file and writes its
+  address on Canvas, a pull downloads it and writes the path here, the website
+  bundles it, a rename follows it, and `validate` and `check-links` report one
+  that is not there. A push used to send the path as written, and a pull left a
+  `srcset` with a full web address out of the page. A page here that has a
+  `srcset` with files of the course is pushed once more at the next sync.
 
 ### For Work on Coursewright Itself
 

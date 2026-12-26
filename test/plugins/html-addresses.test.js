@@ -114,6 +114,27 @@ describe('a link or an image written as HTML, on the site', () => {
     );
   });
 
+  it('is resolved in a srcset too, with the descriptors kept', async () => {
+    const tag =
+      '<img alt="d" src="_files/pixel.png" ' +
+      'srcset="_files/pixel.png 1x, https://example.org/b.png 2x, ./_files/pixel.png 3x" />';
+    for (const format of ['md', 'mdx']) {
+      const page = await compile(`<div>\n${tag}\n</div>`, format);
+      const [image] = page.match(/<(?:_components\.)?img[^]*?\/>/g);
+      const [srcset] = image.match(/srcSet=\{[^]*?" 3x"\}/);
+      assert.equal(srcset.match(/require\(/g).length, 2, srcset);
+      assert.match(srcset, /" 1x, https:\/\/example\.org\/b\.png 2x, "/);
+      assert.equal(image.match(/require\(/g).length, 3, image);
+      assert.doesNotMatch(page, /cwHtmlAddress/);
+    }
+    // The name of an unpublished file stays out of the page.
+    const page = await compile(
+      '<div><img alt="d" src="_files/pixel.png" srcset="04-map.png 2x"></div>',
+    );
+    assert.match(page, /img alt="d" src=\{require/);
+    assert.doesNotMatch(page, /04-map|srcSet|cwHtmlAddress/);
+  });
+
   it('is left out as an image that is an unpublished file, for its alt text', async () => {
     const page = await compile(
       '<div>A <img src="04-map.png" alt="map"> and <img src="./04-map.png">.</div>',
