@@ -792,6 +792,75 @@ describe('a file item that says published, on an open file', () => {
     assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
   });
 
+  // Decision 26 of the plan, and no wider: the lock has to be that of an
+  // unpublished file item of the course, and the item that opens the file has to
+  // say `published: true` here.
+  it('leaves it locked when somebody locked it under a published item that leaves', async (t) => {
+    for (const command of ['push', 'sync']) {
+      // The item that leaves was published at the last sync, so the lock on its
+      // file is somebody's, set in Canvas since.
+      const { course, second } = await published(t, {
+        tree: {
+          [OTHER]: other('second'),
+          '01-start/_files/third.docx': 'third',
+        },
+      });
+      course.write(OTHER, other('third'));
+      const dry = await course.run(command, { dryRun: true });
+      assert.match(dry, /would be left locked\n[^\n]*02-word\.md would be/);
+      const out = await course.run(command);
+      assert.equal(rowOf(course).canvas_id, second, command);
+      assert.ok(!isOpen(course, second), command);
+      assert.equal(itemOn(course).published, false, command);
+      assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/, command);
+      assert.deepEqual(
+        written(course).filter((request) => /"locked":false/.test(request)),
+        [],
+      );
+    }
+  });
+
+  it('leaves it locked while the item that closed it is in another module', async (t) => {
+    // Deleted here, in a module the run is not for: it is still on the file.
+    const { course, second } = await published(t, {
+      tree: {
+        '02-next/_category_.json':
+          '{ "label": "Next", "position": 2, "customProps": { "published": true } }\n',
+        '02-next/01-other.md':
+          '---\ntitle: Other\ncanvas_type: file\n' +
+          'file_ref: ../01-start/_files/second.docx\npublished: false\n---\n',
+      },
+    });
+    course.remove('02-next/01-other.md');
+    const options = { module: '01-start', pruneCanvas: true };
+    const out = await course.run('push', options);
+    assert.equal(rowOf(course).canvas_id, second);
+    assert.ok(!isOpen(course, second));
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(out, /publish it in the Files area/);
+
+    // A later run that takes that item off does not know whose lock it was, so
+    // the file stays as the first run named it, and a sync says so here.
+    await course.run('push', { pruneCanvas: true });
+    assert.deepEqual(written(course), ['DELETE /modules/1001/items/5002']);
+    assert.ok(!isOpen(course, second));
+    assert.match(await course.run('sync'), /1 item marked unpublished/);
+    assert.match(course.read(ITEM), /^published: false$/m);
+  });
+
+  it('opens it when the item that closed it is gone on Canvas', async (t) => {
+    // Somebody deleted the module item there, which leaves the lock it had set.
+    const { course, second } = await published(t, {
+      tree: { [OTHER]: other('second', { published: false }) },
+    });
+    course.canvas.dropItem(rowOf(course, OTHER).module_item_id);
+    course.remove(OTHER);
+    await course.run('push');
+    assert.equal(rowOf(course).canvas_id, second);
+    assert.ok(isOpen(course, second));
+    assert.equal(itemOn(course).published, true);
+  });
+
   it('is open when the author publishes another item on the file', async (t) => {
     for (const command of ['push', 'sync']) {
       const { course, second } = await published(t);
