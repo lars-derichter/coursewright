@@ -8,8 +8,31 @@ const { isInsideLexically } = require('../../lib/paths/contain');
 const { nameIn } = require('../../lib/paths/unicode-form');
 const { createVisibility } = require('../../lib/project/visibility');
 
-/** A URL with a scheme, protocol-relative, site-absolute or a bare anchor. */
-const NOT_RELATIVE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#|@site\/)/i;
+/** A URL with a scheme, protocol-relative or a bare anchor. */
+const NO_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;
+
+const SITE_ALIAS = '@site/';
+
+/**
+ * The files an address can lead to, where the build looks for them: from the
+ * page, from the project through `@site/`, and for a page that starts with `/`
+ * from `course/` and from the project. Another address from the root is that of
+ * a file in `static/`.
+ *
+ * @param {string} target - The path of the address, decoded.
+ * @param {string} sourceDir - The folder of the page.
+ * @param {string} courseDir
+ * @returns {string[]}
+ */
+function filesAt(target, sourceDir, courseDir) {
+  const projectDir = path.dirname(courseDir);
+  if (target.startsWith(SITE_ALIAS)) {
+    return [path.join(projectDir, target.slice(SITE_ALIAS.length))];
+  }
+  if (!target.startsWith('/')) return [path.resolve(sourceDir, target)];
+  if (!/\.mdx?$/i.test(target)) return [];
+  return [courseDir, projectDir].map((dir) => path.join(dir, target));
+}
 
 /** Whether the site leaves out the page at `file`. */
 function isLeftOut(file, courseDir, visibility) {
@@ -124,6 +147,10 @@ function unpublishedFiles(courseDir, visibility) {
  * and `[task]` become their words, and the definition they share is dropped,
  * since Docusaurus resolves a definition as it does a link.
  *
+ * And so does one that starts from the root of the site or goes through
+ * `@site/`. The build stopped on the first, and gave the second the page's own
+ * markdown for a download, which published it.
+ *
  * A link to an unpublished file that is an item of its own goes the same way,
  * and with it the file, which the build takes along for its link alone. Such a
  * file shown as an image leaves its alt text: on Canvas the image is the same
@@ -164,23 +191,24 @@ function remarkUnpublishedLinks(options = {}) {
     if (!isDraft({ frontMatter: { draft: true } })) return;
     const sourceDir = path.dirname(vfile.path);
 
-    /** Whether `rawUrl` is a relative path to an unpublished page or file. */
+    /** Whether `rawUrl` is an address of an unpublished page or file. */
     const leadsToUnpublished = (rawUrl) => {
       if (typeof rawUrl !== 'string') return false;
       const url = rawUrl.trim();
       const pathname = url.split(/[?#]/)[0];
-      if (NOT_RELATIVE.test(url) || pathname === '') return false;
+      if (NO_FILE.test(url) || pathname === '') return false;
       let decoded = pathname;
       try {
         decoded = decodeURIComponent(pathname);
       } catch {
         // Kept as written.
       }
-      const target = path.resolve(sourceDir, decoded);
-      if (!isInsideLexically(courseDir, target)) return false;
-      return /\.mdx?$/i.test(pathname)
-        ? isUnpublished(target)
-        : nameIn(files, target) !== undefined;
+      const isLeftOutAt = /\.mdx?$/i.test(pathname)
+        ? isUnpublished
+        : (file) => nameIn(files, file) !== undefined;
+      return filesAt(decoded, sourceDir, courseDir).some(
+        (file) => isInsideLexically(courseDir, file) && isLeftOutAt(file),
+      );
     };
 
     // A definition can follow the links that use it, so they are found first.

@@ -1954,6 +1954,12 @@ migration, which `npx coursewright migrate` carries out and
   does for a link in the same form. The link stayed, and the build stopped on
   it. `npx coursewright validate` still reports such a link, whatever the page
   it leads to.
+- The website leaves out a link to an unpublished page or file that starts from
+  the root of the site, `[x](/01-intro/05-later.md)`, or goes through `@site/`,
+  as it does one that starts from the page. The build stopped on the first. For
+  the second, `[x](@site/course/01-intro/05-later.md)`, it put the markdown of
+  the page, or the file, in the website for a download. If a published page of
+  yours has such a link, build and deploy the website again after the update.
 
 - A link to a page behind a symbolic link in the course, one that leads to
   another page of the course, is a warning in `npx coursewright validate` where

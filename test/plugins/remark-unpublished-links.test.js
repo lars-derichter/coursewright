@@ -89,6 +89,41 @@ describe('remark-unpublished-links', () => {
     );
   });
 
+  it('unlinks an address from the root and one through @site/', () => {
+    // The build stopped on the first two, and on the third behind a reference.
+    // Inline it gave the third the markdown of the page for a download.
+    const files = { unpublishedFiles: ['01-a/05-key.zip'] };
+    const types = (address, env = 'production') => [
+      run(`[x](${address})`, env, files)[0].type,
+      transform(`[x][r]\n\n[r]: ${address}`, env, files).children[0].children[0]
+        .type,
+    ];
+    for (const address of [
+      '/01-a/02-task.md',
+      '/course/01-a/02-task.md#top',
+      '@site/course/01-a/02-task.md',
+      '%40site/course/01-a/02-task.md',
+      '@site/course/01-a/05-key.zip',
+    ]) {
+      assert.deepEqual(types(address), ['text', 'text'], address);
+      assert.deepEqual(
+        types(address, 'development'),
+        ['link', 'linkReference'],
+        address,
+      );
+    }
+    for (const address of [
+      '/01-a/03-open.md',
+      '@site/course/01-a/03-open.md',
+      '@site/static/02-task.md',
+      '/02-task.md',
+      '/01-a/05-key.zip',
+      '//01-a/02-task.md',
+    ]) {
+      assert.deepEqual(types(address), ['link', 'linkReference'], address);
+    }
+  });
+
   it('unlinks a reference-style link and drops its definition', () => {
     // Docusaurus resolves a definition as it does a link, so the three forms
     // of a reference stopped the build on a broken link.
