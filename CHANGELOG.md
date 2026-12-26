@@ -1378,6 +1378,18 @@ migration, which `npx coursewright migrate` carries out and
   another file, so it keeps the item closed, and it said only "1 item marked
   unpublished" under "Left alone". The file is under "Locked on Canvas for an
   unpublished file item here" now, with the way to open it.
+- A new file that is to be locked no longer stays open when the answer to its
+  upload is lost. Canvas opens a new upload to students, and the run locks the
+  file in the next request for an unpublished file item here; that request needs
+  the id of the file, which only the answer gives. When the connection dropped
+  in between, the file was on Canvas, open, and nothing here knew of it until
+  the item was pushed again. The sync state now keeps where such a file goes
+  under `unanswered_uploads`, from before the upload until its answer is in. The
+  run that got no answer says that the file may be open, and the next `push` or
+  `sync`, for any module, looks for it and locks it, under "Locked on Canvas
+  after all". That costs the list of the course's files, one request for each
+  hundred, and one for the folder, in a run that finds such a mark and in no
+  other. `reset-sync-state` names such a file before it asks.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and

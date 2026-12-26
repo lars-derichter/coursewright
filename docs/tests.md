@@ -275,9 +275,11 @@ Canvas carried it out, each followed by the same command run whole, and the two
 together may do no more than one run may. A last variant loses something: the
 run before dies as it sends a write that Canvas never gets, or at a read between
 two writes, or it gets no answer to a `POST` that Canvas carried out and goes
-on. What the report of a run says is held to Canvas for one that failed as well.
-In a variant of its own somebody opens and renames a file in Canvas whose file
-item then goes to another binary.
+on. When the lost answer was that of an upload which made a file, and the run
+after closes that file, the sync state has to have said where it went. What the
+report of a run says is held to Canvas for one that failed as well. In a variant
+of its own somebody opens and renames a file in Canvas whose file item then goes
+to another binary.
 
 ## Manual End-to-End Checks
 

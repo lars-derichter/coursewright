@@ -337,21 +337,48 @@ function leftOpenLines(files) {
   ];
 }
 
-/** The files a run locks, or would, because an earlier one could not. */
+/**
+ * The files a run locks, or would, because an earlier one could not: Canvas
+ * refused the lock, or the upload of a new file got no answer (`place`), and a
+ * run that has not looked yet does not know which file that is.
+ */
 function lockedLateLines(actions, { executed }) {
-  if (actions.length === 0) return [];
-  const it = actions.length === 1 ? 'it' : 'them';
-  return [
-    ...actions.map(
-      ({ itemPath, canvasFileId }) =>
-        `  - ${itemPath} (Canvas file ${canvasFileId})`,
-    ),
-    `  That run was to lock ${it} after an upload, for an unpublished file ` +
-      `item or because somebody had locked ${it} before, and Canvas refused. ` +
-      `${executed ? 'This run locked' : 'The run would lock'} ${it}. If ` +
-      `students should have ${it}, publish ${it} in the Files area of the ` +
-      'course.',
-  ];
+  const refused = actions.filter(({ place }) => !place);
+  const unanswered = actions.filter(({ place }) => place);
+  const lines = [];
+  if (refused.length > 0) {
+    const it = refused.length === 1 ? 'it' : 'them';
+    lines.push(
+      ...refused.map(
+        ({ itemPath, canvasFileId }) =>
+          `  - ${itemPath} (Canvas file ${canvasFileId})`,
+      ),
+      `  That run was to lock ${it} after an upload, for an unpublished file ` +
+        `item or because somebody had locked ${it} before, and Canvas ` +
+        `refused. ${executed ? 'This run locked' : 'The run would lock'} ` +
+        `${it}. If students should have ${it}, publish ${it} in the Files ` +
+        'area of the course.',
+    );
+  }
+  if (unanswered.length > 0) {
+    const it = unanswered.length === 1 ? 'it' : 'them';
+    lines.push(
+      ...unanswered.map(({ itemPath, canvasFileId }) =>
+        executed
+          ? `  - ${itemPath} (Canvas file ${canvasFileId})`
+          : `  - ${itemPath}`,
+      ),
+      `  That run sent ${it} for an unpublished file item and got no answer ` +
+        `to the upload, so it had no file to lock. ` +
+        (executed
+          ? `The upload had arrived, and this run locked ${it}.`
+          : `The run would look for ${it} in the Files area and lock ${it} ` +
+            `if its upload reached Canvas.`) +
+        ` If students should have ${it}, publish the file item: ` +
+        '`npx coursewright publish <path>`, then sync.',
+    );
+  }
+  return lines;
 }
 
 /** What takes a file from students, under a list of files a run opens to them. */

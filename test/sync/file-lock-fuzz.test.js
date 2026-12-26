@@ -40,6 +40,8 @@ const { hashText } = require('../../lib/project/hash');
  *   is open.
  * - A file that a run opened with an upload and could not lock is in the sync
  *   state as that, and the next push or sync locks it.
+ * - So is a new file whose upload got no answer: when the run after it closes
+ *   the file, the state said where it had gone.
  * - All of this holds for a run and the one before it together, when that one
  *   died just after one of its writes, before a write reached Canvas or at a read
  *   between two writes, and for a run that got no answer to a POST and went on.
@@ -59,11 +61,13 @@ const RANGE = 6;
  * unused that a new file item is on (139), closed one for a lock that was set on
  * another (1416), called one locked that it had published (954), published one
  * for an item that says `published: false` (1923), gave a page an open copy of a
- * locked one (2019), or opened one that an unpublished item on Canvas still had
- * closed (908).
+ * locked one (2019), opened one that an unpublished item on Canvas still had
+ * closed (908), or left a new one open, unknown to the state, when the answer to
+ * its upload was lost (76).
  */
 const WITNESSES = [
-  139, 343, 431, 575, 632, 776, 908, 954, 1198, 1416, 1735, 1923, 2019, 2425,
+  76, 139, 343, 431, 575, 632, 776, 908, 954, 1198, 1416, 1735, 1923, 2019,
+  2425,
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
@@ -368,6 +372,7 @@ async function runAndCheck(
   { die = null, unansweredAt = null, renaming = false } = {},
 ) {
   const isOpen = (file) => file.published !== false;
+  const placesBefore = new Set(filesOnCanvas(course).keys());
   const closed = new Map(
     [...filesOnCanvas(course)].filter(([, file]) => !isOpen(file)),
   );
@@ -522,7 +527,8 @@ async function runAndCheck(
     assert.ok(mentioned.includes(ref), `${ref} was unlocked, unannounced`);
   }
 
-  if (command !== 'sync' || options.module || failed) return;
+  const lost = lostOpen(course, upload, placesBefore);
+  if (command !== 'sync' || options.module || failed) return lost;
   for (const [itemPath, row] of fileRows(course)) {
     // A file item gone on one side has a row until a prune.
     if (!isListed(course, row)) continue;
@@ -538,6 +544,24 @@ async function runAndCheck(
     assert.equal(row.published, open, `the lock and the row of ${itemPath}`);
     assert.equal(said, open, `the lock and the file ${itemPath}`);
   }
+  return lost;
+}
+
+/**
+ * The file that an upload without an answer made and left open, when nothing in
+ * the sync state says where it went, or null. Only a file that is new: bytes
+ * that went over one that was there left it as it was.
+ */
+function lostOpen(course, upload, placesBefore) {
+  if (upload === null) return null;
+  const { id, folder, name } = course.canvas.uploads[upload];
+  const file = course.canvas.file(id);
+  if (!file || file.published === false) return null;
+  if (placesBefore.has(`${folder}/${name}`)) return null;
+  const { unanswered_uploads: marks = {}, pending_locks: pending = {} } =
+    course.state();
+  const marked = Object.keys(marks).includes(`${folder}/${name}`);
+  return marked || id in pending ? null : file;
 }
 
 /** Run a push or a sync that Canvas may refuse a lock, and then one it does not. */
@@ -612,11 +636,19 @@ async function runSeed(
         const at = breaks ? 1 + dies.int(losing ? 3 : 8) : null;
         const how = losing ? dies.pick(['lost', 'read', 'unanswered']) : null;
         if (breaks) steps.push(`${how ?? 'landed'} ${at}`);
-        if (breaks && how === 'unanswered') {
-          await runAndCheck(course, command, options, { unansweredAt: at });
-        }
+        const lost =
+          breaks && how === 'unanswered'
+            ? await runAndCheck(course, command, options, { unansweredAt: at })
+            : null;
         const die = breaks && how !== 'unanswered' && { at, [how]: true };
         await runAndCheck(course, command, options, { die, renaming });
+        // The run after it closed the file, so the first one was to: it had to
+        // leave word, since no run may be the last for a while.
+        assert.notEqual(
+          lost && course.canvas.file(lost.id)?.published,
+          false,
+          `${lost?.name} was left open by a lost answer, unknown to the state`,
+        );
       }
       // A run that died between the new module item of a file and the delete of
       // the old one leaves two on Canvas. The next run takes the new one for

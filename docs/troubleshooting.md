@@ -487,6 +487,11 @@ named the file. This run locked it, or a dry run and `status` say that the next
 one would. A run locks a file after an upload for an unpublished file item, or
 because somebody had locked it before.
 
+The same title names a new file whose upload got no answer: the connection
+dropped after the bytes went out, so the earlier run had no file to lock and
+said that it may be open. This run found it in **Files** and locked it. To give
+it to students, publish the file item it is for.
+
 If students should have a file that no file item is on, open **Files** in the
 Canvas course and publish it there. If it is closed on purpose, nothing is
 needed.

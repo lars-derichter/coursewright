@@ -1526,6 +1526,28 @@ describe('loadState and the shape of the sync state', () => {
     refused('left_files["old"]');
   });
 
+  it('holds the uploads that got no answer to their shape', () => {
+    const ref = '01-intro/_files/key.docx';
+    const byPath = { name: 'key.docx', folder: '01-intro/_files' };
+    const byId = { name: 'key.docx', folder_id: 300 };
+    for (const place of [byPath, byId]) {
+      write({ unanswered_uploads: { [ref]: place } });
+      const loaded = loadState({ file, env: ENV });
+      assert.deepEqual(loaded.unanswered_uploads, { [ref]: place });
+    }
+    write({ unanswered_uploads: [] });
+    refused('unanswered_uploads is not an object');
+    for (const wrong of [
+      'key.docx',
+      {},
+      { name: 'key.docx' },
+      { folder: 'a' },
+    ]) {
+      write({ unanswered_uploads: { [ref]: wrong } });
+      refused('unanswered_uploads', 'not the name and the folder of a file');
+    }
+  });
+
   it('refuses a key that is not a POSIX path under course/', () => {
     write(oneRow('01-intro\\01-welcome.md', { canvas_type: 'page' }));
     refused('01-intro\\\\01-welcome.md', 'backslash');

@@ -713,6 +713,12 @@ describe('npx coursewright init round-tripping .env', () => {
     const left = {
       pending_locks: { 7001: 'key.docx' },
       left_files: { 7002: { name: 'old.docx', folder_id: 300 } },
+      unanswered_uploads: {
+        '01-intro/_files/new.docx': {
+          name: 'new.docx',
+          folder: '01-intro/_files',
+        },
+      },
     };
     fs.writeFileSync(
       path.join(dir, '.canvas-sync.json'),
@@ -729,6 +735,7 @@ describe('npx coursewright init round-tripping .env', () => {
     const { state } = await reinit();
     assert.deepEqual(state.pending_locks, left.pending_locks);
     assert.deepEqual(state.left_files, left.left_files);
+    assert.deepEqual(state.unanswered_uploads, left.unanswered_uploads);
   });
 
   it('finds the values behind an export prefix rather than offering a blank', async () => {

@@ -122,6 +122,30 @@ describe('npx coursewright reset-sync-state', () => {
       assert.equal(out.unlink.mock.callCount(), 0);
     });
 
+    it('names a new file whose upload got no answer', async () => {
+      const out = noWrites();
+      withState({
+        schema_version: 4,
+        modules: {},
+        unanswered_uploads: {
+          '01-intro/_files/key.docx': {
+            name: 'key.docx',
+            folder: '01-intro/_files',
+          },
+        },
+      });
+
+      assert.equal(await reset('n\n'), 'settled');
+
+      const all = said(out);
+      assert.match(
+        all,
+        /01-intro\/_files\/key\.docx \(if its upload arrived\)/,
+      );
+      assert.match(all, /Files area of the course/);
+      assert.equal(out.unlink.mock.callCount(), 0);
+    });
+
     it('says nothing of it for a state without one', async () => {
       const out = noWrites();
       withState({ schema_version: 3, modules: {} });

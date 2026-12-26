@@ -247,6 +247,10 @@ Key properties:
   from is still to be deleted: its id, with its name, its folder, and whether an
   unpublished file item had locked it. See
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
+- **`unanswered_uploads`** is only there while a new file that the run is to
+  lock is going up: the path of the binary, with the name and the folder it was
+  sent to. It stays when the answer to the upload never came. See
+  [The Lock of a File](#the-lock-of-a-file).
 
 ### Where a File Goes on Canvas
 
@@ -1061,6 +1065,23 @@ before that next run cannot be told from the upload that opened it, so the run
 closes it once more and says so. The date the upload moved goes into the rows of
 those file items (`recordFileFacts`), which would otherwise read as changed on
 Canvas.
+
+A file that is new on Canvas has no id until the answer to its upload is in, and
+Canvas opens it to students as it arrives. So when an unpublished file item here
+closes the binary, the state has the place the upload goes to under
+`unanswered_uploads` (`uploadToClose`), from before the upload until its answer:
+the name and the folder, which is all that is known of the file. When the answer
+is lost, or the run ends before it, the run says that the file may be open, and
+the next `push` or `sync`, whatever module it is for, reads the list of the
+course's files, looks in that folder and locks the file it finds there under
+that name (`lockUnanswered`), before it writes anything else. It names the file
+under "Locked on Canvas after all". Nothing there means that the upload never
+arrived, and the mark goes without a word; so it does when the file is locked,
+and when the run publishes a file item on that binary. A file somebody put there
+under that name in between cannot be told from the one the upload left, so the
+run locks it and says so. Bytes that go over a file Canvas already has get no
+such mark: when their answer is lost, that file is as open or as locked as it
+was.
 
 To lock a file again takes knowing that it was locked: from the file its row
 named, read before the upload, or from a file item Canvas listed on it. A file

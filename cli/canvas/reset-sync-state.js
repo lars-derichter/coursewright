@@ -52,20 +52,27 @@ async function resetSyncState() {
  */
 function unlockedLines() {
   let pending;
+  let unanswered;
   try {
-    pending = JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8')).pending_locks;
+    const state = JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8'));
+    pending = state.pending_locks;
+    unanswered = state.unanswered_uploads;
   } catch {
     return [];
   }
-  const files = Object.entries(
-    pending && typeof pending === 'object' ? pending : {},
-  );
+  const entriesOf = (value) =>
+    Object.entries(value && typeof value === 'object' ? value : {});
+  // A new file whose upload got no answer has no id: the path here names it.
+  const files = [
+    ...entriesOf(pending).map(([id, name]) => `${name} (Canvas file ${id})`),
+    ...entriesOf(unanswered).map(([ref]) => `${ref} (if its upload arrived)`),
+  ];
   if (files.length === 0) return [];
   const one = files.length === 1;
   return [
     `[reset] An earlier run could not lock ${one ? 'a file' : 'files'} on ` +
       'Canvas again after an upload:',
-    ...files.map(([id, name]) => `  - ${name} (Canvas file ${id})`),
+    ...files.map((file) => `  - ${file}`),
     `  Students can open ${one ? 'it' : 'them'} now. The sync state is what ` +
       `makes the next push or sync lock ${one ? 'it' : 'them'}, and this ` +
       `deletes it. Run a sync first, or lock ${one ? 'the file' : 'them'} in ` +
