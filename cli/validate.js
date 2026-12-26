@@ -101,7 +101,11 @@ function referenceDefinitions(body) {
       walk(token.items);
     }
   };
-  walk(Lexer.lex(body));
+  try {
+    walk(Lexer.lex(body));
+  } catch {
+    // Lexing may fail on unusual content
+  }
   return defs;
 }
 
@@ -137,6 +141,43 @@ const isMalformed = (address) =>
 const malformedMessage = (address) =>
   `malformed link "${address}" (a % escape that does not decode; write the ` +
   'sign % itself as %25)';
+
+/**
+ * The addresses of a page's reference definitions that lead out of `course/`.
+ * The site build refuses such a definition whether a link uses it or not
+ * (`src/plugins/remark-course-boundary.js`), in a page read as MDX too.
+ *
+ * @param {string} raw - The whole file.
+ * @param {string} itemDir - The page's folder, under `course/`.
+ * @param {{ courseDir: string, projectRoot: string }} where
+ * @returns {Set<string>}
+ */
+function definitionsOutside(raw, itemDir, { courseDir, projectRoot }) {
+  let body;
+  try {
+    body = parseFrontmatter(raw).content;
+  } catch {
+    // Reported by whoever reads the page.
+    return new Set();
+  }
+  const leaves = (address) => {
+    if (isSiteAddress(address)) {
+      const where = { courseDir, projectDir: projectRoot };
+      return siteAddressProblem(address, where) === outsideMessage(address);
+    }
+    if (!isRelativeAddress(address)) return false;
+    const target = path.resolve(courseDir, itemDir, pathOf(address));
+    return (
+      target !== path.resolve(courseDir) &&
+      assetStatus(courseDir, target) === 'outside'
+    );
+  };
+  return new Set(
+    referenceDefinitions(body)
+      .map((def) => def.href || '')
+      .filter(leaves),
+  );
+}
 
 /**
  * The folder a path under `course/` names, as the disk spells it and `''` for
@@ -238,7 +279,8 @@ function folderProblems(
  *   `pathname:`, those of them
  *   that only work while the website is at the root of its address, and those
  *   of an `.mdx` page. Last, the addresses of files that a link takes from a
- *   definition and no image does, each of which is among the errors.
+ *   definition and no image does, and those of the definitions that lead out
+ *   of `course/`, each of which is among the errors.
  */
 function addressProblems(
   relativePath,
@@ -268,19 +310,25 @@ function addressProblems(
   // being there or not. An image behind a reference is shown, so it passes.
   const behindReference = new Set();
   const shown = new Set();
+  const definedOutside = definitionsOutside(raw, itemDir, {
+    courseDir,
+    projectRoot,
+  });
+  for (const address of definedOutside) {
+    errors.push(
+      `${relativePath}: reference-style definition ${outsideMessage(address)}`,
+    );
+  }
   for (const { address, image } of referenceLinksIn(raw)) {
     if (image) shown.add(address);
     if (image || !isRelativeAddress(address) || isMalformed(address)) continue;
+    if (definedOutside.has(address)) continue;
     const pathPart = pathOf(address);
     if (/\.mdx?$/.test(pathPart)) {
       hrefs.push(address);
     } else if (
       path.posix.extname(pathPart) &&
-      folderAt(courseDir, path.posix.join(itemDir, pathPart), names) === null &&
-      // One that leads out of course/ is an error of its own, at the
-      // definition.
-      assetStatus(courseDir, path.resolve(courseDir, itemDir, pathPart)) !==
-        'outside'
+      folderAt(courseDir, path.posix.join(itemDir, pathPart), names) === null
     ) {
       behindReference.add(address);
     }
@@ -296,6 +344,7 @@ function addressProblems(
   const atRoot = new Set();
   const siteErrors = new Set();
   for (const { address, image, form } of siteLinksIn(raw, { mdx })) {
+    if (form === 'reference' && definedOutside.has(address)) continue;
     const problem = isMalformed(address)
       ? malformedMessage(address)
       : siteAddressProblem(address, {
@@ -391,6 +440,7 @@ function addressProblems(
     atRoot: [...atRoot],
     toSitePages: [...toSitePages],
     behindReference: new Set([...behindReference].filter((a) => !shown.has(a))),
+    definedOutside,
   };
 }
 
@@ -694,34 +744,13 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       // references yet is warned about too: it is one reference away from
       // being the same broken page.
       const seenDefs = new Set();
-      let definitions = [];
-      try {
-        definitions = referenceDefinitions(body);
-      } catch {
-        // Lexing may fail on unusual content
-      }
-      for (const def of definitions) {
+      for (const def of referenceDefinitions(body)) {
         const dest = def.href || '';
-        // A definition that leads out of course/ is the same error as an
-        // inline reference that does: the site build refuses both
-        // (src/plugins/remark-course-boundary.js).
-        if (isRelativeAddress(dest)) {
-          const decoded = pathOf(dest);
-          const target = path.resolve(path.dirname(filePath), decoded);
-          if (
-            decoded &&
-            target !== path.resolve(courseDir) &&
-            assetStatus(courseDir, target) === 'outside'
-          ) {
-            errors.push(
-              `${item.relativePath}: reference-style definition ${outsideMessage(dest)}`,
-            );
-            continue;
-          }
-        }
         if (!dest.includes('_files/')) continue;
-        // Same skip as above: only a relative path is the broken case.
+        // Same skip as above: only a relative path is the broken case. One
+        // that leads out of course/ is an error already.
         if (!isRelativeAddress(dest)) continue;
+        if (found.definedOutside.has(dest)) continue;
 
         const labelMatch = DEFINITION_LABEL.exec(def.raw);
         const label = (labelMatch ? labelMatch[1] : def.tag)

@@ -112,6 +112,43 @@ describe('validateModules: a link behind a reference, from the page', () => {
     assert.match(errors[0], /reference-style definition .* outside course\//);
   });
 
+  // The build refuses the definition itself, so a link need not use it.
+  for (const file of ['01-one.md', '05-more.mdx']) {
+    for (const [what, body, address] of [
+      [
+        'a file',
+        '[a][r]\n\n[r]: ../../sources/key.pdf',
+        '../../sources/key.pdf',
+      ],
+      ['a page', '[a][r]\n\n[r]: ../../secret.md', '../../secret.md'],
+      ['an image', '![a][r]\n\n[r]: ../../key.png', '../../key.png'],
+      ['a file no link uses', 'Hi\n\n[r]: ../../secret.md', '../../secret.md'],
+      ['a file under its alias', 'Hi\n\n[r]: @site/key.pdf', '@site/key.pdf'],
+      ['a used one under its alias', '[r]\n\n[r]: @site/k.pdf', '@site/k.pdf'],
+      ['a path out of static/', 'Hi\n\n[r]: /../key.pdf', '/../key.pdf'],
+    ]) {
+      it(`is one error when it leads out of course/ to ${what}, in ${file}`, (t) => {
+        const { errors } = validate(t, body, file);
+        assert.equal(errors.length, 1, errors.join('\n'));
+        assert.ok(
+          errors[0].startsWith(
+            `01-intro/${file}: reference-style definition ${address} resolves ` +
+              'outside course/',
+          ),
+          errors[0],
+        );
+      });
+    }
+  }
+
+  it('says nothing of a definition in an .mdx page the build takes', (t) => {
+    const body =
+      'Hi\n\n[a]: 09-gone.md\n[b]: _files/no.png\n[c]: ../02-next/\n[d]: ../';
+    const { errors, warnings } = validate(t, body, '05-more.mdx');
+    assert.deepEqual(errors, []);
+    assert.equal(warnings.length, 1, warnings.join('\n'));
+  });
+
   it('is an error when it leads to a page that is not there', (t) => {
     const { errors } = validate(t, '[a][r]\n\n[r]: 09-gone.md#part');
     assert.equal(errors.length, 1, errors.join('\n'));

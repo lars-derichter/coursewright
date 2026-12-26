@@ -54,21 +54,22 @@ migration, which `npx coursewright migrate` carries out and
   reference definition in a page whose target resolves outside `course/`, naming
   the file, the line and the target, where it used to copy that file into the
   public site; `npx coursewright validate` reports a reference definition that
-  leads out as an error too. A path through the `@site/` alias counts when it
-  names a file outside `course/` and `static/`, and so does a path from the
-  site's root that climbs out of `static/` (`/../evaluations/key.pdf`). And the
-  shared deploy workflow now runs `npm run check` before `npm run build` and
-  publishes nothing when it fails. That reaches a course with the first deploy
-  after this release, whatever version of the package the course has installed,
-  because a course calls the workflow at the `v2` tag. From then on a deploy
-  stops on everything `npm run check` fails on, where it used to publish
-  regardless: an error from `validate`, a broken link between pages, a glossary
-  that is out of date, a theme or an export style that cannot be found, a
-  failing command under `checks.extra`, or a `package.json` without a `check`
-  script (the starter has always had one). Warnings stop nothing. Run
-  `npm run check` before the next push to `main` and fix each error it reports.
-  Move what a link out of `course/` points at under `course/_files/` or the
-  module's `_files/`, or drop the link. See
+  leads out as an error too, in a `.md` page and in an `.mdx` one, whether a
+  link uses it or not. A path through the `@site/` alias counts when it names a
+  file outside `course/` and `static/`, and so does a path from the site's root
+  that climbs out of `static/` (`/../evaluations/key.pdf`). And the shared
+  deploy workflow now runs `npm run check` before `npm run build` and publishes
+  nothing when it fails. That reaches a course with the first deploy after this
+  release, whatever version of the package the course has installed, because a
+  course calls the workflow at the `v2` tag. From then on a deploy stops on
+  everything `npm run check` fails on, where it used to publish regardless: an
+  error from `validate`, a broken link between pages, a glossary that is out of
+  date, a theme or an export style that cannot be found, a failing command under
+  `checks.extra`, or a `package.json` without a `check` script (the starter has
+  always had one). Warnings stop nothing. Run `npm run check` before the next
+  push to `main` and fix each error it reports. Move what a link out of
+  `course/` points at under `course/_files/` or the module's `_files/`, or drop
+  the link. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
 - **For a course that syncs with Canvas:** a module or an item without
   `published: true` is unpublished. A file you make by hand without the key goes
