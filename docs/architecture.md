@@ -373,6 +373,16 @@ will not move it, nothing is uploaded and the item fails with the path of the
 file in the way. A file that no row records is not known to the sync, so an
 upload into its folder under its name still replaces it.
 
+Such a file can also hold the name in the folder a moved file goes to. Canvas
+then gives the moved one a name that is free, `diagram-1.png`, and an upload
+under the name it has here would replace the other file and leave this one
+behind. So the answer to the move is read for the name, every row on the file
+keeps it as `canvas_name`, and new bytes go up under that name, over the file of
+the row. What compares a file on Canvas with a binary by name takes it for the
+same name (`isCalledAs` in `lib/sync/moved-name.js`). It counts only while the
+binary has the name it was made of: one that is renamed here goes up under its
+new name.
+
 Up to 2.0.0-beta.1 the folder was the module's for every file in it, so two
 `_files/diagram.png` in two subfolders became one file on Canvas, and one of the
 two pages showed the other's image. A row of such a release has no

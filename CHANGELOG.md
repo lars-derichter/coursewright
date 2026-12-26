@@ -1950,6 +1950,13 @@ migration, which `npx coursewright migrate` carries out and
   the new picture. It now asks Canvas where each file of that name is, one
   request each and only before the upload of a new file, and moves the one in
   the way to the folder of its module.
+- New contents for a file that a sync moved to its own folder in the Files area
+  go over that file, also where Canvas gave it another name there because yours
+  was taken. A `diagram.png` that Canvas had made `diagram-1.png` used to go up
+  as `diagram.png`, which replaced the file somebody else had put there and left
+  the old picture behind; and a prune never deleted it, because it had "another
+  name on Canvas". `.canvas-sync.json` keeps the name Canvas gave it, as
+  `canvas_name`.
 
 ### For Work on Coursewright Itself
 

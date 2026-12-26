@@ -1631,6 +1631,14 @@ describe('loadState and the shape of the sync state', () => {
     refused('left_files["5"]');
   });
 
+  it('refuses a name on Canvas that is no text', () => {
+    const at = '01-intro/01-guide.pdf';
+    write(oneRow(at, { canvas_type: 'file', canvas_name: 1 }));
+    refused(`items["${at}"].canvas_name is 1`);
+    write({ files: { 'a/_files/b.png': { canvas_name: [] } } });
+    refused('files["a/_files/b.png"].canvas_name');
+  });
+
   it('refuses a broken files or icons row', () => {
     write({ files: { '/abs/_files/a.png': { canvas_file_id: 1 } } });
     refused('files["/abs/_files/a.png"]', 'absolute');

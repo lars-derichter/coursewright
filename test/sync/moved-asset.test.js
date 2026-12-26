@@ -217,6 +217,143 @@ describe('a new file at the old path of a moved one', () => {
   });
 });
 
+/**
+ * A file that Canvas gave another name on its move, because one that no row
+ * knows had the name there already (recorded on 25 December 2026,
+ * `a2-p13-move-file`: `diagram-1.txt` for `diagram.txt`).
+ */
+describe('a moved file that Canvas gave another name', () => {
+  const PATH = '02-b/_files/diagram.png';
+
+  /** Page One's file as `diagram-1.png`, beside a `diagram.png` of others. */
+  async function renamed(t) {
+    const course = await movedToB(t);
+    const theirs = course.canvas.addFile({
+      folder: '02-b/_files',
+      name: 'diagram.png',
+      bytes: 'theirs',
+    });
+    course.write('01-a/03-new.md', page('New'));
+    course.write('01-a/_files/diagram.png', 'a new one');
+    await course.run('push');
+    const { canvas_file_id: id } = course.state().files[PATH];
+    assert.equal(course.canvas.file(id).name, 'diagram-1.png');
+    return { course, theirs, id };
+  }
+  const files = (course) =>
+    course.canvas.fileList().filter((name) => name.startsWith('02-b/'));
+
+  it('is the one its next contents go over', async (t) => {
+    const { course, theirs, id } = await renamed(t);
+    for (const bytes of ['one, second edition', 'one, third edition']) {
+      course.write(PATH, bytes);
+      await course.run('push');
+      assert.equal(course.canvas.file(theirs.id).id, theirs.id);
+      assert.equal(course.canvas.file(theirs.id).bytes.toString(), 'theirs');
+      assert.equal(course.canvas.file(id).bytes.toString(), bytes);
+      assert.deepEqual(course.shown('one'), [bytes]);
+      assert.deepEqual(files(course), [
+        '02-b/_files/diagram-1.png',
+        '02-b/_files/diagram.png',
+      ]);
+      await settles(course);
+    }
+    assert.equal(course.state().files[PATH].canvas_name, 'diagram-1.png');
+  });
+
+  it('is deleted by a prune once nothing shows it', async (t) => {
+    const { course, theirs, id } = await renamed(t);
+    course.remove('02-b/02-one.md');
+    course.remove(PATH);
+    await course.run('push', { pruneCanvas: true });
+    assert.equal(course.canvas.file(id), undefined);
+    assert.ok(course.canvas.file(theirs.id));
+    assert.equal(course.state().files[PATH], undefined);
+  });
+
+  it('goes up under its new name when it is renamed here', async (t) => {
+    const { course, theirs } = await renamed(t);
+    move(course, [[PATH, '02-b/_files/figure.png']]);
+    course.write('02-b/02-one.md', page('One', '_files/figure.png'));
+    course.write('02-b/_files/figure.png', 'figure');
+    await course.run('push');
+    assert.deepEqual(course.shown('one'), ['figure']);
+    assert.ok(files(course).includes('02-b/_files/figure.png'));
+    assert.equal(course.canvas.file(theirs.id).bytes.toString(), 'theirs');
+    const row = course.state().files['02-b/_files/figure.png'];
+    assert.equal(row.canvas_name, undefined);
+  });
+
+  it('is not replaced by a new file of that name', async (t) => {
+    const { course } = await renamed(t);
+    course.write('02-b/04-next.md', page('Next', '_files/diagram-1.png'));
+    course.write('02-b/_files/diagram-1.png', 'next');
+    await course.run('push');
+    assert.deepEqual(course.shown('one'), ['one']);
+    assert.deepEqual(course.shown('next'), ['next']);
+    await settles(course);
+  });
+
+  /** The same for the file of a file item: `guide-1.pdf`. */
+  async function renamedGuide(t) {
+    const course = filesCourse(t, {
+      ...TREE,
+      '01-a/03-guide.md': wrapper('Guide'),
+      '01-a/_files/guide.pdf': 'guide',
+    });
+    await course.run('push');
+    move(course, [
+      ['01-a/03-guide.md', '02-b/02-guide.md'],
+      ['01-a/_files/guide.pdf', '02-b/_files/guide.pdf'],
+    ]);
+    await course.run('push');
+    const theirs = course.canvas.addFile({
+      folder: '02-b/_files',
+      name: 'guide.pdf',
+      bytes: 'theirs',
+    });
+    course.write('01-a/03-new.md', wrapper('New guide'));
+    course.write('01-a/_files/guide.pdf', 'new guide');
+    await course.run('push');
+    const row = () => course.state().modules['02-b'].items['02-b/02-guide.md'];
+    return { course, theirs, row };
+  }
+
+  it('is the one a file item goes over as well', async (t) => {
+    const { course, theirs, row } = await renamedGuide(t);
+    const { module_item_id: item } = row();
+    course.write('02-b/_files/guide.pdf', 'guide, second edition');
+    await course.run('push');
+    assert.equal(course.canvas.file(theirs.id).id, theirs.id);
+    assert.deepEqual(files(course), [
+      '02-b/_files/guide-1.pdf',
+      '02-b/_files/guide.pdf',
+    ]);
+    assert.equal(row().module_item_id, item);
+    assert.equal(row().canvas_name, 'guide-1.pdf');
+    assert.equal(
+      course.canvas.file(row().canvas_id).bytes.toString(),
+      'guide, second edition',
+    );
+    await settles(course);
+  });
+
+  it('is one file for a second file item on the binary', async (t) => {
+    const { course, theirs, row } = await renamedGuide(t);
+    course.write(
+      '02-b/03-again.md',
+      wrapper('Again').replace('published: true', 'published: false'),
+    );
+    const output = await course.run('push');
+    const again = course.state().modules['02-b'].items['02-b/03-again.md'];
+    assert.equal(again.canvas_id, row().canvas_id);
+    assert.equal(again.canvas_name, 'guide-1.pdf');
+    assert.equal(course.canvas.file(again.canvas_id).published, false);
+    assert.notEqual(course.canvas.file(theirs.id).published, false);
+    assert.match(output, /02-b\/02-guide\.md/, 'the run says it is closed');
+  });
+});
+
 describe('a file somebody moved in the Files area', () => {
   const elsewhere = {
     '02-b/02-two.md': page('Two'),
