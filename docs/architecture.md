@@ -722,11 +722,14 @@ writes nothing here and says so again on every run, until the files agree.
 `published` is in no fingerprint. `hashItemText` leaves the line out of a file's
 `local_hash`, and `canvasFingerprint` does not read the field, so a publish on
 either side is no content change, starts no conversion of a body and leaves
-nothing for a later edit to conflict with. Up to 2.0.0-beta.1 it was in both,
-and until 2.2 `lib/sync/legacy-published-hash.js`, upgrade code that one line in
-`lib/sync/gather.js` registers, gives the hashes such a release recorded, so
-that the first run after an update sees no change in them and records the new
-ones (`refresh-base-hash`).
+nothing for a later edit to conflict with. A body without frontmatter, with an
+empty block, and with a block that holds that line alone have one hash
+(`dropFrontmatterKey` in `lib/convert/frontmatter.js`), so `publish` on a file
+without frontmatter changes the publish state and nothing else. Up to
+2.0.0-beta.1 it was in both, and until 2.2 `lib/sync/legacy-published-hash.js`,
+upgrade code that one line in `lib/sync/gather.js` registers, gives the hashes
+such a release recorded, so that the first run after an update sees no change in
+them and records the new ones (`refresh-base-hash`).
 
 A create gives the new object the state its file has. A page, an assignment and
 a discussion take it in the request that makes them. Canvas publishes a file on

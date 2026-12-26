@@ -747,6 +747,9 @@ migration, which `npx coursewright migrate` carries out and
   long name, so the guard compared two spellings of one folder, found no file of
   the course among what git listed, and took every file for committed: a `pull`
   or a `sync` could overwrite work that was in no commit.
+- `npx coursewright publish` on a page with an empty frontmatter block, or
+  without one and with an empty line on top, no longer has the next `push` or
+  `sync` send the page again with the body it already has.
 - `sync`, `push`, `pull` and `status` are faster in a course that keeps a code
   project in a folder nested too deep to sync. As long as one synced item had no
   file, after a delete you never pruned for instance, each of them read every

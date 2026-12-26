@@ -518,4 +518,41 @@ describe('dropFrontmatterKey', () => {
       assert.equal(drop(text), text);
     }
   });
+
+  it('gives one text for a body without a block, with an empty one and with the key alone', () => {
+    for (const newline of ['\n', '\r\n']) {
+      for (const text of [
+        'Body\n',
+        '\nBody\n',
+        '\n\nBody\n',
+        '---\n---\nBody\n',
+        '---\n---\n\nBody\n',
+        '\uFEFFBody\n',
+        '\uFEFF\nBody\n',
+        '\uFEFF---\n---\n\nBody\n',
+        '',
+        '---\n---\n',
+      ].map((each) => each.replaceAll('\n', newline))) {
+        const bare = text.replace(/^\uFEFF/, '');
+        const dropped = drop(text).replace(/^\uFEFF/, '');
+        assert.equal(
+          drop(setFrontmatterKey(text, 'published', true)),
+          dropped,
+          JSON.stringify(text),
+        );
+        const body = bare.replace(/^---\r?\n---\r?\n/, '');
+        assert.equal(dropped, body.replace(/^\r?\n/, ''));
+      }
+    }
+  });
+
+  it('keeps an empty line that a block below it depends on', () => {
+    // Without the line the block would be the frontmatter of the file.
+    for (const text of [
+      '\n---\ntitle: A\n---\nBody\n',
+      '---\n---\n\n---\ntitle: A\n---\nBody\n',
+    ]) {
+      assert.equal(drop(text), text);
+    }
+  });
 });

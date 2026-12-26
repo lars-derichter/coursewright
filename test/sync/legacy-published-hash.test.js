@@ -160,6 +160,42 @@ describe('a course synced by such a release', () => {
     );
   });
 
+  // Taken with the code before an empty block and an empty first line stopped
+  // counting, which was after 2.0.0-beta.1.
+  for (const [text, hash] of [
+    [
+      '\nRead *this*.\n',
+      '13553c31e49212b2c0faa351087258f85dec31bc847e864da23697ffe324b1af',
+    ],
+    [
+      '---\n---\n\nRead *this*.\n',
+      '0016705ce5fff02b43a7a74807979ff63f9112f17f83f8574cd4150918d1c856',
+    ],
+    [
+      '---\n---\nRead *this*.\n',
+      'd543162efddb97467b6fa0d0c5bcb0f4952a676d492bed6358e845649b657b7b',
+    ],
+  ]) {
+    for (const command of ['sync', 'pull', 'push']) {
+      it(`writes no content of a file that starts ${JSON.stringify(text.slice(0, 8))} in its first ${command}`, async (t) => {
+        const course = await publishCourse(t, {
+          tree: { [ITEMS.page]: text },
+          earlier: true,
+        });
+        assert.equal(course.row(ITEMS.page).local_hash, hash);
+        const { local_hash: now } = (
+          await publishCourse(t, { tree: { [ITEMS.page]: 'Read *this*.\n' } })
+        ).row(ITEMS.page);
+
+        const before = await course.run('status');
+        assert.doesNotMatch(before, /item (updated|changed)|Needs a decision/);
+        await course.run(command);
+        assert.deepEqual(course.canvas.writes(), []);
+        assert.equal(course.row(ITEMS.page).local_hash, now);
+      });
+    }
+  }
+
   it('still sees an edit made before that run', async (t) => {
     const course = await early(t);
     course.write(ITEMS.assignment, `${course.read(ITEMS.assignment)}\nMore.\n`);

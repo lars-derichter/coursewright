@@ -428,6 +428,33 @@ describe('a pair with a recorded publish state', () => {
     });
   }
 
+  for (const [what, text] of [
+    ['no frontmatter', 'Read *this*.\n'],
+    ['no frontmatter and an empty line on top', '\nRead *this*.\n'],
+    ['an empty frontmatter block', '---\n---\n\nRead *this*.\n'],
+  ]) {
+    it(`costs one request to publish for a page with ${what}`, async (t) => {
+      const course = await publishCourse(t, {
+        tree: { [ITEMS.page]: text },
+        canvas: { [ITEMS.page]: false },
+      });
+      const state = course.state();
+      const { items } = state.modules['01-intro'];
+      items[ITEMS.page].published = false;
+      course.setState(state);
+      course.say(ITEMS.page, true);
+
+      const output = await course.run('status', { modules: ['01-intro'] });
+      assert.match(output, /Canvas: 1 item published/);
+      assert.doesNotMatch(output, /Canvas: 1 item (updated|changed)/);
+      await course.run('push', { modules: ['01-intro'] });
+      assert.deepEqual(
+        course.canvas.writes().map(({ method, body }) => [method, body]),
+        [['PUT', { module_item: { published: true } }]],
+      );
+    });
+  }
+
   it('is left to the other side by a command that does not write there', async (t) => {
     const course = await publishCourse(t, {
       recorded,
