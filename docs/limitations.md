@@ -390,12 +390,14 @@ item, an embedded binary nothing embeds any more, and the file a renamed binary
 orphaned in a plain push) asks, besides the module items that Canvas listed,
 only this repository whether anything else names that file: `.canvas-sync.json`,
 and the pages under `course/`, where the file's address on Canvas counts as well
-as a link to the local copy. The address counts by the number in it, so one that
-still names the file by the number it had before a changed copy was uploaded,
-which Canvas goes on answering, does not. A file linked from a page that is in
-no module, or from an announcement or the syllabus, is deleted all the same.
-Take a [backup](backups.md) before a prune if you link course files from content
-you edit in Canvas.
+as a link to the local copy. The address counts by the number in it, and by a
+number the file had before a changed copy was uploaded, which Canvas goes on
+answering: `.canvas-sync.json` keeps those with the file. It does not know one
+from before Coursewright kept them, nor that of an embedded file somebody
+replaced in Canvas, and an address with such a number does not count. A file
+linked from a page that is in no module, or from an announcement or the
+syllabus, is deleted all the same. Take a [backup](backups.md) before a prune if
+you link course files from content you edit in Canvas.
 
 One sweep sits out any run you narrow with `-m`. A prune also looks for embedded
 binaries nothing points at any more: the `_files/` image or PDF you renamed, or

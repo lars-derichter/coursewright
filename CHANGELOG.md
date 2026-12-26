@@ -1932,6 +1932,18 @@ migration, which `npx coursewright migrate` carries out and
   `npx coursewright validate` no longer says it is one or reports its links; it
   names the folder, as it does for a `.md` page there. `npx coursewright search`
   passes the file by, as it does a `.md` page there.
+- A page that names a file by the number it had on Canvas before you uploaded a
+  changed copy counts as using it, so `push --prune-canvas` and
+  `sync --prune-canvas` no longer delete the file under it. Canvas goes on
+  answering the old number, and the page works. `.canvas-sync.json` now keeps
+  the earlier numbers with the file, under `earlier_ids`; a file replaced before
+  this release has none, and an address with its old number does not count until
+  you change it. See
+  [Destructive Operations and Student Work](docs/limitations.md#destructive-operations-and-student-work).
+- A regenerated PDF or picture no longer makes the pages that link to it read as
+  changed on Canvas. Canvas serves them with the new number of the file, and the
+  next `sync` pulled each one and rewrote a file nobody had touched, or asked
+  about a conflict where you had edited it.
 
 ### For Work on Coursewright Itself
 

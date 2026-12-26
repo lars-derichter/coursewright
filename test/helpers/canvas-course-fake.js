@@ -33,6 +33,11 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   26 December 2026, `p6b-g2-push`, for a link and an image; that it does the
  *   same in a player and a frame is read from the source of Canvas, which
  *   corrects every `href` and `src`, `lib/api/html/content.rb`).
+ * - A body that is read names a file by the id it has by now, whatever id was
+ *   written, and with the `verifier` of that file behind it (recorded on the
+ *   sandbox on 1 October 2026, `b2-08c-readback`: a page written with an image
+ *   under 14261544 came back with 14261546, which had replaced it). That a link
+ *   is served like an image is not recorded.
  * - A page and an assignment are created unpublished unless the request says
  *   `published: true`, and a file is published by its first upload. Other
  *   bytes uploaded under its name keep the lock it had. An item and the
@@ -123,6 +128,24 @@ function fakeCanvasCourse({
     while (replacedBy.has(key)) key = replacedBy.get(key);
     return fileStore.get(key);
   };
+  /** An object as Canvas serves it, its body with the files as they are now. */
+  const served = (object) =>
+    Object.fromEntries(
+      Object.entries(object).map(([name, value]) => [
+        name,
+        /^(?:body|description|message)$/.test(name) && value
+          ? value.replace(
+              /(\s(?:href|src)="[^"]*\/courses\/4242\/files\/)(\d+)(\/\w+)?(?=")/g,
+              (address, before, id, form = '') => {
+                const file = fileOf(id);
+                return file
+                  ? `${before}${file.id}${form}?verifier=v${file.id}`
+                  : address;
+              },
+            )
+          : value,
+      ]),
+    );
   const fileJson = (file) => ({
     id: file.id,
     folder_id: folderId(file.folder),
@@ -300,7 +323,7 @@ function fakeCanvasCourse({
           updated_at: now(),
         };
         pageStore.set(page.url, page);
-        return fakeResponse(page);
+        return fakeResponse(served(page));
       }
       if (method === 'GET' && id === failingPage) {
         return fakeResponse({ message: 'not allowed' }, { status: 403 });
@@ -310,11 +333,11 @@ function fakeCanvasCourse({
       if (method === 'PUT') {
         Object.assign(page, stored(body.wiki_page), { updated_at: now() });
       }
-      return fakeResponse(page);
+      return fakeResponse(served(page));
     }
     if (kind === 'assignments') {
       if (id === undefined && method === 'GET') {
-        const list = fakeList([...assignmentStore.values()], url);
+        const list = fakeList([...assignmentStore.values()].map(served), url);
         assignmentStore.delete(droppedAssignment);
         return list;
       }
@@ -326,14 +349,14 @@ function fakeCanvasCourse({
           updated_at: now(),
         };
         assignmentStore.set(String(created.id), created);
-        return fakeResponse(created);
+        return fakeResponse(served(created));
       }
       const row = assignmentStore.get(id);
       if (!row) return gone();
       if (method === 'PUT') {
         Object.assign(row, stored(body.assignment), { updated_at: now() });
       }
-      return fakeResponse(row);
+      return fakeResponse(served(row));
     }
     if (kind === 'quizzes' && method === 'GET') return fakeList(quizzes, url);
     if (kind === 'external_tools' && method === 'GET') {
@@ -343,7 +366,7 @@ function fakeCanvasCourse({
     }
     if (kind === 'discussion_topics') {
       if (id === undefined && method === 'GET') {
-        return fakeList([...discussionStore.values()], url);
+        return fakeList([...discussionStore.values()].map(served), url);
       }
       if (id === undefined && method === 'POST') {
         const created = {
@@ -353,13 +376,13 @@ function fakeCanvasCourse({
           updated_at: now(),
         };
         discussionStore.set(String(created.id), created);
-        return fakeResponse(created);
+        return fakeResponse(served(created));
       }
       const row = discussionStore.get(id);
       if (!row) return gone();
       if (method === 'PUT')
         Object.assign(row, stored(body), { updated_at: now() });
-      return fakeResponse(row);
+      return fakeResponse(served(row));
     }
     return null;
   }

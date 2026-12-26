@@ -196,6 +196,19 @@ Key properties:
   with the Canvas link standing in, reports it as skipped, and records the
   page's `canvas_hash` under an `incomplete:` prefix no gather ever produces, so
   the next pull reads Canvas as changed and tries again.
+- **earlier_ids**, on a row under `files`, on the row of a file item and on a
+  mark in `left_files`: the ids the Canvas file had before other bytes replaced
+  it, the oldest first. Canvas goes on answering them, so a page can go on
+  naming the file by one, and Canvas serves a page it was linked in with the new
+  id. `lib/project/earlier-ids.js` reads them for whoever asks whether two ids
+  are one file: the sweep and every file delete, the link maps of a pull, and
+  the fingerprint of a body
+  ([Two Fingerprints](#two-fingerprints-never-compared-to-each-other)). A row
+  gets them when a run replaces the file, and when a pull finds the module item
+  of a file item on another file, which only a replacement in Canvas does. A row
+  without the field is a file that was never replaced, or one from before the
+  field; then only the present id counts, and a pull asks Canvas about an old
+  one where it has to know (`isReplacedBy` in `lib/sync/local-write.js`).
 - **No run timestamp.** Up to 2.0.0-beta.1 every `sync`, `push` and `pull`
   stamped a top-level `last_sync`, even one with nothing to do, which nothing
   read: it made every run a change to commit, and two clones conflict on that
@@ -485,16 +498,17 @@ Pruning a `file` item has one more check in it. Canvas deduplicates uploads, so
 the Canvas file behind a wrapper can be the same file a page embeds or a second
 wrapper names. Prune deletes the file only when no other row in
 `.canvas-sync.json` still holds its id and no page under `course/` names it by
-its address on Canvas (the same `fileStillReferenced` sweep every file delete in
-`lib/sync/apply.js` runs), and otherwise removes only the module item, naming
-the row that kept the file in the verbose log. The module item is removed by its
-own request either way. The file's id is first resolved against Canvas, because
-new bytes uploaded under the same name replace a Canvas file under a new id and
-the old id then answers with the replacement: the sweep asks about both ids, and
-only the current one is ever deleted. The upload that causes such a replacement
-also moves every other row in `.canvas-sync.json` that named the old id onto the
-new one, the way Canvas moves the module items, once a read of the old id
-confirms it now answers with the replacement.
+its address on Canvas, with the id it has or one it had (the same
+`fileStillReferenced` sweep every file delete in `lib/sync/apply.js` runs), and
+otherwise removes only the module item, naming the row that kept the file in the
+verbose log. The module item is removed by its own request either way. The
+file's id is first resolved against Canvas, because new bytes uploaded under the
+same name replace a Canvas file under a new id and the old id then answers with
+the replacement: the sweep asks about both ids, and only the current one is ever
+deleted. The upload that causes such a replacement also moves every other row in
+`.canvas-sync.json` that named the old id onto the new one, the way Canvas moves
+the module items, once a read of the old id confirms it now answers with the
+replacement.
 
 An embedded file whose row under `files` no page points at any more is an orphan
 only when nothing else is on the same Canvas file (`filesInUse` in
@@ -685,6 +699,12 @@ hash as well (`convertHtml` in `lib/convert/html-to-markdown.js` returns it): an
 element with no form in markdown counts, so a table cell merged on Canvas is a
 change. How something looks does not: a text colour moves the first hash and not
 the second, and is read as no change.
+
+A replaced file moves a body too. Canvas serves a page that shows it with the
+new id in the address and with another `verifier`, though nobody touched the
+page. So the second hash is taken of the body with each file under the first id
+the state knows for it and without the `verifier` (`settleFileAddresses` in
+`lib/convert/link-resolver.js`), and such a page is unchanged.
 
 A row an older release wrote has no such hash. An assignment and a discussion
 gain it at the next run that writes, from the course-wide lists; for a page that

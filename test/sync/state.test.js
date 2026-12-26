@@ -1614,6 +1614,23 @@ describe('loadState and the shape of the sync state', () => {
     refused('module_item_id 91', '01-intro/01-a.md', '02-basics/01-b.md');
   });
 
+  it('takes the earlier ids of a file and refuses a list that is none', () => {
+    const at = '01-intro/01-guide.pdf';
+    write({
+      ...oneRow(at, { canvas_type: 'file', canvas_id: 9, earlier_ids: [7] }),
+      files: { 'a/_files/b.png': { canvas_file_id: 9, earlier_ids: [7, '8'] } },
+      left_files: { 5: { name: 'c.png', earlier_ids: [4] } },
+    });
+    const loaded = loadState({ file, env: ENV });
+    assert.deepEqual(loaded.files['a/_files/b.png'].earlier_ids, [7, '8']);
+    write(oneRow(at, { canvas_type: 'file', earlier_ids: 7 }));
+    refused(`items["${at}"].earlier_ids is 7`, 'not a list of Canvas ids');
+    write({ files: { 'a/_files/b.png': { earlier_ids: ['x'] } } });
+    refused('files["a/_files/b.png"].earlier_ids is ["x"]');
+    write({ left_files: { 5: { name: 'c.png', earlier_ids: {} } } });
+    refused('left_files["5"]');
+  });
+
   it('refuses a broken files or icons row', () => {
     write({ files: { '/abs/_files/a.png': { canvas_file_id: 1 } } });
     refused('files["/abs/_files/a.png"]', 'absolute');
