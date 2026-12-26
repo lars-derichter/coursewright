@@ -7,6 +7,7 @@ const { parseFrontmatter } = require('../../lib/convert/frontmatter');
 const { isInsideLexically } = require('../../lib/paths/contain');
 const { nameIn } = require('../../lib/paths/unicode-form');
 const { createVisibility } = require('../../lib/project/visibility');
+const { isDraft: saysDraft } = require('../../lib/convert/site-routes');
 
 /** A URL with a scheme, protocol-relative or a bare anchor. */
 const NO_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;
@@ -44,6 +45,47 @@ function isLeftOut(file, courseDir, visibility) {
     // Missing, unreadable or refused: the build reports that on its own.
     return false;
   }
+}
+
+/** Whether the page at `file` says `draft: true`, as Docusaurus reads it. */
+function isDraftPage(file) {
+  try {
+    return saysDraft(
+      parseFrontmatter(fs.readFileSync(file, 'utf8'), file).data,
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Every page under `courseDir` that says `draft: true`, as sorted paths
+ * relative to it with forward slashes. For the options of the plugin, as the
+ * list of `unpublishedPages` is and for the same reason: a page that becomes a
+ * draft has every page compiled again.
+ *
+ * @param {string} courseDir
+ * @returns {string[]}
+ */
+function draftPages(courseDir) {
+  const found = [];
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.mdx?$/i.test(entry.name) && isDraftPage(full)) {
+        found.push(path.relative(courseDir, full).split(path.sep).join('/'));
+      }
+    }
+  };
+  walk(courseDir);
+  return found.sort();
 }
 
 /**
@@ -158,13 +200,22 @@ function unpublishedFiles(courseDir, visibility) {
  * shows one (`closedFiles` in cli/validate-published.js), since a page misses
  * an image where it still has the words of a link.
  *
+ * A page that says `draft: true`, Docusaurus's own key, is left out by the
+ * build as well, and a link to it stops the build, which `validate` reports
+ * (`draftProblems` in cli/validate.js). Two forms do not stop it and gave the
+ * markdown of the draft away instead: an inline link through `@site/`, which
+ * got the file for a download, and the page shown as an image, which put its
+ * text in the page that shows it. Both go the way of an unpublished page here.
+ * No other link to a draft changes: the build stops on it, as before.
+ *
  * @param {{ courseDir?: string, unpublished?: string[], unpublishedFiles?:
- *   string[] }} [options] - `courseDir` is the tree a page lives in;
- *   lib/site/create-config.js passes `course/`. Without it nothing changes.
- *   `unpublished` is the answer of `unpublishedPages`, when the caller has
- *   it; without it each linked page is read when a link to it is met, as in
- *   a course without Canvas. `unpublishedFiles` is the answer of
+ *   string[], drafts?: string[] }} [options] - `courseDir` is the tree a page
+ *   lives in; lib/site/create-config.js passes `course/`. Without it nothing
+ *   changes. `unpublished` is the answer of `unpublishedPages`, when the
+ *   caller has it; without it each linked page is read when a link to it is
+ *   met, as in a course without Canvas. `unpublishedFiles` is the answer of
  *   `unpublishedFiles`; without it no link to a file and no image changes.
+ *   `drafts` is the answer of `draftPages`, read the same way without it.
  */
 function remarkUnpublishedLinks(options = {}) {
   const { courseDir } = options;
@@ -174,8 +225,16 @@ function remarkUnpublishedLinks(options = {}) {
       : null;
   const listed = absolute(options.unpublished);
   const files = absolute(options.unpublishedFiles) ?? new Set();
+  const drafts = absolute(options.drafts);
   const read = new Map();
+  const readDrafts = new Map();
   const visibility = createVisibility();
+
+  const isDraftAt = (file) => {
+    if (drafts) return nameIn(drafts, file) !== undefined;
+    if (!readDrafts.has(file)) readDrafts.set(file, isDraftPage(file));
+    return readDrafts.get(file);
+  };
 
   const isUnpublished = (file) => {
     // In either Unicode form of an accented letter, as for a file below.
@@ -191,31 +250,62 @@ function remarkUnpublishedLinks(options = {}) {
     if (!isDraft({ frontMatter: { draft: true } })) return;
     const sourceDir = path.dirname(vfile.path);
 
-    /** Whether `rawUrl` is an address of an unpublished page or file. */
-    const leadsToUnpublished = (rawUrl) => {
-      if (typeof rawUrl !== 'string') return false;
+    /** The path of an address that can name a file, decoded, or null. */
+    const pathOf = (rawUrl) => {
+      if (typeof rawUrl !== 'string') return null;
       const url = rawUrl.trim();
       const pathname = url.split(/[?#]/)[0];
-      if (NO_FILE.test(url) || pathname === '') return false;
-      let decoded = pathname;
+      if (NO_FILE.test(url) || pathname === '') return null;
       try {
-        decoded = decodeURIComponent(pathname);
+        return decodeURIComponent(pathname);
       } catch {
         // Kept as written.
+        return pathname;
       }
-      const isLeftOutAt = /\.mdx?$/i.test(pathname)
-        ? isUnpublished
-        : (file) => nameIn(files, file) !== undefined;
-      return filesAt(decoded, sourceDir, courseDir).some(
-        (file) => isInsideLexically(courseDir, file) && isLeftOutAt(file),
+    };
+
+    /** Whether the address is that of a file in the course that `is` holds of. */
+    const leadsTo = (decoded, is) =>
+      filesAt(decoded, sourceDir, courseDir).some(
+        (file) => isInsideLexically(courseDir, file) && is(file),
       );
+
+    /** Whether `rawUrl` is an address of an unpublished page or file. */
+    const leadsToUnpublished = (rawUrl) => {
+      const decoded = pathOf(rawUrl);
+      if (decoded === null) return false;
+      return leadsTo(
+        decoded,
+        /\.mdx?$/i.test(decoded)
+          ? isUnpublished
+          : (file) => nameIn(files, file) !== undefined,
+      );
+    };
+
+    /**
+     * Whether the build would give away the markdown of a draft page for
+     * `rawUrl`: shown as an image, or linked inline through `@site/`.
+     */
+    const givesDraftAway = (rawUrl, { image }) => {
+      const decoded = pathOf(rawUrl);
+      if (decoded === null || !/\.mdx?$/i.test(decoded)) return false;
+      if (!image && !decoded.startsWith(SITE_ALIAS)) return false;
+      return leadsTo(decoded, isDraftAt);
     };
 
     // A definition can follow the links that use it, so they are found first.
     const dropped = new Set();
+    // The definitions an image must not show, which a link may still use.
+    const drafted = new Set();
     const collect = (node) => {
       if (node.type === 'definition' && leadsToUnpublished(node.url)) {
         dropped.add(node.identifier);
+      }
+      if (
+        node.type === 'definition' &&
+        givesDraftAway(node.url, { image: true })
+      ) {
+        drafted.add(node.identifier);
       }
       for (const child of node.children || []) collect(child);
     };
@@ -226,8 +316,11 @@ function remarkUnpublishedLinks(options = {}) {
       const named = dropped.has(node.identifier);
       if (node.type === 'definition' && named) return [];
       if (
-        (node.type === 'image' && leadsToUnpublished(node.url)) ||
-        (node.type === 'imageReference' && named)
+        (node.type === 'image' &&
+          (leadsToUnpublished(node.url) ||
+            givesDraftAway(node.url, { image: true }))) ||
+        (node.type === 'imageReference' &&
+          (named || drafted.has(node.identifier)))
       ) {
         const { alt, position } = node;
         return alt ? [{ type: 'text', value: alt, position }] : [];
@@ -236,7 +329,9 @@ function remarkUnpublishedLinks(options = {}) {
         node.children = node.children.flatMap(left);
       }
       const unlinked =
-        (node.type === 'link' && leadsToUnpublished(node.url)) ||
+        (node.type === 'link' &&
+          (leadsToUnpublished(node.url) ||
+            givesDraftAway(node.url, { image: false }))) ||
         (node.type === 'linkReference' && named);
       return unlinked ? node.children : [node];
     };
@@ -247,3 +342,4 @@ function remarkUnpublishedLinks(options = {}) {
 module.exports = remarkUnpublishedLinks;
 module.exports.unpublishedPages = unpublishedPages;
 module.exports.unpublishedFiles = unpublishedFiles;
+module.exports.draftPages = draftPages;

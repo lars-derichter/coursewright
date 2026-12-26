@@ -35,6 +35,10 @@ before(async () => {
     path.join(courseDir, '01-a', '03-open.md'),
     '---\ntitle: Open\npublished: true\n---\n\nNow.\n',
   );
+  fs.writeFileSync(
+    path.join(courseDir, '01-a', '04-plan.md'),
+    '---\ntitle: Plan\ndraft: "True"\n---\n\nLater.\n',
+  );
   page = path.join(courseDir, '01-a', '01-page.md');
 });
 
@@ -309,5 +313,91 @@ describe('remark-unpublished-links', () => {
       nodes.map((n) => n.type),
       ['link', 'text', 'text'],
     );
+  });
+});
+
+/**
+ * A page that says `draft: true` is left out by Docusaurus itself, and a link
+ * to it stops the build. Two forms do not, and gave the markdown of the draft
+ * to every visitor: an inline link through `@site/` got the file for a
+ * download, and an image of the page had its text in the page that shows it.
+ */
+describe('a draft page that the build would give away', () => {
+  const types = (markdown, env, options) =>
+    run(markdown, env, options).map((node) => node.type);
+
+  for (const [how, options] of [
+    ['read from the page', {}],
+    ['from the list of the configuration', { drafts: ['01-a/04-plan.md'] }],
+  ]) {
+    it(`is unlinked behind @site/, ${how}`, () => {
+      for (const address of [
+        '@site/course/01-a/04-plan.md',
+        '@site/course/01-a/04-plan.md#top',
+        '%40site/course/01-a/04-plan.md',
+      ]) {
+        const nodes = run(`See [the plan](${address}).`, 'production', options);
+        assert.deepEqual(
+          nodes.map((node) => node.type),
+          ['text', 'text', 'text'],
+          address,
+        );
+        assert.equal(nodes[1].value, 'the plan');
+        assert.deepEqual(
+          types(`See [the plan](${address}).`, 'development', options),
+          ['text', 'link', 'text'],
+        );
+      }
+    });
+
+    it(`leaves its alt text where it is shown as an image, ${how}`, () => {
+      for (const markdown of [
+        '![the plan](04-plan.md)',
+        '![the plan](/01-a/04-plan.md)',
+        '![the plan](@site/course/01-a/04-plan.md)',
+        '![the plan][p]\n\n[p]: 04-plan.md',
+      ]) {
+        const [node] = run(markdown, 'production', options);
+        assert.deepEqual([node.type, node.value], ['text', 'the plan']);
+        assert.match(
+          run(markdown, 'development', options)[0].type,
+          /^image(Reference)?$/,
+        );
+      }
+    });
+
+    it(`keeps every link the build stops on, ${how}`, () => {
+      // `validate` reports these, and the build must go on agreeing with it.
+      for (const address of ['04-plan.md', '/01-a/04-plan.md']) {
+        assert.deepEqual(types(`[x](${address})`, 'production', options), [
+          'link',
+        ]);
+      }
+      const tree = transform(
+        '[x][p] ![y][p]\n\n[p]: @site/course/01-a/04-plan.md',
+        'production',
+        options,
+      );
+      assert.deepEqual(
+        tree.children[0].children.map((node) => node.type),
+        ['linkReference', 'text', 'text'],
+      );
+      assert.equal(tree.children[1].type, 'definition');
+    });
+  }
+
+  it('is none of this for a page that is no draft', () => {
+    for (const markdown of [
+      '[x](@site/course/01-a/03-open.md)',
+      '![x](03-open.md)',
+    ]) {
+      assert.match(run(markdown, 'production')[0].type, /^(link|image)$/);
+    }
+  });
+
+  it('is listed for the configuration, as Docusaurus reads the key', () => {
+    assert.deepEqual(remarkUnpublishedLinks.draftPages(courseDir), [
+      '01-a/04-plan.md',
+    ]);
   });
 });

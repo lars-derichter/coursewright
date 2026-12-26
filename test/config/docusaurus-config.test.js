@@ -395,6 +395,10 @@ describe('createConfig for a project apart from the package', () => {
         JSON.stringify(optionsOf()),
         JSON.stringify({ ...optionsOf(), unpublished: [] }),
       );
+      // And the drafts, whose markdown two forms of a link would give away.
+      assert.deepEqual(optionsOf().drafts, []);
+      fs.writeFileSync(page, '---\ntitle: Task\ndraft: true\n---\n');
+      assert.deepEqual(optionsOf().drafts, ['01-a/02-task.md']);
     });
   });
 

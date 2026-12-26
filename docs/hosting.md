@@ -103,6 +103,12 @@ or a subsection with nothing left to show has no entry in the sidebar. Nothing
 in the built site names what it leaves out, except what your published pages say
 about it themselves: the words of a link to it stay.
 
+A page that says `draft: true` is left out by Docusaurus, whose key that is, and
+a link to it stops the build, as `npx coursewright validate` says first. An
+inline link to it through `@site/` and an image of it do not stop the build, so
+there the link goes and its words stay, and the image leaves its alt text: the
+markdown of a draft is in no built site.
+
 That holds for the configuration the package ships and for a
 `docusaurus.config.js` of your own that starts from `createConfig`. Docusaurus
 writes a site's configuration into the JavaScript every visitor loads, and

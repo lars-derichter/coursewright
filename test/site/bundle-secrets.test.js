@@ -56,6 +56,9 @@ describe('a published site', () => {
       '---\ntitle: Shown\n---\n\n' +
         'See [the answers](02-hiddenpage.md), [the key](03-hiddenfile.zip) ' +
         'and [the handout](04-handout.zip).\n\n' +
+        // Two forms the build does not stop on for a draft page.
+        'Then [the plan](@site/course/01-open/05-draftpage.md) and ' +
+        '![a picture](05-draftpage.md).\n\n' +
         '> [!NOTE]\n>\n> A callout.\n',
     );
     write(
@@ -63,6 +66,10 @@ describe('a published site', () => {
       '---\ntitle: Hiddentitle\npublished: false\n---\n\nHiddentext.\n',
     );
     write('course/01-open/03-hiddenfile.zip', 'hidden');
+    write(
+      'course/01-open/05-draftpage.md',
+      '---\ntitle: Drafttitle\ndraft: true\n---\n\nDrafttext.\n',
+    );
     write('course/01-open/04-handout.zip', 'open');
     write(
       'course/01-open/_category_.json',
@@ -156,6 +163,24 @@ describe('a published site', () => {
         assert.deepEqual(holdingFolder(spelling), [], spelling);
       }
     }
+  });
+
+  it('gives away no page that Docusaurus leaves out as a draft', () => {
+    assert.match(built['open/shown/index.html'], /the plan/);
+    assert.match(built['open/shown/index.html'], /a picture/);
+    // As a file for a download, and as the address of an image, in base64.
+    for (const text of [
+      'draftpage',
+      'Drafttitle',
+      'Drafttext',
+      'data:text/markdown',
+    ]) {
+      assert.deepEqual(holding(text), [], text);
+    }
+    assert.deepEqual(
+      Object.keys(built).filter((name) => name.endsWith('.md')),
+      [],
+    );
   });
 
   it("keeps an author's own custom props of a module", () => {

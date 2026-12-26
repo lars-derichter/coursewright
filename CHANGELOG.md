@@ -1972,8 +1972,21 @@ migration, which `npx coursewright migrate` carries out and
   the root of the site, `[x](/01-intro/05-later.md)`, or goes through `@site/`,
   as it does one that starts from the page. The build stopped on the first. For
   the second, `[x](@site/course/01-intro/05-later.md)`, it put the markdown of
-  the page, or the file, in the website for a download. If a published page of
-  yours has such a link, build and deploy the website again after the update.
+  the page, or the file, in the website for a download. To find out whether a
+  site of yours has one, search `course/` for `(@site/`: if such a link leads to
+  a page or a file that is unpublished, build and deploy the website again after
+  the update.
+- The website gives away no page that says `draft: true`. Docusaurus leaves such
+  a page out and stops the build on a link to it, but not on two forms: for an
+  inline link through `@site/`, `[x](@site/course/01-intro/05-later.md)`, it put
+  the markdown of the draft in the website for a download, and for the page
+  shown as an image, `![x](05-later.md)`, it put that text into the page itself.
+  Both passed `npx coursewright validate` and the build. The build now leaves
+  the link out and keeps its words, and leaves the alt text of the image, as it
+  does for an unpublished page. To find out whether a site of yours has one,
+  search `course/` for `@site/` and for `![` with an address that ends in `.md`
+  or `.mdx`; if one leads to a draft, build and deploy the website again after
+  the update.
 
 - A link to a page behind a symbolic link in the course, one that leads to
   another page of the course, is a warning in `npx coursewright validate` where
