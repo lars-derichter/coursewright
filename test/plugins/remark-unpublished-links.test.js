@@ -149,6 +149,17 @@ describe('remark-unpublished-links', () => {
     );
   });
 
+  it('turns a link in the other Unicode form into its words too', () => {
+    const listed = { unpublished: ['01-a/06-cafe\u0301.md'] };
+    const types = (markdown, env = 'production') =>
+      run(markdown, env, listed).map((node) => node.type);
+    assert.deepEqual(types('[soon](06-caf\u00e9.md)'), ['text']);
+    assert.deepEqual(types('[soon](06-cafe\u0301.md#part)'), ['text']);
+    assert.deepEqual(types('[soon](06-caf%C3%A9.md)'), ['text']);
+    assert.deepEqual(types('[soon](06-caf\u00e9.md)', 'development'), ['link']);
+    assert.deepEqual(types('[other](06-cafe.md)'), ['link']);
+  });
+
   it('turns a link to an unpublished file into its words', () => {
     const listed = { unpublishedFiles: ['01-a/05-key.zip', '02-b/01-key.pdf'] };
     const types = (markdown, env = 'production') =>

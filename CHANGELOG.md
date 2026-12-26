@@ -1530,6 +1530,11 @@ migration, which `npx coursewright migrate` carries out and
   letter in either Unicode form. A list made on a Mac whose folder had the name
   from the Finder was refused in a clone of the course, as naming a path that is
   no course item.
+- The website leaves out a link to an unpublished page when the link has an
+  accented letter in the other Unicode form than the name of the page, as it
+  does for a link in the same form. The link stayed, and the build stopped on
+  it. `npx coursewright validate` still reports such a link, whatever the page
+  it leads to.
 
 ### For Work on Coursewright Itself
 

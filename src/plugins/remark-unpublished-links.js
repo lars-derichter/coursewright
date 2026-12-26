@@ -151,7 +151,8 @@ function remarkUnpublishedLinks(options = {}) {
   const visibility = createVisibility();
 
   const isUnpublished = (file) => {
-    if (listed) return listed.has(file);
+    // In either Unicode form of an accented letter, as for a file below.
+    if (listed) return nameIn(listed, file) !== undefined;
     if (!read.has(file)) read.set(file, isLeftOut(file, courseDir, visibility));
     return read.get(file);
   };
