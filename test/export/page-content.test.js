@@ -1469,15 +1469,53 @@ end
         assert.equal(embedded.length, 3);
         order.forEach((end, i) => {
           // The PNG at the second address stood in for the SVG at the first.
-          // Pandoc makes none of its own for an address on the web.
-          assert.deepEqual(
-            embedded[i].files,
-            [fs.readFileSync(path.join(files, answers[end]))],
-            `${order}: ${end}`,
-          );
+          const own = fs.readFileSync(path.join(files, answers[end]));
+          assert.deepEqual(embedded[i].files.at(-1), own, `${order}: ${end}`);
+          // Beside the SVG, the PNG made of it where there is a program to
+          // make one, and never the picture at another address.
+          for (const beside of embedded[i].files.slice(0, -1)) {
+            assert.equal(end, '', `${order}: ${end}`);
+            assert.equal(beside.toString('latin1', 1, 4), 'PNG');
+            assert.ok(!beside.equals(LOGO), `${order}: the logo`);
+            assert.ok(
+              !beside.equals(fs.readFileSync(path.join(files, 'same.png'))),
+              `${order}: the PNG at the second address`,
+            );
+          }
         });
       }
     });
+
+    it(
+      'has a PNG beside a drawing from the web, as beside one of the course',
+      { skip: NO_RSVG },
+      () => {
+        // Pandoc keeps its own rendering of such a drawing where its Word
+        // writer does not look, so a Word that shows no SVG had nothing to show.
+        const drawing = (width) =>
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="8"/>`;
+        const address = (width) =>
+          `data:image/svg+xml;base64,${Buffer.from(drawing(width)).toString('base64')}`;
+        const images = new PageImages();
+        const body = [8, 16, 8].map((width) => `![Alt](${address(width)})`);
+        const parts = renderDocx(
+          combined(body.join('\n\n'), { courseDir, images }),
+          images,
+        );
+        const xml = parts.get('word/document.xml').toString('utf8');
+        const embedded = pictures({ parts, xml });
+        assert.equal(embedded.length, 3);
+        const widthOf = (png) => png.readUInt32BE(16);
+        [8, 16, 8].forEach((width, i) => {
+          const [png, svg, ...more] = embedded[i].files;
+          assert.deepEqual(more, []);
+          assert.equal(svg?.toString('utf8'), drawing(width));
+          assert.equal(png.toString('latin1', 1, 4), 'PNG');
+          // Its own, and not that of the other drawing.
+          assert.equal(widthOf(png), width);
+        });
+      },
+    );
   });
 });
 

@@ -443,6 +443,24 @@ local function links_picture(svg)
   return false
 end
 
+-- The PNG of a drawing from the web, for a Word that shows no SVG. Pandoc makes
+-- one of every SVG, with `rsvg-convert`, and its Word writer looks for it under
+-- the name of the drawing with `.png` behind it. For a file of the course that
+-- is where pandoc keeps it. For an address on the web it keeps it under the
+-- SHA-1 of the drawing's bytes, where the writer never looks, so such a drawing
+-- went into the document alone. Made here the way pandoc makes it, and kept
+-- where the writer looks. Without the program there is none, and pandoc says so.
+local function picture_of(name, svg)
+  if pandoc.mediabag.lookup(name .. ".png") then return end
+  local dpi = tostring(PANDOC_WRITER_OPTIONS.dpi or 96)
+  local made, png = pcall(
+    pandoc.pipe, "rsvg-convert", { "-f", "png", "-a", "--dpi-x", dpi, "--dpi-y", dpi }, svg
+  )
+  if made and png:match("^\x89PNG") then
+    pandoc.mediabag.insert(name .. ".png", "image/png", png)
+  end
+end
+
 -- The most an image from the web may weigh, in MB. Pandoc has no limit of its
 -- own to set, so this one comes after the fetch: it keeps the picture out of the
 -- document, and not the download from the machine.
@@ -505,6 +523,7 @@ local function fetched(el)
   -- names the file in the document.
   if FORMAT:match("docx") then el.src = word_name(el.src) end
   pandoc.mediabag.insert(el.src, kind, contents)
+  if FORMAT:match("docx") and kind == "image/svg+xml" then picture_of(el.src, contents) end
   return el
 end
 
