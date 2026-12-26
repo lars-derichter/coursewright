@@ -948,6 +948,46 @@ end
     }
   });
 
+  it(
+    'says once of a broken SVG from the web that it is, and on which page',
+    { skip: NO_RSVG },
+    () => {
+      const address = (drawing) =>
+        `data:image/svg+xml;base64,${Buffer.from(drawing).toString('base64')}`;
+      const open = '<svg xmlns="http://www.w3.org/2000/svg" width="9">';
+      const [one, two] = ['<rect>', '<path>'].map((tag) =>
+        address(`${open}${tag}</svg>`),
+      );
+      // The first twice on its page and once on another.
+      const body = `![a](${one}) ![b](${two}) ![c](${one})`;
+      const images = new PageImages();
+      const { messages, result } = runPandocOn(
+        `${combined(body, { courseDir, images })}\n\n# Next {#sec-next}\n\n![d](${one})\n`,
+        'docx',
+        images,
+      );
+      const lines = messages.split(/\r?\n/).filter(Boolean);
+      // What rsvg-convert says itself, and pandoc's warning.
+      assert.equal(lines.filter((line) => /XML/.test(line)).length, 2);
+      const warnings = lines.filter((line) => line.startsWith('[WARNING]'));
+      const shown = `${one.slice(0, 40)}…`;
+      assert.equal(`${two.slice(0, 40)}…`, shown);
+      assert.deepEqual(
+        warnings.map((line) => line.replace(/: "?conversion .*$/, '')).sort(),
+        ['', ' (2)'].map(
+          (nth) =>
+            `[WARNING] Could not convert image of the page "A Page": ${shown}${nth}`,
+        ),
+      );
+      assert.equal(lines.length, 4, messages);
+      // They are in the document as they are.
+      assert.equal(
+        [...result.keys()].filter((name) => name.endsWith('.svg')).length,
+        2,
+      );
+    },
+  );
+
   it('notes each one it hands to a PDF by the name Typst will have for it', () => {
     // Typst names a damaged image by the SHA-1 of its bytes, and only this
     // list says which address and which page that was.
@@ -1664,6 +1704,51 @@ end
           // Its own, and not that of the other drawing.
           assert.equal(widthOf(png), width);
         });
+      },
+    );
+
+    it(
+      'keeps a drawing from the web whose address is that of another with .png behind it',
+      { skip: NO_RSVG },
+      () => {
+        // Pandoc keeps the PNG it makes of a drawing under the name of the
+        // drawing with `.png` behind it, and a drawing can be at such a name.
+        const drawing = (width) =>
+          `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="8"/>`;
+        const host = 'https://example.org/a.svg';
+        const widths = { '': 8, '.png': 16 };
+        // Stands in for the host: pandoc asks for no address it has already.
+        const filter = path.join(root, 'two-drawings.lua');
+        const inserts = Object.entries(widths).map(
+          ([end, width]) =>
+            `  pandoc.mediabag.insert("${host}${end}", "image/svg+xml", [[${drawing(width)}]])`,
+        );
+        fs.writeFileSync(
+          filter,
+          `function Pandoc()\n${inserts.join('\n')}\nend\n`,
+        );
+        for (const order of [
+          ['', '.png'],
+          ['.png', ''],
+        ]) {
+          const images = new PageImages();
+          const body = order.map((end) => `![A](${host}${end})`);
+          const parts = renderDocx(
+            combined(body.join('\n\n'), { courseDir, images }),
+            images,
+            `filters: [${JSON.stringify(filter.split(path.sep).join('/'))}]\n`,
+          );
+          const xml = parts.get('word/document.xml').toString('utf8');
+          const embedded = pictures({ parts, xml });
+          assert.equal(embedded.length, 2);
+          order.forEach((end, i) => {
+            const [png, svg, ...more] = embedded[i].files;
+            assert.deepEqual(more, [], `${order}: ${end}`);
+            assert.equal(svg?.toString('utf8'), drawing(widths[end]));
+            assert.equal(png.toString('latin1', 1, 4), 'PNG');
+            assert.equal(png.readUInt32BE(16), widths[end], `${order}: ${end}`);
+          });
+        }
       },
     );
   });

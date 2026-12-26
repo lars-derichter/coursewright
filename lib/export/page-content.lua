@@ -306,12 +306,16 @@ local function page_title(el)
   end
 end
 
--- One line to the author, with no control character of the page's in it, C1
--- included. By their bytes: `%c` goes by the C library, which on macOS takes
--- half of the bytes of `’`, `–` and `À` for control characters.
+-- A line without the control characters of the page's in it, C1 included. By
+-- their bytes: `%c` goes by the C library, which on macOS takes half of the bytes
+-- of `’`, `–` and `À` for control characters.
+local function printable(line)
+  return (line:gsub("\xC2[\x80-\x9F]", ""):gsub("[\0-\31\127]", ""))
+end
+
+-- One line to the author.
 local function say(line)
-  line = line:gsub("\xC2[\x80-\x9F]", ""):gsub("[\0-\31\127]", "")
-  io.stderr:write("[export] " .. line .. "\n")
+  io.stderr:write("[export] " .. printable(line) .. "\n")
 end
 
 -- The page a line is about, as it goes in one.
@@ -337,20 +341,15 @@ local function report(src, reason)
   say("Left out an image" .. where() .. ": " .. shown(src) .. ". " .. reason)
 end
 
--- The address of every image of the document, as the pages have them.
-local addresses = {}
-
--- The name an image goes by in a Word export: its path in the project, or its
--- address on the web. For a Word that shows no SVG, pandoc makes a PNG of one and
--- keeps it under the name of the SVG with `.png` behind it. A course can have a
--- file of that name, and the document then got the rendering in its place; of two
--- addresses on the web, the SVG at one got the picture at the other for its PNG.
--- So an image whose name with `.png` behind it is taken gets a query behind its
--- own, which is no part of a path: `drawing.svg?1`.
+-- The name an image of the course goes by in a Word export, its path in the
+-- project. For a Word that shows no SVG, pandoc makes a PNG of one and keeps it
+-- under the name of the SVG with `.png` behind it. A course can have a file of
+-- that name, and the document then got the rendering in its place. So an image
+-- whose name with `.png` behind it is taken gets a query behind its own, which
+-- is no part of a path: `drawing.svg?1`.
 local function word_name(name)
-  local function is_taken(other) return approved_images[other] or addresses[other] end
   local free, n = name, 0
-  while is_taken(free .. ".png") or (n > 0 and is_taken(free)) do
+  while approved_images[free .. ".png"] or (n > 0 and approved_images[free]) do
     n = n + 1
     free = name .. "?" .. n
   end
@@ -463,22 +462,38 @@ local function links_picture(svg)
   return false
 end
 
--- The PNG of a drawing from the web, for a Word that shows no SVG. Pandoc makes
--- one of every SVG, with `rsvg-convert`, and its Word writer looks for it under
--- the name of the drawing with `.png` behind it. For a file of the course that
--- is where pandoc keeps it. For an address on the web it keeps it under the
--- SHA-1 of the drawing's bytes, where the writer never looks, so such a drawing
--- went into the document alone. Made here the way pandoc makes it, and kept
--- where the writer looks. Without the program there is none, and pandoc says so.
-local function picture_of(name, svg)
-  if pandoc.mediabag.lookup(name .. ".png") then return end
-  local dpi = tostring(PANDOC_WRITER_OPTIONS.dpi or 96)
-  local made, png = pcall(
-    pandoc.pipe, "rsvg-convert", { "-f", "png", "-a", "--dpi-x", dpi, "--dpi-y", dpi }, svg
-  )
-  if made and png:match("^\x89PNG") then
-    pandoc.mediabag.insert(name .. ".png", "image/png", png)
+-- The names `drawing_name` gave, by address, and which are given.
+local drawing_names = {}
+local is_given = {}
+
+-- The name a drawing from the web goes by in a Word export. Pandoc makes a PNG
+-- of every SVG, for a Word that shows none, with `rsvg-convert`. It keeps it,
+-- and warns when it cannot make it, under the name of the drawing if that could
+-- be the path of a file, and else under the SHA-1 of its bytes, where its Word
+-- writer never looks and which tells an author nothing. A web address is none:
+-- it has a scheme, two slashes in a row are one in a path, and a `%` or a `..`
+-- counts as a path to elsewhere. So the name is what the warning has to say, the
+-- page the drawing is first on and its address, without those: the address
+-- reads as its escapes spell it, and a `%` that is left, or one in the title of
+-- the page, is the wide one.
+local function drawing_name(src)
+  local address = shown(src):gsub("^[Hh][Tt][Tt][Pp][Ss]://", "")
+  local decoded = address:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+  if utf8.len(decoded) then address = decoded end
+  local text = "of the " .. (current_page and 'page "' .. current_page .. '"' or "document")
+    .. ": " .. address
+  text = printable(text):gsub("%%", "％"):gsub("%.%.", "…")
+  -- The PNG of a drawing is kept under its name with `.png` behind it, which is
+  -- the name another address can spell.
+  local name, n = text, 1
+  while is_given[name] or is_given[name .. ".png"] do
+    n = n + 1
+    name = text .. " (" .. n .. ")"
   end
+  is_given[name] = true
+  is_given[name .. ".png"] = true
+  drawing_names[src] = name
+  return name
 end
 
 -- The most an image from the web may weigh, in MB. Pandoc has no limit of its
@@ -503,6 +518,10 @@ end
 -- named, or went into the Word document as `rId9.shtml`. Nothing else than an
 -- image goes into a document from an address a page names.
 local function fetched(el)
+  if drawing_names[el.src] then
+    el.src = drawing_names[el.src]
+    return el
+  end
   local found, mime, contents = pcall(pandoc.mediabag.fetch, el.src)
   if not found or not contents then
     report(el.src, no_answer(tostring(mime)))
@@ -541,9 +560,8 @@ local function fetched(el)
   end
   -- By what it is, not by what the server or the address calls it: the type
   -- names the file in the document.
-  if FORMAT:match("docx") then el.src = word_name(el.src) end
+  if FORMAT:match("docx") and kind == "image/svg+xml" then el.src = drawing_name(el.src) end
   pandoc.mediabag.insert(el.src, kind, contents)
-  if FORMAT:match("docx") and kind == "image/svg+xml" then picture_of(el.src, contents) end
   return el
 end
 
@@ -683,7 +701,6 @@ end
 
 -- Every image of the document, page by page, and those of its own title.
 local function images_by_page(doc)
-  doc:walk({ Image = function(el) addresses[el.src] = true end })
   doc.meta = pandoc.Pandoc({}, doc.meta):walk({ Image = image }).meta
   for i, block in ipairs(doc.blocks) do
     current_page = page_title(block) or current_page

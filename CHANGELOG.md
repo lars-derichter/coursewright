@@ -741,7 +741,9 @@ migration, which `npx coursewright migrate` carries out and
 - A remote SVG image comes with a PNG of it in a Word export too, with
   `rsvg-convert` installed, as an SVG of the course does. It went into the
   document alone, and a program that shows no SVG, a Word older than 2016 for
-  instance, had nothing to show in its place.
+  instance, had nothing to show in its place. When no PNG can be made of it,
+  because the drawing is broken for instance, the export says so once, with its
+  page and its address.
 - An image that a page names by its path in the project,
   `[r]: course/01-intro/_files/a.png` in a reference definition, is left out of
   a PDF or Word export and its alt text stays. The website shows no image for
