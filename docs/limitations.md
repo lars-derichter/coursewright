@@ -79,6 +79,11 @@ Their short list, in full:
   under `[docs]: 02-other.md` that is indented by four spaces or more is text on
   the website and a block of code in a PDF, a Word or a markdown export, with a
   link in it as typed. Do not indent that line.
+- **A `defaults.yml` with `data-dir: "${USERDATA}"` hangs an export.** Pandoc
+  never comes back from that line, in a PDF or a Word export and without
+  Coursewright too: `${USERDATA}` stands for the very folder the line is there
+  to set. Stop the export with Ctrl+C and take the line out, or write the path
+  of the folder.
 - **An image that an SVG only links to is shown nowhere.** A drawing can hold a
   picture by its path, as `<image href="/Users/you/photo.png">`. The website,
   Canvas and a Word export leave its place empty, and a PDF export stops and
