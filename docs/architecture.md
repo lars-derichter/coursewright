@@ -240,7 +240,13 @@ Key properties:
   item is made until the row names both. See
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 - **`left_item`** on such a row is only there from then until the module item it
-  had on the old file is deleted: the id of that module item.
+  had on the old file is deleted: the id of that module item. It goes as well in
+  the run that no longer finds that module item on Canvas, and so does a
+  `next_file` that no module item is on.
+- **`left_files`** is only there while a Canvas file that a file item went away
+  from is still to be deleted: its id, with its name, its folder, and whether an
+  unpublished file item had locked it. See
+  [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 
 ### Where a File Goes on Canvas
 
@@ -320,9 +326,20 @@ the record of the new one and that delete. The row says which module item is
 still to go (`left_item`). The next plan keeps it from reading as an item
 somebody added, and a `push` or a `sync`, for any module that Canvas listed it
 in, removes it first (`remove-canvas-item`, `planLeftItems` in
-`lib/sync/plan.js` and `removeLeftItem` in `lib/sync/apply.js`). The file it was
-on stays where it is when nothing else names it: the row that knew it names the
-new file by then.
+`lib/sync/plan.js` and `removeLeftItem` in `lib/sync/apply.js`).
+
+The old file goes after the old module item, and by then no row names it. The
+state therefore has it under `left_files`, from the save that puts the new file
+on the row until the old one is deleted (`markLeftFile` in `lib/sync/apply.js`).
+A run that is cut off in between, or whose delete Canvas refuses, leaves the
+mark, and every later run of `status`, `push`, `pull` or `sync` asks Canvas for
+that one file: a request for each mark, and none without one. While the file is
+there and nothing uses it, it stands under "Orphaned on Canvas" like an embedded
+file nothing embeds any more, under the same guards, and only a prune deletes it
+(`planLeftFiles` in `lib/sync/plan.js`). A prune leaves one that was renamed in
+Canvas, or that is locked and no file item here had locked. The mark goes when
+the file is gone, when a row names it again, or when an upload goes over it
+(`forgetDeadMarks` in the planner, `forgetLeftUnder` in the executor).
 
 A file that moves here therefore stays in its old folder on Canvas until
 something else needs that place. Before an upload that is no replacement, the

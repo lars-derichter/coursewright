@@ -887,6 +887,7 @@ async function init() {
     if (existing.pending_locks) {
       syncData.pending_locks = existing.pending_locks;
     }
+    if (existing.left_files) syncData.left_files = existing.left_files;
   }
 
   saveState(syncData);

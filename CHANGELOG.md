@@ -1348,6 +1348,15 @@ migration, which `npx coursewright migrate` carries out and
   module item was deleted: it stayed in the module, and a `sync` wrote a file
   item for it here. The row now names it as `left_item` until it is gone, and
   the next `push` or `sync` removes it, as "1 item removed" in the report.
+- The file such a run was to delete last is no longer left on Canvas without a
+  word. Once the old module item was gone, no row named the old file, and no
+  run, not even a prune, ever mentioned it. The sync state now keeps it under
+  `left_files` until it is deleted: every run lists it under "Orphaned on
+  Canvas", and `--prune-canvas` deletes it, unless a page or a file item uses
+  it, or somebody renamed or locked it in Canvas. The same goes for a file
+  Canvas refused to delete. It costs one request a run for each such file, while
+  it is there. The `left_item` and `next_file` such a run leaves on a row now go
+  when the module item they name is gone, too.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and

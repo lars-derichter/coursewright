@@ -89,14 +89,18 @@ const stateLabel = (published) => (published ? 'published' : 'unpublished');
  * something to sync. `record-base-order` is the same kind of thing: it writes
  * the order local and Canvas already share over a base order an earlier
  * version recorded wrong, and the executor says so under `--verbose`.
- * `record-publish-state` notes whether Canvas has something published. The
- * other base-side actions stay counted: a re-key or a dropped row is a
- * consequence of something the author did.
+ * `record-publish-state` notes whether Canvas has something published. The three
+ * `forget-…` ones drop a mark of a run that was cut off, once nothing is left of
+ * what it names. The other base-side actions stay counted: a re-key or a dropped
+ * row is a consequence of something the author did.
  */
 const UNREPORTED_ACTIONS = new Set([
   'refresh-base-hash',
   'record-base-order',
   'record-publish-state',
+  'forget-left-file',
+  'forget-left-item',
+  'forget-next-file',
 ]);
 
 /**
@@ -911,7 +915,9 @@ function buildReport(report, options = {}) {
         orphan.kind === 'module'
           ? `module "${orphan.title}" (${plural(orphan.itemCount || 0, 'item')})`
           : orphan.kind === 'file'
-            ? `embedded file "${orphan.title}", which nothing embeds any more`
+            ? orphan.leftByItem
+              ? `"${orphan.title}", which a file item was on and nothing uses any more`
+              : `embedded file "${orphan.title}", which nothing embeds any more`
             : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"`;
       const why = orphanNotes(orphan, run);
       const site = orphan.sitePage

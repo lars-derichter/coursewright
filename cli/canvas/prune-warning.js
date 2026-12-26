@@ -418,8 +418,11 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
   }
 
   if (doomedFiles.length > 0) {
+    // One that a file item was on is no embedded file.
+    const some = doomedFiles.some(({ leftByItem }) => leftByItem);
+    const what = some ? 'file' : 'embedded file';
     log.info(
-      `\n[${tag}] Prune: ${plural(doomedFiles.length, 'embedded file')} ` +
+      `\n[${tag}] Prune: ${plural(doomedFiles.length, what)} ` +
         'nothing in course/ points at any more, to remove from Canvas:',
     );
     for (const action of doomedFiles) {

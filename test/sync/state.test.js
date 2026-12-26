@@ -1512,6 +1512,20 @@ describe('loadState and the shape of the sync state', () => {
     refused('modules is an array, not an object');
   });
 
+  it('holds the files an earlier run left to their shape', () => {
+    const left = { name: 'old.docx', folder_id: 300, closed: true };
+    write({ left_files: { 7002: left } });
+    assert.deepEqual(loadState({ file, env: ENV }).left_files, { 7002: left });
+    write({ left_files: [] });
+    refused('left_files is not an object');
+    for (const wrong of ['old.docx', {}, { ...left, folder_id: 'a' }]) {
+      write({ left_files: { 7002: wrong } });
+      refused('left_files["7002"]', 'with its name under its Canvas id');
+    }
+    write({ left_files: { old: left } });
+    refused('left_files["old"]');
+  });
+
   it('refuses a key that is not a POSIX path under course/', () => {
     write(oneRow('01-intro\\01-welcome.md', { canvas_type: 'page' }));
     refused('01-intro\\\\01-welcome.md', 'backslash');

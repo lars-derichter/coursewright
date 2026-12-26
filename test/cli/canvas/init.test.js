@@ -706,6 +706,31 @@ describe('npx coursewright init round-tripping .env', () => {
     assert.equal(after.state.course_id, 45083);
   });
 
+  it('keeps what a run that was cut off left in the sync state', async () => {
+    writeEnv(
+      'CANVAS_API_URL=https://x.test\nCANVAS_API_TOKEN=abc\nCANVAS_COURSE_ID=45083\n',
+    );
+    const left = {
+      pending_locks: { 7001: 'key.docx' },
+      left_files: { 7002: { name: 'old.docx', folder_id: 300 } },
+    };
+    fs.writeFileSync(
+      path.join(dir, '.canvas-sync.json'),
+      JSON.stringify({
+        schema_version: 4,
+        canvas_base_url: 'https://x.test',
+        course_id: 45083,
+        modules: {},
+        icons: {},
+        files: {},
+        ...left,
+      }),
+    );
+    const { state } = await reinit();
+    assert.deepEqual(state.pending_locks, left.pending_locks);
+    assert.deepEqual(state.left_files, left.left_files);
+  });
+
   it('finds the values behind an export prefix rather than offering a blank', async () => {
     writeEnv(
       'export CANVAS_API_URL=https://x.test\nexport CANVAS_API_TOKEN=abc\n' +

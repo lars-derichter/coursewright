@@ -404,6 +404,9 @@ ever embedded the binary, even if only a file item uses it by now. The push that
 uploads the new name deletes the old file only when nothing in the sync state
 names it, and the state still does. That no page uses the file takes the whole
 course to say, so the old copy stays under `Orphaned on Canvas` until a prune.
+So does one whose push was cut off before the delete, or was refused it: the
+next run no longer knows what happened to the file in between, and lists it. A
+prune leaves it when somebody renamed or locked it in Canvas.
 
 A dry run lists an embedded file for deletion by what the sync state says of it.
 Somebody may have renamed the file in Canvas since. Finding out takes a request
