@@ -14,6 +14,7 @@ const {
   updateCategory,
   updateUnpublishedFiles,
 } = require('../../lib/project/category-file');
+const { writeCategoryFile } = require('../../lib/sync/local-write');
 
 function folder(t, contents) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-category-'));
@@ -111,5 +112,60 @@ describe('the publish state in _category_.json', () => {
       const text = read();
       assert.equal(await prettier.format(text, { parser: 'json' }), text);
     }
+  });
+});
+
+describe('a _category_.json that is a symbolic link', () => {
+  const BEFORE = '{"label":"A","position":1}\n';
+
+  /** A folder whose file is a link to `target`, or null without the right. */
+  function linkedFolder(t, target) {
+    const { dir } = folder(t);
+    try {
+      fs.symlinkSync(target, path.join(dir, CATEGORY_FILE), 'file');
+    } catch (error) {
+      if (error.code !== 'EPERM') throw error;
+      t.skip('symlinks need Developer Mode on Windows');
+      return null;
+    }
+    return dir;
+  }
+
+  const refused = /_category_\.json is a symbolic link, and nothing is written/;
+
+  it('is read, and never written through', (t) => {
+    const elsewhere = folder(t, BEFORE);
+    const dir = linkedFolder(t, path.join(elsewhere.dir, CATEGORY_FILE));
+    if (!dir) return;
+    assert.equal(readPublishState(dir).published, null);
+    for (const write of [
+      () => setFolderPublished(dir, false),
+      () => setFilePublished(dir, 'a.pdf', false),
+      () => updateUnpublishedFiles(dir, () => ['a.pdf']),
+      () => updateCategory(dir, (data) => ({ ...data, label: 'B' })),
+      () => writeCategoryFile(dir, 'B', 2, true),
+    ]) {
+      assert.throws(write, refused);
+    }
+    assert.equal(elsewhere.read(), BEFORE);
+    assert.ok(fs.lstatSync(path.join(dir, CATEGORY_FILE)).isSymbolicLink());
+  });
+
+  it('is left in place where a pull cannot read what it leads to', (t) => {
+    const elsewhere = folder(t, 'not JSON');
+    const dir = linkedFolder(t, path.join(elsewhere.dir, CATEGORY_FILE));
+    if (!dir) return;
+    assert.throws(() => writeCategoryFile(dir, 'B', 2), refused);
+    assert.equal(elsewhere.read(), 'not JSON');
+    assert.ok(fs.lstatSync(path.join(dir, CATEGORY_FILE)).isSymbolicLink());
+  });
+
+  it('makes no file where the link leads nowhere', (t) => {
+    const elsewhere = folder(t);
+    const dir = linkedFolder(t, path.join(elsewhere.dir, 'gone.json'));
+    if (!dir) return;
+    assert.throws(() => setFolderPublished(dir, false), refused);
+    assert.throws(() => writeCategoryFile(dir, 'B', 2), refused);
+    assert.deepEqual(fs.readdirSync(elsewhere.dir), []);
   });
 });

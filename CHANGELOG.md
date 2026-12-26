@@ -1506,6 +1506,15 @@ migration, which `npx coursewright migrate` carries out and
   and counted it as a link: a `/plan.pdf` with no file behind it passed
   `validate` and stopped the website build, and one that is there went to Canvas
   as a dead link without a line about it.
+- No command writes a `_category_.json` that is a symbolic link. A pull or a
+  sync that took the name, the position or the publish state of a module from
+  Canvas wrote it through the link, into the file it leads to, in the course or
+  anywhere else on the computer, and so did `publish`, `unpublish` and every
+  command that renames or renumbers a module; a link that led nowhere got its
+  file made. Each now leaves the link and its file alone and says that the file
+  is a link: a pull or a sync reports the module and goes on with the rest,
+  `publish` and `unpublish` count it as one they could not mark, and the
+  commands on modules print a warning and go on.
 
 ### For Work on Coursewright Itself
 

@@ -547,8 +547,11 @@ The scanner is strict, and quiet about most of it:
   leave its name and its number alone, and refuse one you point them at. They
   also stop before they give another item the name a link has. A pull and a sync
   write nothing through a link: an item or a file from Canvas that would land at
-  the name of one is skipped, with a line that names the link. Put the file
-  itself in the module, or offer it through a
+  the name of one is skipped, with a line that names the link. A
+  `_category_.json` that is a link is read and never written, by a pull, by
+  `publish` and `unpublish` or by a command that renames or renumbers its
+  folder: each says so and leaves the file the link leads to as it is. Put the
+  file itself in the module, or offer it through a
   [`file_ref`](frontmatter.md#file-item) in a `_files/` folder.
 - **Numeric prefixes drive order.** A file or folder without a `NN-` prefix gets
   position 0, so it sorts first and ties with every other unprefixed sibling in
