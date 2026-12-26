@@ -481,6 +481,66 @@ describe('the file once only the file item uses it', () => {
     assert.equal(look(course).row.canvas_id, row.canvas_id);
   });
 
+  it('is in use from the run on that makes the file item', async (t) => {
+    // The page lost its link in an earlier run, which left the file with
+    // nothing on it. The file item is new, so no row says it is on the file
+    // (`p4f-g5-1-push` of the live check).
+    for (const command of ['push', 'sync', 'status']) {
+      const { [ITEM]: made, ...before } = PAGE_FIRST;
+      const course = filesCourse(t, before);
+      await course.run('push');
+      const id = look(course).embedded.canvas_file_id;
+      course.write(BEFORE, '---\ntitle: Basics\npublished: true\n---\n\nHi.\n');
+      assert.match(await course.run('push'), ORPHAN, 'nothing is on it');
+
+      course.write(ITEM, made);
+      const prune = command === 'status' ? {} : { pruneCanvas: true };
+      if (command !== 'status') {
+        const dry = await course.run(command, { ...prune, dryRun: true });
+        assert.doesNotMatch(dry, /Orphaned on Canvas|file deleted/);
+      }
+      const out = await course.run(command, prune);
+      assert.doesNotMatch(out, /Orphaned on Canvas|file deleted|still uses/);
+      assert.deepEqual(deletes(course), []);
+      assert.ok(course.canvas.file(id));
+      if (command === 'status') continue;
+      assert.equal(look(course).row.canvas_id, id);
+      assert.equal(process.exitCode, 0);
+      assert.match(await course.run('status'), /Nothing to do/);
+    }
+  });
+
+  it('is not deleted by the run that could not make the file item', async (t) => {
+    const { [ITEM]: made, ...before } = PAGE_FIRST;
+    const course = filesCourse(t, before);
+    await course.run('push');
+    const id = look(course).embedded.canvas_file_id;
+    course.write(BEFORE, '---\ntitle: Basics\npublished: true\n---\n\nHi.\n');
+    await course.run('push');
+    course.write(ITEM, made);
+    course.canvas.failNext('POST', /\/courses\/4242\/files$/);
+    await course.run('push', { pruneCanvas: true });
+    assert.equal(process.exitCode, 1);
+    assert.ok(course.canvas.file(id));
+  });
+
+  it('is in use from the run on that points a wrapper at it', async (t) => {
+    const course = filesCourse(t, {
+      ...PAGE_FIRST,
+      [ITEM]: wrapper({ ref: '_files/other.docx' }),
+      '01-start/_files/other.docx': 'other',
+    });
+    await course.run('push');
+    const id = look(course).embedded.canvas_file_id;
+    course.write(BEFORE, '---\ntitle: Basics\npublished: true\n---\n\nHi.\n');
+    await course.run('push');
+    course.write(ITEM, wrapper());
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.doesNotMatch(out, /course\.docx/);
+    assert.equal(look(course).row.canvas_id, id);
+    assert.ok(course.canvas.file(id));
+  });
+
   it('is deleted once when the wrapper goes as well', async (t) => {
     const course = await onlyWrapped(t);
     const { row } = look(course);

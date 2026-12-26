@@ -1138,6 +1138,11 @@ migration, which `npx coursewright migrate` carries out and
   `status` listed the file as one nothing embeds any more and the prune left the
   page with a broken image. See
   [Destructive Operations and Student Work](docs/limitations.md#destructive-operations-and-student-work).
+- A file that no page links any more is no longer listed under "Orphaned on
+  Canvas" by the run that gives it a new file item, and `--prune-canvas` no
+  longer counts on deleting it. The prune found the new item in time and left
+  the file, except when the upload for that item failed in the same run: then it
+  deleted the file.
 - `status` no longer lists the file behind a file item as one nothing embeds any
   more, and a dry run with `--prune-canvas` no longer says it would delete it.
   That happened once no page linked the file itself any longer, for instance

@@ -21,6 +21,8 @@ const { hashText } = require('../../lib/project/hash');
  *   after the upload, whoever sent it.
  * - The file recorded for a binary that a page embeds holds its bytes, once a
  *   run says they are there.
+ * - No file that a file item here is on is listed as orphaned, announced for a
+ *   prune, or gone after the run.
  * - A dry run writes nothing, and names as "Would unlock" only what the run
  *   after it unlocks.
  * - After a sync of the whole course, the file items on one file have one
@@ -28,8 +30,11 @@ const { hashText } = require('../../lib/project/hash');
  */
 const RANGE = 40;
 
-/** Seeds outside the range under which the engine once opened a file. */
-const WITNESSES = [431, 575, 632, 776];
+/**
+ * Seeds outside the range under which the engine once opened a file, and one
+ * (139) under which it called a file unused that a new file item is on.
+ */
+const WITNESSES = [139, 431, 575, 632, 776];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
 
@@ -211,6 +216,25 @@ function closedLate(course) {
     .map(({ name }) => name);
 }
 
+/** The binaries that a file item here is for. */
+const wrappedHere = (course) =>
+  WRAPPERS.flatMap((wrapper) => {
+    try {
+      const [, ref] = /^file_ref: (.*)$/m.exec(course.read(wrapper));
+      return [path.posix.join(path.posix.dirname(wrapper), ref)];
+    } catch {
+      return [];
+    }
+  });
+
+/** The binaries that a run calls unused, or is to delete, under a file item. */
+const calledUnused = (course, output) =>
+  wrappedHere(course).filter(
+    (ref) =>
+      output.includes(`- ${ref}: embedded file`) ||
+      output.includes(`- ${ref} ("`),
+  );
+
 /** The binaries whose row says that Canvas has them, and it has others. */
 function otherBytes(course) {
   const { files } = course.state();
@@ -235,6 +259,7 @@ async function runAndCheck(course, command, options) {
   if (command !== 'pull') {
     const dry = await course.run(command, { ...options, dryRun: true });
     assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
+    assert.deepEqual(calledUnused(course, dry), [], 'called unused');
     announced = listedUnder('Would unlock on Canvas', dry);
   }
   const closed = [...filesOnCanvas(course)]
@@ -251,6 +276,12 @@ async function runAndCheck(course, command, options) {
   process.exitCode = 0;
   const output = await course.run(command, options);
   const failed = process.exitCode !== 0;
+  assert.deepEqual(calledUnused(course, output), [], 'called unused');
+  for (const [itemPath, row] of fileRows(course)) {
+    if (failed || publishedIn(course, itemPath) === null) continue;
+    if (!isListed(course, row)) continue;
+    assert.ok(course.canvas.file(row.canvas_id), `the file of ${itemPath}`);
+  }
   if (!failed) assert.deepEqual(closedLate(course), [], 'locked late');
   if (!failed) assert.deepEqual(otherBytes(course), [], 'other bytes');
   const files = filesOnCanvas(course);
