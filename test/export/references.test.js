@@ -208,16 +208,16 @@ describe('inlineReferences', () => {
       ],
       [
         '> See [a] and [b].\n\n> [a]: /a\n"The\nfirst"\n> [b]: /b\n"T"\nOn.',
-        '> See [a](/a "The first") and [b](/b "T").\n\n>\n>\nOn.',
+        '> See [a](/a "The first") and [b](/b "T").\n\n> [//]: # ""\nOn.',
       ],
       [
         '> See [the docs].\n\n> [the\ndocs]: /docs\n\nOn.',
         '> See [the docs](/docs).\n\n>\n\nOn.',
       ],
-      // Which is no title when more is on its line.
+      // Which is no title when more is on its line, and text of the quote.
       [
         '> See [docs].\n\n> [docs]: /docs\n"T" on.',
-        '> See [docs](/docs).\n\n>\n"T" on.',
+        '> See [docs](/docs).\n\n> [//]: # ""\n"T" on.',
       ],
       // A definition does not interrupt a paragraph, in a quote either.
       ['> See [docs]\n> [docs]:\n/docs', '> See [docs]\n> [docs]:\n/docs'],
@@ -263,12 +263,63 @@ describe('inlineReferences', () => {
     );
   });
 
-  it('takes a line indented right under a definition for code', () => {
-    // Not as the website does, which has a paragraph there: docs/limitations.md
-    // says so. What matters is that the line is still there, as typed.
+  it('keeps the text that runs on under a definition where the website has it', () => {
+    // Without the definition the line would stand alone: outside the quote or
+    // the list item, or as a block of code for being indented. So a definition
+    // nothing refers to stays in its place, and the line is text of the page.
+    for (const [md, out] of [
+      [
+        'A [docs].\n\n[docs]: /docs\n    See [docs].',
+        'A [docs](/docs).\n\n[//]: # ""\n    See [docs](/docs).',
+      ],
+      ['> [a]: /a\nruns [a] on', '> [//]: # ""\nruns [a](/a) on'],
+      [
+        '> [a]:\n> /a\n> "T"\n\truns [a] on',
+        '> [//]: # ""\n\truns [a](/a "T") on',
+      ],
+      [
+        '- [a]: /a\nruns [a] on\n- next',
+        '- [//]: # ""\nruns [a](/a) on\n- next',
+      ],
+      // A line that could be the title of the definition is not taken for it.
+      ['> [a]: /a "T"\n"Quoted" [a]', '> [//]: # ""\n"Quoted" [a](/a "T")'],
+      // A page that uses the label itself, or has it as text.
+      ['> [//]: /a\nruns [//] on', '> [///]: # ""\nruns [//](/a) on'],
+      ['> [a]: /a\nruns [//] [a] on', '> [///]: # ""\nruns [//] [a](/a) on'],
+      // One for definitions that stand one under the other, where the first
+      // is: a blank line of the quote between it and the text would end both.
+      [
+        '> [a]: /a\n> [b]: /b\nruns [a] [b] on\n\nEnd.',
+        '> [//]: # ""\nruns [a](/a) [b](/b) on\n\nEnd.',
+      ],
+      // A quote or a list item that opens under a definition begins a
+      // paragraph of its own, and the text runs on in that one.
+      [
+        '[a]: /a\n> [b]: /b\nruns [a] [b] on',
+        '> [//]: # ""\nruns [a](/a) [b](/b) on',
+      ],
+      [
+        '- [a]: /a\n- [b]: /b\nruns [a] [b] on',
+        '-\n- [//]: # ""\nruns [a](/a) [b](/b) on',
+      ],
+      // An indented line under a definition is another one when it reads so.
+      [
+        '[a]: /a\n    [b]: /b\n    and [a], [b]',
+        '[//]: # ""\n    and [a](/a), [b](/b)',
+      ],
+    ]) {
+      assert.equal(inlineReferences(md), out);
+    }
     assert.equal(
-      inlineReferences('A [docs].\n\n[docs]: /docs\n    See [docs].'),
-      'A [docs](/docs).\n\n    See [docs].',
+      inlineReferences('[a]: /a\n    [b]: /b\n\nSee [a] and [b].'),
+      'See [a](/a) and [b](/b).',
+    );
+    // Where the line stands as well without it, the definition goes.
+    assert.equal(
+      inlineReferences(
+        '[a]: /a\nruns [a] on\n\n> [b]: /b\n> and [b]\n\n> [c]: /c\n>\n> [c]',
+      ),
+      'runs [a](/a) on\n\n>\n> and [b](/b)\n\n>\n>\n> [c](/c)',
     );
   });
 

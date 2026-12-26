@@ -73,12 +73,6 @@ Their short list, in full:
   the comment above the block, where it may have as many as it likes. A `<pre>`
   between two tags is cut the same way: what comes after its blank line is a
   paragraph and no longer code. The markdown export drops every comment whole.
-- **An export reads a line indented under a definition as code.** It reads a
-  page with another parser than the website, and the two agree on what pages are
-  made of, but not in every corner of markdown. The one to know: a line right
-  under `[docs]: 02-other.md` that is indented by four spaces or more is text on
-  the website and a block of code in a PDF, a Word or a markdown export, with a
-  link in it as typed. Do not indent that line.
 - **A `defaults.yml` with `data-dir: "${USERDATA}"` hangs an export.** Pandoc
   never comes back from that line, in a PDF or a Word export and without
   Coursewright too: `${USERDATA}` stands for the very folder the line is there
