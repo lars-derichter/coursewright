@@ -1858,6 +1858,11 @@ migration, which `npx coursewright migrate` carries out and
   file that could not be read was named as far as the break and no further. A
   question that offers a title or the name of the course as its answer shows a
   line break in it the same way.
+- A character that sets the direction of text (U+202E and the others of its
+  kind) shows as its escape, `\u202e`, in what every command says of a name that
+  has one. A terminal turned the rest of such a name round, so a file read as
+  one with another name. A name in Arabic or Hebrew letters shows as it is, and
+  no name on disk or on Canvas changes.
 - A control character in an address, which a `%00` or a `%0A` in it stands for,
   shows as an escape (`\u0000`) in what `validate`, `check-links` and a sync say
   about it, where a terminal swallowed it or broke the line on it.

@@ -10,10 +10,11 @@
  *   log.refusal('...');  // Why the run did less than it was asked (always shown)
  *   log.error('...');    // Always shown
  *
- * Every level shows a control character in its text as an escape
- * (`lib/visible-text.js`), but for a tab and a line break, which a message has
- * of its own. A name or a path goes into a message through `visible`, which
- * leaves neither: a file can have a line break in its name.
+ * Every level shows a control character in its text as an escape, one that sets
+ * the direction of text too (`lib/visible-text.js`), but for a tab and a line
+ * break, which a message has of its own. A name or a path goes into a message
+ * through `visible`, which leaves neither: a file can have a line break in its
+ * name.
  */
 
 const { visibleLines } = require('../lib/visible-text');
