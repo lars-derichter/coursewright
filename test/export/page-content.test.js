@@ -222,6 +222,16 @@ return filters
       }
     });
 
+    it('keeps that full stop apart with a tag between it and the word', () => {
+      const body = '**notes**.<i>txt</i> and [t](https://e.org).<b>nl</b>';
+      for (const typst of [render(body), byOldPandoc(`${body}\n`)]) {
+        assert.match(
+          typst,
+          /#strong\[notes\]\\\.txt and\s#link\("https:\/\/e\.org"\)\[t\]\\\.nl/,
+        );
+      }
+    });
+
     it('prints as typed with a tag between the two', () => {
       const typst = render(
         'a-<i>-b</i>, c.<b>.d</b> and x/<i>/y</i>, which starts no comment.',

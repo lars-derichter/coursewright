@@ -922,7 +922,8 @@ migration, which `npx coursewright migrate` carries out and
   with more than a language after its backticks, such as `js{1,3}`, no longer
   prints `#` or `js{1,3}` above its code in a PDF.
 - With pandoc 3.8 a PDF export no longer stops at a word that goes on with a
-  full stop right behind bold text or a link, as in `**notes**.txt`.
+  full stop right behind bold text or a link, as in `**notes**.txt`. Nor, with
+  any pandoc, where a tag follows that full stop, as in `**notes**.<i>txt</i>`.
 - A PDF or Word export of several pages gives each page its own footnotes and
   reference-style links. Where two pages each had a `[^1]`, or each a
   `[docs]: …` line, every page used to print the note and the address of one of

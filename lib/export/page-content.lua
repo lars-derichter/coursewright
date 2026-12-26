@@ -989,15 +989,14 @@ local function escapes_signs()
   return typst:find("[a-\\-b-\\?c.\\.d]\\.e", 1, true) ~= nil
 end
 
--- Such characters on either side of a tag that is gone, as in `-<b>-</b>`, in
--- one text again, since the writer looks at each by itself.
+-- The texts on either side of a tag that is gone, as in `-<b>-</b>`, in one
+-- text again, since the writer looks at each by itself: at two halves of a
+-- sign, and at a full stop behind an element with its word in the next text.
 local function joined(inlines)
   local out = pandoc.Inlines({})
   for _, el in ipairs(inlines) do
     local last = out[#out]
-    if last and last.t == "Str" and el.t == "Str"
-      and SIGNS[last.text:sub(-1) .. el.text:sub(1, 1)]
-    then
+    if last and last.t == "Str" and el.t == "Str" then
       out[#out] = pandoc.Str(last.text .. el.text)
     else
       out:insert(el)
