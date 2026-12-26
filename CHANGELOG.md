@@ -1944,6 +1944,13 @@ migration, which `npx coursewright migrate` carries out and
   changed on Canvas. Canvas serves them with the new number of the file, and the
   next `sync` pulled each one and rewrote a file nobody had touched, or asked
   about a conflict where you had edited it.
+- A pull no longer writes a wrapper over a file that has none. When somebody
+  uploaded a changed copy of such a file in Canvas, or gave it another name in
+  the Files area, `pull` and `sync` put the text of a wrapper where the file was
+  and its contents in `_files/`. A `.csv`, a `.txt` or a source file was gone
+  from its place, and the next `sync` sent that wrapper to Canvas as the
+  handout. A PDF or a picture was skipped on every run instead, as "changed on
+  disk after this run read it". The contents now come down where the file is.
 - A new file no longer replaces another file of the course that somebody moved
   into its folder in the Files area. The sync went by the folder it had put that
   file in, so the new `diagram.png` went over it and the page that showed it got

@@ -186,6 +186,8 @@ function filesCourse(t, tree, onCanvas = {}) {
     entries: (relative) =>
       fs.readdirSync(path.join(courseDir, relative)).sort(),
     read: (relative) => fs.readFileSync(path.join(courseDir, relative), 'utf8'),
+    /** The same as it is on disk, for a file that is no text. */
+    bytes: (relative) => fs.readFileSync(path.join(courseDir, relative)),
     has: (relative) => fs.existsSync(path.join(courseDir, relative)),
     state,
     setState,
