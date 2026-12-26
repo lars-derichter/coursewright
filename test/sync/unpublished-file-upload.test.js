@@ -503,6 +503,27 @@ describe('an unpublished file item whose row has no module item', () => {
     assert.match(course.read(ITEM), /^published: true$/m);
   });
 
+  it('is not named for an item that is gone on Canvas, which no sync writes', async (t) => {
+    const course = filesCourse(t, {
+      ...ALONE,
+      [PAGE]: page('_files/course.docx'),
+    });
+    await course.run('push');
+    const { canvas_id: id, module_item_id: itemId } = rowOf(course);
+    course.canvas.dropItem(itemId);
+    course.canvas.file(id).published = true;
+    course.write(DOCX, 'v2');
+    const out = await course.run('push');
+    // The row keeps what it recorded until a prune, and nothing acts on it.
+    assert.equal(rowOf(course).published, false);
+    assert.ok(isOpen(course, rowOf(course).canvas_id));
+    assert.doesNotMatch(out, /Open on Canvas|Locked on Canvas/);
+    assert.match(out, /02-word\.md changed here, and the Canvas copy is gone/);
+    await course.run('sync');
+    assert.match(course.read(ITEM), /^published: false$/m);
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
   it('is not named as locked under a page that shows the file', async (t) => {
     const { course, id } = await placing(t, false);
     course.canvas.file(id).published = true;
