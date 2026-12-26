@@ -407,14 +407,6 @@ async function runAndCheck(course, command, options, { dieAt = null } = {}) {
   }
 
   if (command !== 'sync' || options.module || failed) return;
-  // A run that died before it deleted the module item it had replaced left two.
-  // The sync takes the other for a new one, and the next sync has them agree.
-  if (
-    dieAt !== null &&
-    fileRows(course).some(([itemPath]) => !WRAPPERS.includes(itemPath))
-  ) {
-    await course.run('sync', options);
-  }
   for (const [itemPath, row] of fileRows(course)) {
     // A file item gone on one side has a row until a prune.
     if (!isListed(course, row)) continue;
@@ -489,9 +481,17 @@ async function runSeed(t, seed, { refusing = false, dying = false } = {}) {
         await runAndCheck(course, command, options, { dieAt });
       }
       // A run that died between the new module item of a file and the delete of
-      // the old one leaves two, and a sync takes the other for a new item and
-      // numbers the files here anew. The world knows them by their old names.
-      if (dying && Object.keys(tree).some((file) => !course.has(file))) return;
+      // the old one leaves two on Canvas. The next run takes the new one for
+      // the item's own (`next_file` on its row). A sync once took it for an item
+      // somebody had added there, wrote a second file for it here and numbered
+      // the files anew, and the seed ended at that point, unseen.
+      if (dying) {
+        assert.deepEqual(
+          Object.keys(tree).filter((file) => !course.has(file)),
+          [],
+          'a file here lost its name',
+        );
+      }
     }
   } catch (err) {
     throw new Error(`seed ${seed}: ${err.message}\n${steps.join('\n')}`, {
