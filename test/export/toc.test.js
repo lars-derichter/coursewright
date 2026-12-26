@@ -103,4 +103,15 @@ describe('validateTocPaths', () => {
     assert.deepEqual(valid, ['01-a/01-one.md']);
     assert.deepEqual(missing, ['01-a/99-gone.md']);
   });
+
+  // A list written on one computer and a clone of the course on another.
+  it('takes a path in the other Unicode form, as the course has it', () => {
+    const loose = '01-a/01-cafe\u0301.md';
+    const { valid, missing } = validateTocPaths(
+      ['01-a/01-caf\u00e9.md', '01-a/01-cafe.md'],
+      new Map([[loose, {}]]),
+    );
+    assert.deepEqual(valid, [loose]);
+    assert.deepEqual(missing, ['01-a/01-cafe.md']);
+  });
 });

@@ -1526,6 +1526,10 @@ migration, which `npx coursewright migrate` carries out and
   form, in a sync and in the commands on modules and items. A name typed on the
   keyboard for a folder named in the Finder was refused as "Module not found",
   with two names that look the same.
+- `npx coursewright export --toc` takes a path in the list with an accented
+  letter in either Unicode form. A list made on a Mac whose folder had the name
+  from the Finder was refused in a clone of the course, as naming a path that is
+  no course item.
 
 ### For Work on Coursewright Itself
 
