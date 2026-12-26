@@ -1595,14 +1595,15 @@ describe('an embedded file whose unpublished file item was deleted in Canvas', (
 describe('an embedded file whose binary an unpublished file item stands for', () => {
   it('stays locked when that file item went to a file of its own', async (t) => {
     // The state is the one from before an upload: its id answers with the
-    // replacement, so the file item goes to a place of its own and leaves the
-    // file to the page.
+    // replacement. The bytes here are others by now, so the file item goes to a
+    // place of its own and leaves the file to the page.
     const { course } = await pushed(t, SHARED);
     const before = course.state();
     course.write(DOCX, 'v2');
     await course.run('push');
     const id = embedded(course).canvas_file_id;
     course.setState(before);
+    course.write(DOCX, 'v3');
 
     const out = await course.run('sync');
     const { canvas_id: own } = course.state().modules['01-start'].items[ITEM];

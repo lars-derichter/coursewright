@@ -1306,6 +1306,13 @@ migration, which `npx coursewright migrate` carries out and
   for the item, as after an update from an older version, the next `sync` read
   the file as published on Canvas, wrote `published: true` into the item and
   left the file open. It now locks the file and leaves the item as it is.
+- A `sync` or a `pull` with a sync state from before an upload keeps the file of
+  a page under its own name. That happens after a run that was cut off just
+  after it updated the page, and when the state was not committed. New contents
+  give a file a new id on Canvas, the state knew the old one only, and the run
+  downloaded the same contents a second time as `course-7003.docx` and pointed
+  the page at that copy. When the file was in the folder of another module and
+  locked, the next upload also gave students an open copy of it.
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a

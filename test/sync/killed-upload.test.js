@@ -139,3 +139,100 @@ describe('a run that dies after it sent the bytes of a closed file again', () =>
     assert.ok(!isOpen(course, id));
   });
 });
+
+/**
+ * Other bytes replace the file under a new id, and the page links that one from
+ * then on. A sync state from before the upload knows the old id only: after a
+ * run that died there, or with a state that was never committed. The old id
+ * answers with the replacement (`p4f-g3-push`), which says it is one file.
+ */
+describe('a page on Canvas that links the replacement of a known file', () => {
+  const COPY = /^01-start\/_files\/course-\d+\.docx$/;
+  // A page Canvas is read for is written again, the words the same.
+  const HERE = /\(\.?\/?_files\/course\.docx\)/;
+  const files = (course) => Object.keys(course.state().files);
+  const replaced = async (t, tree) => {
+    const course = filesCourse(t, { ...TREE, [PAGE]: page(LINK), ...tree });
+    await course.run('push');
+    course.write(DOCX, 'v2');
+    return course;
+  };
+
+  for (const [what, tree] of [
+    ['a page alone', {}],
+    ['a page and a closed file item', { [ITEM]: wrapper(false) }],
+  ]) {
+    it(`keeps its file here when the run died at any write: ${what}`, async (t) => {
+      const writes = [];
+      for (let at = 1; ; at += 1) {
+        const course = await replaced(t, tree);
+        const id = course.state().files[DOCX].canvas_file_id;
+        const died = await course.die('push', at);
+        if (died === null) break;
+        writes.push(died.replace(/\d+$/, 'N'));
+
+        await course.run('sync');
+        const where = `after ${died}`;
+        assert.match(course.read(PAGE), HERE, where);
+        assert.deepEqual(files(course), [DOCX], where);
+        assert.deepEqual(
+          course.canvas.fileList().filter((name) => name.endsWith('docx')),
+          [DOCX],
+          where,
+        );
+        assert.equal(isOpen(course, id), !tree[ITEM], where);
+        assert.equal(process.exitCode, 0);
+
+        await course.run('sync');
+        assert.deepEqual(course.canvas.writes(), [], where);
+      }
+      assert.ok(writes.some((write) => /^PUT .*pages/.test(write)));
+    });
+  }
+
+  it('keeps it with a state from before the upload', async (t) => {
+    const course = await replaced(t, {});
+    const old = course.state();
+    await course.run('push');
+    const { canvas_file_id: id } = course.state().files[DOCX];
+    course.setState(old);
+    await course.run('sync');
+    assert.match(course.read(PAGE), HERE);
+    assert.deepEqual(files(course), [DOCX]);
+    assert.equal(course.state().files[DOCX].canvas_file_id, id);
+    await course.run('sync', { pruneCanvas: true });
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('keeps it in the folder of another module, and closed', async (t) => {
+    // Canvas has one page of the last run and not the other yet.
+    const next = '02-next/_files/course.docx';
+    const course = filesCourse(t, {
+      ...TREE,
+      [PAGE]: page('[It](../02-next/_files/course.docx).'),
+      '02-next/01-more.md': page(LINK).replace('Basics', 'More'),
+      [next]: 'v1',
+    });
+    await course.run('push');
+    course.canvas.file(course.state().files[next].canvas_file_id).published =
+      false;
+    course.write(next, 'v2');
+    assert.match(await course.die('push', 3), /^PUT .*pages/);
+    await course.run('sync');
+    assert.deepEqual(files(course), [next]);
+    assert.match(course.read(PAGE), /\(\.\.\/02-next\/_files\/course\.docx\)/);
+    assert.ok(!isOpen(course, course.state().files[next].canvas_file_id));
+  });
+
+  it('still takes the file beside its own when that one says something else', async (t) => {
+    const course = await replaced(t, {});
+    const old = course.state();
+    await course.run('push');
+    course.setState(old);
+    course.write(DOCX, 'v3');
+    await course.run('sync');
+    assert.equal(course.read(DOCX), 'v3');
+    const copy = files(course).find((ref) => COPY.test(ref));
+    assert.equal(course.read(copy), 'v2');
+  });
+});

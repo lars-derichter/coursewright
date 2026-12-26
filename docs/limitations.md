@@ -819,9 +819,12 @@ to merge against even in principle.
   pointing there. A file at that path that nothing in the state explains, an
   image of your own, say, is never written over: when its bytes are Canvas's it
   is reused, and otherwise the Canvas file goes beside it the same way. One
-  Canvas file that a page embeds and a file item names keeps one path. Every
-  download lands in a hidden temporary file in the same folder and is renamed
-  into place only once it is whole.
+  Canvas file that a page embeds and a file item names keeps one path. New
+  contents give a file a new id on Canvas, and the old id answers with it: when
+  the state still has the old one, the run asks Canvas for that, and the file is
+  not another one as long as its bytes are those here. Every download lands in a
+  hidden temporary file in the same folder and is renamed into place only once
+  it is whole.
 - **Pull does not rename your files.** A Canvas title lands in the file's
   frontmatter as `title:` and a Canvas module name lands in the folder's
   `_category_.json`, while the filename stays as you wrote it, because that path
