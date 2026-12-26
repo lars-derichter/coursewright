@@ -1467,17 +1467,19 @@ end
       fs.writeFileSync(path.join(files, 'logo.png'), LOGO);
       const posix = (file) => JSON.stringify(file.split(path.sep).join('/'));
       const filter = path.join(root, 'host.lua');
+      // The bytes are written into the filter. Lua opens a file by the name in
+      // the code page of the machine, so on Windows it finds none under a
+      // folder with an accent, which is where these are.
+      const literal = (file) =>
+        [...fs.readFileSync(file)]
+          .map((byte) => `\\${String(byte).padStart(3, '0')}`)
+          .join('');
       const inserts = Object.entries(answers).map(([end, name]) => {
         const type = name.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
-        return `
-  file = assert(io.open(${posix(path.join(files, name))}, "rb"))
-  pandoc.mediabag.insert("${host}${end}", "${type}", file:read("a"))
-  file:close()`;
+        const bytes = literal(path.join(files, name));
+        return `\n  pandoc.mediabag.insert("${host}${end}", "${type}", "${bytes}")`;
       });
-      fs.writeFileSync(
-        filter,
-        `function Pandoc()\n  local file${inserts.join('')}\nend\n`,
-      );
+      fs.writeFileSync(filter, `function Pandoc()${inserts.join('')}\nend\n`);
       for (const order of [
         ['', '.png', '?1'],
         ['?1', '.png', ''],
