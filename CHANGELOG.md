@@ -2086,6 +2086,9 @@ migration, which `npx coursewright migrate` carries out and
   of one course sent Canvas the title in turn, each time as an update. A title
   that is on Canvas in the other form gets one update at the next push, and then
   none. A `title` or a `label` you wrote is sent as you wrote it.
+- The warning of `npx coursewright validate` about a module or a subsection that
+  is unpublished for want of a `_category_.json` says so, with the command that
+  writes one. It named a key in that file, as if the file were there.
 
 ### For Work on Coursewright Itself
 

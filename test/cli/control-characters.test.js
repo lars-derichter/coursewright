@@ -110,7 +110,7 @@ describe('a control character in an address', () => {
       for (const shown of [
         '  ✗ 01-a/02-tw\\u000ao\\u001b[31m.md: broken link to "gone.md"',
         '  ✗ 01-a/03-b\\u000aad.md:2: the frontmatter is not valid YAML',
-        '  ⚠ 02-b\\u000ab/_category_.json: `published`',
+        '  ⚠ 02-b\\u000ab: the module is unpublished',
       ]) {
         assert.ok(validated.includes(shown), `${shown}\n${validated}`);
       }

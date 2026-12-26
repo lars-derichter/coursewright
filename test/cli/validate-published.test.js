@@ -6,6 +6,7 @@ const path = require('path');
 
 const { publishWarnings } = require('../../cli/validate-published');
 const { scanCourse } = require('../../lib/convert/course-scanner');
+const { cliProject } = require('../helpers/cli-project');
 
 /** What `validate` says of the publish state of a course that uses Canvas. */
 
@@ -89,6 +90,46 @@ describe('the publish state in validate', () => {
       'The publish state of 6 of the modules and items on Canvas was not taken from there yet. Run `npx coursewright sync` to write it into the files.',
       ...MORE,
     ]);
+  });
+
+  it('names no `_category_.json` that a folder does not have', () => {
+    const page = '---\ntitle: Page\npublished: true\n---\n\nPage.\n';
+    // As the Finder writes the accent, and as a clone has it.
+    for (const part of ['02-cafe\u0301', '03-caf\u00e9']) {
+      const tree = { [`course/01-intro/${part}/01-page.md`]: page };
+      assert.deepEqual(
+        warn({}, tree).filter((warning) => warning.includes(part)),
+        [
+          `01-intro/${part}: the subsection is unpublished, because it has no _category_.json to say that it is published. \`npx coursewright publish 01-intro/${part}\` writes one.`,
+        ],
+      );
+    }
+    assert.equal(
+      warn({}, {})[0],
+      '01-intro: the module is unpublished, because it has no _category_.json to say that it is published. `npx coursewright publish 01-intro` writes one.',
+    );
+  });
+
+  it('has nothing left to say once `publish` wrote the one it names', (t) => {
+    const { run } = cliProject(t, {
+      '.canvas-sync.json': JSON.stringify({
+        schema_version: 4,
+        course_id: 42,
+        modules: {},
+      }),
+      'course/01-intro/01-part/01-page.md':
+        '---\ntitle: Page\npublished: true\n---\n\nPage.\n',
+    });
+    const { output } = run('validate');
+    const named = [...output.matchAll(/`npx coursewright publish (.+?)`/g)];
+    assert.deepEqual(
+      named.map(([, folder]) => folder),
+      ['01-intro', '01-intro/01-part'],
+      output,
+    );
+    for (const [, folder] of named)
+      assert.equal(run('publish', folder).status, 0);
+    assert.match(run('validate').output, /All checks passed/);
   });
 
   it('says nothing of a file it cannot read', () => {

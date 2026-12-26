@@ -49,9 +49,7 @@ function publishWarnings(modules, courseDir, projectRoot) {
     if (publishedKey(courseDir, publishable) !== null) continue;
     warnings.push(
       kind === 'folder'
-        ? `${key}/_category_.json: \`published\` under customProps is ` +
-            `neither true nor false, so the ` +
-            `${key.includes('/') ? 'subsection' : 'module'} is unpublished.`
+        ? unpublishedFolder(courseDir, key)
         : `${key}: \`published\` is neither true nor false, so the item is ` +
             'unpublished.',
     );
@@ -69,6 +67,25 @@ function publishWarnings(modules, courseDir, projectRoot) {
     ...splitFiles(modules, courseDir, syncFile),
     ...closedFiles(modules, courseDir, projectRoot),
   ];
+}
+
+/**
+ * The warning for a folder without the key. The file that holds it need not be
+ * there, and then the folder is what to name.
+ */
+function unpublishedFolder(courseDir, key) {
+  const what = key.includes('/') ? 'subsection' : 'module';
+  if (fs.existsSync(path.join(courseDir, key, '_category_.json'))) {
+    return (
+      `${key}/_category_.json: \`published\` under customProps is neither ` +
+      `true nor false, so the ${what} is unpublished.`
+    );
+  }
+  return (
+    `${key}: the ${what} is unpublished, because it has no _category_.json ` +
+    'to say that it is published. `npx coursewright publish ' +
+    `${key}\` writes one.`
+  );
 }
 
 /**
