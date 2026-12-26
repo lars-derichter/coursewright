@@ -318,6 +318,37 @@ describe('a push of an unpublished file item whose file was opened in Canvas', (
     assert.match(await course.run('status'), /Nothing to do/);
   });
 
+  it('closes it in the request after the upload of a page', async (t) => {
+    // The page comes first in the module and sends the bytes for the item.
+    for (const renamed of [false, true]) {
+      const { course, first } = await openedInCanvas(t);
+      if (renamed) course.canvas.file(first).name = 'solutions.docx';
+      course.write(ITEM, wrapper('second', { published: false }));
+      course.write(PAGE, page('second'));
+      await course.run('push');
+      const { canvas_id: second } = rowOf(course);
+      const requests = course.canvas
+        .requests()
+        .map(({ method, url }) => `${method} ${new URL(url).pathname}`);
+      const upload = requests.indexOf('POST /upload');
+      const lock = requests.indexOf(`PUT /api/v1/files/${second}`);
+      assert.deepEqual(requests.slice(upload + 1, lock), []);
+      assert.deepEqual(locks(course), [`PUT /files/${second} {"locked":true}`]);
+      assert.ok(!isOpen(course, second));
+      assert.equal(itemOn(course).published, false);
+      assert.equal(rowOf(course).published, false);
+    }
+  });
+
+  it('leaves the file open that a page sends with new contents', async (t) => {
+    // The same file, so what somebody set in Canvas stays.
+    const { course } = await openedInCanvas(t, { [PAGE]: page('first') });
+    course.write(FIRST, 'changed');
+    await course.run('push');
+    assert.ok(isOpen(course, rowOf(course).canvas_id));
+    assert.deepEqual(locks(course), []);
+  });
+
   it('closes it when no sync recorded a state of the item', async (t) => {
     const { course, first } = await openedInCanvas(t);
     const state = course.state();

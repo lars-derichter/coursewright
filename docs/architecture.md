@@ -805,9 +805,11 @@ that is to be unpublished for one request. That goes for a file that a page
 earlier in the same run sends as well: where the plan holds an unpublished file
 item for the binary, or the row of one says so, whoever uploads it locks it in
 the next request (`closedByAnItem`), and the turn of the file item finds the
-bytes there and the file locked. When Canvas refuses that lock the page fails,
-and the file item asks for it again in its own turn. A quiz is in Canvas before
-its reference is, with a state of its own, so placing one never publishes or
+bytes there and the file locked. That holds for an item a `push` closes on its
+new file only (`closesAnother`, below) as well: the one that uploads the bytes
+sees which file they went to. When Canvas refuses that lock the page fails, and
+the file item asks for it again in its own turn. A quiz is in Canvas before its
+reference is, with a state of its own, so placing one never publishes or
 unpublishes it: a `sync` writes the state the quiz has into the file.
 
 A lock that somebody sets in Canvas on the file of a published file item reads

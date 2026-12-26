@@ -21,7 +21,8 @@ const { hashText } = require('../../lib/project/hash');
  *   published before it: one that only comes to a file somebody locked leaves it
  *   locked, and so does one that was opened in Canvas.
  * - A file an upload opened and the run leaves closed was locked in the request
- *   after the upload, whoever sent it.
+ *   after the upload, whoever sent it: also for an item whose old file somebody
+ *   opened and renamed in Canvas, so that the plan cannot tell the two apart.
  * - The file recorded for a binary that a page embeds holds its bytes, once a
  *   run says they are there.
  * - No file that a file item here is on is listed as orphaned, announced for a
@@ -59,6 +60,14 @@ const WITNESSES = [
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
+
+/**
+ * The seeds of the variant in which somebody opens and renames a file in Canvas
+ * whose item then goes to another binary. Outside the range: a page left a file
+ * open that two items were to close (304), and an item kept `published: true` on
+ * a closed file (115).
+ */
+const RENAMED = [...SEEDS.slice(0, RANGE), 115, 304];
 
 const BINARIES = [
   '01-start/_files/a.docx',
@@ -208,6 +217,35 @@ function edit(r, world, course) {
   return kinds[r.pick(Object.keys(kinds))]();
 }
 
+/**
+ * Open and rename the file of an unpublished file item in Canvas, and have the
+ * item name another binary here, with new bytes, that a page may send first.
+ * Only a file that no other item is on. Says what it did.
+ */
+function renameAndRetarget(r, world, course) {
+  const rows = fileRows(course);
+  const alone = rows.filter(
+    ([wrapper, row]) =>
+      world.wrappers[wrapper]?.published === false &&
+      isListed(course, row) &&
+      rows.filter(([, { canvas_id: id }]) => id === row.canvas_id).length === 1,
+  );
+  if (alone.length === 0) return undefined;
+  const [wrapper, row] = r.pick(alone);
+  const file = course.canvas.file(row.canvas_id);
+  if (!file) return undefined;
+  const said = `${file.name} of ${wrapper} opened and renamed in Canvas`;
+  file.published = true;
+  file.name = `renamed-${file.name}`;
+  const others = BINARIES.filter(
+    (each) => each !== world.wrappers[wrapper].ref,
+  );
+  const ref = r.pick(others);
+  world.wrappers[wrapper].ref = ref;
+  world.bytes[ref] = `v${4 + r.int(3)}`;
+  return said;
+}
+
 function isListed(course, row) {
   return Object.values(course.state().modules).some(
     ({ canvas_module_id: moduleId }) => {
@@ -304,7 +342,12 @@ function otherBytes(course) {
  * `dieAt`, the same command died at that write before it, and the two together
  * are held to what one is.
  */
-async function runAndCheck(course, command, options, { dieAt = null } = {}) {
+async function runAndCheck(
+  course,
+  command,
+  options,
+  { dieAt = null, renaming = false } = {},
+) {
   const isOpen = (file) => file.published !== false;
   const closed = [...filesOnCanvas(course)]
     .filter(([, file]) => !isOpen(file))
@@ -372,6 +415,17 @@ async function runAndCheck(course, command, options, { dieAt = null } = {}) {
           (failed && wrappedBy(course, itemPath) === place)) &&
         publishedIn(course, itemPath) !== true,
     );
+    // Beside a locked file that somebody renamed, the binary goes up again under
+    // its own name and is locked as that one is. The report says so.
+    const told = ['before', 'for'].flatMap((word) =>
+      listedUnder(`Locked on Canvas ${word}`, output),
+    );
+    if (
+      renaming &&
+      told.some((line) => line.includes(`(Canvas file ${file.id})`))
+    ) {
+      continue;
+    }
     assert.notDeepEqual(
       closers,
       [],
@@ -462,10 +516,15 @@ async function runRefused(course, command, options) {
   }
 }
 
-async function runSeed(t, seed, { refusing = false, dying = false } = {}) {
+async function runSeed(
+  t,
+  seed,
+  { refusing = false, dying = false, renaming = false } = {},
+) {
   const r = rng(seed);
-  // Of its own, so that a seed is the same course with and without.
+  // Of their own, so that a seed is the same course with and without.
   const dies = rng(seed + 100000);
+  const renames = rng(seed + 200000);
   const world = firstWorld(r);
   let tree = treeOf(world);
   const course = filesCourse(t, tree);
@@ -482,6 +541,10 @@ async function runSeed(t, seed, { refusing = false, dying = false } = {}) {
       for (let edits = 1 + r.int(2); edits > 0; edits -= 1) {
         const inCanvas = edit(r, world, course);
         if (inCanvas) steps.push(inCanvas);
+      }
+      if (renaming) {
+        const renamed = renameAndRetarget(renames, world, course);
+        if (renamed) steps.push(renamed);
       }
       const next = treeOf(world);
       for (const file of Object.keys(tree)) {
@@ -502,13 +565,18 @@ async function runSeed(t, seed, { refusing = false, dying = false } = {}) {
         await runRefused(course, command, options);
       } else {
         const dieAt = dying && command !== 'pull' ? 1 + dies.int(8) : null;
-        await runAndCheck(course, command, options, { dieAt });
+        await runAndCheck(course, command, options, { dieAt, renaming });
       }
       // A run that died between the new module item of a file and the delete of
       // the old one leaves two on Canvas. The next run takes the new one for
       // the item's own (`next_file` on its row). A sync once took it for an item
       // somebody had added there, wrote a second file for it here and numbered
       // the files anew, and the seed ended at that point, unseen.
+      // The fake keeps a page that a prune deleted, so a sync can bring it back
+      // and number the files here anew.
+      if (renaming && Object.keys(tree).some((file) => !course.has(file))) {
+        return;
+      }
       if (dying) {
         assert.deepEqual(
           Object.keys(tree).filter((file) => !course.has(file)),
@@ -535,6 +603,13 @@ describe('the locks of the files of a random course', () => {
   it('are set by the next run when Canvas refuses one', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { refusing: true });
+      mock.restoreAll();
+    }
+  });
+
+  it('hold when somebody opens and renames a file in Canvas', async (t) => {
+    for (const seed of RENAMED) {
+      await runSeed(t, seed, { renaming: true });
       mock.restoreAll();
     }
   });
