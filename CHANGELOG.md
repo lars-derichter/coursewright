@@ -1597,6 +1597,11 @@ migration, which `npx coursewright migrate` carries out and
   it. `npx coursewright validate` still reports such a link, whatever the page
   it leads to.
 
+- The warning of `npx coursewright validate` about a body that opens with a
+  level-1 heading says what each output does with that line: Canvas and an
+  export show it as a second heading below the title, and the website shows it
+  in place of the title. It said the title showed twice everywhere, which the
+  website never did.
 - An `.mdx` file in a folder nested too deep is no page of the website, and
   `npx coursewright validate` no longer says it is one or reports its links; it
   names the folder, as it does for a `.md` page there. `npx coursewright search`

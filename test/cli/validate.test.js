@@ -287,9 +287,10 @@ describe('validateModules — internal links', () => {
 describe('validateModules — a level-1 heading in the body', () => {
   const WARNING =
     '01-module/01-page.md: the body opens with a level-1 heading, "# Page". ' +
-    'The frontmatter title is already the page heading on the site, on Canvas ' +
-    'and in every export, so this line shows the title twice: remove it and ' +
-    'open the first section with ##.';
+    'The frontmatter title is already the heading of the page: Canvas and ' +
+    'every export show this line as a second heading below it, and the ' +
+    'website shows it in place of the title. Remove it and open the first ' +
+    'section with ##.';
 
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-h1-'));

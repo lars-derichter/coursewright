@@ -19,7 +19,8 @@ deleted text and `inline code` for code references.
 Headings use `#` symbols. Start your sections at `##` and use `###` for
 subsections. Do not write a `#` heading yourself: the `title` in the frontmatter
 is already the heading at the top of the page, on the website, on Canvas and in
-a PDF or Word handout alike. A `#` in your text would show that title twice.
+a PDF or Word handout alike. A `#` in your text would be a second heading below
+that title on Canvas and in a handout, and would take its place on the website.
 
 ## Lists
 

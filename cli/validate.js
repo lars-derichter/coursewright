@@ -730,7 +730,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       // Check for a level-1 heading at the top of the body. The frontmatter
       // title is the heading in every output: Canvas renders the page name,
       // Docusaurus synthesises an H1 from the title, and the exporters write it
-      // above the body. An H1 in the body is that title a second time.
+      // above the body. An H1 in the body is a second heading below it on
+      // Canvas and in an export, and on the website it takes the place of the
+      // title, which stays in the sidebar and the browser tab alone.
       //
       // The first non-blank line is the whole check, and that is enough. An H1
       // inside a fenced code block cannot be the first non-blank line, because
@@ -740,7 +742,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       const firstLine = body.split('\n').find((line) => line.trim() !== '');
       if (firstLine && /^#\s+\S/.test(firstLine)) {
         warnings.push(
-          `${item.relativePath}: the body opens with a level-1 heading, "${firstLine.trim()}". The frontmatter title is already the page heading on the site, on Canvas and in every export, so this line shows the title twice: remove it and open the first section with ##.`,
+          `${item.relativePath}: the body opens with a level-1 heading, "${firstLine.trim()}". The frontmatter title is already the heading of the page: Canvas and every export show this line as a second heading below it, and the website shows it in place of the title. Remove it and open the first section with ##.`,
         );
       }
 
