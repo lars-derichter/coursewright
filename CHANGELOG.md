@@ -1364,6 +1364,10 @@ migration, which `npx coursewright migrate` carries out and
   next run made the item. It stays closed now. And a file the run had locked for
   such an item is named with the item, and no longer as one that somebody may
   have locked in Canvas.
+- A dry run and `status` no longer name a file under "Would unlock on Canvas"
+  that another unpublished file item comes to in the same run. When no page
+  shows the file that item was on, the preview did not see that it goes to
+  another one, and the run after it left the file closed, as it should.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and

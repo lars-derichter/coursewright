@@ -72,9 +72,10 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
  * The seeds of the variant in which somebody opens and renames a file in Canvas
  * whose item then goes to another binary. Outside the range: a page left a file
  * open that an item was to close (9), or two (304), or one beside a published
- * one (447), and an item kept `published: true` on a closed file (115).
+ * one (447), an item kept `published: true` on a closed file (115),
+ * and a dry run announced a file that the run left closed (772).
  */
-const RENAMED = [...SEEDS.slice(0, RANGE), 9, 115, 304, 447];
+const RENAMED = [...SEEDS.slice(0, RANGE), 9, 115, 304, 447, 772];
 
 const BINARIES = [
   '01-start/_files/a.docx',

@@ -364,6 +364,29 @@ describe('a file that a run would unlock', () => {
   });
 });
 
+describe('a file that another unpublished file item comes to', () => {
+  it('is not announced as one the run would unlock', async (t) => {
+    // The file the item comes from is on no page, so no row under `files` has it.
+    const OTHER = '01-start/03-handout.md';
+    const { course, id } = await pushed(t, {
+      ...SHARED,
+      '01-start/_files/handout.docx': 'handout',
+      [OTHER]: wrapper({ ref: '_files/handout.docx', published: true }),
+    });
+    course.remove(ITEM);
+    course.write(OTHER, wrapper({ title: 'Handout' }));
+    for (const [name, options] of [
+      ['status', {}],
+      ['push', { dryRun: true, pruneCanvas: true }],
+    ]) {
+      assert.doesNotMatch(await course.run(name, options), /unlock on Canvas/);
+    }
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.doesNotMatch(out, /Unlocked on Canvas/);
+    assert.ok(!isOpen(course, id));
+  });
+});
+
 describe('a run under --quiet', () => {
   /** What reached stderr by itself, with everything else silenced. */
   const quietly = async (course, command, options) => {
