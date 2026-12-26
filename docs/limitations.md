@@ -523,7 +523,8 @@ The scanner is strict, and quiet about most of it:
   item. A prune holds the delete back and the report says where the file is now;
   move the file up a level and the next sync picks it up again. It is recognised
   by its content first and by its filename second, so one you renamed and edited
-  on the way reads as deleted.
+  on the way reads as deleted. So does one you moved into a `node_modules/`
+  folder there, which no run looks into.
 
   The filename is a guess, and the report says when it is all a match went by. A
   file in a skipped folder that is another item's moved file, content unchanged,

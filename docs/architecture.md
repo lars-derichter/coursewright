@@ -365,7 +365,13 @@ a row whose content or filename it finds there, along with the delete of its
 Canvas module and the sweep of embedded files its page may still show. Each held
 item is an orphan that says where its file is now, and the prune prompt lists
 them under the deletes. A file that was renamed and edited as well as moved is
-not recognised.
+not recognised. A row can lack its file for good, after a delete nobody pruned,
+so the gather reads no more than such a row can be about (`mayBeMissing` in
+`lib/sync/gather.js`): every file while a missing row recorded a hash, since a
+page that got another extension on its way down still hashes to what its row
+holds, only the files under the name of a missing row while none of them did,
+and none for a text header. It does not go into a `node_modules/`, so a file
+moved into one is the exception: it reads as deleted.
 
 In the other direction the question is only whether there is such a file. The
 gather names what each module folder holds that no sync reads (`localOnlyIn` in

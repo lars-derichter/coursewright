@@ -1688,6 +1688,115 @@ describe('gatherLocal: folders nested too deep', () => {
     assert.equal(listed(['01-intro/01-a.md', '01-intro/02-part']), 0);
     assert.equal(listed(['01-intro/01-a.md', '01-intro/02-part/01-c.md']), 1);
   });
+
+  describe('while a row has no file', () => {
+    const DEEP = '01-intro/02-part/09-deep';
+    const PROJECT = {
+      '01-intro/01-a.md': 'a\n',
+      '01-intro/02-part/01-b.md': 'b\n',
+      [`${DEEP}/README.md`]: 'read me\n',
+      [`${DEEP}/01-gone.md`]: 'edited\n',
+      [`${DEEP}/src/Main.java`]: 'class Main {}\n',
+      [`${DEEP}/src/03-slides.pdf`]: 'pdf',
+      [`${DEEP}/src/logo.png`]: 'png',
+      [`${DEEP}/node_modules/left-pad/README.md`]: 'pad\n',
+      [`${DEEP}/node_modules/left-pad/index.js`]: 'js\n',
+    };
+
+    /** What the gather lists there, and which files it opened for it. */
+    function gatherDeep(t, missing) {
+      silence();
+      const dir = tempCourse(PROJECT);
+      const base = { modules: { '01-intro': { items: missing } } };
+      const read = new Set();
+      for (const name of ['readFileSync', 'openSync']) {
+        const original = fs[name];
+        t.mock.method(fs, name, (file, ...rest) => {
+          const relative = path
+            .relative(dir, String(file))
+            .split(path.sep)
+            .join('/');
+          if (relative.startsWith(`${DEEP}/`)) {
+            read.add(relative.slice(DEEP.length + 1));
+          }
+          return original(file, ...rest);
+        });
+      }
+      const [folder] = gatherLocal({
+        courseDir: dir,
+        gitDirty: CLEAN,
+        base,
+      }).skippedFolders;
+      return { read: [...read].sort(), folder };
+    }
+
+    it('reads every file for a row with contents, and nothing in node_modules', (t) => {
+      const { read, folder } = gatherDeep(t, {
+        '01-intro/05-page.md': { canvas_type: 'page', local_hash: 'x' },
+      });
+      const all = [
+        '01-gone.md',
+        'README.md',
+        'src/03-slides.pdf',
+        'src/Main.java',
+        'src/logo.png',
+      ];
+      assert.deepEqual(read, all);
+      assert.deepEqual(
+        folder.files.map((file) => [
+          file.path.slice(DEEP.length + 1),
+          file.hash !== null,
+        ]),
+        all.map((name) => [name, true]),
+      );
+    });
+
+    it('finds a page by its contents under another extension', () => {
+      // Its text hashed as a page and its bytes hashed as a file are one hash,
+      // so the prune of its item is held back as it was before.
+      silence();
+      const text = '---\ntitle: Page\n---\n\nRead *this*.\n';
+      const page = tempCourse({ '01-intro/05-page.md': text });
+      const dir = tempCourse({
+        '01-intro/01-a.md': 'a\n',
+        '01-intro/02-part/01-b.md': 'b\n',
+        [`${DEEP}/notes.txt`]: text,
+      });
+      const hash = hashLocalFile(path.join(page, '01-intro/05-page.md'));
+      const base = {
+        modules: {
+          '01-intro': {
+            items: {
+              '01-intro/05-page.md': { canvas_type: 'page', local_hash: hash },
+            },
+          },
+        },
+      };
+      const [folder] = gatherLocal({
+        courseDir: dir,
+        gitDirty: CLEAN,
+        base,
+      }).skippedFolders;
+      assert.deepEqual(folder.files, [{ path: `${DEEP}/notes.txt`, hash }]);
+    });
+
+    it('reads only the files under its name for a row without a hash', (t) => {
+      const { read, folder } = gatherDeep(t, {
+        '01-intro/01-gone.md': { canvas_type: 'page' },
+        '01-intro/03-slides.pdf': { canvas_type: 'file' },
+      });
+      assert.deepEqual(read, ['01-gone.md', 'src/03-slides.pdf']);
+      assert.equal(folder.files.length, 5, 'the others are listed by name');
+    });
+
+    it('reads nothing for a text header, which has no contents', (t) => {
+      const { read, folder } = gatherDeep(t, {
+        '01-intro/04-part': { canvas_type: 'sub_header', local_hash: 'x' },
+      });
+      assert.deepEqual(read, []);
+      assert.equal(folder.path, DEEP);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

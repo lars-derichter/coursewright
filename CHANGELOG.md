@@ -747,6 +747,14 @@ migration, which `npx coursewright migrate` carries out and
   long name, so the guard compared two spellings of one folder, found no file of
   the course among what git listed, and took every file for committed: a `pull`
   or a `sync` could overwrite work that was in no commit.
+- `sync`, `push`, `pull` and `status` are faster in a course that keeps a code
+  project in a folder nested too deep to sync. As long as one synced item had no
+  file, after a delete you never pruned for instance, each of them read every
+  file in such a folder, a `node_modules/` included. They no longer go into a
+  `node_modules/` there, and read nothing while the only thing missing is a
+  subfolder. A file you move into such a `node_modules/` is therefore no longer
+  recognised as moved: it reads as deleted, and `--prune-canvas` deletes its
+  item.
 - An item that you deleted here and on Canvas, and that somebody made again on
   Canvas under the same title, comes in once. `sync` wrote the file and then
   took its entry out of the sync state, so the next `sync` made the item a
