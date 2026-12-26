@@ -1722,6 +1722,11 @@ migration, which `npx coursewright migrate` carries out and
   made one for each test and removed none, some 550 a run. They are removed now,
   and `npm test` fails a test file that leaves one
   (`test/helpers/temp-guard.js`).
+- The test that sends a SIGTERM to `npx coursewright build` no longer fails now
+  and then on a busy machine. It read the file Docusaurus writes its process id
+  to as soon as the file was there, which is before anything is in it: an empty
+  file read as process 0, which is always alive, so the test waited ten seconds
+  and said "Docusaurus outlived the CLI". It waits for the number now.
 - `validate` parses each page once a run, where it did so up to seven times:
   `markdownTokens` in `lib/convert/markdown-tokens.js` gives the tokens, and
   what asks a page something takes them. On a course of 310 pages that halves

@@ -315,13 +315,25 @@ describe('the Docusaurus process', () => {
       return condition();
     };
 
+    // The file is there before its content is: read between the two it is
+    // empty, which is pid 0, and a signal to that goes to the group of this
+    // very process, which is always alive. So wait for the number.
+    const written = () => {
+      try {
+        const pid = Number(fs.readFileSync(pidFile, 'utf8'));
+        return Number.isInteger(pid) && pid > 0 ? pid : null;
+      } catch {
+        return null;
+      }
+    };
+
     let docusaurusPid = null;
     try {
       assert.ok(
-        await until(() => fs.existsSync(pidFile), 30000),
+        await until(() => written() !== null, 30000),
         'Docusaurus never loaded the config',
       );
-      docusaurusPid = Number(fs.readFileSync(pidFile, 'utf8'));
+      docusaurusPid = written();
       assert.ok(alive(docusaurusPid));
 
       child.kill('SIGTERM');
