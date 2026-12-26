@@ -218,7 +218,9 @@ variables:
 A `margin` or a `papersize` in another form is refused before anything is
 rendered. Margins that differ per side go in the `margin:` of a `template.typ`
 of your own. `--var` affects **PDF only**. DOCX styling comes entirely from
-`reference.docx`.
+`reference.docx`. One name is taken: `body` is what pandoc calls the text of the
+document, so `--var body=…` is refused, as a `body:` under `variables:` is
+ignored.
 
 To see which fonts Typst can actually use on this machine:
 

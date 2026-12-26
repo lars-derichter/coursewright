@@ -91,6 +91,22 @@ describe('collectVar', () => {
     assert.deepEqual(collectVar('margin='), { margin: '' });
   });
 
+  it('refuses a name the document itself goes to the template by', () => {
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [CLI, 'export', '--var', 'body=gone'],
+      { encoding: 'utf8', timeout: 30000 },
+    );
+    assert.equal(status, 1);
+    assert.equal(
+      stderr.trim(),
+      "error: option '--var <key=value>' argument 'body=gone' is invalid. " +
+        'The text of the document goes to a template by the name body, so ' +
+        'give yours another.',
+    );
+    assert.deepEqual(collectVar('bodyfont=Georgia'), { bodyfont: 'Georgia' });
+  });
+
   it('refuses one without a value in a line of its own, not a stack trace', () => {
     for (const value of ['margin', '=2cm']) {
       const { status, stderr } = spawnSync(

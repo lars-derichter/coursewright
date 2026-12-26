@@ -320,7 +320,7 @@ and the export goes on.
 | `ignore-args:`, `dump-args:` | The exporter hands pandoc the page, the filters and the file to write as arguments. With the first of these the document was empty.             |
 | `strip-comments:`            | No comment of a page is in an export as it is, and the exporter marks a `\~` with one of its own.                                               |
 | `metadata: page-images:`     | The list of images a page may use goes to the exporter's filter by that name. Give a value of your own another.                                 |
-| `variables: body:`           | The text of the document goes to a template by that name. Give a value of your own another.                                                     |
+| `variables: body:`           | The text of the document goes to a template by that name. Give a value of your own another. `--var body=…` is refused for the same reason.      |
 
 Pandoc also reads the files a `defaults:` or a `metadata-files:` line brings in,
 and the exporter does not look into those: a `template:` there stops a Word

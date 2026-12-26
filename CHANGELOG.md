@@ -803,6 +803,10 @@ migration, which `npx coursewright migrate` carries out and
   `\~`. `reference-doc:` and `pdf-engine:` never did anything.
   [What a `defaults.yml` Cannot Set](docs/customisation.md#what-a-defaultsyml-cannot-set)
   lists them all.
+- `npx coursewright export --var body=…` is refused, with a line that says why:
+  `body` is the name the text of the document goes to a template by. The export
+  used to write a PDF with that value in the place of every page and report it
+  as written.
 - A PDF or Word export says which image it leaves out, and of which page, when
   the page names it by an absolute path, a `file:` address or a path that leads
   out of `course/`. The alt text took the image's place without a word, where an

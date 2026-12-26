@@ -13,7 +13,10 @@ const {
   isSitePage,
 } = require('../lib/convert/course-scanner');
 const { preflight } = require('../lib/export/preflight');
-const { readDefaults } = require('../lib/export/defaults-file');
+const {
+  RESERVED_VARIABLES,
+  readDefaults,
+} = require('../lib/export/defaults-file');
 const { displayPath, resolveStyle } = require('../lib/export/style-resolver');
 const {
   defaultsLayout,
@@ -49,6 +52,10 @@ const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
  * Parse repeatable `--var key=value` flags into an object. Used as a commander
  * collector, so a flag in another form is refused with the error commander
  * prints as a line and ends the run on.
+ *
+ * And so is a name the exporter's own template gets from pandoc, as the same
+ * name under `variables:` in a defaults.yml is ignored: `--var body=x` gave a
+ * PDF with `x` in the place of every page, reported as written.
  */
 function collectVar(value, previous = {}) {
   const eq = value.indexOf('=');
@@ -56,6 +63,12 @@ function collectVar(value, previous = {}) {
   if (key === '') {
     throw new InvalidArgumentError(
       'Write it as key=value, for instance --var margin=2cm.',
+    );
+  }
+  if (RESERVED_VARIABLES.includes(key)) {
+    throw new InvalidArgumentError(
+      `The text of the document goes to a template by the name ${key}, so ` +
+        'give yours another.',
     );
   }
   const val = value.slice(eq + 1);
