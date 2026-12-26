@@ -27,6 +27,10 @@ describe('a thin project, driven through CW_PROJECT_ROOT', () => {
     const module = path.join(dir, 'course', '01-intro');
     fs.mkdirSync(module, { recursive: true });
     fs.writeFileSync(
+      path.join(dir, 'course', 'index.md'),
+      '---\ntitle: Home\n---\n\nHello.\n',
+    );
+    fs.writeFileSync(
       path.join(module, '_category_.json'),
       '{ "label": "Intro", "position": 1 }\n',
     );

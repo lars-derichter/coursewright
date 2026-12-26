@@ -150,6 +150,10 @@ describe('check: course.config.yml', () => {
       fs.writeFileSync(path.join(root, 'course.config.yml'), config);
       fs.mkdirSync(path.join(root, 'course', '01-intro'), { recursive: true });
       fs.writeFileSync(
+        path.join(root, 'course', 'index.md'),
+        '---\ntitle: Home\n---\n\nHello.\n',
+      );
+      fs.writeFileSync(
         path.join(root, 'course', '01-intro', '01-welcome.md'),
         '---\ntitle: Welcome\n---\n\nHello.\n',
       );
@@ -234,6 +238,10 @@ describe('check: a check that starts check again', () => {
     );
     roots.push(root);
     fs.mkdirSync(path.join(root, 'course', '01-intro'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'course', 'index.md'),
+      '---\ntitle: Home\n---\n\nHello.\n',
+    );
     fs.writeFileSync(
       path.join(root, 'course', '01-intro', '01-welcome.md'),
       '---\ntitle: Welcome\n---\n\nHello.\n',

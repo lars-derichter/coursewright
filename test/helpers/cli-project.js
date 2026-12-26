@@ -16,7 +16,9 @@ const page = (title, body = 'Text') =>
  *
  * @param {object} t - The test context, which cleans the folder up.
  * @param {Object<string, string|Buffer>} files - By path in the project. A
- *   `course.config.yml` is made when there is none.
+ *   `course.config.yml` is made when there is none, and so is a home page,
+ *   which `validate` wants of every course; `'course/index.md': null` is a
+ *   course without one.
  */
 function cliProject(t, files) {
   const dir = fs.realpathSync(
@@ -28,8 +30,14 @@ function cliProject(t, files) {
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, contents);
   };
-  const tree = { 'course.config.yml': 'title: Test\n', ...files };
-  for (const [name, contents] of Object.entries(tree)) write(name, contents);
+  const tree = {
+    'course.config.yml': 'title: Test\n',
+    'course/index.md': page('Home'),
+    ...files,
+  };
+  for (const [name, contents] of Object.entries(tree)) {
+    if (contents !== null) write(name, contents);
+  }
 
   /** Run a command; `input` is what is typed, nothing by default. */
   const runWith = ({ input = '', env = {}, cwd = dir }, ...args) => {

@@ -491,6 +491,20 @@ migration, which `npx coursewright migrate` carries out and
   well and lets the build keep the words of the link. A draft that no page of
   the website links to is no error, and a sync and an export treat it as they
   did.
+- **For a course whose website has no page at its root:** that is an error of
+  `npx coursewright validate` now, so `npm run check` fails on it and the shared
+  deploy workflow stops there. The website build stopped on it already, with a
+  list of broken links to `/` on every page, because the title in the navigation
+  bar leads there. The home page, `course/index.md`, is missing, says
+  `published: false` or `draft: true`, or has another address in `slug`; the
+  error says which. Write a home page, take the line out of the one you have, or
+  give the page that belongs there `slug: /`. A course you only sync with Canvas
+  or export, and never build a website from, needs a home page for the check as
+  well: a `course/index.md` with a `title` in its frontmatter and a line of text
+  is enough, and it goes to neither Canvas nor an export. A course made from the
+  starter has one. In a project with a `docusaurus.config.js` of its own or a
+  `src/pages` folder it is a warning. See
+  [`validate`](docs/cli-reference.md#validate).
 
 - **For a course with a module folder called `shared`, without a number:**
   `npx coursewright validate` fails on it, and `push` and `sync` stop before

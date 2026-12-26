@@ -303,6 +303,15 @@ to it. A sync and an export do not know the key and take the page as any other.
 To keep a page from students everywhere, write `published: false` instead: the
 build then keeps the words of a link to it.
 
+A website without a page at its root is an error too: the title in the
+navigation bar leads there from every page, and the build stops on it. That is
+what a course has whose home page, `course/index.md`, is missing, says
+`published: false` or `draft: true`, or has an address of its own in `slug`. A
+`course/README.md` is as good, and so is any other page that says `slug: /`. In
+a project with a `docusaurus.config.js` of its own or a `src/pages` folder it is
+a warning, because the page may be among those that `validate` does not read; a
+`src/pages/index.md` counts.
+
 An address in other capitals than its file (`_files/Photo.JPG` for `photo.jpg`)
 is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. The
 error ends with the address as you have to type it, `%20` for a space included.

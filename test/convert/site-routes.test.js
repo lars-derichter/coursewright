@@ -103,4 +103,20 @@ describe('the pages of the website', () => {
     assert.equal(from('../a/b/c/'), false);
     assert.equal(leadsToPage('plain/index.md', './'), true);
   });
+
+  it('says whether there is a page at the root', (t) => {
+    const atRoot = (files) => {
+      const { dir } = cliProject(t, { 'course/index.md': null, ...files });
+      return siteRoutes(path.join(dir, 'course'), dir).atRoot;
+    };
+    assert.equal(atRoot({ 'course/01-a/01-one.md': page('One') }), false);
+    assert.equal(atRoot({ 'course/index.md': page('Home') }), true);
+    assert.equal(
+      atRoot({ 'course/a.md': '---\nslug: /\n---\n', 'course/b.md': '' }),
+      true,
+    );
+    const own = { 'course/01-a/01-one.md': page('One') };
+    assert.equal(atRoot({ ...own, 'src/pages/index.js': '' }), true);
+    assert.equal(atRoot({ ...own, 'src/pages/sub/index.js': '' }), false);
+  });
 });

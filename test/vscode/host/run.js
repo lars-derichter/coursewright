@@ -321,6 +321,12 @@ function buildThinProject() {
     path.join(THIN_PROJECT_DIR, 'course.config.yml'),
     'title: Thin Smoke Course\nlanguage: en\n',
   );
+  fs.mkdirSync(path.join(THIN_PROJECT_DIR, 'course'));
+  // The home page, without which `validate` fails as the website build does.
+  fs.writeFileSync(
+    path.join(THIN_PROJECT_DIR, 'course', 'index.md'),
+    '---\ntitle: Thin Smoke Course\n---\n\nText.\n',
+  );
   for (const folder of THIN_MODULES) {
     const dir = path.join(THIN_PROJECT_DIR, 'course', folder);
     fs.mkdirSync(dir, { recursive: true });

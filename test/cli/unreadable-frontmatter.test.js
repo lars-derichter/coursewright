@@ -20,6 +20,7 @@ function project(t, files = {}) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const tree = {
     'course.config.yml': 'title: Test\n',
+    'course/index.md': page('Home'),
     'course/01-a/01-ok.md': page('Fine'),
     'course/01-a/02-bad.md': BAD,
     'course/02-b/01-other.md': page('Other'),

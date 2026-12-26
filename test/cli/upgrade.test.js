@@ -44,11 +44,11 @@ function write(file, text) {
 
 const read = (file) => fs.readFileSync(file, 'utf8');
 
-/** A thin course project: the marker and a course folder. */
+/** A thin course project: the marker and a course folder with a home page. */
 function thinProject() {
   const dir = tempDir('cw-upgrade-');
   write(path.join(dir, 'course.config.yml'), 'title: Thin\n');
-  fs.mkdirSync(path.join(dir, 'course'));
+  write(path.join(dir, 'course', 'index.md'), '---\ntitle: Home\n---\n\nHi\n');
   return dir;
 }
 

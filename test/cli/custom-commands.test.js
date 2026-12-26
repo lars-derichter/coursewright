@@ -56,6 +56,10 @@ describe('custom commands from course.config.yml', () => {
     dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cw-custom-')));
     fs.mkdirSync(path.join(dir, 'course', '01-intro'), { recursive: true });
     fs.writeFileSync(
+      path.join(dir, 'course', 'index.md'),
+      '---\ntitle: Home\n---\n\nHello.\n',
+    );
+    fs.writeFileSync(
       path.join(dir, 'course', '01-intro', '01-welcome.md'),
       '---\ntitle: Welcome\n---\n\nHello.\n',
     );
