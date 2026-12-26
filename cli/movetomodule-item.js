@@ -199,24 +199,22 @@ function reportAssets(assets, carried, rewritten) {
         'repointed.',
     );
   }
-  for (const { asset, fileRef } of assets.collisions) {
-    let line =
-      `[movetomodule] ${visible(destModule)}/${visible(asset)} already exists, so ` +
-      `${visible(sourceModule)}/${visible(asset)} stays where it is and the links to it are ` +
-      'repointed.';
-    if (fileRef) {
-      line +=
-        ' On Canvas the clash remains: the next push uploads it into the ' +
-        `${visible(destModule)} folder, and a file already uploaded there under the ` +
-        'same name is overwritten. Rename one of the two before pushing.';
-    }
-    log.warn(line);
-  }
-  for (const { wrapper, from, to } of rewritten) {
+  for (const { asset } of assets.collisions) {
     log.warn(
+      `[movetomodule] ${visible(destModule)}/${visible(asset)} already exists, so ` +
+        `${visible(sourceModule)}/${visible(asset)} stays where it is and the links to it are ` +
+        'repointed.',
+    );
+  }
+  // No warning: the bytes go up over the Canvas file the item has, in the
+  // folder that one is in, and Canvas keeps the id of a file for the same bytes
+  // under the same name. It only explains the upload the next push makes.
+  for (const { wrapper, from, to } of rewritten) {
+    console.log(
       `[movetomodule] ${visible(wrapper)}: file_ref changes from ${visible(from)} to ${visible(to)}, so ` +
-        'the next push uploads the file again as a new Canvas file, and the ' +
-        'one students link to now stays behind on Canvas, no longer tracked.',
+        'the next push sends the file again. Canvas keeps the file it has ' +
+        'for the same contents under the same name, so the links to it keep ' +
+        'working.',
     );
   }
 }

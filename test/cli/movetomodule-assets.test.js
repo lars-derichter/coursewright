@@ -225,10 +225,10 @@ describe('movetomodule-item carries the item’s own assets', () => {
       result.stderr,
       /\[movetomodule\] 02-new\/_files\/img\.png already exists, so 01-old\/_files\/img\.png stays where it is/,
     );
-    assert.doesNotMatch(result.stderr, /new Canvas file/);
+    assert.doesNotMatch(result.stdout, /sends the file again/);
   });
 
-  it('warns that a file wrapper whose binary cannot come along re-uploads', () => {
+  it('says that a file wrapper whose binary cannot come along is sent again', () => {
     const dir = project({
       'course/01-old/02-handout.md': wrapper('Handout', '_files/handout.pdf'),
       'course/01-old/_files/handout.pdf': 'old',
@@ -244,10 +244,13 @@ describe('movetomodule-item carries the item’s own assets', () => {
       /file_ref: \.\.\/01-old\/_files\/handout\.pdf/,
     );
     assert.match(result.stderr, /handout\.pdf already exists/);
-    assert.match(result.stderr, /overwritten\. Rename one of the two/);
+    // The binary goes up over the Canvas file it has, in the folder that one is
+    // in, so nothing in the other module's folder is replaced and no file is
+    // left behind (`test/sync/respelt-file-ref.test.js`).
+    assert.doesNotMatch(result.stderr, /overwritten|new Canvas file/);
     assert.match(
-      result.stderr,
-      /02-new\/02-handout\.md: file_ref changes from _files\/handout\.pdf to \.\.\/01-old\/_files\/handout\.pdf, so the next push uploads the file again as a new Canvas file/,
+      result.stdout,
+      /02-new\/02-handout\.md: file_ref changes from _files\/handout\.pdf to \.\.\/01-old\/_files\/handout\.pdf, so the next push sends the file again\. Canvas keeps the file it has for the same contents under the same name, so the links to it keep working\./,
     );
   });
 
@@ -296,7 +299,7 @@ describe('movetomodule-item carries the item’s own assets', () => {
       /file_ref: \.\.\/_files\/h\.pdf/,
     );
     assert.match(
-      result.stderr,
+      result.stdout,
       /02-new\/02-sub\/02-handout\.md: file_ref changes from _files\/h\.pdf to \.\.\/_files\/h\.pdf/,
     );
   });

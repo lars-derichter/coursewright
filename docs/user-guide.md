@@ -404,12 +404,13 @@ the output:
 [movetomodule] Moved _files/diagram.png along to 02-basics/_files/
 ```
 
-A file item is the one case where the carrying matters on Canvas. Its
+A file item is the one case where the move shows on Canvas at all. Its
 fingerprint covers the text of the wrapper, so when its `file_ref` has to be
 respelt, because the binary stayed behind or because the item moved in or out of
-a subsection, the next push uploads the binary again as a new Canvas file, and
-the one students already link to stays behind, no longer tracked. The command
-warns when a move has set that up, so you can undo it before pushing.
+a subsection, the next push sends the binary again. Canvas keeps the file it has
+when the same contents arrive under the same name, so the file keeps its id, the
+links students have keep working and nothing stays behind. The command says so
+when a move has set that up.
 
 A delete or a merge removes a file, and a link to it has nowhere left to go.
 **Coursewright: Delete Item**, **Coursewright: Delete Module** and a merge leave

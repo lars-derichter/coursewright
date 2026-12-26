@@ -1390,6 +1390,16 @@ migration, which `npx coursewright migrate` carries out and
   after all". That costs the list of the course's files, one request for each
   hundred, and one for the folder, in a run that finds such a mark and in no
   other. `reset-sync-state` names such a file before it asks.
+- `movetomodule-item` no longer warns that a file item whose `file_ref` it had
+  to respell goes up "as a new Canvas file", with the old one left behind, nor
+  that a binary which could not come along would overwrite the file of the same
+  name in the other module's folder. Neither happens: the next push sends the
+  bytes over the Canvas file the item has, in the folder that one is in, and
+  Canvas keeps the id of a file for the same contents under the same name, so
+  the module item and the links to the file stay as they are. The command now
+  says that in a line of its output, and
+  [Links Follow a Rename](docs/user-guide.md#links-follow-a-rename) says the
+  same.
 - The report no longer says to publish a file item that is gone on Canvas. Under
   "Locked on Canvas for an unpublished file item here", the run that uploads a
   file names the file item that closes it and said to publish that item and
