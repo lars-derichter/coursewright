@@ -68,6 +68,33 @@ describe('an .mdx file, to validate', () => {
     );
   });
 
+  // Built with Docusaurus 3.10: no page for it, and no word of its links.
+  it('is not read in a folder nested too deep, where the website has no page', (t) => {
+    const { run } = cliProject(t, {
+      ...FILES,
+      'course/01-a/05-sub/01-deep/01-x.mdx': page('X', '[x](gone.md) Quagga'),
+    });
+    const { status, output } = run('validate');
+    assert.equal(status, 0, output);
+    assert.match(
+      output,
+      /Skipping 01-a\/05-sub\/01-deep\/ and everything in it/,
+    );
+    assert.deepEqual(lines(output, /01-x\.mdx/), []);
+    assert.doesNotMatch(run('search', 'quagga').output, /01-x\.mdx/);
+  });
+
+  it('cannot be linked to there', (t) => {
+    const { run } = cliProject(t, {
+      ...FILES,
+      'course/01-a/01-one.md': page('One', '[x](05-sub/01-deep/01-x.mdx)'),
+      'course/01-a/05-sub/01-deep/01-x.mdx': page('X'),
+    });
+    const { status, output } = run('validate');
+    assert.equal(status, 1);
+    assert.match(output, /01-one\.md: broken link to "05-sub/);
+  });
+
   it('counts as a use of a file it shows', (t) => {
     const { run } = cliProject(t, {
       ...FILES,

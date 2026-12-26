@@ -429,6 +429,12 @@ migration, which `npx coursewright migrate` carries out and
   a push no longer refuses the page that holds it. In a project with a
   `docusaurus.config.js` of its own or a `src/pages` folder such a link is a
   warning: one of the pages those add may have that address.
+- **For a course with a link to an `.mdx` file in a folder nested too deep:** a
+  link to an `.mdx` file two folders or more below its module,
+  `[x](01-sub/02-deep/x.mdx)`, is an error in `npx coursewright validate`, and
+  so in `check`, where it was a warning. The website has no page there, so its
+  build stopped on the link. Move the file up, into the module or the folder
+  right below it, or take the link away.
 - **For a course with a broken link on its home page:**
   `npx coursewright validate`, and so `check`, reads `course/index.md` and any
   other `.md` page beside the modules, such as `course/LICENSE.md`, and reports
@@ -1557,6 +1563,11 @@ migration, which `npx coursewright migrate` carries out and
   does for a link in the same form. The link stayed, and the build stopped on
   it. `npx coursewright validate` still reports such a link, whatever the page
   it leads to.
+
+- An `.mdx` file in a folder nested too deep is no page of the website, and
+  `npx coursewright validate` no longer says it is one or reports its links; it
+  names the folder, as it does for a `.md` page there. `npx coursewright search`
+  passes the file by, as it does a `.md` page there.
 
 ### For Work on Coursewright Itself
 
