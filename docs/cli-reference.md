@@ -316,6 +316,15 @@ a project with a `docusaurus.config.js` of its own or a `src/pages` folder it is
 a warning, because the page may be among those that `validate` does not read; a
 `src/pages/index.md` counts.
 
+Two pages the website cannot tell apart are an error as well. It knows a page by
+its path without the numbers, so `37-pub.md` and `38-pub.md` in one folder are
+one page to it, and so are `01-intro/01-goals.md` and `02-intro/01-goals.md`, a
+`.md` and an `.mdx` file of one name, and `pub.md` beside `02-pub.md`. The build
+stops on them, also when one of the two is unpublished or a draft. Give one of
+them another name in the part after the number. Canvas and an export have no
+such rule, and a project with a `docusaurus.config.js` of its own, which can
+keep the numbers, gets a warning.
+
 An address in other capitals than its file (`_files/Photo.JPG` for `photo.jpg`)
 is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. The
 error ends with the address as you have to type it, `%20` for a space included.

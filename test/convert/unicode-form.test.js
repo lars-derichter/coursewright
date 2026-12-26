@@ -117,17 +117,18 @@ for (const [what, typed, named] of FORMS) {
       const { run } = cliProject(t, {
         'course/01-a/01-one.md': page(
           'One',
-          `[x](02-${typed}.md) and [y][r]\n\n[r]: 03-${typed}.mdx`,
+          `[x](02-${typed}.md) and [y][r]\n\n[r]: 03-${typed}-menu.mdx`,
         ),
         [`course/${target}`]: page('Two'),
-        [`course/01-a/03-${named}.mdx`]: page('Three'),
+        // Its own name: two pages with one name stop the build for another reason.
+        [`course/01-a/03-${named}-menu.mdx`]: page('Three'),
       });
       const { status, output } = run('validate');
       assert.equal(status, 1, output);
       const errors = output.split('\n').filter((line) => line.includes('✗'));
       assert.equal(errors.length, 2, output);
       const escaped = (name) => (name === ONE ? 'caf\\u00e9' : 'cafe\\u0301');
-      for (const [i, file] of ['02-*.md', '03-*.mdx'].entries()) {
+      for (const [i, file] of ['02-*.md', '03-*-menu.mdx'].entries()) {
         for (const name of [typed, named]) {
           assert.ok(
             errors[i].includes(`01-a/${file.replace('*', escaped(name))}`),

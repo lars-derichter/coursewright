@@ -49,6 +49,7 @@ const {
 } = require('../lib/project/shared-folder');
 const { createVisibility } = require('../lib/project/visibility');
 const { homeProblems } = require('./validate-home');
+const { sameIdProblems } = require('./validate-ids');
 const { publishWarnings } = require('./validate-published');
 const { svgWarnings } = require('./validate-svg');
 const { COURSE_DIR } = require('./module-utils');
@@ -1264,9 +1265,13 @@ async function validate() {
   const { errors, warnings } = validateModules(modules, COURSE_DIR);
   errors.unshift(...wrongSettings);
   if (envIsTracked(PROJECT_ROOT)) errors.unshift(TRACKED_ENV);
-  const home = homeProblems(COURSE_DIR, PROJECT_ROOT);
-  errors.push(...home.errors.map(visible));
-  warnings.push(...home.warnings.map(visible));
+  for (const found of [
+    homeProblems(COURSE_DIR, PROJECT_ROOT),
+    sameIdProblems(COURSE_DIR, PROJECT_ROOT),
+  ]) {
+    errors.push(...found.errors.map(visible));
+    warnings.push(...found.warnings.map(visible));
+  }
   warnings.push(
     ...publishWarnings(modules, COURSE_DIR, PROJECT_ROOT).map(visible),
   );

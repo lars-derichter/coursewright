@@ -505,6 +505,19 @@ migration, which `npx coursewright migrate` carries out and
   starter has one. In a project with a `docusaurus.config.js` of its own or a
   `src/pages` folder it is a warning. See
   [`validate`](docs/cli-reference.md#validate).
+- **For a course with two pages whose names differ in the number alone:** that
+  is an error of `npx coursewright validate` now, so `npm run check` fails on it
+  and the shared deploy workflow stops there. The website knows a page by its
+  path without the numbers, so `37-pub.md` and `38-pub.md` in one folder are one
+  page to it, as are `01-intro/01-goals.md` and `02-intro/01-goals.md`, a `.md`
+  and an `.mdx` file of one name, and `pub.md` beside `02-pub.md`. Its build
+  stopped on them already, with "The docs plugin found docs sharing the same
+  id", also when one of the two is unpublished or a draft. The error names the
+  pages: give one of them another name in the part after the number, with
+  `npx coursewright rename-item` or `rename-module`, so that the links to it
+  follow. Canvas and an export never minded, so a course you only sync or export
+  gets the error as well. In a project with a `docusaurus.config.js` of its own
+  it is a warning. See [`validate`](docs/cli-reference.md#validate).
 
 - **For a course with a module folder called `shared`, without a number:**
   `npx coursewright validate` fails on it, and `push` and `sync` stop before
