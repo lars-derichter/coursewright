@@ -1,7 +1,11 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { linkedPicture, machinePath } = require('../../lib/convert/svg-links');
+const {
+  linkedPicture,
+  machineNote,
+  machinePath,
+} = require('../../lib/convert/svg-links');
 const { CASES, svg } = require('../helpers/svg-links');
 
 const FILE = '01-mod/_files/drawing.svg';
@@ -22,5 +26,104 @@ describe('what an SVG links to', () => {
     // The folder of the drawing decides how far up `course/` is.
     assert.equal(fromRoot('../photo.png', 'drawing.svg'), false);
     assert.equal(fromRoot('../photo.png', '_files/drawing.svg'), undefined);
+  });
+});
+
+describe('a path a drawing program notes in an SVG', () => {
+  const inkscape = (attributes) =>
+    '<svg xmlns="http://www.w3.org/2000/svg" ' +
+    'xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" ' +
+    'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' +
+    `width="9" height="9"><path d="M0 0h9" ${attributes}/></svg>`;
+
+  it('is found in an attribute that is no href', () => {
+    for (const [attribute, address, where] of [
+      // As Inkscape writes them: where the picture was, where the document
+      // was, and where the last export went.
+      [
+        'sodipodi:absref="/Users/someone/photo.png"',
+        '/Users/someone/photo.png',
+        'sodipodi:absref',
+      ],
+      [
+        'sodipodi:docbase="/home/someone/drawings"',
+        '/home/someone/drawings',
+        'sodipodi:docbase',
+      ],
+      [
+        "inkscape:export-filename='C:\\Users\\someone\\out.png'",
+        'C:\\Users\\someone\\out.png',
+        'inkscape:export-filename',
+      ],
+      [
+        'inkscape:export-filename = "c:/Users/someone/out.png"',
+        'c:/Users/someone/out.png',
+        'inkscape:export-filename',
+      ],
+      [
+        'data-source="\\\\server\\share\\a.ai"',
+        '\\\\server\\share\\a.ai',
+        'data-source',
+      ],
+      [
+        'xml:base=" file:///Users/someone/ "',
+        'file:///Users/someone/',
+        'xml:base',
+      ],
+      [
+        'data-a="1 > 0" data-b="&#47;Users/a&amp;b/c.png"',
+        '/Users/a&b/c.png',
+        'data-b',
+      ],
+    ]) {
+      assert.deepEqual(
+        machineNote(inkscape(attribute)),
+        { address, where: `\`${where}\`` },
+        attribute,
+      );
+    }
+  });
+
+  it('is found in a url() of a style', () => {
+    const FONT = 'file:///C:/Users/someone/Fonts/a.woff';
+    for (const [body, address] of [
+      [
+        `<path style="fill:red;filter:url('/Users/someone/filters.svg#blur')"/>`,
+        '/Users/someone/filters.svg#blur',
+      ],
+      [`<style>@font-face { font-family: A; src: url(${FONT}) }</style>`, FONT],
+      [`<style><![CDATA[ @import url( "${FONT}" ); ]]></style>`, FONT],
+      [
+        `<svg:style xmlns:svg="http://www.w3.org/2000/svg">a { fill: URL(${FONT}) }</svg:style>`,
+        FONT,
+      ],
+    ]) {
+      assert.deepEqual(
+        machineNote(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`),
+        { address, where: 'a `url()` of its styles' },
+        body,
+      );
+    }
+  });
+
+  it('is none where nothing names a folder of a disk', () => {
+    for (const body of [
+      '<path d="M0 0h9" sodipodi:docname="drawing.svg" inkscape:export-filename="../out.png"/>',
+      // An address the drawing links to is `machinePath`'s to report.
+      '<image href="/Users/someone/photo.png" xlink:href="/Users/someone/photo.png"/>',
+      '<path style="fill:url(#gradient);filter:url(filters.svg#blur)"/>',
+      '<style>a { fill: url(https://example.org/a.svg#g) } b { fill: url(//example.org/a) }</style>',
+      '<path id="/" class="/a" data-ratio="1/2" data-date="12/26/2026"/>',
+      '<!-- <path sodipodi:absref="/Users/someone/photo.png"/> -->',
+      '<text>an absref="/Users/someone/photo.png" in words</text>',
+      '<text>url(/Users/someone/photo.png) in words</text>',
+      `<image href="data:image/png;base64,${'/Users/a/'.repeat(2000)}"/>`,
+    ]) {
+      assert.equal(
+        machineNote(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`),
+        null,
+        body.slice(0, 80),
+      );
+    }
   });
 });

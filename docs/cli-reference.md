@@ -333,7 +333,8 @@ the link leads nowhere on Canvas.
 
 An `.svg` under `course/` that links to a picture instead of holding it is a
 warning, with the file and the address: the picture shows nowhere, and a path on
-your computer is published with the drawing. See
+your computer is published with the drawing. So is a path that a drawing program
+left in a note of its own, which is a warning too. See
 [Limitations](limitations.md#the-website-and-the-exports-have-less-small-print).
 
 `course.config.yml` is checked as well: a key Coursewright does not know, or a

@@ -4,6 +4,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const zlib = require('zlib');
 
 const { scanCourse } = require('../../lib/convert/course-scanner');
 const { _validateModules: validateModules } = require('../../cli/validate');
@@ -1051,6 +1052,48 @@ describe('validateModules — what an SVG links to', () => {
         `01-module/_files/drawing.svg: the drawing links to the picture ${address} instead of holding it. The website, Canvas and a Word export leave its place empty, and a PDF export stops at the drawing. Embed the picture in the SVG, or save the drawing as a PNG.`,
       ]);
     }
+  });
+
+  it('warns about a path a drawing program left in a note, once for the file', () => {
+    const NOTE =
+      '<svg xmlns="http://www.w3.org/2000/svg" ' +
+      'xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" ' +
+      'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' +
+      'inkscape:export-filename="/Users/someone/Desktop/out\u0085.png">' +
+      '<image href="photo.png" sodipodi:absref="/Users/someone/photo.png"/></svg>';
+    writeItem('_files/photo.png', 'binary');
+    writeItem('02-photo.md', '---\ntitle: P\n---\n\n![P](_files/photo.png)\n');
+    writeItem('_files/drawing.svg', NOTE);
+    // The same drawing compressed, under either name.
+    writeItem('_files/packed.svgz', zlib.gzipSync(NOTE));
+    writeItem('_files/packed.svg', zlib.gzipSync(`${NOTE}\n`));
+    writeItem(
+      '03-more.md',
+      '---\ntitle: M\n---\n\n![a](_files/packed.svgz) ![b](_files/packed.svg)\n',
+    );
+    const said = (file) =>
+      `01-module/_files/${file}: the drawing names /Users/someone/Desktop/out\\u0085.png in \`inkscape:export-filename\`, a path on your computer. It is published with the drawing, on the website, on Canvas and in a Word export. Save the drawing without the notes of the program that drew it, in Inkscape as "Plain SVG", or take that path out.`;
+    assert.deepEqual(run(), {
+      errors: [],
+      warnings: [said('drawing.svg'), said('packed.svg'), said('packed.svgz')],
+    });
+  });
+
+  it('warns about the address a drawing links to before a note, and says nothing of a file it cannot read', () => {
+    writeItem(
+      '_files/drawing.svg',
+      '<svg xmlns="http://www.w3.org/2000/svg" data-from="/Users/someone/a.ai">' +
+        '<image href="/Users/someone/photo.png"/></svg>',
+    );
+    // Named as compressed, and cut short.
+    writeItem('_files/broken.svgz', zlib.gzipSync('<svg/>').subarray(0, 12));
+    writeItem('02-more.md', '---\ntitle: M\n---\n\n![a](_files/broken.svgz)\n');
+    const { warnings } = run();
+    assert.equal(warnings.length, 1, warnings.join('\n'));
+    assert.match(
+      warnings[0],
+      /drawing\.svg: the drawing links to \/Users\/someone\/photo\.png, /,
+    );
   });
 
   it('looks at a drawing outside a _files folder, and not at a dotfile', () => {
