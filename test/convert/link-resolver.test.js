@@ -569,6 +569,72 @@ describe('canvasFileIdsIn', () => {
       ['7', '8', '9'],
     );
   });
+
+  const ids = (text) => canvasFileIdsIn(text, { origin });
+
+  it('finds an address that is percent-encoded whole', () => {
+    // As in the address of a viewer that is given the file to show.
+    assert.deepEqual(
+      ids(
+        'https://viewer.example/embed?src=https%3A%2F%2Fcanvas.example.com' +
+          '%2Fcourses%2F1%2Ffiles%2F7%2Fdownload%3Fwrap%3D1',
+      ),
+      ['7'],
+    );
+    assert.deepEqual(ids('%2Fcourses%2F1%2Ffiles%2F7'), ['7']);
+    assert.deepEqual(ids('%252Fcourses%252F1%252Ffiles%252F7'), ['7']);
+    assert.deepEqual(ids('%2Fcourses%2F1%2Ffiles%3Fpreview%3D7'), ['7']);
+  });
+
+  it('finds an address written with character references', () => {
+    assert.deepEqual(ids('&#47;courses&#47;1&#47;files&#47;7'), ['7']);
+    assert.deepEqual(ids('&#x2F;courses&#x2f;1&#x2F;files&#x2F;7'), ['7']);
+    assert.deepEqual(ids('&sol;courses&sol;1&sol;files&sol;7'), ['7']);
+  });
+
+  it('finds an address escaped for JSON', () => {
+    assert.deepEqual(
+      ids('{"url":"https:\\/\\/canvas.example.com\\/courses\\/1\\/files\\/7"}'),
+      ['7'],
+    );
+    assert.deepEqual(ids('\\u002Fcourses\\u002F1\\u002Ffiles\\u002F7'), ['7']);
+  });
+
+  it('finds an address run together with the next', () => {
+    assert.deepEqual(
+      ids('/courses/1/files/7,https://elsewhere.example/files/9'),
+      ['7'],
+    );
+    assert.deepEqual(
+      ids('https://elsewhere.example/files/9,/courses/1/files/7'),
+      ['7'],
+    );
+    assert.deepEqual(
+      ids('https://elsewhere.example/files/9;//canvas.example.com/files/7'),
+      ['7'],
+    );
+    assert.deepEqual(ids('/files/7,/files/8'), ['7', '8']);
+  });
+
+  it('takes a longer number and another site for what they are in every spelling', () => {
+    for (const text of [
+      '%2Fcourses%2F1%2Ffiles%2F70',
+      '&#47;files&#47;70',
+      '\\/files\\/70',
+      '/files/70,https://elsewhere.example/files/7',
+    ]) {
+      assert.deepEqual(ids(text), ['70'], text);
+    }
+    for (const text of [
+      'https%3A%2F%2Felsewhere.example%2Fcourses%2F1%2Ffiles%2F7',
+      'https:&#47;&#47;elsewhere.example&#47;files&#47;7',
+      'https:\\/\\/elsewhere.example\\/files\\/7',
+      'https://elsewhere.example/a%20b/files/7',
+      '%2Ffiles%2F7-notes',
+    ]) {
+      assert.deepEqual(ids(text), [], text);
+    }
+  });
 });
 
 describe('replaceOutsideCode', () => {

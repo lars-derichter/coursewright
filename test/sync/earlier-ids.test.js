@@ -171,6 +171,23 @@ describe('an address with an id the file had before', () => {
     assert.doesNotMatch(output, /Orphaned on Canvas/);
   });
 
+  it('counts percent-encoded in the address of a viewer as well', async (t) => {
+    const { course, first, row } = await addressed(t);
+    const encoded = encodeURIComponent(
+      `https://canvas.example.com/courses/4242/files/${first}/download`,
+    );
+    course.write(
+      '01-intro/02-names.md',
+      page(
+        'Names',
+        `<iframe src="https://viewer.example/embed?src=${encoded}"></iframe>`,
+      ),
+    );
+    course.write('01-intro/01-shows.md', page('Shows', 'Nothing.'));
+    await course.run('push', { pruneCanvas: true });
+    assert.ok(course.canvas.file(row.canvas_file_id));
+  });
+
   it('is no use of another file', async (t) => {
     const { course, row } = await addressed(t);
     course.write('01-intro/01-shows.md', page('Shows', 'Nothing.'));

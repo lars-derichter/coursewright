@@ -1957,6 +1957,10 @@ migration, which `npx coursewright migrate` carries out and
   the old picture behind; and a prune never deleted it, because it had "another
   name on Canvas". `.canvas-sync.json` keeps the name Canvas gave it, as
   `canvas_name`.
+- A prune keeps a file that a page names by its address on Canvas in other
+  spellings than the plain one: percent-encoded in the address of a viewer
+  (`…/embed?src=https%3A%2F%2F…`), with character references, escaped for JSON,
+  or run together with the next address without a space.
 
 ### For Work on Coursewright Itself
 
