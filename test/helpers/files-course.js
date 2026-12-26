@@ -140,6 +140,7 @@ function filesCourse(t, tree, onCanvas = {}) {
     /** The module folders, in order. */
     folders: () => fs.readdirSync(courseDir).sort(),
     read: (relative) => fs.readFileSync(path.join(courseDir, relative), 'utf8'),
+    has: (relative) => fs.existsSync(path.join(courseDir, relative)),
     state,
     setState,
     /** The bytes a page shows on Canvas, for each file it embeds. */

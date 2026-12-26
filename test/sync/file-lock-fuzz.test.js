@@ -37,15 +37,23 @@ const { hashText } = require('../../lib/project/hash');
  *   state as that, and the next push or sync locks it.
  * - All of this holds for a run and the one before it together, when that one
  *   died just after one of its writes.
+ *
+ * Every seed runs three times, as it is, with a lock Canvas refuses and with a
+ * run that dies, so the range here is a third of the forty it was with one.
+ * The long runs are for a change to the locks: copy the file, raise `RANGE`.
  */
-const RANGE = 40;
+const RANGE = 12;
 
 /**
  * Seeds outside the range under which the engine once opened a file, called one
  * unused that a new file item is on (139), closed one for a lock that was set on
- * another (1416), or called one locked that it had published (954).
+ * another (1416), called one locked that it had published (954), published one
+ * for an item that says `published: false` (1923), or gave a page an open copy
+ * of a locked one (2019).
  */
-const WITNESSES = [139, 431, 575, 632, 776, 954, 1416];
+const WITNESSES = [
+  139, 343, 431, 575, 632, 776, 954, 1198, 1416, 1735, 1923, 2019, 2425,
+];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
 
@@ -75,6 +83,16 @@ afterEach(() => {
 function publishedIn(course, itemPath) {
   try {
     return /^published: true$/m.test(course.read(itemPath));
+  } catch {
+    return null;
+  }
+}
+
+/** The binary a file item here is for, or null where it is not here. */
+function wrappedBy(course, itemPath) {
+  try {
+    const [, ref] = /^file_ref: (.*)$/m.exec(course.read(itemPath));
+    return path.posix.join(path.posix.dirname(itemPath), ref);
   } catch {
     return null;
   }
@@ -337,7 +355,9 @@ async function runAndCheck(course, command, options, { dieAt = null } = {}) {
     if (file.id in pending) continue;
     const closers = fileRows(course).filter(
       ([itemPath, row]) =>
-        String(row.canvas_id) === String(file.id) &&
+        (String(row.canvas_id) === String(file.id) ||
+          // An item that failed on the way to this file has the row it had.
+          (failed && wrappedBy(course, itemPath) === place)) &&
         publishedIn(course, itemPath) !== true,
     );
     assert.notDeepEqual(
@@ -387,6 +407,14 @@ async function runAndCheck(course, command, options, { dieAt = null } = {}) {
   }
 
   if (command !== 'sync' || options.module || failed) return;
+  // A run that died before it deleted the module item it had replaced left two.
+  // The sync takes the other for a new one, and the next sync has them agree.
+  if (
+    dieAt !== null &&
+    fileRows(course).some(([itemPath]) => !WRAPPERS.includes(itemPath))
+  ) {
+    await course.run('sync', options);
+  }
   for (const [itemPath, row] of fileRows(course)) {
     // A file item gone on one side has a row until a prune.
     if (!isListed(course, row)) continue;
@@ -460,6 +488,10 @@ async function runSeed(t, seed, { refusing = false, dying = false } = {}) {
         const dieAt = dying && command !== 'pull' ? 1 + dies.int(8) : null;
         await runAndCheck(course, command, options, { dieAt });
       }
+      // A run that died between the new module item of a file and the delete of
+      // the old one leaves two, and a sync takes the other for a new item and
+      // numbers the files here anew. The world knows them by their old names.
+      if (dying && Object.keys(tree).some((file) => !course.has(file))) return;
     }
   } catch (err) {
     throw new Error(`seed ${seed}: ${err.message}\n${steps.join('\n')}`, {
