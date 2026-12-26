@@ -49,6 +49,16 @@ const WRITES_ALT = (() => {
   return true;
 })();
 
+/**
+ * A definition that reaches pandoc as the page typed it, with the address in it
+ * that no pass of the exporter has seen. The exporter writes every definition
+ * it reads inline, and no form of one is sure to stay unread. So this is text to
+ * it, for the word in front, and `asTyped` takes that away once it is done.
+ */
+const UNREAD = 'UNREAD';
+const unread = (label, address) => `${UNREAD}[${label}]: ${address}`;
+const asTyped = (markdown) => markdown.replaceAll(`${UNREAD}[`, '[');
+
 /** One page as the exporter hands it to pandoc. */
 function combined(body, ctx = {}) {
   const item = {
@@ -61,7 +71,7 @@ function combined(body, ctx = {}) {
     rawMd: `---\ntitle: A Page\n---\n\n${body}\n`,
     indent: 0,
   };
-  return buildCombinedMarkdown(
+  const markdown = buildCombinedMarkdown(
     [{ moduleTitle: 'Mod', moduleFolder: '01-mod', items: [item] }],
     { regime: 'flat', title: 'Doc' },
     {
@@ -70,6 +80,7 @@ function combined(body, ctx = {}) {
       ...ctx,
     },
   );
+  return asTyped(markdown);
 }
 
 /** One page as an export renders it: Typst source, or OpenXML. */
@@ -690,13 +701,6 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     }
   });
 
-  /**
-   * A definition the exporter does not read, because marked does not: a tab
-   * follows the colon, where marked takes spaces only. Pandoc reads it, as the
-   * website does, and so has the address as it is.
-   */
-  const unread = (label, address) => `[${label}]:\t${address}`;
-
   /** The ways a page writes one image. */
   const written = (address) => [
     `![Alt](${address})`,
@@ -1055,7 +1059,7 @@ end
       { regime: 'flat', title: 'Doc' },
       { courseDir, includedPaths: new Set(), images },
     );
-    const { messages } = runPandocOn(markdown, 'pdf', images);
+    const { messages } = runPandocOn(asTyped(markdown), 'pdf', images);
     assert.deepEqual(
       messages
         .split(/\r?\n/)

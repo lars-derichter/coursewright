@@ -203,6 +203,24 @@ describe('inlineReferences', () => {
     }
   });
 
+  it('takes a tab in a definition for the space it is', () => {
+    for (const [md, expected] of [
+      ['See [docs].\n\n[docs]:\t/docs', 'See [docs](/docs).\n'],
+      [
+        '> See [docs].\n>\n> [docs]: \t<a b.md>\t"T"\t\n\nOn.',
+        '> See [docs](<a b.md> "T").\n>\n>\n\nOn.',
+      ],
+      [
+        'See [docs] and ![pic].\n\n[docs]:\t\n\t/docs\t\n\t"T"\t\n[pic]:\ta.png',
+        'See [docs](/docs "T") and ![pic](a.png).\n',
+      ],
+      // Not in front of it: that makes code of the line.
+      ['See [docs].\n\n\t[docs]:\t/docs', 'See [docs].\n\n\t[docs]:\t/docs'],
+    ]) {
+      assert.equal(inlineReferences(md), expected);
+    }
+  });
+
   it('takes no line under a footnote for a definition', () => {
     const md = 'A.[^1] [docs]\n\n[^1]: Word\n[docs]: /docs';
     assert.equal(inlineReferences(md), md);
