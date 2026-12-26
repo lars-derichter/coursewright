@@ -843,6 +843,13 @@ to merge against even in principle.
   or that a page shows: the bytes of this item's file never land over it, and
   the run says in a warning which file it left alone. A file item first met on
   Canvas has no `file_ref` to keep, so its binary lands there too.
+- **A file without a wrapper stays one.** A pull puts the bytes Canvas has into
+  the file itself, under its own name, and leaves a file that already holds them
+  untouched; it writes no wrapper for it. A title somebody gave its item in
+  Canvas has no place here, because such a file takes its title from its name:
+  the title stays on Canvas, the run names it in a warning, and it holds until
+  you rename the file here. Give the file a [wrapper](frontmatter.md#file-item)
+  when it needs a title of its own.
 - **A pull writes a binary path only for the Canvas file that owns it.** The
   name a pull chooses is the Canvas file's name made lowercase and hyphenated,
   accents taken off (`file-<id>` when it has no letter from a to z and no

@@ -206,12 +206,13 @@ describe('a title made from a name on disk', () => {
     const output = await course.run('pull');
     assert.deepEqual(course.folders(), folders, output);
     assert.match(output, /Adopted/);
-    // `_files/` is where the pull puts the bytes of the file it paired.
+    // The file without a wrapper is paired as the file it is.
     assert.deepEqual(
-      course.entries(folders[0]).filter((name) => name !== '_files'),
+      course.entries(folders[0]),
       [`01-${LOOSE}.txt`, `02-${LOOSE}`, '_category_.json'],
       output,
     );
+    assert.equal(course.read(`${folders[0]}/01-${LOOSE}.txt`), 'text');
     assert.equal(Object.keys(course.state().modules).length, 1);
   });
 

@@ -2005,13 +2005,6 @@ migration, which `npx coursewright migrate` carries out and
   changed on Canvas. Canvas serves them with the new number of the file, and the
   next `sync` pulled each one and rewrote a file nobody had touched, or asked
   about a conflict where you had edited it.
-- A pull no longer writes a wrapper over a file that has none. When somebody
-  uploaded a changed copy of such a file in Canvas, or gave it another name in
-  the Files area, `pull` and `sync` put the text of a wrapper where the file was
-  and its contents in `_files/`. A `.csv`, a `.txt` or a source file was gone
-  from its place, and the next `sync` sent that wrapper to Canvas as the
-  handout. A PDF or a picture was skipped on every run instead, as "changed on
-  disk after this run read it". The contents now come down where the file is.
 - A new file no longer replaces another file of the course that somebody moved
   into its folder in the Files area. The sync went by the folder it had put that
   file in, so the new `diagram.png` went over it and the page that showed it got
@@ -2101,6 +2094,20 @@ migration, which `npx coursewright migrate` carries out and
   an export show two headings, and the website shows that line in place of the
   title. They said the title showed twice everywhere. Your own
   `context/writing-style.md` stays as it is.
+- A pull, and a sync that takes a change from Canvas, leave a file without a
+  wrapper the file it is. One whose item got another title in Canvas, whose file
+  was replaced there, or that a pull adopted after the sync state lost its row,
+  was written over with the frontmatter of a wrapper, its contents put in a
+  `_files/` folder beside it, and the next push or sync sent that frontmatter to
+  Canvas as the file students download. That goes back to 1.0.0. Now the bytes
+  Canvas has go into the file itself, under the same guard for uncommitted work,
+  and the same bytes leave it untouched. A title given in Canvas stays there,
+  since such a file takes its title from its name, and the run says so. A file
+  that is no text, an image or an archive, was spared and refused on every run
+  as "changed-since-read"; it is pulled and adopted like any other now. If a
+  file of yours holds such a block, which starts with `---` and has a `file_ref`
+  line that names its copy in `_files/`, put that copy back over the file,
+  delete the copy and push.
 
 ### For Work on Coursewright Itself
 
