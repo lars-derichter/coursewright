@@ -106,6 +106,40 @@ describe('a path a drawing program notes in an SVG', () => {
     }
   });
 
+  it('is found in the document type, where an entity names a file', () => {
+    const drawing = (type) =>
+      `<?xml version="1.0"?>\n${type}\n<svg xmlns="http://www.w3.org/2000/svg">&x;</svg>`;
+    for (const [type, address] of [
+      [
+        '<!DOCTYPE svg [<!ENTITY x SYSTEM "/Users/someone/logo.svg">]>',
+        '/Users/someone/logo.svg',
+      ],
+      [
+        `<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+  <!ENTITY ns_svg "http://www.w3.org/2000/svg">
+  <!ENTITY y "a > b ]">
+  <!ENTITY x PUBLIC "-//A//B//EN" 'C:\\Users\\someone\\logo.svg'>
+]>`,
+        'C:\\Users\\someone\\logo.svg',
+      ],
+      // The folder in one entity, and the name behind it in the drawing.
+      [
+        '<!doctype svg [ <!ENTITY x "file:///Users/someone/"> ]>',
+        'file:///Users/someone/',
+      ],
+      [
+        '<!DOCTYPE svg SYSTEM "&#47;Users/someone/svg.dtd">',
+        '/Users/someone/svg.dtd',
+      ],
+    ]) {
+      assert.deepEqual(
+        machineNote(drawing(type)),
+        { address, where: 'its document type (`<!DOCTYPE …>`)' },
+        type,
+      );
+    }
+  });
+
   it('is none where nothing names a folder of a disk', () => {
     for (const body of [
       '<path d="M0 0h9" sodipodi:docname="drawing.svg" inkscape:export-filename="../out.png"/>',
@@ -117,12 +151,30 @@ describe('a path a drawing program notes in an SVG', () => {
       '<!-- <path sodipodi:absref="/Users/someone/photo.png"/> -->',
       '<text>an absref="/Users/someone/photo.png" in words</text>',
       '<text>url(/Users/someone/photo.png) in words</text>',
+      '<text>"/Users/someone/photo.png" in words</text>',
+      '<text><![CDATA[<!DOCTYPE svg SYSTEM "/Users/someone/svg.dtd">]]></text>',
       `<image href="data:image/png;base64,${'/Users/a/'.repeat(2000)}"/>`,
     ]) {
       assert.equal(
         machineNote(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`),
         null,
         body.slice(0, 80),
+      );
+    }
+  });
+
+  it('is none in a document type that names no such folder', () => {
+    for (const type of [
+      '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">',
+      '<!DOCTYPE svg [<!ENTITY x SYSTEM "logo.svg"><!ENTITY y "http://ns.adobe.com/a/">]>',
+      '<!-- <!DOCTYPE svg SYSTEM "/Users/someone/svg.dtd"> -->',
+      '<!DOCTYPE svg [<!-- "/Users/someone/svg.dtd" --> <!ENTITY y "1/2">]>',
+      '<!DOCTYPE svg>',
+    ]) {
+      assert.equal(
+        machineNote(`${type}<svg><text>"/Users/a/b.png"</text></svg>`),
+        null,
+        type,
       );
     }
   });
