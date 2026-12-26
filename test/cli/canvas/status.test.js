@@ -1,7 +1,6 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const { mockCanvas, silence } = require('../../helpers/canvas-mock');
@@ -11,6 +10,7 @@ process.env.CANVAS_API_TOKEN = 'test-token-123';
 process.env.CANVAS_COURSE_ID = '4242';
 
 const status = require('../../../cli/canvas/status');
+const { tempDir: tempFolder } = require('../../helpers/temp-dir');
 
 const COURSE_ID = '4242';
 
@@ -35,7 +35,7 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 
 function tempDir(tree = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'status-cli-test-'));
+  const dir = tempFolder('status-cli-test-');
   for (const [relative, contents] of Object.entries(tree)) {
     const full = path.join(dir, relative);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -46,10 +46,7 @@ function tempDir(tree = {}) {
 
 /** A sync state on disk, so the command's own load path is exercised. */
 function stateFile(state) {
-  const file = path.join(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'status-state-')),
-    '.canvas-sync.json',
-  );
+  const file = path.join(tempFolder('status-state-'), '.canvas-sync.json');
   fs.writeFileSync(
     file,
     JSON.stringify(

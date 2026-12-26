@@ -1,7 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const { mockCanvas, silence } = require('../helpers/canvas-mock');
@@ -43,7 +42,7 @@ afterEach(() => mock.restoreAll());
 // ---------------------------------------------------------------------------
 
 function tempCourse(tree = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-plan-test-'));
+  const dir = tempDir('apply-plan-test-');
   seedPrettierConfig(dir);
   for (const [relative, contents] of Object.entries(tree)) {
     const full = path.join(dir, relative);
@@ -78,6 +77,7 @@ function run(planned, options) {
 
 const { ICON_FILES } = require('../../lib/convert/alert-icons');
 const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
+const { tempDir } = require('../helpers/temp-dir');
 
 const ICON_COUNT = Object.keys(ICON_FILES).length;
 
@@ -608,7 +608,7 @@ describe('a pull into a course that reads .md as MDX escapes braces', () => {
 
   /** A project with `course/` inside and the given course.config.yml. */
   function tempProject(config) {
-    const project = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-mdx-test-'));
+    const project = tempDir('apply-mdx-test-');
     seedPrettierConfig(project);
     fs.writeFileSync(path.join(project, 'course.config.yml'), config);
     const courseDir = path.join(project, 'course');

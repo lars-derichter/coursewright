@@ -1,7 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const { mockCanvas, silence } = require('../helpers/canvas-mock');
@@ -16,6 +15,7 @@ const { gatherCanvas, gatherLocal } = require('../../lib/sync/gather');
 const { seedPrettierConfig } = require('../helpers/prettier-config');
 const { ICON_FILES } = require('../../lib/convert/alert-icons');
 const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
+const { tempDir } = require('../helpers/temp-dir');
 
 /**
  * Where the binary behind an embedded image ends up.
@@ -43,7 +43,7 @@ const PAGE_BODY = `<p><img src="/courses/${COURSE_ID}/files/${FILE_ID}/preview" 
 afterEach(() => mock.restoreAll());
 
 function tempCourse() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'apply-embedded-test-'));
+  return tempDir('apply-embedded-test-');
 }
 
 function stateWithModule() {
@@ -214,7 +214,7 @@ describe('embedded files land in the tree the run was pointed at', () => {
   it('downloads nothing through a module _files/ symlinked out of the course', async () => {
     silence();
     const courseDir = tempCourse();
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'embedded-out-'));
+    const outside = tempDir('embedded-out-');
     fs.mkdirSync(path.join(courseDir, '01-intro'), { recursive: true });
     fs.symlinkSync(outside, path.join(courseDir, '01-intro/_files'));
     const state = stateWithModule();
@@ -1073,7 +1073,7 @@ describe('an embedded binary nothing points at any more', () => {
 describe('the Canvas folder an embedded binary uploads into', () => {
   it('is the file’s own under course/, and under shared/ for a shared one', async () => {
     silence();
-    const courseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-files-'));
+    const courseDir = tempDir('shared-files-');
     seedPrettierConfig(courseDir);
     const tree = {
       '01-intro/_category_.json': '{ "label": "Intro", "position": 1 }\n',

@@ -1,7 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const { mockCanvas, silence } = require('../helpers/canvas-mock');
@@ -19,6 +18,7 @@ const {
 } = require('../../lib/canvas/modules');
 const { ICON_FILES } = require('../../lib/convert/alert-icons');
 const { loadTheme, themeFingerprint } = require('../../lib/config/theme');
+const { tempDir } = require('../helpers/temp-dir');
 
 /**
  * Where a created or moved module item lands on a Canvas whose positions have
@@ -38,7 +38,7 @@ const CLEAN = { available: true, paths: new Set(), reason: null };
 afterEach(() => mock.restoreAll());
 
 function tempCourse(tree = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-positions-test-'));
+  const dir = tempDir('apply-positions-test-');
   writeTree(dir, tree);
   return dir;
 }

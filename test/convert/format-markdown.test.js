@@ -1,7 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const prettier = require('prettier');
@@ -14,19 +13,18 @@ const {
   prettierCheck,
   seedPrettierConfig,
 } = require('../helpers/prettier-config');
+const { tempDir } = require('../helpers/temp-dir');
 
 afterEach(() => mock.restoreAll());
 
 /** A tree with the repo's own Prettier configuration at its root. */
 function configuredTree() {
-  return seedPrettierConfig(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'format-markdown-test-')),
-  );
+  return seedPrettierConfig(tempDir('format-markdown-test-'));
 }
 
 /** The same tree, with a deliberately different configuration. */
 function tree(config) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'format-markdown-test-'));
+  const dir = tempDir('format-markdown-test-');
   fs.writeFileSync(
     path.join(dir, '.prettierrc.json'),
     JSON.stringify(config),
@@ -138,7 +136,7 @@ describe('a formatting failure costs the formatting, never the write', () => {
   it('survives a configuration that cannot be read', async () => {
     // The other half of the same failure: `resolveConfig` throws on a config
     // file that is not valid JSON. A course is not worth losing over one.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'format-markdown-test-'));
+    const dir = tempDir('format-markdown-test-');
     fs.writeFileSync(path.join(dir, '.prettierrc.json'), '{ not json', 'utf8');
     const file = path.join(dir, 'a.md');
     const warnings = [];

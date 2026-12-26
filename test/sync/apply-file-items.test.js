@@ -1,7 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const { mockCanvas, silence } = require('../helpers/canvas-mock');
@@ -26,6 +25,7 @@ const {
   hashLocalFile,
 } = require('../../lib/sync/fingerprint');
 const { hashBinaryBytes } = require('../../lib/project/hash');
+const { removedAfter, tempDir } = require('../helpers/temp-dir');
 
 /**
  * What a `file` item does to the Canvas file behind it.
@@ -61,7 +61,7 @@ afterEach(() => mock.restoreAll());
 
 /** A module holding one file item: a markdown wrapper and the binary it names. */
 function tempCourse(binaryName = 'handbook.pdf') {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-file-test-'));
+  const dir = tempDir('apply-file-test-');
   fs.mkdirSync(path.join(dir, '01-intro/_files'), { recursive: true });
   fs.writeFileSync(
     path.join(dir, '01-intro/_category_.json'),
@@ -2423,7 +2423,7 @@ describe('where a pulled file item’s binary lands', () => {
     // `_files/` folder: a string-prefix containment test would let it through,
     // and so would the `_files/` test on its own.
     const courseDir = tempCourse();
-    const outside = fs.mkdtempSync(`${courseDir}-outside-`);
+    const outside = removedAfter(fs.mkdtempSync(`${courseDir}-outside-`));
     const outsideBinary = path.join(outside, '_files/handbook.pdf');
     fs.mkdirSync(path.dirname(outsideBinary));
     fs.writeFileSync(outsideBinary, AUTHOR_BYTES, 'utf8');
@@ -2555,7 +2555,7 @@ describe('where a pulled file item’s binary lands', () => {
  */
 describe('assets that resolve outside course/', () => {
   function outsideDir() {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-outside-'));
+    const dir = tempDir('apply-outside-');
     fs.writeFileSync(path.join(dir, 'answers.pdf'), 'SECRET', 'utf8');
     return dir;
   }

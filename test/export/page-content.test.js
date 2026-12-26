@@ -8,6 +8,7 @@ const path = require('path');
 const { buildCombinedMarkdown } = require('../../lib/export/assemble');
 const { PageImages } = require('../../lib/export/page-images');
 const { machinePath } = require('../helpers/machine-paths');
+const { tempDir } = require('../helpers/temp-dir');
 const {
   NO_PANDOC,
   renderDocx,
@@ -482,8 +483,7 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
 });
 
 describe('the images of a page', { skip: NO_PANDOC }, () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw images é '));
-  process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
+  const root = tempDir('cw images é ');
   const courseDir = path.join(root, 'course');
   const files = path.join(courseDir, '01-mod', '_files');
   fs.mkdirSync(files, { recursive: true });
@@ -1191,10 +1191,9 @@ describe(
   { skip: NO_PANDOC },
   () => {
     // A file outside the project, whose text must never show.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-outside-'));
+    const dir = tempDir('cw-outside-');
     const secret = path.join(dir, 'secret.txt').split(path.sep).join('/');
     fs.writeFileSync(secret, 'LEAKED');
-    process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 
     const read = `read("${secret}")`;
     const entity = read.replace(/"/g, '&quot;');
@@ -1238,8 +1237,7 @@ describe(
 );
 
 describe("the exporter's mark on an image path", { skip: NO_PANDOC }, () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-mark-'));
-  process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
+  const root = tempDir('cw-mark-');
   const courseDir = path.join(root, 'course');
   const files = path.join(courseDir, '01-mod', '_files');
   fs.mkdirSync(files, { recursive: true });

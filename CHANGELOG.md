@@ -1618,6 +1618,10 @@ migration, which `npx coursewright migrate` carries out and
 - `npm run test:vscode` makes a folder of its own in the system temp directory
   for each run, packages the extension into it and removes it at the end, so two
   runs at once no longer install from and delete each other's files.
+- `npm test` leaves no folder behind in the temp directory. Eleven test files
+  made one for each test and removed none, some 550 a run. They are removed now,
+  and `npm test` fails a test file that leaves one
+  (`test/helpers/temp-guard.js`).
 
 ## 1.10.0 (2026-12-09)
 

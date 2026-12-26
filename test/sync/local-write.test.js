@@ -1,7 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const { mockCanvas, silence } = require('../helpers/canvas-mock');
@@ -11,6 +10,7 @@ process.env.CANVAS_API_URL = 'https://canvas.example.com';
 process.env.CANVAS_API_TOKEN = 'test-token-123';
 
 const localWrite = require('../../lib/sync/local-write');
+const { tempDir } = require('../helpers/temp-dir');
 
 const { createPullFileResolver, downloadReferencedFiles } = localWrite;
 
@@ -138,9 +138,7 @@ describe('downloadReferencedFiles', () => {
   }
 
   async function pull(iconSrc, syncData) {
-    const courseDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'local-write-test-'),
-    );
+    const courseDir = tempDir('local-write-test-');
     silence();
     const calls = mockCanvas(routesForImage());
     await downloadReferencedFiles(
@@ -241,9 +239,7 @@ describe('a Canvas file link on another host, or to a file item', () => {
   });
 
   async function scan(html, syncData) {
-    const courseDir = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'local-write-test-'),
-    );
+    const courseDir = tempDir('local-write-test-');
     silence();
     const calls = mockCanvas([]);
     const outcome = await downloadReferencedFiles(

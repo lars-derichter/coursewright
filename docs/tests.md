@@ -123,6 +123,14 @@ identically, and fails the run when the pattern matches implausibly few files.
 The mistake is loud instead of silent, on a developer's machine as well as in
 CI.
 
+The script also loads `test/helpers/temp-guard.js` into every test file
+(`--require`). It keeps a list of the folders the file makes with `fs.mkdtemp`
+and its two siblings, and fails the file when one is still there as its process
+ends, naming each. It counts what the tests themselves made, so another program
+that writes to the temp directory cannot fail a run, and neither can a command a
+test starts as a process of its own. A file run on its own with `node --test` is
+not checked.
+
 ## Test Structure
 
 Tests live in `test/` and mirror the layout of the source directories they
@@ -377,6 +385,11 @@ in the real tree.
 - Create a `*.test.js` file in the matching `test/` subdirectory.
 - Use `describe`/`it` from `node:test` and assertions from `node:assert/strict`.
 - The test runner discovers all `test/**/*.test.js` files automatically.
+- A folder in the temp directory is removed by the test that made it, in
+  `t.after`. A helper that has no test context makes its folder with `tempDir`
+  from `test/helpers/temp-dir.js`, which removes it after the last test of the
+  file. A removal in `process.on('exit')` comes too late for the guard
+  `npm test` loads, which then fails the file.
 - A test that runs the CLI against a throwaway project spawns it with
   `CW_PROJECT_ROOT` set to that project. Without it the CLI serves the nearest
   folder above its working directory that holds `course.config.yml`, so a child

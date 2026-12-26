@@ -23,6 +23,7 @@ const {
   legacyFileFingerprint,
 } = require('../../lib/sync/fingerprint');
 const { hashBinaryFile } = require('../../lib/project/hash');
+const { tempDir } = require('../helpers/temp-dir');
 
 const COURSE_ID = 4242;
 
@@ -33,7 +34,7 @@ afterEach(() => mock.restoreAll());
 // ---------------------------------------------------------------------------
 
 function tempCourse(tree) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gather-test-'));
+  const dir = tempDir('gather-test-');
   for (const [relative, contents] of Object.entries(tree)) {
     const full = path.join(dir, relative);
     fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -629,9 +630,7 @@ describe('gitDirtyPaths', () => {
   it('reads a project reached through a link as it reads the folder itself', (t) => {
     // Git answers with the real path of the root, and a project is not always
     // opened by that one: a symlink here, a short folder name on Windows.
-    const real = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'gather-link-')),
-    );
+    const real = fs.realpathSync(tempDir('gather-link-'));
     t.after(() => fs.rmSync(real, { recursive: true, force: true }));
     const project = path.join(real, 'project');
     fs.mkdirSync(path.join(project, 'course/01-intro'), { recursive: true });
@@ -667,9 +666,7 @@ describe('gitDirtyPaths', () => {
   describe('files git ignores', () => {
     /** A real repository, because what git lists as ignored is git's to say. */
     function repository(t, tree, ignore) {
-      const root = fs.realpathSync(
-        fs.mkdtempSync(path.join(os.tmpdir(), 'gather-ignored-')),
-      );
+      const root = fs.realpathSync(tempDir('gather-ignored-'));
       t.after(() => fs.rmSync(root, { recursive: true, force: true }));
       for (const [file, text] of Object.entries({
         '.gitignore': ignore,
@@ -829,7 +826,7 @@ describe('gitDirtyPaths', () => {
     // thousands of files in it: the buffer is a property of `runGit`, which
     // both commands go through, and this asks git for two megabytes in a
     // fraction of the time.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gather-buffer-'));
+    const dir = tempDir('gather-buffer-');
     try {
       const big = 'x'.repeat(2 * 1024 * 1024);
       fs.writeFileSync(path.join(dir, 'big.txt'), big, 'utf8');
@@ -1904,7 +1901,7 @@ describe('gatherLocal: what the whole course embeds', () => {
   it('records no hash for a binary that resolves outside course/', () => {
     // The push refuses to publish it, so a hash would only have the planner ask
     // for an upload that can never happen, on every run.
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gather-outside-'));
+    const outside = tempDir('gather-outside-');
     fs.writeFileSync(path.join(outside, 'logo.png'), 'PNG');
     const dir = tempCourse({
       '01-intro/01-welcome.md':
