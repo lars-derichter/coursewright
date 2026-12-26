@@ -720,6 +720,38 @@ async function asStdin(fake, fn) {
 }
 
 /**
+ * A default is shown in the question, and can come from a file: the title of a
+ * page, the name of the course. A line break in it would cut the question in
+ * two.
+ */
+describe('ask with a default', () => {
+  const readline = require('readline');
+  const { PassThrough, Writable } = require('stream');
+
+  it('shows a control character in it as an escape, and still returns it', async () => {
+    const input = new PassThrough();
+    const written = [];
+    const output = new Writable({
+      write(chunk, _encoding, callback) {
+        written.push(String(chunk));
+        callback();
+      },
+    });
+    const rl = readline.createInterface({ input, output });
+    const title = 'Web\ndesign\u001b[31m';
+    const answer = ask(rl, 'Course name', title);
+    input.write('\n');
+
+    assert.equal(await answer, title);
+    assert.equal(
+      written.join(''),
+      'Course name (Web\\u000adesign\\u001b[31m): ',
+    );
+    rl.close();
+  });
+});
+
+/**
  * The credential prompt. A real readline interface in terminal mode, on a
  * stream pair the test owns, because the echo it must silence is readline's
  * own: each keystroke written back through the output. Placeholder tokens

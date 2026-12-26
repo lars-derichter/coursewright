@@ -9,6 +9,7 @@ const {
   findLinksTo,
   relinkCourse,
 } = require('../lib/convert/relink-files');
+const { visible } = require('../lib/visible-text');
 
 /**
  * What the item and module commands tell the rest of Coursewright about the
@@ -136,7 +137,7 @@ async function applyRenames(batches, options = {}) {
   } catch (err) {
     log.warn(
       `[${tag}] Could not carry the list of unpublished files along: ` +
-        `${err.message}. A renamed file that is not published on Canvas has ` +
+        `${visible(err.message)}. A renamed file that is not published on Canvas has ` +
         'to be named again under customProps.unpublished_files in the ' +
         '_category_.json of its folder.',
     );
@@ -188,16 +189,16 @@ function warnLinksToRemoved(
   const found = findLinksTo([removed], { courseDir, batches: relBatches });
   if (found.length === 0) return found;
 
-  let why = `${removed}, which was deleted`;
+  let why = `${visible(removed)}, which was deleted`;
   if (mergedInto) {
     const target = buildRenameMap(relBatches).lookup(
       toPosixPath(path.relative(courseDir, mergedInto)),
     );
-    why = `${removed}, whose content now lives in ${target}`;
+    why = `${visible(removed)}, whose content now lives in ${visible(target)}`;
   }
   for (const { file, count } of found) {
     log.warn(
-      `[${tag}] ${file}: ${count} link${count === 1 ? '' : 's'} to ${why}`,
+      `[${tag}] ${visible(file)}: ${count} link${count === 1 ? '' : 's'} to ${why}`,
     );
   }
   return found;

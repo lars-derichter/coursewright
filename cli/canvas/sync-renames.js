@@ -8,6 +8,7 @@ const { allItems, deleteItem, deleteModule, getModule, loadState } = syncState;
 const { renameFolders, renamePaths } = syncState;
 const { courseRelativePath } = require('../../lib/convert/relink-files');
 const { respell, spelledLike } = require('../../lib/project/sync-paths');
+const { visible } = require('../../lib/visible-text');
 
 /**
  * The sync state for the batches of a command, or null when the course has
@@ -118,7 +119,7 @@ function strandedBy(itemPath, row) {
         : null;
   if (id == null) return null;
   const title = row.title ? ` "${row.title}"` : '';
-  return `${itemPath}: ${row.canvas_type || 'item'}${title} (${id})`;
+  return `${visible(itemPath)}: ${row.canvas_type || 'item'}${visible(title)} (${id})`;
 }
 
 /**
@@ -180,7 +181,7 @@ function clearRowsAt(state, itemPath) {
     if (!p.startsWith(under)) continue;
     if (row && row.canvas_file_id != null) {
       stranded.push(
-        `${p}: embedded file (Canvas file id ${row.canvas_file_id})`,
+        `${visible(p)}: embedded file (Canvas file id ${row.canvas_file_id})`,
       );
     }
     delete state.files[p];
@@ -194,7 +195,7 @@ function clearRowsAt(state, itemPath) {
 function strandedByModule(folder, entry) {
   if (entry.canvas_module_id == null) return null;
   const name = entry.name ? ` "${entry.name}"` : '';
-  return `${folder}: module${name} (Canvas module id ${entry.canvas_module_id})`;
+  return `${visible(folder)}: module${visible(name)} (Canvas module id ${entry.canvas_module_id})`;
 }
 
 /**
@@ -312,7 +313,7 @@ function dropCollisions(held, batches, { tag, courseDir }) {
     const strands = result.stranded.length > 0;
     const say = strands ? log.error : log.warn;
     say(
-      `[${tag}] Renumbering moved ${movedFrom} onto ${deleted}, the entry ` +
+      `[${tag}] Renumbering moved ${visible(movedFrom)} onto ${visible(deleted)}, the entry ` +
         'just deleted, and the sync state holds one row per path, so the ' +
         'deleted one gave way rather than let the two swap Canvas ids.',
     );

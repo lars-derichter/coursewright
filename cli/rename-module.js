@@ -14,6 +14,7 @@ const {
   setCategory,
 } = require('./module-utils');
 const { applyRenames } = require('./course-changes');
+const { visible } = require('../lib/visible-text');
 
 async function renameModule(options = {}) {
   let sourceModule;
@@ -105,7 +106,7 @@ async function renameModule(options = {}) {
   ]);
 
   console.log(
-    `[rename-module] Renamed ${sourceModule.folderName} -> ${newFolderName}`,
+    `[rename-module] Renamed ${visible(sourceModule.folderName)} -> ${visible(newFolderName)}`,
   );
 }
 

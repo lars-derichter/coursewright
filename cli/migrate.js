@@ -11,6 +11,7 @@ const {
   STARTER_DIR,
 } = require('./project-root');
 const { RefusalError } = require('../lib/errors');
+const { visible } = require('../lib/visible-text');
 const { entryAt, hashContent } = require('../lib/project/managed-files');
 const { stringifyLike } = require('../lib/project/managed-parts');
 const { loadYaml } = require('../lib/load-yaml');
@@ -669,7 +670,7 @@ function planMigration(options = {}) {
     const text = fs.readFileSync(path.join(root, key), 'utf8');
     if (/cli\/index\.js|update-from-upstream/.test(text)) {
       plan.notes.push(
-        `${key} is a workflow of your own, kept, and it runs cli/index.js or ` +
+        `${visible(key)} is a workflow of your own, kept, and it runs cli/index.js or ` +
           'the update script, which are gone: use npx coursewright <command>.',
       );
     }
@@ -808,7 +809,7 @@ function skillEntries(plan) {
 function listed(entries) {
   const lines = entries
     .slice(0, 10)
-    .map((entry) => `  ${entry.code} ${entry.path}`);
+    .map((entry) => `  ${entry.code} ${visible(entry.path)}`);
   if (entries.length > 10) lines.push(`  … ${entries.length - 10} more`);
   return lines.join('\n');
 }
@@ -1021,7 +1022,7 @@ function linksIntoRemoved(root, keys, removing) {
 
 /** Keys by name, up to a dozen, and as `summarise` gives them beyond that. */
 function named(keys) {
-  return keys.length <= 12 ? keys.join(', ') : summarise(keys);
+  return visible(keys.length <= 12 ? keys.join(', ') : summarise(keys));
 }
 
 /** Keys as a short list: whole folders as `cli/ (47 files)`. */

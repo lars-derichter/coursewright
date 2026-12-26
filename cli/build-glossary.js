@@ -17,6 +17,7 @@ const { inFormOf } = require('../lib/text-form');
 const { hashText } = require('../lib/project/hash');
 const { LABEL_SETS } = require('../lib/config/labels');
 const { loadCourseConfig } = require('../lib/config/course-config');
+const { visible } = require('../lib/visible-text');
 
 // Relative to the project root, not to the shell's working directory: see
 // buildGlossary below.
@@ -58,7 +59,9 @@ function loadGlossary(glossaryPath, defaults = DEFAULT_CONFIG) {
   const raw = fs.readFileSync(glossaryPath, 'utf8');
   const data = loadYaml(raw);
   if (!data || !Array.isArray(data.terms)) {
-    throw new Error(`${path.basename(glossaryPath)} has no "terms" list`);
+    throw new Error(
+      `${visible(path.basename(glossaryPath))} has no "terms" list`,
+    );
   }
   const config = {
     ...defaults,
@@ -191,7 +194,7 @@ function findGlossaryPage(moduleDir, config) {
   if (matches.length === 0) return null;
   if (matches.length > 1) {
     throw new Error(
-      `Multiple glossary pages in ${moduleDir}: ${matches.join(', ')}`,
+      `Multiple glossary pages in ${visible(moduleDir)}: ${visible(matches.join(', '))}`,
     );
   }
   return matches[0];
@@ -233,7 +236,7 @@ async function buildGlossary(options = {}) {
     ? path.resolve(process.cwd(), options.glossary)
     : path.join(PROJECT_ROOT, DEFAULT_GLOSSARY_PATH);
   if (!fs.existsSync(glossaryPath)) {
-    log.error(`[build-glossary] No glossary found at ${glossaryPath}`);
+    log.error(`[build-glossary] No glossary found at ${visible(glossaryPath)}`);
     process.exit(1);
   }
   if (!fs.existsSync(COURSE_DIR)) {
@@ -285,7 +288,7 @@ async function buildGlossary(options = {}) {
         // Not a lesson module (e.g. a reference module). Its page is not a
         // cumulative-to-lesson-N render, so leave it alone and say so.
         log.warn(
-          `[build-glossary] Skipped ${folder}/${pageFile}: no lesson number ` +
+          `[build-glossary] Skipped ${visible(folder)}/${visible(pageFile)}: no lesson number ` +
             `(no "lesson:" frontmatter, folder does not match /${config.module_pattern}/).`,
         );
         skipped += 1;
@@ -312,7 +315,9 @@ async function buildGlossary(options = {}) {
 
       if (hashText(output) === hashText(raw)) {
         unchanged += 1;
-        log.verbose(`[build-glossary] unchanged: ${folder}/${pageFile}`);
+        log.verbose(
+          `[build-glossary] unchanged: ${visible(folder)}/${visible(pageFile)}`,
+        );
         continue;
       }
 
@@ -324,10 +329,12 @@ async function buildGlossary(options = {}) {
       fs.writeFileSync(filePath, output, 'utf8');
       written += 1;
       log.info(
-        `[build-glossary] wrote ${folder}/${pageFile} (up to lesson ${lesson})`,
+        `[build-glossary] wrote ${visible(folder)}/${visible(pageFile)} (up to lesson ${lesson})`,
       );
     } catch (err) {
-      log.error(`[build-glossary] Failed on ${folder}: ${err.message}`);
+      log.error(
+        `[build-glossary] Failed on ${visible(folder)}: ${err.message}`,
+      );
       process.exit(1);
     }
   }
@@ -336,7 +343,7 @@ async function buildGlossary(options = {}) {
     if (stale.length) {
       log.error(
         `[build-glossary] ${stale.length} glossary page(s) out of date:\n  ` +
-          stale.join('\n  ') +
+          stale.map(visible).join('\n  ') +
           '\nRun: npx coursewright build-glossary',
       );
       process.exit(1);

@@ -999,7 +999,7 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
   if (missing.length === 0) return true;
 
   log.error(
-    `[${tag}] Error: no module named ${missing.join(', ')}. Nothing under ` +
+    `[${tag}] Error: no module named ${visible(missing.join(', '))}. Nothing under ` +
       'course/ and nothing in the Canvas course answers to it.',
   );
   return false;

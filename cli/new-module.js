@@ -14,6 +14,7 @@ const {
 } = require('./module-utils');
 const { refuseMakingRoom } = require('./renumber');
 const { applyRenames } = require('./course-changes');
+const { visible } = require('../lib/visible-text');
 
 /**
  * Renumber modules at or above the given position by incrementing their prefix by 1.
@@ -89,11 +90,11 @@ async function createModuleFolder(modules, name, position) {
   );
 
   // Summary
-  console.log(`\n[new-module] Created ${folderName}/`);
+  console.log(`\n[new-module] Created ${visible(folderName)}/`);
   if (renamed.length > 0) {
     console.log('[new-module] Renumbered existing modules:');
     for (const r of renamed) {
-      console.log(`  ${r.from} -> ${r.to}`);
+      console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
     }
   }
 }

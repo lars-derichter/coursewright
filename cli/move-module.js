@@ -9,6 +9,7 @@ const {
 } = require('./module-utils');
 const { reorder } = require('./renumber');
 const { applyRenames } = require('./course-changes');
+const { visible } = require('../lib/visible-text');
 
 async function moveModule(options = {}) {
   let modules;
@@ -103,7 +104,7 @@ async function moveModule(options = {}) {
   if (renames.length > 0) {
     console.log('[move-module] Reordered modules:');
     for (const r of renames) {
-      console.log(`  ${r.from} -> ${r.to}`);
+      console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
     }
   }
 }

@@ -12,6 +12,7 @@ const {
   CATEGORY_FILE,
   updateCategory,
 } = require('../lib/project/category-file');
+const { visible } = require('../lib/visible-text');
 
 const COURSE_DIR = path.join(PROJECT_ROOT, 'course');
 
@@ -89,7 +90,9 @@ class UnanswerableError extends RefusalError {
  */
 function ask(rl, question, defaultValue, { secret = false } = {}) {
   const noun = typeof secret === 'string' ? secret : 'value';
-  let suffix = defaultValue ? ` (${defaultValue})` : '';
+  // A default can come from a file, the title of a page say, and holds what
+  // that holds: on the line of the question it is shown as a name is.
+  let suffix = defaultValue ? ` (${visible(defaultValue)})` : '';
   if (secret) {
     suffix = defaultValue ? ` (press Enter to keep the current ${noun})` : '';
   }
@@ -296,11 +299,12 @@ function resolveModuleSelectors(
     if (number) {
       const n = parseInt(number[1], 10);
       const matches = withPrefix((p) => p === n);
-      if (matches.length === 0) throw new Error(`Module not found: ${token}`);
+      if (matches.length === 0)
+        throw new Error(`Module not found: ${visible(token)}`);
       if (matches.length > 1) {
         throw new Error(
-          `Module number ${token} is ambiguous, more than one folder starts ` +
-            `with it: ${matches.join(', ')}. Give the full folder name.`,
+          `Module number ${visible(token)} is ambiguous, more than one folder starts ` +
+            `with it: ${visible(matches.join(', '))}. Give the full folder name.`,
         );
       }
       picked.add(matches[0]);
@@ -312,12 +316,12 @@ function resolveModuleSelectors(
       const to = parseInt(range[2], 10);
       if (from > to) {
         throw new Error(
-          `Module range ${token} runs backwards: write ${range[2]}-${range[1]}.`,
+          `Module range ${visible(token)} runs backwards: write ${range[2]}-${range[1]}.`,
         );
       }
       const matches = withPrefix((p) => p >= from && p <= to);
       if (matches.length === 0) {
-        throw new Error(`No module in range ${token}.`);
+        throw new Error(`No module in range ${visible(token)}.`);
       }
       for (const m of matches) picked.add(m);
       continue;
@@ -327,7 +331,7 @@ function resolveModuleSelectors(
     // folder has, and falls through to the refusal that says so.
     if (!single && (token.includes('/') || /\.md$/i.test(token))) {
       throw new Error(
-        `Not a module: ${token}. -m takes modules only, and reads every ` +
+        `Not a module: ${visible(token)}. -m takes modules only, and reads every ` +
           'argument after it as one.',
       );
     }
@@ -335,7 +339,7 @@ function resolveModuleSelectors(
       unknown.add(token);
       continue;
     }
-    throw new Error(`Module not found: ${token}`);
+    throw new Error(`Module not found: ${visible(token)}`);
   }
 
   // Course order, whatever order they were typed in. A folder without a prefix
@@ -348,8 +352,8 @@ function resolveModuleSelectors(
 
   if (single && result.length > 1) {
     throw new Error(
-      `This command takes one module, but ${tokens.join(',')} selects ` +
-        `${result.length}: ${result.join(', ')}.`,
+      `This command takes one module, but ${visible(tokens.join(','))} selects ` +
+        `${result.length}: ${visible(result.join(', '))}.`,
     );
   }
   return result;
@@ -552,7 +556,7 @@ function toSlug(name) {
 function unusableName(name) {
   if (toSlug(name)) return null;
   return (
-    `"${name}" gives no name for a file or a folder: that takes at least one ` +
+    `"${visible(name)}" gives no name for a file or a folder: that takes at least one ` +
     'letter from a to z or digit, with or without an accent. Use such a name ' +
     'here, and write the title you want in the file afterwards (`title:` of a ' +
     'page, `label` in the `_category_.json` of a module or a subsection).'
@@ -587,8 +591,8 @@ function setCategory(folder, values) {
     }));
   } catch (err) {
     log.warn(
-      `[warn] Left ${path.join(path.basename(folder), CATEGORY_FILE)} as it ` +
-        `is: ${err.message}`,
+      `[warn] Left ${visible(path.join(path.basename(folder), CATEGORY_FILE))} as it ` +
+        `is: ${visible(err.message)}`,
     );
   }
 }
@@ -600,7 +604,7 @@ function printModules(modules) {
   if (modules.length === 0) return;
   console.log('Existing modules:');
   for (const m of modules) {
-    console.log(`  ${pad(m.prefix)} - ${m.folderName}`);
+    console.log(`  ${pad(m.prefix)} - ${visible(m.folderName)}`);
   }
   console.log();
 }
@@ -623,7 +627,7 @@ function refusePathAsName(name, command) {
     /\.md$/i.test(parts.at(-1));
   if (parts.length < 2 || !isPath) return;
   throw new RefusalError(
-    `[${command}] Error: The name "${name}" reads as a path, and a rename ` +
+    `[${command}] Error: The name "${visible(name)}" reads as a path, and a rename ` +
       'changes the name alone. Give the new title only. To put an item in ' +
       'another module or subsection, use `npx coursewright movetomodule-item`.',
   );
@@ -651,7 +655,7 @@ function refuseTakenName(dir, from, to, command) {
   if (!taken) return;
   const where = toPosixPath(path.relative(PROJECT_ROOT, dir));
   throw new RefusalError(
-    `[${command}] Error: ${taken} already exists in ${where}, so ${from} ` +
+    `[${command}] Error: ${visible(taken)} already exists in ${visible(where)}, so ${visible(from)} ` +
       'cannot take that name. Choose another name, or renumber one of the two ' +
       'first.',
   );

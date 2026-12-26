@@ -11,6 +11,7 @@ const {
 } = require('./backup-warning');
 const { OLD_UPLOAD, plural } = require('./report');
 const log = require('../logger');
+const { visible } = require('../../lib/visible-text');
 
 /**
  * What a prune is about to take with it, said out loud before it asks.
@@ -105,7 +106,7 @@ async function annotateSubmissions(
     } catch (err) {
       log.warn(
         `${prefix}Could not check discussion ${action.canvasId} ` +
-          `(${action.itemPath}) for grades: ${shortReason(err)}`,
+          `(${visible(action.itemPath)}) for grades: ${shortReason(err)}`,
       );
       action.hasSubmissions = null;
       continue;
@@ -190,7 +191,7 @@ function replyCountPhrase(action) {
  * discussion with replies in it is never a bare line, graded or not.
  */
 function describeDoomedItem(action) {
-  const line = `  - ${action.itemPath} (${action.canvasType})`;
+  const line = `  - ${visible(action.itemPath)} (${action.canvasType})`;
   if (action.canvasType === 'discussion') {
     const replies = replyCountPhrase(action);
     if (action.hasSubmissions === true)
@@ -271,11 +272,11 @@ function describeUnlink(action) {
   const kept = action.keptBecause || {};
   const where =
     kept.modules && kept.modules.length > 0
-      ? `still placed in ${kept.modules.map((name) => `"${name}"`).join(', ')}`
-      : `possibly placed in ${(kept.unreadable || [])
-          .map((name) => `"${name}"`)
-          .join(', ')}, which Canvas would not list`;
-  return `  - ${action.itemPath} (${action.canvasType}, ${where})`;
+      ? `still placed in ${visible(kept.modules.map((name) => `"${name}"`).join(', '))}`
+      : `possibly placed in ${visible(
+          (kept.unreadable || []).map((name) => `"${name}"`).join(', '),
+        )}, which Canvas would not list`;
+  return `  - ${visible(action.itemPath)} (${action.canvasType}, ${where})`;
 }
 
 /**
@@ -295,9 +296,9 @@ function describeHeldBack(held, { tag }) {
     // the file went, and the way out when the guess is wrong goes with it.
     log.info(
       heldByName
-        ? `  - ${itemPath}: ${heldBy} has its name. If that is another ` +
+        ? `  - ${visible(itemPath)}: ${visible(heldBy)} has its name. If that is another ` +
             'file, remove the item in Canvas'
-        : `  - ${itemPath}: now ${heldBy}`,
+        : `  - ${visible(itemPath)}: now ${visible(heldBy)}`,
     );
   }
 }
@@ -356,7 +357,7 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
         'to remove from Canvas:',
     );
     for (const action of doomedModules) {
-      log.info(`  - ${action.folder} (entire module)`);
+      log.info(`  - ${visible(action.folder)} (entire module)`);
     }
   }
 
@@ -391,7 +392,7 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
     );
     for (const action of uploads) {
       log.info(
-        `  - ${action.itemPath}: an .mdx file no longer goes to Canvas. This ` +
+        `  - ${visible(action.itemPath)}: an .mdx file no longer goes to Canvas. This ` +
           `removes ${OLD_UPLOAD}; the page here stays`,
       );
     }
@@ -422,7 +423,7 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
         'nothing in course/ points at any more, to remove from Canvas:',
     );
     for (const action of doomedFiles) {
-      log.info(`  - ${action.itemPath} ("${action.title}")`);
+      log.info(`  - ${visible(action.itemPath)} ("${visible(action.title)}")`);
     }
   }
 
@@ -487,7 +488,7 @@ function describeLocalPrune(actions, { tag }) {
         'from Canvas, to delete here:',
     );
     for (const action of doomedModules) {
-      log.info(`  - ${action.folder}/ (the whole folder)`);
+      log.info(`  - ${visible(action.folder)}/ (the whole folder)`);
     }
   }
 
@@ -503,7 +504,7 @@ function describeLocalPrune(actions, { tag }) {
     ].join(' and ');
     log.info(`\n[${tag}] Prune: ${what} gone from Canvas, to delete here:`);
     for (const action of files) {
-      log.info(`  - ${action.itemPath} (${action.canvasType})`);
+      log.info(`  - ${visible(action.itemPath)} (${action.canvasType})`);
     }
     for (const { itemPath } of folders) {
       const inside = files.filter((file) =>
@@ -511,7 +512,7 @@ function describeLocalPrune(actions, { tag }) {
       ).length;
       const held =
         inside === 0 ? 'no files' : `with the ${plural(inside, 'file')} in it`;
-      log.info(`  - ${itemPath}/ (the whole folder, ${held})`);
+      log.info(`  - ${visible(itemPath)}/ (the whole folder, ${held})`);
     }
   }
 

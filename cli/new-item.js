@@ -28,6 +28,7 @@ const { RefusalError } = require('../lib/errors');
 const { applyRenames } = require('./course-changes');
 const { toFileSlug } = require('./naming');
 const { reportResult } = require('./result');
+const { visible } = require('../lib/visible-text');
 
 const VALID_TYPES = [
   'page',
@@ -129,7 +130,7 @@ function pointsOrDefault(value) {
   const points = readPoints(value);
   if (points !== null) return points;
   console.log(
-    `[new-item] "${value}" is not a number of points ` +
+    `[new-item] "${visible(value)}" is not a number of points ` +
       `(0 or more, 2.5 is fine). Using ${DEFAULT_POINTS}.`,
   );
   return DEFAULT_POINTS;
@@ -146,8 +147,8 @@ function pointsOrDefault(value) {
  */
 function warnPointsUnused(value, type) {
   console.log(
-    `[new-item] --points is for an assignment, so "${value}" was not used ` +
-      `on this ${type}.`,
+    `[new-item] --points is for an assignment, so "${visible(value)}" was not used ` +
+      `on this ${visible(type)}.`,
   );
 }
 
@@ -187,7 +188,7 @@ function copyNameOrRefuse(filePath) {
   const name = toFileSlug(original).replace(/-+(?=\.)/g, '');
   if (/^[a-z0-9]/.test(name)) return name;
   throw new RefusalError(
-    `[new-item] Error: "${original}" gives no name for a file in the course: ` +
+    `[new-item] Error: "${visible(original)}" gives no name for a file in the course: ` +
       'that takes at least one letter from a to z or digit, with or without ' +
       'an accent. Rename the file first and add it again. Nothing was changed.',
   );
@@ -212,15 +213,16 @@ function isInCourse(file) {
 function sourceProblem(given) {
   const file = path.resolve(given);
   const stat = fs.statSync(file, { throwIfNoEntry: false });
-  if (!stat) return `${given}: there is no such file.`;
+  if (!stat) return `${visible(given)}: there is no such file.`;
   if (stat.isDirectory()) {
-    return `${given} is a folder, and this adds one file at a time.`;
+    return `${visible(given)} is a folder, and this adds one file at a time.`;
   }
-  if (!stat.isFile()) return `${given} is not a file that can be copied.`;
+  if (!stat.isFile())
+    return `${visible(given)} is not a file that can be copied.`;
   // The copy gets its extension in lowercase, so `Tabs.MDX` would be one too.
   if (isSitePage(file.toLowerCase())) {
     return (
-      `${given} is an .mdx file, a page of the website only and no item of ` +
+      `${visible(given)} is an .mdx file, a page of the website only and no item of ` +
       'the course: it gets no number from a command and goes neither to ' +
       'Canvas nor into an export. Put it in the module folder yourself, or ' +
       'add it as a .md page.'
@@ -229,16 +231,16 @@ function sourceProblem(given) {
   if (isInCourse(file)) {
     const internal = toPosixPath(file).includes('/_files/');
     return internal
-      ? `${given} is in the course already. To make an item of it, write a ` +
+      ? `${visible(given)} is in the course already. To make an item of it, write a ` +
           'page with `canvas_type: file` and a `file_ref` that names it.'
-      : `${given} is in the course already. \`npx coursewright move-item\` ` +
+      : `${visible(given)} is in the course already. \`npx coursewright move-item\` ` +
           'gives an item another place in its module, and `npx coursewright ' +
           'movetomodule-item` moves it to another module.';
   }
   try {
     fs.accessSync(file, fs.constants.R_OK);
   } catch {
-    return `${given} cannot be read: you have no permission to open it.`;
+    return `${visible(given)} cannot be read: you have no permission to open it.`;
   }
   return null;
 }
@@ -338,7 +340,7 @@ async function newItem(options = {}) {
     const type = options.type.toLowerCase();
     if (!VALID_TYPES.includes(type)) {
       console.error(
-        `[new-item] Error: Invalid type "${type}". Must be one of: ${VALID_TYPES.join(', ')}.`,
+        `[new-item] Error: Invalid type "${visible(type)}". Must be one of: ${VALID_TYPES.join(', ')}.`,
       );
       process.exit(1);
     }
@@ -365,11 +367,11 @@ async function newItem(options = {}) {
       if (!subsections.includes(wanted)) {
         const there =
           subsections.length > 0
-            ? `has ${subsections.join(', ')}.`
+            ? `has ${visible(subsections.join(', '))}.`
             : 'has none; leave out --subsection to create it at the root.';
         console.error(
-          `[new-item] Error: Subsection not found: ${options.subsection}. ` +
-            `${path.basename(targetDir)} ${there}`,
+          `[new-item] Error: Subsection not found: ${visible(options.subsection)}. ` +
+            `${visible(path.basename(targetDir))} ${there}`,
         );
         process.exit(1);
       }
@@ -428,7 +430,7 @@ async function newItem(options = {}) {
       filePath,
     });
     console.log(
-      `\n[new-item] Created ${createdName} in ${path.relative(process.cwd(), targetDir)}/`,
+      `\n[new-item] Created ${visible(createdName)} in ${visible(path.relative(process.cwd(), targetDir))}/`,
     );
     reportResult({ created: [path.join(targetDir, createdName)] });
     return;
@@ -516,7 +518,7 @@ async function newItem(options = {}) {
         }
         if (isWebUrl(url)) break;
         console.log(
-          `  "${url}" is not a web address: start it with http:// or https:// and write a space as %20. Please try again.`,
+          `  "${visible(url)}" is not a web address: start it with http:// or https:// and write a space as %20. Please try again.`,
         );
       }
     }
@@ -534,7 +536,7 @@ async function newItem(options = {}) {
   });
 
   console.log(
-    `\n[new-item] Created ${createdName} in ${path.relative(process.cwd(), targetDir)}/`,
+    `\n[new-item] Created ${visible(createdName)} in ${visible(path.relative(process.cwd(), targetDir))}/`,
   );
   reportResult({ created: [path.join(targetDir, createdName)] });
 }

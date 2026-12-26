@@ -21,6 +21,7 @@ const { applyRenames } = require('./course-changes');
 const { reportResult } = require('./result');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { withTitle } = require('../lib/convert/frontmatter');
+const { visible } = require('../lib/visible-text');
 
 /**
  * Core rename: renames a file or subsection folder inside targetDir,
@@ -95,7 +96,7 @@ async function renameItem(options = {}) {
       },
     ]);
     console.log(
-      `[rename-item] Renamed ${path.basename(itemPath)} -> ${newEntryName}`,
+      `[rename-item] Renamed ${visible(path.basename(itemPath))} -> ${visible(newEntryName)}`,
     );
     reportResult({
       renamed: { from: itemPath, to: path.join(targetDir, newEntryName) },
@@ -143,7 +144,9 @@ async function renameItem(options = {}) {
   await applyRenames([
     { fromDir: targetDir, renames: [{ from: item.name, to: newEntryName }] },
   ]);
-  console.log(`[rename-item] Renamed ${item.name} -> ${newEntryName}`);
+  console.log(
+    `[rename-item] Renamed ${visible(item.name)} -> ${visible(newEntryName)}`,
+  );
   reportResult({
     renamed: {
       from: path.join(targetDir, item.name),

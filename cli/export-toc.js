@@ -8,6 +8,7 @@ const { unreadableRefusal } = require('../lib/convert/frontmatter');
 const { scanCourse } = require('../lib/convert/course-scanner');
 const { generateToc } = require('../lib/export/toc');
 const { loadCourseConfig } = require('../lib/config/course-config');
+const { visible } = require('../lib/visible-text');
 
 const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
 
@@ -55,7 +56,7 @@ async function exportTocCmd(options = {}) {
   // choice, made with --force.
   if (fs.existsSync(output) && !options.force) {
     log.error(
-      `[export-toc] ${rel} already exists, and it may hold a selection you ` +
+      `[export-toc] ${visible(rel)} already exists, and it may hold a selection you ` +
         'curated. Pass --force to replace it, or -o to write somewhere else.',
     );
     process.exit(1);
@@ -65,9 +66,9 @@ async function exportTocCmd(options = {}) {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, body, 'utf8');
 
-  log.info(`[export-toc] Wrote ${rel}`);
+  log.info(`[export-toc] Wrote ${visible(rel)}`);
   log.info('[export-toc] Delete the lines you do not want, then run:');
-  log.info(`[export-toc]   npx coursewright export --toc ${rel}`);
+  log.info(`[export-toc]   npx coursewright export --toc ${visible(rel)}`);
 }
 
 module.exports = exportTocCmd;

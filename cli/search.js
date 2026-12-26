@@ -10,6 +10,7 @@ const {
   flattenItems,
 } = require('../lib/convert/course-scanner');
 const { toPosixPath } = require('../lib/paths/posix');
+const { visible } = require('../lib/visible-text');
 
 /**
  * Find the lines of `text` that contain `keyword`.
@@ -203,7 +204,9 @@ async function searchCmd(keyword, options = {}) {
     try {
       text = fs.readFileSync(file.absPath, 'utf8');
     } catch (err) {
-      log.warn(`[search] Could not read ${file.displayPath}: ${err.message}`);
+      log.warn(
+        `[search] Could not read ${visible(file.displayPath)}: ${visible(err.message)}`,
+      );
       continue;
     }
     scanned++;
@@ -215,8 +218,8 @@ async function searchCmd(keyword, options = {}) {
 
     const windows = buildWindows(matchedLines, context, lines.length);
     const header = file.location
-      ? `${file.displayPath}   [${file.location}]`
-      : file.displayPath;
+      ? `${visible(file.displayPath)}   [${visible(file.location)}]`
+      : visible(file.displayPath);
 
     // Results go through console.log (not log.info) so --quiet still shows
     // them; same convention as validate's findings.
@@ -237,7 +240,7 @@ async function searchCmd(keyword, options = {}) {
   log.verbose(`[search] Scanned ${scanned} files.`);
 
   if (matchedFiles === 0) {
-    console.log(`[search] No matches for "${keyword}".`);
+    console.log(`[search] No matches for "${visible(keyword)}".`);
     if (!options.evaluations && !options.sources) {
       log.info(
         '[search] Tip: add --evaluations or --sources to search more folders.',

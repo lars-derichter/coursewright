@@ -22,6 +22,7 @@ const { publishables } = require('../lib/project/publishables');
 const { readSyncFile, syncFilePath } = require('../lib/project/sync-file');
 const { diskNames } = require('../lib/paths/disk-names');
 const { toPosixPath } = require('../lib/paths/posix');
+const { messageOf, visible } = require('../lib/visible-text');
 
 /**
  * `npx coursewright publish` and `unpublish`: set the publish key of an item, a
@@ -56,18 +57,18 @@ function resolveTarget(given, everything) {
     .filter(Boolean)
     .map((from) => path.resolve(from, given));
   const absolute = candidates.find((candidate) => fs.existsSync(candidate));
-  if (!absolute) throw new RefusalError(`Not found: ${given}`);
+  if (!absolute) throw new RefusalError(`Not found: ${visible(given)}`);
   // The project's own path is a real one, and an absolute path can lead there
   // through a link: a project folder VS Code opened by one.
   const real = () =>
     path.join(fs.realpathSync(path.dirname(absolute)), path.basename(absolute));
   const typed = courseKey(absolute) ?? courseKey(real());
   if (typed === null) {
-    throw new RefusalError(`${given} is outside course/.`);
+    throw new RefusalError(`${visible(given)} is outside course/.`);
   }
   if (typed === '') {
     throw new RefusalError(
-      `${given} is the whole course. Use --all without a path for that.`,
+      `${visible(given)} is the whole course. Use --all without a path for that.`,
     );
   }
   // A Mac and Windows open `01-INTRO` for `01-intro`, and a Mac a name typed
@@ -79,16 +80,16 @@ function resolveTarget(given, everything) {
   const reason = whyNoItemAt(path.join(COURSE_DIR, key));
   if (reason?.why === 'site-page') {
     throw new RefusalError(
-      `${given} is a page of the website only, which has no publish state on ` +
+      `${visible(given)} is a page of the website only, which has no publish state on ` +
         'Canvas. Write `published: false` in its frontmatter yourself to keep ' +
         'it off the website, and take the line out to put it back.',
     );
   }
   if (reason?.sentence) {
-    throw new RefusalError(`${given} ${reason.sentence}`);
+    throw new RefusalError(`${visible(given)} ${reason.sentence}`);
   }
   throw new RefusalError(
-    `${given} is not an item, a subsection or a module, so it has no ` +
+    `${visible(given)} is not an item, a subsection or a module, so it has no ` +
       'publish state.',
   );
 }
@@ -158,12 +159,12 @@ function run(command, paths, options) {
       const why =
         err instanceof FrontmatterError
           ? err.describe(target.key)
-          : `${target.key}: ${err.message}`;
+          : `${visible(target.key)}: ${messageOf(err)}`;
       log.error(`[${command}] ${why}`);
     }
   }
 
-  for (const { key } of changed) log.info(`  ${key}`);
+  for (const { key } of changed) log.info(`  ${visible(key)}`);
   const already = targets.length - changed.length - failed.length;
   log.info(
     `[${command}] ${changed.length} marked ${state}` +

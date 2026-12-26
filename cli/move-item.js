@@ -10,6 +10,7 @@ const {
 const { reorder } = require('./renumber');
 const { applyRenames } = require('./course-changes');
 const { reportResult } = require('./result');
+const { visible } = require('../lib/visible-text');
 
 /**
  * The result line for a reorder: where the moved entry started and where it
@@ -35,7 +36,7 @@ async function moveItem(options = {}) {
     const sourceItem = items.find((i) => i.name === entryName);
     if (!sourceItem) {
       console.error(
-        `[move-item] Error: ${entryName} has no numeric prefix or is not a course item.`,
+        `[move-item] Error: ${visible(entryName)} has no numeric prefix or is not a course item.`,
       );
       process.exit(1);
     }
@@ -55,7 +56,7 @@ async function moveItem(options = {}) {
     if (renames.length > 0) {
       console.log('[move-item] Reordered items:');
       for (const r of renames) {
-        console.log(`  ${r.from} -> ${r.to}`);
+        console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
       }
     } else {
       console.log('[move-item] Item is already at that position.');
@@ -119,7 +120,7 @@ async function moveItem(options = {}) {
   if (renames.length > 0) {
     console.log('[move-item] Reordered items:');
     for (const r of renames) {
-      console.log(`  ${r.from} -> ${r.to}`);
+      console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
     }
   }
   reportMove(targetDir, sourceItem.name, renames);

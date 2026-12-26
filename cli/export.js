@@ -41,6 +41,7 @@ const {
   withFormatExtension,
   writeThroughTemp,
 } = require('../lib/export/destination');
+const { visible } = require('../lib/visible-text');
 
 const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
 
@@ -72,7 +73,7 @@ function parseFormat(value) {
   const format = String(value || '').toLowerCase();
   if (!format) return 'pdf';
   if (format !== 'pdf' && format !== 'docx' && format !== 'md') {
-    throw new Error(`Unknown format "${value}". Use pdf, docx or md.`);
+    throw new Error(`Unknown format "${visible(value)}". Use pdf, docx or md.`);
   }
   return format;
 }
@@ -239,26 +240,28 @@ function resolvePositional(p, byPath) {
   try {
     stat = fs.statSync(abs);
   } catch {
-    throw new Error(`Path not found: ${p}`);
+    throw new Error(`Path not found: ${visible(p)}`);
   }
   const rel = toPosixPath(path.relative(COURSE_DIR, abs));
   if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    throw new Error(`Path is outside course/: ${p}`);
+    throw new Error(`Path is outside course/: ${visible(p)}`);
   }
   if (stat.isDirectory()) {
     // A directory directly under course/ is a module; deeper is unsupported.
     if (rel.includes('/')) {
-      throw new Error(`Only whole modules can be exported by folder: ${p}`);
+      throw new Error(
+        `Only whole modules can be exported by folder: ${visible(p)}`,
+      );
     }
     return { kind: 'module', folder: rel };
   }
   if (!byPath.has(rel)) {
     if (isSitePage(rel)) {
       throw new Error(
-        `${p} is a page of the website only: an export leaves an .mdx file out.`,
+        `${visible(p)} is a page of the website only: an export leaves an .mdx file out.`,
       );
     }
-    throw new Error(`Not a course item: ${p}`);
+    throw new Error(`Not a course item: ${visible(p)}`);
   }
   return { kind: 'item', entry: byPath.get(rel) };
 }
@@ -344,14 +347,14 @@ function withoutUnpublished(mode, visibility) {
   const names = [...left].join(', ');
   if (groups.length === 0) {
     throw new RefusalError(
-      `Nothing to export: ${names} ${left.size === 1 ? 'is' : 'are'} ` +
+      `Nothing to export: ${visible(names)} ${left.size === 1 ? 'is' : 'are'} ` +
         `unpublished, which keeps ${left.size === 1 ? 'it' : 'them'} off the ` +
         'website and out of every export. Say `published: true` to export ' +
         `${left.size === 1 ? 'it' : 'them'}, or run \`npx coursewright ` +
         'publish`.',
     );
   }
-  log.warn(`[export] Left out for being unpublished: ${names}`);
+  log.warn(`[export] Left out for being unpublished: ${visible(names)}`);
   return { ...mode, groups };
 }
 
@@ -398,7 +401,7 @@ function resolveSelection(
     try {
       text = fs.readFileSync(path.resolve(process.cwd(), options.toc), 'utf8');
     } catch {
-      throw new Error(`Could not read TOC file: ${options.toc}`);
+      throw new Error(`Could not read TOC file: ${visible(options.toc)}`);
     }
     const { meta, paths: tocPaths } = parseToc(text, options.toc);
     const { valid, missing } = validateTocPaths(tocPaths, byPath);
@@ -407,9 +410,9 @@ function resolveSelection(
     // "Wrote" line is easily missed. Usually a page renamed outside the tool.
     if (missing.length > 0) {
       throw new RefusalError(
-        `The TOC file ${options.toc} lists ${missing.length === 1 ? 'a path' : 'paths'} ` +
+        `The TOC file ${visible(options.toc)} lists ${missing.length === 1 ? 'a path' : 'paths'} ` +
           `that ${missing.length === 1 ? 'is' : 'are'} not a course item:\n` +
-          missing.map((m) => `  - ${m}`).join('\n') +
+          missing.map((m) => `  - ${visible(m)}`).join('\n') +
           '\nCorrect or remove ' +
           (missing.length === 1 ? 'that line' : 'those lines') +
           ' and export again.',
@@ -439,7 +442,7 @@ function resolveSelection(
   let moduleFolders = null;
   if (options.module && paths.length > 0) {
     throw new Error(
-      `Cannot mix -m with item paths: ${paths.join(', ')}. A module and ` +
+      `Cannot mix -m with item paths: ${visible(paths.join(', '))}. A module and ` +
         'item paths do not combine in one export.',
     );
   }
@@ -455,7 +458,7 @@ function resolveSelection(
   if (moduleFolders) {
     const selected = moduleFolders.map((folder) => {
       const mod = modules.find((m) => m.folderName === folder);
-      if (!mod) throw new Error(`Module not found: ${folder}`);
+      if (!mod) throw new Error(`Module not found: ${visible(folder)}`);
       return mod;
     });
     // A whole module keeps its subheaders, and with them the indent of the
@@ -479,7 +482,7 @@ function resolveSelection(
     if (groups.length === 0) {
       const which = moduleFolders.length === 1 ? 'module' : 'modules';
       throw new Error(
-        `No items to export in ${which} ${moduleFolders.join(', ')}.`,
+        `No items to export in ${which} ${visible(moduleFolders.join(', '))}.`,
       );
     }
 
@@ -517,7 +520,9 @@ function resolveSelection(
     for (const p of paths) {
       const resolved = resolvePositional(p, byPath);
       if (resolved.kind === 'module') {
-        throw new Error(`Cannot mix a module folder with item paths: ${p}`);
+        throw new Error(
+          `Cannot mix a module folder with item paths: ${visible(p)}`,
+        );
       }
       if (flagged(resolved.entry)) entries.push(resolved.entry);
     }
@@ -741,7 +746,7 @@ async function exportMarkdown(paths, options) {
     await writeThroughTemp(output, (tmp) =>
       fs.writeFileSync(tmp, combined, 'utf8'),
     );
-    log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
+    log.info(`[export] Wrote ${visible(path.relative(process.cwd(), output))}`);
   } catch (err) {
     log.error(`[export] ${err.message}`);
     process.exit(1);
@@ -876,7 +881,9 @@ async function exportCmd(paths = [], options = {}) {
           tocDepth: 2,
         }),
       );
-      log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
+      log.info(
+        `[export] Wrote ${visible(path.relative(process.cwd(), output))}`,
+      );
     } catch (err) {
       log.error(`[export] ${err.message}`);
       process.exit(1);
@@ -979,10 +986,10 @@ async function exportCmd(paths = [], options = {}) {
     }
   }
 
-  log.info(`[export] Wrote ${path.relative(process.cwd(), output)}`);
+  log.info(`[export] Wrote ${visible(path.relative(process.cwd(), output))}`);
   if (options.keepMarkdown) {
     log.info(
-      `[export] Kept combined markdown at ${path.relative(process.cwd(), mdPath)}`,
+      `[export] Kept combined markdown at ${visible(path.relative(process.cwd(), mdPath))}`,
     );
   }
 }

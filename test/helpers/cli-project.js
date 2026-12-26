@@ -87,4 +87,4 @@ function cliProject(t, files) {
   };
 }
 
-module.exports = { cliProject, page };
+module.exports = { CLI, cliProject, page };

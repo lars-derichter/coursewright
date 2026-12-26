@@ -176,6 +176,21 @@ describe('migrate: the dry run', () => {
     assert.ok(exists(dir, 'cli/index.js'));
   });
 
+  it(
+    'shows a line break in the name of a file as its escape',
+    { skip: process.platform === 'win32' && 'no such name on Windows' },
+    () => {
+      const { dir } = course({ git: false });
+      fs.writeFileSync(path.join(dir, 'src', 'my\nown.jsx'), '');
+      commitAll(dir);
+      fs.writeFileSync(path.join(dir, 'course', 'my\ndraft.md'), 'draft\n');
+      const planned = cli(dir, ['migrate']);
+      assert.match(planned.stdout, /never shipped them: .*src\/my\\u000aown/);
+      const refused = cli(dir, ['migrate', '--apply']);
+      assert.match(refused.stderr, /course\/my\\u000adraft\.md/);
+    },
+  );
+
   it('--apply refuses a course that is not under git', () => {
     const { dir, manifest } = course({ git: false });
     assert.throws(

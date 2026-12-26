@@ -9,6 +9,7 @@ const {
 const { shortReason } = require('../../lib/canvas/problems');
 const { assignmentStrategy } = require('../../lib/sync/canvas-write');
 const log = require('../logger');
+const { visible } = require('../../lib/visible-text');
 
 /**
  * The grades an assignment update moves.
@@ -113,8 +114,8 @@ function gradeImpactWarnings(label, opts, current) {
 
   const lead =
     state === true
-      ? `WARNING: ${label} has student submissions, and this run changes`
-      : `WARNING: could not determine whether ${label} has student ` +
+      ? `WARNING: ${visible(label)} has student submissions, and this run changes`
+      : `WARNING: could not determine whether ${visible(label)} has student ` +
         'submissions, and this run changes';
   const hedge = state === true ? '' : 'Treat it as if it does. ';
 
@@ -241,7 +242,11 @@ async function warnGradeImpact(
     // assignment, and a new one holds no student work.
     if (!assignment) continue;
     lines.push(
-      ...gradeImpactWarnings(`"${title}" (${relativePath})`, opts, assignment),
+      ...gradeImpactWarnings(
+        `"${visible(title)}" (${visible(relativePath)})`,
+        opts,
+        assignment,
+      ),
     );
   }
 

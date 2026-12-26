@@ -18,6 +18,7 @@ const { RefusalError } = require('../lib/errors');
 const { isInsideLexically, realPathOf } = require('../lib/paths/contain');
 const { toPosixPath } = require('../lib/paths/posix');
 const { sameName } = require('../lib/paths/unicode-form');
+const { visible } = require('../lib/visible-text');
 
 /**
  * Whether a folder is a subsection: two levels below `course/`, or more. A
@@ -80,7 +81,7 @@ function printItems(items) {
   console.log('Items:');
   for (const item of items) {
     const type = item.isDirectory ? '[subsection]' : '';
-    console.log(`  ${pad(item.prefix)} - ${item.name} ${type}`);
+    console.log(`  ${pad(item.prefix)} - ${visible(item.name)} ${type}`);
   }
   console.log();
 }
@@ -124,7 +125,7 @@ function detectModuleFrom(resolved, courseDir) {
 async function selectModule(rl) {
   const detected = detectModule();
   if (detected) {
-    console.log(`Auto-detected module: ${detected.folderName}\n`);
+    console.log(`Auto-detected module: ${visible(detected.folderName)}\n`);
     return detected;
   }
 
@@ -136,7 +137,7 @@ async function selectModule(rl) {
 
   if (modules.length === 1) {
     const mod = modules[0];
-    console.log(`Auto-selected module: ${mod.folderName}\n`);
+    console.log(`Auto-selected module: ${visible(mod.folderName)}\n`);
     return {
       modulePath: path.join(COURSE_DIR, mod.folderName),
       folderName: mod.folderName,
@@ -175,7 +176,7 @@ async function selectTargetDir(rl, modulePath) {
   console.log('Target location:');
   console.log('  [0] Module root');
   for (let i = 0; i < subsections.length; i++) {
-    console.log(`  [${i + 1}] ${subsections[i].name}`);
+    console.log(`  [${i + 1}] ${visible(subsections[i].name)}`);
   }
   console.log();
 
@@ -263,30 +264,32 @@ function whyNoItemAt(itemPath) {
 function resolveItemPath(given, command) {
   const typed = path.resolve(given);
   if (!fs.existsSync(typed)) {
-    throw new RefusalError(`[${command}] Error: Not found: ${typed}`);
+    throw new RefusalError(`[${command}] Error: Not found: ${visible(typed)}`);
   }
   const itemPath = asOnDisk(typed);
   const reason = whyNoItemAt(itemPath);
   if (reason?.why === 'site-page') {
     throw new RefusalError(
-      `[${command}] Error: ${given} is a page of the website only, and no ` +
+      `[${command}] Error: ${visible(given)} is a page of the website only, and no ` +
         'item of this course: an .mdx file goes neither to Canvas nor into an ' +
         'export. Rename, move or delete it by hand.',
     );
   }
   if (reason?.sentence) {
-    throw new RefusalError(`[${command}] Error: ${given} ${reason.sentence}`);
+    throw new RefusalError(
+      `[${command}] Error: ${visible(given)} ${reason.sentence}`,
+    );
   }
   if (reason === null) {
     if (path.dirname(itemPath) !== COURSE_DIR) return itemPath;
     throw new RefusalError(
-      `[${command}] Error: ${given} is a module, and this command takes an ` +
+      `[${command}] Error: ${visible(given)} is a module, and this command takes an ` +
         'item. Modules have commands of their own: `npx coursewright ' +
         'rename-module`, `move-module` and `delete-module`.',
     );
   }
   throw new RefusalError(
-    `[${command}] Error: ${given} is not an item of this course. Name a page, ` +
+    `[${command}] Error: ${visible(given)} is not an item of this course. Name a page, ` +
       'another file or a subsection inside a module folder under course/.',
   );
 }

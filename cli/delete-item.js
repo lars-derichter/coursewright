@@ -10,6 +10,7 @@ const {
 } = require('./item-utils');
 const { refuseClosingGap, renumberSequential } = require('./renumber');
 const { applyRenames } = require('./course-changes');
+const { visible } = require('../lib/visible-text');
 
 /**
  * Core delete: removes the entry and renumbers the remaining siblings.
@@ -40,7 +41,7 @@ async function deleteEntry(targetDir, entryName) {
   } else {
     fs.unlinkSync(itemPath);
   }
-  console.log(`[delete-item] Deleted ${entryName}`);
+  console.log(`[delete-item] Deleted ${visible(entryName)}`);
 
   // Renumber remaining items
   const renames = renumberSequential(targetDir, getItems);
@@ -54,7 +55,7 @@ async function deleteEntry(targetDir, entryName) {
   if (renames.length > 0) {
     console.log('[delete-item] Renumbered remaining items:');
     for (const r of renames) {
-      console.log(`  ${r.from} -> ${r.to}`);
+      console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
     }
   }
 }
@@ -103,8 +104,8 @@ async function deleteItem(options = {}) {
   }
 
   const label = item.isDirectory
-    ? `${item.name}/ and all its contents`
-    : item.name;
+    ? `${visible(item.name)}/ and all its contents`
+    : visible(item.name);
   const confirm = await prompt(rl, `Delete ${label}? (y/N)`, 'N');
   rl.close();
 

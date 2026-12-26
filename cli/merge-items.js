@@ -14,6 +14,7 @@ const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { replaceBody } = require('../lib/convert/frontmatter');
 const { displayTitle } = require('../lib/convert/course-scanner');
 const { applyRenames } = require('./course-changes');
+const { visible } = require('../lib/visible-text');
 
 /**
  * The blank lines at either end of a body, gone. What matters when two bodies
@@ -86,7 +87,9 @@ async function _mergeFiles(targetPath, sourcePath, options = {}) {
   // Write merged content back to target (keeps target's frontmatter)
   const result = replaceBody(target.raw, `\n${merged}\n`);
   await writeMarkdown(targetPath, result, undefined, target.raw);
-  console.log(`[merge-items] Merged content into ${path.basename(targetPath)}`);
+  console.log(
+    `[merge-items] Merged content into ${visible(path.basename(targetPath))}`,
+  );
 
   // The source file goes; the row keyed by its path stays. A merge leaves the
   // Canvas page behind it untouched and live, and that row is the only record
@@ -98,7 +101,7 @@ async function _mergeFiles(targetPath, sourcePath, options = {}) {
 
   // Delete source file
   fs.unlinkSync(sourcePath);
-  console.log(`[merge-items] Deleted ${path.basename(sourcePath)}`);
+  console.log(`[merge-items] Deleted ${visible(path.basename(sourcePath))}`);
 
   // Renumber remaining items. A merge closes the gap the source left, so it
   // can slide a sibling sharing that slug onto the source's own path — the
@@ -125,7 +128,7 @@ async function _mergeFiles(targetPath, sourcePath, options = {}) {
   if (renames.length > 0) {
     console.log('[merge-items] Renumbered remaining items:');
     for (const r of renames) {
-      console.log(`  ${r.from} -> ${r.to}`);
+      console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
     }
   }
 }
@@ -235,7 +238,7 @@ async function mergeItems(options) {
 
   const confirm = await prompt(
     rl,
-    `Merge ${sourceItem.name} into ${targetItem.name}? (y/N)`,
+    `Merge ${visible(sourceItem.name)} into ${visible(targetItem.name)}? (y/N)`,
     'N',
   );
   rl.close();

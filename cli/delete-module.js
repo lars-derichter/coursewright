@@ -11,6 +11,7 @@ const {
 } = require('./module-utils');
 const { refuseClosingGap, renumberSequential } = require('./renumber');
 const { applyRenames } = require('./course-changes');
+const { visible } = require('../lib/visible-text');
 
 /** The modules in the format `renumberSequential` expects. */
 const getModuleEntries = () => getExistingModules().map(asEntry);
@@ -73,7 +74,7 @@ async function deleteModule(options = {}) {
 
     const confirm = await prompt(
       rl,
-      `Delete ${sourceModule.folderName} and all its contents? (y/N)`,
+      `Delete ${visible(sourceModule.folderName)} and all its contents? (y/N)`,
       'N',
     );
     rl.close();
@@ -89,7 +90,7 @@ async function deleteModule(options = {}) {
   // Delete the folder
   const folderPath = path.join(COURSE_DIR, sourceModule.folderName);
   fs.rmSync(folderPath, { recursive: true });
-  console.log(`[delete-module] Deleted ${sourceModule.folderName}/`);
+  console.log(`[delete-module] Deleted ${visible(sourceModule.folderName)}/`);
 
   // The module's rows stay, and deleting them here is exactly the bug. A base
   // row is the only thing that separates "the author deleted this" from "this
@@ -132,7 +133,7 @@ async function deleteModule(options = {}) {
   if (renames.length > 0) {
     console.log('[delete-module] Renumbered remaining modules:');
     for (const r of renames) {
-      console.log(`  ${r.from} -> ${r.to}`);
+      console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
     }
   }
   // A renumbered folder is a renamed one: its key, the paths of every item

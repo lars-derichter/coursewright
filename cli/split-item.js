@@ -17,6 +17,7 @@ const {
 } = require('../lib/convert/frontmatter');
 const { withoutMark } = require('../lib/text-form');
 const { applyRenames } = require('./course-changes');
+const { visible } = require('../lib/visible-text');
 
 /**
  * The body of a file as the lines a split counts, and how many lines of the
@@ -86,7 +87,7 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   const firstResult = replaceBody(raw, '\n' + firstPart + '\n');
   await writeMarkdown(filePath, firstResult, undefined, raw);
   console.log(
-    `[split-item] Updated ${path.basename(filePath)} (lines 1-${bodyLine})`,
+    `[split-item] Updated ${visible(path.basename(filePath))} (lines 1-${bodyLine})`,
   );
 
   // Renumber items at newPosition and above to make room
@@ -96,7 +97,7 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     if (renames.length > 0) {
       console.log('[split-item] Renumbered items to make room:');
       for (const r of renames) {
-        console.log(`  ${r.from} -> ${r.to}`);
+        console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
       }
     }
   }
@@ -120,7 +121,9 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     // The line endings of the file it comes from, and no byte order mark: that
     // one stays on the file that has it.
     await writeMarkdown(newFilePath, secondResult, undefined, withoutMark(raw));
-    console.log(`[split-item] Created ${newFileName} (remaining lines)`);
+    console.log(
+      `[split-item] Created ${visible(newFileName)} (remaining lines)`,
+    );
   } finally {
     await applyRenames([{ fromDir: targetDir, renames }]);
   }

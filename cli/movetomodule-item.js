@@ -35,6 +35,7 @@ const {
   moveAssets,
   planAssetCarry,
 } = require('../lib/convert/carry-assets');
+const { visible } = require('../lib/visible-text');
 
 /**
  * Where a path is now, after a batch of sibling renames inside `dir` — the
@@ -120,7 +121,7 @@ async function moveEntry(sourceDir, entryName, destDir, position) {
   if (fs.existsSync(destPath)) {
     await applyRenames(batches);
     console.error(
-      `[movetomodule] Error: ${newName} already exists in the destination.`,
+      `[movetomodule] Error: ${visible(newName)} already exists in the destination.`,
     );
     process.exit(1);
   }
@@ -166,12 +167,12 @@ async function moveEntry(sourceDir, entryName, destDir, position) {
   const finalPath = followRenames(destPath, sourceDir, sourceRenames);
   reportResult({ moved: { from: originalPath, to: finalPath } });
   console.log(
-    `[movetomodule] Moved ${entryName} -> ${path.relative(process.cwd(), finalPath)}`,
+    `[movetomodule] Moved ${visible(entryName)} -> ${visible(path.relative(process.cwd(), finalPath))}`,
   );
   if (sourceRenames.length > 0) {
     console.log('[movetomodule] Renumbered source:');
     for (const r of sourceRenames) {
-      console.log(`  ${r.from} -> ${r.to}`);
+      console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
     }
   }
   reportAssets(assets, carried, rewritten);
@@ -187,31 +188,33 @@ function reportAssets(assets, carried, rewritten) {
   for (const { asset } of assets.moves) {
     if (failed.has(asset)) continue;
     const dir = path.posix.dirname(asset);
-    console.log(`[movetomodule] Moved ${asset} along to ${destModule}/${dir}/`);
+    console.log(
+      `[movetomodule] Moved ${visible(asset)} along to ${visible(destModule)}/${visible(dir)}/`,
+    );
   }
   for (const { asset, error } of carried.failed) {
     log.warn(
-      `[movetomodule] Could not move ${sourceModule}/${asset} along ` +
-        `(${error.message}); it stays where it is and the links to it are ` +
+      `[movetomodule] Could not move ${visible(sourceModule)}/${visible(asset)} along ` +
+        `(${visible(error.message)}); it stays where it is and the links to it are ` +
         'repointed.',
     );
   }
   for (const { asset, fileRef } of assets.collisions) {
     let line =
-      `[movetomodule] ${destModule}/${asset} already exists, so ` +
-      `${sourceModule}/${asset} stays where it is and the links to it are ` +
+      `[movetomodule] ${visible(destModule)}/${visible(asset)} already exists, so ` +
+      `${visible(sourceModule)}/${visible(asset)} stays where it is and the links to it are ` +
       'repointed.';
     if (fileRef) {
       line +=
         ' On Canvas the clash remains: the next push uploads it into the ' +
-        `${destModule} folder, and a file already uploaded there under the ` +
+        `${visible(destModule)} folder, and a file already uploaded there under the ` +
         'same name is overwritten. Rename one of the two before pushing.';
     }
     log.warn(line);
   }
   for (const { wrapper, from, to } of rewritten) {
     log.warn(
-      `[movetomodule] ${wrapper}: file_ref changes from ${from} to ${to}, so ` +
+      `[movetomodule] ${visible(wrapper)}: file_ref changes from ${visible(from)} to ${visible(to)}, so ` +
         'the next push uploads the file again as a new Canvas file, and the ' +
         'one students link to now stays behind on Canvas, no longer tracked.',
     );
@@ -251,11 +254,11 @@ async function moveToModule(options = {}) {
       if (wanted === undefined) {
         const there =
           subsections.length > 0
-            ? `has ${subsections.join(', ')}.`
+            ? `has ${visible(subsections.join(', '))}.`
             : 'has none; leave out --to-subsection to move it to the root.';
         console.error(
           '[movetomodule] Error: Destination subsection not found: ' +
-            `${options.toSubsection}. ${path.basename(destDir)} ${there}`,
+            `${visible(options.toSubsection)}. ${visible(path.basename(destDir))} ${there}`,
         );
         process.exit(1);
       }
@@ -265,7 +268,7 @@ async function moveToModule(options = {}) {
       // Course Manager keeps to the same rule by never offering the choice.
       if (fs.statSync(itemPath).isDirectory()) {
         console.error(
-          `[movetomodule] Error: ${path.basename(itemPath)} is a subsection, ` +
+          `[movetomodule] Error: ${visible(path.basename(itemPath))} is a subsection, ` +
             'and a subsection cannot be nested inside another subsection. To ' +
             'move it to the root of the module, leave out --to-subsection.',
         );

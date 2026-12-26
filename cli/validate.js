@@ -614,7 +614,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       quotesYaml.has(message) ? message : visible(message),
     );
   const unreadablePage = (error, file) => {
-    const message = error.describe(visible(file));
+    const message = error.describe(file);
     quotesYaml.add(message);
     errors.push(message);
   };

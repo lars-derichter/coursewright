@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { pad, setCategory } = require('./module-utils');
 const { RefusalError } = require('../lib/errors');
+const { visible } = require('../lib/visible-text');
 
 /**
  * Update the position field in a _category_.json file inside a directory entry.
@@ -40,7 +41,7 @@ function refuseKeptNames(dirPath, entries, names) {
     .find((name) => !numbered.has(name) && given.has(same(name)));
   if (!kept) return;
   throw new RefusalError(
-    `Error: ${path.basename(dirPath)}/${kept} is there already and keeps its ` +
+    `Error: ${visible(path.basename(dirPath))}/${visible(kept)} is there already and keeps its ` +
       'name, because it is nothing a command numbers (a link, for one), and ' +
       'this would give the same name to something else. Nothing was changed. ' +
       'Rename it by hand first.',
@@ -128,8 +129,8 @@ function namesUp(items, fromPosition) {
     const newName = withNumber(name, prefix + 1);
     if (taking.has(newName)) {
       throw new RefusalError(
-        `Error: ${taking.get(newName)} and ${name} would both become ` +
-          `${newName}. Rename one of the two first.`,
+        `Error: ${visible(taking.get(newName))} and ${visible(name)} would both become ` +
+          `${visible(newName)}. Rename one of the two first.`,
       );
     }
     taking.set(newName, name);

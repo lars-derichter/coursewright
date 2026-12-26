@@ -35,6 +35,7 @@ const {
 } = require('./report');
 const { docPath } = require('../project-root');
 const log = require('../logger');
+const { visible } = require('../../lib/visible-text');
 
 /**
  * The one runner behind `sync`, `push`, `pull` and `status`.
@@ -261,13 +262,15 @@ async function askPending(report, { tag, interactive, asks }) {
   try {
     for (const conflict of pending.conflicts) {
       const key = conflict.itemPath || conflict.moduleFolder;
-      log.info(`\n[${tag}] Both sides of ${key} changed since the last sync.`);
+      log.info(
+        `\n[${tag}] Both sides of ${visible(key)} changed since the last sync.`,
+      );
       if (conflict.kind === 'item') {
         log.info(`[${tag}]   here:   ${stamp(conflict.localMtimeMs)}`);
         log.info(`[${tag}]   Canvas: ${stamp(conflict.canvasUpdatedAt)}`);
       } else {
-        log.info(`[${tag}]   here:   "${conflict.localName}"`);
-        log.info(`[${tag}]   Canvas: "${conflict.canvasName}"`);
+        log.info(`[${tag}]   here:   "${visible(conflict.localName)}"`);
+        log.info(`[${tag}]   Canvas: "${visible(conflict.canvasName)}"`);
       }
       resolved.conflicts[key] = await ask(
         rl,
@@ -278,9 +281,11 @@ async function askPending(report, { tag, interactive, asks }) {
     }
 
     for (const entry of pending.order) {
-      log.info(`\n[${tag}] ${entry.folder} was reordered on both sides.`);
-      log.info(`[${tag}]   here:   ${entry.local.join(' → ')}`);
-      log.info(`[${tag}]   Canvas: ${entry.canvas.join(' → ')}`);
+      log.info(
+        `\n[${tag}] ${visible(entry.folder)} was reordered on both sides.`,
+      );
+      log.info(`[${tag}]   here:   ${visible(entry.local.join(' → '))}`);
+      log.info(`[${tag}]   Canvas: ${visible(entry.canvas.join(' → '))}`);
       resolved.order[entry.folder] = await ask(
         rl,
         `[${tag}] Which order wins?`,
@@ -291,7 +296,7 @@ async function askPending(report, { tag, interactive, asks }) {
 
     for (const rename of pending.renames) {
       log.info(
-        `\n[${tag}] ${rename.from} is gone and ${rename.to} is new, with the ` +
+        `\n[${tag}] ${visible(rename.from)} is gone and ${visible(rename.to)} is new, with the ` +
           'same title in the same folder.',
       );
       const answer = await ask(
@@ -305,7 +310,7 @@ async function askPending(report, { tag, interactive, asks }) {
 
     for (const entry of pending.losses) {
       log.info(
-        `\n[${tag}] ${entry.itemPath}: the page on Canvas holds ` +
+        `\n[${tag}] ${visible(entry.itemPath)}: the page on Canvas holds ` +
           `${describeLosses(entry.losses)}, which markdown cannot.`,
       );
       log.info(
@@ -436,7 +441,7 @@ function scope(command, option, sides) {
   const missing = (modules || []).filter((name) => !known.has(name));
   if (missing.length === 0) return { modules };
   log.error(
-    `[${tag}] Error: no module folder named ${missing.join(', ')} under ` +
+    `[${tag}] Error: no module folder named ${visible(missing.join(', '))} under ` +
       'course/.',
   );
   return null;
@@ -521,7 +526,8 @@ async function runCommand(command, options = {}) {
     recoverParked: writes,
     base: state,
   });
-  for (const warning of local.warnings) log.warn(`[${tag}] ${warning}`);
+  for (const warning of local.warnings)
+    log.warn(`[${tag}] ${visible(warning)}`);
   // With `-m`, once it is resolved, in `mayRun` below.
   if (!options.module) refuseUnreadable(local, null, command);
 
@@ -578,7 +584,8 @@ async function runCommand(command, options = {}) {
     if (!command.unreadable || canvasProblem(err)) throw err;
     return fail(command.unreadable(courseId, err));
   }
-  for (const warning of canvas.warnings) log.warn(`[${tag}] ${warning}`);
+  for (const warning of canvas.warnings)
+    log.warn(`[${tag}] ${visible(warning)}`);
 
   if (source !== 'local' && !mayRun({ local, canvas, state })) return;
 
