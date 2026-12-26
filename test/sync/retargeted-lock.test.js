@@ -399,6 +399,31 @@ describe('a push of an unpublished file item whose file was opened in Canvas', (
     }
   });
 
+  it('closes it at once beside an item that is published there', async (t) => {
+    // The plan did not know that the two end up on one file.
+    const { course, first } = await openedInCanvas(t, {
+      [OTHER]: other('second'),
+    });
+    course.canvas.file(first).name = 'solutions.docx';
+    course.write(ITEM, wrapper('second', { published: false }));
+    course.write(PAGE, page('second'));
+    course.write(SECOND, 'changed');
+    await course.run('push');
+    const { canvas_id: second } = rowOf(course);
+    const requests = course.canvas
+      .requests()
+      .map(({ method, url }) => `${method} ${new URL(url).pathname}`);
+    const upload = requests.indexOf('POST /upload');
+    assert.equal(requests[upload + 1], `PUT /api/v1/files/${second}`);
+    assert.deepEqual(locks(course), [`PUT /files/${second} {"locked":true}`]);
+    assert.equal(rowOf(course, OTHER).canvas_id, second);
+    assert.ok(!isOpen(course, second));
+
+    // Unpublished wins, as for any two items on one file.
+    await course.run('sync');
+    assert.match(course.read(OTHER), /^published: false$/m);
+  });
+
   it('leaves the file open that a page sends with new contents', async (t) => {
     // The same file, so what somebody set in Canvas stays.
     const { course } = await openedInCanvas(t, { [PAGE]: page('first') });

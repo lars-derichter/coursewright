@@ -1238,7 +1238,7 @@ migration, which `npx coursewright migrate` carries out and
   that sent the file: students could open it until the file item had its turn,
   for 3.7 seconds in a measured push. The page now locks the file right after
   that upload too, also when somebody opened and renamed the file the item was
-  on in Canvas.
+  on in Canvas, and when another file item on the new file is published.
 - A page that links the file of a file item for the first time no longer uploads
   it again. Canvas had the file already, and the second upload opened it to
   students until the next request, also when the file item is unpublished. The
