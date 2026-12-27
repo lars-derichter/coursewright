@@ -1,6 +1,7 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
+const log = require('../../cli/logger');
 const { filesCourse } = require('../helpers/files-course');
 const { lockLines } = require('../helpers/lock-lines');
 
@@ -261,4 +262,23 @@ describe('the lines about a lock', () => {
       });
     }
   }
+});
+
+describe('a locked file that Canvas would not show the run', () => {
+  it('is named under `--verbose` when only a hidden page shows it', async (t) => {
+    t.after(() => log.configure());
+    const course = filesCourse(t, {
+      ...TREE,
+      [ITEM]: wrapper('a', false),
+      [PAGE]: page(['a'], { published: false }),
+    });
+    await course.run('push');
+    course.canvas.dropItem(itemRow(course).module_item_id);
+    course.remove(ITEM);
+    const id = embedded(course, A);
+    course.canvas.failFile('GET', id);
+    log.configure({ verbose: true });
+    const out = await course.run('push');
+    assert.match(out, /\[debug\] .*a\.docx: not read on Canvas \(.+\)/);
+  });
 });

@@ -2683,6 +2683,10 @@ migration, which `npx coursewright migrate` carries out and
   that you replaced in the Files area on purpose is overwritten by this too:
   change the colours of the callouts through the `theme` setting instead. As
   with a new theme, a page shows the icon again once it is pushed.
+- Two errors of an upload to Canvas, one that runs out of time and one that is
+  confirmed at another address, show a line break or an escape sequence in the
+  name of the file as text. And with `--verbose`, a run names a file it could
+  not ask Canvas about at its end, which no run printed.
 
 ### For Work on Coursewright Itself
 

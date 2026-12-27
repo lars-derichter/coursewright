@@ -195,6 +195,17 @@ describe('uploadFile step 3, the authenticated confirmation', () => {
     );
   });
 
+  it('shows a control character in the name of the file as an escape', async () => {
+    // macOS and Linux take a line break and an escape sequence in a name.
+    mockUpload('https://collector.example.net/api/v1/files/9/create_success');
+    await assert.rejects(
+      () => uploadFile(1, filePath, { name: 'no\ntes\u001b[31m.pdf' }),
+      (err) =>
+        err.message.includes('no\\u000ates\\u001b[31m.pdf but sent') &&
+        !err.message.includes('\u001b'),
+    );
+  });
+
   it('resolves a relative Location against the upload server, and refuses it', async () => {
     const calls = mockUpload('/api/v1/files/9/create_success');
 
@@ -419,6 +430,14 @@ describe('Canvas file transfers, streamed and time-boxed', () => {
     await assert.rejects(
       () => uploadFile(1, filePath),
       /Uploading notes\.pdf \(9 bytes\) did not finish within \d+s/,
+    );
+    // With its line break and its escape sequence as text.
+    await assert.rejects(
+      () => uploadFile(1, filePath, { name: 'no\ntes\u001b[31m.pdf' }),
+      (err) =>
+        err.message.startsWith(
+          'Uploading no\\u000ates\\u001b[31m.pdf (9 bytes)',
+        ) && !err.message.includes('\u001b'),
     );
   });
 });
