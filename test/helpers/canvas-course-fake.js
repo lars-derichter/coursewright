@@ -47,6 +47,9 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   its students (recorded on 25 December 2026, `p6-21-reset-y`), and the
  *   `DELETE` of a page or an assignment answers with what is gone (recorded on
  *   11 December 2026, `a2-cleanup`) and takes its items out of every module.
+ * - The address of a page is handed out once. A second page of one title gets
+ *   `…-2`, and so does one made after the first was deleted (recorded on the
+ *   sandbox on 11 December 2026, `a3-8c-readback` and `a3-P9-readback`).
  *
  * @param {object} options
  * @param {object} [options.course] - Fields of the course, over the usual ones.
@@ -86,6 +89,15 @@ function fakeCanvasCourse({
   const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
   const pageStore = new Map(pages.map((page) => [page.url, { ...page }]));
+  const pageUrls = new Set(pageStore.keys());
+  /** The address a new page of this title gets, which no page had before. */
+  const freeUrl = (title) => {
+    const slug = String(title).toLowerCase().replace(/\W+/g, '-');
+    let url = slug;
+    for (let n = 2; pageUrls.has(url); n += 1) url = `${slug}-${n}`;
+    pageUrls.add(url);
+    return url;
+  };
   const assignmentStore = new Map(
     assignments.map((row) => [String(row.id), { ...row }]),
   );
@@ -334,7 +346,7 @@ function fakeCanvasCourse({
       if (id === undefined && method === 'POST') {
         const page = {
           page_id: nextId++,
-          url: String(body.wiki_page.title).toLowerCase().replace(/\W+/g, '-'),
+          url: freeUrl(body.wiki_page.title),
           published: false,
           ...stored(body.wiki_page),
           updated_at: now(),
