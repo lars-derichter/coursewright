@@ -336,6 +336,18 @@ const unusedBut = ({ onlyShownIn }) =>
       'that page; the file here stays'
     : 'nothing embeds any more';
 
+/**
+ * That such a file is locked in Canvas, by somebody who may have meant to keep
+ * it. A prune deletes it all the same, so each list of them says so before. And
+ * so for a file item whose file somebody locked, which goes with its item.
+ */
+const lockedNote = ({ lockedInCanvas, kind, type }) =>
+  !lockedInCanvas
+    ? ''
+    : kind === 'item' || type === 'delete-canvas-item'
+      ? '; its file is locked in Canvas'
+      : '; it is locked in Canvas';
+
 /** The file items that are closed because another one on their file is. */
 function sharedFileLines(entries, at) {
   if (entries.length === 0) return [];
@@ -1200,8 +1212,10 @@ function buildReport(report, options = {}) {
           : orphan.kind === 'file'
             ? orphan.leftByItem
               ? `"${orphan.title}", which a file item was on and nothing uses any more`
-              : `embedded file "${orphan.title}", which ${unusedBut(orphan)}`
-            : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"`;
+              : `embedded file "${orphan.title}", which ` +
+                `${unusedBut(orphan)}${lockedNote(orphan)}`
+            : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"` +
+              lockedNote(orphan);
       const why = orphanNotes(orphan, run);
       const site = orphan.sitePage
         ? `. An .mdx file is a page of the website and no longer goes to ` +
@@ -1589,6 +1603,7 @@ module.exports = {
   OLD_UPLOAD,
   unusedBut,
 
+  lockedNote,
   plural,
   printErrors,
   quietSections,

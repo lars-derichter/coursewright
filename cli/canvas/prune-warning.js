@@ -9,7 +9,7 @@ const {
   countSubmissionRisk,
   submissionWarningLines,
 } = require('./backup-warning');
-const { OLD_UPLOAD, plural, unusedBut } = require('./report');
+const { OLD_UPLOAD, lockedNote, plural, unusedBut } = require('./report');
 const log = require('../logger');
 const { visible } = require('../../lib/visible-text');
 
@@ -191,7 +191,9 @@ function replyCountPhrase(action) {
  * discussion with replies in it is never a bare line, graded or not.
  */
 function describeDoomedItem(action) {
-  const line = `  - ${visible(action.itemPath)} (${action.canvasType})`;
+  const line =
+    `  - ${visible(action.itemPath)} (${action.canvasType})` +
+    lockedNote(action);
   if (action.canvasType === 'discussion') {
     const replies = replyCountPhrase(action);
     if (action.hasSubmissions === true)
@@ -430,7 +432,8 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
         ? `, which ${visible(unusedBut(action))}`
         : '';
       log.info(
-        `  - ${visible(action.itemPath)} ("${visible(action.title)}")${why}`,
+        `  - ${visible(action.itemPath)} ("${visible(action.title)}")${why}` +
+          lockedNote(action),
       );
     }
     // The delete asks for the file again, and what it then finds can keep it:

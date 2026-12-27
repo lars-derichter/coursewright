@@ -2743,6 +2743,18 @@ migration, which `npx coursewright migrate` carries out and
   The run now downloads a locked file of the same size first and sends nothing
   when it is the same one. A new file item with `published: false` over a file
   somebody uploaded and locked by hand still opens it for that one request.
+- A prune says so when the file of a file item it is about to delete is locked
+  in Canvas. The file goes with its item, also when a colleague locked it, and
+  nothing said so. `status`, a dry run of the prune and the list above its
+  question now have "its file is locked in Canvas" beside such an item, and ask
+  Canvas nothing for it. Not where the item itself closed the file with
+  `published: false`.
+- A prune says which embedded files it is about to delete are locked in Canvas.
+  A file that a colleague had locked and that nothing in the course used any
+  more was deleted with the others, and nothing said so. The list above the
+  question, a dry run of the prune and `status` now have "it is locked in
+  Canvas" beside it, at a request a file at most. A prune that you confirm still
+  deletes it.
 
 ### For Work on Coursewright Itself
 

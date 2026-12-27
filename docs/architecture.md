@@ -628,10 +628,23 @@ over the file in the Files area, no run has brought them here, so a prune leaves
 that file and the report names it once (`replacedBySomebody`, for an embedded
 file and for a file item). A dry run of a prune asks for each embedded file it
 would delete, as the prune does right before the delete, and says the same
-(`foreseeKeptFiles`). The upload that causes such a replacement also moves every
+(`foreseeUnusedFiles`). A lock does not keep such a file from a prune the author
+confirmed, so whatever names it before the delete says that it is locked in
+Canvas: `status`, the dry run of the prune and the list above its question. No
+module item is on these files, so the gather has read none of them, and each
+takes one request there. A run that only lists them asks nothing and says
+nothing of the lock. The upload that causes such a replacement also moves every
 other row in `.canvas-sync.json` that named the old id onto the new one, the way
 Canvas moves the module items, once a read of the old id confirms it now answers
 with the replacement.
+
+Where only the lock is asked, the list of the course's files says it for all
+such files, at one request for every hundred files of the course: in a `status`,
+which plans no delete, and before a prune that writes, which asks for each file
+again right before its delete. Up to ten files are asked one by one all the
+same, and so is one that the list does not have under its id, because a file
+that was replaced answers to its old id. The dry run of a prune asks for each
+file, as the prune does.
 
 An embedded file whose row under `files` no page points at any more is an orphan
 only when nothing else is on the same Canvas file (`filesInUse` in

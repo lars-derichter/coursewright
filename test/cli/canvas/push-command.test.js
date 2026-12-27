@@ -1191,13 +1191,17 @@ describe('npx coursewright push --prune-canvas', () => {
         },
       },
     });
+    // Read twice: for the list above the question, which says whether somebody
+    // locked it, and right before the delete.
+    const file500 = {
+      method: 'GET',
+      path: '/api/v1/files/500',
+      body: { id: 500, display_name: 'logo.png' },
+    };
     const calls = mockCanvas([
       ...readRoutes(),
-      {
-        method: 'GET',
-        path: '/api/v1/files/500',
-        body: { id: 500, display_name: 'logo.png' },
-      },
+      file500,
+      file500,
       { method: 'DELETE', path: '/api/v1/files/500', body: {} },
     ]);
 

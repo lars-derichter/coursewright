@@ -506,6 +506,15 @@ and a dry run with `--prune-canvas` makes as well. The question the prune asks
 first lists such a file by what the sync state says of it, so a prune can delete
 fewer files than its question named.
 
+A lock does not keep an embedded file that nothing in your course uses from a
+prune: it is deleted with the others. The list above the question, a dry run
+with `--prune-canvas` and `status` say "it is locked in Canvas" beside it, which
+takes one request for each such file at most. Answer no when a colleague may
+have locked it to keep it. The same goes for the file of a file item you deleted
+here, which a prune deletes with the item: those lists say "its file is locked
+in Canvas" where somebody locked it, and not where the item itself had it closed
+with `published: false`.
+
 ### Deleting a Module Folder Is Safer Than Deleting an Assignment File
 
 The asymmetry runs the wrong way round from what you would expect:

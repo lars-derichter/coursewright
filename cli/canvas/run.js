@@ -2,8 +2,8 @@ const { describeLosses, plan } = require('../../lib/sync/plan');
 const {
   applyPlan,
   foreseeFoundLocks,
-  foreseeKeptFiles,
   foreseeUnlocks,
+  foreseeUnusedFiles,
   foreseeUploads,
   noteAlreadySent,
 } = require('../../lib/sync/apply');
@@ -666,16 +666,31 @@ async function runCommand(command, options = {}) {
     if (checked === null) failedLists.push('assignments');
   }
 
-  // A preview of a prune asks what the prune itself asks before each delete, so
-  // that it does not announce one that will not be made.
-  if (dryRun && policy.pruneCanvas === true && !report.collision) {
-    const kept = await foreseeKeptFiles(report, {
+  // Whether a file nothing here points at is locked in Canvas, wherever it is
+  // listed before a prune deletes it. And a preview of a prune asks what the prune
+  // itself asks before each delete, so that it does not announce one that will
+  // not be made.
+  let lockedFiles = new Set();
+  const markLocked = () => {
+    for (const each of [...report.orphans.canvas, ...report.actions]) {
+      if (lockedFiles.has(each.itemPath) && each.canvasFileId != null) {
+        each.lockedInCanvas = true;
+      }
+    }
+  };
+  const isStatus = !write.canvas && !write.local;
+  if ((policy.pruneCanvas === true || isStatus) && !report.collision) {
+    const { kept, locked } = await foreseeUnusedFiles(report, {
       courseId,
       courseDir,
       state,
       namedFiles: local.embedded.canvasFiles,
       log,
+      // The run itself finds out as it deletes, and names what it left.
+      locksOnly: writes,
     });
+    lockedFiles = locked;
+    markLocked();
     report.actions = report.actions.filter(
       ({ type, itemPath }) =>
         type !== 'delete-canvas-file' || !kept.has(itemPath),
@@ -710,6 +725,7 @@ async function runCommand(command, options = {}) {
       unconfirmed = answer;
       policy = { ...policy, pruneCanvas: false, pruneLocal: false };
       report = plan({ ...inputs, policy });
+      markLocked();
     }
   }
 
