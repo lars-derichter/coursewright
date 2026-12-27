@@ -170,6 +170,83 @@ describe('a module named shared that was pushed before and is gone here', () => 
   });
 });
 
+describe('a module named course-icons that was pushed before and is gone here', () => {
+  // Its rows stay until a prune as well, and its `info.svg` is where the icon of
+  // a note goes: Canvas would replace it, and the file item on it showed the icon.
+  const note = (text) => `---\ntitle: Welcome\n---\n\n> [!NOTE]\n> ${text}\n`;
+  async function left(t, folder = 'course-icons', icons = { icons: {} }) {
+    const course = filesCourse(t, {
+      '01-intro/01-welcome.md': '---\ntitle: Welcome\n---\n\nSoon.\n',
+      '02-course-icons/info.svg': '<svg>of the module</svg>',
+    });
+    await course.run('push');
+    const { canvas_id: id } =
+      course.state().modules['02-course-icons'].items[
+        '02-course-icons/info.svg'
+      ];
+    // As an engine without the rule left it, and before any page had a callout.
+    course.setState({
+      ...JSON.parse(
+        JSON.stringify(course.state()).replaceAll('02-course-icons', folder),
+      ),
+      ...icons,
+    });
+    course.canvas.moveFile(id, 'course-icons');
+    course.remove('02-course-icons');
+    return { course, id };
+  }
+
+  for (const folder of ['course-icons', 'Course-Icons']) {
+    it(`keeps its file when the icon of that name goes up, as ${folder}`, async (t) => {
+      const { course, id } = await left(t, folder);
+      course.write('01-intro/01-welcome.md', note('Mind this.'));
+      await course.run('push');
+
+      assert.equal(process.exitCode, 0);
+      assert.equal(
+        String(course.canvas.file(id).bytes),
+        '<svg>of the module</svg>',
+      );
+      const icon = course.state().icons.note.canvas_file_id;
+      assert.notEqual(icon, id);
+      assert.doesNotMatch(
+        String(course.canvas.file(icon).bytes),
+        /of the module/,
+      );
+      // Out of the way in the folder it shares, or in the folder of its own.
+      const kept =
+        folder === 'course-icons'
+          ? `course-icons/info-${id}.svg`
+          : 'Course-Icons/info.svg';
+      assert.ok(course.canvas.fileList().includes(kept));
+      assert.ok(course.canvas.fileList().includes('course-icons/info.svg'));
+
+      course.write('01-intro/01-welcome.md', note('And this.'));
+      await course.run('push');
+      assert.deepEqual(
+        course.canvas.writes().map(({ method }) => method),
+        ['PUT'],
+        'the page, and nothing for an icon or a file',
+      );
+    });
+  }
+
+  it('asks nothing while no icon goes up', async (t) => {
+    // The icons the state has, in the colours of the theme.
+    const { course } = await left(t, 'course-icons', {});
+    course.write('01-intro/01-welcome.md', note('Mind this.'));
+    await course.run('push');
+    assert.ok(course.canvas.fileList().includes('course-icons/info.svg'));
+    const requests = course.canvas
+      .requests()
+      .map(({ method, url }) => `${method} ${new URL(url).pathname}`);
+    assert.deepEqual(
+      requests.filter((request) => /folders|PUT .*\/files\//.test(request)),
+      [],
+    );
+  });
+});
+
 describe('a command that names a module Shared', () => {
   it('gives it a number, so its files stay apart', (t) => {
     const project = cliProject(t, {

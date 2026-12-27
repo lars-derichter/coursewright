@@ -2211,6 +2211,12 @@ migration, which `npx coursewright migrate` carries out and
   before the upload of a new file, and moves the one in the way to the folder of
   its module. That is one request for each of those files, or one for all of
   them where that is fewer.
+- A callout icon that goes up no longer replaces a file of the course that is in
+  its place on Canvas. That is the `info.svg` of a module folder `course-icons`
+  that an earlier version pushed and no prune took off Canvas since: the icon of
+  a note went over it, and the file item of that module showed the icon. The
+  file gets out of the way first, as before any other upload, under a name with
+  its id, and its item keeps it.
 - A file of `course/_files/` no longer replaces the file of a module called
   `shared` that you deleted here and did not prune from Canvas. Both go to the
   folder `shared` there, so the new `logo.png` went over the module's, and the
