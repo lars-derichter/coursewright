@@ -1087,6 +1087,31 @@ describe('validateModules — what an SVG links to', () => {
     ]);
   });
 
+  it('warns about a style sheet on the computer of whoever drew it', () => {
+    const styled = (address) =>
+      `<?xml version="1.0"?>\n<?xml-stylesheet href="${address}" type="text/css"?>\n` +
+      '<svg xmlns="http://www.w3.org/2000/svg"/>';
+    for (const [address, what] of [
+      ['/Users/someone/style.css', 'a path on your computer'],
+      ['file:///Users/someone/style.css', 'a path on your computer'],
+      ['../../../sources/a.css', 'a path that leads out of course/'],
+    ]) {
+      writeItem('_files/drawing.svg', styled(address));
+      const { warnings } = run();
+      assert.equal(warnings.length, 1, warnings.join('\n'));
+      assert.ok(
+        warnings[0].startsWith(
+          `01-module/_files/drawing.svg: the drawing links to ${address}, ${what}. `,
+        ),
+        warnings[0],
+      );
+    }
+    for (const address of ['style.css', 'https://example.org/style.css']) {
+      writeItem('_files/drawing.svg', styled(address));
+      assert.deepEqual(run().warnings, []);
+    }
+  });
+
   it('warns about a linked picture that names no folder, because a PDF export stops there', () => {
     writeItem('_files/photo.png', 'binary');
     writeItem('02-photo.md', '---\ntitle: P\n---\n\n![P](_files/photo.png)\n');

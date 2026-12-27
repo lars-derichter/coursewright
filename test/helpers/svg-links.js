@@ -69,6 +69,24 @@ const CASES = [
     machine: 'file:///Users/notes.pdf',
     linked: null,
   },
+  // A style sheet, in a line before the drawing. A browser loads none for an
+  // SVG shown as an image, and the path is published all the same.
+  ...[
+    ['/Users/someone/style.css', true],
+    ['file:///Users/someone/style.css', true],
+    ['C:\\Users\\someone\\style.css', true],
+    ['../../../sources/style.css', true],
+    ['style.css', false],
+    ['../../style.css', false],
+    ['https://example.org/style.css', false],
+  ].map(([address, isMachine]) => ({
+    name: `the style sheet ${address}`,
+    svg:
+      '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      `<?xml-stylesheet type="text/css" href="${address}"?>\n${svg('')}`,
+    machine: isMachine ? address : null,
+    linked: null,
+  })),
   // None of these names a folder of the author.
   ...[
     ['photo.png', 'photo.png'],
