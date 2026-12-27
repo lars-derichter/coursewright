@@ -1243,6 +1243,19 @@ need no such question. An unpublished one locks its file after the upload
 whether or not the file was locked before, and one the author publishes in this
 run opens it.
 
+So these are the runs that read the list, once each, and no other does
+(`test/sync/files-list.test.js`):
+
+- a `push` or a `sync` in which a page sends a file whose place the state does
+  not know: a new one, which no page has sent and no file item here is for, or
+  one whose row names a file that is gone or was replaced in Canvas;
+- a `push` or a `sync` that takes a published file item to such a file. The file
+  of an item whose wrapper is gone here is one of those;
+- a dry run or a `status` before that second one, since they name a file that
+  would stay locked. They do not ask for the files of a page;
+- the first `push` or `sync` after an upload without an answer
+  (`lockUnanswered`).
+
 ### Adoption, Not Duplication
 
 Under a pinned direction, `planAdoptions` pairs the items neither side has a

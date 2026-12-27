@@ -1493,12 +1493,15 @@ migration, which `npx coursewright migrate` carries out and
 - A file that somebody locked in the Files area of the course stays locked when
   a page sends it for the first time, or for the first time after
   `reset-sync-state`. The upload replaced the locked file and opened it to
-  students when the contents were the same, without a word. The run now reads
-  the list of the course's files before it sends such a file, one request for
-  every hundred files in the course, and looks up the folder when a locked file
-  of that name is in the list. It locks the file again and names it under
-  "Locked on Canvas". When Canvas will not give that list, the file is not sent
-  and its page fails with the reason; the next run sends both.
+  students when the contents were the same, without a word. A run in which a
+  page sends a file that the sync state has no place for, a new one included,
+  now reads the list of the course's files first: once, one request for every
+  hundred files in the course. It looks up the folder when a locked file of that
+  name is in the list. A run that takes a published file item to a file the
+  state does not know reads the same list, and so do a dry run and `status`
+  before it. It locks the file again and names it under "Locked on Canvas". When
+  Canvas will not give that list, the file is not sent and its page fails with
+  the reason; the next run sends both.
 - A dry run and `status` name a file that the run may open to students because
   its unpublished file item was deleted in Canvas, under "May unlock on Canvas".
   They only said "1 row dropped", and the run after them unlocked the file.
@@ -1600,8 +1603,8 @@ migration, which `npx coursewright migrate` carries out and
   run that got no answer says that the file may be open, and the next `push` or
   `sync`, for any module, looks for it and locks it, under "Locked on Canvas
   after all". That costs the list of the course's files, one request for each
-  hundred, and one for the folder, in a run that finds such a mark and in no
-  other. `reset-sync-state` names such a file before it asks.
+  hundred, and one for the folder, in the run that finds such a mark.
+  `reset-sync-state` names such a file before it asks.
 - `movetomodule-item` no longer warns that a file item whose `file_ref` it had
   to respell goes up "as a new Canvas file", with the old one left behind, nor
   that a binary which could not come along would overwrite the file of the same
