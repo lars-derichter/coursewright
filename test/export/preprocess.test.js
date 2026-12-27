@@ -768,6 +768,25 @@ describe('preprocessItem', () => {
     });
   });
 
+  it('reads an empty item of a list in a list as pandoc does, not as the website', () => {
+    // Behind a block of code the website reads `- -` as an item with a hyphen,
+    // so the HTML under it goes on to the last line, link and all. In
+    // docs/limitations.md; this holds what an export does with it today.
+    const page = '\tcode\n- - \n\t</details>\n\ttext\n  | a | [b](02-b.md) |';
+    const read = (includedPaths) =>
+      preprocessItem(
+        page,
+        { relativePath: '01-mod/01-a.md' },
+        { courseDir: '/x', includedPaths, anchorFor: () => 'sec-b' },
+      );
+    assert.equal(
+      read(new Set(['01-mod/02-b.md'])),
+      page.replace('02-b.md', '#sec-b'),
+    );
+    // And no link to a page that is not in the document.
+    assert.equal(read(new Set()), page.replace('[b](02-b.md)', 'b'));
+  });
+
   it('follows a reference to an image and to a page as an inline one', () => {
     const images = new Map();
     const out = preprocessItem(

@@ -80,6 +80,13 @@ Their short list, in full:
   the comment above the block, where it may have as many as it likes. A `<pre>`
   between two tags is cut the same way: what comes after its blank line is a
   paragraph and no longer code. The markdown export drops every comment whole.
+- **An export reads one form of an empty list item in another way.** Right under
+  a line of text, or as the first thing after an indented block of code, `- -`
+  with nothing behind it is one item with a hyphen in it to the website, and a
+  list in a list to an export. When the lines under it are HTML, the two can end
+  that HTML at another line: `[text](other.md)` below it may then be a link in
+  the document where the website shows it as typed. Write the text of the item
+  behind its marker, `- - text`, and the two agree.
 - **An image that an SVG only links to is shown nowhere.** A drawing can hold a
   picture by its path, as `<image href="/Users/you/photo.png">`. The website,
   Canvas and a Word export leave its place empty, and a PDF export stops and
