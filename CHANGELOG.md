@@ -2687,6 +2687,14 @@ migration, which `npx coursewright migrate` carries out and
   confirmed at another address, show a line break or an escape sequence in the
   name of the file as text. And with `--verbose`, a run names a file it could
   not ask Canvas about at its end, which no run printed.
+- A new file whose upload got no answer, and whose module you renamed before the
+  next push, no longer goes up a second time beside the first, which stayed in
+  **Files** as a locked file that nothing here knew of. The next `push` or
+  `sync` locks the first file as before, compares it with what was sent, and
+  puts the item on it. When you renamed the file itself or deleted its item, the
+  first file is listed as orphaned on Canvas from then on and `--prune-canvas`
+  deletes it. The comparison takes one download, in the run that finds such a
+  file.
 
 ### For Work on Coursewright Itself
 

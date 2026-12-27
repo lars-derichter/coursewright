@@ -1545,7 +1545,7 @@ describe('loadState and the shape of the sync state', () => {
     const ref = '01-intro/_files/key.docx';
     const byPath = { name: 'key.docx', folder: '01-intro/_files' };
     const byId = { name: 'key.docx', folder_id: 300 };
-    for (const place of [byPath, byId]) {
+    for (const place of [byPath, byId, { ...byPath, sha256: '9f2c' }]) {
       write({ unanswered_uploads: { [ref]: place } });
       const loaded = loadState({ file, env: ENV });
       assert.deepEqual(loaded.unanswered_uploads, { [ref]: place });
@@ -1557,6 +1557,7 @@ describe('loadState and the shape of the sync state', () => {
       {},
       { name: 'key.docx' },
       { folder: 'a' },
+      { ...byPath, sha256: 3 },
     ]) {
       write({ unanswered_uploads: { [ref]: wrong } });
       refused('unanswered_uploads', 'not the name and the folder of a file');

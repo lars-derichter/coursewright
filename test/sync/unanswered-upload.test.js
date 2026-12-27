@@ -5,6 +5,7 @@ const path = require('path');
 const { setTimeout: sleep } = require('node:timers/promises');
 
 const { applyRenames } = require('../../cli/course-changes');
+const { hashText } = require('../../lib/project/hash');
 const { filesCourse } = require('../helpers/files-course');
 const { attachSyncStateListener } = require('../helpers/sync-state-listener');
 
@@ -48,7 +49,11 @@ const TREE = {
   '02-next/01-more.md': '---\ntitle: More\npublished: true\n---\n\nMore.\n',
 };
 
-const MARK = { name: 'course.docx', folder: '01-start/_files' };
+const MARK = {
+  name: 'course.docx',
+  folder: '01-start/_files',
+  sha256: hashText('v1'),
+};
 const LATE =
   /Locked on Canvas after all[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file 7000\)/;
 const WOULD =
@@ -318,15 +323,69 @@ describe('an upload without an answer whose module a command renames', () => {
     return course;
   }
 
+  /** That the first file is on no list but this one, until a prune takes it. */
+  async function listedAndPruned(course) {
+    assert.match(
+      await course.run('status'),
+      /Orphaned on Canvas[^]*Canvas file 7000: "course\.docx", which a file item was on/,
+    );
+    await course.run('push', { pruneCanvas: true });
+    assert.equal(course.canvas.file(7000), undefined);
+    assert.match(await course.run('status'), /Nothing to do/);
+  }
+
   it('is locked by the next push, which names the file by its path now', async (t) => {
     const course = await renamed(t);
     const status = await course.run('status');
     assert.match(status, /- 01-begin\/_files\/course\.docx\n/);
     const out = await course.run('push');
     assert.match(out, /after all[^\n]*\n {2}- 01-begin\/_files\/course\.docx/);
-    assert.deepEqual(locks(course)[0], [7000, { locked: true }]);
+    assert.deepEqual(locks(course), [[7000, { locked: true }]]);
     assert.ok(!isOpen(course));
     assert.equal(course.state().unanswered_uploads, undefined);
+    // The item is on that file, as it would be had the answer come.
+    assert.equal(course.canvas.uploads.length, 0);
+    const row = course.state().modules['01-begin'].items['01-begin/02-word.md'];
+    assert.equal(row.canvas_id, 7000);
+    assert.equal(row.published, false);
+    assert.equal(course.state().left_files, undefined);
+    assert.equal(course.canvas.count('GET', /\/download\/7000$/), 1);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('is left beside the new one when its bytes are not those that were sent', async (t) => {
+    // Somebody put a file there under that name since, for all this run knows.
+    const course = await renamed(t);
+    course.canvas.file(7000).bytes = Buffer.from('theirs');
+    const out = await course.run('push');
+    assert.match(out, /- 01-begin\/_files\/course\.docx \(Canvas file 7000\)/);
+    assert.ok(!isOpen(course));
+    assert.equal(course.canvas.uploads.length, 1);
+    assert.equal(course.state().left_files, undefined);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('is left beside the new one after a run of an earlier release', async (t) => {
+    const course = await renamed(t);
+    const state = course.state();
+    for (const mark of Object.values(state.unanswered_uploads)) {
+      delete mark.sha256;
+    }
+    course.setState(state);
+    await course.run('push');
+    assert.ok(!isOpen(course));
+    assert.equal(course.canvas.uploads.length, 1);
+    assert.equal(course.canvas.count('GET', /\/download\//), 0);
+  });
+
+  it('is listed once nothing here is for it, and a prune deletes it', async (t) => {
+    const course = await renamed(t);
+    course.remove('01-begin/02-word.md');
+    course.remove('01-begin/_files');
+    const out = await course.run('push');
+    assert.match(out, /- 01-begin\/_files\/course\.docx \(Canvas file 7000\)/);
+    assert.ok(!isOpen(course));
+    await listedAndPruned(course);
   });
 
   it('keeps its mark when Canvas refuses the lock and the item then goes up', async (t) => {
@@ -350,6 +409,8 @@ describe('an upload without an answer whose module a command renames', () => {
     );
     assert.ok(!isOpen(course));
     assert.equal(course.state().unanswered_uploads, undefined);
+    // The item has a file of its own by now.
+    await listedAndPruned(course);
   });
 
   it('is locked as well when the author publishes the item now', async (t) => {
@@ -365,6 +426,7 @@ describe('an upload without an answer whose module a command renames', () => {
     assert.ok(!isOpen(course), 'no item is on it');
     assert.ok(isOpen(course, id));
     assert.equal(course.state().unanswered_uploads, undefined);
-    assert.match(await course.run('status'), /Nothing to do/);
+    await listedAndPruned(course);
+    assert.ok(isOpen(course, id));
   });
 });

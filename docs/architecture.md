@@ -280,8 +280,8 @@ Key properties:
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 - **`unanswered_uploads`** is only there while a new file that the run is to
   lock is going up: the path of the binary, with the name and the folder it was
-  sent to. It stays when the answer to the upload never came. See
-  [The Lock of a File](#the-lock-of-a-file).
+  sent to and the hash of its bytes. It stays when the answer to the upload
+  never came. See [The Lock of a File](#the-lock-of-a-file).
 
 ### Where a File Goes on Canvas
 
@@ -1303,25 +1303,38 @@ A file that is new on Canvas has no id until the answer to its upload is in, and
 Canvas opens it to students as it arrives. So when an unpublished file item here
 closes the binary, the state has the place the upload goes to under
 `unanswered_uploads` (`uploadToClose`), from before the upload until its answer:
-the name and the folder, which is all that is known of the file. When the answer
-is lost, or the run ends before it, the run says that the file may be open, and
-the next `push` or `sync`, whatever module it is for, reads the list of the
-course's files, looks in that folder and locks the file it finds there under
-that name (`lockUnanswered`), before it writes anything else. It names the file
-under "Locked on Canvas after all". Nothing there means that the upload never
-arrived, and the mark goes without a word; so it does when the file is locked,
-and when the run publishes a file item on that binary. A file somebody put there
-under that name in between cannot be told from the one the upload left, so the
-run locks it and says so. Bytes that go over a file Canvas already has get no
-such mark: when their answer is lost, that file is as open or as locked as it
-was. A command that renames the file, its item or its module carries the mark to
-the new path (`moveUploadMarks` in `lib/sync/state.js`) and leaves the place in
-it, which is where the upload went. So a published item whose file goes up to
-its new place does not take the mark away (`isSentTo`): the next run still locks
-the first file. An unpublished item that goes up to its new place has a mark of
-its own to make, under the same path. When the first file could not be locked in
-that run, its mark is kept under the path the file went to
-(`keepEarlierUpload`), so that the next run still looks for it.
+the name and the folder, which is all that Canvas knows the file by until then,
+and the hash of the bytes. When the answer is lost, or the run ends before it,
+the run says that the file may be open, and the next `push` or `sync`, whatever
+module it is for, reads the list of the course's files, looks in that folder and
+locks the file it finds there under that name (`lockUnanswered`), before it
+writes anything else. It names the file under "Locked on Canvas after all".
+Nothing there means that the upload never arrived, and the mark goes without a
+word; so it does when the file is locked, and when the run publishes a file item
+on that binary. A file somebody put there under that name in between cannot be
+told from the one the upload left, so the run locks it and says so. Bytes that
+go over a file Canvas already has get no such mark: when their answer is lost,
+that file is as open or as locked as it was. A command that renames the file,
+its item or its module carries the mark to the new path (`moveUploadMarks` in
+`lib/sync/state.js`) and leaves the place in it, which is where the upload went.
+So a published item whose file goes up to its new place does not take the mark
+away (`isSentTo`): the next run still locks the first file.
+
+That run also has to say whose the first file is, as no row names it and the
+binary goes to another place by now, or nowhere (`keepUnanswered`). It downloads
+the file and compares it with the hash in the mark. With the bytes that were
+sent it is the course's own. When the binary has kept its name and its bytes, as
+after `rename-module`, the item takes that file and nothing goes up again
+(`earlierUpload`). Otherwise the file is one an item went away from: it gets a
+mark in `left_files`, so the next run and `status` list it and `--prune-canvas`
+deletes it. With other bytes, or with a mark of an older release, which has no
+hash, somebody may have put the file there: it stays, locked, and this run names
+it for the last time.
+
+An unpublished item that goes up to its new place has a mark of its own to make,
+under the same path. When the first file could not be locked in that run, its
+mark is kept under the path the file went to (`keepEarlierUpload`), so that the
+next run still looks for it.
 
 To lock a file again takes knowing that it was locked: from the file its row
 named, read before the upload, or from a file item Canvas listed on it. A file
