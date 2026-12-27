@@ -351,3 +351,55 @@ describe('setup --yes writes everything or nothing', () => {
     assert.ok(!fs.existsSync(path.join(root, 'course', '01-getting-started')));
   });
 });
+
+describe('setup and the picture of the landing page', () => {
+  const SHIPPED = path.join(__dirname, '..', '..', 'starter', 'course');
+  const PICTURE = '_files/buymeacoffee.svg';
+
+  /** A course with the landing page of `starter/`, its picture and a page. */
+  function fresh(body = '') {
+    const root = project();
+    const course = path.join(root, 'course');
+    fs.mkdirSync(path.join(course, '_files'));
+    for (const file of ['index.md', PICTURE]) {
+      fs.copyFileSync(path.join(SHIPPED, file), path.join(course, file));
+    }
+    fs.writeFileSync(
+      path.join(course, '01-getting-started', '01-a.md'),
+      `---\ntitle: A\n---\n\n${body}\n`,
+    );
+    return { root, course };
+  }
+  const copied = (root) => {
+    const flags = ['--no-canvas', '--course-home', 'copy'];
+    const { status, output } = setup(root, '--yes', ...flags);
+    assert.equal(status, 0, output);
+    return output;
+  };
+
+  it('takes it away with the page', () => {
+    const { root, course } = fresh();
+    assert.match(copied(root), /Removed course\/_files\/buymeacoffee\.svg/);
+    assert.equal(fs.existsSync(path.join(course, '_files')), false);
+  });
+
+  it('leaves it to another page that shows it', () => {
+    const { root, course } = fresh(`![](../${PICTURE})`);
+    assert.doesNotMatch(copied(root), /Removed/);
+    assert.equal(fs.existsSync(path.join(course, PICTURE)), true);
+  });
+
+  it('leaves one the author changed, and what else is in the folder', () => {
+    const { root, course } = fresh();
+    fs.writeFileSync(path.join(course, PICTURE), '<svg/>');
+    assert.doesNotMatch(copied(root), /Removed/);
+    assert.equal(fs.readFileSync(path.join(course, PICTURE), 'utf8'), '<svg/>');
+
+    const other = fresh();
+    fs.writeFileSync(path.join(other.course, '_files', 'own.png'), 'own');
+    copied(other.root);
+    assert.deepEqual(fs.readdirSync(path.join(other.course, '_files')), [
+      'own.png',
+    ]);
+  });
+});

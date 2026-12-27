@@ -32,6 +32,7 @@ const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { LICENSES, findLicense } = require('../lib/config/footer');
 const { readTheme } = require('../lib/config/theme');
 const { RefusalError } = require('../lib/errors');
+const { hashText } = require('../lib/project/hash');
 const { loadYaml } = require('../lib/load-yaml');
 const { resolveStyle } = require('../lib/export/style-resolver');
 const { visible } = require('../lib/visible-text');
@@ -67,6 +68,19 @@ const TUTORIAL_MODULE = path.join(PROJECT_ROOT, 'course', '01-getting-started');
  * still carry the older file, and that is exactly the one that needs the offer.
  */
 const TOOLING_INDEX_TITLE = 'Write Your Course in Markdown';
+
+/**
+ * The picture on that landing page, which nothing else in the course shows, and
+ * the hash of it as it was shipped.
+ */
+const TOOLING_INDEX_PICTURE = path.join(
+  PROJECT_ROOT,
+  'course',
+  '_files',
+  'buymeacoffee.svg',
+);
+const TOOLING_INDEX_PICTURE_HASH =
+  'e352c690c8f6ecd576275a2e51397318fe05714e3e38cc69af133dd258d6cc62';
 
 /** Where the tutorial module stays readable after a course deletes its copy. */
 const TUTORIAL_REPOSITORY_URL =
@@ -595,6 +609,34 @@ function installTemplates(copies) {
 }
 
 /**
+ * Take the picture of the tooling's landing page away with the page, or
+ * `validate` warns in a new course about a file nothing shows. Not one the
+ * author changed, and not while another page of the course names it.
+ */
+function removeToolingPicture() {
+  const file = TOOLING_INDEX_PICTURE;
+  const content = readIfPresent(file);
+  if (content === null || hashText(content) !== TOOLING_INDEX_PICTURE_HASH) {
+    return;
+  }
+  const courseDir = path.dirname(COURSE_INDEX_FILE);
+  const named = fs
+    .readdirSync(courseDir, { recursive: true })
+    .filter((name) => /\.mdx?$/.test(name))
+    .some((name) =>
+      readIfPresent(path.join(courseDir, name))?.includes(path.basename(file)),
+    );
+  if (named || !mayChange(path.dirname(file))) return;
+  fs.rmSync(file);
+  const folder = path.dirname(file);
+  if (fs.readdirSync(folder).length === 0) fs.rmdirSync(folder);
+  log.info(
+    `[setup] Removed ${toPosixPath(path.relative(PROJECT_ROOT, file))}, ` +
+      'which only the old home page showed',
+  );
+}
+
+/**
  * Why a file cannot be written, or null when it can: it is a folder, or it, or
  * the folder it goes into, is not the author's to change.
  */
@@ -978,6 +1020,13 @@ async function setup(options = {}) {
 
     // Every answer is in, and every file can take it.
     installTemplates(copies);
+    if (
+      indexContent !== null &&
+      isToolingIndex(indexContent) &&
+      copies.some(({ dest }) => dest === COURSE_INDEX_FILE)
+    ) {
+      removeToolingPicture();
+    }
     if (updated !== source) {
       fs.writeFileSync(CONFIG_FILE, updated, 'utf8');
       log.info(`\n[setup] Wrote ${path.relative(PROJECT_ROOT, CONFIG_FILE)}`);

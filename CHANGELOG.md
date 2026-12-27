@@ -2213,6 +2213,10 @@ migration, which `npx coursewright migrate` carries out and
 - A push says of a link to a page behind a symbolic link what
   `npx coursewright validate` says of it: that it is left as written and leads
   nowhere on Canvas. It said nothing, and wrote the page twice as well.
+- `npx coursewright setup` takes the picture of the landing page away with it
+  when it replaces that page, and `npx coursewright validate` no longer warns in
+  such a course about `course/_files/buymeacoffee.svg`. It stays where another
+  page shows it or where you changed it.
 - A command that a message tells you to run has the path in it in quotes where
   your terminal needs them, as in `npx coursewright publish '01-intro/02-b c'`.
   A folder with a space in its name was read as two, and not found.
