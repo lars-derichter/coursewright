@@ -12,7 +12,35 @@ const { toPosixPath } = require('../lib/paths/posix');
 const placeOf = (own) =>
   own.fromRoot ? 'a path on your computer' : 'a path that leads out of course/';
 
+const SHOWN_NOWHERE =
+  'What is there is shown nowhere, not on the website, on Canvas or in an export';
 const ADVICE = 'Embed the picture in the SVG, or save the drawing as a PNG.';
+
+/**
+ * What to say of a path a drawing links to, by the element it stands on: what
+ * becomes of it, and what to do about it.
+ */
+function adviceFor(element) {
+  if (element === '?xml-stylesheet') {
+    return [
+      'No reader of the course gets that style sheet',
+      'Put its rules in a `<style>` in the drawing, or take the line out.',
+    ];
+  }
+  if (element === 'a') {
+    return [
+      'It is a link to click, which opens nothing for a reader',
+      'Link to an address on the web, or take the link out.',
+    ];
+  }
+  if (element === 'image' || element === 'feImage') {
+    return [SHOWN_NOWHERE, ADVICE];
+  }
+  return [
+    SHOWN_NOWHERE,
+    'Put what it links to in the drawing itself, or save the drawing as a PNG.',
+  ];
+}
 
 /** The most a compressed drawing may hold, unpacked: no drawing is this long. */
 const MOST_UNPACKED = 64 * 1024 * 1024;
@@ -67,8 +95,9 @@ function svgWarnings(courseDir) {
     if (svg === null) continue;
     const own = machinePath(svg, file);
     if (own) {
+      const [becomes, advice] = adviceFor(own.element);
       warnings.push(
-        `${file}: the drawing links to ${own.address}, ${placeOf(own)}. What is there is shown nowhere, not on the website, on Canvas or in an export, and the path is published with the drawing. ${ADVICE}`,
+        `${file}: the drawing links to ${own.address}, ${placeOf(own)}. ${becomes}, and the path is published with the drawing. ${advice}`,
       );
       continue;
     }

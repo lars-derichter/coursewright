@@ -670,11 +670,11 @@ local function machine_path(svg, name)
       local element = tag:match("^<[%w_.-]+:([%w_.-]+)") or tag:match("^<([%w_.-]+)")
       -- An `<a>` is a link to click, where `/about` is a page of the website and
       -- `/Users/you/a` is not.
-      if on_disk then return address end
+      if on_disk then return address, element end
       if element ~= "a" and not address:match("^#") and address ~= "" then
-        if address:match("^/[^/]") or address == "/" then return address end
+        if address:match("^/[^/]") or address == "/" then return address, element end
         local is_web = address:match("^//") or address:match("^%a[%w+.-]*:")
-        if not is_web and leaves_course(address, name) then return address end
+        if not is_web and leaves_course(address, name) then return address, element end
       end
     end
   end
@@ -720,11 +720,15 @@ local function embedded(el, name)
       -- Word keeps the SVG as it is, and with it the name of whoever drew it,
       -- in a path that shows no picture on any other machine. A PDF export
       -- stops at such a drawing.
-      local linked = kind == "image/svg+xml" and machine_path(contents, name)
+      local linked, element
+      if kind == "image/svg+xml" then linked, element = machine_path(contents, name) end
       if linked then
+        -- A picture can be embedded. A style sheet or a link to click cannot.
+        local is_picture = element == "image" or element == "feImage"
         say("The image " .. name .. where() .. " links to a file by a path on a computer, "
           .. linked .. ", and the Word document carries that path. "
-          .. "Embed the picture in the SVG, or save the drawing as a PNG.")
+          .. (is_picture and "Embed the picture in the SVG" or "Take the path out of the SVG")
+          .. ", or save the drawing as a PNG.")
       end
       el.src = word_name(name)
       pandoc.mediabag.insert(el.src, mime, contents)

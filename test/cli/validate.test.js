@@ -1159,6 +1159,34 @@ describe('validateModules — what an SVG links to', () => {
     }
   });
 
+  it('says of each kind of link what becomes of it and what to do', () => {
+    const svg = (body) =>
+      `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+    const PUBLISHED = 'and the path is published with the drawing.';
+    for (const [drawing, address, rest] of [
+      [
+        `<?xml-stylesheet href="/Users/someone/a.css"?>${svg('')}`,
+        '/Users/someone/a.css',
+        `No reader of the course gets that style sheet, ${PUBLISHED} Put its rules in a \`<style>\` in the drawing, or take the line out.`,
+      ],
+      [
+        svg('<a href="/home/someone/notes.pdf"><path d="M0 0h9"/></a>'),
+        '/home/someone/notes.pdf',
+        `It is a link to click, which opens nothing for a reader, ${PUBLISHED} Link to an address on the web, or take the link out.`,
+      ],
+      [
+        svg('<use href="file:///Users/someone/shapes.svg#arrow"/>'),
+        'file:///Users/someone/shapes.svg#arrow',
+        `What is there is shown nowhere, not on the website, on Canvas or in an export, ${PUBLISHED} Put what it links to in the drawing itself, or save the drawing as a PNG.`,
+      ],
+    ]) {
+      writeItem('_files/drawing.svg', drawing);
+      assert.deepEqual(run().warnings, [
+        `01-module/_files/drawing.svg: the drawing links to ${address}, a path on your computer. ${rest}`,
+      ]);
+    }
+  });
+
   it('warns about a linked picture that names no folder, because a PDF export stops there', () => {
     writeItem('_files/photo.png', 'binary');
     writeItem('02-photo.md', '---\ntitle: P\n---\n\n![P](_files/photo.png)\n');

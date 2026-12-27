@@ -1514,6 +1514,27 @@ end
     ]) {
       assert.deepEqual(line(href), [], href);
     }
+    // A link to click is no picture to embed.
+    fs.writeFileSync(
+      path.join(files, 'linking.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">' +
+        '<a href="file:///Users/someone/notes.pdf"><path d="M0 0h9"/></a></svg>',
+    );
+    const images = new PageImages();
+    const { messages } = runPandocOn(
+      combined('![Alt](_files/linking.svg)', { courseDir, images }),
+      'docx',
+      images,
+    );
+    assert.deepEqual(
+      messages.split(/\r?\n/).filter((text) => text.startsWith('[export]')),
+      [
+        '[export] The image course/01-mod/_files/linking.svg of the page "A Page" ' +
+          'links to a file by a path on a computer, file:///Users/someone/notes.pdf, ' +
+          'and the Word document carries that path. Take the path out of the SVG, ' +
+          'or save the drawing as a PNG.',
+      ],
+    );
   });
 
   it('names an image in a Word document by what it is, whatever its name says', () => {

@@ -27,6 +27,17 @@ describe('what an SVG links to', () => {
     assert.equal(fromRoot('../photo.png', 'drawing.svg'), false);
     assert.equal(fromRoot('../photo.png', '_files/drawing.svg'), undefined);
   });
+
+  it('says which element the address stands on, for the advice that fits it', () => {
+    const on = (drawing) => machinePath(drawing, FILE)?.element;
+    assert.equal(on(svg('<image href="/Users/photo.png"/>')), 'image');
+    assert.equal(on(svg('<svg:use xlink:href="/Users/a.svg#b"/>')), 'use');
+    assert.equal(on(svg('<a href="file:///Users/notes.pdf"/>')), 'a');
+    assert.equal(
+      on(`<?xml-stylesheet href="/Users/someone/a.css"?>\n${svg('')}`),
+      '?xml-stylesheet',
+    );
+  });
 });
 
 describe('a path a drawing program notes in an SVG', () => {

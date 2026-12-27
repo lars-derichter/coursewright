@@ -959,8 +959,11 @@ migration, which `npx coursewright migrate` carries out and
   element of the drawing, on an `<a>` when it is a file on a disk or in a user's
   folder. A picture by a relative path or a web address is a warning as well:
   the website, Canvas and Word leave its place empty and a PDF export stops at
-  the drawing. A course with such a drawing gets a new warning, and `validate`
-  still passes.
+  the drawing. The warning says what becomes of the link and what to do about
+  it, by the element it stands on: a picture is to be embedded, the rules of a
+  linked style sheet go into a `<style>` in the drawing, and a link to click
+  gets a web address or goes. A course with such a drawing gets a new warning,
+  and `validate` still passes.
 - `validate` also warns about an SVG that holds a path on your computer outside
   an `href`: in a note of the program that drew it, as Inkscape keeps where a
   linked picture was (`sodipodi:absref`) and where the last export went

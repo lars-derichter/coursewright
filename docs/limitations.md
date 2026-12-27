@@ -93,15 +93,17 @@ Their short list, in full:
   names the drawing. That goes for a picture beside the SVG and for one at a web
   address too. Such a drawing at a web address is left out of the PDF, with a
   line that names the page. Embed the picture when you place it in the drawing,
-  or save the drawing as a PNG. The website, Canvas and a Word export take the
-  SVG as it is, so a path in it goes along, and with it the name of your
-  folders. `npx coursewright validate` names each such drawing and the address
-  in it, and a Word export says so again for a path on your computer. `validate`
-  also names a path that a drawing program left outside an `href`, in a note
-  such as the `sodipodi:absref` and `inkscape:export-filename` of Inkscape, in a
-  `url()` or an `@import` of a style or in an entity of the `<!DOCTYPE>`, and in
-  each but a note a path that leads out of `course/`: save as "Plain SVG" there.
-  A Word export carries such a note without a word, and a PDF does not have it.
+  or save the drawing as a PNG. A style sheet the drawing links to
+  (`<?xml-stylesheet href="…"?>`) reaches no reader either: put its rules in a
+  `<style>` in the drawing. The website, Canvas and a Word export take the SVG
+  as it is, so a path in it goes along, and with it the name of your folders.
+  `npx coursewright validate` names each such drawing and the address in it, and
+  a Word export says so again for a path on your computer. `validate` also names
+  a path that a drawing program left outside an `href`, in a note such as the
+  `sodipodi:absref` and `inkscape:export-filename` of Inkscape, in a `url()` or
+  an `@import` of a style or in an entity of the `<!DOCTYPE>`, and in each but a
+  note a path that leads out of `course/`: save as "Plain SVG" there. A Word
+  export carries such a note without a word, and a PDF does not have it.
 - **An export takes a remote image from an `https://` address only.** Pandoc
   fetches it while it builds the PDF or the Word file, so the server sees a
   request from the machine of whoever exports. An image at `http://…`,
