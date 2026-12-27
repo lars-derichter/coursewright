@@ -1553,6 +1553,13 @@ migration, which `npx coursewright migrate` carries out and
   mark stayed. The mark now goes with that line, which says to delete the file
   in the Files area if nobody wants it, and a later `--prune-canvas` leaves it.
   A preview says the same and keeps the mark.
+- A push or a sync that takes a file item to another file no longer deletes the
+  old one when somebody renamed it in Canvas since. A prune already left such a
+  file; this delete, which no flag asks for, did not look at its name, and the
+  line that a conflict was settled for the copy here said nothing of it. The
+  report now names the file under "Left on Canvas", once, with the name it has
+  there and the one it had, and it is yours to keep or to delete in the Files
+  area. It takes no request more.
 - A file no longer opens to students when a run takes one unpublished file item
   off it and could not make another one for it. The new item says
   `published: false` here, and its upload failed, so nothing in the sync state

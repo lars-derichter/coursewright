@@ -358,6 +358,8 @@ const LEFT_LOCKED_TITLE = 'Locked on Canvas before this run, and left locked';
 const WOULD_LEAVE_LOCKED_TITLE = 'Locked on Canvas, and would be left locked';
 const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 
+const LEFT_RENAMED_TITLE =
+  'Left on Canvas (renamed there while a file item was on it)';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
 const LOCKED_LATE_TITLE =
   'Locked on Canvas after all (an earlier run could not)';
@@ -378,6 +380,21 @@ function leftOpenLines(files) {
       `purpose. Students can open ${it}. The next \`sync\` writes \`published: true\` into the ` +
       `file ${one ? 'item' : 'items'}. If students should not have ${it}, ` +
       `lock ${it} in the Files area of the course first.`,
+  ];
+}
+
+/** The files that file items went away from and that somebody renamed. */
+function leftRenamedLines(files) {
+  if (files.length === 0) return [];
+  return [
+    ...files.map(
+      ({ itemPath, fileId, name, nameBefore }) =>
+        `  - "${name}" (Canvas file ${fileId}), which ${itemPath} was on as ` +
+        `"${nameBefore}"`,
+    ),
+    '  The run deletes the file an item leaves, but one that has another name ' +
+      "in Canvas is taken for somebody's own. No later run lists it: delete " +
+      'it in the Files area of the course if nobody wants it.',
   ];
 }
 
@@ -874,6 +891,9 @@ function unpublishedLines(unpublished) {
  * @param {Array<{ref: string, fileId: number, pages: string[],
  *   itemGone?: boolean, hidden?: boolean, closes?: string,
  *   marked?: boolean}>} [options.leftLocked] - The locked ones a page shows that it left alone.
+ * @param {Array<{itemPath: string, fileId: number, name: string,
+ *   nameBefore: string}>} [options.leftRenamed] - The files that file items
+ *   went away from and that somebody had renamed in Canvas, left there.
  * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
  *   and the run still prunes: false after a prune that was not confirmed.
  * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.
@@ -1051,6 +1071,7 @@ function buildReport(report, options = {}) {
   );
   section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
   section(LEFT_OPEN_TITLE, leftOpenLines(options.leftOpen || []));
+  section(LEFT_RENAMED_TITLE, leftRenamedLines(options.leftRenamed || []));
   section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
   section(LEFT_LOCKED_TITLE, leftLockedLines(options.leftLocked || []));
 
@@ -1440,7 +1461,7 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
 /**
  * The sections of the report a run under `--quiet` prints: the two that fail
  * it, the five that say what students can open on Canvas since, or cannot, and
- * the one that no later run has.
+ * the two that no later run has.
  */
 const QUIET_SECTIONS = new Set([
   'Skipped',
@@ -1451,6 +1472,7 @@ const QUIET_SECTIONS = new Set([
   CLOSED_TITLE,
   LEFT_LOCKED_TITLE,
   ORPHAN_FORGOTTEN_TITLE,
+  LEFT_RENAMED_TITLE,
 ]);
 
 /**

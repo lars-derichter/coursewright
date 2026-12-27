@@ -350,20 +350,28 @@ somebody added, and a `push` or a `sync`, for any module that Canvas listed it
 in, removes it first (`remove-canvas-item`, `planLeftItems` in
 `lib/sync/plan.js` and `removeLeftItem` in `lib/sync/apply.js`).
 
-The old file goes after the old module item, and by then no row names it. The
-state therefore has it under `left_files`, from the save that puts the new file
-on the row until the old one is deleted (`markLeftFile` in `lib/sync/apply.js`).
-A run that is cut off in between, or whose delete Canvas refuses, leaves the
-mark, and every later run of `status`, `push`, `pull` or `sync` asks Canvas for
-that one file: a request for each mark, and none without one. While the file is
-there and nothing uses it, it stands under "Orphaned on Canvas" like an embedded
-file nothing embeds any more, under the same guards, and only a prune deletes it
-(`planLeftFiles` in `lib/sync/plan.js`). One that was renamed in Canvas, or that
-is locked and no file item here had locked, is somebody's by now: the run says
-so once and leaves it, with a prune as well, and no later run asks for it or
-deletes it. The mark goes with that line. It also goes when the file is gone,
-when a row names it again, or when an upload goes over it (`forgetDeadMarks` in
-the planner, `forgetLeftUnder` in the executor).
+The old file goes after the old module item, unless somebody renamed it in
+Canvas since: it is somebody's then, as it is to a prune, and the report names
+it once ("Left on Canvas") and leaves it. Canvas keeps the name a file went up
+under beside the one it shows, so the `GET` before the upload tells the two
+apart (`nameBeforeRename` in `lib/sync/apply.js`). A name that a pull or a sync
+took over, or that Canvas gave the file on a move of this course, is no such
+rename.
+
+By the time the old file goes no row names it. The state therefore has it under
+`left_files`, from the save that puts the new file on the row until the old one
+is deleted (`markLeftFile` in `lib/sync/apply.js`). A run that is cut off in
+between, or whose delete Canvas refuses, leaves the mark, and every later run of
+`status`, `push`, `pull` or `sync` asks Canvas for that one file: a request for
+each mark, and none without one. While the file is there and nothing uses it, it
+stands under "Orphaned on Canvas" like an embedded file nothing embeds any more,
+under the same guards, and only a prune deletes it (`planLeftFiles` in
+`lib/sync/plan.js`). One that was renamed in Canvas, or that is locked and no
+file item here had locked, is somebody's by now: the run says so once and leaves
+it, with a prune as well, and no later run asks for it or deletes it. The mark
+goes with that line. It also goes when the file is gone, when a row names it
+again, or when an upload goes over it (`forgetDeadMarks` in the planner,
+`forgetLeftUnder` in the executor).
 
 A file that moves here therefore stays in its old folder on Canvas until
 something else needs that place. Before an upload that is no replacement, the
@@ -1302,13 +1310,14 @@ The other runs that exit non-zero are those that could not do what they were
 asked: a side with no module in it (`reportEmptySide`), a prune with nobody to
 ask, and a course-wide list Canvas would not give, which `gatherCanvas` hands
 over as `failedLists`. `runCommand` in `cli/canvas/run.js` holds the rule. Under
-`--quiet` the report is not printed, so the runner sends eight of its sections
-to stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused",
-so that a run that fails on an entry there still says why, and "Unlocked on
+`--quiet` the report is not printed, so the runner sends nine of its sections to
+stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused", so
+that a run that fails on an entry there still says why, and "Unlocked on
 Canvas", "Open on Canvas" and the three that start with "Locked on Canvas",
-which fail nothing and say what students can open since, or cannot. The eighth,
-"Orphaned on Canvas (left there, as somebody renamed or locked it)", is there
-because no later run says it.
+which fail nothing and say what students can open since, or cannot. The other
+two, "Orphaned on Canvas (left there, as somebody renamed or locked it)" and
+"Left on Canvas (renamed there while a file item was on it)", are there because
+no later run says it.
 
 ## Link Resolution
 

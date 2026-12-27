@@ -272,7 +272,8 @@ only what differs is written.
   checks all three parts of that before it does: Canvas came back with a
   different file id, the name Canvas holds the old file under really did change,
   and no other row in `.canvas-sync.json` still names it. Miss any one and the
-  old file stays where it is.
+  old file stays where it is. So does one that somebody renamed in Canvas since,
+  which the report names.
 - **A text header is an ordinary item.** It is matched on its module item id
   like anything else, so one added by hand in Canvas is adopted or left alone by
   the same rules. Push never regenerates the set from your subfolder names.

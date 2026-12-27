@@ -691,6 +691,7 @@ async function runCommand(command, options = {}) {
     unlocked: [],
     leftLocked: [],
     leftOpen: [],
+    leftRenamed: [],
   };
   // What the run and its preview both judge the lock of a file by.
   const known = {
@@ -767,6 +768,7 @@ async function runCommand(command, options = {}) {
     wouldLeaveLocked: foundLocks,
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
+    leftRenamed: outcome.leftRenamed,
     pruneCanvas: policy.pruneCanvas === true,
     pruneLocal: policy.pruneLocal === true,
     pruneCanvasUnconfirmed: wanted.canvas ? unconfirmed : undefined,

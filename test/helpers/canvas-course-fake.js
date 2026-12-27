@@ -129,8 +129,10 @@ function fakeCanvasCourse({
       id,
       folder: folder.replace(/^\/+/, ''),
       name,
-      // What it was uploaded as, which no later name changes.
-      filename: name,
+      // What it was uploaded as, which no later name changes, spelt as in an
+      // address (`caf%C3%A9.png`, `my+plan.pdf` in the recordings of the
+      // uploads `p7b-g9b-push` and `p6b-g2-push`).
+      filename: encodeURIComponent(name).replace(/%20/g, '+'),
       bytes: Buffer.from(bytes),
       modified_at: now(),
       published,
