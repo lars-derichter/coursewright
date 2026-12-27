@@ -2764,6 +2764,11 @@ migration, which `npx coursewright migrate` carries out and
   item here closes, as a `sync` does. After a push it said "Canvas: 1 item
   published" under "Left alone" for such an item, on every run, although no push
   would have published it.
+- A new file under the title of a page, an assignment or a discussion that was
+  deleted in Canvas, and whose own file is gone, is created by a `push`. It was
+  held as a possible rename of the old file, a question that only a `sync` in a
+  terminal asks, so a course that is only pushed never got the page. A question
+  about an item that Canvas still has is unchanged.
 
 ### For Work on Coursewright Itself
 

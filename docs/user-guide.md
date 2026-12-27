@@ -812,7 +812,8 @@ in a script.
 - **A module contested under the default `--order ask` is left as it is** on
   both sides and named in the report. That does not fail the run, so a script
   that cares should pin `--order`.
-- **A possible rename goes unanswered**, and neither path is touched.
+- **A possible rename goes unanswered**, and neither path is touched. An item
+  that is gone from Canvas raises no such question: the new file is created.
 - **A page that would lose something is skipped.** When the Canvas version holds
   an element markdown cannot, `sync` and `pull` ask before they write it over
   your file. Without an answer the file stays as it is, the report names the

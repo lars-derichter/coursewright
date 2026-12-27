@@ -508,6 +508,12 @@ module the state does not link to Canvas, outside the scope. The run that covers
 the module creates or pairs it and records the move with it, so until then the
 row stays where it was and the report names the move under "Needs a decision".
 
+A file renamed and edited in one go is a question: same folder, same title, and
+other contents. Only a `sync` in a terminal asks it, and until somebody answers
+no run touches either path. It is not asked about a row whose item no module of
+the course holds (`hasNothingToCarry` in `lib/sync/plan.js`): the new file is
+made, and the row is dropped as that of any item gone on both sides.
+
 A module entry can lack a Canvas id. `movetomodule-item` and a pull leave one
 when an item goes to a folder no push has made a module of, because the row has
 to be filed somewhere. The planner reads such an entry as a module still to
