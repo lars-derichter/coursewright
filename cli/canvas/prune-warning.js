@@ -433,6 +433,13 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
         `  - ${visible(action.itemPath)} ("${visible(action.title)}")${why}`,
       );
     }
+    // The delete asks for the file again, and what it then finds can keep it:
+    // the count above is of what the prune goes for, not of what it deletes.
+    log.info(
+      '  Canvas is asked about each first: one that somebody replaced or ' +
+        'renamed there, or that something still uses, is left, and the ' +
+        'report says why.',
+    );
   }
 
   describeHeldBack(held, { tag });

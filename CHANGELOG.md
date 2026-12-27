@@ -1731,6 +1731,11 @@ migration, which `npx coursewright migrate` carries out and
   to download or delete it in the Files area. A dry run of a prune says the
   same, and also names a file that stays because it was renamed in Canvas; it
   asks Canvas for each embedded file to be deleted, as the prune itself does.
+- The list a prune shows above its question says that a file in it can be left.
+  A prune asks Canvas about each file as it comes to delete it, and leaves one
+  that somebody replaced or renamed there or that something still uses. The list
+  said "to remove from Canvas" of such a file all the same, and the question
+  counted it. A preview already leaves such a file out.
 - A `push` or a `sync` no longer opens a file that somebody locked in Canvas
   when the file item on it goes. A `sync` writes `published: false` into an item
   whose file was locked there, or that came to such a file. The item then looked

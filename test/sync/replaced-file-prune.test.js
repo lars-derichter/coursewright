@@ -83,6 +83,11 @@ describe('a prune of an embedded file that somebody replaced in Canvas', () => {
 
       const out = await course.run(command, { pruneCanvas: true });
       assert.match(out, why);
+      // The list above the question is of what the prune goes for.
+      assert.match(
+        out,
+        /1 embedded file nothing in course\/ points at any more, to remove from Canvas:\n {2}- [^\n]*plan\.docx[^\n]*\n {2}Canvas is asked about each first: one that somebody replaced or renamed there, or that something still uses, is left, and the report says why\./,
+      );
       assert.deepEqual(fileRequests(course), [`GET /api/v1/files/${id}`]);
       assert.equal(course.canvas.file(theirs).bytes.toString(), 'theirs');
       assert.equal(process.exitCode, 0);
