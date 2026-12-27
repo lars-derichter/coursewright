@@ -831,6 +831,10 @@ migration, which `npx coursewright migrate` carries out and
   more of the same text on the website, and is in an export now. The first was
   gone from the document, and `[docs]` elsewhere on the page became a link by
   it; a link in the second stayed as typed.
+- Two quotes with nothing but a link definition between them, no blank line
+  either, stay two in an export, as they are on the website. The export takes
+  the definition out, and the two became one, where the HTML or the code the
+  first one ended with took in the second.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word

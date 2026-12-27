@@ -347,6 +347,22 @@ describe('inlineReferences', () => {
     );
   });
 
+  it('keeps two quotes apart that only a definition stands between', () => {
+    for (const [md, out] of [
+      ['> # A\n[a]: /a\n> [b]: /b\n> # B [a]', '> # A\n\n>\n> # B [a](/a)'],
+      ['> <pre>\n[a]: /a\n[b]: /b\n> B [a]', '> <pre>\n\n> B [a](/a)'],
+      // In a list, and in a quote around the two.
+      ['- > # A\n  [a]: /a\n  > B [a]', '- > # A\n\n  > B [a](/a)'],
+      ['> > # A\n> [a]: /a\n> > B [a]', '> > # A\n>\n> > B [a](/a)'],
+      // No blank line where there was one, or where only one is a quote.
+      ['> # A\n\n[a]: /a\n\n> B [a]', '> # A\n\n> B [a](/a)'],
+      ['> # A\n[a]: /a\n# B [a]', '> # A\n# B [a](/a)'],
+      ['# A\n[a]: /a\n> B [a]', '# A\n> B [a](/a)'],
+    ]) {
+      assert.equal(inlineReferences(md), out);
+    }
+  });
+
   it('takes no line of a list in a quote for a definition, after one without its marker', () => {
     // The second line runs on without the `>`, and the third runs on in that.
     for (const md of [
