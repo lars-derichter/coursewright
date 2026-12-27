@@ -1221,7 +1221,8 @@ const INVARIANTS = {
   inputOrder: 'the plan does not depend on the order of an input array',
   scope: 'a -m run creates and deletes nothing the whole-course run does not',
   vanished: 'nothing disappears from either side that no delete named',
-  deleted: 'a delete that is reported took the item and its row',
+  deleted:
+    'a delete took the item and its row, or the run says of that item why not',
   executor: 'the executor carries out the plan without an error',
   converges: 'apply, then plan again, plans nothing',
   sameOrder: 'a push that leaves no order open ends with one on both sides',
@@ -1692,8 +1693,13 @@ function checkApplied(
     }
   }
   // Every delete of the plan was carried out on what it named, wherever the run
-  // had put that by then, or the run said why not.
+  // had put that by then, or the run said of that very item why not.
   const applied = new Set(result.outcome.applied);
+  const said = new Set([
+    ...result.outcome.skipped.map((entry) => entry.itemPath),
+    ...result.outcome.errors.map((failure) => failure.action.itemPath),
+    ...result.outcome.kept.map((entry) => entry.itemPath),
+  ]);
   const keysBefore = new Map(
     [...keysOf(before.local)].map(([key, was]) => [was, key]),
   );
@@ -1708,8 +1714,7 @@ function checkApplied(
       continue;
     }
     if (!applied.has(action)) {
-      const said = [...result.outcome.skipped, ...result.outcome.errors];
-      if (said.length === 0) {
+      if (!said.has(action.itemPath)) {
         fail('deleted', `${action.type} ${action.itemPath} not done`, {
           action,
         });
