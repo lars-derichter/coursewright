@@ -1,6 +1,5 @@
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn, spawnSync } = require('node:child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -10,6 +9,7 @@ const {
   docusaurusArgs,
   docusaurusBin,
 } = require('../../cli/site');
+const { LAST_RESORT_MS, runFor, spawnFor } = require('../helpers/process-tree');
 
 const REPO = path.resolve(__dirname, '../..');
 const CLI = path.join(REPO, 'cli', 'index.js');
@@ -118,52 +118,63 @@ describe('docusaurusArgs', () => {
 describe('npx coursewright build, preview and serve', () => {
   // In starter/, the course project this repository builds its demo site
   // from: the repository root is the package and no project.
-  function course(...args) {
-    return spawnSync(process.execPath, [CLI, ...args], {
+  const course = (t, ...args) =>
+    runFor(t, process.execPath, [CLI, ...args], {
       cwd: path.join(REPO, 'starter'),
-      encoding: 'utf8',
-      timeout: 60000,
     });
-  }
 
-  it('reaches docusaurus build with what follows --', () => {
-    const run = course('build', '--', '--help');
+  it('reaches docusaurus build with what follows --', async (t) => {
+    const run = await course(t, 'build', '--', '--help');
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /Usage: docusaurus build/);
   });
 
-  it('passes an option it does not declare through to Docusaurus', () => {
+  it('passes an option it does not declare through to Docusaurus', async (t) => {
     // `npm start -- --port <n>` from the VS Code extension arrives like this,
     // an option commander was told to let through. A --config that names no
     // file stops Docusaurus at once with a message of its own, which proves
     // the option got there.
     const missing = path.join(os.tmpdir(), 'cw-no-such-config.js');
-    const run = course('build', '--config', missing);
+    const run = await course(t, 'build', '--config', missing);
     assert.notEqual(run.status, 0);
     assert.match(run.stdout + run.stderr, /Config file at ".*" not found/);
   });
 
-  it('leaves -h to docusaurus start, where it is the host', () => {
+  it('leaves -h to docusaurus start, where it is the host', async (t) => {
     // `npm start -- -h 0.0.0.0` set the host while the script ran Docusaurus
     // directly. Had commander kept -h as this command's help, the run would
     // print it and exit 0 instead of reaching Docusaurus and its config error.
     const missing = path.join(os.tmpdir(), 'cw-no-such-config.js');
-    const run = course('preview', '-h', '127.0.0.1', '--config', missing);
+    const run = await course(
+      t,
+      'preview',
+      '-h',
+      '127.0.0.1',
+      '--config',
+      missing,
+    );
     assert.notEqual(run.status, 0, run.stdout);
     assert.match(run.stdout + run.stderr, /Config file at ".*" not found/);
 
-    const help = course('preview', '--help');
+    const help = await course(t, 'preview', '--help');
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, /Usage: coursewright preview/);
   });
 
-  it('leaves -h to docusaurus serve as well', () => {
+  it('leaves -h to docusaurus serve as well', async (t) => {
     const missing = path.join(os.tmpdir(), 'cw-no-such-config.js');
-    const run = course('serve', '-h', '127.0.0.1', '--config', missing);
+    const run = await course(
+      t,
+      'serve',
+      '-h',
+      '127.0.0.1',
+      '--config',
+      missing,
+    );
     assert.notEqual(run.status, 0, run.stdout);
     assert.match(run.stdout + run.stderr, /Config file at ".*" not found/);
 
-    const help = course('serve', '--help');
+    const help = await course(t, 'serve', '--help');
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, /Usage: coursewright serve/);
   });
@@ -218,7 +229,7 @@ describe('the Docusaurus process', () => {
     );
     fs.writeFileSync(
       path.join(scratch, 'hang.config.js'),
-      `require('fs').writeFileSync(process.env.CW_PROBE_PID_FILE, String(process.pid));
+      `require('fs').writeSync(1, 'CONFIG LOADED\\n');
        setInterval(() => {}, 1000);
        module.exports = new Promise(() => {});\n`,
     );
@@ -234,11 +245,12 @@ describe('the Docusaurus process', () => {
     return env;
   }
 
-  it('runs in the project, on the project, from the package binary', () => {
-    const run = spawnSync(
+  it('runs in the project, on the project, from the package binary', async (t) => {
+    const run = await runFor(
+      t,
       process.execPath,
       [CLI, 'build', '--config', path.join(scratch, 'report.config.js')],
-      { cwd: REPO, env: probeEnv(), encoding: 'utf8', timeout: 60000 },
+      { cwd: REPO, env: probeEnv() },
     );
     assert.equal(run.status, 1, run.stdout);
     const seen = JSON.parse(/PROBE (\{.*\}) END/.exec(run.stderr)[1]);
@@ -247,18 +259,17 @@ describe('the Docusaurus process', () => {
     assert.deepEqual(seen.argv.slice(1, 3), ['build', thin]);
   });
 
-  it("gets the shell's environment without what .env added", () => {
+  it("gets the shell's environment without what .env added", async (t) => {
     // `docusaurus build` never read .env while npm ran it directly. A page is
     // MDX, so a token in the environment is one expression away from the
     // built site.
-    const run = spawnSync(
+    const run = await runFor(
+      t,
       process.execPath,
       [CLI, 'build', '--config', path.join(scratch, 'report.config.js')],
       {
         cwd: REPO,
         env: probeEnv({ CW_PROBE_SHELL: 'set', CW_PROBE_BOTH: 'from-shell' }),
-        encoding: 'utf8',
-        timeout: 60000,
       },
     );
     const seen = JSON.parse(/PROBE (\{.*\}) END/.exec(run.stderr)[1]);
@@ -268,7 +279,7 @@ describe('the Docusaurus process', () => {
     assert.equal(seen.both, 'from-shell');
   });
 
-  it('gets no .env through npx coursewright check either', (t) => {
+  it('gets no .env through npx coursewright check either', async (t) => {
     // `check` runs each check as a child CLI. A child that inherited what
     // `check` loaded from .env would take it for the shell's own and pass it
     // on, so a `build` listed under checks.extra would leak the token after
@@ -282,11 +293,9 @@ describe('the Docusaurus process', () => {
       `title: Thin\nchecks:\n  extra:\n    - 'build --config ${report}'\n`,
     );
     try {
-      const run = spawnSync(process.execPath, [CLI, 'check'], {
+      const run = await runFor(t, process.execPath, [CLI, 'check'], {
         cwd: REPO,
         env: probeEnv({ CW_PROBE_SHELL: 'set' }),
-        encoding: 'utf8',
-        timeout: 120000,
       });
       assert.equal(run.status, 1, run.stdout);
       const seen = JSON.parse(/PROBE (\{.*\}) END/.exec(run.stderr)[1]);
@@ -303,24 +312,25 @@ describe('the Docusaurus process', () => {
   ]) {
     it(`is stopped by a SIGTERM sent to the CLI alone${when}`, async (t) => {
       if (process.platform === 'win32') return t.skip('no signals on Windows');
-      await stoppedBySigterm(late);
+      await stoppedBySigterm(t, late);
     });
   }
 
   /**
    * npm, or a terminal that signals only its direct child, ends the CLI
    * without the terminal's Ctrl+C reaching Docusaurus. Unforwarded, that
-   * leaves a dev server holding its port.
+   * leaves a dev server holding its port. Both write to the output the test
+   * reads, so its end is the end of the two of them.
    *
    * With `late` the CLI gets no further than having started Docusaurus until
    * the signal is sent, as on a busy machine: a signal that found the CLI
    * there ended it, and Docusaurus ran on.
    */
-  async function stoppedBySigterm(late) {
-    const pidFile = path.join(scratch, 'docusaurus.pid');
+  async function stoppedBySigterm(t, late) {
     const sent = path.join(scratch, 'sent');
-    for (const file of [pidFile, sent]) fs.rmSync(file, { force: true });
-    const child = spawn(
+    fs.rmSync(sent, { force: true });
+    const child = spawnFor(
+      t,
       process.execPath,
       [
         ...(late ? ['--require', path.join(scratch, 'late.js')] : []),
@@ -331,67 +341,38 @@ describe('the Docusaurus process', () => {
       ],
       {
         cwd: REPO,
-        env: probeEnv({
-          CW_PROBE_PID_FILE: pidFile,
-          ...(late && { CW_TEST_LATE: sent }),
-        }),
-        stdio: 'ignore',
+        env: probeEnv(late ? { CW_TEST_LATE: sent } : {}),
+        stdio: ['ignore', 'pipe', 'pipe'],
       },
     );
-    const exited = new Promise((resolve) => child.on('exit', resolve));
-    const alive = (pid) => {
-      try {
-        process.kill(pid, 0);
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    const until = async (condition, ms) => {
-      const deadline = Date.now() + ms;
-      while (Date.now() < deadline) {
-        if (condition()) return true;
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-      return condition();
-    };
+    let out = '';
+    child.stderr.on('data', (chunk) => (out += chunk));
+    const loaded = new Promise((resolve) => {
+      child.stdout.on('data', (chunk) => {
+        out += chunk;
+        if (out.includes('CONFIG LOADED')) resolve(true);
+      });
+    });
+    const ended = new Promise((resolve) => {
+      child.on('close', () => resolve('ended'));
+    });
+    const lastResort = new Promise((resolve) => {
+      const timer = setTimeout(resolve, LAST_RESORT_MS, 'out of time');
+      t.after(() => clearTimeout(timer));
+    });
 
-    // The file is there before its content is: read between the two it is
-    // empty, which is pid 0, and a signal to that goes to the group of this
-    // very process, which is always alive. So wait for the number.
-    const written = () => {
-      try {
-        const pid = Number(fs.readFileSync(pidFile, 'utf8'));
-        return Number.isInteger(pid) && pid > 0 ? pid : null;
-      } catch {
-        return null;
-      }
-    };
-
-    let docusaurusPid = null;
-    try {
-      assert.ok(
-        await until(() => written() !== null, 30000),
-        'Docusaurus never loaded the config',
-      );
-      docusaurusPid = written();
-      assert.ok(alive(docusaurusPid));
-
-      child.kill('SIGTERM');
-      fs.writeFileSync(sent, '');
-      await exited;
-      assert.ok(
-        await until(() => !alive(docusaurusPid), 10000),
-        'Docusaurus outlived the CLI',
-      );
-    } finally {
-      if (docusaurusPid && alive(docusaurusPid)) {
-        process.kill(docusaurusPid, 'SIGKILL');
-      }
-      if (child.exitCode === null && child.signalCode === null) {
-        child.kill('SIGKILL');
-      }
-    }
+    assert.equal(
+      await Promise.race([loaded, ended, lastResort]),
+      true,
+      `Docusaurus never loaded the config:\n${out}`,
+    );
+    child.kill('SIGTERM');
+    fs.writeFileSync(sent, '');
+    assert.equal(
+      await Promise.race([ended, lastResort]),
+      'ended',
+      'Docusaurus outlived the CLI',
+    );
   }
 });
 
@@ -407,17 +388,15 @@ describe('a theme that resolves to nothing', () => {
   });
   after(() => fs.rmSync(thin, { recursive: true, force: true }));
 
-  const run = (args) =>
-    spawnSync(process.execPath, [CLI, ...args], {
+  const run = (t, args) =>
+    runFor(t, process.execPath, [CLI, ...args], {
       cwd: thin,
       env: { ...process.env, CW_PROJECT_ROOT: thin },
-      encoding: 'utf8',
-      timeout: 60000,
     });
 
   for (const command of ['build', 'preview']) {
-    it(`is refused by ${command} in one line, before Docusaurus starts`, () => {
-      const result = run([command]);
+    it(`is refused by ${command} in one line, before Docusaurus starts`, async (t) => {
+      const result = await run(t, [command]);
       assert.equal(result.status, 1, result.stdout);
       assert.match(
         result.stderr,
@@ -430,10 +409,10 @@ describe('a theme that resolves to nothing', () => {
     });
   }
 
-  it('is left to a config the author gave', () => {
+  it('is left to a config the author gave', async (t) => {
     const config = path.join(thin, 'own.config.js');
     fs.writeFileSync(config, "throw new Error('OWN CONFIG LOADED');\n");
-    const result = run(['build', '--config', config]);
+    const result = await run(t, ['build', '--config', config]);
     assert.equal(result.status, 1, result.stdout);
     assert.match(result.stderr, /OWN CONFIG LOADED/);
     assert.doesNotMatch(result.stderr, /is not a built-in theme/);

@@ -6,6 +6,7 @@ const {
   downloadAndUnzipVSCode,
   resolveCliPathFromVSCodeExecutablePath,
 } = require('@vscode/test-electron');
+const { killTree } = require('../../helpers/process-tree');
 
 /**
  * Boots a real VS Code and runs `smoke.js` inside its extension host.
@@ -170,30 +171,6 @@ function hostEnv() {
     }
   }
   return env;
-}
-
-/** Kill a child and everything it started, which for Electron is a lot. */
-function killTree(pid, signal) {
-  if (process.platform === 'win32') {
-    // Killing a Windows process orphans its children rather than taking them
-    // with it, so the tree has to be named explicitly.
-    cp.spawnSync('taskkill', ['/F', '/T', '/PID', String(pid)], {
-      stdio: 'ignore',
-      windowsHide: true,
-    });
-    return;
-  }
-  // Spawned detached, so the child leads its own process group and a negative
-  // pid reaches the whole group.
-  try {
-    process.kill(-pid, signal);
-  } catch {
-    try {
-      process.kill(pid, signal);
-    } catch {
-      // Already gone, which is the outcome this wanted.
-    }
-  }
 }
 
 /** The pid of the command that is running, for a run that is stopped. */

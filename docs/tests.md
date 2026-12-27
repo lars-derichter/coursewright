@@ -424,6 +424,11 @@ in the real tree.
   from `test/helpers/temp-dir.js`, which removes it after the last test of the
   file. A removal in `process.on('exit')` comes too late for the guard
   `npm test` loads, which then fails the file.
+- A test that starts a command which starts a process of its own, as
+  `npx coursewright build` starts Docusaurus, does so with `runFor` or
+  `spawnFor` from `test/helpers/process-tree.js`. They end the command with
+  everything under it when the test ends, and `spawnSync` with a `timeout` ends
+  the command alone.
 - A test that runs the CLI against a throwaway project spawns it with
   `CW_PROJECT_ROOT` set to that project. Without it the CLI serves the nearest
   folder above its working directory that holds `course.config.yml`, so a child
