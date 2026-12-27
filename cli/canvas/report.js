@@ -644,7 +644,7 @@ function movedLocks(files, { kept = false, ahead = false } = {}) {
   return [
     ...files.map(
       ({ ref, fileId, pages, closedBy }) =>
-        `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closedBy} ` +
+        `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closedBy[0]} ` +
         `${ahead ? 'would close' : 'closes'} it`,
     ),
     kept
@@ -806,14 +806,17 @@ function closedUploadGroup(files) {
       'here as well, and a push that makes the item anew gives the file the ' +
       'state the item has here. If students should not have ' +
       `${it}, take the link off the page.`
-    : `If students should have ${it}, publish the file item: ` +
-      '`npx coursewright publish <path>`, then sync. If not, take the link ' +
-      'off the page.';
+    : `If students should have ${it}, publish ` +
+      (files.some(({ closedBy }) => closedBy.length > 1)
+        ? `each file item named with ${it}: ` +
+          '`npx coursewright publish <path…>`'
+        : 'the file item: `npx coursewright publish <path>`') +
+      ', then sync. If not, take the link off the page.';
   return [
     ...files.map(
       ({ ref, fileId, pages, closedBy }) =>
         `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}; ` +
-        `${closedBy} closes it`,
+        `${[...closedBy].sort().join(' and ')} ${closedBy.length === 1 ? 'closes' : 'close'} it`,
     ),
     `  Students cannot open ${it} from ${thosePages(files)}, new contents and ` +
       'all. A file item that says `published: false` closes its file wherever ' +

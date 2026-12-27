@@ -455,10 +455,12 @@ of them out, its lines can differ from those of the run, and the report of the
 run is the one to go by.
 
 **"Locked on Canvas for an unpublished file item here".** The line ends in the
-name of a file item that closes the file. That item says `published: false`
+name of the file item that closes the file. That item says `published: false`
 here, which closes the file for the page as well. The run that uploads the file
 says so, a first time or with new contents. Publish the item with
-`npx coursewright publish <path>` and sync, or take the link off the page.
+`npx coursewright publish <path>` and sync, or take the link off the page. When
+more file items on that file say `published: false`, the line names each, and
+the file opens once all of them are published: the command takes several paths.
 
 The line says something else when that file item is gone on Canvas: somebody
 deleted it there, and Canvas keeps the lock of an item that is deleted. To

@@ -1285,16 +1285,17 @@ mistake is not. Where a page students can see shows such a file and the answer
 to an upload says it is locked, the report names it under "Locked on Canvas",
 with the page. That is no failure and costs no request, so a locked file that no
 run uploads is not found. An upload of a file that an unpublished file item here
-closes is named too, with the item (`nameClosedUploads`): the counts of the
-report read as contents that students have. It has a heading of its own, "Locked
-on Canvas for an unpublished file item here", because the run stands behind that
-lock and only found the other. A file that is open under such a file item is
-named under "Open on Canvas with an unpublished file item here" (`leftOpen`), on
-a page or not. Somebody opened it in Canvas, and that state is weighed as that
-of any item: a `push` leaves it and says so, a `sync` and a `pull` write
-`published: true` here. A run that makes the module item of such a file has no
-item to read the state from yet, so it leaves the file as it is and the next
-`sync` takes the state.
+closes is named too, with each item that says `published: false`
+(`nameClosedUploads`), and not with one that is closed along with those: the
+counts of the report read as contents that students have. It has a heading of
+its own, "Locked on Canvas for an unpublished file item here", because the run
+stands behind that lock and only found the other. A file that is open under such
+a file item is named under "Open on Canvas with an unpublished file item here"
+(`leftOpen`), on a page or not. Somebody opened it in Canvas, and that state is
+weighed as that of any item: a `push` leaves it and says so, a `sync` and a
+`pull` write `published: true` here. A run that makes the module item of such a
+file has no item to read the state from yet, so it leaves the file as it is and
+the next `sync` takes the state.
 
 The same bytes uploaded again do the opposite: Canvas keeps the id of the file
 and unlocks it, whatever locked it. Within one run a file goes up once

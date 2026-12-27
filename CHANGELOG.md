@@ -2755,6 +2755,11 @@ migration, which `npx coursewright migrate` carries out and
   question, a dry run of the prune and `status` now have "it is locked in
   Canvas" beside it, at a request a file at most. A prune that you confirm still
   deletes it.
+- "Locked on Canvas for an unpublished file item here" names the file items that
+  say `published: false` as what closes a file. Where several file items are on
+  one file it could name one that says `published: true`, and publishing that
+  one opened nothing. It names all of them when more than one says so, because
+  the file opens once each is published.
 
 ### For Work on Coursewright Itself
 
