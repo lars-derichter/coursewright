@@ -2707,6 +2707,12 @@ migration, which `npx coursewright migrate` carries out and
   "Orphaned locally", and `--prune-local` then deleted it here. The same goes
   for one whose module item Canvas still lists: that item is replaced by one on
   the new object.
+- A page that links to a page of the same push no longer keeps a link that leads
+  nowhere on Canvas when that push was cut off, or when Canvas refused the other
+  page. A push writes such a page twice, the second time with the address of the
+  other one. When the second write never came, no later run sent the page again.
+  The next `push` or `sync` does now; a page an earlier release left that way
+  goes up when you edit it.
 
 ### For Work on Coursewright Itself
 

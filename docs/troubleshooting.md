@@ -334,7 +334,8 @@ items. Back the course up first: see [Backing up a Canvas course](backups.md).
 
 When pushing a course for the first time, pages that reference each other can't
 all resolve on the first pass. Push automatically runs a second pass to update
-links to newly-created pages. Use `--verbose` to see which items needed
+links to newly-created pages. When a run is cut off before that pass, the next
+`push` or `sync` makes it. Use `--verbose` to see which items needed
 re-resolution.
 
 In `--dry-run` mode, unresolved links are reported as warnings since the second

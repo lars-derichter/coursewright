@@ -275,7 +275,9 @@ Key properties:
   pushed or pulled, and only when its links lead to other Canvas files in the
   folder it is in now. See
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas). And from the save
-  after an upload of a file it names until its body names that file as well.
+  after an upload of a file it names until its body names that file as well. And
+  from its first write until the second one, when it links to an item the same
+  run has yet to make.
 - **`left_files`** is only there while a Canvas file that a file item went away
   from is still to be deleted: its id, with its name, its folder, and whether an
   unpublished file item had locked it. See
@@ -1456,7 +1458,12 @@ fingerprint, because a row describing the unresolved version would have every
 later sync see a Canvas-side change nobody made. It comes after the reorders of
 the run, so it asks where they left the item. A link to what only the website
 has a page for (the home page, a page behind a symbolic link) is not waited for:
-no run makes an item of it, so the page is written once.
+no run makes an item of it, so the page is written once. Until the second write
+is in, the row has `relink` (`noteUnresolved`), and a run that ends in between
+leaves it there, so the next `push` or `sync` sends the page again. It stays as
+well when Canvas refused the second write, or refused the item the page links
+to. A page whose link leads to nothing here, or into a module that a `-m` run
+leaves out, is not waited for.
 
 ### Refusals
 
