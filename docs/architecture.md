@@ -250,6 +250,10 @@ Key properties:
 - **`pending_locks`** is only there when a run could not finish the lock of a
   file: the Canvas files the next run is to lock, by id, each with its name. See
   [The Lock of a File](#the-lock-of-a-file).
+- **`pending_unlocks`** is only there when a run did not get to open a file that
+  it took an unpublished file item from: the Canvas files the next run is to
+  judge, by id, each with its name and the date it had then. See
+  [The Lock of a File](#the-lock-of-a-file).
 - **`lock_found`** on the row of a file item is only there beside
   `published: false`, when the file was locked on Canvas before the item took
   that state. The lock is somebody's in Canvas and not the item's, so it stays
@@ -1156,19 +1160,34 @@ by the run that took the item away (`nameHiddenLocks`, from `shownHidden` in
 `lib/sync/gather.js`), because the run that publishes the page reads no file and
 would say nothing.
 
+Between the request that takes the item off and the one that opens the file, the
+row that said whose lock it is goes to another file or goes altogether. So the
+state has the file under `pending_unlocks` (`markUnlock`), from before the item
+is taken off until the end of the run has judged the file (`settleUnlocks`),
+with the `updated_at` the file had. Every lock and unlock moves that date, and
+the delete of a module item does not. The next `push` or `sync` after a run that
+was cut off, whatever module it is for, reads the file with the gather, one
+request for each mark (`planPendingUnlocks` in `lib/sync/plan.js`), and judges
+it at its end by the same rules. A file with another date, or a mark without
+one, may have been locked by somebody since: it stays closed and is named under
+"Locked on Canvas before this run, and left locked". A mark goes when the file
+was judged, is open or is gone. It stays when Canvas refused the unlock and
+while a module item an earlier run left (`left_item`) is still on the file. Only
+a file that a page here shows gets one. A `pull` keeps it and says nothing.
+
 The report lists what was unlocked under "Unlocked on Canvas". When Canvas
 refuses, or would not list a module that may hold a file item, the file is under
-"Skipped" as `file-locked` and the run exits non-zero, because the file item is
-gone and no later run would look at the file. A dry run and `status` announce it
-under "Would unlock on Canvas" (`foreseeUnlocks`): the plan is played on a copy
-of the sync state and what is left is judged by the same rules, with an
-unpublished file item counted for the file it goes to. That takes no request,
-because the gather reads every file a file item is on, with its lock. A file
-whose item was deleted in Canvas is not read, so it is under "May unlock on
-Canvas": its row says that the item had it closed, and the run asks Canvas for
-the lock before it unlocks anything. What is not announced is a file that a page
-here shows for the first time in that run. The sections about a lock are printed
-under `--quiet` as well, since what students can open is no detail of a run.
+"Skipped" as `file-locked`, the run exits non-zero and the next one tries again.
+A dry run and `status` announce it under "Would unlock on Canvas"
+(`foreseeUnlocks`): the plan is played on a copy of the sync state and what is
+left is judged by the same rules, with an unpublished file item counted for the
+file it goes to. That takes no request, because the gather reads every file a
+file item is on, with its lock. A file whose item was deleted in Canvas is not
+read, so it is under "May unlock on Canvas": its row says that the item had it
+closed, and the run asks Canvas for the lock before it unlocks anything. What is
+not announced is a file that a page here shows for the first time in that run.
+The sections about a lock are printed under `--quiet` as well, since what
+students can open is no detail of a run.
 
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the

@@ -53,7 +53,10 @@ nothing knows they were to be locked, and they stay open to students. Run a
 new file whose upload got no answer, which the command names by its path here,
 since no run learnt its id. The same goes for a file that a run was to delete
 and did not: it stands under "Orphaned on Canvas" until a prune, and no run
-lists it once the state is gone.
+lists it once the state is gone. And the command names a file that a run was
+still to open, after it took an unpublished file item off it and was cut off:
+that file stays closed, and once the state is gone no run opens it. Run a `sync`
+first, or publish it in **Files**.
 
 ## reset-canvas
 

@@ -422,7 +422,12 @@ async function runAndCheck(
     announced = listedUnder('Would unlock on Canvas', dry);
     mentioned = [...announced, ...listedUnder('May unlock on Canvas', dry)];
   }
-  const { pending_locks: pending = {}, files: embedded } = course.state();
+  const {
+    pending_locks: pending = {},
+    // Files an earlier run took such an item from and did not get to open.
+    pending_unlocks: owed = {},
+    files: embedded,
+  } = course.state();
   const known = Object.keys(embedded);
 
   process.exitCode = 0;
@@ -495,7 +500,7 @@ async function runAndCheck(
         publishedIn(course, itemPath),
     );
     assert.ok(
-      command !== 'pull' && (says || closing.has(place)),
+      command !== 'pull' && (says || closing.has(place) || closedId in owed),
       `${place} was opened, and nothing here said so`,
     );
     if (says) {
@@ -535,6 +540,11 @@ async function runAndCheck(
     // Not one that a page here shows for the first time in this run.
     if (!known.includes(ref)) continue;
     assert.ok(mentioned.includes(ref), `${ref} was unlocked, unannounced`);
+  }
+
+  if (command !== 'pull' && !failed) {
+    const { pending_unlocks: left } = course.state();
+    assert.equal(left, undefined, 'an unlock is pending');
   }
 
   const lost = lostOpen(course, upload, placesBefore);

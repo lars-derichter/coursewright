@@ -102,6 +102,9 @@ const UNREPORTED_ACTIONS = new Set([
   'forget-left-file',
   'forget-left-item',
   'forget-next-file',
+  'forget-unlock',
+  // Under "Unlocked on Canvas", where it opened a file.
+  'unlock-canvas-file',
 ]);
 
 /**
@@ -672,8 +675,14 @@ function foundClosed(files, { ahead = false } = {}) {
 /** The ones a run would bring a file item to and leave locked, in a preview. */
 function wouldLeaveLockedLines(files) {
   return [
+    ...leftLockedGroup(
+      files.filter(({ closes }) => !closes),
+      { ahead: true },
+    ),
     ...wouldLeaveFoundLines(
-      files.filter(({ closers, closerOff }) => !closers && !closerOff),
+      files.filter(
+        ({ closes, closers, closerOff }) => closes && !closers && !closerOff,
+      ),
     ),
     ...foundClosed(
       files.filter(({ closers }) => closers),
@@ -749,7 +758,7 @@ function closedUploadGroup(files) {
   ];
 }
 
-function leftLockedGroup(files) {
+function leftLockedGroup(files, { ahead = false } = {}) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
@@ -757,8 +766,11 @@ function leftLockedGroup(files) {
     ? `An unpublished file item had ${it} locked. That item is gone, Canvas ` +
       'keeps the lock, and a pull changes nothing on Canvas. No later run ' +
       'knows that the lock was that of the item. '
-    : `${one ? 'It was' : 'They were'} locked before this run, which left ` +
-      `${it} locked: somebody may have locked ${it} in Canvas on purpose. `;
+    : ahead
+      ? `The run would leave ${it} locked: somebody may have locked ${it} in ` +
+        'Canvas on purpose. '
+      : `${one ? 'It was' : 'They were'} locked before this run, which left ` +
+        `${it} locked: somebody may have locked ${it} in Canvas on purpose. `;
   return [
     ...files.map(
       ({ ref, fileId, pages }) =>

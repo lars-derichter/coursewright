@@ -1526,6 +1526,21 @@ describe('loadState and the shape of the sync state', () => {
     refused('left_files["old"]');
   });
 
+  it('holds the files an earlier run was to unlock to their shape', () => {
+    const date = '2026-12-27T19:24:37Z';
+    for (const mark of [{ name: 'a.docx' }, { name: '', updated_at: date }]) {
+      write({ pending_unlocks: { 7002: mark } });
+      const loaded = loadState({ file, env: ENV });
+      assert.deepEqual(loaded.pending_unlocks, { 7002: mark });
+    }
+    write({ pending_unlocks: [] });
+    refused('pending_unlocks is not an object');
+    for (const wrong of ['a.docx', {}, { name: 'a.docx', updated_at: 3 }]) {
+      write({ pending_unlocks: { 7002: wrong } });
+      refused('pending_unlocks["7002"]', 'with its name under its Canvas id');
+    }
+  });
+
   it('holds the uploads that got no answer to their shape', () => {
     const ref = '01-intro/_files/key.docx';
     const byPath = { name: 'key.docx', folder: '01-intro/_files' };

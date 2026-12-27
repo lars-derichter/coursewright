@@ -410,9 +410,12 @@ it, and says so under "Unlocked on Canvas". When Canvas refuses, or would not
 list one of the modules, which could hold a file item on the same file, the file
 is listed here instead and the run exits non-zero.
 
-Open **Files** in the Canvas course, find the file and publish it there. No
-later run does so. Leave it locked when students should not have the file, and
-take the link to it off the page.
+The next `push` or `sync` tries again. To open the file before that, open
+**Files** in the Canvas course, find the file and publish it there. When
+students should not have the file, take the link to it off the page.
+
+The report of a `pull` can list a file here as well, when Canvas would not say
+whether it is locked. No later run looks at that one.
 
 ### "Unlocked on Canvas" in the Report
 
@@ -420,6 +423,11 @@ An unpublished file item had a file locked on Canvas, and the run took that item
 off the file: you deleted it and pruned, or its `file_ref` names another file
 now. A page students can see still shows the file, so the run unlocked it, and
 students can open it. The run says so under `--quiet` too.
+
+A run that was cut off, or that Canvas refused, before it opened such a file
+leaves that to the next `push` or `sync`, which then lists the file here. When
+somebody changed the file in Canvas in the meantime, it stays locked, and the
+report names it under "Locked on Canvas before this run, and left locked".
 
 Under "Would unlock on Canvas" a dry run and `status` say it beforehand. When
 somebody deleted the item in Canvas, or its module, they name the file under

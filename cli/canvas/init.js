@@ -888,6 +888,9 @@ async function init() {
     if (existing.pending_locks) {
       syncData.pending_locks = existing.pending_locks;
     }
+    if (existing.pending_unlocks) {
+      syncData.pending_unlocks = existing.pending_unlocks;
+    }
     if (existing.left_files) syncData.left_files = existing.left_files;
     if (existing.unanswered_uploads) {
       syncData.unanswered_uploads = existing.unanswered_uploads;

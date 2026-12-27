@@ -24,7 +24,9 @@ const { visible } = require('../../lib/visible-text');
  * does: not deleting.
  */
 async function resetSyncState() {
-  for (const line of unlockedLines()) log.info(line);
+  for (const line of [...unlockedLines(), ...stillClosedLines()]) {
+    log.info(line);
+  }
   const ok = await confirm(
     '[reset] This will delete .canvas-sync.json, so the course forgets every ' +
       'Canvas id it holds. Continue? (y/N)',
@@ -78,6 +80,37 @@ function unlockedLines() {
       `makes the next push or sync lock ${one ? 'it' : 'them'}, and this ` +
       `deletes it. Run a sync first, or lock ${one ? 'the file' : 'them'} in ` +
       'the Files area of the course.',
+  ];
+}
+
+/**
+ * The same for the files a run took an unpublished file item from and did not
+ * get to open (`pending_unlocks`). These stay closed, so nothing is at stake but
+ * the page that shows one: without the state no run opens the file, and none
+ * says that it is closed.
+ */
+function stillClosedLines() {
+  let marks;
+  try {
+    marks = JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8')).pending_unlocks;
+  } catch {
+    return [];
+  }
+  const files = Object.entries(
+    marks && typeof marks === 'object' ? marks : {},
+  ).map(([id, mark]) => `${mark?.name || 'a file'} (Canvas file ${id})`);
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  return [
+    `[reset] An earlier run took an unpublished file item off ` +
+      `${one ? 'a file' : 'files'} on Canvas and was cut off before it could ` +
+      `open ${one ? 'it' : 'them'}:`,
+    ...files.map((file) => `  - ${visible(file)}`),
+    `  Students cannot open ${one ? 'it' : 'them'} from a page that shows ` +
+      `${one ? 'it' : 'them'}. The sync state is what makes the next push or ` +
+      `sync open ${one ? 'it' : 'them'}, and this deletes it. Run a sync ` +
+      `first, or publish the ${one ? 'file' : 'files'} in the Files area of ` +
+      'the course.',
   ];
 }
 

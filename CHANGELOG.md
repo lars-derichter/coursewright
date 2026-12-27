@@ -2600,6 +2600,22 @@ migration, which `npx coursewright migrate` carries out and
   PDF and a Word export print it at the second level.
 - `npx coursewright validate` warns about a page that opens with a level-1
   heading written with a line of `=` under it, as it does about one with `#`.
+- `npx coursewright reset-sync-state` names a file that an earlier run was still
+  to open, before its question, as it names one that a run could not lock again.
+  The sync state alone says that the next run is to open it, which the entry
+  below is about: after a reset the file stays closed, and no run says so.
+- A file no longer stays locked without a word after a run that was cut off just
+  before it opened the file. When an unpublished file item goes to another file,
+  or is pruned, and a page students can see shows the file it had closed, the
+  run opens that file at its end. A run that stopped before that left it locked
+  with no item on it, and no later run or `status` said so. The sync state now
+  keeps the file under `pending_unlocks` from before the item is taken off, and
+  the next `push` or `sync`, for any module, opens it and says so under
+  "Unlocked on Canvas"; a dry run and `status` announce it. When somebody
+  touched the file in Canvas since, it stays closed and the report names it. The
+  same goes for a file that Canvas would not open: the next run tries again,
+  where no later one did. It costs one request a run for each such file, while
+  the mark is there.
 
 ### For Work on Coursewright Itself
 

@@ -146,6 +146,29 @@ describe('npx coursewright reset-sync-state', () => {
       assert.equal(out.unlink.mock.callCount(), 0);
     });
 
+    it('names a file that an earlier run was still to open', async () => {
+      // `pending_unlocks`: the run took the unpublished file item off and was
+      // cut before it opened the file. It stays closed, and without the state
+      // no run opens it or says that it is.
+      const out = noWrites();
+      withState({
+        schema_version: 4,
+        modules: {},
+        pending_unlocks: {
+          7003: { name: 'plan.docx', updated_at: '2026-12-27T19:24:37Z' },
+        },
+      });
+
+      assert.equal(await reset('n\n'), 'settled');
+
+      const all = said(out);
+      assert.match(all, /plan\.docx \(Canvas file 7003\)/);
+      assert.match(all, /Students cannot open it/);
+      assert.match(all, /publish the file in the Files area of the course/);
+      assert.doesNotMatch(all, /could not lock/);
+      assert.equal(out.unlink.mock.callCount(), 0);
+    });
+
     it('says nothing of it for a state without one', async () => {
       const out = noWrites();
       withState({ schema_version: 3, modules: {} });

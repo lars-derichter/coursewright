@@ -729,7 +729,7 @@ async function runCommand(command, options = {}) {
     hiddenBy: shownHidden(local, courseDir),
     allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
   };
-  let unlocks = { would: [], may: [] };
+  let unlocks = { would: [], may: [], stays: [] };
   let foundLocks = [];
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
@@ -791,7 +791,7 @@ async function runCommand(command, options = {}) {
     unlocked: outcome.unlocked,
     wouldUnlock: unlocks.would,
     mayUnlock: unlocks.may,
-    wouldLeaveLocked: foundLocks,
+    wouldLeaveLocked: [...unlocks.stays, ...foundLocks],
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
     leftRenamed: outcome.leftRenamed,
