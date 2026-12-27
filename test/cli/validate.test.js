@@ -28,7 +28,7 @@ function writeItem(relativePath, content) {
   fs.writeFileSync(target, content);
 }
 
-describe('validateModules — a module folder named shared', () => {
+describe('validateModules — a module folder named shared or course-icons', () => {
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'validate-test-'));
   });
@@ -48,7 +48,15 @@ describe('validateModules — a module folder named shared', () => {
     });
   }
 
-  for (const folder of ['01-shared', 'shared-files', 'sharéd']) {
+  for (const folder of ['course-icons', 'Course-Icons']) {
+    it(`fails ${folder}, whose files meet the icons of the callouts`, () => {
+      const [error, ...others] = errorsFor(folder);
+      assert.match(error, /^course-icons: .*callouts.*"01-course-icons"/i);
+      assert.deepEqual(others, []);
+    });
+  }
+
+  for (const folder of ['01-shared', 'shared-files', 'sharéd', 'icons']) {
     it(`takes ${folder}, which is another folder on Canvas`, () => {
       assert.deepEqual(errorsFor(folder), []);
     });

@@ -76,6 +76,57 @@ describe('a module folder named shared', () => {
   });
 });
 
+describe('a module folder named course-icons', () => {
+  // The alert icons are in that folder, so an `info.svg` of the module became
+  // the icon in every note, and an icon in another theme the file of the module.
+  const ICONS = {
+    '01-intro/01-welcome.md':
+      '---\ntitle: Welcome\n---\n\n> [!NOTE]\n> Mind this.\n',
+    'course-icons/info.svg': '<svg>of the module</svg>',
+  };
+  const freshCourse = (t, tree, onCanvas) => {
+    const course = filesCourse(t, tree, onCanvas);
+    course.setState({ ...course.state(), icons: {} });
+    return course;
+  };
+
+  for (const name of ['push', 'sync']) {
+    for (const options of [{}, { module: ['01-intro'] }]) {
+      const about = options.module ? ' for another module' : '';
+      it(`stops a ${name}${about} before anything goes to Canvas`, async (t) => {
+        const course = freshCourse(t, ICONS);
+        await assert.rejects(course.run(name, options), {
+          name: 'RefusalError',
+          message: /course\/course-icons\/.*callouts.*Nothing was sent/s,
+        });
+        assert.deepEqual(course.canvas.requests(), []);
+      });
+    }
+  }
+
+  for (const name of ['pull', 'status']) {
+    it(`is a warning in a ${name}, which sends nothing`, async (t) => {
+      const course = freshCourse(t, ICONS, {
+        modules: [{ id: 5, name: 'Intro', items: [] }],
+      });
+      assert.match(await course.run(name), /course\/course-icons\/.*callouts/s);
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
+
+  it('meets no icon once it has a number', async (t) => {
+    const { 'course-icons/info.svg': svg, ...rest } = ICONS;
+    const course = freshCourse(t, { ...rest, '02-course-icons/info.svg': svg });
+    await course.run('push');
+    assert.equal(process.exitCode, 0);
+    const { icons, modules } = course.state();
+    const shows = (id) => String(course.canvas.file(id).bytes);
+    assert.doesNotMatch(shows(icons.note.canvas_file_id), /of the module/);
+    const row = modules['02-course-icons'].items['02-course-icons/info.svg'];
+    assert.match(shows(row.canvas_id), /of the module/);
+  });
+});
+
 describe('a module named shared that was pushed before and is gone here', () => {
   // Its rows stay until a prune, and its files are in the Canvas folder that
   // `course/_files/` goes to. The folder its own path mirrors is that same one,

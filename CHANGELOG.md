@@ -528,11 +528,13 @@ migration, which `npx coursewright migrate` carries out and
   gets the error as well. In a project with a `docusaurus.config.js` of its own
   it is a warning. See [`validate`](docs/cli-reference.md#validate).
 
-- **For a course with a module folder called `shared`, without a number:**
-  `npx coursewright validate` fails on it, and `push` and `sync` stop before
-  they send anything. The files such a module holds go to the same folder on
-  Canvas as those of `course/_files/`, where two files of one name replaced each
-  other without a word. Give the folder a number (`01-shared`) and run
+- **For a course with a module folder called `shared` or `course-icons`, without
+  a number:** `npx coursewright validate` fails on it, and `push` and `sync`
+  stop before they send anything. The files a module `shared` holds go to the
+  same folder on Canvas as those of `course/_files/`, and those of a module
+  `course-icons` to the folder of the callout icons. Two files of one name there
+  replaced each other without a word: an `info.svg` of your own became the icon
+  in every note. Give the folder a number (`01-shared`) and run
   `npx coursewright check`, which names the links to correct. `status` and
   `pull` warn about it and go on. A folder that a command or a pull made has a
   number already.

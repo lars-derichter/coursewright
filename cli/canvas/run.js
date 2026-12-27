@@ -18,8 +18,8 @@ const { loadTheme } = require('../../lib/config/theme');
 const { unreadableRefusal } = require('../../lib/convert/frontmatter');
 const { RefusalError } = require('../../lib/errors');
 const {
-  meetsSharedFolder,
-  sharedFolderMessage,
+  meetsOwnFolder,
+  ownFolderMessage,
 } = require('../../lib/project/shared-folder');
 const { canvasProblem } = require('../../lib/canvas/problems');
 const {
@@ -160,17 +160,18 @@ function refuseUnreadable(local, modules, { tag }) {
 }
 
 /**
- * Refuse a module folder whose files would meet those of `course/_files/` on
- * Canvas, before anything is uploaded. Also when the run is for another module,
- * which can embed a shared file. A run that sends nothing says it and goes on.
+ * Refuse a module folder whose files would meet those of `course/_files/` or the
+ * alert icons on Canvas, before anything is uploaded. Also when the run is for
+ * another module, which can embed a shared file or have a callout. A run that
+ * sends nothing says it and goes on.
  *
  * @param {object} local - `gatherLocal`'s answer.
  * @param {boolean} sends - Whether the command writes to Canvas.
  */
-function refuseSharedName(local, sends, { tag }) {
+function refuseTakenName(local, sends, { tag }) {
   for (const { folder } of local.modules) {
-    if (!meetsSharedFolder(folder)) continue;
-    const message = `course/${visible(folder)}/: ${sharedFolderMessage(visible(folder))}`;
+    if (!meetsOwnFolder(folder)) continue;
+    const message = `course/${visible(folder)}/: ${ownFolderMessage(visible(folder))}`;
     if (sends) {
       throw new RefusalError(`[${tag}] ${message} Nothing was sent to Canvas.`);
     }
@@ -559,7 +560,7 @@ async function runCommand(command, options = {}) {
   });
   for (const warning of local.warnings)
     log.warn(`[${tag}] ${visible(warning)}`);
-  refuseSharedName(local, write.canvas, command);
+  refuseTakenName(local, write.canvas, command);
   // With `-m`, once it is resolved, in `mayRun` below.
   if (!options.module) refuseUnreadable(local, null, command);
 

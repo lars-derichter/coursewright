@@ -183,7 +183,8 @@ Canvas file, however many pages embed it. On Canvas the file lands in a
 `shared/` folder that mirrors the tree under `course/_files/`. A module folder
 can therefore not be called `shared`, without a number: its files would go to
 that same folder. `validate` reports one as an error, and a `push` and a `sync`
-stop on it. `01-shared` is a name like any other.
+stop on it. `01-shared` is a name like any other. The same goes for
+`course-icons`, the folder the icons of the callouts are in.
 
 Mind the ambiguity: from a page directly in a module folder, `../_files/` is the
 shared folder; from a page inside a subfolder, `../_files/` is the module's own

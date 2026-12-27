@@ -44,8 +44,8 @@ const { visible, visibleLines } = require('../lib/visible-text');
 const { envIsTracked } = require('../lib/project/env-in-git');
 const { hashBinaryFile } = require('../lib/project/hash');
 const {
-  meetsSharedFolder,
-  sharedFolderMessage,
+  meetsOwnFolder,
+  ownFolderMessage,
 } = require('../lib/project/shared-folder');
 const { createVisibility } = require('../lib/project/visibility');
 const { homeProblems } = require('./validate-home');
@@ -824,8 +824,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   };
 
   for (const mod of modules) {
-    if (meetsSharedFolder(mod.folderName)) {
-      errors.push(`${mod.folderName}: ${sharedFolderMessage(mod.folderName)}`);
+    if (meetsOwnFolder(mod.folderName)) {
+      errors.push(`${mod.folderName}: ${ownFolderMessage(mod.folderName)}`);
     }
 
     // Check module naming convention

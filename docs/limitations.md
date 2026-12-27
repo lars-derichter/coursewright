@@ -603,9 +603,10 @@ The scanner is strict, and quiet about most of it:
   and `delete-module` answer "Module not found" for a module folder without a
   number. `new-item` and `movetomodule-item` take one by its full name, the
   Course Manager lists it, and push syncs it.
-- **No module folder is called `shared`.** The files of `course/_files/` go to a
-  folder of that name on Canvas, and Canvas keeps one file per folder and name.
-  With a number in front, `01-shared`, it is a folder of its own
+- **No module folder is called `shared` or `course-icons`.** The files of
+  `course/_files/` go to a folder with the first name on Canvas and the icons of
+  the callouts to one with the second, and Canvas keeps one file per folder and
+  name. With a number in front, `01-shared`, it is a folder of its own
   ([Shared Files](markdown.md#shared-files)).
 - **A leading underscore or dot hides a path from the scanner, not from sync.**
   `_files/`, `_category_.json` and anything else you prefix with `_` is never
