@@ -333,9 +333,12 @@ but Canvas moves its `modified_at`, which reads as a change somebody made to the
 file item, and unlocks the file, which publishes an unpublished file item. The
 same goes for a page that comes to link the binary of a file item from an
 earlier run, for which `state.files` has no row: the page takes the file the
-item is on (`heldByAnItem`), without an upload. The row of the item proves the
-bytes on both sides. Its `local_hash` holds the hash of the binary, so the bytes
-here are the ones it sent when the hash still comes out the same, and the
+item is on (`heldByAnItem`), without an upload. And it goes for a page on a file
+that somebody replaced in Canvas: a `pull` writes the new bytes and the new id
+into the row of the file item alone, and Canvas answers the id in the row of the
+page with that same file (`readPrevious`). The row of the item proves the bytes
+on both sides. Its `local_hash` holds the hash of the binary, so the bytes here
+are the ones it sent when the hash still comes out the same, and the
 `modified_at` of the file on Canvas, which was read for where an upload would
 go, is the one in the row unless something else went up there since. Where one
 of the two differs the page uploads.

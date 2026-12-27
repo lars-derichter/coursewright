@@ -2653,6 +2653,11 @@ migration, which `npx coursewright migrate` carries out and
   as they are and the report has one line for the file. Three items on one file
   that you publish together could be unpublished again by a run for one module;
   now the next run without `-m` opens the file.
+- A file that somebody replaced in Canvas, and that a page shows and a file item
+  is on, no longer goes back up after a `pull`. The next `sync` or `push` sent
+  the very bytes the pull had taken down, and Canvas opened a locked file for
+  the moment until the run had locked it again. Now only the page is sent, which
+  names the new file.
 
 ### For Work on Coursewright Itself
 

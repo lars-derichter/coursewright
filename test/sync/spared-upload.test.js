@@ -195,6 +195,74 @@ describe('a file item that comes to a file with other bytes, perhaps', () => {
   });
 });
 
+describe('a page on a file that a pull took from Canvas', () => {
+  /** The file of the page and an item on it, replaced in Canvas and pulled. */
+  async function replaced(t, command, published) {
+    const course = filesCourse(t, {
+      ...tree(),
+      [ITEM]: wrapper('b', published),
+    });
+    await course.run('push');
+    const { canvas_file_id: id } = course.state().files[B];
+    const old = course.canvas.file(id);
+    const now = course.canvas.addFile({
+      name: old.name,
+      folder: old.folder,
+      bytes: 'replaced',
+      published: old.published,
+    });
+    course.canvas.replaceFile(id, now.id);
+    course.canvas.repointFile(id, now.id);
+    await course.run(command);
+    assert.equal(course.read(B), 'replaced');
+    assert.deepEqual(written(course), []);
+    return { course, id, now };
+  }
+
+  for (const [command, next, published] of [
+    ['pull', 'sync', false],
+    ['pull', 'push', false],
+    ['sync', 'sync', false],
+    ['pull', 'sync', true],
+  ]) {
+    it(`sends nothing on a ${next} after a ${command}, with \`published: ${published}\``, async (t) => {
+      const { course, now } = await replaced(t, command, published);
+      const locked = watchLock(course, now.id);
+      await course.run(next);
+      assert.equal(process.exitCode, 0);
+      // The page alone, which names the replacement from now on.
+      assert.equal(written(course).length, 1);
+      assert.match(written(course)[0], /^PUT \/pages\//);
+      assert.deepEqual(course.shown('page'), ['replaced']);
+      assert.ok(locked.every((each) => each === !published));
+      assert.equal(course.state().files[B].canvas_file_id, now.id);
+      await course.run('sync');
+      assert.deepEqual(written(course), []);
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  it('sends the bytes when they changed here since', async (t) => {
+    const { course, now } = await replaced(t, 'pull', false);
+    course.write(B, 'changed');
+    await course.run('push');
+    assert.equal(course.canvas.uploads.length, 1);
+    const { canvas_file_id: id } = course.state().files[B];
+    assert.notEqual(id, now.id);
+    assert.equal(rowOf(course).canvas_id, id);
+    assert.equal(course.canvas.file(id).published, false);
+    assert.deepEqual(course.shown('page'), ['changed']);
+  });
+
+  it('sends them when somebody uploaded the file once more', async (t) => {
+    const { course, now } = await replaced(t, 'pull', false);
+    course.canvas.file(now.id).modified_at = '2030-01-01T00:00:00Z';
+    await course.run('push');
+    assert.equal(course.canvas.uploads.length, 1);
+    assert.equal(course.canvas.file(now.id).published, false);
+  });
+});
+
 describe('a run after one that was cut off on its way to a new file', () => {
   /** A push to `c` that died as it recorded the new module item. */
   async function cutOff(t, published) {

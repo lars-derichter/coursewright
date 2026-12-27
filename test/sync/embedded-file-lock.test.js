@@ -560,10 +560,15 @@ describe('an embedded file that stays locked', () => {
 describe('bytes Canvas already has, sent again for a page', () => {
   // Canvas keeps the id of the file then, and unlocks it, whatever locked it.
   // A row that says other bytes went up last stands for every way the state
-  // can know less than Canvas holds.
+  // can know less than Canvas holds, with a file item that says nothing of them.
   const forgetBytes = (course) => {
     const state = course.state();
     state.files[DOCX].sha256 = 'other';
+    for (const { items } of Object.values(state.modules)) {
+      for (const [itemPath, row] of Object.entries(items)) {
+        if ([ITEM, NEXT_ITEM].includes(itemPath)) delete row.canvas_updated_at;
+      }
+    }
     course.setState(state);
   };
   const settles = async (course, itemPath) => {
@@ -580,6 +585,7 @@ describe('bytes Canvas already has, sent again for a page', () => {
     await course.run('push', { module: '02-next' });
     const id = embedded(course).canvas_file_id;
     assert.ok(!isOpen(course, id));
+    forgetBytes(course);
 
     const out = await course.run('push');
     assert.equal(course.canvas.uploads.length, 1);
@@ -594,6 +600,21 @@ describe('bytes Canvas already has, sent again for a page', () => {
     assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
     assert.ok(!isOpen(course, id));
     assert.doesNotMatch(out, REPORT);
+    assert.deepEqual(course.shown('basics'), ['v2']);
+    await settles(course, NEXT_ITEM);
+  });
+
+  it('are not sent when the row of the file item knows of them', async (t) => {
+    const { course } = await pushed(t, ACROSS);
+    course.write(DOCX, 'v2');
+    await course.run('push', { module: '02-next' });
+    const id = embedded(course).canvas_file_id;
+    await course.run('push');
+    const [put, ...more] = written(course);
+    assert.match(put, /^PUT .*\/pages\//);
+    assert.deepEqual(more, []);
+    assert.equal(embedded(course).canvas_file_id, id);
+    assert.ok(!isOpen(course, id));
     assert.deepEqual(course.shown('basics'), ['v2']);
     await settles(course, NEXT_ITEM);
   });
