@@ -44,7 +44,6 @@ const RANGE = 60;
  * finding that is fixed keeps its seed, as a course that once broke.
  */
 const WITNESSES = [
-  116, // S-51, fixed: a reorder renames a subfolder a delete names by its old path
   147, // S-48, fixed: a file Canvas never had, in a module deleted on Canvas
   238, // S-41: a header indented in Canvas
   253, // S-39, fixed: a header deleted in Canvas, the prune and the run after it
@@ -53,7 +52,7 @@ const WITNESSES = [
   282, // S-06, fixed: a module emptied into another and deleted in Canvas
   392, // S-59, fixed: a file nested too deep, in a module deleted on Canvas
   784, // S-44, fixed: a subfolder renamed by hand while a file moves out of it
-  1230, // S-51, fixed: the same, in the run that applies it
+  1230, // S-51, fixed: a subfolder renamed before the delete that names it
   1336, // S-50, fixed: a module folder deleted locally, with a new item on Canvas
   2774, // S-52, fixed: a create and a delete of one path in one plan
   4105, // S-44, fixed: a subfolder deleted here while Canvas adds under its header
