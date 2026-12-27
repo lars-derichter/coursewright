@@ -840,6 +840,10 @@ migration, which `npx coursewright migrate` carries out and
   its alerts, and printed the exporter's own settings as text. A `body:` under
   `metadata:` took the place of every page of a PDF, as the one under
   `variables:` did.
+- A `data-dir:` with `${USERDATA}` in it, in a `defaults.yml` of your own, is
+  ignored with that warning as well. Pandoc never comes back from such a line,
+  where the variable stands for the very folder the line sets, so the export
+  hung until you stopped it.
 - A `page-images:` under `metadata:` in a file that a `defaults:` line of your
   `defaults.yml` brings in no longer stops an export with the stack trace of a
   filter. The exporter still does not read such a file, so its other lines are

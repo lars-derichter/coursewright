@@ -85,6 +85,26 @@ describe('readDefaults', () => {
     assert.deepEqual(JSON.parse(rest), { metadata: { author: 'Me' } });
   });
 
+  it('finds a data folder set by its own name, where pandoc hangs, and no other', () => {
+    for (const value of ['${USERDATA}', '${USERDATA}/styles']) {
+      const { ignored, rest } = read(`data-dir: "${value}"\ntoc-depth: 2\n`);
+      assert.deepEqual(
+        ignored.map(({ line }) => line),
+        [`data-dir: ${value}`],
+      );
+      assert.match(ignored[0].reason, /never comes back/);
+      assert.deepEqual(JSON.parse(rest), { 'toc-depth': 2 });
+    }
+    // A folder of the author's own is theirs to name.
+    for (const yaml of [
+      'data-dir: "${.}/pandoc"\n',
+      'data-dir: /opt/pandoc\n',
+    ]) {
+      assert.deepEqual(read(yaml).ignored, [], yaml);
+      assert.equal(read(yaml).rest, null, yaml);
+    }
+  });
+
   it('gives pandoc the rest of the file, read as pandoc reads it', () => {
     const { rest, variables } = read(
       'template: my.typ\ntoc-depth: 2\nfilters: ["${.}/a.lua", b.lua]\n' +

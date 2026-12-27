@@ -322,6 +322,7 @@ and the export goes on.
 | `metadata: page-images:`              | The list of images a page may use goes to the exporter's filter by that name. Give a value of your own another.                                               |
 | `input-files:`, `input-file:`         | The page is the one file an export reads. A file before it took the title page, the contents and the titles of the alerts out of the document.                |
 | `metadata: body:`, `variables: body:` | The text of the document goes to a template by that name, from either place. Give a value of your own another. `--var body=…` is refused for the same reason. |
+| `data-dir:`                           | Only with `${USERDATA}` in it, pandoc's name for that very folder: pandoc never comes back from such a line. Write the path of the folder instead.            |
 
 Pandoc also reads the files a `defaults:` or a `metadata-files:` line brings in,
 and the exporter does not look into those: a `template:` there stops a Word
