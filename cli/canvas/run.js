@@ -770,8 +770,11 @@ async function runCommand(command, options = {}) {
   if (!writes && !report.collision && (write.canvas || !write.local)) {
     const { actions, withheld } = report;
     const planned = { actions: write.canvas ? actions : withheld };
-    unlocks = foreseeUnlocks(planned, known);
     foundLocks = await foreseeFoundLocks(planned, { ...known, log });
+    unlocks = await foreseeUnlocks(planned, { ...known, log });
+    // A file that another item comes to is named with that item.
+    const named = new Set(foundLocks.map(({ ref }) => ref));
+    unlocks.stays = unlocks.stays.filter(({ ref }) => !named.has(ref));
     uploads = await foreseeUploads(
       planned,
       {

@@ -2658,6 +2658,11 @@ migration, which `npx coursewright migrate` carries out and
   the very bytes the pull had taken down, and Canvas opened a locked file for
   the moment until the run had locked it again. Now only the page is sent, which
   names the new file.
+- A dry run and `status` name a file that a removal leaves locked. Where
+  somebody had locked the file in Canvas before a file item here was on it, a
+  run that takes that item off leaves the lock and says so under "Locked on
+  Canvas before this run, and left locked", and its preview said only "1 item
+  deleted".
 
 ### For Work on Coursewright Itself
 

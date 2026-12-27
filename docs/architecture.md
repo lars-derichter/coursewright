@@ -1219,15 +1219,19 @@ not announced is a file that a page here shows for the first time in that run.
 
 The other lines about a lock have a preview too, so that a dry run, `status` and
 the run name the same files for the same plan (`test/sync/lock-lines.test.js`
-holds the three together for each line). `foreseeUploads` goes through the files
-that the plan sends. One that an unpublished file item here closes costs no
-request. One that only a page sends, a page students can see, is read as the run
-reads it before its upload: one request for each such file the state knows, and
-the list of the course's files for the others. Two things a preview cannot say:
-the id of a file that is still to be made, and whether a file stays locked whose
-closing item is gone on Canvas and whose contents changed here as well, which
-only the answer to the upload shows. The sections about a lock are printed under
-`--quiet` as well, since what students can open is no detail of a run.
+holds the three together for each line, and the fuzz test of the locks a dry run
+and its run). `foreseeUploads` goes through the files that the plan sends. One
+that an unpublished file item here closes costs no request. One that only a page
+sends, a page students can see, is read as the run reads it before its upload:
+one request for each such file the state knows, and the list of the course's
+files for the others. A file that a run takes its last file item off, and that
+somebody had locked before that item, is named by `foreseeUnlocks` with the
+files the run would open. That costs one request where the item is gone on
+Canvas, as it does in the run. Two things a preview cannot say: the id of a file
+that is still to be made, and whether a file stays locked whose closing item is
+gone on Canvas and whose contents changed here as well, which only the answer to
+the upload shows. The sections about a lock are printed under `--quiet` as well,
+since what students can open is no detail of a run.
 
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the

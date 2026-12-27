@@ -2,6 +2,7 @@ const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { filesCourse } = require('../helpers/files-course');
+const { lockLines } = require('../helpers/lock-lines');
 
 /**
  * What the report says of the lock of a file, for every line it has: a dry run
@@ -50,36 +51,10 @@ const theirs = (course, bytes) =>
     published: false,
   });
 
-/** The titles about a lock, each under a letter for the run and its preview. */
-const TITLES = [
-  ['unlocked', /^(Would unlock|May unlock|Unlocked) on Canvas/],
-  ['late', /^(Would lock|Locked) on Canvas after all/],
-  [
-    'found',
-    /^Locked on Canvas(, and would be left locked| before this run, and left)/,
-  ],
-  ['closed', /^(Would be locked|Locked) on Canvas for an unpublished file/],
-  ['open', /^Open on Canvas.* with an unpublished file item here/],
-];
-
-/** Each line of those sections: its section, then every path it names. */
-function lines(output) {
-  const found = [];
-  let section = null;
-  for (const line of output.split('\n')) {
-    if (line && !line.startsWith(' ')) {
-      section = TITLES.find(([, title]) => title.test(line))?.[0] ?? null;
-    } else if (section && line.startsWith('  - ')) {
-      const paths = line.match(/[\w-]+\/[\w/.-]*\w/g);
-      found.push([section, ...paths].join(' '));
-    }
-  }
-  return found.sort();
-}
-
 /**
  * Each line the report has: the course before the first push, what happens after
- * it, the lines that a push and a sync print, and the flags of the run.
+ * it, the lines that a push and a sync print, and the flags of the run. With a
+ * second change, the first is synced before it.
  */
 const LINES = {
   'a file whose closing item goes to another file': [
@@ -100,6 +75,39 @@ const LINES = {
     { [ITEM]: wrapper('a', false), [PAGE]: page(['a'], { published: false }) },
     (course) => course.write(ITEM, wrapper('b', false)),
     [`found ${A} ${PAGE}`],
+  ],
+  'one that somebody had locked before its item, which goes': [
+    {},
+    (course) => {
+      lock(course, embedded(course, A));
+      course.write(ITEM, wrapper('a', false));
+    },
+    [`found ${A} ${PAGE}`],
+    { pruneCanvas: true },
+    (course) => course.remove(ITEM),
+  ],
+  'the same with an item that goes to another file': [
+    {},
+    (course) => {
+      lock(course, embedded(course, A));
+      course.write(ITEM, wrapper('a', false));
+    },
+    [`found ${A} ${PAGE}`],
+    {},
+    (course) => course.write(ITEM, wrapper('b', false)),
+  ],
+  'the same with an item that is gone on both sides': [
+    {},
+    (course) => {
+      lock(course, embedded(course, A));
+      course.write(ITEM, wrapper('a', false));
+    },
+    [`found ${A} ${PAGE}`],
+    { pruneCanvas: true },
+    (course) => {
+      course.canvas.dropItem(itemRow(course).module_item_id);
+      course.remove(ITEM);
+    },
   ],
   'a lock an earlier run was refused': [
     { [ITEM]: wrapper('b', true) },
@@ -216,14 +224,20 @@ const LINES = {
 };
 
 describe('the lines about a lock', () => {
-  for (const [what, [tree, change, expected, flags = {}]] of Object.entries(
-    LINES,
-  )) {
+  for (const [
+    what,
+    [tree, change, expected, flags = {}, then],
+  ] of Object.entries(LINES)) {
     for (const command of ['push', 'sync']) {
       it(`are the same before and after a ${command}: ${what}`, async (t) => {
         const course = filesCourse(t, { ...TREE, ...tree });
         await course.run('push');
         change(course);
+        if (then) {
+          await course.run('sync');
+          assert.equal(itemRow(course).lock_found, true);
+          then(course);
+        }
         const previews = [
           await course.run(command, { ...flags, dryRun: true }),
           // What a sync without a flag would do.
@@ -236,9 +250,13 @@ describe('the lines about a lock', () => {
         const out = await course.run(command, flags);
         assert.equal(process.exitCode, 0);
         const wanted = Array.isArray(expected) ? expected : expected[command];
-        assert.deepEqual(lines(out), wanted, `the run\n${out}`);
+        assert.deepEqual(lockLines(out), wanted, `the run\n${out}`);
         for (const preview of previews) {
-          assert.deepEqual(lines(preview), wanted, `the preview\n${preview}`);
+          assert.deepEqual(
+            lockLines(preview),
+            wanted,
+            `the preview\n${preview}`,
+          );
         }
       });
     }

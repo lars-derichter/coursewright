@@ -688,7 +688,7 @@ function foundClosed(files, { ahead = false } = {}) {
     `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closes} ` +
     (closers
       ? `${ahead ? 'would be' : 'is'} on it${ahead ? '' : ' now'}, and ` +
-        `${closers.join(' and ')} ${closers.length === 1 ? 'closes' : 'close'} it`
+        `${[...closers].sort().join(' and ')} ${closers.length === 1 ? 'closes' : 'close'} it`
       : 'is on it');
   const why = closerOff
     ? `An unpublished file item of this course had ${it} locked. That item ` +

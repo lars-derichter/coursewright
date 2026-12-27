@@ -1,0 +1,32 @@
+/** The titles about a lock, each under a letter for the run and its preview. */
+const TITLES = [
+  ['unlocked', /^(Would unlock|May unlock|Unlocked) on Canvas/],
+  ['late', /^(Would lock|Locked) on Canvas after all/],
+  [
+    'found',
+    /^Locked on Canvas(, and would be left locked| before this run, and left)/,
+  ],
+  ['closed', /^(Would be locked|Locked) on Canvas for an unpublished file/],
+  ['open', /^Open on Canvas.* with an unpublished file item here/],
+];
+
+/**
+ * What a report says of the lock of a file, the same for a run and for the dry
+ * run of it: each line of those sections, as its section and then every path it
+ * names.
+ */
+function lockLines(output) {
+  const found = [];
+  let section = null;
+  for (const line of output.split('\n')) {
+    if (line && !line.startsWith(' ')) {
+      section = TITLES.find(([, title]) => title.test(line))?.[0] ?? null;
+    } else if (section && line.startsWith('  - ')) {
+      const paths = line.match(/[\w-]+\/[\w/.-]*\w/g) ?? [];
+      found.push([section, ...paths].join(' '));
+    }
+  }
+  return found.sort();
+}
+
+module.exports = { lockLines };
