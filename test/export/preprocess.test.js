@@ -93,6 +93,48 @@ describe('shiftHeadings', () => {
     assert.equal(shiftHeadings('## ', 1), '## ');
   });
 
+  it('shifts a heading with a line under it as the same one with hashes', () => {
+    for (const [md, shifted] of [
+      ['Important\n=====\n\ntext', '## Important\n\ntext'],
+      ['Second\n---', '### Second'],
+      ['> Title\n> ====\n> text', '> ## Title\n> text'],
+      ['- Title\n  ===', '- ## Title'],
+      ['[^1]: x\n\n    Title\n    ===', '[^1]: x\n\n    ## Title'],
+      // Text on several lines, with a break that shows and one that does not.
+      ['One\ntwo  \nthree\\\nfour\n===', '## One two<br>three<br>four'],
+      ['`a  \nb\\\nc`\n===', '## `a b\\ c`'],
+      // At the end of a line with hashes these would close the heading.
+      ['Why #\n===', '## Why \\#'],
+    ]) {
+      assert.equal(shiftHeadings(md, 1), shifted);
+    }
+  });
+
+  it('shifts a heading in a quote, a list item and a footnote', () => {
+    assert.equal(
+      shiftHeadings('> # A\n\n- ## B\n\n   # C\n\n[^1]: # D', 1),
+      '> ## A\n\n- ### B\n\n   ## C\n\n[^1]: ## D',
+    );
+  });
+
+  it('leaves a line of signs that underlines no heading', () => {
+    for (const md of [
+      '```\nA\n===\n```',
+      '    A\n    ===',
+      '<pre>\nA\n===\n</pre>',
+      'A\n\n---',
+      '| a |\n|---|\n| b |',
+      // The text runs on from the quote, or from the note, and the line too.
+      '> A\n===',
+      '[^1]: A\n===',
+      '[^1]: A\nB\n---',
+      'A\n[^1]: B\n===',
+      '> - A\nB\n> C\n> ---',
+    ]) {
+      assert.equal(shiftHeadings(md, 1), md);
+    }
+  });
+
   it('is a no-op when shift is 0', () => {
     const input = '# A\n## B';
     assert.equal(shiftHeadings(input, 0), input);

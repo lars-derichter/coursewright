@@ -115,6 +115,35 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     assert.doesNotMatch(typst, /#cite/);
   });
 
+  it('prints no heading of the first level in a quote, a list or a note', () => {
+    // A style starts a page above one, and Typst stops at a page break in any
+    // of these.
+    const body = [
+      '> # In a quote',
+      '> Under a line\n> ===',
+      '- # In a list\n\n  1. > # Deeper down',
+      '> [!NOTE]\n> # In an alert',
+      'A word[^1].\n\n[^1]: # In a note',
+      '# On the page',
+    ].join('\n\ntext\n\n');
+    const heads = (typst) =>
+      [...typst.matchAll(/(?:^|[\s[])(=+) ([^\n\]]+)/g)].map(
+        ([, { length }, text]) => `${length} ${text}`,
+      );
+    assert.deepEqual(heads(render(body)), [
+      '1 A Page',
+      '2 In a quote',
+      '2 Under a line',
+      '2 In a list',
+      '2 Deeper down',
+      '2 In an alert',
+      '2 In a note',
+      '1 On the page',
+    ]);
+    const xml = render(body, 'docx');
+    assert.equal(xml.match(/<w:pStyle w:val="Heading1"/g).length, 2);
+  });
+
   it('keeps dollar signs as money, not maths', () => {
     const body = 'Between $5 and $10, or $x$ and $$y$$.';
     assert.match(plain(render(body)), /Between \$5 and \$10, or \$x\$/);

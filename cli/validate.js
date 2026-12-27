@@ -883,14 +883,23 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       // the opening fence would be that line instead; an indented code block
       // cannot be it either, since `^#` allows no leading space. And `\s` after
       // the `#` rules out `##`, so a section heading never matches.
+      //
+      // The other form of one, text with a line of `=` under it, is asked of
+      // the tokens: the text may take several lines, or be none.
+      const tokens = markdownTokens(body);
       const firstLine = body.split('\n').find((line) => line.trim() !== '');
-      if (firstLine && /^#\s+\S/.test(firstLine)) {
+      const [first] = tokens.filter(({ type }) => type !== 'space');
+      const isUnderlined =
+        first?.type === 'heading' &&
+        first.depth === 1 &&
+        /\n {0,3}=+[ \t]*$/.test(first.raw.trimEnd());
+      if (isUnderlined || (firstLine && /^#\s+\S/.test(firstLine))) {
+        const where = isUnderlined ? ' with a line of = under it' : '';
         warnings.push(
-          `${item.relativePath}: the body opens with a level-1 heading, "${firstLine.trim()}". The frontmatter title is already the heading of the page: Canvas and every export show this line as a second heading below it, and the website shows it in place of the title. Remove it and open the first section with ##.`,
+          `${item.relativePath}: the body opens with a level-1 heading, "${firstLine.trim()}"${where}. The frontmatter title is already the heading of the page: Canvas and every export show this line as a second heading below it, and the website shows it in place of the title. Remove it and open the first section with ##.`,
         );
       }
 
-      const tokens = markdownTokens(body);
       if (!readsMdx) {
         warnings.push(...tagWarnings(item.relativePath, raw, body, tokens));
       }

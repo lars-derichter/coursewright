@@ -30,6 +30,8 @@
 --   Here rather than in filter.lua, so a course with a copy of that has it too.
 -- * `~one~`, struck through in GitHub Flavored Markdown as `~~two~~` is, which
 --   is all pandoc's reader knows.
+-- * A heading of the first level in a quote, a list or a footnote, where the
+--   page break a style puts above one stops Typst.
 -- * `<img>`, in a line of text or in a block of HTML, becomes pandoc's image,
 --   with the width and height it gives, and is then held to the list as any.
 
@@ -1126,10 +1128,28 @@ local function signs_as_typed(doc)
   return doc
 end
 
+-- A heading in a quote, an alert, a list item or a footnote is one of the
+-- second level at least. The first is the title of a page or of a module: a
+-- style starts a new page above it, and Typst stops at a page break in any of
+-- those.
+local function below_titles(doc)
+  local inner = {
+    Header = function(el)
+      if el.level == 1 then
+        el.level = 2
+        return el
+      end
+    end,
+  }
+  doc.blocks = doc.blocks:map(function(block) return block:walk(inner) end)
+  return doc
+end
+
 -- The list first, then the HTML, so that what comes out of it passes the guard as well.
 return {
   { Meta = capture_images },
   { Pandoc = strike_single },
+  { Pandoc = below_titles },
   { RawBlock = raw_block, RawInline = raw_inline },
   { Inlines = inline_html },
   { Para = trim_breaks, Plain = trim_breaks },

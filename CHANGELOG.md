@@ -2468,6 +2468,16 @@ migration, which `npx coursewright migrate` carries out and
   where it led nowhere. The warning of `npx coursewright validate` and the line
   of a push about such a link say so. A link with an address longer than the
   name of a file can be is no folder, and stays as it is written.
+- An export moves every heading of a page down with its title, also one written
+  as a line of text with `=====` or `-----` under it, and one in a quote or a
+  list item. Only a `#` at the start of a line was moved, so in a whole-course
+  export such a heading stood above the title of its own page, and `Important`
+  over `=====` took a new page and a line in the table of contents. A heading of
+  the first level in a quote, an alert, a list item or a footnote no longer
+  stops a PDF export with "pagebreaks are not allowed inside of containers": a
+  PDF and a Word export print it at the second level.
+- `npx coursewright validate` warns about a page that opens with a level-1
+  heading written with a line of `=` under it, as it does about one with `#`.
 
 ### For Work on Coursewright Itself
 

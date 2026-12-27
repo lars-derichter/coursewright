@@ -73,6 +73,7 @@ const SUBSECTION_TITLE = 'Further Down';
 const SUBSECTION_PAGE_TITLE = 'A Page in a Subsection';
 const SECTION_TITLE = 'Two Pictures in a Folder With Spaces';
 const DEEPER_TITLE = 'One Level Deeper';
+const QUOTED_TITLE = 'A Title in a Quote';
 
 /**
  * A label of the author's own, which a file item of the tutorial prints: the
@@ -200,6 +201,11 @@ And links to that file, by its path, by the reference and in HTML:
 ### ${DEEPER_TITLE}
 
 A section inside a section, which no contents page lists.
+
+> ${QUOTED_TITLE}
+> ===
+>
+> The page break of a first-level heading would stop Typst here.
 `;
 
 const GFM_TITLE = 'A Page in GitHub Flavored Markdown';
@@ -810,6 +816,7 @@ function checkDocx(file, work) {
   check(styled('Heading1', MODULE_TITLE), `Heading1 "${MODULE_TITLE}"`);
   check(styled('Heading2', PAGE_TITLE), `Heading2 "${PAGE_TITLE}"`);
   check(styled('Heading3', SECTION_TITLE), `Heading3 "${SECTION_TITLE}"`);
+  check(styled('Heading2', QUOTED_TITLE), `Heading2 "${QUOTED_TITLE}"`);
   TUTORIAL_HEADINGS.forEach((heading, i) => {
     const style = `Heading${i + 1}`;
     check(styled(style, heading), `${style} "${heading}"`);

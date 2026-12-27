@@ -63,14 +63,17 @@ A page's `title` in the frontmatter is its heading. The preview site renders it
 above the body, Canvas shows it as the item name, and a PDF, Word or markdown
 export opens the item with it, emoji and all. So the body carries no `#` of its
 own: its sections start at `##`, and `npx coursewright validate` warns about a
-body that opens with a level-1 heading. On Canvas and in an export that line is
-a second heading below the title; on the website it takes the place of the
-title, which is left in the sidebar and the browser tab only.
+body that opens with a level-1 heading, written with `#` or with a line of `=`
+under it. On Canvas and in an export that line is a second heading below the
+title; on the website it takes the place of the title, which is left in the
+sidebar and the browser tab only.
 
 An export shifts those levels with its scope. A module export puts each item
 title at H1 and leaves the body as written; a whole-course export puts module
 titles at H1 and item titles at H2, and moves the body down with them, so a
-page's `##` becomes an `###`. See [Exporting](exporting.md).
+page's `##` becomes an `###`. A heading in a quote, an alert, a list item or a
+footnote moves along, and is never of the first level in a PDF or a Word
+document, because a chapter starts there. See [Exporting](exporting.md).
 
 ## Internal Links
 

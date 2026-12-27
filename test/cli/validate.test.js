@@ -427,6 +427,21 @@ describe('validateModules — a level-1 heading in the body', () => {
     assert.deepEqual(warnings, [WARNING]);
   });
 
+  it('warns about an H1 with a line of = under it', () => {
+    for (const underline of ['====', '  =  ']) {
+      writePage(`Page\n${underline}\n\nSome text.`);
+      const { errors, warnings } = run();
+      assert.deepEqual(errors, []);
+      assert.deepEqual(warnings, [
+        WARNING.replace('"# Page"', '"Page" with a line of = under it'),
+      ]);
+    }
+    for (const body of ['Page\n----', 'Page\n\n====', '    Page\n    ====']) {
+      writePage(`${body}\n\nSome text.`);
+      assert.deepEqual(run().warnings, []);
+    }
+  });
+
   it('says nothing about a body that opens with an H2', () => {
     writePage('## Section\n\nSome text.');
 
