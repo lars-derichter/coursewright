@@ -263,10 +263,11 @@ output in the shared terminal instead:
   background: their output is a report to read, and two of them stop for an
   answer. Sync asks which side wins when local and Canvas both reordered the
   module (the `--order` default is `ask`), and whether a path that vanished and
-  a new one with the same title in the same folder are one item renamed. Push
-  asks before the first push to a Canvas course that already holds content and
-  that this project has never pushed to. The background runner would hang on any
-  of those, at a prompt nobody can see.
+  a new one are one item renamed: one with the same title in the same folder, or
+  one with the same name and another title in a folder you renamed. Push asks
+  before the first push to a Canvas course that already holds content and that
+  this project has never pushed to. The background runner would hang on any of
+  those, at a prompt nobody can see.
 
 Most of these commands also work from the command palette; you then pick the
 module or item from a quick-pick list, with the active editor's module (or the

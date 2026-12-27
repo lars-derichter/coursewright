@@ -745,9 +745,14 @@ any more, paired with a new file whose bytes hash identically, is read as that
 item having moved, and the row is re-keyed without asking. That is what makes a
 rename in Finder, or one arriving with a merge, cost nothing. A file you edited
 as well is followed in one case: the folder it is in was renamed and the file
-kept its name. What says where the folder went are the files in it that you did
-not edit, or the title of a subfolder that stayed in its module. Where nothing
-does, the folder counts as deleted and made anew.
+kept its name and its title. Under another title it can be that file or a new
+one with the name of a deleted one, and nothing tells the two apart, so `sync`
+asks you. A run that cannot ask leaves both alone and lists them under "Possible
+renames awaiting an answer": the old item stays on Canvas, under
+`--prune-canvas` too, and the new file is not sent until you answer. What says
+where the folder went are the files in it that you did not edit, or the title of
+a subfolder that stayed in its module. Where nothing does, the folder counts as
+deleted and made anew.
 
 The row of a deleted item stays behind on purpose, so that the Canvas object it
 names can be reported and pruned. Those two facts meet in one narrow case.

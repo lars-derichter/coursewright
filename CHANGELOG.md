@@ -2296,9 +2296,12 @@ migration, which `npx coursewright migrate` carries out and
   the file under the new name of the subfolder, where it never was, until the
   next run took it away.
 - A file you edited in a folder you renamed by hand, a module, a subfolder or
-  both, keeps its item on Canvas. It was made a second time, its old item stayed
-  behind, and the next `sync` wrote that one here again in a folder under the
-  old name.
+  both, keeps its item on Canvas, as long as it keeps its title. Under another
+  title it can be a new file with the name of a deleted one, so `sync` asks
+  whether it is the same file, and a run that cannot ask leaves both alone until
+  you answer: the old item is not written over and not pruned, and no second one
+  is made. It was made a second time, its old item stayed behind, and the next
+  `sync` wrote that one here again in a folder under the old name.
 - A new item goes below the one before it when Canvas holds that one under
   another number than the sync state: after a run that was cut off, or when you
   took it out of its module in Canvas and added it again. It went above it, and

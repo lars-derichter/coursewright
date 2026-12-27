@@ -278,6 +278,11 @@ Key properties:
   after an upload of a file it names until its body names that file as well. And
   from its first write until the second one, when it links to an item the same
   run has yet to make.
+- **`rename_asked`** on a row is only there while a question is open that the
+  run could not ask: whether a file in a folder renamed by hand, under the row's
+  file name and another title, is the row's file. It goes with the answer, and
+  in the run that finds that file gone or with a row of its own. See
+  [Prune Semantics](#prune-semantics).
 - **`left_files`** is only there while a Canvas file that a file item went away
   from is still to be deleted: its id, with its name, its folder, and whether an
   unpublished file item had locked it. See
@@ -477,20 +482,26 @@ Frontmatter has no say in it, because no markdown file carries an identity to
 claim with.
 
 An item that moved to another module is a move rather than a deletion. A file
-that was edited in a folder that was renamed or moved is followed by its name,
-where the unedited files of that folder, or the title of a subfolder that stayed
-in its module, say where it went (`movedFolders` in
-`lib/sync/rename-detect.js`). Rename detection runs over the whole course before
-the `--module` filter narrows anything, and a rename is applied when either end
-is in scope. With only the module the file left in scope, the row follows the
-file and Canvas keeps the item where it is, until a run that covers the other
-module moves it; a prune of the module the file left keeps the Canvas module
-while such an item is still in it. With only the module the file reached in
-scope, the run moves the item on Canvas too. One case is left to a later run
-whole: a file that went to a module the state does not link to Canvas, outside
-the scope. The run that covers the module creates or pairs it and records the
-move with it, so until then the row stays where it was and the report names the
-move under "Needs a decision".
+that was edited in a folder that was renamed or moved is followed by its name
+and its title, where the unedited files of that folder, or the title of a
+subfolder that stayed in its module, say where it went (`movedFolders` in
+`lib/sync/rename-detect.js`). Under another title it can be that file or a new
+one with the name of a deleted one, and the state has one hash for the whole
+file, so nothing tells the two apart: the pair is a probable rename, which
+`sync` asks about and every other run leaves alone, the old item, a prune of its
+module and the new file alike. The run that could not ask follows the rest of
+the folder, after which nothing reads as moved, so it leaves `rename_asked` on
+the row and the next run pairs the row again with the one new file of its name
+and type. Rename detection runs over the whole course before the `--module`
+filter narrows anything, and a rename is applied when either end is in scope.
+With only the module the file left in scope, the row follows the file and Canvas
+keeps the item where it is, until a run that covers the other module moves it; a
+prune of the module the file left keeps the Canvas module while such an item is
+still in it. With only the module the file reached in scope, the run moves the
+item on Canvas too. One case is left to a later run whole: a file that went to a
+module the state does not link to Canvas, outside the scope. The run that covers
+the module creates or pairs it and records the move with it, so until then the
+row stays where it was and the report names the move under "Needs a decision".
 
 A module entry can lack a Canvas id. `movetomodule-item` and a pull leave one
 when an item goes to a folder no push has made a module of, because the row has

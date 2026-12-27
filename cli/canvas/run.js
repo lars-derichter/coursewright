@@ -328,8 +328,11 @@ async function askPending(report, { tag, interactive, asks }) {
 
     for (const rename of pending.renames) {
       log.info(
-        `\n[${tag}] ${visible(rename.from)} is gone and ${visible(rename.to)} is new, with the ` +
-          'same title in the same folder.',
+        `\n[${tag}] ${visible(rename.from)} is gone and ${visible(rename.to)} is new, ` +
+          (rename.movedFolder
+            ? 'under the same name in the folder that was renamed, with ' +
+              'another title.'
+            : 'with the same title in the same folder.'),
       );
       const answer = await ask(
         rl,

@@ -155,16 +155,19 @@ describe('detectRenames, step 2: an edited file in a folder that moved', () => {
       title: 'Theory',
       localHash: 'hash-theory',
     });
-  const file = (itemPath, hash) => baseRow(itemPath, { local_hash: hash });
+  // `a2` is the file that was `a`, edited: its title is still that of `a`.
+  const titleOf = (hash) => `Title of ${hash[0]}`;
+  const file = (itemPath, hash) =>
+    baseRow(itemPath, { local_hash: hash, title: titleOf(hash) });
   const fileHere = (itemPath, hash, overrides) =>
     localItem(itemPath, {
       canvasType: 'page',
-      title: `Title of ${hash}`,
+      title: titleOf(hash),
       localHash: hash,
       ...overrides,
     });
 
-  it('follows a file under a new title in a renamed subfolder', () => {
+  it('follows an edited file in a renamed subfolder', () => {
     const result = detectRenames({
       base: [
         header('01-intro/02-theory'),
@@ -200,13 +203,46 @@ describe('detectRenames, step 2: an edited file in a folder that moved', () => {
     assert.deepEqual(result.unmatchedLocal, []);
   });
 
+  it('goes by the title on Canvas where the row has none', () => {
+    const { title: _none, ...row } = file('01-old/02-b.md', 'b').row;
+    const result = detectRenames({
+      base: [
+        file('01-old/01-a.md', 'a'),
+        { itemPath: '01-old/02-b.md', row: { ...row, module_item_id: 2 } },
+      ],
+      local: [
+        fileHere('02-new/01-a.md', 'a'),
+        fileHere('02-new/02-b.md', 'b2'),
+      ],
+      canvas: [{ moduleItemId: 2, title: 'Title of b' }],
+    });
+    assert.deepEqual(result.unmatchedBase, []);
+  });
+
+  it('follows a subfolder under a new title, whose files say where it went', () => {
+    const label = { title: 'Practice', localHash: 'hash-practice' };
+    const result = detectRenames({
+      base: [
+        file('01-old/01-a.md', 'a'),
+        header('01-old/02-theory'),
+        file('01-old/02-theory/01-c.md', 'c'),
+      ],
+      local: [
+        fileHere('02-new/01-a.md', 'a'),
+        { ...headerHere('02-new/02-theory'), ...label },
+        fileHere('02-new/02-theory/01-c.md', 'c'),
+      ],
+    });
+    assert.deepEqual(result.unmatchedBase, []);
+  });
+
   for (const [what, base, local] of [
     [
       'the header alone is in another module, which may be a new "Theory"',
       [header('01-intro/02-theory'), file('01-intro/02-theory/01-a.md', 'a')],
       [
         headerHere('05-later/02-theory'),
-        fileHere('05-later/02-theory/01-a.md', 'other'),
+        fileHere('05-later/02-theory/01-a.md', 'a2'),
       ],
     ],
     [
@@ -218,7 +254,7 @@ describe('detectRenames, step 2: an edited file in a folder that moved', () => {
       ],
       [
         fileHere('02-new/01-a.md', 'a'),
-        fileHere('02-new/02-b.md', 'other'),
+        fileHere('02-new/02-b.md', 'b2'),
         fileHere('02-new/03-c.md', 'c'),
       ],
     ],
@@ -231,7 +267,7 @@ describe('detectRenames, step 2: an edited file in a folder that moved', () => {
       ],
       [
         fileHere('02-new/01-a.md', 'a'),
-        fileHere('02-new/02-b.md', 'other'),
+        fileHere('02-new/02-b.md', 'b2'),
         fileHere('01-old/03-c.md', 'c'),
       ],
     ],
@@ -244,7 +280,7 @@ describe('detectRenames, step 2: an edited file in a folder that moved', () => {
       ],
       [
         fileHere('02-new/01-a.md', 'a'),
-        fileHere('02-new/02-b.md', 'other'),
+        fileHere('02-new/02-b.md', 'b2'),
         fileHere('03-more/03-c.md', 'c'),
       ],
     ],
@@ -253,7 +289,7 @@ describe('detectRenames, step 2: an edited file in a folder that moved', () => {
       [file('01-old/01-a.md', 'a'), file('01-old/02-b.md', 'b')],
       [
         fileHere('02-new/01-a.md', 'a'),
-        fileHere('02-new/02-b.md', 'other', { canvasType: 'assignment' }),
+        fileHere('02-new/02-b.md', 'b2', { canvasType: 'assignment' }),
       ],
     ],
   ]) {
@@ -263,6 +299,142 @@ describe('detectRenames, step 2: an edited file in a folder that moved', () => {
       assert.equal(result.unmatchedLocal.length, 1);
     });
   }
+
+  // The file with a new title, or another one under the name of a deleted one:
+  // nothing in a row tells the two apart, so neither is taken for granted.
+  for (const [what, base, local] of [
+    [
+      'the file there has another title',
+      [file('01-old/01-a.md', 'a'), file('01-old/02-b.md', 'b')],
+      [
+        fileHere('02-new/01-a.md', 'a'),
+        fileHere('02-new/02-b.md', 'b2', { title: 'Something else' }),
+      ],
+    ],
+    [
+      'nothing says what the title was',
+      [
+        file('01-old/01-a.md', 'a'),
+        baseRow('01-old/02-b.md', { local_hash: 'b' }),
+      ],
+      [fileHere('02-new/01-a.md', 'a'), fileHere('02-new/02-b.md', 'b2')],
+    ],
+  ]) {
+    it(`asks where ${what}`, () => {
+      const result = detectRenames({ base, local });
+      assert.deepEqual(result.renames, [
+        { from: '01-old/01-a.md', to: '02-new/01-a.md', confidence: 'exact' },
+        {
+          from: '01-old/02-b.md',
+          to: '02-new/02-b.md',
+          confidence: 'probable',
+          movedFolder: true,
+        },
+      ]);
+      assert.deepEqual(result.unmatchedBase, []);
+      assert.deepEqual(result.unmatchedLocal, []);
+    });
+  }
+
+  it('lists what it asks about behind every rename it is sure of', () => {
+    const result = detectRenames({
+      base: [
+        file('01-old/01-a.md', 'a'),
+        file('01-old/02-b.md', 'b'),
+        file('03-else/01-c.md', 'c'),
+      ],
+      local: [
+        fileHere('02-new/01-a.md', 'a'),
+        fileHere('02-new/02-b.md', 'b2', { title: 'Something else' }),
+        fileHere('03-else/02-c.md', 'c'),
+      ],
+    });
+    assert.deepEqual(
+      result.renames.map(({ confidence }) => confidence),
+      ['exact', 'exact', 'probable'],
+    );
+  });
+});
+
+describe('detectRenames, step 2: a question a run could not ask', () => {
+  // The run followed the rest of the folder, so the folder is known where it is
+  // now and nothing in it reads as moved.
+  const asked = (itemPath, hash, type = 'page') =>
+    baseRow(itemPath, {
+      local_hash: hash,
+      title: 'Before',
+      canvas_type: type,
+      rename_asked: true,
+    });
+  const known = (itemPath) => baseRow(itemPath, { local_hash: itemPath });
+  const here = (itemPath) => localItem(itemPath, { localHash: itemPath });
+  const added = (itemPath, type = 'page') =>
+    localItem(itemPath, {
+      canvasType: type,
+      title: 'After',
+      localHash: `new ${itemPath}`,
+    });
+
+  it('is asked again while the one file of that name has no row', () => {
+    const result = detectRenames({
+      base: [known('02-new/01-a.md'), asked('01-old/02-b.md', 'b')],
+      local: [here('02-new/01-a.md'), added('02-new/02-b.md')],
+    });
+    assert.deepEqual(result.renames, [
+      {
+        from: '01-old/02-b.md',
+        to: '02-new/02-b.md',
+        confidence: 'probable',
+        movedFolder: true,
+      },
+    ]);
+  });
+
+  for (const [what, base, local] of [
+    [
+      'the row never had the question',
+      [known('02-new/01-a.md'), baseRow('01-old/02-b.md', { title: 'Before' })],
+      [here('02-new/01-a.md'), added('02-new/02-b.md')],
+    ],
+    [
+      'the file is of another type',
+      [asked('01-old/02-b.md', 'b')],
+      [added('02-new/02-b.md', 'assignment')],
+    ],
+    [
+      'two files have that name',
+      [asked('01-old/02-b.md', 'b')],
+      [added('02-new/02-b.md'), added('03-other/02-b.md')],
+    ],
+    [
+      'two rows with the question have that name',
+      [asked('01-old/02-b.md', 'b'), asked('04-gone/02-b.md', 'c')],
+      [added('02-new/02-b.md')],
+    ],
+    [
+      'the file has a row',
+      [asked('01-old/02-b.md', 'b'), known('02-new/02-b.md')],
+      [here('02-new/02-b.md')],
+    ],
+    ['the file is gone', [asked('01-old/02-b.md', 'b')], []],
+  ]) {
+    it(`is not where ${what}`, () => {
+      assert.deepEqual(detectRenames({ base, local }).renames, []);
+    });
+  }
+
+  it('gives way to the file with the bytes the row has', () => {
+    const result = detectRenames({
+      base: [asked('01-old/02-b.md', 'b')],
+      local: [
+        added('02-new/02-b.md'),
+        localItem('03-other/05-b.md', { localHash: 'b' }),
+      ],
+    });
+    assert.deepEqual(moves(result), [
+      '01-old/02-b.md -> 03-other/05-b.md (exact)',
+    ]);
+  });
 });
 
 describe('detectRenames, step 3: renamed and edited', () => {

@@ -90,9 +90,10 @@ const stateLabel = (published) => (published ? 'published' : 'unpublished');
  * something to sync. `record-base-order` is the same kind of thing: it writes
  * the order local and Canvas already share over a base order an earlier
  * version recorded wrong, and the executor says so under `--verbose`.
- * `record-publish-state` notes whether Canvas has something published. The three
+ * `record-publish-state` notes whether Canvas has something published. The
  * `forget-…` ones drop a mark of a run that was cut off, once nothing is left of
- * what it names. The other base-side actions stay counted: a re-key or a dropped
+ * what it names, and the two about an asked rename keep a question that is
+ * listed under its own heading. The other base-side actions stay counted: a re-key or a dropped
  * row is a consequence of something the author did.
  */
 const UNREPORTED_ACTIONS = new Set([
@@ -103,6 +104,8 @@ const UNREPORTED_ACTIONS = new Set([
   'forget-left-item',
   'forget-next-file',
   'forget-unlock',
+  'note-asked-rename',
+  'forget-asked-rename',
   // Under "Unlocked on Canvas", where it opened a file.
   'unlock-canvas-file',
 ]);
