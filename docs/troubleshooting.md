@@ -507,8 +507,10 @@ because somebody had locked it before.
 
 The same title names a new file whose upload got no answer: the connection
 dropped after the bytes went out, so the earlier run had no file to lock and
-said that it may be open. This run found it in **Files** and locked it. To give
-it to students, publish the file item it is for.
+said that it may be open. This run found it in **Files** and locked it. A dry
+run and `status` do not look for it. They name the file and say that students
+can open it now if the upload arrived: run `npx coursewright sync`, or lock it
+in **Files** yourself. To give it to students, publish the file item it is for.
 
 If students should have a file that no file item is on, open **Files** in the
 Canvas course and publish it there. If it is closed on purpose, nothing is

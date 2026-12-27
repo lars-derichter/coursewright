@@ -136,10 +136,16 @@ describe('a new file whose upload got no answer', () => {
       ['push', { dryRun: true }],
       ['sync', { dryRun: true }],
       ['status', {}],
+      ['status', { module: '02-next' }],
     ]) {
       const out = await course.run(command, options);
       assert.match(out, WOULD, command);
-      assert.match(out, /if its upload reached Canvas/, command);
+      // The danger and what to do about it, as the run that was cut off said.
+      assert.match(
+        out,
+        /If the upload reached Canvas, students can open it now\. .* until then, look in the Files area of the course and lock it there\./,
+        command,
+      );
       assert.deepEqual(course.canvas.writes(), [], command);
       assert.deepEqual(course.state().unanswered_uploads, { [DOCX]: MARK });
     }

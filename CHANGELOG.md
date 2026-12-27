@@ -2300,6 +2300,10 @@ migration, which `npx coursewright migrate` carries out and
   for an unpublished item, the next run looks for that file on Canvas and locks
   it. A rename in between left the note under the old path, so `status` and the
   run after it named a file that is not there.
+- `status` and a dry run say that students can open a file whose upload got no
+  answer, and to lock it in the Files area until the next `push` or `sync` does.
+  They named the file and what a run would do, but not that it may be open now,
+  which only the run that was cut off had said.
 - `npx coursewright preview` and `build`, stopped by a signal that reaches the
   CLI alone at the moment it starts Docusaurus, stop Docusaurus too. In that
   moment the signal ended the CLI and left Docusaurus running, a preview holding

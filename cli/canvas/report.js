@@ -433,8 +433,9 @@ function lockedLateLines(actions, { executed }) {
         `to the upload, so it had no file to lock. ` +
         (executed
           ? `The upload had arrived, and this run locked ${it}.`
-          : `The run would look for ${it} in the Files area and lock ${it} ` +
-            `if its upload reached Canvas.`) +
+          : `If the upload reached Canvas, students can open ${it} now. The ` +
+            `run would look for ${it} in the Files area and lock ${it}; until ` +
+            `then, look in the Files area of the course and lock ${it} there.`) +
         ` If students should have ${it}, publish the file item: ` +
         '`npx coursewright publish <path>`, then sync.',
     );
