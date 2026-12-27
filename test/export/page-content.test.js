@@ -851,7 +851,14 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
     assert.deepEqual(shown, [1, 2, 3, 1, 4, 5, 6, 7, 8, 9]);
     const typst = render(body);
     if (WRITES_ALT) assert.match(typst, /alt: "A bold chart"/);
-    assert.doesNotMatch(typst, /iVBOR/);
+    // Before pandoc 3.9.0.1 the writer puts the picture itself in the source,
+    // as the text of an `image.decode(…)`: there the bytes are the image, and
+    // nowhere else may they stand.
+    const besideThePicture = typst.replace(
+      /image\.decode\("(?:[^"\\]|\\.)*"\)/g,
+      'image.decode()',
+    );
+    assert.doesNotMatch(besideThePicture, /iVBOR/);
   });
 
   it('keeps one in a data: url', () => {
