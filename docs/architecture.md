@@ -1155,17 +1155,19 @@ and unlocks it, whatever locked it. Within one run a file goes up once
 less than Canvas holds: after a run with `-m` for the module of the file item
 alone, since the `sha256` of the page's row stays behind on purpose, after an
 interrupted run, and with a row that is lost. A new file item on a file that a
-page already embeds sends them too. For a page and for a file item alike the
-next request locks the file again, with a `PUT` of `locked: true`
-(`keepLocked`), whether a file item is on it or somebody locked it in Canvas. A
-module item made on a locked file reads as unpublished, so one that is to be
-unpublished takes no request of its own, and a new one whose file says
-`published: true` is published afterwards, which opens the file. Until the lock
-is back, the rows of the file items on it say published, so a run that stops
-there leaves a state the next run reads as still to unpublish, and a request
-Canvas refuses fails the page or the file item. A run that goes on after such a
-failure asks Canvas for the file, and the rows say unpublished again when it is
-locked (`settleHalfway`).
+page already embeds sends them too when the state does not prove that Canvas has
+them. For a page and for a file item alike the next request locks the file
+again, with a `PUT` of `locked: true` (`keepLocked`), whether a file item is on
+it or somebody locked it in Canvas. A module item made on a locked file reads as
+unpublished, so one that is to be unpublished takes no request of its own, and a
+new one whose file says `published: true` is published afterwards, which opens
+the file. Until the lock is back, the rows of the file items on it say
+published, so a run that stops there leaves a state the next run reads as still
+to unpublish, and a request Canvas refuses fails the page or the file item. An
+item on its way to another file is not among them: the file its row names stays
+as it is, so the row does too, until the save that puts it on the other one
+(`mayComeOpen`). A run that goes on after such a failure asks Canvas for the
+file, and the rows say unpublished again when it is locked (`settleHalfway`).
 
 No row says anything of a lock that somebody set, so the state has the file
 itself under `pending_locks` (`markLock`), from before the upload of a file that

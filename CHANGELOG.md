@@ -1625,7 +1625,14 @@ migration, which `npx coursewright migrate` carries out and
   item is made beside an unpublished one for the same binary whose file somebody
   renamed in Canvas. The new file is another one than that item's, and the run
   locked it after the upload and opened it again with the item, two requests
-  that did nothing.
+  that did nothing. Nor does a `push` list the new file under "Open on Canvas
+  with an unpublished file item here": it said that somebody had opened it in
+  Canvas and that the next `sync` would write `published: true` into the
+  unpublished item, and neither was so.
+- The sync state says that an unpublished file item is unpublished while a run
+  takes it to another file. From before the upload to the end it said published,
+  so a run that was cut off left that in `.canvas-sync.json` until the next one,
+  although nothing had opened the file.
 - A `push` or a `sync` no longer uploads a file that Canvas already has when a
   file item comes to it. Canvas opens a file for the same bytes sent again, also
   one that somebody locked there, and students could open it until the next
