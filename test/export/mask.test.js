@@ -80,6 +80,8 @@ const PAGES = {
     '[^1]: text\n    <![CDATA[\ntext\n    ~~~\n    text `code`',
   'a tag on a line outside a footnote, which is HTML for that one line':
     '- [^1]: text\n<span>\ntext `code`\n\n> [^1]: text\n> ===\n> <span>\n> text `code`',
+  'a line of equals signs under text that runs on a footnote, which is text too':
+    '[^1]: text\ntext\n===\n     text `code`\n\n> [^1]: text\n> text\n> =\n>\n>     text\n\n[^1]: text\n\ntext\n===\n\n    code',
   'a block of HTML in a quote under a footnote, with a definition in it':
     '> [^1]: [a]\n[a]:  \n><div>\n>[a]: <html> (html)',
   'an alert the exporter has made a div of':

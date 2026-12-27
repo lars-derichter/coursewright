@@ -818,6 +818,10 @@ migration, which `npx coursewright migrate` carries out and
   or the list item of the definition and as text when it is indented; in a
   markdown export a definition nothing refers to, `[//]: # ""`, holds the place
   of the one that was taken out there.
+- A line of `===` under text that runs on a footnote without its indentation is
+  text of the note in an export, as it is on the website. The export took it for
+  the line under a heading and what is indented under it for code, so an image
+  there was left out and a link stayed as typed.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word
