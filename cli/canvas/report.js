@@ -373,7 +373,7 @@ function leftOutFileLines(entries, at) {
 
 /** Said by one run only, so under `--quiet` as well. */
 const ORPHAN_FORGOTTEN_TITLE =
-  'Orphaned on Canvas (left there, as somebody renamed or locked it)';
+  'Orphaned on Canvas (left there, as somebody renamed, replaced or locked it)';
 
 const UNLOCKED_TITLE =
   'Unlocked on Canvas (a page shows the file, and no file item is on it)';

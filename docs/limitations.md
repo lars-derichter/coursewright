@@ -499,12 +499,12 @@ wants it.
 
 A prune leaves an embedded file that somebody renamed in Canvas, or uploaded
 other bytes over in the Files area. Those bytes are nowhere in your course, so
-the report names the file that is there now: download it from the Files area if
-you want it, or delete it there. Finding out takes a request for each file,
-which the prune makes right before the delete and a dry run with
-`--prune-canvas` makes as well. The question the prune asks first lists such a
-file by what the sync state says of it, so a prune can delete fewer files than
-its question named.
+the report of that prune names the file that is there now: download it from the
+Files area if you want it, or delete it there. No later run lists it. Finding
+out takes a request for each file, which the prune makes right before the delete
+and a dry run with `--prune-canvas` makes as well. The question the prune asks
+first lists such a file by what the sync state says of it, so a prune can delete
+fewer files than its question named.
 
 ### Deleting a Module Folder Is Safer Than Deleting an Assignment File
 

@@ -2667,6 +2667,14 @@ migration, which `npx coursewright migrate` carries out and
   for and that somebody renamed in Canvas go up once. A push sent them for the
   item, locked them, and sent them again for the page, for which Canvas opened
   the file and left it open.
+- A prune names an embedded file that somebody renamed or replaced in Canvas
+  once. It leaves such a file, as before, and now forgets it, where every later
+  prune and every `status` listed it again with nothing left to do. The heading
+  is "Orphaned on Canvas (left there, as somebody renamed, replaced or locked
+  it)".
+- A prune lists and deletes an embedded file whose file item is gone both here
+  and in Canvas in one run. The first prune dropped the row of the item and did
+  not name the file, which only the next one listed.
 
 ### For Work on Coursewright Itself
 

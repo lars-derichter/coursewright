@@ -915,13 +915,14 @@ describe('an embedded binary nothing points at any more', () => {
     assert.deepEqual(Object.keys(state.files), []);
   });
 
-  it('leaves a file Canvas calls something else alone, and keeps its row', async () => {
+  it('leaves a file Canvas calls something else alone, and forgets its row', async () => {
     silence();
     // The caution `46906ee` insisted on, pointed the other way. There it proved
     // a file had been orphaned; here it proves nobody has taken it over. An
     // upload goes up under the local basename, so a Canvas file wearing a
-    // different name is one somebody renamed by hand — and the row stays too,
-    // so the next run asks again instead of forgetting the question exists.
+    // different name is one somebody renamed by hand. This run names it, and
+    // the row goes: nothing is left to do about the file, and kept, every later
+    // prune and every `status` listed it again.
     const state = stateWithOrphan();
     const calls = mockCanvas([
       {
@@ -938,7 +939,7 @@ describe('an embedded binary nothing points at any more', () => {
 
     assert.deepEqual(outcome.errors, []);
     assert.deepEqual(fileDeletes(calls), [], 'a renamed file must survive');
-    assert.deepEqual(Object.keys(state.files), [ORPHAN_REF]);
+    assert.deepEqual(Object.keys(state.files), []);
   });
 
   it('keeps the file but drops the row when something else names it', async () => {

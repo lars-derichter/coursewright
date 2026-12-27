@@ -49,6 +49,18 @@ function replacedInFiles(course, id) {
   return file.id;
 }
 
+const SAID_ONCE =
+  'Orphaned on Canvas (left there, as somebody renamed, replaced or locked it)';
+
+/** That no later run lists the file, or asks Canvas for it. */
+async function listedNoMore(course, command) {
+  assert.equal(course.state().files[DOCX], undefined);
+  assert.match(await course.run('status'), /Nothing to do/);
+  const again = await course.run(command, { pruneCanvas: true });
+  assert.doesNotMatch(again, /plan\.docx/);
+  assert.deepEqual(fileRequests(course), []);
+}
+
 /** A pushed file whose page is gone here, and what stands in its place. */
 async function orphaned(t) {
   const course = filesCourse(t, TREE);
@@ -92,12 +104,10 @@ describe('a prune of an embedded file that somebody replaced in Canvas', () => {
       assert.equal(course.canvas.file(theirs).bytes.toString(), 'theirs');
       assert.equal(process.exitCode, 0);
 
-      // Until somebody deletes it there, which the next prune takes note of.
-      assert.equal(course.state().files[DOCX].canvas_file_id, id);
-      course.canvas.dropFile(theirs);
-      await course.run(command, { pruneCanvas: true });
-      assert.equal(course.state().files[DOCX], undefined);
-      assert.match(await course.run('status'), /Nothing to do/);
+      // Once: nothing here is about that file any more.
+      assert.ok(out.includes(SAID_ONCE), out);
+      await listedNoMore(course, command);
+      assert.equal(course.canvas.file(theirs).bytes.toString(), 'theirs');
     });
   }
 
@@ -124,8 +134,20 @@ describe('a prune of an embedded file that somebody replaced in Canvas', () => {
       const out = await course.run('push', { pruneCanvas: true, dryRun });
       assert.match(out, /it is called "mine\.docx" on Canvas now/);
       assert.doesNotMatch(out, /1 file deleted/);
+      assert.equal(out.match(/mine\.docx/g).length, 1, 'one line for it');
+      assert.equal(out.includes(SAID_ONCE), !dryRun);
     }
+    await listedNoMore(course, 'push');
     assert.ok(course.canvas.file(id));
+  });
+
+  it('is still listed after a prune that got no yes', async (t) => {
+    const { course, id } = await orphaned(t);
+    course.canvas.file(id).name = 'mine.docx';
+    await course.run('push', { pruneCanvas: true, yes: false });
+    process.exitCode = 0;
+    assert.equal(course.state().files[DOCX].canvas_file_id, id);
+    assert.match(await course.run('status'), /plan\.docx: embedded file/);
   });
 });
 
@@ -153,5 +175,54 @@ describe('a prune of a file item whose file is replaced while it runs', () => {
       ),
     );
     assert.equal(course.canvas.count('DELETE', /\/items\/\d+$/), 1);
+  });
+});
+
+describe('an embedded file whose file item is gone on both sides', () => {
+  const ITEM = '01-start/03-plan.md';
+  for (const command of ['push', 'sync']) {
+    it(`is listed and deleted by the first prune, a ${command}`, async (t) => {
+      const course = filesCourse(t, { ...TREE, [ITEM]: WRAPPER });
+      await course.run('push');
+      const { canvas_file_id: id } = course.state().files[DOCX];
+      const { module_item_id: item } =
+        course.state().modules['01-start'].items[ITEM];
+      course.canvas.dropItem(item);
+      course.remove(ITEM);
+      course.remove(SHOWS);
+      assert.match(await course.run('status'), /plan\.docx: embedded file/);
+      const dry = await course.run(command, {
+        pruneCanvas: true,
+        dryRun: true,
+      });
+      const out = await course.run(command, { pruneCanvas: true });
+      for (const each of [dry, out]) assert.match(each, /1 file deleted/);
+      assert.equal(course.canvas.file(id), undefined);
+      assert.equal(process.exitCode, 0);
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  it('goes with a module that is gone on both sides as well', async (t) => {
+    const NEXT = '02-next/01-plan.md';
+    const course = filesCourse(t, {
+      ...TREE,
+      '02-next/_category_.json': TREE['01-start/_category_.json'].replace(
+        'Start", "position": 1',
+        'Next", "position": 2',
+      ),
+      [NEXT]: WRAPPER.replace('_files/', '../01-start/_files/'),
+    });
+    await course.run('push');
+    const { canvas_file_id: id } = course.state().files[DOCX];
+    course.canvas.dropModule(
+      course.state().modules['02-next'].canvas_module_id,
+    );
+    course.remove('02-next');
+    course.remove(SHOWS);
+    const out = await course.run('push', { pruneCanvas: true });
+    assert.match(out, /1 file deleted/);
+    assert.equal(course.canvas.file(id), undefined);
+    assert.match(await course.run('status'), /Nothing to do/);
   });
 });

@@ -600,9 +600,9 @@ same name replace a Canvas file under a new id and the old id then answers with
 the replacement: the sweep asks about both ids, and only the current one is ever
 deleted. Not one that the state has never named, though. When other bytes went
 over the file in the Files area, no run has brought them here, so a prune leaves
-that file and the report names it (`replacedBySomebody`, for an embedded file
-and for a file item). A dry run of a prune asks for each embedded file it would
-delete, as the prune does right before the delete, and says the same
+that file and the report names it once (`replacedBySomebody`, for an embedded
+file and for a file item). A dry run of a prune asks for each embedded file it
+would delete, as the prune does right before the delete, and says the same
 (`foreseeKeptFiles`). The upload that causes such a replacement also moves every
 other row in `.canvas-sync.json` that named the old id onto the new one, the way
 Canvas moves the module items, once a read of the old id confirms it now answers
@@ -630,11 +630,14 @@ file stays. The orphan and the prune question then name the draft
 on one file are one orphan and one delete. While Canvas would not list some
 module, no embedded file is deleted: a file item that a colleague made there has
 no row, so nothing can see it, and the orphan is listed with that reason. The
-executor asks the state once more before it deletes. What it then leaves,
-because the delete of a file item failed or because somebody renamed the file on
-Canvas, is not counted as deleted: the report keeps it under "Orphaned on
-Canvas" and says why. The row stays as well, so the prune that takes the file
-item or its module later finds the file again.
+executor asks the state once more before it deletes. What it then leaves is not
+counted as deleted: the report keeps it under "Orphaned on Canvas" and says why.
+Where the delete of a file item failed, the row stays as well, so the prune that
+takes the file item or its module later finds the file again. A file that
+somebody renamed or replaced in Canvas is no longer the course's, and no prune
+would ever take it, so the report names it once and the row goes. The row of a
+file item that is gone on both sides holds no file back: the same run drops it
+(`exceptDropped`).
 
 Before it asks for confirmation, prune checks whether the items on its list
 already hold student submissions, because deleting an assignment or a graded
@@ -1468,9 +1471,9 @@ stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused", so
 that a run that fails on an entry there still says why, and "Unlocked on
 Canvas", "Open on Canvas" and the three that start with "Locked on Canvas",
 which fail nothing and say what students can open since, or cannot. The other
-two, "Orphaned on Canvas (left there, as somebody renamed or locked it)" and
-"Left on Canvas (renamed there while a file item was on it)", are there because
-no later run says it.
+two, "Orphaned on Canvas (left there, as somebody renamed, replaced or locked
+it)" and "Left on Canvas (renamed there while a file item was on it)", are there
+because no later run says it.
 
 ## Link Resolution
 
