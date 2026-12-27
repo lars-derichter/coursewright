@@ -2773,6 +2773,11 @@ migration, which `npx coursewright migrate` carries out and
   their order changed in Canvas, is not sent a second time by the next sync. The
   run corrects the links to those files in the page after it sent it, and the
   sync state kept the page as it was before that.
+- A push or a sync says where a file is in Canvas when a file item was pointed
+  at a file of the same name in another module. Such a file goes over the one
+  the item had, in the folder of the old module, and it was looked for in the
+  folder of the new one. A new section of the report, "In another folder on
+  Canvas than here", names the folder.
 
 ### For Work on Coursewright Itself
 

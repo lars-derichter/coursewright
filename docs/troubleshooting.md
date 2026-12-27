@@ -560,6 +560,17 @@ The next `sync` writes `published: true` into the file item, as it does for any
 item somebody published in Canvas. To keep the file from students, open
 **Files** in the Canvas course and lock it before you sync.
 
+### "In Another Folder on Canvas than Here" in the Report
+
+You pointed the `file_ref` of a file item at a file of the same name in another
+module. The run sent that file over the one the item had on Canvas, which is in
+the folder of the old module there. Links to it go on working, and it keeps a
+lock that somebody set in Canvas. The line names the folder it is in, for when
+you look for it in **Files**. Nothing needs doing: the run that needs that place
+for another file moves this one to its own folder, and moving it there in Canvas
+does no harm. When a page or another file item here still uses the old file, the
+new one goes to its own folder at once.
+
 ### "Closed with Another File Item on the Same File" in the Report
 
 Two file items here are for the same file, and one of them is unpublished. A

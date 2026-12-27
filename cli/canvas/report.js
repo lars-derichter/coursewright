@@ -400,6 +400,7 @@ const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 
 const LEFT_RENAMED_TITLE =
   'Left on Canvas (renamed there while a file item was on it)';
+const OTHER_FOLDER_TITLE = 'In another folder on Canvas than here';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
 // The same two in a preview.
 const WOULD_CLOSE_TITLE =
@@ -445,6 +446,22 @@ function leftRenamedLines(files) {
     '  The run deletes the file an item leaves, but one that has another name ' +
       "in Canvas is taken for somebody's own. No later run lists it: delete " +
       'it in the Files area of the course if nobody wants it.',
+  ];
+}
+
+/** The files of file items that are in the folder of another module there. */
+function otherFolderLines(files) {
+  if (files.length === 0) return [];
+  return [
+    ...files.map(
+      ({ ref, fileId, itemPath, folder }) =>
+        `  - ${ref} (Canvas file ${fileId}): in ` +
+        `${folder === '' ? 'the top folder' : folder}, for ${itemPath}`,
+    ),
+    '  A file item that goes to a file of the same name in another module keeps ' +
+      'the file it has on Canvas, in the folder that one is in, with the links ' +
+      'to it and a lock somebody set there. A later run moves it when that ' +
+      'place is needed.',
   ];
 }
 
@@ -978,6 +995,9 @@ function unpublishedLines(unpublished) {
  * @param {Array<{itemPath: string, fileId: number, name: string,
  *   nameBefore: string}>} [options.leftRenamed] - The files that file items
  *   went away from and that somebody had renamed in Canvas, left there.
+ * @param {Array<{ref: string, fileId: number, itemPath: string,
+ *   folder: string}>} [options.otherFolder] - The files sent for a file item
+ *   that are in the folder of another module on Canvas.
  * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
  *   and the run still prunes: false after a prune that was not confirmed.
  * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.
@@ -1174,6 +1194,7 @@ function buildReport(report, options = {}) {
   section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
   section(LEFT_OPEN_TITLE, leftOpenLines(options.leftOpen || []));
   section(LEFT_RENAMED_TITLE, leftRenamedLines(options.leftRenamed || []));
+  section(OTHER_FOLDER_TITLE, otherFolderLines(options.otherFolder || []));
   section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
   section(LEFT_LOCKED_TITLE, leftLockedLines(options.leftLocked || []));
 
