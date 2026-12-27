@@ -950,7 +950,7 @@ describe('npx coursewright export -f md with a subfolder page', () => {
       run.stderr.split(/\r?\n/).filter((line) => line.includes('/Users/')),
       [
         '[export] Left out the target of a link on the page "Other": /Users/someone/notes.md. ' +
-          'A path from the root of a disk or of the website leads nowhere from a document, so the link is plain text.',
+          'An address from the root of the website, or of a disk, leads nowhere from a document, so the link is plain text.',
       ],
     );
   });

@@ -88,7 +88,9 @@ A link to a path on your computer (`/Users/you/notes.md`, `C:\notes.md`,
 `file:///…`) keeps its text and loses its target in all three formats, because
 the path has the names of your folders in it and leads nowhere from a document.
 The export names the page and the address. An address from the root of the
-website, `/plan.pdf`, looks the same and goes the same way.
+website, `/plan.pdf`, looks the same and goes the same way, and the line says
+that it is one or the other. The root by itself, `/`, is the home page of the
+website and no path: this rule leaves it alone.
 
 Output lands in `exports/` (gitignored). A whole-course export takes its title,
 and its filename, from `title` in `course.config.yml`

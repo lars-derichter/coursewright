@@ -15,7 +15,7 @@ describe('isMachinePath', () => {
       '/Users/someone/notes.md',
       ' /Users/someone/notes.md',
       '%2FUsers/someone/notes.md',
-      '/',
+      '/plan.pdf',
       'file:///Users/someone/notes.md',
       'FILE:notes.md',
       'C:\\Users\\someone\\notes.md',
@@ -43,7 +43,14 @@ describe('isMachinePath', () => {
       'tel:+3214',
       'pathname:///demo.html',
       '@site/static/plan.pdf',
+      '~/notes.md',
     ]) {
+      assert.equal(isMachinePath(address), false, address);
+    }
+  });
+
+  it('knows the root of the website for none, which is its home page', () => {
+    for (const address of ['/', ' / ', '/#top', '/?page=2', '%2F']) {
       assert.equal(isMachinePath(address), false, address);
     }
   });
@@ -109,6 +116,45 @@ describe('a link to a path of the machine', () => {
     });
   }
 
+  it('leaves the address of a player out of the markdown, which keeps its tag', () => {
+    const machineLinks = [];
+    const out = preprocessPlainItem(
+      '<video src="/Users/someone/a.mp4" controls></video>\n\n' +
+        "<audio controls><source src='file:///Users/someone/a.mp3'></audio>\n\n" +
+        '<iframe src="https://example.org/Users/someone"></iframe>',
+      item,
+      { machineLinks },
+    );
+    assert.equal(
+      out,
+      '<video></video>\n\n<audio controls><source></audio>\n\n' +
+        '<iframe src="https://example.org/Users/someone"></iframe>',
+    );
+    assert.deepEqual(machineLinkLines(machineLinks, new Map()), [
+      'Left out the address of a player on the page "course/01-mod/01-page.md": ' +
+        '/Users/someone/a.mp4. An address from the root of the website, or of a disk, leads nowhere from a document.',
+      'Left out the address of a player on the page "course/01-mod/01-page.md": ' +
+        'file:///Users/someone/a.mp3. A path on a computer leads nowhere from a document.',
+    ]);
+  });
+
+  it('leaves a link to the home page of the website alone, in each form', () => {
+    // What becomes of it is the rule for a page only the website has.
+    for (const md of [
+      'To [the start](/) and [the top](/#top).',
+      'To <a href="/">the start</a>.',
+      'To [the start][home].\n\n[home]: /',
+      '<video src="/"></video>',
+    ]) {
+      const found = [];
+      assert.equal(
+        unlinkMachinePaths(md, 'a.md', found, { a: 'href', video: 'src' }),
+        md,
+      );
+      assert.deepEqual(found, []);
+    }
+  });
+
   it('leaves an address in angle brackets alone where it is a tag or text', () => {
     for (const md of [
       '<div>\n<file:///Users/someone/a>\n</div>',
@@ -121,22 +167,51 @@ describe('a link to a path of the machine', () => {
 });
 
 describe('machineLinkLines', () => {
+  const ON_COMPUTER =
+    'A path on a computer leads nowhere from a document, so the link is plain text.';
+  const FROM_ROOT =
+    'An address from the root of the website, or of a disk, leads nowhere from a document, so the link is plain text.';
+
   it('says one line for each address on each page', () => {
     const found = [
       { page: '01-a/01-page.md', address: '/Users/someone/a.md' },
       { page: '01-a/01-page.md', address: '/Users/someone/a.md' },
       { page: '01-a/02-other.md', address: 'file:///a\u001b[2J\u009b' },
     ];
-    const reason =
-      'A path from the root of a disk or of the website leads nowhere from a document, so the link is plain text.';
     assert.deepEqual(
       machineLinkLines(found, new Map([['01-a/01-page.md', 'A “Page”\u0007']])),
       [
-        `Left out the target of a link on the page "A “Page”": /Users/someone/a.md. ${reason}`,
+        `Left out the target of a link on the page "A “Page”": /Users/someone/a.md. ${FROM_ROOT}`,
         // A page nobody gave a title for goes by its file.
-        `Left out the target of a link on the page "course/01-a/02-other.md": file:///a[2J. ${reason}`,
+        `Left out the target of a link on the page "course/01-a/02-other.md": file:///a[2J. ${ON_COMPUTER}`,
       ],
     );
     assert.deepEqual(machineLinkLines([], new Map()), []);
+  });
+
+  it('calls only what a disk alone has a path on a computer', () => {
+    const reasonOf = (address) =>
+      machineLinkLines([{ page: 'a.md', address }], new Map())[0]
+        .split(`${address}. `)
+        .pop();
+    for (const address of [
+      'file:///Users/someone/notes.md',
+      'FILE:notes.md',
+      'C:\\Users\\someone\\notes.md',
+      'c:/Users/someone/notes.md',
+      'C:notes.md',
+      '\\\\server\\share\\notes.md',
+    ]) {
+      assert.equal(reasonOf(address), ON_COMPUTER, address);
+    }
+    // One slash starts a path from the root of a disk and an address from the
+    // root of the website alike, a file in `static/` or a route.
+    for (const address of [
+      '/Users/someone/notes.md',
+      '/plan.pdf',
+      '/01-intro/02-setup',
+    ]) {
+      assert.equal(reasonOf(address), FROM_ROOT, address);
+    }
   });
 });
