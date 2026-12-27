@@ -2460,7 +2460,8 @@ migration, which `npx coursewright migrate` carries out and
   `[home](../)` or `[extra](../extra/)`, and leaves the link out, as it does for
   a link to the home page or to an `.mdx` page. The link stayed in the document,
   where it led nowhere. The warning of `npx coursewright validate` and the line
-  of a push about such a link say so.
+  of a push about such a link say so. A link with an address longer than the
+  name of a file can be is no folder, and stays as it is written.
 
 ### For Work on Coursewright Itself
 

@@ -497,6 +497,10 @@ describe('rewriteCrossLinks', () => {
       '<a href="_files/a.pdf">file</a>, `<a href="/">code</a>`, ' +
       '<!-- <a href="/">note</a> -->';
     assert.equal(rewriteCrossLinks(kept, '01-mod/01-page.md', ctx), kept);
+    // A name no disk can hold is no folder: asking for it is an error of the
+    // system, and no reason to stop the export.
+    const long = `[long](${'x'.repeat(300)})`;
+    assert.equal(rewriteCrossLinks(long, '01-mod/01-page.md', ctx), long);
   });
 
   it('unlinks a link to an excluded item', () => {
