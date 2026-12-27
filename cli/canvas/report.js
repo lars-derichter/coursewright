@@ -350,6 +350,27 @@ function sharedFileLines(entries, at) {
   ];
 }
 
+/** The files whose items a run with `-m` cannot weigh, one line for each. */
+function leftOutFileLines(entries, at) {
+  if (entries.length === 0) return [];
+  const byFile = new Map();
+  for (const entry of entries) {
+    const key = `${entry.binaryPath}\n${entry.leftOut}`;
+    byFile.set(key, [...(byFile.get(key) ?? []), entry]);
+  }
+  return [
+    ...[...byFile.values()].map(
+      ([{ binaryPath, leftOut }, ...more]) =>
+        `  - ${at(binaryPath ?? leftOut)}: ${at(leftOut)} is on this file ` +
+        `too, and this run leaves it out (${plural(more.length + 1, 'file item')} ` +
+        'left as they are)',
+    ),
+    '  A file on Canvas is open or closed for every file item on it, so only ' +
+      'a run that has them all settles them. Until then it stays closed. Run ' +
+      'without `-m`.',
+  ];
+}
+
 /** Said by one run only, so under `--quiet` as well. */
 const ORPHAN_FORGOTTEN_TITLE =
   'Orphaned on Canvas (left there, as somebody renamed or locked it)';
@@ -1074,7 +1095,17 @@ function buildReport(report, options = {}) {
 
   section(
     'Closed with another file item on the same file',
-    sharedFileLines(report.sharedFiles || [], run.at),
+    sharedFileLines(
+      (report.sharedFiles || []).filter(({ leftOut }) => !leftOut),
+      run.at,
+    ),
+  );
+  section(
+    'Publish state left as it is, for a file item outside the run',
+    leftOutFileLines(
+      (report.sharedFiles || []).filter(({ leftOut }) => leftOut),
+      run.at,
+    ),
   );
 
   // A `status` writes to neither side, so what it holds back is what a sync

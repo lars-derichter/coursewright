@@ -180,7 +180,7 @@ describe('two file items on one file, one of them unpublished', () => {
     await closedForBoth(course);
   });
 
-  it('are closed in two modules, by a run for one of them too', async (t) => {
+  it('are closed in two modules, and by a full run only', async (t) => {
     const course = filesCourse(t, across(false, true));
     await course.run('sync');
     await closedForBoth(course, ELSEWHERE);
@@ -190,6 +190,9 @@ describe('two file items on one file, one of them unpublished', () => {
       wrapper('Again', true, '../01-start/_files/course.docx'),
     );
     await course.run('sync', { module: '02-next' });
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.ok(says(course, ELSEWHERE), 'the file item left out is on it too');
+    await course.run('sync');
     assert.deepEqual(course.canvas.writes(), []);
     await closedForBoth(course, ELSEWHERE);
   });
@@ -513,5 +516,141 @@ describe('two file items on one file that are published together', () => {
     assert.equal(rowOf(course, FIRST).published, true);
     assert.equal(rowOf(course, SECOND).published, true);
     assert.match(await course.run('status'), /Nothing to do/);
+  });
+});
+
+describe('three file items on one file, one of them outside the run', () => {
+  const three = (first, second, third) => ({
+    ...tree(first, second),
+    '02-next/_category_.json': category('Next', 2),
+    [ELSEWHERE]: wrapper('Next', third, '../01-start/_files/course.docx'),
+  });
+  const write = (course, first, second, third) => {
+    for (const [path, content] of Object.entries(three(first, second, third))) {
+      if (path.endsWith('.md')) course.write(path, content);
+    }
+  };
+  const LEFT_OUT =
+    'Publish state left as it is, for a file item outside the run';
+  const says3 = (course) =>
+    [FIRST, SECOND, ELSEWHERE].map((item) => says(course, item));
+
+  for (const command of ['sync', 'push']) {
+    it(`are left alone by a ${command} for one module, and opened by the next full one`, async (t) => {
+      const course = filesCourse(t, three(false, false, false));
+      await course.run('sync');
+      write(course, true, true, true);
+      for (const options of [{ dryRun: true }, {}]) {
+        const out = await course.run(command, {
+          module: '01-start',
+          ...options,
+        });
+        assert.deepEqual(course.canvas.writes(), []);
+        assert.deepEqual(says3(course), [true, true, true]);
+        assert.ok(out.includes(LEFT_OUT), out);
+        assert.ok(!out.includes(SECTION));
+        const about = out.split('\n').filter((line) => line.includes(DOCX));
+        assert.equal(about.length, 1, 'one line for the file');
+        assert.ok(about[0].includes(ELSEWHERE));
+      }
+      assert.ok(!isOpen(course));
+
+      const out = await course.run(command);
+      assert.deepEqual(lockWrites(course), [false]);
+      assert.ok(isOpen(course));
+      assert.deepEqual(says3(course), [true, true, true]);
+      assert.ok(!out.includes(LEFT_OUT));
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  it('are left alone where one is new', async (t) => {
+    const course = filesCourse(t, across(false, false));
+    await course.run('sync');
+    write(course, true, true, true);
+    await course.run('sync', { module: '01-start' });
+    assert.ok(!isOpen(course));
+    assert.ok(!lockWrites(course).includes(false), 'not open for a moment');
+    assert.deepEqual(says3(course), [true, true, true]);
+    assert.equal(rowOf(course, SECOND).published, false);
+    await course.run('sync');
+    assert.ok(isOpen(course));
+    assert.deepEqual(says3(course), [true, true, true]);
+  });
+
+  it('are closed on Canvas when one in the run is unpublished', async (t) => {
+    const course = filesCourse(t, three(true, true, true));
+    await course.run('sync');
+    write(course, false, true, true);
+    const out = await course.run('sync', { module: '01-start' });
+    assert.deepEqual(lockWrites(course), [true]);
+    assert.ok(!isOpen(course));
+    assert.deepEqual(says3(course), [false, true, true]);
+    assert.ok(out.includes(LEFT_OUT), out);
+    await course.run('sync');
+    assert.ok(!isOpen(course));
+    assert.deepEqual(says3(course), [false, false, false]);
+  });
+
+  for (const command of ['sync', 'push']) {
+    it(`stay closed in a ${command} for one module while one outside it is still to be made`, async (t) => {
+      const course = filesCourse(t, tree(false, false));
+      await course.run('sync');
+      // A third one in a module that no run has made yet, which is to be
+      // unpublished: the full run closes the file for the other two with it.
+      course.write('02-next/_category_.json', category('Next', 2));
+      write(course, true, true, false);
+      for (const options of [{ dryRun: true }, {}]) {
+        const out = await course.run(command, {
+          module: '01-start',
+          ...options,
+        });
+        assert.deepEqual(course.canvas.writes(), []);
+        assert.ok(!isOpen(course), 'not opened for the run that leaves it out');
+        assert.ok(out.includes(LEFT_OUT), out);
+        assert.ok(out.includes(ELSEWHERE), out);
+        assert.deepEqual(says3(course), [true, true, false]);
+      }
+      await course.run('sync');
+      assert.ok(!lockWrites(course).includes(false), 'never opened');
+      assert.ok(!isOpen(course));
+      assert.deepEqual(says3(course), [false, false, false]);
+    });
+  }
+
+  for (const command of ['sync', 'push']) {
+    it(`stay open in a ${command} for one module while one outside it is still to be made`, async (t) => {
+      const course = filesCourse(t, tree(true, true));
+      await course.run('sync');
+      assert.ok(isOpen(course));
+      // Students can open the file. The item that closes it is in a module that
+      // this run leaves out, so it closes nothing yet, with new contents either.
+      course.write('02-next/_category_.json', category('Next', 2));
+      write(course, true, true, false);
+      for (const contents of [null, 'other contents']) {
+        if (contents) course.write(DOCX, contents);
+        const out = await course.run(command, { module: '01-start' });
+        assert.ok(isOpen(course), 'not closed by the run that leaves it out');
+        assert.ok(!lockWrites(course).includes(true), 'never locked');
+        assert.ok(!out.includes(LEFT_OUT), out);
+        assert.deepEqual(says3(course), [true, true, false]);
+      }
+      await course.run('sync');
+      assert.ok(!isOpen(course));
+      assert.deepEqual(says3(course), [false, false, false]);
+    });
+  }
+
+  it('are opened by a run for one module while one outside it is to be made published', async (t) => {
+    const course = filesCourse(t, tree(false, false));
+    await course.run('sync');
+    course.write('02-next/_category_.json', category('Next', 2));
+    write(course, true, true, true);
+    const out = await course.run('sync', { module: '01-start' });
+    assert.ok(isOpen(course));
+    assert.ok(!out.includes(LEFT_OUT), out);
+    await course.run('sync');
+    assert.ok(isOpen(course));
+    assert.deepEqual(says3(course), [true, true, true]);
   });
 });

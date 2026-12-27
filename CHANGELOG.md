@@ -2643,6 +2643,16 @@ migration, which `npx coursewright migrate` carries out and
   "Open on Canvas, and would be left open". A preview asks Canvas for a file
   that a published page sends, as the run does: one request for each changed
   file, and the list of the course's files once when one is new.
+- A run with `-m` keeps a file closed for a file item in a module outside the
+  run that is still to be made and does not say `published: true`. It opened the
+  file for the items it had, and the next run without `-m` closed it again and
+  wrote `published: false` into them.
+- `sync -m` writes no `published: false` into a file item that shares its file
+  with one in another module. A file on Canvas is open or closed for every file
+  item on it, so with one outside the run the file stays closed, the items stay
+  as they are and the report has one line for the file. Three items on one file
+  that you publish together could be unpublished again by a run for one module;
+  now the next run without `-m` opens the file.
 
 ### For Work on Coursewright Itself
 

@@ -1022,6 +1022,17 @@ stays on a file somebody renamed in Canvas is not one of them: the binary goes
 up beside that file under its own name for the other item, so there are two
 files, each with the lock of its own item.
 
+A run with `-m` that leaves out an item on the file does not weigh the others:
+the one outside may say `published: true` by now. It opens the file for none of
+them and writes no `published: false` into a wrapper, and the row of each stays
+at unpublished, so the next run that has them all reads every wrapper as the
+word of the author. An item outside the run that is still to be made counts as
+well when it does not say `published: true`, since the run that makes it closes
+the file (`closesOnceMade`). It keeps a file closed that is closed now and
+closes none that students can open. The report has one line for the file. An
+item in the run that is unpublished here still closes the file, since rule 4
+asks for that.
+
 Published together, such items take one request. Canvas publishes the others
 with the first, since it opens their file, so the row of each says published and
 nothing more is sent (`publishCanvasItem`).

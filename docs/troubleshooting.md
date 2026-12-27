@@ -574,6 +574,11 @@ To let students open the file, say `published: true` in every file item on it.
 To open it in one place and keep it closed in another, give one of the items a
 copy of the file under another name.
 
+A run with `-m` settles such a file only when it has every file item on it.
+Otherwise it keeps the file closed, writes nothing into the items and has one
+line for the file under "Publish state left as it is, for a file item outside
+the run". Run the command without `-m`.
+
 ### Missing Content After Pull
 
 - Every module item type comes down: pages, assignments, discussions, files,
