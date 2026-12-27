@@ -2395,7 +2395,11 @@ migration, which `npx coursewright migrate` carries out and
   bundles it, a rename follows it, and `validate` and `check-links` report one
   that is not there. A push used to send the path as written, and a pull left a
   `srcset` with a full web address out of the page. A page here that has a
-  `srcset` with files of the course is pushed once more at the next sync.
+  `srcset` with files of the course is pushed once more at the next sync. Canvas
+  itself drops the attribute from an `<img>`, so students there see the image in
+  its `src` alone, and in a course that uses Canvas `validate` now warns about
+  such a page, with the line and the `<picture>` to write instead. See
+  [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
 - **A `<source srcset>` in a `<picture>` reaches Canvas.** A push sent
   `<source srcset="_files/wide.png 2x">` as written, and Canvas drops a relative
   address there, so students got the `<img>` alone. Each file in it is now

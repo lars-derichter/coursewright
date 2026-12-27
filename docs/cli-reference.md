@@ -390,6 +390,11 @@ it, after `reset-sync-state` or in a first sync with a course that has them, a
 [claims none of them](limitations.md#push-reconciles-a-modules-item-list) and
 makes a second copy of each. Keep them if they are meant to share the title.
 
+A page with an `<img srcset>` is a warning there too, with the line of the first
+one: Canvas shows the image in its `src` alone. The warning gives the
+`<picture>` to write instead. See
+[Push and Pull Are Not a Merge](limitations.md#push-and-pull-are-not-a-merge).
+
 ## Modules
 
 ### `new-module`

@@ -862,6 +862,21 @@ to merge against even in principle.
   `<track>` tag is just as dead on Canvas and is not warned about. The website
   does show the picture of a `poster` and of a `<source srcset>`, so `validate`
   and the build report one whose file is not there.
+- **Canvas takes some attributes out of the HTML of a page.** The `srcset` of an
+  `<img>` goes, whatever address is in it, so students get the image in its
+  `src` and never one of the others. `npx coursewright validate` warns about a
+  page that has one, in a course that uses Canvas. A push uploads the files in
+  it all the same, though nothing on Canvas shows them. Once a pull has written
+  the page as Canvas has it, without the `srcset`, a sync lists each as
+  "Orphaned on Canvas", also while the file is still in `_files/`. Write
+  `<picture><source srcset="_files/large.png 2x"><img src="_files/small.png"></picture>`
+  instead: Canvas keeps a `<picture>`, and the `srcset` of a `<source>` in it
+  when the address is a full one, which is what a push writes there. A pull that
+  writes over such a page does ask first, since markdown has no `<picture>`. The
+  `ping` of a link goes as well. An `<iframe>` with an address from the root of
+  the website (`/frame.html`) gets the host of Canvas in front of it, so it
+  frames a page of Canvas and not one of the website; the same address in a
+  `<video>` or an `<audio>` stays as you typed it.
 - **A file referenced through a link definition is not uploaded either.**
   `![diagram][d]` with `[d]: _files/diagram.png` further down the page renders
   locally, but push reads inline destinations only, so the file is never

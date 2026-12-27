@@ -61,6 +61,7 @@ const { sameIdProblems } = require('./validate-ids');
 const { publishWarnings } = require('./validate-published');
 const { svgWarnings } = require('./validate-svg');
 const { sameTitleWarnings } = require('./validate-titles');
+const { canvasInUse } = require('../lib/project/canvas-in-use');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
 const { inlineAddresses } = require('../lib/convert/link-target');
@@ -646,6 +647,20 @@ function tagWarnings(relativePath, raw, body, tokens) {
 }
 
 /**
+ * The warning about the versions of an image that Canvas never shows: it stores
+ * an `<img>` without its `srcset`, whatever is in it (measured on 27 December
+ * 2026). One for a page, with the line of the first.
+ */
+function srcsetWarnings(relativePath, scannable) {
+  const [first] = htmlAddresses(scannable, { img: 'srcset' });
+  if (!first) return [];
+  const line = scannable.slice(0, first.at).split('\n').length;
+  return [
+    `${relativePath}:${line}: Canvas drops the srcset of an <img>, so students there see the image in its src and none of the others. Canvas keeps the srcset of a <source> in a <picture>: write <picture><source srcset="…"><img src="…"></picture>.`,
+  ];
+}
+
+/**
  * Why the website leaves out a page, asked of one that a link names: each file
  * is read once a run. One that is unpublished is that before it is a draft, as
  * in the build. Null for a page that is there, and for a file that is not.
@@ -768,6 +783,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   // and its build stops by itself on a tag that is none, so the warning about
   // a tag no HTML element has would name every component and add nothing.
   const readsMdx = loadCourseConfig(projectRoot).markdown.mdx;
+  const onCanvas = canvasInUse({ projectRoot });
 
   // Build a set of all known relative paths for link validation
   const allPaths = new Set();
@@ -1014,6 +1030,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       errors.push(...found.errors);
       warnings.push(...found.unsure);
       warnings.push(...rootSiteWarnings(item.relativePath, found.atRoot));
+      if (onCanvas) {
+        warnings.push(...srcsetWarnings(item.relativePath, scannable));
+      }
       if (found.onSite.length > 0) {
         warnings.push(
           `${item.relativePath}: an address that starts with /, @site/ or pathname: works on the website only (${found.onSite.join(', ')}). Canvas and an export need the path from this page. ${found.onSiteAdvice}`,
