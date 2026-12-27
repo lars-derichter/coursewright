@@ -498,16 +498,20 @@ delete a module that holds one. It is an entry under "Skipped", because the run
 was asked to delete the folder and did not. `_files/` and `_category_.json` do
 not count, since they belong to the pages and go with them, and neither does an
 empty folder or what an operating system leaves behind. A file under the folder
-that an item of another module embeds holds the delete back as well
-(`shownFromOutside` in `lib/sync/plan.js`, from the `embeds` of every local
-item), since the page that stays would lose it. A subfolder that is deleted by
-itself, after its text header went on Canvas, is held to the rule for a file no
-sync reads by the executor, which looks into the folder before it deletes it
-(`firstFileIn`): what it finds there is an entry under "Skipped" as well, and
-the planner still names the delete in a dry run. A page outside the subfolder,
-in the same module or in another, that shows one of its assets holds the folder
-back in the planner, as it does for a module. The items in the subfolder still
-go, and a page of the same module that this run deletes too does not count.
+that an item of another module uses holds the delete back as well
+(`usedFromOutside` in `lib/sync/plan.js`), since the item that stays would lose
+it: a file a page embeds (`embeds` of every local item) or the one a wrapper
+names in its `file_ref` (`binaryPath`). Those two are also all a run uploads, so
+no folder goes that holds a file the same run sends, or failed to send. A
+subfolder that is deleted by itself, after its text header went on Canvas, is
+held to the rule for a file no sync reads by the executor, which looks into the
+folder before it deletes it (`firstFileIn`): what it finds there is an entry
+under "Skipped" as well, and the planner still names the delete in a dry run. An
+item outside the subfolder, in the same module or in another, that uses one of
+its files holds the folder back in the planner, as it does for a module. The
+items in the subfolder still go, and an item of the same module that this run
+deletes too does not count. A file without a wrapper is held to the same
+question when its own item is gone from Canvas (`planFileDeletes`).
 
 Content is looked up first, the filename second, and a match on the name alone
 is marked `heldByName` on the orphan, which the report and the prompt word as a

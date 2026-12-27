@@ -1646,6 +1646,14 @@ migration, which `npx coursewright migrate` carries out and
   run now deletes the subfolder's own pages, leaves the folder, names the file
   and the page that shows it, and exits non-zero. See
   [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
+- `pull --prune-local` and `sync --prune-local` no longer delete a module folder
+  or a subfolder that holds the file a wrapper elsewhere names in `file_ref`.
+  The file went with the folder, and when you had changed it and its upload
+  failed in that same run, the change was on neither side. The run now leaves
+  the folder, names the file and the wrapper, and exits non-zero. The same holds
+  for a file without a wrapper whose own item is gone from Canvas, while a page
+  or a wrapper that stays uses it. See
+  [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
 - A prune no longer deletes a module that holds something the other side never
   had. A file added to a folder whose module was deleted in Canvas keeps the
   folder from `--prune-local`, and an item added in Canvas to a module whose
