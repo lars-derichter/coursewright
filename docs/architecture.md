@@ -502,16 +502,23 @@ that an item of another module uses holds the delete back as well
 (`usedFromOutside` in `lib/sync/plan.js`), since the item that stays would lose
 it: a file a page embeds (`embeds` of every local item) or the one a wrapper
 names in its `file_ref` (`binaryPath`). Those two are also all a run uploads, so
-no folder goes that holds a file the same run sends, or failed to send. A
-subfolder that is deleted by itself, after its text header went on Canvas, is
-held to the rule for a file no sync reads by the executor, which looks into the
-folder before it deletes it (`firstFileIn`): what it finds there is an entry
-under "Skipped" as well, and the planner still names the delete in a dry run. An
-item outside the subfolder, in the same module or in another, that uses one of
-its files holds the folder back in the planner, as it does for a module. The
-items in the subfolder still go, and an item of the same module that this run
-deletes too does not count. A file without a wrapper is held to the same
-question when its own item is gone from Canvas (`planFileDeletes`).
+no folder goes that holds a file the same run sends, or failed to send. What a
+page shows in another form counts too (`filesShownOn` in
+`lib/convert/shown-files.js`: an image behind a reference definition, an address
+through `@site/course/`, a player or its `poster`, a `<source srcset>`, an
+`<object>`, an `<embed>`), and so does what a markdown file shows, or names in
+`file_ref`, that is no item (`pagesBesideItems` in
+`lib/convert/course-scanner.js`): an `.mdx` page, the home page, a page nested
+too deep, and a file with an internal name. A subfolder that is deleted by
+itself, after its text header went on Canvas, is held to the rule for a file no
+sync reads by the executor, which looks into the folder before it deletes it
+(`firstFileIn`): what it finds there is an entry under "Skipped" as well, and
+the planner still names the delete in a dry run. An item outside the subfolder,
+in the same module or in another, that uses one of its files holds the folder
+back in the planner, as it does for a module. The items in the subfolder still
+go, and an item of the same module that this run deletes too does not count. A
+file without a wrapper is held to the same question when its own item is gone
+from Canvas (`planFileDeletes`).
 
 Content is looked up first, the filename second, and a match on the name alone
 is marked `heldByName` on the orphan, which the report and the prompt word as a
@@ -562,15 +569,19 @@ moved on Canvas since the last sync. While one of those is, the file is neither
 listed nor deleted, and the row stays, because it still says which Canvas file
 the local one is. A page that embeds the file again then uploads nothing. When
 the last use goes in the same run, the file goes after it: the delete of a file
-comes after those of items and modules (`ACTION_RANK`). Two unused rows on one
-file are one orphan and one delete. While Canvas would not list some module, no
-embedded file is deleted: a file item that a colleague made there has no row, so
-nothing can see it, and the orphan is listed with that reason. The executor asks
-the state once more before it deletes. What it then leaves, because the delete
-of a file item failed or because somebody renamed the file on Canvas, is not
-counted as deleted: the report keeps it under "Orphaned on Canvas" and says why.
-The row stays as well, so the prune that takes the file item or its module later
-finds the file again.
+comes after those of items and modules (`ACTION_RANK`). A page of the website
+that is no item counts as a page here. A draft with an internal name and a page
+nested too deep do not: neither Canvas nor the website has them, and the local
+file stays. The orphan and the prune question then name the draft
+(`onlyShownIn`); only a run with a prune flag reads such files. Two unused rows
+on one file are one orphan and one delete. While Canvas would not list some
+module, no embedded file is deleted: a file item that a colleague made there has
+no row, so nothing can see it, and the orphan is listed with that reason. The
+executor asks the state once more before it deletes. What it then leaves,
+because the delete of a file item failed or because somebody renamed the file on
+Canvas, is not counted as deleted: the report keeps it under "Orphaned on
+Canvas" and says why. The row stays as well, so the prune that takes the file
+item or its module later finds the file again.
 
 Before it asks for confirmation, prune checks whether the items on its list
 already hold student submissions, because deleting an assignment or a graded

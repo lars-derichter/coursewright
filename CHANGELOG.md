@@ -1646,6 +1646,16 @@ migration, which `npx coursewright migrate` carries out and
   run now deletes the subfolder's own pages, leaves the folder, names the file
   and the page that shows it, and exits non-zero. See
   [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
+- A prune no longer deletes a file that a page shows in a way it did not count:
+  an image or a link with its address in a definition (`![plan][p]`), an address
+  through `@site/course/`, a video or its still (`poster`), a version of a
+  picture (`<source srcset>`), an `<object>`, an `<embed>`, and anything on the
+  home page or on an `.mdx` page. `--prune-canvas` deleted such a file from
+  Canvas, and `--prune-local` the folder it was in. A draft whose name starts
+  with `_` and a page nested too deep keep the folder here as well. They keep
+  nothing on Canvas, which has neither page, and the prune question and the
+  report now name the one that still shows the file. See
+  [Deleting What the Other Side No Longer Has](docs/user-guide.md#deleting-what-the-other-side-no-longer-has).
 - `pull --prune-local` and `sync --prune-local` no longer delete a module folder
   or a subfolder that holds the file a wrapper elsewhere names in `file_ref`.
   The file went with the folder, and when you had changed it and its upload

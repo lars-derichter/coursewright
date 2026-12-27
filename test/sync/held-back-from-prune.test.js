@@ -78,6 +78,37 @@ describe('a local prune of a folder with the file of a wrapper elsewhere', () =>
     });
   }
 
+  /** A wrapper that is no item is the author's too, and names its file. */
+  const NO_ITEM = {
+    'under an internal name': ['01-start/_doc.md', '../02-old/_files/doc.pdf'],
+    'in a folder nested too deep': [
+      '01-start/02-part/project/doc.md',
+      '../../../02-old/_files/doc.pdf',
+    ],
+  };
+  for (const [name, [file, ref]] of Object.entries(NO_ITEM)) {
+    it(`leaves a module folder for a wrapper ${name}`, async (t) => {
+      const course = await without(
+        t,
+        {
+          '01-start/01-one.md': page('One'),
+          '02-old/01-page.md': page('Old page'),
+          '02-old/_files/doc.pdf': 'pdf',
+          [file]: wrapper('Doc', ref),
+        },
+        '02-old',
+      );
+      const output = await course.run('sync', { pruneLocal: true });
+      assert.equal(course.read('02-old/_files/doc.pdf'), 'pdf');
+      assert.ok(
+        output.includes(
+          `02-old (shown-elsewhere): 02-old holds 02-old/_files/doc.pdf, which ${file} names in \`file_ref\``,
+        ),
+        output,
+      );
+    });
+  }
+
   it('keeps bytes that this run could not send', async (t) => {
     const course = await without(t, MODULE, '02-old');
     course.write('02-old/_files/doc.pdf', 'new pdf');
@@ -169,6 +200,149 @@ describe('a local prune of a file without a wrapper that something else uses', (
     await course.run('sync', { pruneLocal: true });
     assert.deepEqual(course.entries('01-start'), ['03-stays.md']);
     assert.equal(process.exitCode, 0);
+  });
+});
+
+/**
+ * The ways to show a file that nothing counted: a push uploads for none of them,
+ * and a page showed nothing in the place of the file once a prune had taken it.
+ */
+describe('a prune of a file that something else in the course shows', () => {
+  const shows = (ref) => page('Shows', `![plan](${ref})`);
+  const BY_REFERENCE = (ref) =>
+    page('One', `![plan][p] and [the plan][p]\n\n[p]: ${ref} "Plan"`);
+  /** Who shows it, and the text with its own path to `02-b/_files/x.png`. */
+  const SEEN = {
+    'an image that takes its address from a definition': [
+      '01-a/01-one.md',
+      BY_REFERENCE('../02-b/_files/x.png'),
+    ],
+    'an .mdx page': ['01-a/02-tabs.mdx', shows('../02-b/_files/x.png')],
+    'an .mdx page that imports it': [
+      '01-a/02-tabs.mdx',
+      `import x from '../02-b/_files/x.png';\n\n<img src={x} />\n`,
+    ],
+    'the home page': ['index.md', shows('02-b/_files/x.png')],
+    'a page that names it through the website': [
+      '01-a/01-one.md',
+      shows('@site/course/02-b/_files/x.png'),
+    ],
+    'a video on a page': [
+      '01-a/01-one.md',
+      page('One', '<video src="../02-b/_files/x.png"></video>'),
+    ],
+    'the still of a video': [
+      '01-a/01-one.md',
+      page(
+        'One',
+        '<video poster="../02-b/_files/x.png" src="https://example.com/a.mp4"></video>',
+      ),
+    ],
+    'a version of a picture': [
+      '01-a/01-one.md',
+      page(
+        'One',
+        '<picture><source srcset="https://example.com/a.png, ../02-b/_files/x.png 2x">' +
+          '<img src="https://example.com/a.png" alt=""></picture>',
+      ),
+    ],
+    'an object': [
+      '01-a/01-one.md',
+      page('One', '<object data="../02-b/_files/x.png"></object>'),
+    ],
+    'an embed': [
+      '01-a/01-one.md',
+      page('One', '<embed src="../02-b/_files/x.png">'),
+    ],
+  };
+  const UNSEEN = {
+    'a page in a folder nested too deep': [
+      '01-a/02-sub/project/notes.md',
+      shows('../../../02-b/_files/x.png'),
+    ],
+    'a file whose name starts with `_`': [
+      '01-a/_draft.md',
+      shows('../02-b/_files/x.png'),
+    ],
+    'a draft whose frontmatter cannot be read': [
+      '01-a/_draft.md',
+      '---\ntitle: [unfinished\n---\n\n![plan](../02-b/_files/x.png)\n',
+    ],
+  };
+
+  for (const [name, [file, text]] of Object.entries({ ...SEEN, ...UNSEEN })) {
+    it(`leaves the folder it is in on a local prune: ${name}`, async (t) => {
+      const course = await without(
+        t,
+        {
+          '01-a/01-one.md': page('One'),
+          '01-a/02-sub/01-sub.md': page('Sub'),
+          '02-b/01-two.md': page('Two', '![x](_files/x.png)'),
+          '02-b/_files/x.png': 'png',
+          [file]: text,
+        },
+        '02-b',
+      );
+      const output = await course.run('sync', { pruneLocal: true });
+      assert.equal(course.read('02-b/_files/x.png'), 'png');
+      assert.ok(
+        output.includes(
+          `02-b (shown-elsewhere): 02-b holds 02-b/_files/x.png, which ${file} shows`,
+        ),
+        output,
+      );
+      assert.equal(process.exitCode, 1);
+    });
+  }
+
+  /** The file is on Canvas for a page that no longer shows it. */
+  async function noLongerShown(t, [file, text]) {
+    const course = filesCourse(t, {
+      '01-a/01-one.md': page('One'),
+      '01-a/02-sub/01-sub.md': page('Sub'),
+      '02-b/01-two.md': page('Two', '![x](_files/x.png)'),
+      '02-b/_files/x.png': 'png',
+      [file]: text,
+    });
+    await course.run('push');
+    const { canvas_file_id: id } = course.state().files['02-b/_files/x.png'];
+    course.write('02-b/01-two.md', page('Two'));
+    return { course, id };
+  }
+
+  for (const [name, by] of Object.entries(SEEN)) {
+    it(`leaves it on Canvas: ${name}`, async (t) => {
+      const { course, id } = await noLongerShown(t, by);
+      for (const options of [{}, { pruneCanvas: true }]) {
+        const output = await course.run('push', options);
+        assert.doesNotMatch(output, /Orphaned|pruned|embedded file/, output);
+        assert.ok(course.canvas.file(id));
+      }
+      assert.ok(course.state().files['02-b/_files/x.png']);
+    });
+  }
+
+  for (const [name, by] of Object.entries(UNSEEN)) {
+    it(`deletes it from Canvas, where nobody sees it, and says so: ${name}`, async (t) => {
+      const { course, id } = await noLongerShown(t, by);
+      const why =
+        `, which only ${by[0]} shows, and neither Canvas nor the website has ` +
+        'that page';
+      const output = await course.run('push', { pruneCanvas: true });
+      assert.ok(output.includes(`02-b/_files/x.png ("x.png")${why}`), output);
+      assert.equal(course.canvas.file(id), undefined);
+      assert.equal(course.read('02-b/_files/x.png'), 'png');
+    });
+  }
+
+  it('reads no markdown file under `_files/`, which is a download', async (t) => {
+    const { course, id } = await noLongerShown(t, [
+      '01-a/_files/readme.md',
+      shows('../../02-b/_files/x.png'),
+    ]);
+    const output = await course.run('push', { pruneCanvas: true });
+    assert.doesNotMatch(output, /readme/);
+    assert.equal(course.canvas.file(id), undefined);
   });
 });
 

@@ -772,8 +772,11 @@ names it under "Skipped" and exits non-zero. Move it out or delete it, and run
 the prune again. The images and other assets under `_files/` do go with the
 folder, except one that a page in another module shows or a wrapper there names
 in `file_ref`: that holds the folder back in the same way, until the file is in
-a `_files/` folder that stays or nothing in the other module uses it. A file
-without a wrapper, whose item is gone from Canvas, stays for the same reason.
+a `_files/` folder that stays or nothing in the other module uses it. It does
+not matter how the page shows the file, nor whether Canvas has the page: the
+home page, an `.mdx` page and a draft of yours hold the folder back as well. A
+file without a wrapper, whose item is gone from Canvas, stays for the same
+reason.
 
 A subfolder stays while a file in it stays. Deleting a text header in Canvas
 leaves the items under it in place, so `--prune-local` deletes the subfolder

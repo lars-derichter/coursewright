@@ -289,6 +289,16 @@ function orphanNotes(orphan, run) {
 const OLD_UPLOAD =
   'its module item there, and its file unless something else uses it';
 
+/**
+ * What uses an embedded file that a prune deletes from Canvas: nothing, or a
+ * markdown file that neither Canvas nor the website has (`onlyShownIn`).
+ */
+const unusedBut = ({ onlyShownIn }) =>
+  onlyShownIn
+    ? `only ${onlyShownIn} shows, and neither Canvas nor the website has ` +
+      'that page; the file here stays'
+    : 'nothing embeds any more';
+
 /** The file items that are closed because another one on their file is. */
 function sharedFileLines(entries) {
   if (entries.length === 0) return [];
@@ -959,7 +969,7 @@ function buildReport(report, options = {}) {
           : orphan.kind === 'file'
             ? orphan.leftByItem
               ? `"${orphan.title}", which a file item was on and nothing uses any more`
-              : `embedded file "${orphan.title}", which nothing embeds any more`
+              : `embedded file "${orphan.title}", which ${unusedBut(orphan)}`
             : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"`;
       const why = orphanNotes(orphan, run);
       const site = orphan.sitePage
@@ -1301,6 +1311,7 @@ module.exports = {
   buildReport,
   checkModuleFilter,
   OLD_UPLOAD,
+  unusedBut,
 
   plural,
   printErrors,

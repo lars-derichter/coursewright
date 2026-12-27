@@ -553,6 +553,7 @@ async function runCommand(command, options = {}) {
     gitDirty,
     recoverParked: writes,
     base: state,
+    prunes: pinned.pruneCanvas === true || pinned.pruneLocal === true,
   });
   for (const warning of local.warnings)
     log.warn(`[${tag}] ${visible(warning)}`);

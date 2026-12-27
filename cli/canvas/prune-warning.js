@@ -9,7 +9,7 @@ const {
   countSubmissionRisk,
   submissionWarningLines,
 } = require('./backup-warning');
-const { OLD_UPLOAD, plural } = require('./report');
+const { OLD_UPLOAD, plural, unusedBut } = require('./report');
 const log = require('../logger');
 const { visible } = require('../../lib/visible-text');
 
@@ -426,7 +426,12 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
         'nothing in course/ points at any more, to remove from Canvas:',
     );
     for (const action of doomedFiles) {
-      log.info(`  - ${visible(action.itemPath)} ("${visible(action.title)}")`);
+      const why = action.onlyShownIn
+        ? `, which ${visible(unusedBut(action))}`
+        : '';
+      log.info(
+        `  - ${visible(action.itemPath)} ("${visible(action.title)}")${why}`,
+      );
     }
   }
 
