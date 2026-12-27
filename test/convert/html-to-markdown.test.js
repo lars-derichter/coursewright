@@ -500,6 +500,7 @@ describe('canvasItemToMarkdown', () => {
     const item = { title: 'Empty', page_id: 999, url: 'empty', body: '' };
     const md = canvasItemToMarkdown(item, 'page');
     assert.match(md, /title: Empty/);
+    assert.doesNotMatch(md, /canvas_type/);
   });
 
   it('carries over frontmatter keys Canvas knows nothing about', () => {

@@ -168,36 +168,18 @@ describe('the form git commits a name in', () => {
     return dir;
   }
 
-  /** Git without the settings of whoever runs the tests. */
-  function ownSettingsOff(t) {
-    const before = { ...process.env };
-    t.after(() => {
-      for (const key of ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM']) {
-        if (before[key] === undefined) delete process.env[key];
-        else process.env[key] = before[key];
-      }
-    });
-    const empty = path.join(folder(t), 'gitconfig');
-    fs.writeFileSync(empty, '');
-    process.env.GIT_CONFIG_GLOBAL = empty;
-    process.env.GIT_CONFIG_NOSYSTEM = '1';
-  }
-
   const composed = (dir) => gitNames.commitsComposed(dir, 'darwin');
 
   it('is one character on a Mac whose repository says so', (t) => {
-    ownSettingsOff(t);
     assert.equal(composed(repository(t, 'true')), true);
     assert.equal(composed(repository(t, 'false')), false);
   });
 
   it('is as listed in a repository that does not say', (t) => {
-    ownSettingsOff(t);
     assert.equal(composed(repository(t, null)), false);
   });
 
   it('is one character in a folder that is no repository yet', (t) => {
-    ownSettingsOff(t);
     const dir = folder(t);
     try {
       execFileSync('git', ['rev-parse', '--git-dir'], {
