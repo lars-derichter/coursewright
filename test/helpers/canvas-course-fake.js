@@ -46,7 +46,7 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  * - The course itself comes with its name, its code, its term and the number of
  *   its students (recorded on 25 December 2026, `p6-21-reset-y`), and the
  *   `DELETE` of a page or an assignment answers with what is gone (recorded on
- *   11 December 2026, `a2-cleanup`).
+ *   11 December 2026, `a2-cleanup`) and takes its items out of every module.
  *
  * @param {object} options
  * @param {object} [options.course] - Fields of the course, over the usual ones.
@@ -350,7 +350,12 @@ function fakeCanvasCourse({
       if (method === 'PUT') {
         Object.assign(page, stored(body.wiki_page), { updated_at: now() });
       }
-      if (method === 'DELETE') pageStore.delete(page.url);
+      if (method === 'DELETE') {
+        pageStore.delete(page.url);
+        fake.dropItemsOn(
+          (item) => item.type === 'Page' && item.page_url === page.url,
+        );
+      }
       return fakeResponse(served(page));
     }
     if (kind === 'assignments') {
@@ -374,7 +379,13 @@ function fakeCanvasCourse({
       if (method === 'PUT') {
         Object.assign(row, stored(body.assignment), { updated_at: now() });
       }
-      if (method === 'DELETE') assignmentStore.delete(id);
+      if (method === 'DELETE') {
+        assignmentStore.delete(id);
+        fake.dropItemsOn(
+          (item) =>
+            item.type === 'Assignment' && String(item.content_id) === id,
+        );
+      }
       return fakeResponse(served(row));
     }
     if (kind === 'quizzes' && method === 'GET') return fakeList(quizzes, url);

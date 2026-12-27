@@ -312,6 +312,12 @@ function fakeCanvasModules({
     items(moduleId) {
       return sorted(moduleOf(moduleId)).map(present);
     },
+    /** Take the items on one object out, as Canvas does when it is deleted. */
+    dropItemsOn(isOn) {
+      for (const entry of store.values()) {
+        for (const item of entry.items.filter(isOn)) remove(entry, item.id);
+      }
+    },
     /** One module as a list returns it, without its items. */
     module(moduleId) {
       return { ...moduleOf(moduleId).module };

@@ -659,12 +659,7 @@ async function runSeed(
       // the item's own (`next_file` on its row). A sync once took it for an item
       // somebody had added there, wrote a second file for it here and numbered
       // the files anew, and the seed ended at that point, unseen.
-      // The fake keeps a page that a prune deleted, so a sync can bring it back
-      // and number the files here anew.
-      if (renaming && Object.keys(tree).some((file) => !course.has(file))) {
-        return;
-      }
-      if (dying || losing) {
+      if (dying || losing || renaming) {
         assert.deepEqual(
           Object.keys(tree).filter((file) => !course.has(file)),
           [],
