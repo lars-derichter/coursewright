@@ -1,5 +1,8 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 
 const {
   buildPlainMarkdown,
@@ -207,6 +210,29 @@ describe('preprocessPlainItem', () => {
   });
 
   const item = page('01-a/01-one.md', 'One');
+
+  it('takes the tags off a link to what only the website has a page for', (t) => {
+    const courseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-plain-'));
+    t.after(() => fs.rmSync(courseDir, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(courseDir, '01-a'));
+    fs.mkdirSync(path.join(courseDir, 'extra'));
+    fs.writeFileSync(path.join(courseDir, 'index.md'), 'Home.\n');
+    // As a PDF and a Word export do (`rewriteCrossLinks`).
+    assert.equal(
+      preprocessPlainItem(
+        '<a href="/">home</a>, <a href="../">up</a>, ' +
+          '<A class="b" HREF=../extra/>**extra**</A >, ' +
+          '<a href="02-tabs.mdx">tabs</a> and <a href="../index.md">index</a>.\n',
+        item,
+        { courseDir },
+      ),
+      'home, up, **extra**, tabs and index.',
+    );
+    const kept =
+      '<a href="https://example.org/">web</a>, <a id="here"></a>, ' +
+      '<a href="_files/a.pdf">file</a> and `<a href="/">code</a>`.';
+    assert.equal(preprocessPlainItem(`${kept}\n`, item, { courseDir }), kept);
+  });
 
   it('strips the frontmatter', () => {
     const out = preprocessPlainItem(
