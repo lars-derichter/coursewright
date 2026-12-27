@@ -55,7 +55,8 @@ const { svgWarnings } = require('./validate-svg');
 const { sameTitleWarnings } = require('./validate-titles');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
-const { cleanTarget, decodeLinkPath } = require('./check-links');
+const { decodeLinkPath } = require('./check-links');
+const { inlineAddresses } = require('../lib/convert/link-target');
 const {
   htmlAddresses,
   isRelativeAddress,
@@ -377,13 +378,11 @@ function addressProblems(
   const unsure = [];
   const itemDir = path.posix.dirname(relativePath);
   const links = linksIn(raw, { mdx, tokens });
-  const linkRegex = /\[[^\]]*\]\(([^)]+)\)/g;
   const hrefs = [];
-  let match;
-  while ((match = linkRegex.exec(scannable)) !== null) {
-    // The destination as check-links reads it: angle brackets off (with
-    // the spaces they allow kept), a title dropped.
-    const href = cleanTarget(match[1]);
+  // The destination as check-links and a push read it, which is how the
+  // website does: angle brackets off (with the spaces they allow kept), a
+  // title dropped, parentheses that balance kept and an entity read.
+  for (const { dest: href } of inlineAddresses(scannable)) {
     if (!isSiteAddress(href)) hrefs.push(href);
   }
   for (const { address } of htmlAddresses(scannable)) {

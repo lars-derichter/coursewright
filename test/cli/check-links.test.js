@@ -56,6 +56,16 @@ describe('extractLinks', () => {
       { target: './y.md', line: 2 },
     ]);
   });
+
+  it('keeps the parentheses of a target, and reads an entity in it', () => {
+    const md =
+      '![a](_files/a(1).png) [b](<_files/b (1).pdf> "T")\n[c](c&amp;d.md) [e]() [f](f.md';
+    assert.deepEqual(extractLinks(md), [
+      { target: '_files/a(1).png', line: 1 },
+      { target: '_files/b (1).pdf', line: 1 },
+      { target: 'c&d.md', line: 2 },
+    ]);
+  });
 });
 
 describe('classify', () => {

@@ -235,6 +235,28 @@ describe('validateModules — file items', () => {
     ]);
   });
 
+  it('reads parentheses and an entity in an address as the website does', () => {
+    // A browser calls a second download `plan(1).pdf`.
+    const page = (body) => {
+      writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
+      return run().errors;
+    };
+    writeItem('_files/a(1).png', 'binary');
+    writeItem('_files/b&c.pdf', 'binary');
+    writeItem('02-next(1).md', '---\ntitle: Next\n---\n\nText.\n');
+    assert.deepEqual(
+      page(
+        '![a](_files/a(1).png) ![a](<_files/a(1).png>) ![a](_files/a\\(1\\).png) ' +
+          '![a](_files/a&#40;1&#41;.png "T") [b](_files/b&amp;c.pdf) [next](02-next(1).md)',
+      ),
+      [],
+    );
+    assert.deepEqual(page('![a](_files/a(2).png) and [next](03-next(1).md)'), [
+      '01-module/01-page.md: broken link to "03-next(1).md" (resolved: 01-module/03-next(1).md)',
+      '01-module/01-page.md: referenced file not found: 01-module/_files/a(2).png',
+    ]);
+  });
+
   it('skips raw binaries dropped in a module folder', () => {
     writeItem('slides.pptx', 'binary');
 

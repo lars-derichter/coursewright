@@ -417,6 +417,28 @@ describe('markdownToHtml link/file resolvers', () => {
     );
   });
 
+  it('asks for a file by its address as the website reads it', () => {
+    // Marked hands an entity over as typed. Asked for `a&amp;b.png`, the
+    // resolver of a push knew no such file and the image stayed a dead path.
+    const asked = [];
+    const html = markdownToHtml(
+      '![a](_files/a&amp;b.png) [b](_files/b&#40;1&#41;.pdf) ![c](_files/c(1).png)',
+      {
+        fileResolver: (href) => {
+          asked.push(href);
+          return href === '_files/a&b.png' ? '/files/1/preview' : null;
+        },
+      },
+    );
+    assert.deepEqual(asked, [
+      '_files/a&b.png',
+      '_files/b(1).pdf',
+      '_files/c(1).png',
+    ]);
+    assert.match(html, /<img src="\/files\/1\/preview" alt="a">/);
+    assert.match(html, /<a href="_files\/b\(1\)\.pdf">b<\/a>/);
+  });
+
   it('resolves file links via fileResolver', () => {
     const md = '[Download](./_files/guide.pdf)';
     const html = markdownToHtml(md, {

@@ -693,6 +693,15 @@ migration, which `npx coursewright migrate` carries out and
   `![](..\..\plan.png)` names a folder of four full stops that way, and
   `validate` on Windows no longer says that it leaves `course/`, but that the
   file is missing.
+- So is one with parentheses in its name, `_files/plan(1).pdf`, which is what a
+  browser calls a second download, and one with an entity in it:
+  `_files/a&amp;b.png` is `a&b.png`. `validate` and `check-links` read the first
+  up to its first `)` and reported `_files/plan(1` as missing, and a push
+  uploaded nothing for it; a push looked the second up with the entity in its
+  name and left the image a dead path on Canvas. Angle brackets around the
+  address, `<_files/plan(1).pdf>`, did not help and are read now. The exports
+  read all of these already. `validate` and a push no longer take minutes over a
+  page with tens of thousands of brackets that nothing closes either.
 - An address with a scheme, such as `tel:+3214000000`, `sms:` or
   `pathname:///demo.html`, is no file of the course to any command. `validate`
   stopped on one with "referenced file not found", a push warned about it, and a

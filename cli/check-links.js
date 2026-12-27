@@ -8,7 +8,10 @@ const { htmlAddresses } = require('../lib/convert/html-addresses');
 const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
 const { diskNames, openable } = require('../lib/paths/disk-names');
 const { visible } = require('../lib/visible-text');
-const { linkDestination } = require('../lib/convert/link-resolver');
+const {
+  inlineAddresses,
+  linkDestination,
+} = require('../lib/convert/link-target');
 
 // The plain filesystem check beside `validate`. Validate knows the course tree
 // and resolves a link against the pages of the website, so it never sees a page
@@ -30,9 +33,7 @@ function stripInlineCode(line) {
 /**
  * Clean a raw link target: drop an optional `"title"`/`'title'`, strip angle
  * brackets, and trim. Returns the bare URL/path (fragment still attached).
- * The rule is `linkDestination`'s, so validate, push and this command read a
- * destination alike: `<my page.md> "Title"` is `my page.md`, where cutting at
- * the first whitespace used to leave `<my`.
+ * The rule is `linkDestination`'s.
  */
 function cleanTarget(raw) {
   return linkDestination(raw);
@@ -69,8 +70,6 @@ function extractLinks(content) {
   let inFence = false;
   let fenceMarker = '';
 
-  const linkRe = /!?\[[^\]]*\]\(([^)]*)\)/g;
-
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     const fenceMatch = line.match(/^\s*(```+|~~~+)/);
@@ -88,10 +87,10 @@ function extractLinks(content) {
     if (inFence) continue;
 
     const cleaned = stripInlineCode(line);
-    let m;
-    linkRe.lastIndex = 0;
-    while ((m = linkRe.exec(cleaned)) !== null) {
-      const target = cleanTarget(m[1]);
+    // The address as the website reads it, so validate, a push and this
+    // command read one alike: `<my page.md> "Title"` is `my page.md`, and
+    // `plan(1).pdf` keeps its parentheses.
+    for (const { dest: target } of inlineAddresses(cleaned)) {
       if (target) links.push({ target, line: i + 1 });
     }
     // In HTML a path without an extension is a route of the website, which

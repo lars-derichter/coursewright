@@ -378,6 +378,31 @@ describe('extractFileReferences', () => {
     assert.deepEqual(refs, ['01-intro/_files/my guide.pdf']);
   });
 
+  it('reads parentheses and an entity in a destination as the website does', () => {
+    // `plan(1).pdf` is what a browser calls a second download. The pattern
+    // stopped at its first `)`, so `validate` called the file missing and a
+    // push uploaded nothing.
+    const md =
+      '![a](_files/a(1).png) ![b](<_files/b(1).png> "T") ![c](_files/c\\(1\\).png) ' +
+      '[d](_files/d&amp;e.pdf) [f](_files/f&#40;1&#41;.pdf) [g](_files/g(1)(2).pdf "(T)")';
+    assert.deepEqual(extractFileReferences(md, '01-intro/01-welcome.md'), [
+      '01-intro/_files/a(1).png',
+      '01-intro/_files/b(1).png',
+      '01-intro/_files/c(1).png',
+      '01-intro/_files/d&e.pdf',
+      '01-intro/_files/f(1).pdf',
+      '01-intro/_files/g(1)(2).pdf',
+    ]);
+    assert.deepEqual(
+      extractFileReferences(md, '01-intro/01-welcome.md', { images: true }),
+      [
+        '01-intro/_files/a(1).png',
+        '01-intro/_files/b(1).png',
+        '01-intro/_files/c(1).png',
+      ],
+    );
+  });
+
   it('takes the escapes out of a destination, as marked does', () => {
     // A push looks the file up by the address marked gives, so with the
     // backslash in the name here it uploaded nothing and left the link dead.
