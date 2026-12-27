@@ -1547,6 +1547,12 @@ migration, which `npx coursewright migrate` carries out and
   Canvas refused to delete. It costs one request a run for each such file, while
   it is there. The `left_item` and `next_file` such a run leaves on a row now go
   when the module item they name is gone, too.
+- Such a file that somebody renamed or locked in Canvas is listed by one run and
+  no more. The run said that it was left, and so did every later run of the
+  whole course, at one request each, because no prune takes such a file and the
+  mark stayed. The mark now goes with that line, which says to delete the file
+  in the Files area if nobody wants it, and a later `--prune-canvas` leaves it.
+  A preview says the same and keeps the mark.
 - A file no longer opens to students when a run takes one unpublished file item
   off it and could not make another one for it. The new item says
   `published: false` here, and its upload failed, so nothing in the sync state

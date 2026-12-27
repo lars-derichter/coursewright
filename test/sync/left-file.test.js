@@ -1,6 +1,7 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
+const { quietSections } = require('../../cli/canvas/report');
 const { filesCourse } = require('../helpers/files-course');
 
 /**
@@ -168,6 +169,54 @@ describe('the file a run was to delete and did not', () => {
     assert.deepEqual(course.canvas.writes(), []);
   });
 
+  for (const [what, change, why] of [
+    [
+      'renamed',
+      (file) => (file.name = 'mine.docx'),
+      'it is called "mine.docx" on Canvas now',
+    ],
+    [
+      'locked',
+      (file) => (file.published = false),
+      'somebody locked it in Canvas',
+    ],
+  ]) {
+    it(`is said once to stay when somebody ${what} it, and then forgotten`, async (t) => {
+      for (const command of ['push', 'sync', 'pull']) {
+        const { course, first } = await cutOff(t);
+        change(course.canvas.file(first));
+        // A preview says the same and records nothing.
+        const before = course.state();
+        for (const [name, options] of [
+          ['status', {}],
+          [command, { dryRun: true }],
+        ]) {
+          const out = await course.run(name, options);
+          assert.ok(out.includes(`left alone: ${why}`), out);
+          assert.deepEqual(course.state(), before);
+        }
+        const out = await course.run(command);
+        assert.match(out, listed(first));
+        assert.ok(out.includes(`left alone: ${why}`), out);
+        assert.match(out, /No later run lists it: delete it in the Files area/);
+        assert.equal(course.state().left_files, undefined, command);
+        // No later run has it, so a run under `--quiet` says it as well.
+        assert.match(quietSections(out.split('\n')).join('\n'), listed(first));
+
+        // It is that person's file from now on, for a prune as well.
+        for (const options of [{}, { pruneCanvas: true }]) {
+          const later = await course.run('push', options);
+          assert.doesNotMatch(later, /Orphaned on Canvas/);
+          assert.equal(reads(course, first), 0);
+          assert.deepEqual(course.canvas.writes(), []);
+        }
+        assert.ok(course.canvas.file(first));
+        assert.match(await course.run('status'), /Nothing to do/);
+        mock.restoreAll();
+      }
+    });
+  }
+
   it('stays when it was locked after the plan was made', async (t) => {
     const { course, first } = await cutOff(t);
     course.write(PAGE, page().replace('Text', 'Other text'));
@@ -181,6 +230,8 @@ describe('the file a run was to delete and did not', () => {
     global.fetch = live;
     assert.match(out, /left there: somebody locked it in Canvas/);
     assert.deepEqual(deletes(course), []);
+    // Said, so forgotten.
+    assert.equal(course.state().left_files, undefined);
     assert.equal(process.exitCode, 0);
   });
 

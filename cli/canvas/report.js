@@ -347,6 +347,10 @@ function sharedFileLines(entries, at) {
   ];
 }
 
+/** Said by one run only, so under `--quiet` as well. */
+const ORPHAN_FORGOTTEN_TITLE =
+  'Orphaned on Canvas (left there, as somebody renamed or locked it)';
+
 const UNLOCKED_TITLE =
   'Unlocked on Canvas (a page shows the file, and no file item is on it)';
 // Two titles, because the run found the one lock and stands behind the other.
@@ -908,6 +912,11 @@ function buildReport(report, options = {}) {
         .filter(({ gone }) => gone)
         .map(({ itemPath }) => itemPath),
     ),
+    forgotten: new Set(
+      (options.kept || [])
+        .filter(({ forgotten }) => forgotten)
+        .map(({ itemPath }) => itemPath),
+    ),
   };
 
   // --- Applied -------------------------------------------------------------
@@ -1071,6 +1080,9 @@ function buildReport(report, options = {}) {
     (orphan) => !orphanDeleted(orphan, 'canvas', run),
   );
   if (canvasOrphans.length > 0) {
+    // A run writes the state it plans; a preview leaves the next run to say it.
+    const isForgotten = (orphan) =>
+      run.executed && (orphan.forgotten || run.forgotten.has(orphan.itemPath));
     const lineOf = (orphan) => {
       // A `file` orphan is a binary in the course Files area that no page
       // embeds any more, not a module item, so it says which of the two it is.
@@ -1105,8 +1117,18 @@ function buildReport(report, options = {}) {
     };
     list(
       'Orphaned on Canvas (gone locally, still there)',
-      canvasOrphans.filter((orphan) => !orphan.sitePage),
+      canvasOrphans.filter(
+        (orphan) => !orphan.sitePage && !isForgotten(orphan),
+      ),
     );
+    const forgotten = canvasOrphans.filter(isForgotten).map(lineOf);
+    if (forgotten.length > 0) {
+      section(ORPHAN_FORGOTTEN_TITLE, [
+        ...forgotten,
+        '  No later run lists it: delete it in the Files area of the course ' +
+          'if nobody wants it.',
+      ]);
+    }
     list(
       'Orphaned on Canvas (still here, as a page of the website only)',
       canvasOrphans.filter((orphan) => orphan.sitePage),
@@ -1417,7 +1439,8 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
 
 /**
  * The sections of the report a run under `--quiet` prints: the two that fail
- * it, and the five that say what students can open on Canvas since, or cannot.
+ * it, the five that say what students can open on Canvas since, or cannot, and
+ * the one that no later run has.
  */
 const QUIET_SECTIONS = new Set([
   'Skipped',
@@ -1427,6 +1450,7 @@ const QUIET_SECTIONS = new Set([
   LEFT_OPEN_TITLE,
   CLOSED_TITLE,
   LEFT_LOCKED_TITLE,
+  ORPHAN_FORGOTTEN_TITLE,
 ]);
 
 /**
