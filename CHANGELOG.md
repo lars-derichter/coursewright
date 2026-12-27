@@ -2396,6 +2396,18 @@ migration, which `npx coursewright migrate` carries out and
   that is not there. A push used to send the path as written, and a pull left a
   `srcset` with a full web address out of the page. A page here that has a
   `srcset` with files of the course is pushed once more at the next sync.
+- **A `<source srcset>` in a `<picture>` reaches Canvas.** A push sent
+  `<source srcset="_files/wide.png 2x">` as written, and Canvas drops a relative
+  address there, so students got the `<img>` alone. Each file in it is now
+  uploaded and written as its address on Canvas, which Canvas keeps, with the
+  descriptor behind it. A prune holds such a file, a rename follows it,
+  `movetomodule-item` takes it along, and a pull writes the path here again in a
+  table it keeps as HTML. A page that is on Canvas already is not pushed for it:
+  it gets the address when it next changes, and a file that only a `<source>`
+  names goes up then. Until that push Canvas has the `<source>` without its
+  `srcset`, and so has the page here once a pull writes it from Canvas. A pull
+  still asks before it takes a `<picture>` out of a page, since markdown has
+  none.
 - **A pull no longer copies the `ping` of a link in HTML it keeps.** It has the
   browser report each click to another address, and whoever edits the page on
   Canvas could set it. The `style` of such HTML stays, and a `ping` you write in

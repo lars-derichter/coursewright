@@ -673,8 +673,8 @@ elsewhere and a few kinds of link fall outside that:
   `npx coursewright check` lists the links it broke.
 - **Other HTML.** An `<a href>` and an `<img src>` written as HTML are followed
   like a link and an image in markdown, and so is each address in the `srcset`
-  of an `<img>`. An address in any other tag or attribute, the `src` of a
-  `<video>` say, is not.
+  of an `<img>` or a `<source>`. An address in any other tag or attribute, the
+  `src` of a `<video>` say, is not.
 - **An href with a parenthesis in it.** `[notes](week(1).md)` is not matched, so
   it is not rewritten. Wrapping the href in angle brackets,
   `[notes](<week(1).md>)`, makes it followable.
@@ -854,13 +854,14 @@ to merge against even in principle.
   exactly as you typed it, pointing at a relative path that does not exist
   there. An `<img src="_files/diagram.png">` and an
   `<a href="_files/handout.pdf">` do go up, like an image and a link in
-  markdown. Write a link to the file instead; `npx coursewright validate` warns
-  about the attribute each of the other tags names its file with: `src` on
-  `video`, `audio`, `source`, `iframe` and `embed`, and `data` on `object`. A
-  path written in another attribute (`poster`, the `srcset` of a `<source>`) or
-  on a `<track>` tag is just as dead on Canvas and is not warned about. The
-  website does show the picture of a `poster` and of a `<source srcset>`, so
-  `validate` and the build report one whose file is not there.
+  markdown, and so does each file in the `srcset` of a `<source>` in a
+  `<picture>`. Write a link to what a player or a frame names instead;
+  `npx coursewright validate` warns about the attribute each of the other tags
+  names its file with: `src` on `video`, `audio`, `source`, `iframe` and
+  `embed`, and `data` on `object`. A path in the `poster` of a `<video>` or on a
+  `<track>` tag is just as dead on Canvas and is not warned about. The website
+  does show the picture of a `poster` and of a `<source srcset>`, so `validate`
+  and the build report one whose file is not there.
 - **A file referenced through a link definition is not uploaded either.**
   `![diagram][d]` with `[d]: _files/diagram.png` further down the page renders
   locally, but push reads inline destinations only, so the file is never

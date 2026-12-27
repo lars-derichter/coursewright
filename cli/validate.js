@@ -78,11 +78,9 @@ const {
 // it over-accepts (`<video data=>`) is the same dead relative path under another
 // name, and the message prints back the pair it actually found.
 //
-// Two attributes stay out on purpose. The `srcset` of a `<source>` holds a list
-// of candidates with descriptors, which does not fit the single-path value test
-// below, and `poster` is a second path on a tag whose own `src` is the file
-// being embedded. Both are as dead on Canvas as everything here;
-// docs/limitations.md says so.
+// Two attributes stay out. A push follows the `srcset` of a `<source>`, and
+// `poster` is a second path on a tag whose own `src` is the file being embedded:
+// as dead on Canvas as everything here, which docs/limitations.md says.
 //
 // Deliberately a regex over the text rather than an HTML parse, because the
 // result is a warning about a shape, not a rewrite. Unquoted attribute values

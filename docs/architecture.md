@@ -1532,7 +1532,12 @@ out of the sync state) is for a file that is there.
   and the sweep of unused files (`extractFileReferences`), a rename,
   `npx coursewright validate` and `check-links`. Each address in the `srcset` of
   an `<img>` counts as one more image, and its descriptor (`2x`, `480w`) stays
-  (`mapSrcset`). The rest of the tag stays as it is written
+  (`mapSrcset`). So does each in the `srcset` of a `<source>` for the push, the
+  uploads, the sweep and a rename (`SENT`): Canvas keeps one that holds a full
+  address and drops one that holds a relative one. A page that was sent before a
+  push resolved those is not sent again for it: the gather leaves a file out of
+  what the page embeds when a `<source>` alone names it and no row of the sync
+  state has its name. The rest of the tag stays as it is written
 - Custom table renderers style a pipe table inline, from the theme's
   `--cw-border` and `--cw-surface-subtle`: collapsed borders, a border and
   padding on every cell, a filled header row with a heavier rule under it, and a
@@ -1591,12 +1596,12 @@ out of the sync state) is for a file that is there.
   (`isCopiedAddress`), which Canvas keeps as well. The Canvas file an embed
   plays is not downloaded (`COPIED_HTML` in the same file): the page keeps the
   address, so a copy would be a file nothing references. An `<a href>` and an
-  `<img src>` in the HTML it keeps, with its `srcset`, are resolved as a link
-  and an image in markdown are, by the same resolvers, and an image is
-  downloaded. The filter comes first, so only an address it lets through is
-  asked about, and the answer has to pass it too. One that names nothing here
-  keeps its address on Canvas. An embed is asked about one kind of address
-  alone, one from the root of the website (`rootAddressesOf` in
+  `<img src>` in the HTML it keeps, with its `srcset` and that of a `<source>`,
+  are resolved as a link and an image in markdown are, by the same resolvers,
+  and an image is downloaded. The filter comes first, so only an address it lets
+  through is asked about, and the answer has to pass it too. One that names
+  nothing here keeps its address on Canvas. An embed is asked about one kind of
+  address alone, one from the root of the website (`rootAddressesOf` in
   `lib/convert/site-links.js`).
 - A table no pipe table can hold, one with a list, a heading, a rule, a code
   block or a quotation in a cell, is written as HTML by the same rules
