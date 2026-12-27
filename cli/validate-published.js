@@ -5,7 +5,7 @@ const { flattenItems } = require('../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { extractFileReferences } = require('../lib/convert/link-resolver');
 const { toPosixPath } = require('../lib/paths/posix');
-const { quotedForShell } = require('../lib/paths/shell');
+const { pathForShell } = require('../lib/paths/shell');
 const { nameIn } = require('../lib/paths/unicode-form');
 const { canvasInUse } = require('../lib/project/canvas-in-use');
 const { readPublishState } = require('../lib/project/category-file');
@@ -85,7 +85,7 @@ function unpublishedFolder(courseDir, key) {
   return (
     `${key}: the ${what} is unpublished, because it has no _category_.json ` +
     'to say that it is published. `npx coursewright publish ' +
-    `${quotedForShell(key)}\` writes one.`
+    `${pathForShell(key)}\` writes one.`
   );
 }
 
@@ -234,7 +234,7 @@ function closedFiles(modules, courseDir, projectRoot) {
             'item itself. The image and the item are one file on Canvas, so ' +
             'students do not see it on this page either, and the website and ' +
             'the exports leave it out. Publish it (`npx coursewright publish ' +
-            `${quotedForShell(ref)}\`), or show a copy of it from a \`_files/\` folder, which ` +
+            `${pathForShell(ref)}\`), or show a copy of it from a \`_files/\` folder, which ` +
             'is no item.'
           : `${relativePath}: shows ${ref}, an item of an unpublished ` +
             'module. The website and the exports leave the image out with ' +
