@@ -432,6 +432,8 @@ describe('a pair with a recorded publish state', () => {
     ['no frontmatter', 'Read *this*.\n'],
     ['no frontmatter and an empty line on top', '\nRead *this*.\n'],
     ['an empty frontmatter block', '---\n---\n\nRead *this*.\n'],
+    ['an empty line and a rule on top', '\n---\n\nRead *this*.\n'],
+    ['an empty block above a rule', '---\n---\n\n---\n\nRead *this*.\n'],
   ]) {
     it(`costs one request to publish for a page with ${what}`, async (t) => {
       const course = await publishCourse(t, {

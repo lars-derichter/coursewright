@@ -547,12 +547,24 @@ describe('dropFrontmatterKey', () => {
   });
 
   it('keeps an empty line that a block below it depends on', () => {
-    // Without the line the block would be the frontmatter of the file.
-    for (const text of [
-      '\n---\ntitle: A\n---\nBody\n',
-      '---\n---\n\n---\ntitle: A\n---\nBody\n',
-    ]) {
-      assert.equal(drop(text), text);
+    // Without the line the block would be the frontmatter of the file, so a
+    // file that loses it has to read as another one.
+    const block = '---\ntitle: A\n---\nBody\n';
+    assert.equal(drop(`\n${block}`), `\n${block}`);
+    assert.equal(drop(block), block);
+  });
+
+  it('gives one text for a body that starts with a line, whatever is above it', () => {
+    for (const newline of ['\n', '\r\n']) {
+      const body = '---\nBody\n'.replaceAll('\n', newline);
+      for (const above of ['\n', '---\n---\n', '---\n---\n\n', '\uFEFF\n']) {
+        const text = above.replaceAll('\n', newline) + body;
+        assert.equal(drop(text), `\n${body}`, JSON.stringify(text));
+        for (const published of [true, false]) {
+          const said = setFrontmatterKey(text, 'published', published);
+          assert.equal(drop(said), `\n${body}`, JSON.stringify(said));
+        }
+      }
     }
   });
 });
