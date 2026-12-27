@@ -949,9 +949,12 @@ end
       const out = typst(body);
       assert.doesNotMatch(out, DATA_IMAGE, inside);
       assert.match(out, /Alt/, inside);
-      // Word makes a picture of the drawing without it, or shows it as it is.
+      // Word makes a picture of the drawing without it, or shows it as it is:
+      // it leaves nothing out, whatever it says where no converter is installed.
       assert.deepEqual(
-        said(body, 'docx').filter((line) => line.startsWith('[export]')),
+        said(body, 'docx').filter((line) =>
+          line.startsWith('[export] Left out'),
+        ),
         [],
         inside,
       );
