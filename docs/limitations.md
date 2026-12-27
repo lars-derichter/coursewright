@@ -914,9 +914,12 @@ file, for the page as well: a file item for it that says `published: false`, and
 a lock you set in the Files area of the course. A `push` or a `sync` takes away
 the lock of such a file item once the item is gone and a page students can see
 shows the file. A lock you set stays until you publish the file there, or a file
-item on it here. [The Lock of a File](architecture.md#the-lock-of-a-file) has
-the rules in full. A lock does not follow a file you rename here: under its new
-name it is a new file to Canvas, and open.
+item on it here, and so does the one you set by unpublishing a file item in
+Canvas: a `sync` writes `published: false` into that item here, and to take the
+item off later opens nothing.
+[The Lock of a File](architecture.md#the-lock-of-a-file) has the rules in full.
+A lock does not follow a file you rename here: under its new name it is a new
+file to Canvas, and open.
 
 The same goes for the file of a file item. When somebody locked it in Canvas, or
 unpublished the item there, and you then have `file_ref` name another file or

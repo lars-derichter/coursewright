@@ -1711,6 +1711,16 @@ migration, which `npx coursewright migrate` carries out and
   to download or delete it in the Files area. A dry run of a prune says the
   same, and also names a file that stays because it was renamed in Canvas; it
   asks Canvas for each embedded file to be deleted, as the prune itself does.
+- A `push` or a `sync` no longer opens a file that somebody locked in Canvas
+  when the file item on it goes. A `sync` writes `published: false` into an item
+  whose file was locked there, or that came to such a file. The item then looked
+  like one you had unpublished, and the run that later took it off its file
+  unlocked the file for a page that shows it. The sync state now says when the
+  lock was there before the item was unpublished (`lock_found`), and such a file
+  stays locked and is named in the report. That also holds for an item that
+  somebody unpublished in Canvas: publish its file in the Files area if students
+  should have it. An item in a state from before this release has no such note,
+  so its file is opened as before.
 - `pull --prune-local` and `sync --prune-local` no longer delete a module folder
   that holds a file no sync reads: one in a folder nested too deep, or one you
   keep out of every output with a name such as `_draft-notes.md`. The folder

@@ -250,6 +250,10 @@ Key properties:
 - **`pending_locks`** is only there when a run could not finish the lock of a
   file: the Canvas files the next run is to lock, by id, each with its name. See
   [The Lock of a File](#the-lock-of-a-file).
+- **`lock_found`** on the row of a file item is only there beside
+  `published: false`, when the file was locked on Canvas before the item took
+  that state. The lock is somebody's in Canvas and not the item's, so it stays
+  when the item goes. See [The Lock of a File](#the-lock-of-a-file).
 - **`next_file`** on the row of a file item is only there while the item is
   going to another Canvas file: the id of that file, from before its new module
   item is made until the row names both, with the hash of its bytes in
@@ -1089,12 +1093,19 @@ goes to another file, and new bytes uploaded over a locked file are locked too.
 The run that takes such an item off opens the file, when a page students can see
 shows it. The four writes that take a file item from its file note the file as
 their own (`perhapsLocked`), when the state says that the item was unpublished
-at the last sync (`lockWasOf`). A file that was open then was locked by somebody
-since. So does a run that drops the row of a file item Canvas no longer has,
-when the row says `published: false`: somebody deleted the item, or its module,
-in Canvas, which leaves the lock, and the row is the proof that the lock was the
-item's (`noteItemGoneOnCanvas`). With another state in the row the file is only
-named when it is locked.
+at the last sync and had closed the file (`lockWasOf`). A file that was open
+then was locked by somebody since. One that was locked before the item was
+unpublished is somebody's as well: a `sync` writes `published: false` into an
+item whose file was locked in Canvas, or that came to such a file, and an
+unpublished item can be made on one. The row says so with `lock_found`
+(`noteFoundLock`), and only a run that publishes the item, or locks a file for
+it, takes that away. So a file whose item somebody unpublished in Canvas stays
+locked too when that item goes, since Canvas has one state for the two. So does
+a run that drops the row of a file item Canvas no longer has, when the row says
+`published: false` and nothing of a lock it found: somebody deleted the item, or
+its module, in Canvas, which leaves the lock, and the row is the proof that the
+lock was the item's (`noteItemGoneOnCanvas`). With another state in the row the
+file is only named when it is locked.
 
 A `pull` drops such rows too and changes nothing on Canvas, so it names the file
 under "Locked on Canvas" and leaves it to be published by hand: once the row is

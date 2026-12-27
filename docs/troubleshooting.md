@@ -486,11 +486,12 @@ the item that is on it once more. To open the file, publish the item again: run
 
 Otherwise the run knows the file from a page. A `push` or a `sync` takes such a
 lock off only when the unpublished file item that had closed the file is gone.
-Any other lock may be there on purpose, such as one on solutions that open on
-the day of the deadline, so the run that uploads the file names it and fails
-nothing. New contents stay locked as well. When the run sends the contents
-Canvas already has, Canvas unlocks the file, and the run locks it again in the
-next request.
+An item that a `sync` unpublished here, because somebody had locked its file or
+unpublished it in Canvas, is not one of those. Any other lock may be there on
+purpose, such as one on solutions that open on the day of the deadline, so the
+run that uploads the file names it and fails nothing. New contents stay locked
+as well. When the run sends the contents Canvas already has, Canvas unlocks the
+file, and the run locks it again in the next request.
 
 After a `pull` the report can say that an unpublished file item had the file
 locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,
