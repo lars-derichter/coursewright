@@ -2616,6 +2616,20 @@ migration, which `npx coursewright migrate` carries out and
   same goes for a file that Canvas would not open: the next run tries again,
   where no later one did. It costs one request a run for each such file, while
   the mark is there.
+- A new file item that says `published: true` no longer opens a file that
+  somebody else locked. When a file by that name was in that folder on Canvas
+  already, uploaded by hand and locked, the push sent the contents of the course
+  over it and then published the item, which opened the file to students. The
+  file stays locked now, as it does for an item whose `file_ref` changes, and
+  the report names it under "Locked on Canvas before this run, and left locked",
+  with the word that the contents here went over it. The item is unpublished on
+  Canvas, the next `sync` writes that here, and publishing it after that opens
+  the file. A file that the course sent itself, for a page or for another item,
+  opens for a new item as before. A `push` or a `sync` that makes a published
+  file item for a new file reads the list of the course's files for this, once,
+  one request for every hundred files, and so do a dry run and `status` before
+  it. See
+  [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 
 ### For Work on Coursewright Itself
 

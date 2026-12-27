@@ -616,9 +616,9 @@ function foundLocked(files) {
   const it = one ? 'it' : 'them';
   return [
     ...files.map(
-      ({ ref, fileId, pages, closes }) =>
+      ({ ref, fileId, pages, closes, wentOver }) =>
         `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closes} is ` +
-        'on it now',
+        `on it now${wentOver ? ', and the contents here went over it' : ''}`,
     ),
     `  ${one ? 'It was' : 'They were'} locked before this run, which left ` +
       `${it} locked: somebody may have locked ${it} in Canvas on purpose. ` +
@@ -701,9 +701,9 @@ function wouldLeaveFoundLines(files) {
   const it = one ? 'it' : 'them';
   return [
     ...files.map(
-      ({ ref, fileId, pages, closes }) =>
+      ({ ref, fileId, pages, closes, wentOver }) =>
         `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closes} ` +
-        'would be on it',
+        `would be on it${wentOver ? ', and the contents here would go over it' : ''}`,
     ),
     `  The run would leave ${it} locked: somebody may have locked ${it} in ` +
       'Canvas on purpose. So the file item would be unpublished on Canvas, ' +

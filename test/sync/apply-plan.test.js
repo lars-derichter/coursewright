@@ -1184,6 +1184,8 @@ describe('the fingerprint invariant, a file item and its binary', () => {
     });
     mock.restoreAll();
     mockCanvas([
+      // Whether somebody locked a file of that name there already.
+      { method: 'GET', path: `/courses/${COURSE_ID}/files`, body: [] },
       { method: 'POST', path: '/modules/10/items', body: item },
       {
         method: 'POST',

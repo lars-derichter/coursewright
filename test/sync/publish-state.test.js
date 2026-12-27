@@ -772,7 +772,7 @@ describe('a pair with a recorded publish state', () => {
     // It was never published, so there was nothing to unpublish.
     assert.equal(course.canvas.count('PUT', /\/items\//), 0);
 
-    // And one that is to be published is, with one request.
+    // And so does one that is to be published: somebody else locked that file.
     course.write('01-intro/21-more.txt', 'new\n');
     course.canvas.addFile({
       folder: '01-intro',
@@ -781,8 +781,9 @@ describe('a pair with a recorded publish state', () => {
       published: false,
     });
     await course.run('push');
-    assert.equal(course.published('01-intro/21-more.txt'), true);
+    assert.equal(course.published('01-intro/21-more.txt'), false);
     assert.equal(course.row('01-intro/21-more.txt').published, true);
+    assert.equal(course.canvas.count('PUT', /\/items\//), 0);
   });
 
   it('is given to an object that is gone and made again', async (t) => {

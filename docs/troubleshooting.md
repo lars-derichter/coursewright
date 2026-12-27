@@ -483,6 +483,12 @@ locked it since the last sync. If students should have the file, publish it in
 where it said otherwise. A dry run and `status` name such a file under "Locked
 on Canvas, and would be left locked".
 
+It also names a new file item that says `published: true`, when somebody had
+uploaded a file by that name to that folder in Canvas and locked it. The line
+then says that the contents here went over it: the file in Canvas has the
+contents of the course now, and the lock it had. If those contents were not
+yours to replace, ask whoever put the file there, and give yours another name.
+
 The line names a second item when an unpublished file item of the course itself
 closes the file: its own file is gone here, and no prune has taken the item off
 Canvas yet. A run that takes that item off with `--prune-canvas` in the same go

@@ -989,11 +989,11 @@ engine keeps them.
    such a file (the first reason of rule 2). A lock is somebody else's unless
    the sync state proves that an unpublished file item of the course had set it.
 2. **A run opens a file for one of two reasons.** Either it publishes a file
-   item on it that the author publishes in this run, a new one or one whose
-   `published` changed here. Or the unpublished file items that had closed the
-   file are off it, because this run took them off or somebody deleted them in
-   Canvas, and a page students can see shows the file or a published file item
-   comes to it.
+   item on it that the author publishes in this run: one whose `published`
+   changed here, or a new one, unless no row named the file and somebody had
+   locked it. Or the unpublished file items that had closed the file are off it,
+   because this run took them off or somebody deleted them in Canvas, and a page
+   students can see shows the file or a published file item comes to it.
 3. **An upload changes no lock.** Canvas opens a file for some uploads. The next
    request then locks it, so students can open the file between those two
    requests and no longer.
@@ -1075,18 +1075,34 @@ The file a published item goes to can be one somebody locked, also when its old
 file was open. That lock stays, under a `push` and a `sync` alike (`heedsLock`
 on the action, `lockStays` in `lib/sync/apply.js`): what the wrapper says was
 said of the file it was on, and only an item the author publishes in the run, a
-new one or one whose `published` changed, opens a locked file. The bytes go up,
-the lock follows in the next request when the upload opened the file, and the
-module item made on it reads as unpublished. A `push` leaves the wrapper and the
-row at `published: true`, so that the next run reads the lock as set in Canvas;
-a `sync` writes `published: false` into both at the end of the run
-(`settleFoundLocks`), unless another file item the author published in that run
-has opened the file. The same goes for an unpublished item that somebody opened
-in Canvas: a `sync` takes that state along to a file that is open, and on a
-locked one the item stays unpublished, there and here. So the state from Canvas
-is written only at the end of the run (`takePublishState`), when it is known
-what the item ended as. Either way the file is named with the item under "Locked
-on Canvas before this run, and left locked".
+new one or one whose `published` changed, opens a locked file of the course. The
+bytes go up, the lock follows in the next request when the upload opened the
+file, and the module item made on it reads as unpublished. A `push` leaves the
+wrapper and the row at `published: true`, so that the next run reads the lock as
+set in Canvas; a `sync` writes `published: false` into both at the end of the
+run (`settleFoundLocks`), unless another file item the author published in that
+run has opened the file. The same goes for an unpublished item that somebody
+opened in Canvas: a `sync` takes that state along to a file that is open, and on
+a locked one the item stays unpublished, there and here. So the state from
+Canvas is written only at the end of the run (`takePublishState`), when it is
+known what the item ended as. Either way the file is named with the item under
+"Locked on Canvas before this run, and left locked".
+
+A new published file item opens a file of the course and not one of somebody
+else (`newItemLeavesLock` in `lib/sync/apply.js`). The two are told apart by the
+sync state as the run found it. A file that a row of an embedded file or of a
+file item names is the course's own, whoever locked it, and a file item made for
+it is the word of the author about that file. A locked file that no row names is
+somebody else's: it was uploaded by hand, or `reset-sync-state` forgot it, and
+the author may not know that it is there. The run finds it in the list of the
+course's files (`foundLocked`), sends the binary over it, locks it again where
+the same contents opened it, and leaves the item unpublished on Canvas, with the
+row and the wrapper as for an item that went to a locked file. Its line in the
+report says that the contents here went over it. Once a sync has written
+`published: false` into the item, with `lock_found` on the row, publishing it is
+a change of `published` like any other and opens the file. An item whose module
+item is made again on a file that was locked since the last sync leaves that
+lock as well, unless the author published it in the same run.
 
 A lock that an unpublished file item had set is no such lock: once that item is
 off the file (`closersGone`), the published one opens it, at the end of the run
@@ -1285,10 +1301,11 @@ Canvas will not give the list, such a file is not sent and the page that embeds
 it fails, as when Canvas will not say what is in the place a file goes to: the
 upload could open a file somebody locked, and the next run asks again. A file
 item that is on another file asks the same when it is open on Canvas and nobody
-publishes it in this run, because it leaves a locked file locked. The others
-need no such question. An unpublished one locks its file after the upload
-whether or not the file was locked before, and one the author publishes in this
-run opens it.
+publishes it in this run, because it leaves a locked file locked. So does a new
+one that is published, when no row names a file for its binary. The others need
+no such question. An unpublished one locks its file after the upload whether or
+not the file was locked before, and one the author publishes in this run opens
+it.
 
 So these are the runs that read the list, once each, and no other does
 (`test/sync/files-list.test.js`):
@@ -1298,8 +1315,10 @@ So these are the runs that read the list, once each, and no other does
   one whose row names a file that is gone or was replaced in Canvas;
 - a `push` or a `sync` that takes a published file item to such a file. The file
   of an item whose wrapper is gone here is one of those;
-- a dry run or a `status` before that second one, since they name a file that
-  would stay locked. They do not ask for the files of a page;
+- a `push` or a `sync` that makes a published file item for a binary the state
+  does not know, which includes the first one of a course with such an item;
+- a dry run or a `status` before one of those last two, since they name a file
+  that would stay locked. They do not ask for the files of a page;
 - the first `push` or `sync` after an upload without an answer
   (`lockUnanswered`).
 
