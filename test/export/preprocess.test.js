@@ -13,6 +13,7 @@ const {
   scopeNotes,
   preprocessItem,
 } = require('../../lib/export/preprocess');
+const { tempDir } = require('../helpers/temp-dir');
 
 describe('alertsToDivs', () => {
   it('converts each GFM alert kind to a fenced div', () => {
@@ -500,13 +501,34 @@ describe('rewriteCrossLinks', () => {
       ),
       'home, up, extra, bare, here and own',
     );
-    // A file, a folder that is not there, one outside the course and an
-    // address from the root of the website that is not its home page are not
-    // this rule's: they stay as they are written.
+    // A file, a folder that is not there and an address from the root of the
+    // website that is not its home page are not this rule's: they stay as they
+    // are written.
     const kept =
-      '[file](_files/a.pdf), [gone](../gone/), [out](../../elsewhere/), ' +
-      '![root](/) and [site](/extra/)';
+      '[file](_files/a.pdf), [gone](../gone/), ![root](/) and [site](/extra/)';
     assert.equal(rewriteCrossLinks(kept, '01-mod/01-page.md', ctx), kept);
+  });
+
+  it('unlinks a file outside the course, on paper or behind a symbolic link', () => {
+    const root = tempDir('cw-outside-');
+    const courseDir = path.join(root, 'course');
+    fs.mkdirSync(path.join(courseDir, '01-mod'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'sources'));
+    fs.writeFileSync(path.join(root, 'sources', 'key.pdf'), 'Key');
+    fs.symlinkSync(
+      path.join(root, 'sources'),
+      path.join(courseDir, '01-mod', '_files'),
+      'junction',
+    );
+    assert.equal(
+      rewriteCrossLinks(
+        '[a](../../sources/key.pdf), [b](_files/key.pdf#page=2), ' +
+          '[c](../../sources/) and [d](a.zip)',
+        '01-mod/01-page.md',
+        { includedPaths: new Set(), anchorFor, courseDir },
+      ),
+      'a, b, c and [d](a.zip)',
+    );
   });
 
   it('unlinks the home page of the website, by its address there', () => {

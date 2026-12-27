@@ -2475,6 +2475,11 @@ migration, which `npx coursewright migrate` carries out and
   neither said so. A PDF or Word export keeps the words and leaves the link out,
   as it does for one to a folder. A link written as `<a href>` to the home page,
   a folder or an `.mdx` page is left out of an export in the same way.
+- A PDF or Word export keeps the words of a link to a file outside `course/`,
+  `[key](../../sources/key.pdf)`, or to one behind a symbolic link that leads
+  there, and leaves the link out. The document had the path in it, and nobody
+  who reads it has the file. `npx coursewright validate` reports such a link as
+  an error, as before.
 - The markdown export takes the tags off a link written as `<a href>` to
   anything in the course, a page, a file, a folder or a place on the page, and
   keeps what is between them, as it does for a link in markdown. It left the tag
