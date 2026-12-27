@@ -112,12 +112,9 @@ describe('a site address in a page that is pushed', () => {
     );
   });
 
-  it('says nothing about a home page, code or an address of Canvas', async (t) => {
+  it('says nothing about code or an address of Canvas', async (t) => {
     const course = filesCourse(t, {
-      [PAGE]: page(
-        'One',
-        '[h](/) `![l](/img/logo.png)` [g](/courses/1/grades)',
-      ),
+      [PAGE]: page('One', '`![l](/img/logo.png)` [g](/courses/1/grades)'),
     });
     const output = await course.run('push');
     assert.deepEqual(warnings(output), []);

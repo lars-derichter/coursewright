@@ -459,11 +459,43 @@ describe('rewriteCrossLinks', () => {
       'home, up, extra, bare, here and own',
     );
     // A file, a folder that is not there, one outside the course and an
-    // address from the root of the website are not this rule's: they stay as
-    // they are written.
+    // address from the root of the website that is not its home page are not
+    // this rule's: they stay as they are written.
     const kept =
       '[file](_files/a.pdf), [gone](../gone/), [out](../../elsewhere/), ' +
-      '[root](/) and [site](/extra/)';
+      '![root](/) and [site](/extra/)';
+    assert.equal(rewriteCrossLinks(kept, '01-mod/01-page.md', ctx), kept);
+  });
+
+  it('unlinks the home page of the website, by its address there', () => {
+    const ctx = { includedPaths: new Set(), anchorFor };
+    assert.equal(
+      rewriteCrossLinks('[home](/) and [top](/#x "T")', '01-mod/01-a.md', ctx),
+      'home and top',
+    );
+  });
+
+  it('unlinks a tag to what only the website has a page for', (t) => {
+    const courseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-tags-'));
+    t.after(() => fs.rmSync(courseDir, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(courseDir, '01-mod'));
+    fs.mkdirSync(path.join(courseDir, 'extra'));
+    fs.writeFileSync(path.join(courseDir, 'index.md'), '# Home\n');
+    const ctx = { includedPaths: new Set(), anchorFor, courseDir };
+    assert.equal(
+      rewriteCrossLinks(
+        '<a href="/">home</a>, <A class="b" HREF=../extra/>**extra**</A >, ' +
+          '<a href=\'02-tabs.mdx\' target="_blank">tabs</a>, ' +
+          '<a href="../index.md">index</a>',
+        '01-mod/01-page.md',
+        ctx,
+      ),
+      'home, **extra**, tabs, index',
+    );
+    const kept =
+      '<a href="https://example.org/">web</a>, <a id="here"></a>, ' +
+      '<a href="_files/a.pdf">file</a>, `<a href="/">code</a>`, ' +
+      '<!-- <a href="/">note</a> -->';
     assert.equal(rewriteCrossLinks(kept, '01-mod/01-page.md', ctx), kept);
   });
 

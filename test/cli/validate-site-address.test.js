@@ -132,8 +132,8 @@ describe('validateModules: an address from the root of the site', () => {
     });
   }
 
-  it('says nothing about the home page, or an address in code', (t) => {
-    const { errors, warnings } = validate(t, '[l](/) `![l](/img/none.png)`');
+  it('says nothing about an address in code', (t) => {
+    const { errors, warnings } = validate(t, '`[l](/) ![l](/img/none.png)`');
     assert.deepEqual([errors, warnings], [[], []]);
   });
 

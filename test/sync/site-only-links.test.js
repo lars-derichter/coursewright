@@ -108,16 +108,27 @@ describe('a push of a page that links to what only the website has', () => {
       '../LICENSE.md#x',
     ],
     ['an .mdx page', '[h](02-tabs.mdx)', 'an .mdx page', '02-tabs.mdx'],
+    ['the root of the website', '[h](/)', 'the home page', '/'],
+    ['the root in a tag', '<a href="/#x">h</a>', 'the home page', '/#x'],
   ]) {
     it(`says so in one line, as validate does: ${what}`, async (t) => {
       const { course, output, said } = await pushed(t, body);
       assert.equal(said.length, 1, output);
       assert.ok(said[0].startsWith(`[sync] ${PAGE}: links to ${kind}, `));
       assert.ok(said[0].includes(` (${address}). `), said[0]);
-      assert.match(said[0], /left as written and leads nowhere/);
+      assert.match(
+        said[0],
+        address.startsWith('/')
+          ? /left as written and leads to the front page of Canvas/
+          : /left as written and leads nowhere/,
+      );
       assert.deepEqual(validated(t, body), [said[0].replace('[sync] ', '')]);
       const { body: sent } = course.canvas.page('one');
-      assert.ok(sent.includes(`href="${address}"`), sent);
+      // Canvas puts its own host before an address from the root.
+      const kept = address.startsWith('/')
+        ? `https://canvas.example.com${address}`
+        : address;
+      assert.ok(sent.includes(`href="${kept}"`), sent);
       assert.deepEqual(course.canvas.uploads, []);
     });
   }

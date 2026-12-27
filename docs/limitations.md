@@ -61,7 +61,9 @@ Their short list, in full:
   has no page for `[home](../)`, `[home](../index.md)` or `[extra](../extra/)`.
   A push leaves such a link as it is written and says so, once for each page,
   and `npx coursewright validate` warns about it. A PDF or Word export keeps the
-  words of the link and leaves the link out.
+  words of the link and leaves the link out. `[home](/)`, the home page by its
+  address on the website, is the same, but on Canvas it opens the front page of
+  Canvas.
 - **GitHub Flavored Markdown is the baseline, with known gaps.** Pages are GFM
   in all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are

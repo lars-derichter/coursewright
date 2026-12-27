@@ -444,6 +444,14 @@ function addressProblems(
   // An address from the root of the site, or through `@site/`: what the
   // build finds is right, and works on the website alone.
   const onSite = new Set();
+  // What only the website has a page for (`siteOnlyMessages`).
+  const toSite = {
+    home: new Set(),
+    mdx: new Set(),
+    page: new Set(),
+    linked: new Set(),
+    folder: new Set(),
+  };
   const fromRoot = [];
   const withScheme = [];
   const atRoot = new Set();
@@ -468,7 +476,9 @@ function addressProblems(
         problem !== outsideMessage(address);
       if (route && mayLeadToPage(address)) continue;
       siteErrors.add(`${relativePath}: ${problem}`);
-    } else if (pathOf(address) !== '/') {
+    } else if (pathOf(address) === '/') {
+      if (!image) toSite.home.add(address);
+    } else {
       onSite.add(address);
       fromRoot.push({ address, image });
       if (needsRootSite(address, { image, form })) atRoot.add(address);
@@ -502,12 +512,6 @@ function addressProblems(
         isRelativeAddress(address) &&
         path.posix.join(itemDir, pathOf(address)) === target,
     );
-  const toSite = {
-    mdx: new Set(),
-    page: new Set(),
-    linked: new Set(),
-    folder: new Set(),
-  };
   const malformed = new Set();
   for (const href of hrefs) {
     if (NOT_LOCAL.test(href)) continue;
