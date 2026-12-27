@@ -382,35 +382,30 @@ describe('known planner defects (todo until fixed)', () => {
     },
   );
 
-  // Predicate: 'S-44 (a header deleted while Canvas adds under it)' in
-  // plan-invariants.test.js.
-  knownDefect(
-    'S-44: a subfolder deleted here while Canvas adds an item under its header settles in one sync',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-week/01-intro.md': linkFile('Intro', 'intro'),
-        '01-week/02-theory/_category_.json': category('Theory'),
-        '01-week/02-theory/01-a.md': linkFile('A', 'a'),
-        '01-week/03-wrap.md': linkFile('Wrap', 'wrap'),
-      });
-      fs.rmSync(path.join(world.courseDir, '01-week/02-theory'), {
-        recursive: true,
-      });
-      const a = await canvasItemTitled('A');
-      await addLink(a.mod.id, 'New', {
-        position: a.item.position + 1,
-        indent: 1,
-      });
+  it('S-44: a subfolder deleted here while Canvas adds an item under its header settles in one sync', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/01-intro.md': linkFile('Intro', 'intro'),
+      '01-week/02-theory/_category_.json': category('Theory'),
+      '01-week/02-theory/01-a.md': linkFile('A', 'a'),
+      '01-week/03-wrap.md': linkFile('Wrap', 'wrap'),
+    });
+    fs.rmSync(path.join(world.courseDir, '01-week/02-theory'), {
+      recursive: true,
+    });
+    const a = await canvasItemTitled('A');
+    await addLink(a.mod.id, 'New', {
+      position: a.item.position + 1,
+      indent: 1,
+    });
 
-      const policy = POLICIES.sync({ pruneCanvas: true });
-      await runCommand(world, policy);
-      assert.deepEqual(
-        actionsOf(await planOf(world, policy)),
-        [],
-        'the second sync --prune-canvas has nothing left to do',
-      );
-    },
-  );
+    const policy = POLICIES.sync({ pruneCanvas: true });
+    await runCommand(world, policy);
+    assert.deepEqual(
+      actionsOf(await planOf(world, policy)),
+      [],
+      'the second sync --prune-canvas has nothing left to do',
+    );
+  });
 
   it('S-48: a file Canvas never had, in a module deleted on Canvas, is neither pruned nor pushed into the deleted module', async (t) => {
     const world = await syncedWorld(t, {

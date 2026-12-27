@@ -56,8 +56,10 @@ const WITNESSES = [
   1230, // S-51, fixed: the same, in the run that applies it
   1336, // S-50, fixed: a module folder deleted locally, with a new item on Canvas
   2774, // S-52, fixed: a create and a delete of one path in one plan
-  4105, // S-44: a subfolder deleted here while Canvas adds under its header
+  4105, // S-44, fixed: a subfolder deleted here while Canvas adds under its header
   5487, // S-59: a subfolder kept for a file nested too deep, and asked about again
+  10532, // S-44, fixed: a subfolder deleted here, both rows under it lost
+  14408, // S-44, fixed: the same, with the header renamed in Canvas
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
@@ -149,9 +151,6 @@ function containmentDiffers(inputs) {
   }
   return folders;
 }
-
-const folderOfAction = (action) =>
-  action.toFolder ?? action.folder ?? folderOf(action.itemPath);
 
 // ---------------------------------------------------------------------------
 // The known violations, one predicate per finding
@@ -289,53 +288,6 @@ const KNOWN = [
           rows.get(a.from)?.canvas_type === 'sub_header' &&
           action.itemPath.startsWith(`${a.to}/`),
       );
-    },
-  },
-  {
-    // S-44, third case: a subfolder gone locally while Canvas adds an item
-    // under its header. `sync --prune-canvas` deletes the header and writes
-    // the new item into a subfolder no header owns, and the next run creates
-    // the header again; a pull writes the item into the deleted subfolder and
-    // leaves the module's order unrecorded. Recognised: any next action in a
-    // module where the applied run created a file in a subfolder that neither
-    // existed nor was created, and either deleted a header on Canvas or the
-    // subfolder is one whose header row the state holds.
-    // Todo test: 'S-44: a subfolder deleted here while Canvas adds an item under its header settles in one sync' in known-violations.test.js.
-    finding: 'S-44',
-    case: 'a header deleted while Canvas adds under it',
-    invariants: ['converges'],
-    matches(v) {
-      const folder = folderOfAction(v.extra.nextAction);
-      const deletedHeader = v.report.actions.some(
-        (a) =>
-          a.type === 'delete-canvas-item' &&
-          a.canvasType === 'sub_header' &&
-          folderOf(a.itemPath) === folder,
-      );
-      const rows = rowsOf(v.inputs.base);
-      const headers = new Set([
-        ...v.inputs.local.modules.flatMap((m) =>
-          m.items
-            .filter((item) => item.canvasType === 'sub_header')
-            .map((item) => item.itemPath),
-        ),
-        ...v.report.actions
-          .filter(
-            (a) =>
-              a.type === 'create-local-item' && a.canvasType === 'sub_header',
-          )
-          .map((a) => a.itemPath),
-      ]);
-      return v.report.actions.some((a) => {
-        if (a.type !== 'create-local-item') return false;
-        const parts = a.itemPath.split('/');
-        if (parts.length !== 3 || parts[0] !== folder) return false;
-        const subfolder = parts.slice(0, 2).join('/');
-        if (headers.has(subfolder)) return false;
-        return (
-          deletedHeader || rows.get(subfolder)?.canvas_type === 'sub_header'
-        );
-      });
     },
   },
 ];

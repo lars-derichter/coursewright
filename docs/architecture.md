@@ -1218,24 +1218,27 @@ frontmatter as `title:`, a Canvas module name lands in the folder's
 `_category_.json`, and the filename stays as you left it. An item new on Canvas
 is written into the folder the module is bound to in `.canvas-sync.json`, and
 under a text header the state already tracks into that header's own subfolder,
-so a module or header renamed on either side never gains a second folder. The
-one thing that still moves is the numeric prefix, which _is_ the local order: a
-Canvas-side reorder is a `reorder-local-module`, and it renames through
-temporary names one depth at a time, because a reorder routinely moves two files
-into each other's slots. An item new on Canvas takes its Canvas slot in the same
-run: it is written under a free number and moved into place by that reorder,
-with the files after it renumbered to make room, so a module whose order nobody
-changed can still be renumbered by a pull. An item appended at the end, or one
-that fits between gapped numbers, renames nothing. No file is given the path of
-a row that has lost its file, because the path is the key of the row: while the
-old item is still on Canvas, or its file goes in the same run, the next number
-is used instead (`leftoverRows`). The row of an item that is gone on both sides
-is free. An item new on Canvas that lands on its path replaces it
-(`replacesRow`), and the run plans no `drop-base-row` for it. `plan.js` has
-eight local action types in total: create, update and delete for an item, the
-same three for a module, that reorder, and the one key that is an item's
-[publish state](#the-publish-state). No local move and no local rename among
-them.
+so a module or header renamed on either side never gains a second folder. Where
+that subfolder was deleted here, it comes back as it was: under its old number,
+with the header's title in a `_category_.json` and with the row it had
+(`restoreFolders`). A prune then leaves the header alone, and what else was in
+the folder stays deleted. The one thing that still moves is the numeric prefix,
+which _is_ the local order: a Canvas-side reorder is a `reorder-local-module`,
+and it renames through temporary names one depth at a time, because a reorder
+routinely moves two files into each other's slots. An item new on Canvas takes
+its Canvas slot in the same run: it is written under a free number and moved
+into place by that reorder, with the files after it renumbered to make room, so
+a module whose order nobody changed can still be renumbered by a pull. An item
+appended at the end, or one that fits between gapped numbers, renames nothing.
+No file is given the path of a row that has lost its file, because the path is
+the key of the row: while the old item is still on Canvas, or its file goes in
+the same run, the next number is used instead (`leftoverRows`). The row of an
+item that is gone on both sides is free. An item new on Canvas that lands on its
+path replaces it (`replacesRow`), and the run plans no `drop-base-row` for it.
+`plan.js` has eight local action types in total: create, update and delete for
+an item, the same three for a module, that reorder, and the one key that is an
+item's [publish state](#the-publish-state). No local move and no local rename
+among them.
 
 Push writes to Canvas, and the only thing it ever puts into a file is a `title:`
 line, spliced in as text on an item it created or adopted that declares none. No

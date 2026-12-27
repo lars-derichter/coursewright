@@ -1992,6 +1992,12 @@ migration, which `npx coursewright migrate` carries out and
 - A file that `--prune-local` was to delete and that somebody deleted while the
   run was at work stands under "Gone on both sides", with how to have it back.
   It stood under "Orphaned locally", whose advice is for a file that is there.
+- A subfolder you deleted comes back whole when Canvas has a new item under its
+  text header: at its old number, with its `_category_.json` and the new item in
+  it, and without the files you deleted. The item was put in a folder with
+  another number and no `_category_.json`, and the next `sync` renamed it,
+  published the header again and sent a new order. With `--prune-canvas` the
+  header was deleted from Canvas and made again by the next run.
 - The report of a `sync` or a `pull` that renumbered files names each one as the
   run left it, with the old name beside it:
   `01-intro/02-start.md (was 01-intro/01-start.md)`. Some lines had the new name
