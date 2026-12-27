@@ -1220,6 +1220,17 @@ function buildReport(report, options = {}) {
     ),
   );
 
+  // --- Nothing behind the item ---------------------------------------------
+  section(
+    'On Canvas with nothing behind it',
+    (report.nothingBehind || []).map(
+      (item) =>
+        `  - ${item.moduleFolder}: ${item.canvasType} "${item.title}" left ` +
+        'alone: Canvas lists it but returned nothing behind it. Remove it ' +
+        'from the module in Canvas if it can go.',
+    ),
+  );
+
   // --- Needs a decision ----------------------------------------------------
   section(
     'Needs a decision',

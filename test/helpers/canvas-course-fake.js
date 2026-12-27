@@ -470,6 +470,10 @@ function fakeCanvasCourse({
     },
     page: (url) => pageStore.get(url),
     assignment: (id) => assignmentStore.get(String(id)),
+    /** Delete a page and leave its item, which Canvas does now and then. */
+    dropPage(url) {
+      pageStore.delete(url);
+    },
     /** Delete an assignment once its list was read, and leave its item. */
     dropAssignment(id) {
       droppedAssignment = String(id);

@@ -1534,7 +1534,18 @@ describe('gatherCanvas', () => {
 
       const { modules, warnings } = await gatherCanvas({
         courseId: COURSE_ID,
-        base: null,
+        base: {
+          modules: {
+            '01-intro': {
+              items: {
+                '01-intro/01-welcome.md': {
+                  canvas_type: 'page',
+                  page_url: 'welcome',
+                },
+              },
+            },
+          },
+        },
       });
 
       const [item] = modules[0].items;
@@ -1546,6 +1557,11 @@ describe('gatherCanvas', () => {
       );
       assert.equal(item.pageUrl, 'welcome');
       assert.ok(warnings.some((line) => /answers 404/.test(line)));
+
+      // Of one the sync state does not have, the plan's report says it.
+      mockCanvas(routes(404));
+      const unknown = await gatherCanvas({ courseId: COURSE_ID, base: null });
+      assert.deepEqual(unknown.warnings, []);
     });
   });
 
@@ -1609,13 +1625,25 @@ describe('gatherCanvas', () => {
 
       const { modules, warnings } = await gatherCanvas({
         courseId: COURSE_ID,
-        base: null,
+        base: {
+          modules: {
+            '01-intro': {
+              items: {
+                '01-intro/01-essay.md': { canvas_type: 'file', canvas_id: 703 },
+              },
+            },
+          },
+        },
       });
 
       const [item] = modules[0].items;
       assert.equal(item.unreadable, undefined);
       assert.equal(item.canvasHash, null);
       assert.ok(warnings.some((line) => /answers 404/.test(line)));
+
+      mockCanvas(routes(FAILURES[2], 404));
+      const unknown = await gatherCanvas({ courseId: COURSE_ID, base: null });
+      assert.deepEqual(unknown.warnings, []);
     });
   });
 });

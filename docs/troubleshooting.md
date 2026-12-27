@@ -312,7 +312,9 @@ went stale. No manual action needed.
 
 If the module item outlived its page, the gather meets the same 404 when it
 reads the page, warns that Canvas answers 404 for it, and treats it as unchanged
-on Canvas, so the next push of the file runs the recovery above.
+on Canvas, so the next push of the file runs the recovery above. An item like
+that which no file here belongs to is listed under "On Canvas with nothing
+behind it" in every run and left alone: remove it from the module in Canvas.
 
 That recovery is an update that came back 404, so it only runs while Canvas
 still lists the module item; deleting the object usually takes the item with it,

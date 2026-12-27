@@ -1299,6 +1299,13 @@ migration, which `npx coursewright migrate` carries out and
   once by the next `sync` or `push`. `validate` no longer warns about these two
   tags, only about players and frames. See
   [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
+- An item Canvas still lists in a module after its page, assignment, discussion
+  or file was deleted there is left alone when nothing here belongs to it. Every
+  `sync` and `pull` tried to write a file for it, ended in an error on the read,
+  and renumbered the files behind it in the module. The report now has one line
+  for it under "On Canvas with nothing behind it", in `status` too, until you
+  remove the item in Canvas. A `pull` does not match it to a file with the same
+  title either; a `push` does, and makes the page again.
 - `push --prune-canvas` and `sync --prune-canvas` no longer delete a file from
   Canvas that a page here shows by its Canvas address, such as
   `/courses/42/files/7/preview`. A pull leaves such an address in HTML it keeps,

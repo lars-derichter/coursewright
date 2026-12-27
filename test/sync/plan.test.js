@@ -5460,6 +5460,7 @@ describe('plan: a whole course at once', () => {
       orphans: { canvas: [], local: [] },
       decisions: [],
       unrecognised: [],
+      nothingBehind: [],
       ordering: [],
       pending: { conflicts: [], order: [], renames: [], losses: [] },
       collision: null,
