@@ -2,6 +2,7 @@ const { describeLosses, plan } = require('../../lib/sync/plan');
 const {
   applyPlan,
   foreseeFoundLocks,
+  foreseeKeptFiles,
   foreseeUnlocks,
 } = require('../../lib/sync/apply');
 const {
@@ -655,6 +656,27 @@ async function runCommand(command, options = {}) {
   if (write.canvas) {
     const checked = await warnGradeImpact(courseId, report, { courseDir, tag });
     if (checked === null) failedLists.push('assignments');
+  }
+
+  // A preview of a prune asks what the prune itself asks before each delete, so
+  // that it does not announce one that will not be made.
+  if (dryRun && policy.pruneCanvas === true && !report.collision) {
+    const kept = await foreseeKeptFiles(report, {
+      courseId,
+      courseDir,
+      state,
+      namedFiles: local.embedded.canvasFiles,
+      log,
+    });
+    report.actions = report.actions.filter(
+      ({ type, itemPath }) =>
+        type !== 'delete-canvas-file' || !kept.has(itemPath),
+    );
+    for (const orphan of report.orphans.canvas) {
+      if (orphan.kind !== 'file' || !kept.has(orphan.itemPath)) continue;
+      orphan.pruned = false;
+      orphan.reason = `would be left there: ${kept.get(orphan.itemPath)}`;
+    }
   }
 
   // A prune that was not confirmed is planned again without its flags rather

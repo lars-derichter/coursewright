@@ -564,10 +564,15 @@ verbose log. The module item is removed by its own request either way. The
 file's id is first resolved against Canvas, because new bytes uploaded under the
 same name replace a Canvas file under a new id and the old id then answers with
 the replacement: the sweep asks about both ids, and only the current one is ever
-deleted. The upload that causes such a replacement also moves every other row in
-`.canvas-sync.json` that named the old id onto the new one, the way Canvas moves
-the module items, once a read of the old id confirms it now answers with the
-replacement.
+deleted. Not one that the state has never named, though. When other bytes went
+over the file in the Files area, no run has brought them here, so a prune leaves
+that file and the report names it (`replacedBySomebody`, for an embedded file
+and for a file item). A dry run of a prune asks for each embedded file it would
+delete, as the prune does right before the delete, and says the same
+(`foreseeKeptFiles`). The upload that causes such a replacement also moves every
+other row in `.canvas-sync.json` that named the old id onto the new one, the way
+Canvas moves the module items, once a read of the old id confirms it now answers
+with the replacement.
 
 An embedded file whose row under `files` no page points at any more is an orphan
 only when nothing else is on the same Canvas file (`filesInUse` in

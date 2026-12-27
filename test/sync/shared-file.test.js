@@ -671,11 +671,9 @@ describe('the file once only the file item uses it', () => {
       BEFORE,
       '---\ntitle: Basics\npublished: true\n---\n\nNo link.\n',
     );
-    // A dry run asks Canvas nothing about it, so it cannot know.
-    assert.match(
-      await course.run('sync', { pruneCanvas: true, dryRun: true }),
-      /1 file deleted/,
-    );
+    const dry = await course.run('sync', { pruneCanvas: true, dryRun: true });
+    assert.doesNotMatch(dry, /file deleted/);
+    assert.match(dry, /would be left there: it is called "theirs\.docx"/);
     const out = await course.run('sync', { pruneCanvas: true });
     assert.doesNotMatch(out, /file deleted/);
     assert.match(out, /left there: it is called "theirs\.docx" on Canvas now/);

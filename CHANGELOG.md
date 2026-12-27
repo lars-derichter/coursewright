@@ -1688,6 +1688,14 @@ migration, which `npx coursewright migrate` carries out and
   pages, assignments and discussions that changed on Canvas since the last sync
   are read for this. See
   [Prune Semantics](docs/architecture.md#prune-semantics).
+- `push --prune-canvas` and `sync --prune-canvas` no longer delete a file that
+  somebody uploaded in the Files area over one of the course's. Canvas gives
+  such an upload an id of its own and answers the old id with it, and the prune
+  of an embedded file followed that answer: it deleted bytes that no run had
+  brought here. It leaves the file now, and the report says which file it is and
+  to download or delete it in the Files area. A dry run of a prune says the
+  same, and also names a file that stays because it was renamed in Canvas; it
+  asks Canvas for each embedded file to be deleted, as the prune itself does.
 - `pull --prune-local` and `sync --prune-local` no longer delete a module folder
   that holds a file no sync reads: one in a folder nested too deep, or one you
   keep out of every output with a name such as `_draft-notes.md`. The folder

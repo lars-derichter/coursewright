@@ -1534,6 +1534,10 @@ describe('pruning a file item whose Canvas file something else still names', () 
     const outcome = await run([deleteAction()], {
       courseDir: courseWithoutWrapper(),
       state,
+      // The plan was made on the file Canvas lists the item on by now.
+      canvasContent: new Map([
+        [String(MODULE_ITEM_ID), { item: { content_id: NEW_FILE_ID } }],
+      ]),
     });
 
     assert.deepEqual(outcome.errors, []);

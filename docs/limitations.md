@@ -436,11 +436,14 @@ When somebody renamed or locked it in Canvas, one run says so and leaves it, and
 after that no run lists or deletes it: delete it in the Files area if nobody
 wants it.
 
-A dry run lists an embedded file for deletion by what the sync state says of it.
-Somebody may have renamed the file in Canvas since. Finding out takes a request
-for each file, which only the real run makes, right before the delete: it leaves
-such a file where it is and says what it is called now. So a prune can delete
-fewer files than its dry run announced.
+A prune leaves an embedded file that somebody renamed in Canvas, or uploaded
+other bytes over in the Files area. Those bytes are nowhere in your course, so
+the report names the file that is there now: download it from the Files area if
+you want it, or delete it there. Finding out takes a request for each file,
+which the prune makes right before the delete and a dry run with
+`--prune-canvas` makes as well. The question the prune asks first lists such a
+file by what the sync state says of it, so a prune can delete fewer files than
+its question named.
 
 ### Deleting a Module Folder Is Safer Than Deleting an Assignment File
 
