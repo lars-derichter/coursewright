@@ -1,7 +1,11 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { inlineReferences } = require('../../lib/export/references');
+const {
+  inlineReferences,
+  replaceInlineLinks,
+} = require('../../lib/export/references');
+const { growth } = require('../helpers/growth');
 
 describe('inlineReferences', () => {
   it('leaves a page without a definition as it is', () => {
@@ -423,5 +427,68 @@ describe('inlineReferences', () => {
       inlineReferences('[docs]: see this page\n\n[docs]: /docs'),
       '[docs](/docs): see this page\n',
     );
+  });
+
+  it('reads a reference no deeper in brackets than any page has one', () => {
+    const deep = (n) => `${'['.repeat(n)}a${']'.repeat(n)}\n\n[a]: /a`;
+    assert.equal(inlineReferences(deep(3)), '[[[a](/a)]]\n');
+    // 4,000 deep was more than the stack holds, and ended the export.
+    assert.equal(
+      inlineReferences(deep(20000)),
+      `${'['.repeat(20000)}a${']'.repeat(20000)}\n`,
+    );
+  });
+});
+
+describe('replaceInlineLinks', () => {
+  const links = (md) => {
+    const found = [];
+    replaceInlineLinks(md, ({ image, dest }) => {
+      found.push(`${image ? '!' : ''}${dest}`);
+    });
+    return found;
+  };
+
+  it('finds each link by the bracket that closes its text', () => {
+    assert.deepEqual(links('[[a](/a)'), ['/a']);
+    assert.deepEqual(links('[a [b]](/a) [c'), ['/a']);
+    assert.deepEqual(links('[a\\](/a) x](/x) \\[c](/c)'), ['/x']);
+    // None over a blank line, where the paragraph ends.
+    assert.deepEqual(links('[a\n \t\n](/a)'), []);
+    assert.deepEqual(links('[a\nb](/a)'), ['/a']);
+    // An image, unless a backslash makes its `!` text.
+    assert.deepEqual(links('![a](a.png) \\![b](/b) \\\\![c](c.png)'), [
+      '!a.png',
+      '/b',
+      '!c.png',
+    ]);
+  });
+
+  it('takes parentheses in an address 32 deep, as the website does', () => {
+    const nested = (n) => `[a](${'('.repeat(n)}x${')'.repeat(n)})`;
+    assert.deepEqual(links(nested(32)), [
+      `${'('.repeat(32)}x${')'.repeat(32)}`,
+    ]);
+    assert.deepEqual(links(nested(33)), []);
+  });
+
+  it('takes a time that grows with the length of a page and no faster', () => {
+    // Each bracket was followed to the end of its paragraph, each address to
+    // the end of the page and each `!` back to the start of it, so a page 16
+    // times as long took 16 times the time for each of its characters.
+    for (const page of [
+      (n) => '['.repeat(n),
+      (n) => '[a]('.repeat(n / 4),
+      (n) => '![a](b) '.repeat(n / 8),
+    ]) {
+      const ratio = growth(
+        (text) => replaceInlineLinks(text, () => undefined),
+        page,
+      );
+      assert.ok(
+        ratio < 5,
+        `${ratio.toFixed(1)} times the time for each character of ${page}`,
+      );
+    }
   });
 });

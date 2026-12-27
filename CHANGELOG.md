@@ -843,6 +843,11 @@ migration, which `npx coursewright migrate` carries out and
   first one ended with took in the second.
 - An export no longer takes minutes over a page with a very long run of spaces
   or tabs in it.
+- Nor over one with tens of thousands of brackets that nothing closes, of links
+  whose address never ends or of images, and one with thousands of brackets
+  inside each other no longer ends it in a stack trace. A link whose address
+  nests parentheses more than 32 deep is text in an export now, as it is on the
+  website.
 - A PDF or Word export leaves out the target of a link to a path on your
   computer, `[notes](/Users/you/notes.md)`, `[notes](file:///…)`, `<file:///…>`
   or an `<a href>` with one, and keeps the text of the link. The document
