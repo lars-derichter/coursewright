@@ -226,3 +226,65 @@ describe('a module item made before a run died, beside a row whose item is gone'
     });
   }
 });
+
+describe('the module item a run left on a file, in a preview of the next one', () => {
+  // The run made the new module item and ended before it deleted the old one,
+  // which is still on the file the item left. The next run deletes it, and a
+  // preview has to count the file without it: it is the last file item there,
+  // so the file is unlocked for the page that shows it.
+  const FIRST = '01-start/00-first.md';
+  const SHOWN = '01-start/_files/second.docx';
+  const first = (ref, said) =>
+    wrapper(ref, said).replace('title: Word', 'title: First');
+  const pair = {
+    ...tree(false),
+    [PAGE]: `${page('Basics')}\n[Second](_files/second.docx)\n`,
+    [FIRST]: first('first', true),
+    [ITEM]: wrapper('second', false),
+  };
+  /** The lines of a section of the report that name a file. */
+  const listed = (title, output) => {
+    const lines = output.split('\n');
+    const rest = lines.slice(lines.findIndex((l) => l.startsWith(title)) + 1);
+    const end = rest.findIndex((line) => !line.startsWith('  - '));
+    return lines.some((line) => line.startsWith(title))
+      ? rest.slice(0, end).map((line) => line.slice(4))
+      : [];
+  };
+
+  for (const lost of [false, true]) {
+    it(`is counted as gone, when the delete ${lost ? 'was lost' : 'never went out'}`, async (t) => {
+      let left = 0;
+      for (let at = 1; ; at += 1) {
+        const course = filesCourse(t, pair);
+        await course.run('push');
+        // Both on the file of the page, closed for the unpublished one.
+        course.write(FIRST, first('second', true));
+        await course.run('sync');
+        assert.equal(process.exitCode, 0);
+        // The unpublished one goes, and the other goes back to its own file.
+        course.remove(ITEM);
+        course.write(FIRST, first('first', true));
+        const options = { pruneCanvas: true };
+        const died = await course.die('sync', at, options, { lost });
+        if (died === null) break;
+        const row = course.state().modules['01-start'].items[FIRST];
+        if (row.left_item == null) continue;
+        left += 1;
+
+        const dry = await course.run('sync', { ...options, dryRun: true });
+        const out = await course.run('sync', options);
+        assert.equal(process.exitCode, 0, out);
+        const unlocked = listed('Unlocked on Canvas', out);
+        assert.deepEqual(unlocked, [SHOWN], `${died}\n${out}`);
+        assert.deepEqual(
+          listed('Would unlock on Canvas', dry),
+          unlocked,
+          `the preview after ${died}\n${dry}`,
+        );
+        mock.restoreAll();
+      }
+      assert.ok(left > 0, 'a run left a module item behind');
+    });
+  }
+});

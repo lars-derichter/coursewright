@@ -1512,6 +1512,12 @@ migration, which `npx coursewright migrate` carries out and
 - A dry run and `status` name a file that the run may open to students because
   its unpublished file item was deleted in Canvas, under "May unlock on Canvas".
   They only said "1 row dropped", and the run after them unlocked the file.
+- They also name a file that the run would unlock once it has deleted the module
+  item an earlier run left on it. A run that was cut off between the new module
+  item of a file item that went to another file and the delete of the old one
+  leaves the old one on the file. A preview counted it as a file item that stays
+  there, said "1 item removed" and nothing of the file, and the run unlocked it
+  for the page that shows it.
 - A `push` or a `sync` that uploads the file of an unpublished file item, and
   finds that somebody opened it in Canvas, names the file and the item under
   "Open on Canvas with an unpublished file item here". It said that the file was
