@@ -325,6 +325,29 @@ describe('an upload without an answer whose module a command renames', () => {
     assert.equal(course.state().unanswered_uploads, undefined);
   });
 
+  it('keeps its mark when Canvas refuses the lock and the item then goes up', async (t) => {
+    // The binary has its key now, and its upload to the new folder a mark too.
+    const course = await renamed(t);
+    course.canvas.failNext('PUT', FILE_PUT);
+    const out = await course.run('push');
+    assert.match(out, /is open on Canvas as file 7000/);
+    assert.equal(process.exitCode, 1);
+    assert.ok(isOpen(course), 'the file that was sent first is open still');
+    assert.deepEqual(course.state().unanswered_uploads, {
+      '01-start/_files/course.docx': MARK,
+    });
+    process.exitCode = 0;
+    course.canvas.failNext(null, /./);
+
+    const again = await course.run('push');
+    assert.match(
+      again,
+      /after all[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file 7000\)/,
+    );
+    assert.ok(!isOpen(course));
+    assert.equal(course.state().unanswered_uploads, undefined);
+  });
+
   it('is locked as well when the author publishes the item now', async (t) => {
     // The item goes up to its new folder, beside the file that was sent first.
     const course = await renamed(t);

@@ -1249,7 +1249,10 @@ was. A command that renames the file, its item or its module carries the mark to
 the new path (`moveUploadMarks` in `lib/sync/state.js`) and leaves the place in
 it, which is where the upload went. So a published item whose file goes up to
 its new place does not take the mark away (`isSentTo`): the next run still locks
-the first file.
+the first file. An unpublished item that goes up to its new place has a mark of
+its own to make, under the same path. When the first file could not be locked in
+that run, its mark is kept under the path the file went to
+(`keepEarlierUpload`), so that the next run still looks for it.
 
 To lock a file again takes knowing that it was locked: from the file its row
 named, read before the upload, or from a file item Canvas listed on it. A file

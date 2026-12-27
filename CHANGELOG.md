@@ -2321,6 +2321,11 @@ migration, which `npx coursewright migrate` carries out and
   for an unpublished item, the next run looks for that file on Canvas and locks
   it. A rename in between left the note under the old path, so `status` and the
   run after it named a file that is not there.
+- That note is no longer lost when Canvas refuses the lock and the same run
+  sends the file again from its new place. The run said that the first file was
+  open and that the next one would try again, and the next one knew of nothing:
+  the file stayed open. The note of the first upload is kept beside that of the
+  second now, and the next `push` or `sync` locks the file.
 - `status` and a dry run say that students can open a file whose upload got no
   answer, and to lock it in the Files area until the next `push` or `sync` does.
   They named the file and what a run would do, but not that it may be open now,
