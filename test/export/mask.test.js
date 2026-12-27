@@ -1,7 +1,11 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { maskCode, maskLiteral } = require('../../lib/export/mask');
+const {
+  definitionTabs,
+  maskCode,
+  maskLiteral,
+} = require('../../lib/export/mask');
 
 /**
  * Pages in three words: `code` stands where the website shows code, `html`
@@ -130,4 +134,50 @@ describe('what of a page an export takes for no markdown', () => {
       }
     });
   }
+});
+
+describe('the tabs of a definition', () => {
+  it('are spaces after the first colon behind a bracket and at the end of a line', () => {
+    for (const [text, out] of [
+      ['[a]:\t/a\t"T"\t \t', '[a]: /a "T"   '],
+      ['\t[a]\t: b\tc', '\t[a]\t: b\tc'],
+      ['a\tb\t\nc\t[a]:\n\t', 'a\tb \nc\t[a]:\n '],
+      ['a\tb\t\r\n\t[a]:\tb\u2028\tc\t', 'a\tb \r\n\t[a]: b\u2028\tc '],
+      ['', ''],
+    ]) {
+      assert.equal(definitionTabs(text), out);
+    }
+  });
+
+  it('take a time that grows with the length of a line and no faster', () => {
+    // A line eight times as long may take eight times as long, and took over
+    // sixty times as long with a pattern that went back over a run of blanks
+    // for every tab in it. The best of many runs, so that a pause of the
+    // machine counts in neither.
+    const [short, long] = [4000, 32000];
+    const best = (line) => {
+      let least = Infinity;
+      const until = process.hrtime.bigint() + 1_000_000_000n;
+      for (let run = 0; run < 200; run += 1) {
+        const start = process.hrtime.bigint();
+        definitionTabs(line);
+        const end = process.hrtime.bigint();
+        least = Math.min(least, Number(end - start));
+        if (run > 2 && end > until) break;
+      }
+      return least;
+    };
+    for (const line of [
+      (n) => `[a]: ${'\t'.repeat(n)}x`,
+      (n) => `a${' \t'.repeat(n / 2)}x`,
+      (n) => `[a]: ${'\tx'.repeat(n / 2)}`,
+      (n) => `[a]: x${'\t'.repeat(n)}`,
+      (n) => ']:'.repeat(n / 2) + '\tx',
+    ]) {
+      // Once before either is measured, for the compiler.
+      best(line(long));
+      const ratio = best(line(long)) / best(line(short));
+      assert.ok(ratio < 24, `${ratio.toFixed(1)} times as long for ${line}`);
+    }
+  });
 });

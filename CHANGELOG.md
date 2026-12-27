@@ -835,6 +835,8 @@ migration, which `npx coursewright migrate` carries out and
   either, stay two in an export, as they are on the website. The export takes
   the definition out, and the two became one, where the HTML or the code the
   first one ended with took in the second.
+- An export no longer takes minutes over a page with a very long run of spaces
+  or tabs in it.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word
