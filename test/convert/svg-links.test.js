@@ -106,6 +106,30 @@ describe('a path a drawing program notes in an SVG', () => {
     }
   });
 
+  it('is found in an `@import` of a style that has no url()', () => {
+    for (const [css, address] of [
+      ['@import "/Users/someone/a.css";', '/Users/someone/a.css'],
+      [
+        "a { fill: red }\n@IMPORT 'C:\\Users\\someone\\a.css' screen;",
+        'C:\\Users\\someone\\a.css',
+      ],
+      // As a program that writes XML may put the quotes.
+      [
+        '@import &quot;file:///Users/someone/a&amp;b.css&quot;;',
+        'file:///Users/someone/a&b.css',
+      ],
+      ['<![CDATA[@import"/Users/someone/a.css";]]>', '/Users/someone/a.css'],
+    ]) {
+      assert.deepEqual(
+        machineNote(
+          `<svg xmlns="http://www.w3.org/2000/svg"><style>${css}</style></svg>`,
+        ),
+        { address, where: 'an `@import` of its styles' },
+        css,
+      );
+    }
+  });
+
   it('is found in the document type, where an entity names a file', () => {
     const drawing = (type) =>
       `<?xml version="1.0"?>\n${type}\n<svg xmlns="http://www.w3.org/2000/svg">&x;</svg>`;
@@ -147,6 +171,7 @@ describe('a path a drawing program notes in an SVG', () => {
       '<image href="/Users/someone/photo.png" xlink:href="/Users/someone/photo.png"/>',
       '<path style="fill:url(#gradient);filter:url(filters.svg#blur)"/>',
       '<style>a { fill: url(https://example.org/a.svg#g) } b { fill: url(//example.org/a) }</style>',
+      '<style>@import "a.css"; @import "https://example.org/a.css";</style>',
       '<path id="/" class="/a" data-ratio="1/2" data-date="12/26/2026"/>',
       '<!-- <path sodipodi:absref="/Users/someone/photo.png"/> -->',
       '<text>an absref="/Users/someone/photo.png" in words</text>',

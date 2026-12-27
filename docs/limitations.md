@@ -99,9 +99,9 @@ Their short list, in full:
   in it, and a Word export says so again for a path on your computer. `validate`
   also names a path that a drawing program left outside an `href`, in a note
   such as the `sodipodi:absref` and `inkscape:export-filename` of Inkscape, in a
-  `url()` of a style or in an entity of the `<!DOCTYPE>`: save as "Plain SVG"
-  there. A Word export carries such a note without a word, and a PDF does not
-  have it.
+  `url()` or an `@import` of a style or in an entity of the `<!DOCTYPE>`: save
+  as "Plain SVG" there. A Word export carries such a note without a word, and a
+  PDF does not have it.
 - **An export takes a remote image from an `https://` address only.** Pandoc
   fetches it while it builds the PDF or the Word file, so the server sees a
   request from the machine of whoever exports. An image at `http://…`,
