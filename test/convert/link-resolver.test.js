@@ -1,5 +1,6 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('path');
 const {
   buildLinkMap,
   resolveRelativeLink,
@@ -426,8 +427,10 @@ describe('extractFileReferences', () => {
     assert.deepEqual(extractFileReferences(md, '01-intro/01-welcome.md'), [
       '01-intro/_files/my_plan[1].png',
       '01-intro/_files/a&b.pdf',
-      '01-intro/....\\a.png',
-      '01-intro/_files\\e\\f.png',
+      // A backslash that stays is a letter: Windows gets it as an escape.
+      ...['01-intro/....\\a.png', '01-intro/_files\\e\\f.png'].map((ref) =>
+        path.sep === '\\' ? ref.replaceAll('\\', '%5C') : ref,
+      ),
     ]);
   });
 

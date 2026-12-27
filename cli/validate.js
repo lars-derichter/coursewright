@@ -34,6 +34,8 @@ const { isWebUrl } = require('../lib/convert/web-url');
 const {
   NOT_LOCAL,
   addressOf,
+  backslashNote,
+  diskPathOf,
   isMalformed,
   malformedMessage,
   pathOf,
@@ -564,7 +566,7 @@ function addressProblems(
     const refs = new Set(extractFileReferences(raw, relativePath));
     // And what the website takes along beside those, and a push does not.
     for (const { address } of pictures) {
-      const file = pathOf(address);
+      const file = diskPathOf(address);
       if (!isRelativeAddress(address) || !path.posix.extname(file)) continue;
       refs.add(path.posix.join(itemDir, file));
     }
@@ -589,7 +591,11 @@ function addressProblems(
         const route = to.length > 0 && to.every(({ image }) => !image);
         const { address } = to[0] ?? {};
         if (route && (leadsToPage(address) || mayLeadToPage(address))) continue;
-        errors.push(`${relativePath}: referenced file not found: ${ref}`);
+        // As the address has it, and not as `diskPathOf` does on Windows.
+        const written = ref.replaceAll('%5C', '\\');
+        errors.push(
+          `${relativePath}: referenced file not found: ${written}${backslashNote(written)}`,
+        );
       }
     }
   } catch {

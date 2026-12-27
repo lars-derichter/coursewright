@@ -139,10 +139,12 @@ These references work in every output:
 
 Write an address in the capitals the file has: `_files/Photo.JPG` does not open
 `photo.jpg` on the website, though it does on your own computer, and `validate`
-reports it. Write a space in an address as `%20` (`_files/my%20plan.pdf`) and a
-`%` as `%25`. What follows a `?` is for the website:
-`_files/plan.pdf?download=1` names `plan.pdf`, and on Canvas and in an export
-the link leads there without it. The place behind a `#`, as in
+reports it. Write `/` between folders, on Windows too: a backslash is a letter
+of the name in an address, so `_files\diagram.png` names no file to the website,
+and `validate` reports it with what to write. Write a space in an address as
+`%20` (`_files/my%20plan.pdf`) and a `%` as `%25`. What follows a `?` is for the
+website: `_files/plan.pdf?download=1` names `plan.pdf`, and on Canvas and in an
+export the link leads there without it. The place behind a `#`, as in
 `_files/plan.pdf#page=3`, goes to Canvas along with the link. Parentheses that
 come in pairs need nothing, as in `_files/plan(1).pdf`, the name a browser gives
 a second download, and an entity is the character it stands for:

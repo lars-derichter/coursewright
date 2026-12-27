@@ -399,6 +399,15 @@ migration, which `npx coursewright migrate` carries out and
   the image out. The same goes for an address in `static/`, a link to a page, a
   `file_ref` and a `quiz_ref`. Run `npm run check` after the update and write
   each address it names as the file is named.
+- **For a course written on Windows with a backslash in an address:**
+  `![](_files\plan.png)` is an error in `npx coursewright validate` and in
+  `check-links`, and so in `check`, and a push no longer uploads the file. A
+  backslash in an address is a letter of the name to the website and a separator
+  to Windows alone. Windows opens the folder for it, so a course passed every
+  check on the author's computer, and the deploy, which runs on Linux, stopped
+  on the image. All three read it as the website does now, on every system, and
+  the two checks say to write `/`. Run `npm run check` after the update and
+  write `/` in each address it names.
 - **For a course with a link from the root of the website in an HTML tag or
   behind a reference:** `<a href="/plan.pdf">` and `[r]: /plan.pdf` are errors
   in `npx coursewright validate`, and so in `check`, with the form that works,

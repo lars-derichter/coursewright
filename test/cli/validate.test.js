@@ -195,35 +195,40 @@ describe('validateModules — file items', () => {
       writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
       return run().errors;
     };
+    const missing = (file) =>
+      `01-module/01-page.md: referenced file not found: 01-module/${file} ` +
+      '(a backslash is part of a name in an address, on every system: write / between folders)';
     for (const body of [
       '![c](..\\..\\outside.png)',
       '[c](..\\..\\outside.png)',
       '![c](<..\\..\\outside.png> "T")',
     ]) {
-      assert.deepEqual(
-        page(body),
-        [
-          '01-module/01-page.md: referenced file not found: 01-module/....\\outside.png',
-        ],
-        body,
-      );
+      assert.deepEqual(page(body), [missing('....\\outside.png')], body);
     }
-    // These have the backslashes in the address, a path to Windows alone.
-    const reason =
-      process.platform === 'win32'
-        ? 'referenced file 01-module/..\\..\\outside.png resolves outside course/'
-        : 'referenced file not found: 01-module/..\\..\\outside.png';
-    for (const body of [
-      '![c](..\\\\..\\\\outside.png)',
-      '[c](..\\\\..\\\\outside.png)',
-      '<img src="..\\..\\outside.png">',
-      '![c](..%5C..%5Coutside.png)',
+    // These have the backslashes in the address. To Windows they are a path,
+    // to a file that is there in the second row, and to the website none.
+    writeItem('_files/there.png', 'binary');
+    for (const [file, ...bodies] of [
+      [
+        '..\\..\\outside.png',
+        '![c](..\\\\..\\\\outside.png)',
+        '[c](..\\\\..\\\\outside.png)',
+        '<img src="..\\..\\outside.png">',
+        '![c](..%5C..%5Coutside.png)',
+      ],
+      [
+        '_files\\there.png',
+        '![c](_files\\there.png)',
+        '[c](_files\\\\there.png)',
+        '<img src="_files\\there.png">',
+        '<video poster="_files\\there.png"></video>',
+        '![c](_files%5Cthere.png)',
+      ],
     ]) {
-      const errors = page(body);
-      assert.equal(errors.length, 1, body);
-      assert.ok(errors[0].startsWith(`01-module/01-page.md: ${reason}`), body);
+      for (const body of bodies) {
+        assert.deepEqual(page(body), [missing(file)], body);
+      }
     }
-
     writeItem('_files/my_plan[1].png', 'binary');
     writeItem('02_next.md', '---\ntitle: Next\n---\n\nText.\n');
     assert.deepEqual(

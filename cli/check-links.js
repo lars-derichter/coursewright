@@ -5,7 +5,12 @@ const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { htmlAddresses } = require('../lib/convert/html-addresses');
-const { NOT_LOCAL, pathOf } = require('../lib/paths/address');
+const {
+  NOT_LOCAL,
+  backslashNote,
+  diskPathOf,
+  pathOf,
+} = require('../lib/paths/address');
 const { diskNames, openable } = require('../lib/paths/disk-names');
 const { visible } = require('../lib/visible-text');
 const {
@@ -181,8 +186,7 @@ function checkLinks(options = {}) {
         // A pure fragment (`#anchor`) has no path to resolve.
         if (!filePath) continue;
 
-        const decoded = decodeLinkPath(filePath);
-        if (decoded === null) {
+        if (decodeLinkPath(filePath) === null) {
           broken.push({
             file: path.relative(root, file),
             line,
@@ -191,13 +195,15 @@ function checkLinks(options = {}) {
           });
           continue;
         }
-        const resolved = path.resolve(path.dirname(file), decoded);
+        const resolved = path.resolve(path.dirname(file), diskPathOf(filePath));
         if (!fs.existsSync(openable(root, resolved, names))) {
           broken.push({
             file: path.relative(root, file),
             line,
             target,
-            reason: `no such file: ${path.relative(root, resolved)}`,
+            reason:
+              `no such file: ${path.relative(root, resolved)}` +
+              backslashNote(pathOf(filePath)),
           });
         }
       }
