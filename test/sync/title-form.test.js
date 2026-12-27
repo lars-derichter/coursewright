@@ -1,5 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { setTimeout: sleep } = require('node:timers/promises');
 
 const { page } = require('../helpers/cli-project');
 const { filesCourse } = require('../helpers/files-course');
@@ -90,28 +91,21 @@ describe('a title made from a name on disk', () => {
     [ONE, LOOSE],
   ]) {
     const label = JSON.stringify(escape(other));
-    // The push runs in this process, and the file it uploaded stays open until
-    // its blob is collected (`fs.openAsBlob`). Windows renames no folder above
-    // an open file, which is how the other clone is made here.
-    const openBelow = {
-      skip:
-        process.platform === 'win32' && 'a file the push sent is still open',
-    };
-    it(
-      `is not sent again by a clone with the other form: ${label}`,
-      openBelow,
-      async (t) => {
-        const course = filesCourse(t, treeOf(name));
-        await course.run('push');
-        respell(course, name, other);
-        assert.match(await course.run('status'), /Nothing to do/);
-        for (const command of ['push', 'sync', 'pull']) {
-          const output = await course.run(command);
-          assert.deepEqual(course.canvas.writes(), [], output);
-          assert.doesNotMatch(output, /updated|renamed|re-keyed/, command);
-        }
-      },
-    );
+    it(`is not sent again by a clone with the other form: ${label}`, async (t) => {
+      const course = filesCourse(t, treeOf(name));
+      await course.run('push');
+      // The fake reads an upload with `arrayBuffer()`, which leaves the file
+      // open until the event loop turns once. Windows renames no folder above
+      // it, which is how the other clone is made here.
+      await sleep(0);
+      respell(course, name, other);
+      assert.match(await course.run('status'), /Nothing to do/);
+      for (const command of ['push', 'sync', 'pull']) {
+        const output = await course.run(command);
+        assert.deepEqual(course.canvas.writes(), [], output);
+        assert.doesNotMatch(output, /updated|renamed|re-keyed/, command);
+      }
+    });
   }
 
   /**

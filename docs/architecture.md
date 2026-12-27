@@ -1797,6 +1797,12 @@ hidden.
   temporary file beside its destination, is checked against the length Canvas
   announced, and is renamed into place only when whole; a failed one leaves
   neither a partial file nor the temporary one.
+- **An upload that broke off on Windows** leaves its file open for some seconds,
+  and Windows then renames no folder above it and puts nothing over it. Nothing
+  in Node.js closes it sooner. So a reorder and a download, which come later in
+  the same run, try a rename that is refused again, until 15 seconds after the
+  upload broke off (`renameWhenFree` in `lib/sync/held-rename.js`). A run whose
+  uploads arrive never waits.
 - **Stale IDs**: a 404 on updating a page, assignment or discussion means the
   object was deleted in Canvas, so it is created again. A module is not: a 404
   there, for a module deleted while the run was going, fails the action, and the

@@ -1,5 +1,6 @@
 const { describe, it, mock, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { setTimeout: sleep } = require('node:timers/promises');
 const fs = require('fs');
 const path = require('path');
 
@@ -55,6 +56,9 @@ async function pushed(t, onDisk) {
     [`${folder}/_files/${onDisk}.png`]: 'PNG',
   });
   await course.run('push');
+  // The fake reads an upload with `arrayBuffer()`, which leaves the file open
+  // until the event loop turns once. Windows renames no folder above it.
+  await sleep(0);
   return { course, folder, item: `${folder}/01-${onDisk}.md` };
 }
 
@@ -190,47 +194,35 @@ describe('an item command on a path the state has in the other form', () => {
     ['the folder loose', LOOSE, ONE],
     ['the folder in one character', ONE, LOOSE],
   ]) {
-    // The push in `pushed` runs in this process, and the file it uploaded
-    // stays open until its blob is collected (`fs.openAsBlob`). Windows renames
-    // no folder above an open file.
-    const openBelow = {
-      skip:
-        process.platform === 'win32' && 'a file the push sent is still open',
-    };
+    it(`carries the rows of a renamed module: ${name}`, async (t) => {
+      const { course, folder } = await pushed(t, onDisk);
+      const root = path.dirname(course.path('.'));
+      const file = path.join(root, '.canvas-sync.json');
+      const before = course.state();
+      const id = Object.values(before.modules)[0].canvas_module_id;
+      course.setState(inForm(before, ONE, inFile));
 
-    it(
-      `carries the rows of a renamed module: ${name}`,
-      openBelow,
-      async (t) => {
-        const { course, folder } = await pushed(t, onDisk);
-        const root = path.dirname(course.path('.'));
-        const file = path.join(root, '.canvas-sync.json');
-        const before = course.state();
-        const id = Object.values(before.modules)[0].canvas_module_id;
-        course.setState(inForm(before, ONE, inFile));
-
-        fs.renameSync(course.path(folder), course.path('01-coffee'));
-        const moved = syncStateListener.renamed({
-          batches: [
-            {
-              fromDir: course.path('.'),
-              renames: [{ from: folder, to: '01-coffee' }],
-            },
-          ],
-          courseDir: course.path('.'),
-          tag: 'rename-module',
-          file,
-        });
-        assert.equal(moved, 1);
-        const after = course.state();
-        assert.deepEqual(Object.keys(after.modules), ['01-coffee']);
-        assert.equal(after.modules['01-coffee'].canvas_module_id, id);
-        assert.ok(after.modules['01-coffee'].items['01-coffee/02-plain.md']);
-        assert.ok(
-          Object.keys(after.files).every((key) => key.startsWith('01-coffee/')),
-        );
-      },
-    );
+      fs.renameSync(course.path(folder), course.path('01-coffee'));
+      const moved = syncStateListener.renamed({
+        batches: [
+          {
+            fromDir: course.path('.'),
+            renames: [{ from: folder, to: '01-coffee' }],
+          },
+        ],
+        courseDir: course.path('.'),
+        tag: 'rename-module',
+        file,
+      });
+      assert.equal(moved, 1);
+      const after = course.state();
+      assert.deepEqual(Object.keys(after.modules), ['01-coffee']);
+      assert.equal(after.modules['01-coffee'].canvas_module_id, id);
+      assert.ok(after.modules['01-coffee'].items['01-coffee/02-plain.md']);
+      assert.ok(
+        Object.keys(after.files).every((key) => key.startsWith('01-coffee/')),
+      );
+    });
 
     it(`carries the row of a renamed item: ${name}`, async (t) => {
       const { course, folder, item } = await pushed(t, onDisk);

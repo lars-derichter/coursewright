@@ -992,6 +992,11 @@ migration, which `npx coursewright migrate` carries out and
   long name, so the guard compared two spellings of one folder, found no file of
   the course among what git listed, and took every file for committed: a `pull`
   or a `sync` could overwrite work that was in no commit.
+- On Windows, an upload that breaks off no longer makes the same run fail a
+  second time. The file it was reading stays open for some seconds there, so a
+  `sync` that then gave its folder another number, or put the file of Canvas in
+  its place, stopped with `EPERM: operation not permitted, rename`. It now waits
+  for the file, 15 seconds at most.
 - `npx coursewright publish` on a page with an empty frontmatter block, or
   without one and with an empty line on top, a rule (`---`) below that line
   included, no longer has the next `push` or `sync` send the page again with the
