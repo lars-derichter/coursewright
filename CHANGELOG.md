@@ -938,12 +938,12 @@ migration, which `npx coursewright migrate` carries out and
 - `validate` also warns about an SVG that holds a path on your computer outside
   an `href`: in a note of the program that drew it, as Inkscape keeps where a
   linked picture was (`sodipodi:absref`) and where the last export went
-  (`inkscape:export-filename`), in a `url()` or an `@import` of its styles, or
-  in an entity of its document type (`<!ENTITY x SYSTEM "/Users/…">`). Nothing
-  shows what is there, and the path, with your name in it, goes along to the
-  website, to Canvas and into a Word export, which says nothing of it. An
-  `.svgz`, a compressed SVG, is read as well. One warning per file, and
-  `validate` still passes.
+  (`inkscape:export-filename`), in a `url()` or an `@import` of its styles or in
+  a `fill="url(…)"`, or in an entity of its document type
+  (`<!ENTITY x SYSTEM "/Users/…">`). Nothing shows what is there, and the path,
+  with your name in it, goes along to the website, to Canvas and into a Word
+  export, which says nothing of it. An `.svgz`, a compressed SVG, is read as
+  well. One warning per file, and `validate` still passes.
 - A PDF, Word or markdown export leaves a link, an image, a reference or a
   footnote marker alone in every kind of code, as the website does: an indented
   block, a fence in a quote and a fence on the line of a list marker

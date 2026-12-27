@@ -130,6 +130,22 @@ describe('a path a drawing program notes in an SVG', () => {
     }
   });
 
+  it('is found in a url() of an attribute that is a style of its own', () => {
+    const GRADIENT = '/Users/someone/shapes.svg#a';
+    for (const [name, value] of [
+      ['fill', `url(${GRADIENT})`],
+      ['filter', `url('${GRADIENT}') blur(2px)`],
+      ['cursor', `url(&quot;${GRADIENT}&quot;), auto`],
+      ['marker-end', `url( ${GRADIENT} )`],
+    ]) {
+      assert.deepEqual(
+        machineNote(inkscape(`${name}="${value}"`)),
+        { address: GRADIENT, where: `a \`url()\` in \`${name}\`` },
+        name,
+      );
+    }
+  });
+
   it('is found in the document type, where an entity names a file', () => {
     const drawing = (type) =>
       `<?xml version="1.0"?>\n${type}\n<svg xmlns="http://www.w3.org/2000/svg">&x;</svg>`;
@@ -170,6 +186,7 @@ describe('a path a drawing program notes in an SVG', () => {
       // An address the drawing links to is `machinePath`'s to report.
       '<image href="/Users/someone/photo.png" xlink:href="/Users/someone/photo.png"/>',
       '<path style="fill:url(#gradient);filter:url(filters.svg#blur)"/>',
+      '<path fill="url(#gradient)" filter="url(filters.svg#blur)"/>',
       '<style>a { fill: url(https://example.org/a.svg#g) } b { fill: url(//example.org/a) }</style>',
       '<style>@import "a.css"; @import "https://example.org/a.css";</style>',
       '<path id="/" class="/a" data-ratio="1/2" data-date="12/26/2026"/>',
