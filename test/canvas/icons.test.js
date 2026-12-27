@@ -191,6 +191,55 @@ describe('ensureIcons', () => {
       );
     });
 
+    it('uploads it again when its id answers with another file', async () => {
+      // A file of a module named `course-icons` went over it in an earlier
+      // release, or somebody uploaded one there. Canvas answers the old id with
+      // that file, and every callout of this type showed it.
+      const out = silence();
+      const NEW_ID = 950;
+      const note = ICON_TYPES.indexOf('note');
+      const calls = mockCanvas([
+        ...checkRoutes().map((route, index) =>
+          index === note
+            ? { ...route, body: { id: 777, display_name: ICON_FILES.note } }
+            : route,
+        ),
+        {
+          method: 'POST',
+          path: `/courses/${COURSE_ID}/files`,
+          body: {
+            upload_url: 'https://canvas.example.com/upload/note',
+            upload_params: {},
+          },
+        },
+        {
+          method: 'POST',
+          path: '/upload/note',
+          body: { id: NEW_ID, display_name: ICON_FILES.note },
+        },
+      ]);
+      const syncData = recordedState();
+      const cleared = [];
+
+      await ensureIcons(COURSE_ID, syncData, {
+        beforeUpload: async (...place) => cleared.push(place),
+      });
+
+      assert.equal(syncData.icons.note.canvas_file_id, NEW_ID);
+      assert.deepEqual(cleared, [['/course-icons', ICON_FILES.note]]);
+      // The check that every run makes, and the upload of the one icon.
+      assert.equal(calls.length, ICON_TYPES.length + 2);
+      const said = out.log.mock.calls
+        .map((call) => call.arguments.join(' '))
+        .join('\n');
+      assert.match(
+        said,
+        new RegExp(
+          `${ICON_FILES.note} was replaced on Canvas \\(id \\d+ is file 777 now\\)`,
+        ),
+      );
+    });
+
     it('makes no upload when Canvas still has every file', async () => {
       silence();
       const calls = mockCanvas(checkRoutes());

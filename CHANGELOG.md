@@ -2675,6 +2675,14 @@ migration, which `npx coursewright migrate` carries out and
 - A prune lists and deletes an embedded file whose file item is gone both here
   and in Canvas in one run. The first prune dropped the row of the item and did
   not name the file, which only the next one listed.
+- A push puts the icon of a callout back where another file took its place in
+  Canvas. Up to 2.0.0-beta.1 a file of a module folder `course-icons`, an
+  `info.svg` for one, could go over an icon, and every note then showed that
+  file until you changed the theme. The push already asked Canvas for each icon
+  before it sent a page, and now sees that the answer is another file. An icon
+  that you replaced in the Files area on purpose is overwritten by this too:
+  change the colours of the callouts through the `theme` setting instead. As
+  with a new theme, a page shows the icon again once it is pushed.
 
 ### For Work on Coursewright Itself
 
