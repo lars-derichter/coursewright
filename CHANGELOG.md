@@ -888,6 +888,10 @@ migration, which `npx coursewright migrate` carries out and
   comment. The next page, heading and all, was printed inside it or was gone.
   The note with the address of a page on Canvas, for a link to one outside the
   export, no longer ends up in such a block either, or in an open block of code.
+- The markdown export leaves out a comment that a page leaves open at its end,
+  `<!--` at the start of a line with no `-->` after it. The website hides
+  everything from there to the end of the page, and the file had it all, the
+  notes to yourself included.
 - An export reads what stands under an empty footnote, `[^2]:` with nothing
   behind it, as the website does. A list, a heading or HTML right under one was
   taken for the text of the note, and a fence in it could be closed twice, which

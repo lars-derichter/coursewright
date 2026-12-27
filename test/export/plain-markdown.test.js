@@ -218,6 +218,29 @@ describe('preprocessPlainItem', () => {
     );
   });
 
+  it('leaves out a comment that the page leaves open at its end', () => {
+    // To the website such a comment runs to the end of the page, so nobody
+    // sees what is in it. It stayed in the pack whole, with `-->` added.
+    assert.equal(
+      preprocessPlainItem(
+        'Shown.\n\n<!-- TODO: rewrite\n\n## A draft\n\nNot for students.\n',
+        {},
+        {},
+      ),
+      'Shown.',
+    );
+    // In a line of text it is no comment: the website prints it as written.
+    assert.equal(
+      preprocessPlainItem('Write <!-- to open a comment.\n', {}, {}),
+      'Write <!-- to open a comment.',
+    );
+    // In a block of code it is the example.
+    assert.equal(
+      preprocessPlainItem('```html\n<!-- open\n```\n\nAfter.\n', {}, {}),
+      '```html\n<!-- open\n```\n\nAfter.',
+    );
+  });
+
   it('reads a reference-style image or link as an inline one', () => {
     assert.equal(
       preprocessPlainItem(
