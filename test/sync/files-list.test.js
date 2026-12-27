@@ -57,7 +57,7 @@ describe('the list of the files of the course', () => {
         course.write('01-start/_files/d.docx', 'd');
       },
       1,
-      0,
+      1,
     ],
     [
       'when a page sends new contents of a file it has sent',

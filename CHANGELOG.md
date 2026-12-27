@@ -2630,6 +2630,19 @@ migration, which `npx coursewright migrate` carries out and
   one request for every hundred files, and so do a dry run and `status` before
   it. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+- A dry run and `status` name more files whose lock the run after them would say
+  something about, and the run prints what they announced. A `push` that brought
+  a published file item to a locked file said nothing of it when another,
+  unpublished item for the same binary was on a file that somebody had renamed
+  in Canvas; its dry run did name the file. And a preview said nothing of a file
+  whose new contents stay locked for students, whether an unpublished file item
+  here closes it or somebody locked it in Canvas, nothing of one that somebody
+  opened under an unpublished file item, and nothing of one that only an
+  unpublished page shows. They do now, under "Would be locked on Canvas for an
+  unpublished file item here", "Locked on Canvas, and would be left locked" and
+  "Open on Canvas, and would be left open". A preview asks Canvas for a file
+  that a published page sends, as the run does: one request for each changed
+  file, and the list of the course's files once when one is new.
 
 ### For Work on Coursewright Itself
 

@@ -364,22 +364,32 @@ const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 const LEFT_RENAMED_TITLE =
   'Left on Canvas (renamed there while a file item was on it)';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
+// The same two in a preview.
+const WOULD_CLOSE_TITLE =
+  'Would be locked on Canvas for an unpublished file item here';
+const WOULD_LEAVE_OPEN_TITLE =
+  'Open on Canvas, and would be left open, with an unpublished file item here';
 const LOCKED_LATE_TITLE =
   'Locked on Canvas after all (an earlier run could not)';
 
+/** The id of a file in its line; one that a run is still to make has none. */
+const idOf = (fileId) => (fileId == null ? '' : ` (Canvas file ${fileId})`);
+
 /** The files a run uploaded that are open against what a file item here says. */
-function leftOpenLines(files) {
+function leftOpenLines(files, { ahead = false } = {}) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
   return [
     ...files.map(
       ({ ref, fileId, itemPath }) =>
-        `  - ${ref} (Canvas file ${fileId}); ${itemPath} says ` +
-        '`published: false`',
+        `  - ${ref}${idOf(fileId)}; ${itemPath} says \`published: false\``,
     ),
-    `  ${one ? 'It was' : 'They were'} open on Canvas before this run, which ` +
-      `left that as it is, because somebody may have opened ${it} there on ` +
+    (ahead
+      ? '  The run would leave that as it is, because'
+      : `  ${one ? 'It was' : 'They were'} open on Canvas before this run, which ` +
+        'left that as it is, because') +
+      ` somebody may have opened ${it} there on ` +
       `purpose. Students can open ${it}. The next \`sync\` writes \`published: true\` into the ` +
       `file ${one ? 'item' : 'items'}. If students should not have ${it}, ` +
       `lock ${it} in the Files area of the course first.`,
@@ -536,7 +546,7 @@ function leftLockedLines(files) {
  * students cannot see show (`hidden`). No later run names them: the one that
  * publishes the page reads no file.
  */
-function hiddenLocked(files) {
+function hiddenLocked(files, { ahead = false } = {}) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
@@ -546,9 +556,13 @@ function hiddenLocked(files) {
       ({ ref, fileId, pages: shown }) =>
         `  - ${ref} (Canvas file ${fileId}), on ${shown.join(', ')}`,
     ),
-    `  No student can see ${pages} now, so the run left ${it} locked. An ` +
-      `unpublished file item had ${it} locked, that item is off the ` +
-      `${one ? 'file' : 'files'} now, and Canvas keeps the lock. No later ` +
+    (ahead
+      ? `  No student can see ${pages} now, so the run would leave ${it} ` +
+        `locked. An unpublished file item has ${it} locked, that item would ` +
+        `be off the ${one ? 'file' : 'files'}, and Canvas keeps the lock. No later `
+      : `  No student can see ${pages} now, so the run left ${it} locked. An ` +
+        `unpublished file item had ${it} locked, that item is off the ` +
+        `${one ? 'file' : 'files'} now, and Canvas keeps the lock. No later `) +
       `run knows that the lock was that of the item, and none opens ${it}: ` +
       `when you publish ${pages === 'that page' ? 'the page' : 'such a page'}, ` +
       'publish the file in the Files area of the course as well.',
@@ -560,15 +574,18 @@ function hiddenLocked(files) {
  * them or they were: the run that uploads one names it (`closedBy`), and one
  * closed by a lock that came along with its item (`movedLock`).
  */
-function closedForItemLines(files) {
+function closedForItemLines(files, { ahead = false } = {}) {
   return [
     ...closedUploads(
       files.filter(({ closedBy, movedLock }) => closedBy && !movedLock),
     ),
-    ...movedLocks(files.filter(({ movedLock, kept }) => movedLock && !kept)),
+    ...movedLocks(
+      files.filter(({ movedLock, kept }) => movedLock && !kept),
+      { ahead },
+    ),
     ...movedLocks(
       files.filter(({ kept }) => kept),
-      { kept: true },
+      { kept: true, ahead },
     ),
   ];
 }
@@ -580,7 +597,7 @@ const onPages = (pages) => (pages.length > 0 ? `, on ${pages.join(', ')}` : '');
  * writes that lock here. With `kept` it was a push, which does not, and which
  * could not tell that the item goes to another file.
  */
-function movedLocks(files, { kept = false } = {}) {
+function movedLocks(files, { kept = false, ahead = false } = {}) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const lock =
@@ -590,17 +607,22 @@ function movedLocks(files, { kept = false } = {}) {
   return [
     ...files.map(
       ({ ref, fileId, pages, closedBy }) =>
-        `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closedBy} ` +
-        'closes it',
+        `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closedBy} ` +
+        `${ahead ? 'would close' : 'closes'} it`,
     ),
     kept
-      ? `${lock}${one ? 'its new file is' : 'their new files are'} closed as ` +
+      ? `${lock}${one ? 'its new file' : 'their new files'} ` +
+        `${ahead ? 'would be' : one ? 'is' : 'are'} closed as ` +
         'well. The next `sync` writes `published: false` here. If students ' +
         `should have ${one ? 'it' : 'them'}, publish ` +
         `${one ? 'it' : 'them'} in the Files area of the course.`
-      : `${lock}${one ? 'it says' : 'they say'} \`published: false\` ` +
-        `here now, and ${one ? 'its new file is' : 'their new files are'} ` +
-        'closed. If students should have ' +
+      : (ahead
+          ? `${lock}a \`sync\` writes \`published: false\` here and closes ` +
+            `${one ? 'its new file' : 'their new files'}`
+          : `${lock}${one ? 'it says' : 'they say'} \`published: false\` ` +
+            `here now, and ${one ? 'its new file is' : 'their new files are'} ` +
+            'closed') +
+        '. If students should have ' +
         `${one ? 'it' : 'them'}, publish the file item: ` +
         '`npx coursewright publish <path>`, then sync.',
   ];
@@ -676,7 +698,11 @@ function foundClosed(files, { ahead = false } = {}) {
 function wouldLeaveLockedLines(files) {
   return [
     ...leftLockedGroup(
-      files.filter(({ closes }) => !closes),
+      files.filter(({ closes, hidden }) => !closes && !hidden),
+      { ahead: true },
+    ),
+    ...hiddenLocked(
+      files.filter(({ hidden }) => hidden),
       { ahead: true },
     ),
     ...wouldLeaveFoundLines(
@@ -749,7 +775,7 @@ function closedUploadGroup(files) {
   return [
     ...files.map(
       ({ ref, fileId, pages, closedBy }) =>
-        `  - ${ref} (Canvas file ${fileId}), on ${pages.join(', ')}; ` +
+        `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}; ` +
         `${closedBy} closes it`,
     ),
     `  Students cannot open ${it} from ${thosePages(files)}, new contents and ` +
@@ -1086,6 +1112,14 @@ function buildReport(report, options = {}) {
   section(
     WOULD_LEAVE_LOCKED_TITLE,
     wouldLeaveLockedLines(options.wouldLeaveLocked || []),
+  );
+  section(
+    WOULD_CLOSE_TITLE,
+    closedForItemLines(options.wouldClose || [], { ahead: true }),
+  );
+  section(
+    WOULD_LEAVE_OPEN_TITLE,
+    leftOpenLines(options.wouldLeaveOpen || [], { ahead: true }),
   );
   section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
   section(LEFT_OPEN_TITLE, leftOpenLines(options.leftOpen || []));

@@ -1,0 +1,246 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+
+/**
+ * What the report says of the lock of a file, for every line it has: a dry run
+ * and `status` name the same files, with the same file items and pages, as the
+ * run they are a preview of. Only the words differ, and the id of a file that
+ * the run is still to send.
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const PAGE = '01-start/01-page.md';
+const ITEM = '01-start/02-word.md';
+const OTHER = '01-start/03-other.md';
+const A = '01-start/_files/a.docx';
+const B = '01-start/_files/b.docx';
+
+const page = (refs, { published = true, text = 'Text' } = {}) =>
+  `---\ntitle: Page\npublished: ${published}\n---\n\n${text} ` +
+  `${refs.map((ref) => `[x](_files/${ref}.docx)`).join(' ')}\n`;
+const wrapper = (ref, published, title = 'Word') =>
+  `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: _files/${ref}.docx\n` +
+  `published: ${published}\n---\n`;
+const TREE = {
+  '01-start/_category_.json':
+    '{ "label": "Start", "position": 1, "customProps": { "published": true } }\n',
+  [PAGE]: page(['a']),
+  [A]: 'a',
+  [B]: 'b',
+};
+
+const itemRow = (course, item = ITEM) =>
+  course.state().modules['01-start'].items[item];
+const embedded = (course, ref) => course.state().files[ref].canvas_file_id;
+const lock = (course, id) => (course.canvas.file(id).published = false);
+const theirs = (course, bytes) =>
+  course.canvas.addFile({
+    folder: '01-start/_files',
+    name: 'b.docx',
+    bytes,
+    published: false,
+  });
+
+/** The titles about a lock, each under a letter for the run and its preview. */
+const TITLES = [
+  ['unlocked', /^(Would unlock|May unlock|Unlocked) on Canvas/],
+  ['late', /^(Would lock|Locked) on Canvas after all/],
+  [
+    'found',
+    /^Locked on Canvas(, and would be left locked| before this run, and left)/,
+  ],
+  ['closed', /^(Would be locked|Locked) on Canvas for an unpublished file/],
+  ['open', /^Open on Canvas.* with an unpublished file item here/],
+];
+
+/** Each line of those sections: its section, then every path it names. */
+function lines(output) {
+  const found = [];
+  let section = null;
+  for (const line of output.split('\n')) {
+    if (line && !line.startsWith(' ')) {
+      section = TITLES.find(([, title]) => title.test(line))?.[0] ?? null;
+    } else if (section && line.startsWith('  - ')) {
+      const paths = line.match(/[\w-]+\/[\w/.-]*\w/g);
+      found.push([section, ...paths].join(' '));
+    }
+  }
+  return found.sort();
+}
+
+/**
+ * Each line the report has: the course before the first push, what happens after
+ * it, the lines that a push and a sync print, and the flags of the run.
+ */
+const LINES = {
+  'a file whose closing item goes to another file': [
+    { [ITEM]: wrapper('a', false) },
+    (course) => course.write(ITEM, wrapper('b', false)),
+    [`unlocked ${A}`],
+  ],
+  'one whose closing item is gone on both sides': [
+    { [ITEM]: wrapper('a', false) },
+    (course) => {
+      course.canvas.dropItem(itemRow(course).module_item_id);
+      course.remove(ITEM);
+    },
+    [`unlocked ${A}`],
+    { pruneCanvas: true },
+  ],
+  'one that only a hidden page shows then': [
+    { [ITEM]: wrapper('a', false), [PAGE]: page(['a'], { published: false }) },
+    (course) => course.write(ITEM, wrapper('b', false)),
+    [`found ${A} ${PAGE}`],
+  ],
+  'a lock an earlier run was refused': [
+    { [ITEM]: wrapper('b', true) },
+    (course) => {
+      const state = course.state();
+      state.pending_locks = { [embedded(course, A)]: 'a.docx' };
+      course.setState(state);
+    },
+    [`late ${A}`],
+  ],
+  'a locked file of a page that an item comes to': [
+    { [ITEM]: wrapper('b', true) },
+    (course) => {
+      lock(course, embedded(course, A));
+      course.write(ITEM, wrapper('a', true));
+    },
+    [`found ${A} ${PAGE} ${ITEM}`],
+  ],
+  'a locked file nobody here knows, with a new item': [
+    {},
+    (course) => {
+      theirs(course, 'theirs');
+      course.write(ITEM, wrapper('b', true));
+    },
+    [`found ${B} ${ITEM}`],
+  ],
+  'the same with the contents of the course': [
+    {},
+    (course) => {
+      theirs(course, 'b');
+      course.write(ITEM, wrapper('b', true));
+    },
+    [`found ${B} ${ITEM}`],
+  ],
+  'the same with an item on a file renamed in Canvas': [
+    { [ITEM]: wrapper('b', false), [OTHER]: wrapper('a', true, 'Other') },
+    (course) => {
+      course.canvas.file(itemRow(course).canvas_id).name = 'renamed.docx';
+      theirs(course, 'theirs');
+      course.write(OTHER, wrapper('b', true, 'Other'));
+    },
+    [`found ${B} ${OTHER}`],
+  ],
+  'a file that an item gone here still closes': [
+    { [ITEM]: wrapper('a', false), [OTHER]: wrapper('b', true, 'Other') },
+    (course) => {
+      course.remove(ITEM);
+      course.write(OTHER, wrapper('a', true, 'Other'));
+    },
+    [`found ${A} ${PAGE} ${OTHER} ${ITEM}`],
+  ],
+  'new contents over a file that an item closes': [
+    { [ITEM]: wrapper('a', false) },
+    (course) => course.write(A, 'a2'),
+    [`closed ${A} ${PAGE} ${ITEM}`],
+  ],
+  'new contents that only the page sends': [
+    { [ITEM]: wrapper('a', false) },
+    (course) => {
+      course.write(A, 'a2');
+      course.canvas.dropItem(itemRow(course).module_item_id);
+    },
+    [`closed ${A} ${PAGE} ${ITEM}`],
+  ],
+  'a new file for a page and an unpublished item': [
+    {},
+    (course) => {
+      course.write(PAGE, page(['a', 'b']));
+      course.write(ITEM, wrapper('b', false));
+    },
+    [`closed ${B} ${PAGE} ${ITEM}`],
+  ],
+  'new contents over a file somebody locked': [
+    {},
+    (course) => {
+      lock(course, embedded(course, A));
+      course.write(A, 'a2');
+    },
+    [`found ${A} ${PAGE}`],
+  ],
+  'a page that comes to a file somebody locked': [
+    {},
+    (course) => {
+      theirs(course, 'theirs');
+      course.write(PAGE, page(['a', 'b']));
+    },
+    [`found ${B} ${PAGE}`],
+  ],
+  'new contents over a file somebody opened': [
+    { [ITEM]: wrapper('b', false) },
+    (course) => {
+      course.canvas.file(itemRow(course).canvas_id).published = true;
+      course.write(B, 'b2');
+    },
+    { push: [`open ${B} ${ITEM}`], sync: [] },
+  ],
+  'a lock that goes along with its item': [
+    { [ITEM]: wrapper('a', true), [PAGE]: page([]) },
+    (course) => {
+      lock(course, itemRow(course).canvas_id);
+      course.write(ITEM, wrapper('b', true));
+    },
+    { push: [], sync: [`closed ${B} ${ITEM}`] },
+  ],
+  'one on a file that was renamed as well': [
+    { [ITEM]: wrapper('a', true), [PAGE]: page([]) },
+    (course) => {
+      lock(course, itemRow(course).canvas_id);
+      course.canvas.file(itemRow(course).canvas_id).name = 'renamed.docx';
+      course.write(ITEM, wrapper('b', true));
+    },
+    [`closed ${B} ${ITEM}`],
+  ],
+};
+
+describe('the lines about a lock', () => {
+  for (const [what, [tree, change, expected, flags = {}]] of Object.entries(
+    LINES,
+  )) {
+    for (const command of ['push', 'sync']) {
+      it(`are the same before and after a ${command}: ${what}`, async (t) => {
+        const course = filesCourse(t, { ...TREE, ...tree });
+        await course.run('push');
+        change(course);
+        const previews = [
+          await course.run(command, { ...flags, dryRun: true }),
+          // What a sync without a flag would do.
+          ...(command === 'sync' && Object.keys(flags).length === 0
+            ? [await course.run('status')]
+            : []),
+        ];
+        assert.deepEqual(course.canvas.writes(), []);
+        process.exitCode = 0;
+        const out = await course.run(command, flags);
+        assert.equal(process.exitCode, 0);
+        const wanted = Array.isArray(expected) ? expected : expected[command];
+        assert.deepEqual(lines(out), wanted, `the run\n${out}`);
+        for (const preview of previews) {
+          assert.deepEqual(lines(preview), wanted, `the preview\n${preview}`);
+        }
+      });
+    }
+  }
+});

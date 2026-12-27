@@ -444,8 +444,13 @@ to it off the page.
 
 A file is locked on Canvas, so students cannot open it, from a page or from a
 file item. [The Lock of a File](architecture.md#the-lock-of-a-file) has the
-rules a run goes by. The report has three headings that start with these words,
-and a preview has a fourth.
+rules a run goes by. The report has three headings that start with these words.
+A dry run and `status` name the same files under "Locked on Canvas, and would be
+left locked", "Would lock on Canvas after all" and "Would be locked on Canvas
+for an unpublished file item here". A preview goes by what it can read before
+anything is sent. Where several file items are on one file, or `-m` leaves one
+of them out, its lines can differ from those of the run, and the report of the
+run is the one to go by.
 
 **"Locked on Canvas for an unpublished file item here".** The line ends in the
 name of a file item that closes the file. That item says `published: false`

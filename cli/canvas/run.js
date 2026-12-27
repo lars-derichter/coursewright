@@ -4,6 +4,7 @@ const {
   foreseeFoundLocks,
   foreseeKeptFiles,
   foreseeUnlocks,
+  foreseeUploads,
   noteAlreadySent,
 } = require('../../lib/sync/apply');
 const {
@@ -731,6 +732,7 @@ async function runCommand(command, options = {}) {
   };
   let unlocks = { would: [], may: [], stays: [] };
   let foundLocks = [];
+  let uploads = { found: [], closed: [], open: [] };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -770,6 +772,20 @@ async function runCommand(command, options = {}) {
     const planned = { actions: write.canvas ? actions : withheld };
     unlocks = foreseeUnlocks(planned, known);
     foundLocks = await foreseeFoundLocks(planned, { ...known, log });
+    uploads = await foreseeUploads(
+      planned,
+      {
+        ...known,
+        linked: local.embedded.refs,
+        writesLocal: write.local || !write.canvas,
+        log,
+      },
+      [
+        ...unlocks.would,
+        ...unlocks.may,
+        ...[...unlocks.stays, ...foundLocks].map(({ ref }) => ref),
+      ],
+    );
     // Open on Canvas now, and closed with the file it goes to: not a state the
     // run would take.
     const closed = new Set(foundLocks.map(({ closes }) => closes));
@@ -791,7 +807,9 @@ async function runCommand(command, options = {}) {
     unlocked: outcome.unlocked,
     wouldUnlock: unlocks.would,
     mayUnlock: unlocks.may,
-    wouldLeaveLocked: [...unlocks.stays, ...foundLocks],
+    wouldLeaveLocked: [...unlocks.stays, ...foundLocks, ...uploads.found],
+    wouldClose: uploads.closed,
+    wouldLeaveOpen: uploads.open,
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
     leftRenamed: outcome.leftRenamed,

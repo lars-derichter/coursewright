@@ -1202,8 +1202,18 @@ file item is on, with its lock. A file whose item was deleted in Canvas is not
 read, so it is under "May unlock on Canvas": its row says that the item had it
 closed, and the run asks Canvas for the lock before it unlocks anything. What is
 not announced is a file that a page here shows for the first time in that run.
-The sections about a lock are printed under `--quiet` as well, since what
-students can open is no detail of a run.
+
+The other lines about a lock have a preview too, so that a dry run, `status` and
+the run name the same files for the same plan (`test/sync/lock-lines.test.js`
+holds the three together for each line). `foreseeUploads` goes through the files
+that the plan sends. One that an unpublished file item here closes costs no
+request. One that only a page sends, a page students can see, is read as the run
+reads it before its upload: one request for each such file the state knows, and
+the list of the course's files for the others. Two things a preview cannot say:
+the id of a file that is still to be made, and whether a file stays locked whose
+closing item is gone on Canvas and whose contents changed here as well, which
+only the answer to the upload shows. The sections about a lock are printed under
+`--quiet` as well, since what students can open is no detail of a run.
 
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the
@@ -1317,8 +1327,9 @@ So these are the runs that read the list, once each, and no other does
   of an item whose wrapper is gone here is one of those;
 - a `push` or a `sync` that makes a published file item for a binary the state
   does not know, which includes the first one of a course with such an item;
-- a dry run or a `status` before one of those last two, since they name a file
-  that would stay locked. They do not ask for the files of a page;
+- a dry run or a `status` before one of those three, since they name a file that
+  would stay locked. For the files of a page they ask only when students can see
+  that page;
 - the first `push` or `sync` after an upload without an answer
   (`lockUnanswered`).
 
