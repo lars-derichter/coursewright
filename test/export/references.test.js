@@ -276,6 +276,9 @@ describe('inlineReferences', () => {
         'A [docs].\n\n[docs]: /docs\n    See [docs].',
         'A [docs](/docs).\n\n[//]: # ""\n    See [docs](/docs).',
       ],
+      // The spaces before the definition are not the line's to lose.
+      ['  [a]: /a\n    See [a].', '  [//]: # ""\n    See [a](/a).'],
+      ['>  [a]: /a\n>     See [a].', '>  [//]: # ""\n>     See [a](/a).'],
       ['> [a]: /a\nruns [a] on', '> [//]: # ""\nruns [a](/a) on'],
       [
         '> [a]:\n> /a\n> "T"\n\truns [a] on',

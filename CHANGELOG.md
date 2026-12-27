@@ -868,6 +868,11 @@ migration, which `npx coursewright migrate` carries out and
   comment. The next page, heading and all, was printed inside it or was gone.
   The note with the address of a page on Canvas, for a link to one outside the
   export, no longer ends up in such a block either, or in an open block of code.
+- An export reads what stands under an empty footnote, `[^2]:` with nothing
+  behind it, as the website does. A list, a heading or HTML right under one was
+  taken for the text of the note, and a fence in it could be closed twice, which
+  made code of the next page. A line indented by four under a link definition
+  that is indented itself stays text too, where it became a block of code.
 - A PDF or Word export leaves out the target of a link to a path on your
   computer, `[notes](/Users/you/notes.md)`, `[notes](file:///…)`, `<file:///…>`
   or an `<a href>` with one, and keeps the text of the link. The document

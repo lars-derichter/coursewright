@@ -883,6 +883,53 @@ describe('preprocessItem', () => {
     assert.equal(read(new Set()), page.replace('[b](02-b.md)', 'b'));
   });
 
+  it('reads some lines without the sign of their quote in a way of its own', () => {
+    // Pages only a fuzz wrote, in docs/limitations.md: this holds what an
+    // export makes of them today, and that none of them stops it.
+    for (const [page, out] of [
+      // Code on the website, and a link in the document.
+      [
+        '> - a\n>     [r]:\n>   >\n  [r]:\n>     [b](02-b.md)',
+        '> - a\n>     [r]:\n>   >\n  [r]:\n>     [b](#sec-b)',
+      ],
+      // A link on the website, and text in the document.
+      ['[r]\n>[a]:\n[c]:\n>>[r]:02-b.md', '[r]\n>\n>>[r]:02-b.md'],
+      // Text on the website, and definitions to an export, which go.
+      ['text\n> -\n[r]: x\n\t[n]: [b](02-b.md)', 'text\n> -'],
+      // HTML up to the last line on the website, so the fence is one too many.
+      ['> ===\n</pre>\n  </pre>\n```', '> ===\n</pre>\n  </pre>\n```\n```'],
+      // As is this one, for the capital.
+      ['text\n<Pre>\n~~~', 'text\n<Pre>\n~~~\n~~~'],
+      // A link in an item of a list on the website, whose marker stands alone
+      // right under a definition that is indented by four and says a label
+      // again: the definition is text with the link in the document, and the
+      // text of the item has none.
+      [
+        ' [r]: 02-b.md\n    [r]: 02-b.md\n-\n    [r] text',
+        ' [//]: # ""\n    [r](#sec-b): 02-b.md\n-\n    [r] text',
+      ],
+    ]) {
+      const read = preprocessItem(
+        page,
+        { relativePath: '01-mod/01-a.md' },
+        {
+          courseDir: '/x',
+          includedPaths: new Set(['01-mod/02-b.md']),
+          anchorFor: () => 'sec-b',
+        },
+      );
+      assert.equal(read, out);
+    }
+    // And a line of text that is no heading on the website is one to an
+    // export: the address of a label, and a line of a note under an item.
+    for (const [page, out] of [
+      ['- [l]:\n=\n===', '- [l]:\n## ='],
+      ['> - [^n]: x\nplain\n> plain\n>-', '> - [^n]: x\nplain\n> ### plain'],
+    ]) {
+      assert.equal(shiftHeadings(page, 1), out);
+    }
+  });
+
   it('follows a reference to an image and to a page as an inline one', () => {
     const images = new Map();
     const out = preprocessItem(

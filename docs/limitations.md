@@ -87,6 +87,22 @@ Their short list, in full:
   that HTML at another line: `[text](other.md)` below it may then be a link in
   the document where the website shows it as typed. Write the text of the item
   behind its marker, `- - text`, and the two agree.
+- **An export can misread a quote with a line that lacks its `>`.** The website
+  lets a line of a paragraph in a quote go without the sign, and an export reads
+  most of those the same way. It does not where such a line stands under an
+  empty list item, under a label without an address (`[label]:`) or is a closing
+  `</pre>`: a link below it may then be text in the document, or a link where
+  the website shows code, a line that looks like a definition may be left out,
+  and an open block of code may run on over the next page. Type the `>` before
+  every line of the quote and the two agree. A tag with a capital right under a
+  line of text, `<Pre>`, is misread as well: write `<pre>`. In the same places a
+  line of text over `===` or `---` can be a heading in the document where the
+  website shows text, or text where the website shows a heading. And where the
+  marker of a list item stands alone on its line, right under a link definition
+  that is indented by four spaces, a link by its label in the text of that item
+  is text in the document, and the definition is printed when it says a label
+  again. Write a definition at the margin and the text of an item behind its
+  marker.
 - **An image that an SVG only links to is shown nowhere.** A drawing can hold a
   picture by its path, as `<image href="/Users/you/photo.png">`. The website,
   Canvas and a Word export leave its place empty, and a PDF export stops and

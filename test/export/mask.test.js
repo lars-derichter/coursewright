@@ -99,6 +99,10 @@ const PAGES = {
     '> 1. text\ntext\n>     ##\n\tcode',
   'a list in a quote that ends in an empty item, under code in a quote':
     '>     code\n\n>- - \n  text',
+  'an empty footnote, with lines under it that are not in it':
+    'text\n\n[^1]:\n===\ntext `code`\n\n[^1]:\n<div>\nhtml `html`\n\n[^1]:\n- \n      code\n\n> [^1]:\n> - \n>       code',
+  'an empty footnote with its text on the next line':
+    '[^1]:\n    text `code`\n\n        code\n\n> 1. text\n[^1]:\n    - text `code`',
   'an alert the exporter has made a div of':
     '::: {.alert .note}\n<div>html</div>\n:::\ntext\n::: {.alert .note}\n    code\n:::\ntext',
 };
@@ -275,6 +279,10 @@ describe('a fence a page leaves open', () => {
       '[^1]: A note.\n\n    ~~~\n    code',
       // In an item three columns in or less, where the line alone says nothing.
       '1. item\n   ```\n   code',
+      // Under a footnote with nothing in it, which a list and HTML end.
+      '[^2]:\n- \n  ```js\n',
+      '[^2]:\n</pre>\n~~~\n',
+      'text\n\n[^2]:\n</pre>\n  ~~~\ncode\n',
     ]) {
       assert.equal(closeOpenBlock(page), page, JSON.stringify(page));
     }
