@@ -1382,8 +1382,13 @@ The deletes of a run come after its reorders, and the plan names what they
 delete by the path it had before. So the executor asks, for each action, where
 the reorders of the run have put that path (`whereItIsNow`): a file pruned out
 of a subfolder that has just gone from `02-theory` to `03-theory` is deleted in
-`03-theory`. The report keeps the name the plan gave it. A local file that turns
-out to be gone already loses its row and is not counted as deleted.
+`03-theory`. What the executor hands back names a path as the plan does, with
+the renames of the run beside it (`renames`), and the report writes each path as
+the run left it, the old one in brackets where the two differ:
+`01-intro/03-theory/02-page.md (was 01-intro/02-theory/01-page.md)`. That goes
+for every entry on an item, applied, kept, skipped or failed (`pathsAfter` in
+`cli/canvas/report.js`). A local file that turns out to be gone already loses
+its row and is not counted as deleted.
 
 ## Content Conversion
 

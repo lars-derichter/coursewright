@@ -1983,6 +1983,10 @@ migration, which `npx coursewright migrate` carries out and
   a `pull` claims none of them on Canvas and makes a second copy of each. It is
   no error, since a course may mean them to share a title. See
   [`validate`](docs/cli-reference.md#validate).
+- The report of a `sync` or a `pull` that renumbered files names each one as the
+  run left it, with the old name beside it:
+  `01-intro/02-start.md (was 01-intro/01-start.md)`. Some lines had the new name
+  and most the old one, which was on no file any more or on another one.
 - `push` and `pull` without a sync state, or with new files on both sides, claim
   each of two items in a module whose titles differ only in case or in the
   Unicode form of an accented letter. They adopted neither and made a second

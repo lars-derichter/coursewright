@@ -687,6 +687,7 @@ async function runCommand(command, options = {}) {
     applied: [],
     errors: [],
     kept: [],
+    renames: [],
     unlocked: [],
     leftLocked: [],
     leftOpen: [],
@@ -759,6 +760,7 @@ async function runCommand(command, options = {}) {
     // and one the icon upload aborted included, hands over what actually ran.
     applied: writes ? outcome.applied : undefined,
     kept: outcome.kept,
+    renames: outcome.renames,
     unlocked: outcome.unlocked,
     wouldUnlock: unlocks.would,
     mayUnlock: unlocks.may,
@@ -794,7 +796,7 @@ async function runCommand(command, options = {}) {
     for (const line of quietSections(lines)) log.refusal(line);
   }
 
-  printErrors(outcome.errors, { tag });
+  printErrors(outcome.errors, { tag, renames: outcome.renames });
 
   if (failedLists.length > 0) {
     fail(

@@ -1,3 +1,4 @@
+const { buildRenameMap } = require('../../lib/convert/relink');
 const { describeLosses } = require('../../lib/sync/plan');
 const { BACKUP_HINT } = require('./backup-warning');
 const log = require('../logger');
@@ -107,10 +108,8 @@ const UNREPORTED_ACTIONS = new Set([
  * Where a local create lands, for the verbose report: the item's path once
  * this run's renumber has run, or the module's folder.
  */
-function localCreateTarget(action) {
-  if (action.type === 'create-local-item') {
-    return action.targetPath ?? action.itemPath ?? null;
-  }
+function localCreateTarget(action, run) {
+  if (action.type === 'create-local-item') return whereIs(action, run);
   if (action.type === 'create-local-module') {
     return action.folder ? `${action.folder}/` : null;
   }
@@ -126,7 +125,7 @@ function localCreateTarget(action) {
  * "2 items created" from `status` and `--dry-run --verbose` both, while the
  * items were about to land in a folder no module owned.
  */
-function summariseActions(actions, { verbose = false } = {}) {
+function summariseActions(actions, run, { verbose = false } = {}) {
   const counts = new Map();
   for (const action of actions) {
     if (UNREPORTED_ACTIONS.has(action.type)) continue;
@@ -152,7 +151,7 @@ function summariseActions(actions, { verbose = false } = {}) {
       lines.push(`  ${SIDE_LABELS[side]}: ${parts.join(', ')}`);
       if (verbose && side === 'local') {
         for (const action of actions) {
-          const target = localCreateTarget(action);
+          const target = localCreateTarget(action, run);
           if (target !== null) lines.push(`    + ${target}`);
         }
       }
@@ -183,6 +182,33 @@ function stamp(value) {
   if (value == null) return 'unknown';
   const date = typeof value === 'number' ? new Date(value) : new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : date.toISOString();
+}
+
+/**
+ * How the report writes a path of the plan: as the run left it, with the old
+ * one beside it where a reorder of the run renamed it (`at`). An author looks a
+ * path up when the run is over, and nothing is at the old name then.
+ *
+ * @param {Array<Array<{from: string, to: string}>>} [renames] - `applyPlan`'s,
+ *   and none for a preview.
+ */
+function pathsAfter(renames) {
+  const { lookup } = buildRenameMap(renames);
+  return {
+    lookup,
+    at: (itemPath) => {
+      const now = lookup(itemPath);
+      return now === itemPath ? itemPath : `${now} (was ${itemPath})`;
+    },
+  };
+}
+
+/** The same for an action. A file the run made itself had no name before. */
+function whereIs(action, run) {
+  if (action.type !== 'create-local-item') return run.at(action.itemPath);
+  return run.executed
+    ? run.lookup(action.itemPath)
+    : (action.targetPath ?? action.itemPath);
 }
 
 /**
@@ -300,14 +326,14 @@ const unusedBut = ({ onlyShownIn }) =>
     : 'nothing embeds any more';
 
 /** The file items that are closed because another one on their file is. */
-function sharedFileLines(entries) {
+function sharedFileLines(entries, at) {
   if (entries.length === 0) return [];
   return [
     ...entries.map(
       ({ itemPath, with: other, closedOnCanvas, binaryPath }) =>
-        `  - ${itemPath}: ${other} ` +
+        `  - ${at(itemPath)}: ${at(other)} ` +
         `${closedOnCanvas ? 'is unpublished on Canvas' : 'says `published: false`'}` +
-        `${binaryPath ? `, and both are for ${binaryPath}` : ''}`,
+        `${binaryPath ? `, and both are for ${at(binaryPath)}` : ''}`,
     ),
     '  A file on Canvas is open or closed for every file item on it, so ' +
       'students can open it from none of them, and a sync writes ' +
@@ -710,7 +736,9 @@ function keyMissingLines(actions, run) {
     `  ${what} ${run.executed ? 'went' : 'would go'} unpublished, so ` +
       `students do not see ${actions.length === 1 ? 'it' : 'them'}.`,
     ...(actions.length <= NAMED_AT_MOST
-      ? actions.map((action) => `  - ${action.itemPath ?? action.folder}`)
+      ? actions.map(
+          (action) => `  - ${run.at(action.itemPath ?? action.folder)}`,
+        )
       : []),
     '  `npx coursewright publish <path>` marks one published, and `npx ' +
       'coursewright publish --all` everything in the course, also what says ' +
@@ -762,6 +790,8 @@ function unpublishedLines(unpublished) {
  * @param {Array<{itemPath: string, why: string, gone?: boolean}>}
  *   [options.kept] - The Canvas files `applyPlan` left where a delete was
  *   planned, with what kept each, and the local ones that were gone before it.
+ * @param {Array<Array<{from: string, to: string}>>} [options.renames] - What
+ *   the reorders of the run renamed (`pathsAfter`).
  * @param {string[]} [options.unlocked] - The embedded files `applyPlan`
  *   unlocked on Canvas, by path.
  * @param {Array<{ref: string, fileId: number, pages: string[],
@@ -793,6 +823,7 @@ function buildReport(report, options = {}) {
 
   const run = {
     executed: Array.isArray(options.applied),
+    ...pathsAfter(options.renames),
     landed: appliedIndex(options.applied),
     kept: new Map(
       (options.kept || []).map(({ itemPath, why, gone }) => [
@@ -813,16 +844,20 @@ function buildReport(report, options = {}) {
   // its only action therefore reported the two sides as agreeing.
   section(
     run.executed ? 'Applied' : 'Would apply',
-    summariseActions(run.executed ? options.applied : report.actions || [], {
-      verbose: options.verbose,
-    }),
+    summariseActions(
+      run.executed ? options.applied : report.actions || [],
+      run,
+      {
+        verbose: options.verbose,
+      },
+    ),
   );
 
   // Under `status`, and under a pinned-direction run, the plan records what the
   // policy forbade rather than losing it — so it can still be named.
   section(
     'Left alone (this command does not write to that side)',
-    summariseActions(report.withheld || [], { verbose: options.verbose }),
+    summariseActions(report.withheld || [], run, { verbose: options.verbose }),
   );
 
   // --- Left out by the conversion -------------------------------------------
@@ -833,8 +868,7 @@ function buildReport(report, options = {}) {
       .filter((action) => action.losses)
       .map(
         (action) =>
-          `  - ${action.targetPath ?? action.itemPath}: ` +
-          describeLosses(action.losses),
+          `  - ${whereIs(action, run)}: ` + describeLosses(action.losses),
       ),
   );
 
@@ -848,7 +882,7 @@ function buildReport(report, options = {}) {
         .filter((action) => action.overruled !== undefined)
         .map(
           (action) =>
-            `  - ${action.itemPath ?? action.folder}: said ` +
+            `  - ${run.at(action.itemPath ?? action.folder)}: said ` +
             `\`published: ${action.overruled}\` here, and is ` +
             `${stateLabel(action.published)} on Canvas`,
         ),
@@ -869,7 +903,7 @@ function buildReport(report, options = {}) {
     section('Publish state left as it is (none was recorded yet)', [
       ...said.map(
         (entry) =>
-          `  - ${entry.itemPath ?? entry.moduleFolder}: ` +
+          `  - ${run.at(entry.itemPath ?? entry.moduleFolder)}: ` +
           `\`published: ${entry.local}\` here, ` +
           `${stateLabel(entry.canvas)} on Canvas`,
       ),
@@ -890,7 +924,7 @@ function buildReport(report, options = {}) {
 
   section(
     'Closed with another file item on the same file',
-    sharedFileLines(report.sharedFiles || []),
+    sharedFileLines(report.sharedFiles || [], run.at),
   );
 
   // A `status` writes to neither side, so what it holds back is what a sync
@@ -949,7 +983,7 @@ function buildReport(report, options = {}) {
           ? ' (the write failed, so nothing was claimed; see the errors below)'
           : ' (nothing was written, so the two are still unlinked)';
       return (
-        `  - ${entry.itemPath}: ${entry.canvasType} "${entry.title}"` +
+        `  - ${run.at(entry.itemPath)}: ${entry.canvasType} "${entry.title}"` +
         `${canvasItemUrl(options, entry)}${why}`
       );
     }),
@@ -977,7 +1011,7 @@ function buildReport(report, options = {}) {
           `Canvas; \`--prune-canvas\` removes ${OLD_UPLOAD}, and ` +
           'the page here stays'
         : '';
-      return `  - ${orphan.itemPath || orphan.moduleFolder}: ${what}${canvasItemUrl(options, orphan)}${why}${site}`;
+      return `  - ${run.at(orphan.itemPath || orphan.moduleFolder)}: ${what}${canvasItemUrl(options, orphan)}${why}${site}`;
     };
     const list = (title, orphans) => {
       if (orphans.length === 0) return;
@@ -1013,7 +1047,7 @@ function buildReport(report, options = {}) {
           ? `folder "${orphan.moduleFolder}" (${plural(orphan.itemCount || 0, 'item')})`
           : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"`;
       const why = orphanNotes(orphan, run);
-      return `  - ${orphan.itemPath || orphan.moduleFolder}: ${what}${why}`;
+      return `  - ${run.at(orphan.itemPath || orphan.moduleFolder)}: ${what}${why}`;
     });
     body.push(
       orphanFooter(
@@ -1067,7 +1101,7 @@ function buildReport(report, options = {}) {
         conflict.kind === 'item'
           ? ` (local ${stamp(conflict.localMtimeMs)}, Canvas ${stamp(conflict.canvasUpdatedAt)})`
           : '';
-      return `  - ${where}: ${won} won, ${conflict.reason}.${when}${tail}`;
+      return `  - ${run.at(where)}: ${won} won, ${conflict.reason}.${when}${tail}`;
     }),
   );
 
@@ -1078,7 +1112,7 @@ function buildReport(report, options = {}) {
   section('Skipped', [
     ...(report.skipped || []).map(
       (skip) =>
-        `  - ${skip.itemPath || skip.moduleFolder} (${skip.reason}): ${skip.remedy}`,
+        `  - ${run.at(skip.itemPath || skip.moduleFolder)} (${skip.reason}): ${skip.remedy}`,
     ),
     ...unwritten.map((conflict) => {
       const where = conflict.itemPath || conflict.moduleFolder;
@@ -1101,7 +1135,7 @@ function buildReport(report, options = {}) {
               'running again settles this only once it is fixed.'
             : 'this command does not write to the side that lost, so nothing ' +
               'changed. Run `npx coursewright sync` to settle it.';
-      return `  - ${where} (conflict-unwritten): ${won} would have won, but ${remedy}`;
+      return `  - ${run.at(where)} (conflict-unwritten): ${won} would have won, but ${remedy}`;
     }),
   ]);
 
@@ -1207,15 +1241,17 @@ function buildReport(report, options = {}) {
  *   network caused. An empty list prints nothing at all.
  * @param {object} options
  * @param {string} options.tag - The calling command's log tag.
+ * @param {object[][]} [options.renames] - As `buildReport` takes them.
  */
-function printErrors(errors, { tag }) {
+function printErrors(errors, { tag, renames }) {
   if (errors.length === 0) return;
+  const { at } = pathsAfter(renames);
   log.error(`\n[${tag}] ${plural(errors.length, 'error')}:`);
   for (const failure of errors) {
     log.error(
       // A run-wide failure — the icon upload — names no path and no folder,
       // so it falls back to its own name rather than printing "undefined".
-      `  - ${visible(failure.action.itemPath || failure.action.folder || failure.action.type)}: ${failure.error}`,
+      `  - ${visible(failure.action.itemPath ? at(failure.action.itemPath) : failure.action.folder || failure.action.type)}: ${failure.error}`,
     );
   }
   // What to do about it once, and not under each of forty items that met the
