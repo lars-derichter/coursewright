@@ -152,6 +152,34 @@ describe('unlinkLocalLinks', () => {
     assert.equal(unlinkLocalLinks(input), input);
   });
 
+  it('unlinks a link written as a tag by the same rule', () => {
+    for (const address of [
+      '06-secret.md',
+      './02-next.md#place',
+      '_files/a.zip',
+      '../../sources/a.pdf',
+      '#place',
+      '/welcome',
+      'pathname:///a.html',
+    ]) {
+      assert.equal(
+        unlinkLocalLinks(`See <a class="b" href="${address}">*it*</a> and on.`),
+        'See *it* and on.',
+      );
+    }
+    // In a block of HTML too, and one that is kept keeps its closing tag.
+    assert.equal(
+      unlinkLocalLinks(
+        '<p>\n<A HREF=secret.md>x</A>, <a href="https://e.org/">web</a>\n</p>',
+      ),
+      '<p>\nx, <a href="https://e.org/">web</a>\n</p>',
+    );
+    const kept =
+      '<a href="//e.org">a</a> <a href=" https://e.org">b</a> <a href="mailto:a@e.org">c</a> ' +
+      '<a id="here"></a> <a href="">d</a> `<a href="secret.md">e</a>`';
+    assert.equal(unlinkLocalLinks(kept), kept);
+  });
+
   it('leaves a link inside inline code untouched', () => {
     const input = 'Write `[x](./other.md)` for a cross-link.';
     assert.equal(unlinkLocalLinks(input), input);
@@ -240,8 +268,8 @@ describe('preprocessPlainItem', () => {
       'home, up, **extra**, tabs and index.',
     );
     const kept =
-      '<a href="https://example.org/">web</a>, <a id="here"></a>, ' +
-      '<a href="_files/a.pdf">file</a> and `<a href="/">code</a>`.';
+      '<a href="https://example.org/">web</a>, <a id="here"></a> ' +
+      'and `<a href="/">code</a>`.';
     assert.equal(preprocessPlainItem(`${kept}\n`, item, { courseDir }), kept);
   });
 
