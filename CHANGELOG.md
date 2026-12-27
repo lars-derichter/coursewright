@@ -322,7 +322,8 @@ migration, which `npx coursewright migrate` carries out and
   or `**bold**`. Quotes come out as you typed them rather than curled, and `--`
   and `...` stay as they are, in a PDF too and with every pandoc from 3.8 on. So
   does the hyphen of `-5`, which a PDF printed as a minus sign in most places.
-  See [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
+  The same goes for the text of a label you set under `labels:`. See
+  [How a Page Is Read](docs/export-styling.md#how-a-page-is-read).
 
 - **For a course that exports a page with a remote image at an `http://` or a
   `//host/…` address:** a PDF or Word export leaves the image out and keeps its

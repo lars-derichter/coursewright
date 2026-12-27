@@ -1026,9 +1026,13 @@ local function with_escapes(el, signs, minus)
   local text = el.text
   if not text:find("[-.]") then return nil end
   local out, from = pandoc.Inlines({}), 1
+  -- The backslash alone is Typst, and the character stays text: a style's filter
+  -- may ask for the text of a label or a heading, and what is raw is not in it.
+  -- By itself, since the writer escapes a full stop with a word behind it again.
   local function escape(i)
     if from < i then out:insert(pandoc.Str(text:sub(from, i - 1))) end
-    out:insert(pandoc.RawInline("typst", "\\" .. text:sub(i, i)))
+    out:insert(pandoc.RawInline("typst", "\\"))
+    out:insert(pandoc.Str(text:sub(i, i)))
     from = i + 1
   end
   if signs and text:match("^%..") then escape(1) end
@@ -1065,10 +1069,17 @@ local function signs_as_typed(doc)
     filter.Image = function(el) return el, false end
   end
   doc.blocks = doc.blocks:walk(filter)
-  -- The titles on the cover. A list or a mapping is for a style to read.
-  for name, value in pairs(doc.meta) do
-    if pandoc.utils.type(value) == "Inlines" then doc.meta[name] = value:walk(filter) end
+  -- The titles on the cover, and the labels, which a template prints as well.
+  -- Any other list or mapping is for a style to read.
+  local function walk_texts(texts)
+    for name, value in pairs(texts) do
+      if pandoc.utils.type(value) == "Inlines" then texts[name] = value:walk(filter) end
+    end
+    return texts
   end
+  walk_texts(doc.meta)
+  local labels = doc.meta.labels
+  if pandoc.utils.type(labels) == "table" then doc.meta.labels = walk_texts(labels) end
   return doc
 end
 

@@ -74,6 +74,12 @@ const SUBSECTION_PAGE_TITLE = 'A Page in a Subsection';
 const SECTION_TITLE = 'Two Pictures in a Folder With Spaces';
 const DEEPER_TITLE = 'One Level Deeper';
 
+/**
+ * A label of the author's own, which a file item of the tutorial prints: the
+ * template puts it in the Typst source, where each of these is a sign.
+ */
+const ATTACHMENT_LABEL = 'Download... a--b, x-?y or -5:';
+
 // The built-in tutorial's module and first page, checked only where the
 // tutorial still is: a course project that deleted it runs this script too,
 // after changing its own export style, and has the fixture's headings alone.
@@ -342,6 +348,10 @@ function buildProject(dir) {
       fs.cpSync(from, path.join(dir, rel), { recursive: true });
     }
   }
+  fs.appendFileSync(
+    path.join(dir, 'course.config.yml'),
+    `\nlabels:\n  export:\n    attachment: '${ATTACHMENT_LABEL}'\n`,
+  );
   const moduleDir = path.join(dir, 'course', MODULE_DIR);
   const pictures = path.join(moduleDir, '_files', 'my pictures');
   fs.mkdirSync(pictures, { recursive: true });
@@ -684,7 +694,12 @@ function checkPdf(file) {
     `"${SUBSECTION_PAGE_TITLE}" is on the contents page and heads its page`,
   );
   check(text.includes(OUT_OF_REACH), `text contains "${OUT_OF_REACH}"`);
-  checkGfmText(text.replace(/\s+/g, ' '), 'text');
+  const folded = text.replace(/\s+/g, ' ');
+  check(
+    folded.includes(ATTACHMENT_LABEL),
+    `text contains a label as typed: "${ATTACHMENT_LABEL}"`,
+  );
+  checkGfmText(folded, 'text');
 }
 
 /** What the GFM page's constructs read as in a rendered document. */

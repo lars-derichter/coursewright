@@ -164,7 +164,10 @@ return filters
 `,
       );
       const template = path.join(dir, 'template.typ');
-      fs.writeFileSync(template, 'title: $title$\n\n$body$\n');
+      fs.writeFileSync(
+        template,
+        'title: $title$\nlabel: $labels.attachment$\n\n$body$\n',
+      );
       const { status, stdout, stderr } = spawnSync(
         'pandoc',
         [
@@ -210,6 +213,24 @@ return filters
         byOldPandoc('[**x--y**](x--y) and [x--y](x--y)\n'),
         /#link\("x--y"\)\[#strong\[x-\\-y\]\] and\s#link\("x--y"\)(?!\[)/,
       );
+    });
+
+    it('prints a label as typed, and leaves it the text it is for a style', () => {
+      const typst = byOldPandoc(
+        '---\nlabels:\n  attachment: "wait...b -- x-?y -5:"\n---\n\ntext\n',
+      );
+      assert.match(
+        typst,
+        /^label: wait\.\\\.\\\.b -\\- x-\\\?y \\-5:$/m,
+        typst,
+      );
+      // The filter of the shipped style puts the title of an alert in a string,
+      // where nothing is a sign.
+      const page = combined('> [!NOTE]\n> hi').replace(
+        /^---\n/,
+        '---\nlabels:\n  note: "a--b... -5"\n',
+      );
+      assert.match(renderMarkdown(page), /#alert\("note", "a--b\.\.\. -5"\)/);
     });
 
     it('keeps a full stop behind an element from naming a field of it', () => {
