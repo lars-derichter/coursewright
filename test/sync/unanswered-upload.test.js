@@ -121,13 +121,12 @@ describe('a new file whose upload got no answer', () => {
     assert.ok(!isOpen(course));
     assert.match(out, LATE);
     assert.equal(course.state().unanswered_uploads, undefined);
-    const writes = course.canvas.writes().map(({ method, url }) => {
-      return `${method} ${new URL(url).pathname}`;
-    });
-    assert.equal(writes[0], 'PUT /api/v1/files/7000');
-    // The same bytes open the file, and the lock is the request after them.
-    const sent = writes.indexOf('POST /upload');
-    assert.equal(writes[sent + 1], 'PUT /api/v1/files/7000');
+    const [first] = course.canvas.writes();
+    assert.equal(first.method, 'PUT');
+    assert.match(first.url, /\/files\/7000$/);
+    // The same bytes would open the file, so the run compares them first.
+    assert.equal(course.canvas.count('GET', /\/download\/7000/), 1);
+    assert.deepEqual(course.canvas.uploads, []);
     const row = course.state().modules['01-start'].items[ITEM];
     assert.equal(row.canvas_id, 7000);
     assert.equal(row.published, false);

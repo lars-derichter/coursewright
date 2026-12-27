@@ -368,8 +368,9 @@ to the upload on (`noteSent`). The next run then locks the file, if that is
 still to be done, and sends nothing. None of the three takes a request, since
 Canvas has answered for the file by then, but for a file that went up beside the
 old one and has no module item yet. A run that never got the answer to an upload
-proves nothing: only the name and the folder of that file are known, so the next
-run sends the bytes again.
+proves nothing, since only the name and the folder of that file are known. The
+next run then sends the bytes again, unless it finds the file locked and
+compares them, as [The Lock of a File](#the-lock-of-a-file) says.
 
 A module item is made again only when its file item goes to another file: the
 binary has another name, the wrapper names another one, or the old file is
@@ -1028,7 +1029,8 @@ engine keeps them.
    students can see shows the file or a published file item comes to it.
 3. **An upload changes no lock.** Canvas opens a file for some uploads. The next
    request then locks it, so students can open the file between those two
-   requests and no longer.
+   requests and no longer. Where the run knows that a locked file with the same
+   bytes is there, it sends nothing.
 4. **In doubt the file stays closed, and the report says so.**
 
 A `pull` writes nothing to Canvas, so it changes no lock at all.
@@ -1288,18 +1290,32 @@ less than Canvas holds: after a run with `-m` for the module of the file item
 alone, since the `sha256` of the page's row stays behind on purpose, after an
 interrupted run, and with a row that is lost. A new file item on a file that a
 page already embeds sends them too when the state does not prove that Canvas has
-them. For a page and for a file item alike the next request locks the file
-again, with a `PUT` of `locked: true` (`keepLocked`), whether a file item is on
-it or somebody locked it in Canvas. A module item made on a locked file reads as
-unpublished, so one that is to be unpublished takes no request of its own, and a
-new one whose file says `published: true` is published afterwards, which opens
-the file. Until the lock is back, the rows of the file items on it say
-published, so a run that stops there leaves a state the next run reads as still
-to unpublish, and a request Canvas refuses fails the page or the file item. An
-item on its way to another file is not among them: the file its row names stays
-as it is, so the row does too, until the save that puts it on the other one
-(`mayComeOpen`). A run that goes on after such a failure asks Canvas for the
-file, and the rows say unpublished again when it is locked (`settleHalfway`).
+them.
+
+Before it sends them over a file that it knows to be locked, the run compares
+the two (`lockedWith`): a file of the same size is downloaded, and with the same
+bytes in it nothing goes up. It knows of the lock from what it asks anyway: the
+file a row names, and the list of the course's files, which it reads once for a
+page or a published file item whose place on Canvas no row knows. The download
+is one request, and only in a run that would otherwise send that file. A new
+file item that says `published: false` asks for no such list, because it closes
+its file whatever that was, so a colleague's locked file with the same bytes is
+open from its upload to the lock after it, unless something else in the run had
+the list read.
+
+Where the bytes do go up and Canvas opens the file, for a page and for a file
+item alike the next request locks the file again, with a `PUT` of `locked: true`
+(`keepLocked`), whether a file item is on it or somebody locked it in Canvas. A
+module item made on a locked file reads as unpublished, so one that is to be
+unpublished takes no request of its own, and a new one whose file says
+`published: true` is published afterwards, which opens the file. Until the lock
+is back, the rows of the file items on it say published, so a run that stops
+there leaves a state the next run reads as still to unpublish, and a request
+Canvas refuses fails the page or the file item. An item on its way to another
+file is not among them: the file its row names stays as it is, so the row does
+too, until the save that puts it on the other one (`mayComeOpen`). A run that
+goes on after such a failure asks Canvas for the file, and the rows say
+unpublished again when it is locked (`settleHalfway`).
 
 No row says anything of a lock that somebody set, so the state has the file
 itself under `pending_locks` (`markLock`), from before the upload of a file that

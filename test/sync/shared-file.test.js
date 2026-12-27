@@ -763,7 +763,9 @@ describe('a file whose row names one that was replaced on Canvas', () => {
     await course.run('push');
     asOlderRelease(course);
     const theirs = replacedInCanvas(course, false);
-    // What somebody uploaded is what is here, so Canvas keeps the id.
+    // What somebody uploaded is what is here, so Canvas keeps the id. It does not
+    // give the file, or the run would see that and send nothing.
+    course.canvas.refuseDownloads();
     course.write(DOCX, 'theirs');
     await course.run('push');
     const { row, copies } = look(course);

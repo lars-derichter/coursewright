@@ -143,6 +143,8 @@ describe('a file item whose `file_ref` is spelt anew', () => {
     await course.run('push');
     const { canvas_id: id } = rowOf(course, ITEM);
 
+    // Or the run sees that the file has these bytes, and sends none.
+    course.canvas.refuseDownloads();
     course.write(ITEM, wrapper('./_files/course.docx', false));
     await course.run('push');
 

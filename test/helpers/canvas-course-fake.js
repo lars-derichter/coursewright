@@ -149,6 +149,7 @@ function fakeCanvasCourse({
   let failingPage = null;
   let beforeUpload = () => {};
   let droppedAssignment = null;
+  let givesFiles = true;
   const failingLists = new Map();
   const failingFiles = new Map();
 
@@ -280,6 +281,9 @@ function fakeCanvasCourse({
     }
     if (parts[0] === 'download') {
       const file = fileOf(parts[1]);
+      if (!givesFiles) {
+        return fakeResponse({ message: 'not allowed' }, { status: 403 });
+      }
       return file ? fakeResponse(file.bytes) : gone();
     }
     // api, v1, files, :id
@@ -588,6 +592,13 @@ function fakeCanvasCourse({
      * list of the files in a folder is `folder`, which does not count.
      */
     failList: (kind, { after = 0 } = {}) => failingLists.set(kind, after),
+    /**
+     * Have Canvas give no file from here on, or do so again, so that a run cannot
+     * compare the bytes of a locked one with its own and sends them.
+     */
+    refuseDownloads: (refused = true) => {
+      givesFiles = !refused;
+    },
     /** The same for one kind of request for one file. */
     failFile: (method, id, { after = 0 } = {}) =>
       failingFiles.set(`${method} ${id}`, after),

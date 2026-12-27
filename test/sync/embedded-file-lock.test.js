@@ -561,7 +561,10 @@ describe('bytes Canvas already has, sent again for a page', () => {
   // Canvas keeps the id of the file then, and unlocks it, whatever locked it.
   // A row that says other bytes went up last stands for every way the state
   // can know less than Canvas holds, with a file item that says nothing of them.
+  // Nor does Canvas give the file, or the run would see that a locked one has
+  // them and send nothing (`same-bytes-over-lock.test.js`).
   const forgetBytes = (course) => {
+    course.canvas.refuseDownloads();
     const state = course.state();
     state.files[DOCX].sha256 = 'other';
     for (const { items } of Object.values(state.modules)) {
@@ -643,6 +646,7 @@ describe('bytes Canvas already has, sent again for a page', () => {
       const state = { ...course.state(), files: {} };
       delete state.modules['01-start'].items[ITEM].canvas_updated_at;
       course.setState(state);
+      course.canvas.refuseDownloads();
       await course.run(command);
       assert.equal(embedded(course).canvas_file_id, id);
       assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
@@ -657,6 +661,7 @@ describe('bytes Canvas already has, sent again for a page', () => {
     state.modules['01-start'].items = {};
     state.modules['01-start'].item_order = [];
     course.setState({ ...state, files: {} });
+    course.canvas.refuseDownloads();
     await course.run('push');
     assert.deepEqual(filePuts(course), [[id, { locked: true }]]);
     assert.ok(!isOpen(course, id));
@@ -705,6 +710,7 @@ describe('bytes Canvas already has, sent again for a page', () => {
       const { course, id } = await pushed(t, tree);
       course.canvas.file(id).published = false;
       course.setState({ ...course.state(), files: {} });
+      course.canvas.refuseDownloads();
       return { course, id };
     };
 
@@ -864,6 +870,7 @@ describe('a page that comes to link the binary of a file item', () => {
     });
     await course.run('push');
     assert.deepEqual(course.state().files, {});
+    course.canvas.refuseDownloads();
     const row = () => course.state().modules['01-start'].items[ITEM];
     return { course, id: row().canvas_id, row };
   };
@@ -1304,6 +1311,7 @@ describe('an unpublished file item that sends bytes Canvas already has', () => {
     await course.run('push');
     const { canvas_id: id, module_item_id: itemId } = rowOf(course);
     course.setState(before);
+    course.canvas.refuseDownloads();
 
     await course.run('push');
     closesAtOnce(course, id);

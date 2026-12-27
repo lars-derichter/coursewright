@@ -86,6 +86,7 @@ describe('the row of an unpublished file item in a run that was cut off', () => 
       const state = course.state();
       state.modules['01-start'].items[ITEM].local_hash = 'sha256:other';
       course.setState(state);
+      course.canvas.refuseDownloads();
       const died = await course.die('push', at);
       if (died === null) {
         assert.ok(at > 2, 'it died at each write');

@@ -295,6 +295,7 @@ describe('a line break in a name, in what a sync says', { skip }, () => {
     const state = course.state();
     state.modules[B].items[KEY].local_hash = 'sha256:other';
     course.setState(state);
+    course.canvas.refuseDownloads();
     course.canvas.failNext('PUT', /\/files\/\d+$/);
     await says('push');
     course.canvas.failNext('PUT', /\/files\/\d+$/);
@@ -302,6 +303,7 @@ describe('a line break in a name, in what a sync says', { skip }, () => {
     assert.match(said.at(-1), /key\\u000azz\.pdf is open on Canvas as file/);
     await says('push', { module: ['01'] });
     await says('push');
+    course.canvas.refuseDownloads(false);
 
     // To a file somebody locked, which a dry run cannot ask about.
     const locked = course.canvas.addFile({

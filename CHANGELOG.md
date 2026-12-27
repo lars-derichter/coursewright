@@ -2735,6 +2735,14 @@ migration, which `npx coursewright migrate` carries out and
   do when somebody renamed that in Canvas, and Canvas refused the lock or the
   run was cut off there, the page kept showing the old file: no later run sent
   it again.
+- A `push` or a `sync` no longer opens a locked file on Canvas for a moment by
+  sending it the bytes it has already. Canvas unlocks a file for those, and the
+  run locked it again in the next request: a file that you or a colleague had
+  locked was open to students for most of a second, after an edit of its file
+  item for instance, or for a page that came to link a file uploaded by hand.
+  The run now downloads a locked file of the same size first and sends nothing
+  when it is the same one. A new file item with `published: false` over a file
+  somebody uploaded and locked by hand still opens it for that one request.
 
 ### For Work on Coursewright Itself
 

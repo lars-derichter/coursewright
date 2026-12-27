@@ -1,0 +1,212 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+
+/**
+ * A binary that goes to a file somebody locked on Canvas, with the same bytes in
+ * it and nothing here that says so. Canvas opens a file for the same bytes, and
+ * the lock came back a request later: `b8.docx` was open for 0.663 s in the run
+ * on a real course of 27 December 2026 (`p8-g5-p2-push`). The run knows by then
+ * that a locked file is there, from the list it reads before such an upload, so
+ * it compares the bytes and sends nothing.
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const PAGE = '01-start/01-basics.md';
+const ITEM = '01-start/02-word.md';
+const DOCX = '01-start/_files/course.docx';
+
+const page = (text) => `---\ntitle: Basics\npublished: true\n---\n\n${text}\n`;
+const LINKING = page('[The course](_files/course.docx).');
+const wrapper = (published, name = 'course') =>
+  `---\ntitle: Word\ncanvas_type: file\nfile_ref: _files/${name}.docx\n` +
+  `published: ${published}\n---\n`;
+const TREE = {
+  '01-start/_category_.json':
+    '{ "label": "Start", "position": 1, "customProps": { "published": true } }\n',
+  [PAGE]: page('Text'),
+};
+
+const downloads = (course) => course.canvas.count('GET', /\/download\//);
+const lists = (course) =>
+  course.canvas.count('GET', /\/courses\/4242\/files(?:\?|$)/);
+const written = (course) =>
+  course.canvas
+    .writes()
+    .map(
+      ({ method, url }) =>
+        `${method} ${new URL(url).pathname.replace(/^.*\/4242/, '')}`,
+    );
+
+/** A colleague's locked file with `bytes`, where `ours` goes from here. */
+async function withTheirs(t, bytes, change, tree = TREE) {
+  const course = filesCourse(t, tree);
+  await course.run('push');
+  const { id } = course.canvas.addFile({
+    folder: '01-start/_files',
+    name: 'course.docx',
+    bytes,
+    published: false,
+  });
+  course.write(DOCX, 'ours');
+  change(course);
+  return { course, id };
+}
+
+/** Whether the file is locked, before each write that Canvas gets. */
+function watchLock(course, id) {
+  const seen = [];
+  const live = global.fetch;
+  mock.method(global, 'fetch', async (url, init) => {
+    const answer = await live(url, init);
+    seen.push(course.canvas.file(id).published === false);
+    return answer;
+  });
+  return seen;
+}
+
+const SENDERS = {
+  'a page that comes to link it': (course) => course.write(PAGE, LINKING),
+  'a new published file item': (course) => course.write(ITEM, wrapper(true)),
+};
+
+describe('the bytes of a file that somebody locked on Canvas', () => {
+  for (const [what, change] of Object.entries(SENDERS)) {
+    for (const command of ['push', 'sync']) {
+      it(`do not go up again for ${what} in a ${command}`, async (t) => {
+        const { course, id } = await withTheirs(t, 'ours', change);
+        const locked = watchLock(course, id);
+        const out = await course.run(command);
+        assert.equal(process.exitCode, 0, out);
+        assert.ok(locked.length > 0 && locked.every(Boolean), 'never open');
+        assert.equal(course.canvas.uploads.length, 0);
+        assert.deepEqual(
+          written(course).filter((each) => /files|upload/.test(each)),
+          [],
+        );
+        assert.equal(downloads(course), 1);
+        assert.match(out, /Locked on Canvas before this run, and left locked/);
+        assert.match(out, new RegExp(`course\\.docx \\(Canvas file ${id}\\)`));
+
+        await course.run(command);
+        assert.equal(downloads(course), 0);
+        assert.deepEqual(course.canvas.uploads, []);
+      });
+    }
+
+    for (const [bytes, asked] of [
+      ['them', 1],
+      ['theirs', 0],
+    ]) {
+      it(`go up for ${what} over ${bytes}, compared ${asked} times`, async (t) => {
+        const { course, id } = await withTheirs(t, bytes, change);
+        const out = await course.run('push');
+        assert.equal(process.exitCode, 0, out);
+        assert.deepEqual(
+          course.canvas.uploads.map(({ open }) => open),
+          [false],
+        );
+        assert.equal(downloads(course), asked);
+        assert.equal(course.canvas.file(id).bytes.toString(), 'ours');
+        assert.equal(course.canvas.file(id).published, false);
+      });
+    }
+
+    it(`go up for ${what} when the file cannot be read`, async (t) => {
+      const { course, id } = await withTheirs(t, 'ours', change);
+      const live = global.fetch;
+      mock.method(global, 'fetch', (url, init) =>
+        /\/download\//.test(url)
+          ? Promise.reject(new TypeError('fetch failed'))
+          : live(url, init),
+      );
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0, out);
+      assert.equal(course.canvas.uploads.length, 1);
+      assert.equal(course.canvas.file(id).published, false);
+    });
+  }
+
+  it('do not go up again when the state lost the row of the item', async (t) => {
+    const course = filesCourse(t, {
+      ...TREE,
+      [ITEM]: wrapper(true),
+      [DOCX]: 'ours',
+    });
+    await course.run('push');
+    const state = course.state();
+    const { canvas_id: id } = state.modules['01-start'].items[ITEM];
+    course.canvas.file(id).published = false;
+    // As after a pull request that took the hashes of another branch.
+    Object.assign(state.modules['01-start'].items[ITEM], {
+      local_hash: 'other',
+      canvas_updated_at: 'other',
+    });
+    course.setState(state);
+    const locked = watchLock(course, id);
+    await course.run('push');
+    assert.equal(downloads(course), 1);
+    assert.deepEqual(course.canvas.uploads, []);
+    assert.ok(locked.every(Boolean));
+  });
+
+  it('cost a run nothing over an open file', async (t) => {
+    const { course, id } = await withTheirs(
+      t,
+      'ours',
+      SENDERS['a page that comes to link it'],
+    );
+    course.canvas.file(id).published = true;
+    await course.run('push');
+    assert.equal(downloads(course), 0);
+    assert.equal(course.canvas.uploads.length, 1);
+  });
+
+  // The window that is left: such an item asks nothing before it sends its
+  // binary, because it closes the file whatever that was, and only a request
+  // more in every such run would tell it.
+  it('go up for a new unpublished file item, which locks it next', async (t) => {
+    const { course, id } = await withTheirs(t, 'ours', (each) =>
+      each.write(ITEM, wrapper(false)),
+    );
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0, out);
+    assert.equal(lists(course), 0);
+    assert.equal(downloads(course), 0);
+    assert.deepEqual(written(course).slice(0, 3), [
+      'POST /files',
+      'POST /upload',
+      `PUT /api/v1/files/${id}`,
+    ]);
+    assert.equal(course.canvas.file(id).published, false);
+  });
+
+  it('do not for such an item once the run has read the list', async (t) => {
+    // The page asks for the list, for a file of its own.
+    const { course, id } = await withTheirs(t, 'ours', (each) => {
+      each.write(ITEM, wrapper(false));
+      each.write('01-start/_files/new.png', 'new');
+      each.write(PAGE, page('![New](_files/new.png)'));
+      each.write('01-start/03-later.md', wrapper(true, 'later'));
+      each.write('01-start/_files/later.docx', 'later');
+      each.move(ITEM, '01-start/04-word.md');
+    });
+    const locked = watchLock(course, id);
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0, out);
+    assert.equal(lists(course), 1);
+    assert.ok(locked.every(Boolean));
+    assert.deepEqual(course.canvas.uploads.map(({ name }) => name).sort(), [
+      'later.docx',
+      'new.png',
+    ]);
+  });
+});

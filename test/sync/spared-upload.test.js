@@ -159,6 +159,7 @@ describe('a file item that comes to a file with other bytes, perhaps', () => {
     const state = course.state();
     delete state.files[B].canvas_updated_at;
     course.setState(state);
+    course.canvas.refuseDownloads();
     course.write(ITEM, wrapper('b'));
     await course.run('push');
     assert.equal(course.canvas.uploads.length, 1);
@@ -169,6 +170,7 @@ describe('a file item that comes to a file with other bytes, perhaps', () => {
   it('sends them when somebody uploaded the file again', async (t) => {
     const { course, b } = await pushed(t);
     course.canvas.file(b).modified_at = '2030-01-01T00:00:00Z';
+    course.canvas.refuseDownloads();
     course.write(ITEM, wrapper('b'));
     await course.run('push');
     assert.equal(course.canvas.uploads.length, 1);
@@ -257,6 +259,7 @@ describe('a page on a file that a pull took from Canvas', () => {
   it('sends them when somebody uploaded the file once more', async (t) => {
     const { course, now } = await replaced(t, 'pull', false);
     course.canvas.file(now.id).modified_at = '2030-01-01T00:00:00Z';
+    course.canvas.refuseDownloads();
     await course.run('push');
     assert.equal(course.canvas.uploads.length, 1);
     assert.equal(course.canvas.file(now.id).published, false);

@@ -59,11 +59,13 @@ const locks = (course) =>
 
 /**
  * A file somebody locked, whose row the state lost, so that the next push sends
- * the same bytes; and Canvas refuses to lock it again.
+ * the same bytes, as Canvas does not give the file to compare them; and Canvas
+ * refuses to lock it again.
  */
 async function refused(t, tree = TREE) {
   const course = filesCourse(t, tree);
   await course.run('push');
+  course.canvas.refuseDownloads();
   const id = fileId(course);
   course.canvas.file(id).published = false;
   const state = course.state();
@@ -317,6 +319,7 @@ describe('the mark of a lock to set again', () => {
     delete state.files[DOCX];
     course.setState(state);
     course.write(BASICS, page(' Changed.'));
+    course.canvas.refuseDownloads();
     let during;
     course.canvas.onUpload(() => {
       during = course.state().pending_locks;

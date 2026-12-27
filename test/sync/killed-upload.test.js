@@ -52,6 +52,8 @@ async function closed(t, { said, recorded }) {
   await course.run('push');
   const { canvas_id: id } = rowOf(course);
   assert.ok(!isOpen(course, id));
+  // Or the run compares the bytes and sends none.
+  course.canvas.refuseDownloads();
   const state = course.state();
   const row = state.modules['01-start'].items[ITEM];
   if (recorded === null) delete row.published;

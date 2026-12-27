@@ -107,10 +107,8 @@ describe('a push of a file item whose file was locked in Canvas', () => {
     const out = await course.run('push');
 
     const { canvas_id: second } = rowOf(course);
+    // Nothing goes up for the page: the locked file has these bytes.
     assert.deepEqual(written(course), [
-      'POST /files',
-      'POST /upload',
-      `PUT /files/${first} {"locked":true}`,
       'PUT /pages/7000',
       'POST /files',
       'POST /upload',
@@ -168,7 +166,7 @@ describe('a push of a file item whose file was locked in Canvas', () => {
     course.write(late, page('first').replace('Basics', 'Late'));
     course.write(ITEM, wrapper('second'));
     await course.run('push');
-    assert.deepEqual(locks(course), [`PUT /files/${first} {"locked":true}`]);
+    assert.deepEqual(locks(course), []);
     assert.ok(isOpen(course, rowOf(course).canvas_id));
     assert.ok(!isOpen(course, first));
     assert.equal(itemOn(course).published, true);
@@ -238,11 +236,9 @@ describe('a push of a file item whose file was locked in Canvas', () => {
       const out = await course.run('push');
       assert.equal(rowOf(course).canvas_id, second);
       assert.ok(!isOpen(course, second));
-      // The row of a file the state knows says that Canvas has its bytes.
-      assert.deepEqual(
-        locks(course),
-        known ? [] : [`PUT /files/${second} {"locked":true}`],
-      );
+      // The row of a file the state knows says that Canvas has its bytes, and a
+      // download says it of the other.
+      assert.deepEqual(locks(course), []);
       assert.match(
         out,
         /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/second\.docx \(Canvas file \d+\)[^\n]*02-word\.md/,
@@ -619,14 +615,9 @@ describe('a file item that says published, on an open file', () => {
         known,
       });
       const out = await course.run('push');
+      // Whether a row says so or a download does: Canvas has these bytes.
+      assert.equal(course.canvas.count('GET', /\/download\//), known ? 0 : 1);
       assert.deepEqual(written(course), [
-        ...(known
-          ? []
-          : [
-              'POST /files',
-              'POST /upload',
-              `PUT /files/${second} {"locked":true}`,
-            ]),
         `POST ${items}`,
         `DELETE ${items}/${itemId}`,
         `DELETE /files/${first}`,
@@ -966,14 +957,9 @@ describe('a sync of an unpublished file item that was opened in Canvas', () => {
         known,
       });
       const out = await course.run('sync');
+      // Whether a row says so or a download does: Canvas has these bytes.
+      assert.equal(course.canvas.count('GET', /\/download\//), known ? 0 : 1);
       assert.deepEqual(written(course), [
-        ...(known
-          ? []
-          : [
-              'POST /files',
-              'POST /upload',
-              `PUT /files/${second} {"locked":true}`,
-            ]),
         `POST ${items}`,
         `DELETE ${items}/${itemId}`,
         `DELETE /files/${first}`,
