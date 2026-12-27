@@ -289,6 +289,14 @@ migration, which `npx coursewright migrate` carries out and
   and with it a deploy stop on it. One that leads out of `course/` also fails
   the build of the website. Such a link or image was dead on the website and on
   Canvas before. Run `npm run check` after the update and fix what it names.
+- **For a course with an image written as HTML whose file is missing:**
+  `npm run build` stops on `<img src="_files/gone.png">`, and on such an address
+  in a `srcset`, naming the page, the line and the address, as it always did for
+  `![](_files/gone.png)`. The website used to be built with a broken image.
+  `validate`, which a deploy runs first, reports the same image as an error, but
+  not in what it does not read, such as a `_partial.mdx` a page imports. Put the
+  file back or take the image out. An address on the web, a `data:` address, one
+  from the root of the website and one without an extension still pass.
 - **For a course with theme components of its own:** `useDocusaurusContext()` no
   longer gives a component the `presets`, `plugins`, `themes` and
   `staticDirectories` of the site's configuration: `siteConfig.plugins` is

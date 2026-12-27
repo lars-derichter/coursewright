@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { stripVTControlCharacters } = require('util');
 
 const { createConfig } = require('../../lib/site/create-config');
 
@@ -65,7 +66,11 @@ async function compile(content, format = 'md') {
       jsx: true,
       siteDir: projectDir,
       staticDirs: config.staticDirectories,
-      markdownConfig: { ...DEFAULT_CONFIG.markdown, ...config.markdown },
+      markdownConfig: {
+        ...DEFAULT_CONFIG.markdown,
+        ...config.markdown,
+        hooks: { ...DEFAULT_CONFIG.markdown.hooks, ...config.markdown.hooks },
+      },
       resolveMarkdownLink: ({ linkPathname }) =>
         linkPathname.endsWith('02-two.md') ? '/a/two' : null,
     },
@@ -158,18 +163,74 @@ describe('a link or an image written as HTML, on the site', () => {
   it('is left alone when it names no page and no file', async () => {
     const page = await compile(
       '<div><a href="../b/three">route</a> <a href="#x">here</a> ' +
-        '<a href="https://example.org/a.md">web</a> <img src="_files/gone.png">' +
+        '<a href="https://example.org/a.md">web</a> <img src="../b/badge">' +
         '<!-- <a href="02-two.md"> --></div>\n\n`<a href="02-two.md">`',
     );
     for (const address of [
       'href="../b/three"',
       'href="#x"',
       'href="https://example.org/a.md"',
-      'src="_files/gone.png"',
+      'src="../b/badge"',
     ]) {
       assert.ok(page.includes(address), address);
     }
     assert.doesNotMatch(page, /\/a\/two/);
+  });
+
+  it('stops the build as an image whose file is missing, at its line', async () => {
+    const broken = (address, line) => (error) => {
+      const said = stripVTControlCharacters(error.message);
+      assert.ok(
+        said.includes(
+          `Markdown image with URL \`${address}\` in source file `,
+        ) && said.includes(`01-one.md" (${line})`),
+        said,
+      );
+      return true;
+    };
+    const markdown = '# A\n\n  ![](_files/gone.png)\n';
+    await assert.rejects(
+      compile(markdown),
+      broken('_files/gone.png', '3:3'),
+      'as markdown',
+    );
+    for (const [content, address, line] of [
+      ['# A\n\nAn <img src="_files/gone.png">.', '_files/gone.png', '3:4'],
+      ['<div>\n  <img\n  src="./gone.png">\n</div>', './gone.png', '2:3'],
+      [
+        '- a\n\n  <p>\n  <!-- <img src="gone.png"> -->\n  <img src="gone.png">\n  </p>',
+        'gone.png',
+        '5:3',
+      ],
+      [
+        '<img src="_files/pixel.png" srcset="_files/pixel.png 1x, _files/pixel@2x.png 2x">',
+        '_files/pixel@2x.png',
+        '1:1',
+      ],
+    ]) {
+      await assert.rejects(compile(content), broken(address, line), content);
+    }
+    await assert.rejects(
+      compile('<p>\n<img src="gone.png" />\n</p>', 'mdx'),
+      broken('gone.png', '2:1'),
+    );
+  });
+
+  it('passes as an image the build cannot look for', async () => {
+    const sources = [
+      'https://example.org/gone.png',
+      '//example.org/gone.png',
+      'data:image/png;base64,AAAA',
+      '/img/gone.png',
+      '../b/badge',
+    ];
+    const page = await compile(
+      sources.map((src) => `<img src="${src}" srcset="${src} 2x">`).join('\n'),
+    );
+    for (const src of sources) assert.ok(page.includes(`src="${src}"`), src);
+    // `validate` reads what is between backticks as an example, in HTML too.
+    const example = await compile('<div>\n`<img src="gone.png">`\n</div>');
+    assert.match(example, /src="gone\.png"/);
   });
 
   it('is resolved in a page read as MDX as well', async () => {

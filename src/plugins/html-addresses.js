@@ -6,6 +6,8 @@ const {
   isRelativeAddress,
   mapSrcset,
 } = require('../../lib/convert/html-addresses');
+const { maskCodeRegions } = require('../../lib/convert/link-resolver');
+const { pathOf } = require('../../lib/paths/address');
 
 /**
  * A link or an image written as HTML, `<a href="02-two.md">` in a table a pull
@@ -67,10 +69,13 @@ function srcsetOf(node) {
 
 /**
  * Whether an address goes the way of a markdown one: a path from the page to a
- * markdown file, or to a file that is there. Any other may be a route of the
- * site (`../other-page`), which a browser resolves by itself.
+ * markdown file, or to a file that is there. So does an image that is not
+ * there, for the build to stop on as it does on one in markdown, but only where
+ * `validate` reports it (`extractFileReferences`): its path has an extension,
+ * and it is not between backticks in a block of HTML. Any other address may be a route of the site
+ * (`../other-page`), which a browser resolves by itself.
  */
-function isCarried({ element, address }, sourceDir) {
+function isCarried({ element, address, tag, at }, node, sourceDir) {
   if (!isRelativeAddress(address)) return false;
   const [pathname] = address.split(/[?#]/);
   if (element === 'a' && /\.mdx?$/i.test(pathname)) return true;
@@ -78,8 +83,29 @@ function isCarried({ element, address }, sourceDir) {
     const file = path.resolve(sourceDir, decodeURIComponent(pathname));
     return fs.statSync(file).isFile();
   } catch {
-    return false;
+    if (element !== 'img' || !path.posix.extname(pathOf(address))) return false;
+    return (
+      node.type !== 'html' || maskCodeRegions(node.value).startsWith(tag, at)
+    );
   }
+}
+
+/**
+ * Where a tag starts in the page, for the build to name when it stops on it.
+ * A block of HTML is one node, so its own position is only where that begins.
+ */
+function positionOf(node, { tag, at }, lines) {
+  const { position } = node;
+  if (at === undefined || !position) return position;
+  const before = node.value.slice(0, at).split('\n').length - 1;
+  if (before === 0) {
+    const { line, column } = position.start;
+    return { ...position, start: { line, column: column + at } };
+  }
+  // In a list or a quote the node lacks the indent the page has.
+  const line = position.start.line + before;
+  const column = (lines[line - 1] ?? '').indexOf(tag.split(/\r?\n/)[0]) + 1;
+  return { ...position, start: { line, column: Math.max(column, 1) } };
 }
 
 /** The first half: to run before every plugin that looks at a link. */
@@ -88,11 +114,12 @@ function remarkHtmlAddresses() {
     if (!vfile.path) return;
     const sourceDir = path.dirname(vfile.path);
     const carriers = new Map();
+    const lines = String(vfile).split(/\r?\n/);
     const walk = (node) => {
       for (const found of addressesOf(node)) {
         const key = keyOf(found.element, found.address);
-        if (carriers.has(key) || !isCarried(found, sourceDir)) continue;
-        const { position } = node;
+        if (carriers.has(key) || !isCarried(found, node, sourceDir)) continue;
+        const position = positionOf(node, found, lines);
         carriers.set(key, {
           type: 'paragraph',
           data: { hName: 'div', hProperties: { [CARRIER]: key } },
