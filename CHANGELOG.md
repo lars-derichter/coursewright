@@ -1983,6 +1983,11 @@ migration, which `npx coursewright migrate` carries out and
   a `pull` claims none of them on Canvas and makes a second copy of each. It is
   no error, since a course may mean them to share a title. See
   [`validate`](docs/cli-reference.md#validate).
+- A new page with a link to another new page leads there on Canvas after a
+  `sync` that also takes the Canvas order of its module. The link stayed as it
+  is in the file, `../02-more/02-goals.md`, which leads nowhere there, and no
+  later run put it right, because the file had not changed. A page this happened
+  to is sent again after any edit to it.
 - The report of a `sync` or a `pull` that renumbered files names each one as the
   run left it, with the old name beside it:
   `01-intro/02-start.md (was 01-intro/01-start.md)`. Some lines had the new name

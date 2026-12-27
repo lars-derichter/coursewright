@@ -1247,7 +1247,8 @@ Push still makes a second pass for links. An item whose markdown links to a page
 this run had not created yet is pushed with that link unresolved, and
 `resolvePendingLinks` rewrites it once everything exists, re-recording the
 fingerprint, because a row describing the unresolved version would have every
-later sync see a Canvas-side change nobody made. A link to what only the website
+later sync see a Canvas-side change nobody made. It comes after the reorders of
+the run, so it asks where they left the item. A link to what only the website
 has a page for (the home page, a page behind a symbolic link) is not waited for:
 no run makes an item of it, so the page is written once.
 
