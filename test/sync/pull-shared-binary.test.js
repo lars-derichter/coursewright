@@ -1,5 +1,6 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 
 const { filesCourse } = require('../helpers/files-course');
 
@@ -102,6 +103,92 @@ describe('a pull for a wrapper pointed at the binary of another file', () => {
   });
 });
 
+/** The ids of the files the last command downloaded, in order. */
+const downloadsOf = (course) =>
+  course.canvas
+    .requests()
+    .map((call) => /\/download\/(\d+)/.exec(call.url)?.[1])
+    .filter(Boolean);
+
+describe('a pull for two wrappers on one binary and one Canvas file', () => {
+  /** Both pushed, and new bytes in Canvas under the id the file had. */
+  async function changedInCanvas(t, more = {}) {
+    const course = filesCourse(t, {
+      ...CATEGORY,
+      [FIRST]: wrapper('First', 'a.docx'),
+      [SECOND]: wrapper('Second', 'a.docx'),
+      [A]: 'the bytes of a',
+      ...more,
+    });
+    await course.run('push');
+    const id = rowOf(course, FIRST).canvas_id;
+    assert.equal(rowOf(course, SECOND).canvas_id, id);
+    const file = course.canvas.file(id);
+    file.bytes = Buffer.from('new in Canvas');
+    file.size = file.bytes.length;
+    file.modified_at = new Date(Date.now() + 60000).toISOString();
+    return { course, id, file };
+  }
+
+  for (const command of ['pull', 'sync']) {
+    it(`brings the new bytes down once and settles both, on a ${command}`, async (t) => {
+      const { course, id } = await changedInCanvas(t);
+      const out = await course.run(command);
+      assert.equal(process.exitCode, 0, out);
+      assert.doesNotMatch(out, /changed on disk/);
+      assert.equal(course.read(A), 'new in Canvas');
+      assert.deepEqual(downloadsOf(course), [String(id)]);
+      assert.equal(refIn(course, FIRST), '_files/a.docx');
+      assert.equal(refIn(course, SECOND), '_files/a.docx');
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  it('brings the file down once for two items the course has not yet', async (t) => {
+    const { course, id } = await changedInCanvas(t);
+    course.setState({ ...course.state(), modules: {}, files: {} });
+    course.remove('01-start');
+    const out = await course.run('pull');
+    assert.equal(process.exitCode, 0, out);
+    assert.deepEqual(downloadsOf(course), [String(id)]);
+    const items = course.entries('01-start').filter((e) => e.endsWith('.md'));
+    assert.equal(items.length, 2);
+    for (const item of items) {
+      assert.equal(refIn(course, `01-start/${item}`), '_files/a.docx');
+    }
+    assert.deepEqual(course.entries('01-start/_files'), ['a.docx']);
+    assert.match(await course.run('status'), /Nothing to do/);
+  });
+
+  it('still leaves a wrapper the author saved meanwhile', async (t) => {
+    const { course } = await changedInCanvas(t);
+    const mine = wrapper('Mine now', 'a.docx');
+    // Saved while the first one's bytes come down.
+    const live = global.fetch;
+    mock.method(global, 'fetch', (url, init) => {
+      if (String(url).includes('/download/')) course.write(SECOND, mine);
+      return live(url, init);
+    });
+    const out = await course.run('pull');
+    assert.match(out, /02-second\.md changed on disk after this run read it/);
+    assert.equal(course.read(SECOND), mine);
+    assert.equal(process.exitCode, 1);
+  });
+
+  it('still leaves a binary the author saved after the first was written', async (t) => {
+    const { course } = await changedInCanvas(t);
+    const rename = fs.renameSync;
+    mock.method(fs, 'renameSync', (from, to) => {
+      rename(from, to);
+      if (to.endsWith('a.docx')) fs.writeFileSync(to, 'saved by the author');
+    });
+    const out = await course.run('pull');
+    assert.match(out, /02-second\.md changed on disk after this run read it/);
+    assert.equal(course.read(A), 'saved by the author');
+    assert.equal(process.exitCode, 1);
+  });
+});
+
 describe('a pull for a wrapper whose `file_ref` is its own', () => {
   it('keeps a ref the author moved to a binary nobody else has', async (t) => {
     const course = filesCourse(t, TREE);
@@ -128,7 +215,8 @@ describe('a pull for a wrapper whose `file_ref` is its own', () => {
     file.bytes = Buffer.from('new in Canvas');
     file.size = file.bytes.length;
     file.modified_at = new Date(Date.now() + 60000).toISOString();
-    await course.run('pull');
+    const out = await course.run('pull');
+    assert.equal(process.exitCode, 0, out);
     assert.equal(course.read(A), 'new in Canvas');
     assert.equal(refIn(course, FIRST), '_files/a.docx');
     assert.equal(refIn(course, SECOND), '_files/a.docx');
