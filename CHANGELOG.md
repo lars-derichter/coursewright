@@ -931,10 +931,11 @@ migration, which `npx coursewright migrate` carries out and
   computer or one that leads out of `course/` comes first, because it goes along
   to the website, to Canvas and into a Word export; the Word export's own line
   now covers a path that leads out of `course/` too, and an `href` on any
-  element of the drawing. A picture by a relative path or a web address is a
-  warning as well: the website, Canvas and Word leave its place empty and a PDF
-  export stops at the drawing. A course with such a drawing gets a new warning,
-  and `validate` still passes.
+  element of the drawing, on an `<a>` when it is a file on a disk or in a user's
+  folder. A picture by a relative path or a web address is a warning as well:
+  the website, Canvas and Word leave its place empty and a PDF export stops at
+  the drawing. A course with such a drawing gets a new warning, and `validate`
+  still passes.
 - `validate` also warns about an SVG that holds a path on your computer outside
   an `href`: in a note of the program that drew it, as Inkscape keeps where a
   linked picture was (`sodipodi:absref`) and where the last export went

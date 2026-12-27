@@ -69,6 +69,20 @@ const CASES = [
     machine: 'file:///Users/notes.pdf',
     linked: null,
   },
+  ...[
+    ['/Users/someone/notes.pdf', true],
+    ['/home/someone/notes.pdf', true],
+    ['/Volumes/Backup/notes.pdf', true],
+    // Pages of a website, for all anyone can tell.
+    ['/01-intro/notes', false],
+    ['/home/news', false],
+    ['/users/someone/notes', false],
+  ].map(([address, isMachine]) => ({
+    name: `a link to click to ${address}`,
+    svg: svg(`<a href="${address}"><path d="M0 0h9"/></a>`),
+    machine: isMachine ? address : null,
+    linked: null,
+  })),
   // A style sheet, in a line before the drawing. A browser loads none for an
   // SVG shown as an image, and the path is published all the same.
   ...[

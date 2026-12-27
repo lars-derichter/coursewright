@@ -629,8 +629,11 @@ local function machine_path(svg, name)
         :gsub("&(#?%w+);", entity):match("^%s*(.-)%s*$")
       local lower = address:lower()
       local on_disk = lower:match("^%a:[/\\]") or lower:match("^\\") or lower:match("^file:")
+        or address:match("^/Users/[^/]+/[^/]") or address:match("^/home/[^/]+/[^/]")
+        or address:match("^/Volumes/[^/]+/[^/]")
       local element = tag:match("^<[%w_.-]+:([%w_.-]+)") or tag:match("^<([%w_.-]+)")
-      -- An `<a>` is a link to click, where `/about` is a page of the website.
+      -- An `<a>` is a link to click, where `/about` is a page of the website and
+      -- `/Users/you/a` is not.
       if on_disk then return address end
       if element ~= "a" and not address:match("^#") and address ~= "" then
         if address:match("^/[^/]") or address == "/" then return address end
