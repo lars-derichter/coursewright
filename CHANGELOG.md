@@ -896,7 +896,8 @@ migration, which `npx coursewright migrate` carries out and
 - The markdown export leaves out a comment that a page leaves open at its end,
   `<!--` at the start of a line with no `-->` after it. The website hides
   everything from there to the end of the page, and the file had it all, the
-  notes to yourself included.
+  notes to yourself included. One in a quote, an alert or a list item goes too,
+  and ends with it, as on the website.
 - A PDF or Word export on Windows reads a backslash in the address of an image,
   `![](_files\plan.png)`, as the website does: as a letter of the name, so it
   finds no picture and says so. Windows opened the folder `_files` for it, and

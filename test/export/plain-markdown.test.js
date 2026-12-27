@@ -133,6 +133,67 @@ describe('stripHtmlComments', () => {
     assert.equal(stripHtmlComments(fenced), fenced);
   });
 
+  it('removes one that a quote, an alert or a list item leaves open', () => {
+    // It ends with what it is in, and so does what goes.
+    for (const [open, closed] of [
+      ['> <!-- note', '> <!-- note -->'],
+      ['> A\n>\n> <!-- note\n>\n> more\n\nB', '> A\n>\n> <!-- x -->\n\nB'],
+      [
+        '> [!TIP]\n> A\n>\n> <!-- note\n> more\n\nB',
+        '> [!TIP]\n> A\n>\n> <!-- x -->\n\nB',
+      ],
+      ['> [!TIP]\n> <!-- note\n\nB', '> [!TIP]\n> <!-- x -->\n\nB'],
+      ['- A\n\n  <!-- note\n\n  more\n\n- B', '- A\n\n  <!-- x -->\n\n- B'],
+      ['1. A\n   <!-- note\n   more\n2. B', '1. A\n   <!-- x -->\n2. B'],
+      ['- <!-- note\nB', '- <!-- x -->\nB'],
+      ['- > <!-- note\n  > more\n- B', '- > <!-- x -->\n- B'],
+      ['> > <!-- note\n>\n> B', '> > <!-- x -->\n>\n> B'],
+      [
+        '[^1]: A\n\n    <!-- note\n\nB[^1]',
+        '[^1]: A\n\n    <!-- x -->\n\nB[^1]',
+      ],
+      ['> <!-- one\n\n- <!-- two\n\nB', '> <!-- x -->\n\n- <!-- x -->\n\nB'],
+    ]) {
+      const left = stripHtmlComments(open);
+      assert.equal(left, stripHtmlComments(closed), JSON.stringify(open));
+      assert.doesNotMatch(left, /<!--|note|more|one|two/, JSON.stringify(open));
+    }
+    assert.equal(
+      stripHtmlComments('> A\n>\n> <!-- note\n> more\n\n[B](b.md)'),
+      '> A\n>\n>\n\n[B](b.md)',
+    );
+  });
+
+  it('keeps a `<!--` in a line of a quote, which is text', () => {
+    for (const text of [
+      '> Write <!-- to open a comment.\n> More.',
+      '> ```html\n> <!-- note\n> ```\n\nB',
+      '- `<!--` opens one\n- B',
+    ]) {
+      assert.equal(stripHtmlComments(text), text);
+    }
+    // Nor does it reach for the end of one further on that has none.
+    assert.equal(
+      stripHtmlComments('Write <!-- here.\n\nB\n\n> <!-- note'),
+      'Write <!-- here.\n\nB\n\n>',
+    );
+  });
+
+  // Under the parity bound: docs/limitations.md states both.
+  it('leaves the marker of a list item that held a comment alone', () => {
+    assert.equal(stripHtmlComments('A\n\n- <!-- x -->\n- B'), 'A\n\n-\n- B');
+    // No empty line above: `-` now underlines the text, a heading in markdown.
+    assert.equal(stripHtmlComments('A\n- <!-- note\n\nB'), 'A\n-\n\nB');
+    assert.equal(stripHtmlComments('A\n- <!-- x -->\n\nB'), 'A\n-\n\nB');
+  });
+
+  it('takes a `<!--` in a sentence for the start of the next comment', () => {
+    assert.equal(
+      stripHtmlComments('Write <!-- here.\n\nB\n\n<!-- x -->\n\nC'),
+      'Write\n\nC',
+    );
+  });
+
   it('removes an inline comment and keeps the text around it', () => {
     assert.equal(stripHtmlComments('Some <!-- note --> text.'), 'Some text.');
   });
