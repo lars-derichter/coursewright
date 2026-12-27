@@ -863,6 +863,11 @@ migration, which `npx coursewright migrate` carries out and
   fence there, and what that fence was to open was read as markdown, with its
   links and images. An export closes such a block at the end of its page now,
   and in an alert, where it took the end of the alert in.
+- It does the same for HTML that a blank line does not end and that a page
+  leaves open: a `<pre>`, a `<script>`, a `<style>`, a `<textarea>` or a
+  comment. The next page, heading and all, was printed inside it or was gone.
+  The note with the address of a page on Canvas, for a link to one outside the
+  export, no longer ends up in such a block either, or in an open block of code.
 - A PDF or Word export leaves out the target of a link to a path on your
   computer, `[notes](/Users/you/notes.md)`, `[notes](file:///…)`, `<file:///…>`
   or an `<a href>` with one, and keeps the text of the link. The document

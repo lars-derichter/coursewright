@@ -2,7 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  closeOpenFence,
+  closeOpenBlock,
   definitionTabs,
   maskCode,
   maskLiteral,
@@ -183,6 +183,51 @@ describe('the tabs of a definition', () => {
   });
 });
 
+describe('HTML a page leaves open', () => {
+  it('is closed at the end of the page, when no blank line ends it', () => {
+    for (const [page, end] of [
+      ['<pre>\nnpm start\n', '</pre>'],
+      ['text\n\n<Pre class="a">\n\n# no heading\n', '</Pre>'],
+      ['<script>\nlet a;', '</script>'],
+      ['  <style media="print">\nb { }', '</style>'],
+      ['<textarea>\n```\ntext\n', '</textarea>'],
+      ['<!-- a note\n\nand more', '-->'],
+      ['<!-- one --> <!-- two\n\n<!-- three', '-->'],
+      ['<?php\n\necho', '?>'],
+      ['<![CDATA[\n\na', ']]>'],
+      ['<!DOCTYPE html\n\na', '>'],
+    ]) {
+      const closed = `${page.trimEnd()}\n${end}`;
+      assert.equal(closeOpenBlock(page), closed, JSON.stringify(page));
+      assert.equal(closeOpenBlock(closed), closed, JSON.stringify(closed));
+    }
+  });
+
+  it('leaves a page be that leaves none open', () => {
+    for (const page of [
+      '<pre>\ncode\n</pre>',
+      '<pre>code</pre>\n',
+      // Any of the four closing tags ends any of the four.
+      '<pre>\ncode\n</script>\n',
+      '<pre>\ncode\n</pre>\n\ntext',
+      '<!-- a note -->',
+      '<!-- one --> <!-- two',
+      // A blank line ends these, or the item, the quote or the note does.
+      '<div>\ntext',
+      '<prefix>\ntext',
+      '- <pre>\n  code',
+      '> <!-- a note',
+      '[^1]: <pre>\n    code',
+      // No tag there: in code, in a line of text, four columns in.
+      '```\n<pre>\n```',
+      'text <pre> text',
+      'text\n\n    <pre>',
+    ]) {
+      assert.equal(closeOpenBlock(page), page, JSON.stringify(page));
+    }
+  });
+});
+
 describe('a fence a page leaves open', () => {
   it('is closed at the end of the page, by a fence of its own kind', () => {
     for (const [page, closed] of [
@@ -196,7 +241,7 @@ describe('a fence a page leaves open', () => {
       ['```\ncode\n```\ntext\n```', '```\ncode\n```\ntext\n```\n```'],
       ['```', '```\n```'],
     ]) {
-      assert.equal(closeOpenFence(page), closed, JSON.stringify(page));
+      assert.equal(closeOpenBlock(page), closed, JSON.stringify(page));
     }
   });
 
@@ -215,7 +260,7 @@ describe('a fence a page leaves open', () => {
       'text\n\n    ```\n    code',
       'text ``` text',
     ]) {
-      assert.equal(closeOpenFence(page), page, JSON.stringify(page));
+      assert.equal(closeOpenBlock(page), page, JSON.stringify(page));
     }
   });
 
@@ -231,11 +276,11 @@ describe('a fence a page leaves open', () => {
       // In an item three columns in or less, where the line alone says nothing.
       '1. item\n   ```\n   code',
     ]) {
-      assert.equal(closeOpenFence(page), page, JSON.stringify(page));
+      assert.equal(closeOpenBlock(page), page, JSON.stringify(page));
     }
     // Under such a label too, a fence nothing closes is closed.
     assert.equal(
-      closeOpenFence('[later]:\n~~~\ncode\n'),
+      closeOpenBlock('[later]:\n~~~\ncode\n'),
       '[later]:\n~~~\ncode\n~~~',
     );
   });

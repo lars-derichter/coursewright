@@ -184,6 +184,10 @@ describe('preprocessPlainItem', () => {
       preprocessPlainItem('Run this:\n\n```bash\nnpm start\n', {}, {}),
       'Run this:\n\n```bash\nnpm start\n```',
     );
+    assert.equal(
+      preprocessPlainItem('<pre>\nnpm start\n', {}, {}),
+      '<pre>\nnpm start\n</pre>',
+    );
   });
 
   it('reads a reference-style image or link as an inline one', () => {

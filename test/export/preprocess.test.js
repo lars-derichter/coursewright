@@ -753,6 +753,37 @@ describe('preprocessItem', () => {
     );
   });
 
+  it('closes the HTML a page leaves open as well', () => {
+    assert.equal(
+      preprocessItem('<pre>\nnpm start\n', item, ctx),
+      '<pre>\nnpm start\n</pre>',
+    );
+    assert.equal(
+      preprocessItem('> [!NOTE]\n> <!-- a note\n\nText.\n', item, ctx),
+      '::: {.alert .note}\n<!-- a note\n-->\n:::\n\nText.',
+    );
+  });
+
+  it('keeps the note of a link out of the block a page leaves open', () => {
+    const linked = {
+      ...ctx,
+      courseId: 42,
+      linkMap: new Map([
+        ['01-a/03-b.md', { canvasType: 'page', canvasId: 'b' }],
+      ]),
+    };
+    const url = '/courses/42/pages/b';
+    for (const [open, end] of [
+      ['```js', '```'],
+      ['<pre>', '</pre>'],
+    ]) {
+      assert.equal(
+        preprocessItem(`[b](03-b.md)\n\n${open}\ncode\n`, item, linked),
+        `b[^online:${url}]\n\n${open}\ncode\n${end}\n\n[^online:${url}]: Online: ${url}`,
+      );
+    }
+  });
+
   it('gives the body without its frontmatter', () => {
     assert.equal(
       preprocessItem('---\ntitle: Open\n---\n\nBody.\n', item, ctx),
