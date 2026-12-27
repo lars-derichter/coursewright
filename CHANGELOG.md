@@ -897,6 +897,11 @@ migration, which `npx coursewright migrate` carries out and
   `<!--` at the start of a line with no `-->` after it. The website hides
   everything from there to the end of the page, and the file had it all, the
   notes to yourself included.
+- A PDF or Word export on Windows reads a backslash in the address of an image,
+  `![](_files\plan.png)`, as the website does: as a letter of the name, so it
+  finds no picture and says so. Windows opened the folder `_files` for it, and
+  the export printed a picture that the website does not show and that
+  `validate` reports as missing.
 - An export reads what stands under an empty footnote, `[^2]:` with nothing
   behind it, as the website does. A list, a heading or HTML right under one was
   taken for the text of the note, and a fence in it could be closed twice, which

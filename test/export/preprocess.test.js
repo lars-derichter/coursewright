@@ -187,6 +187,41 @@ describe('rewriteImagePaths', () => {
     assert.deepEqual(images.leftOut, []);
   });
 
+  it('opens no folder for a backslash on Windows, as the website does not', () => {
+    // `_files\a.png` is one name to the website, on every system. Windows
+    // opens the folder `_files` for it, so an export there printed a picture
+    // that the website does not have.
+    const { sep } = path;
+    path.sep = '\\';
+    try {
+      const images = new Map();
+      const out =
+        rewriteImagePaths(
+          '![a](_files\\a.png) ![b](_files/b.png)',
+          '01-mod/01-page.md',
+          courseDir,
+          images,
+        ) +
+        rewriteHtmlImages(
+          '<img src="_files\\c.png">',
+          '01-mod/01-page.md',
+          courseDir,
+          images,
+        );
+      assert.deepEqual(
+        [...images.keys()],
+        [
+          'course/01-mod/_files%5Ca.png',
+          'course/01-mod/_files/b.png',
+          'course/01-mod/_files%5Cc.png',
+        ],
+      );
+      assert.doesNotMatch(out, /_files\/[ac]\.png/);
+    } finally {
+      path.sep = sep;
+    }
+  });
+
   it('rewrites a relative image path to one from the project', () => {
     const out = rewriteImagePaths(
       '![alt](./_files/img.svg)',
