@@ -1,5 +1,6 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { setTimeout: sleep } = require('node:timers/promises');
 
 const { filesCourse } = require('../helpers/files-course');
 const readline = require('node:readline');
@@ -53,6 +54,9 @@ async function renamed(t, extra = {}) {
       id,
     ]),
   );
+  // The fake reads an upload with `arrayBuffer()`, which leaves the file open
+  // until the event loop turns once. Windows renames no folder above it.
+  await sleep(0);
   course.move('01-start/02-part', '01-start/02-chapter');
   course.move('01-start', '01-begin');
   return { course, before };
@@ -73,37 +77,25 @@ describe('a module folder and a subfolder renamed here in one go', () => {
     ],
     ['a page', '02-chapter/03-more.md', page('More', 'edited')],
   ]) {
-    // `fetch` lets go of an upload when it is collected, and Windows renames no
-    // folder above an open file.
-    const options = {
-      skip:
-        extra != null &&
-        process.platform === 'win32' &&
-        'a file the push sent is still open',
-    };
-    it(
-      `settle in one sync, with ${what} edited as well`,
-      options,
-      async (t) => {
-        const { course, before } = await renamed(t, extra);
-        course.write(`01-begin/${file}`, contents);
-        await course.run('sync');
+    it(`settle in one sync, with ${what} edited as well`, async (t) => {
+      const { course, before } = await renamed(t, extra);
+      course.write(`01-begin/${file}`, contents);
+      await course.run('sync');
 
-        assert.deepEqual(
-          idsOf(course.state().modules['01-begin'].items),
-          before,
-          'every item is the one it was',
-        );
-        assert.equal(
-          sent(course).some((request) => request.startsWith('DELETE')),
-          false,
-        );
+      assert.deepEqual(
+        idsOf(course.state().modules['01-begin'].items),
+        before,
+        'every item is the one it was',
+      );
+      assert.equal(
+        sent(course).some((request) => request.startsWith('DELETE')),
+        false,
+      );
 
-        await course.run('sync');
-        assert.deepEqual(sent(course), []);
-        assert.deepEqual(course.folders(), ['01-begin']);
-      },
-    );
+      await course.run('sync');
+      assert.deepEqual(sent(course), []);
+      assert.deepEqual(course.folders(), ['01-begin']);
+    });
   }
 });
 
