@@ -416,9 +416,14 @@ function lockedLateLines(actions, { executed }) {
       ),
       `  That run was to lock ${it} after an upload, for an unpublished file ` +
         `item or because somebody had locked ${it} before, and Canvas ` +
-        `refused. ${executed ? 'This run locked' : 'The run would lock'} ` +
-        `${it}. If students should have ${it}, publish ${it} in the Files ` +
-        'area of the course.',
+        'refused. ' +
+        (executed
+          ? `This run locked ${it}.`
+          : `Unless somebody locked ${it} since, students can open ${it} ` +
+            `now. The run would lock ${it}; until then, lock ${it} in the ` +
+            'Files area of the course.') +
+        ` If students should have ${it}, publish ${it} in the Files area of ` +
+        'the course.',
     );
   }
   if (unanswered.length > 0) {

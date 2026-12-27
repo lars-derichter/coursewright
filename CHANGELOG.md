@@ -2325,6 +2325,9 @@ migration, which `npx coursewright migrate` carries out and
   answer, and to lock it in the Files area until the next `push` or `sync` does.
   They named the file and what a run would do, but not that it may be open now,
   which only the run that was cut off had said.
+- They say the same of a file that Canvas refused to lock after an upload: that
+  students can open it now, unless somebody locked it since, and to lock it in
+  the Files area until a run does. They said only that the run would lock it.
 - A name with a line break, another control character or one that turns the
   direction of text is shown as an escape in every line about the lock of a file
   too, in the errors of a sync and in what `publish` and `unpublish` say of a

@@ -44,6 +44,10 @@ const LATE =
 const WOULD =
   /Would lock on Canvas after all[^\n]*\n {2}- 01-start\/_files\/course\.docx/;
 
+/** What a preview says of the time until a run locks the file. */
+const OPEN_NOW =
+  /students can open it now\. The run would lock it; until then, lock it in the Files area/;
+
 const fileId = (course) => course.state().files[DOCX].canvas_file_id;
 const isOpen = (course, id = fileId(course)) =>
   course.canvas.file(id).published !== false;
@@ -83,11 +87,13 @@ describe('a lock that Canvas refused after an upload', () => {
       const dry = await course.run(command, { dryRun: true });
       assert.deepEqual(course.canvas.writes(), []);
       assert.match(dry, WOULD);
+      assert.match(dry, OPEN_NOW);
 
       const again = await course.run(command);
       assert.deepEqual(locks(course), [[id, { locked: true }]]);
       assert.ok(!isOpen(course, id));
       assert.match(again, LATE);
+      assert.doesNotMatch(again, /students can open/);
       assert.equal(process.exitCode, 0);
       assert.equal(course.state().pending_locks, undefined);
 
@@ -105,7 +111,9 @@ describe('a lock that Canvas refused after an upload', () => {
 
   it('is announced by a status and left by a pull', async (t) => {
     const { course, id } = await refused(t);
-    assert.match(await course.run('status'), WOULD);
+    const status = await course.run('status');
+    assert.match(status, WOULD);
+    assert.match(status, OPEN_NOW);
     await course.run('pull');
     assert.deepEqual(course.canvas.writes(), []);
     assert.ok(isOpen(course, id));

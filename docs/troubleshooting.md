@@ -502,8 +502,10 @@ longer knows of the item.
 **"Locked on Canvas after all".** An earlier run uploaded the file, which opens
 it on Canvas, and Canvas refused the request to lock it. That run failed and
 named the file. This run locked it, or a dry run and `status` say that the next
-one would. A run locks a file after an upload for an unpublished file item, or
-because somebody had locked it before.
+one would, and that students can open the file until then: run
+`npx coursewright sync`, or lock it in **Files** yourself. A run locks a file
+after an upload for an unpublished file item, or because somebody had locked it
+before.
 
 The same title names a new file whose upload got no answer: the connection
 dropped after the bytes went out, so the earlier run had no file to lock and
