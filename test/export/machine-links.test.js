@@ -69,8 +69,12 @@ const LINKS = [
     '<file:///Users/someone/my_notes.pdf>',
     'file:///Users/someone/my_notes.pdf',
   ],
-  ['<a class="b" href="/Users/someone/notes.md">notes</a>', '<a>notes</a>'],
-  ["<a\n  HREF = 'file:///Users/someone/a.pdf'>notes</a>", '<a>notes</a>'],
+];
+/** The same as a tag. A PDF and a Word document show the text of `<a>` alone. */
+const TAGS = [
+  '<a class="b" href="/Users/someone/notes.md">notes</a>',
+  "<a\n  HREF = 'file:///Users/someone/a.pdf'>notes</a>",
+  '<a id="n" name="n" title="T" href="C:\\Users\\someone\\a.pdf">notes</a>',
 ];
 const DEFINITION = '\n\n[r]: /Users/someone/notes.md "T"';
 
@@ -94,7 +98,9 @@ describe('a link to a path of the machine', () => {
 
   for (const [format, preprocess] of Object.entries(formats)) {
     it(`is its text in ${format}, whatever form it is written in`, () => {
-      for (const [link, text] of LINKS) {
+      const inTag = format === 'markdown' ? 'notes' : '<a>notes</a>';
+      const tags = TAGS.map((tag) => [tag, inTag]);
+      for (const [link, text] of [...LINKS, ...tags]) {
         const machineLinks = [];
         const out = preprocess(`See ${link} here.${DEFINITION}`, item, {
           ...ctx,
@@ -115,6 +121,22 @@ describe('a link to a path of the machine', () => {
       assert.deepEqual(machineLinks, []);
     });
   }
+
+  it('takes no end off another link in the markdown, nor an anchor out', () => {
+    const machineLinks = [];
+    const out = preprocessPlainItem(
+      '<a href="/Users/someone/a"><b>one</b></a>, <a href="https://example.org">two</a>, ' +
+        '<a id="here"></a>[three](#here) and `<a href="/Users/someone/a">four</a>`',
+      item,
+      { machineLinks },
+    );
+    assert.equal(
+      out,
+      '<b>one</b>, <a href="https://example.org">two</a>, ' +
+        '<a id="here"></a>three and `<a href="/Users/someone/a">four</a>`',
+    );
+    assert.equal(machineLinks.length, 1);
+  });
 
   it('leaves the address of a player out of the markdown, which keeps its tag', () => {
     const machineLinks = [];

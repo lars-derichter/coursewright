@@ -2539,8 +2539,9 @@ migration, which `npx coursewright migrate` carries out and
   an error, as before.
 - The markdown export takes the tags off a link written as `<a href>` to
   anything in the course, a page, a file, a folder or a place on the page, and
-  keeps what is between them, as it does for a link in markdown. It left the tag
-  in the file, and with it the name of a page that is not published.
+  to a path on your computer, and keeps what is between them, as it does for a
+  link in markdown. It left the tag in the file, and with it the name of a page
+  that is not published.
 - A PDF or Word export keeps the words of a link to a folder of the course,
   `[home](../)` or `[extra](../extra/)`, and leaves the link out, as it does for
   a link to the home page or to an `.mdx` page. The link stayed in the document,
