@@ -380,7 +380,12 @@ describe('a file somebody moved in the Files area', () => {
     assert.equal(course.canvas.file(id).folder, '02-b/_files');
     const asked = (each) =>
       course.canvas.count('GET', new RegExp(`/files/${each}$`));
-    assert.equal(asked(id), 1);
+    assert.equal(
+      course.canvas.count('GET', /\/folders\/\d+\/files\b/),
+      1,
+      'the list of the folder says it of both files of that name',
+    );
+    assert.equal(asked(id), 0);
     assert.equal(
       asked(course.state().files['03-c/_files/note.txt'].canvas_file_id),
       0,

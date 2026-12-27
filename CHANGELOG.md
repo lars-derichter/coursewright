@@ -2200,9 +2200,10 @@ migration, which `npx coursewright migrate` carries out and
 - A new file no longer replaces another file of the course that somebody moved
   into its folder in the Files area. The sync went by the folder it had put that
   file in, so the new `diagram.png` went over it and the page that showed it got
-  the new picture. It now asks Canvas where each file of that name is, one
-  request each and only before the upload of a new file, and moves the one in
-  the way to the folder of its module.
+  the new picture. It now asks Canvas where each file of that name is, only
+  before the upload of a new file, and moves the one in the way to the folder of
+  its module. That is one request for each of those files, or one for all of
+  them where that is fewer.
 - A file of `course/_files/` no longer replaces the file of a module called
   `shared` that you deleted here and did not prune from Canvas. Both go to the
   folder `shared` there, so the new `logo.png` went over the module's, and the

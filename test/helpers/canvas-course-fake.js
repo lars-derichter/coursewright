@@ -28,6 +28,7 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   sandbox on 25 December 2026.
  * - The list of the course's files gives each with its folder, its name and
  *   `locked` (recorded on the sandbox on 11 December 2026, `a2-cleanup`).
+ *   So does the list of one folder (25 December 2026, `a2-p10-folders`).
  * - A body comes back with the host of Canvas in front of every address in it
  *   that starts from the root, in the answer to the write itself (recorded on
  *   26 December 2026, `p6b-g2-push`, for a link and an image; that it does the
@@ -234,6 +235,19 @@ function fakeCanvasCourse({
       return file ? fakeResponse(file.bytes) : gone();
     }
     // api, v1, files, :id
+    // The files in one folder, each as the list of the course gives it.
+    if (parts[2] === 'folders' && parts[4] === 'files' && method === 'GET') {
+      if (failingLists.has('folder')) {
+        return fakeResponse({ message: 'not allowed' }, { status: 403 });
+      }
+      const folder = folderIds[parts[3] - 300];
+      return fakeList(
+        [...fileStore.values()]
+          .filter((file) => file.folder === folder)
+          .map(fileJson),
+        url,
+      );
+    }
     if (parts[2] === 'files') {
       const file = fileOf(parts[3]);
       if (!file) return gone();
@@ -499,7 +513,10 @@ function fakeCanvasCourse({
     failPage(url) {
       failingPage = url;
     },
-    /** Have one list answer 403, once it has answered `after` more times. */
+    /**
+     * Have one list answer 403, once it has answered `after` more times. The
+     * list of the files in a folder is `folder`, which does not count.
+     */
     failList: (kind, { after = 0 } = {}) => failingLists.set(kind, after),
     /** The same for one kind of request for one file. */
     failFile: (method, id, { after = 0 } = {}) =>
