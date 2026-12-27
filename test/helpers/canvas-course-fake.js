@@ -182,6 +182,14 @@ function fakeCanvasCourse({
     while (replacedBy.has(key)) key = replacedBy.get(key);
     return fileStore.get(key);
   };
+  /** The module items on an object go with it (`dropFile` below says when). */
+  const dropItemsOf = (type, id) =>
+    fake.dropItemsOn(
+      (item) =>
+        item.type === type &&
+        String(type === 'Page' ? item.page_url : item.content_id) ===
+          String(id),
+    );
   /** An object as Canvas serves it, its body with the files as they are now. */
   const served = (object) =>
     Object.fromEntries(
@@ -303,7 +311,10 @@ function fakeCanvasCourse({
       if (failingFiles.has(failing)) {
         failingFiles.set(failing, failingFiles.get(failing) - 1);
       }
-      if (method === 'DELETE') fileStore.delete(String(file.id));
+      if (method === 'DELETE') {
+        fileStore.delete(String(file.id));
+        dropItemsOf('File', file.id);
+      }
       if (method === 'PUT') {
         const folder =
           body.parent_folder_id != null
@@ -419,9 +430,7 @@ function fakeCanvasCourse({
       }
       if (method === 'DELETE') {
         pageStore.delete(page.url);
-        fake.dropItemsOn(
-          (item) => item.type === 'Page' && item.page_url === page.url,
-        );
+        dropItemsOf('Page', page.url);
       }
       return fakeResponse(served(page));
     }
@@ -448,10 +457,7 @@ function fakeCanvasCourse({
       }
       if (method === 'DELETE') {
         assignmentStore.delete(id);
-        fake.dropItemsOn(
-          (item) =>
-            item.type === 'Assignment' && String(item.content_id) === id,
-        );
+        dropItemsOf('Assignment', id);
       }
       return fakeResponse(served(row));
     }
@@ -479,6 +485,10 @@ function fakeCanvasCourse({
       if (!row) return gone();
       if (method === 'PUT')
         Object.assign(row, stored(body), { updated_at: now() });
+      if (method === 'DELETE') {
+        discussionStore.delete(id);
+        dropItemsOf('Discussion', id);
+      }
       return fakeResponse(served(row));
     }
     return null;
@@ -528,8 +538,21 @@ function fakeCanvasCourse({
     moveFile(id, folder) {
       fileOf(id).folder = folder;
     },
-    /** Delete a file, as the Files area can: its id answers 404 from then on. */
-    dropFile: (id) => fileStore.delete(String(id)),
+    /**
+     * Delete a file, a page, an assignment or a discussion in Canvas: its id
+     * answers 404 from then on, and the module items on it go with it. That is
+     * measured for a page and an assignment (27 December 2026,
+     * `p8-g6a-items-at-once-api` and `p8-g6a-items-after-60s-api`) and assumed
+     * for a discussion and a file, of which no recording lists the module after.
+     *
+     * `leavesItem` leaves the module item, which no recording shows and the sync
+     * is ready for all the same. An assignment is then on the next list still.
+     */
+    dropFile(id, { leavesItem = false } = {}) {
+      const file = fileStore.get(String(id));
+      fileStore.delete(String(id));
+      if (file && !leavesItem) dropItemsOf('File', id);
+    },
     /** Have one id answer with another file, as after a replacing upload. */
     replaceFile(id, by) {
       fileStore.delete(String(id));
@@ -537,13 +560,21 @@ function fakeCanvasCourse({
     },
     page: (url) => pageStore.get(url),
     assignment: (id) => assignmentStore.get(String(id)),
-    /** Delete a page and leave its item, which Canvas does now and then. */
-    dropPage(url) {
+    dropPage(url, { leavesItem = false } = {}) {
       pageStore.delete(url);
+      if (!leavesItem) dropItemsOf('Page', url);
     },
-    /** Delete an assignment once its list was read, and leave its item. */
-    dropAssignment(id) {
-      droppedAssignment = String(id);
+    dropAssignment(id, { leavesItem = false } = {}) {
+      if (leavesItem) {
+        droppedAssignment = String(id);
+        return;
+      }
+      assignmentStore.delete(String(id));
+      dropItemsOf('Assignment', id);
+    },
+    dropDiscussion(id, { leavesItem = false } = {}) {
+      discussionStore.delete(String(id));
+      if (!leavesItem) dropItemsOf('Discussion', id);
     },
     discussion: (id) => discussionStore.get(String(id)),
     /** Make a quiz in Canvas, which is where every quiz is made. */

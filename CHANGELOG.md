@@ -2700,6 +2700,13 @@ migration, which `npx coursewright migrate` carries out and
   that costs fewer requests than asking Canvas for each file of that name. The
   list takes one request for every hundred files, so in a folder of thousands it
   cost more than it saved.
+- A page, an assignment or a discussion that somebody deleted in Canvas while a
+  run was under way, and that the run made again, is in its module once more, in
+  the place it had, with the publish state the file here says. The run made the
+  object and left it out of every module, later runs listed the file under
+  "Orphaned locally", and `--prune-local` then deleted it here. The same goes
+  for one whose module item Canvas still lists: that item is replaced by one on
+  the new object.
 
 ### For Work on Coursewright Itself
 

@@ -790,7 +790,9 @@ describe('a pair with a recorded publish state', () => {
     const course = await publishCourse(t, { recorded: {} });
     course.write(ITEMS.assignment, `${course.read(ITEMS.assignment)}\nMore.\n`);
     // Deleted in Canvas once the run had read its list.
-    course.canvas.dropAssignment(course.row(ITEMS.assignment).canvas_id);
+    course.canvas.dropAssignment(course.row(ITEMS.assignment).canvas_id, {
+      leavesItem: true,
+    });
     await course.run('push');
     const [post] = course.canvas
       .writes()

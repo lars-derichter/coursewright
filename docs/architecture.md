@@ -265,9 +265,11 @@ Key properties:
   `next_sha256`. See
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 - **`left_item`** on such a row is only there from then until the module item it
-  had on the old file is deleted: the id of that module item. It goes as well in
-  the run that no longer finds that module item on Canvas, and so does a
-  `next_file` that no module item is on.
+  had on the old file is deleted: the id of that module item. The row of a page,
+  an assignment or a discussion has it from the save after the object was made
+  again until the old module item is deleted. It goes as well in the run that no
+  longer finds that module item on Canvas, and so does a `next_file` that no
+  module item is on.
 - **`relink`** on the row of a page, an assignment or a discussion is only there
   from the run that re-keyed it after a move without a command until the item is
   pushed or pulled, and only when its links lead to other Canvas files in the
@@ -1912,9 +1914,14 @@ hidden.
   upload broke off (`renameWhenFree` in `lib/sync/held-rename.js`). A run whose
   uploads arrive never waits.
 - **Stale IDs**: a 404 on updating a page, assignment or discussion means the
-  object was deleted in Canvas, so it is created again. A module is not: a 404
-  there, for a module deleted while the run was going, fails the action, and the
-  run reports it.
+  object was deleted in Canvas, so it is created again, with the publish state
+  the file here says. It gets a module item of its own in the place of the old
+  one (`placeMadeAgain`), because a module item stays on the object it was made
+  for and goes with it: Canvas keeps none of a page or an assignment that was
+  deleted through its API (measured on 27 December 2026; a delete in the browser
+  and the other types were not). One that is listed all the same is deleted
+  last. A module is not made again: a 404 there, for a module deleted while the
+  run was going, fails the action, and the run reports it.
 - **Unreadable modules**: when Canvas lists a module but refuses to list its
   items (retries exhausted, a permission error), the gather carries the module
   through flagged `unreadable` instead of dropping it, and the planner refuses

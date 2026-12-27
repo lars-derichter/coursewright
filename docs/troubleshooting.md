@@ -300,8 +300,8 @@ to fill.
 
 If a page, assignment or discussion was deleted directly in Canvas, the id
 `.canvas-sync.json` holds for that file goes stale. The update comes back 404,
-so the run creates the object again, records the new id on the same row, and
-says so as it goes:
+so the run creates the object again, puts it in the module where it was, records
+the new ids on the same row, and says so as it goes:
 
 ```text
   [sync] Page 4711 is gone from Canvas; creating it again.
@@ -317,9 +317,10 @@ that which no file here belongs to is listed under "On Canvas with nothing
 behind it" in every run and left alone: remove it from the module in Canvas.
 
 That recovery is an update that came back 404, so it only runs while Canvas
-still lists the module item; deleting the object usually takes the item with it,
-and once the item is gone there is nothing to update, so the run writes nothing
-and reports the file instead (see
+still lists the module item, or when the object goes while the run is under way.
+Deleting a page or an assignment takes the item with it, and once the item is
+gone there is nothing to update, so the run writes nothing and reports the file
+instead (see
 [Push reconciles a module's item list](limitations.md#push-reconciles-a-modules-item-list)).
 
 A module deleted in Canvas does not come back by itself either: the run lists

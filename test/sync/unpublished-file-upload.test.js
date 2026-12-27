@@ -249,7 +249,6 @@ describe('the file of an unpublished file item', () => {
     const course = filesCourse(t, ALONE);
     await course.run('push');
     course.canvas.dropFile(rowOf(course).canvas_id);
-    course.canvas.dropItem(rowOf(course).module_item_id);
     course.write(ITEM, wrapper(true));
     course.write(FIRST, page('_files/course.docx', 'First'));
     await course.run('push');

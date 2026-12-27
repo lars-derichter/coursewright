@@ -13,6 +13,8 @@ const { filesCourse } = require('../helpers/files-course');
  * A module item whose page or assignment is gone from Canvas, and which nothing
  * here names. Every `sync` and `pull` planned a file for it, failed on reading
  * the object and ended in an error, until somebody removed the item in Canvas.
+ * Canvas takes the item along with an object deleted through its API (measured
+ * on 27 December 2026), so these runs are for the case nobody has recorded.
  */
 
 beforeEach(() => {
@@ -52,7 +54,7 @@ async function gonePage(t, title = 'Gone') {
     position: 2,
     published: true,
   });
-  made.course.canvas.dropPage(url);
+  made.course.canvas.dropPage(url, { leavesItem: true });
   return made;
 }
 
@@ -67,7 +69,7 @@ async function goneAssignment(t) {
     position: 2,
   });
   // It goes once its list was read, which this run is for.
-  made.course.canvas.dropAssignment(id);
+  made.course.canvas.dropAssignment(id, { leavesItem: true });
   await made.course.run('status');
   return made;
 }
@@ -111,7 +113,7 @@ describe('an item on Canvas with nothing behind it', () => {
       position: 2,
     });
     // It goes once its list was read, which this run is for.
-    course.canvas.dropAssignment(id);
+    course.canvas.dropAssignment(id, { leavesItem: true });
     await course.run('status');
 
     const output = await course.run('sync');
@@ -197,7 +199,7 @@ describe('an item on Canvas with nothing behind it', () => {
       position: 5,
       indent: 1,
     });
-    course.canvas.dropPage(url);
+    course.canvas.dropPage(url, { leavesItem: true });
     course.remove('01-week/03-theory');
     const output = await course.run('sync');
     assert.equal(course.has('01-week/03-theory'), false);

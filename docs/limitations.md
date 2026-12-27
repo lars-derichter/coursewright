@@ -345,8 +345,8 @@ only what differs is written.
   [Destructive operations and student work](#destructive-operations-and-student-work)
   for what that flag reaches and what it costs.
 - **An item you deleted by hand in Canvas is not recreated once Canvas stops
-  listing its module item.** Deleting the object usually removes the item with
-  it, though not always; while the item is still listed, the recovery in
+  listing its module item.** Deleting a page or an assignment removes the item
+  with it; should the item still be listed, the recovery in
   [A stale id on the sync row](troubleshooting.md#a-stale-id-on-the-sync-row-404-on-update)
   puts the object back by itself. Past that, the row in `.canvas-sync.json`
   names an object no run can see, so push writes nothing and names the item on
