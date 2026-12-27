@@ -888,6 +888,10 @@ migration, which `npx coursewright migrate` carries out and
   fence there, and what that fence was to open was read as markdown, with its
   links and images. An export closes such a block at the end of its page now,
   and in an alert, where it took the end of the alert in.
+- A PDF or Word export reads `> [!NOTE]` with a line of `===` or `---` right
+  under its first text as the website does: as a quote with a heading, "[!NOTE]
+  Title". It was an alert in the document only. An empty `>` line after the
+  marker makes it an alert in both.
 - It does the same for HTML that a blank line does not end and that a page
   leaves open: a `<pre>`, a `<script>`, a `<style>`, a `<textarea>` or a
   comment. The next page, heading and all, was printed inside it or was gone.

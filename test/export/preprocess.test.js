@@ -57,6 +57,42 @@ describe('alertsToDivs', () => {
     }
   });
 
+  it('leaves one whose marker is text of a heading, as the website does', () => {
+    for (const input of [
+      '> [!NOTE]\n> Title\n> ===',
+      '> [!NOTE]\n> Title\n> ---\n> text',
+      '> [!NOTE]\n> ---\n>\n> text',
+      '> [!NOTE] Title\n> ===',
+      '> [!NOTE]\n> One\n> two\n> ===',
+      'A\n===\n\n> [!NOTE]\n> Title\n> ===',
+    ]) {
+      assert.equal(alertsToDivs(input), input);
+    }
+    // The next one on the page is read by itself.
+    assert.equal(
+      alertsToDivs('> [!TIP]\n> A\n> ===\n\n> [!NOTE]\n> B'),
+      '> [!TIP]\n> A\n> ===\n\n::: {.alert .note}\nB\n:::',
+    );
+  });
+
+  it('converts one with a heading or a rule of its own in it', () => {
+    for (const body of [
+      '>\n> Title\n> ===',
+      '> text\n>\n> Title\n> ---',
+      '>\n> ---\n> text',
+      '> - a\n> ---',
+      '> ## Title',
+      '> | a |\n> |---|\n> | b |',
+    ]) {
+      const out = alertsToDivs(`> [!NOTE]\n${body}`);
+      assert.ok(out.startsWith('::: {.alert .note}\n'), JSON.stringify(body));
+    }
+    // A table on the website, which docs/limitations.md says: no page has it.
+    assert.match(alertsToDivs('> [!NOTE]\n> |---|'), /^::: \{\.alert/);
+    // The line stands outside the quote, so it underlines nothing in it.
+    assert.match(alertsToDivs('> [!NOTE]\n> text\n==='), /^::: \{\.alert/);
+  });
+
   it('leaves unknown alert kinds untouched', () => {
     const input = '> [!BOGUS]\n> x';
     assert.equal(alertsToDivs(input), input);

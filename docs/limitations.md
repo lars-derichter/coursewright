@@ -115,6 +115,13 @@ Their short list, in full:
   is text in the document, and the definition is printed when it says a label
   again. Write a definition at the margin and the text of an item behind its
   marker.
+- **A line of `=` or `-` under the first text of an alert makes it a heading.**
+  `> [!NOTE]` with `> Title` and `> ===` right under it is a quote with the
+  heading "[!NOTE] Title" on the website and in an export, as in any markdown:
+  the line turns all the text above it into a heading. Canvas shows an alert.
+  Put an empty line, `>`, after the marker and all three show an alert with a
+  heading in it. Under a marker with nothing but `> |---|` below it the website
+  shows a table and an export an alert.
 - **An image that an SVG only links to is shown nowhere.** A drawing can hold a
   picture by its path, as `<image href="/Users/you/photo.png">`. The website,
   Canvas and a Word export leave its place empty, and a PDF export stops and
