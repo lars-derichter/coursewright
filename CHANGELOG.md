@@ -2730,6 +2730,11 @@ migration, which `npx coursewright migrate` carries out and
   or a colleague had locked for most of a second. The row of the file item now
   has `next_file` and `next_sha256` from the answer to the upload on, and the
   next run reads there that nothing is left to send.
+- A page goes on to its new file when a run ends just before that file is
+  locked. Where the new contents of a file went up beside the old one, as they
+  do when somebody renamed that in Canvas, and Canvas refused the lock or the
+  run was cut off there, the page kept showing the old file: no later run sent
+  it again.
 
 ### For Work on Coursewright Itself
 

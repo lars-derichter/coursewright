@@ -246,3 +246,37 @@ describe('a push that ends after it sent the binary of a file item', () => {
     });
   }
 });
+
+describe('a page whose new file could not be locked', () => {
+  /** A page on the file of an unpublished item, renamed in Canvas since. */
+  async function renamedThere(t) {
+    const course = filesCourse(t, {
+      ...WRAPPED,
+      [PAGE]: page('[The course](_files/course.docx).'),
+    });
+    await course.run('push');
+    course.canvas.file(rowOf(course).canvas_id).name = 'handout.docx';
+    course.write(DOCX, 'v2');
+    return course;
+  }
+
+  it('shows it after the next push, wherever the run ended', async (t) => {
+    const whole = await renamedThere(t);
+    await whole.run('push');
+    assert.deepEqual(whole.shown('basics'), ['v2']);
+    for (const lost of [false, true]) {
+      for (let at = 1; ; at += 1) {
+        assert.ok(at < 20);
+        const course = await renamedThere(t);
+        const died = await course.die('push', at, {}, { lost });
+        if (died === null) break;
+        await course.run('push');
+        const how = `${died}, number ${at}${lost ? ', lost' : ''}`;
+        assert.equal(process.exitCode, 0, how);
+        assert.deepEqual(course.shown('basics'), ['v2'], how);
+        const { canvas_file_id: id } = course.state().files[DOCX];
+        assert.equal(course.canvas.file(id).published, false, how);
+      }
+    }
+  });
+});
