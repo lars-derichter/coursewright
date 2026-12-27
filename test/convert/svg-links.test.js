@@ -77,8 +77,8 @@ describe('a path a drawing program notes in an SVG', () => {
       ],
     ]) {
       assert.deepEqual(
-        machineNote(inkscape(attribute)),
-        { address, where: `\`${where}\`` },
+        machineNote(inkscape(attribute), FILE),
+        { address, fromRoot: true, where: `\`${where}\`` },
         attribute,
       );
     }
@@ -99,8 +99,11 @@ describe('a path a drawing program notes in an SVG', () => {
       ],
     ]) {
       assert.deepEqual(
-        machineNote(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`),
-        { address, where: 'a `url()` of its styles' },
+        machineNote(
+          `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`,
+          FILE,
+        ),
+        { address, fromRoot: true, where: 'a `url()` of its styles' },
         body,
       );
     }
@@ -123,8 +126,9 @@ describe('a path a drawing program notes in an SVG', () => {
       assert.deepEqual(
         machineNote(
           `<svg xmlns="http://www.w3.org/2000/svg"><style>${css}</style></svg>`,
+          FILE,
         ),
-        { address, where: 'an `@import` of its styles' },
+        { address, fromRoot: true, where: 'an `@import` of its styles' },
         css,
       );
     }
@@ -139,8 +143,12 @@ describe('a path a drawing program notes in an SVG', () => {
       ['marker-end', `url( ${GRADIENT} )`],
     ]) {
       assert.deepEqual(
-        machineNote(inkscape(`${name}="${value}"`)),
-        { address: GRADIENT, where: `a \`url()\` in \`${name}\`` },
+        machineNote(inkscape(`${name}="${value}"`), FILE),
+        {
+          address: GRADIENT,
+          fromRoot: true,
+          where: `a \`url()\` in \`${name}\``,
+        },
         name,
       );
     }
@@ -173,10 +181,38 @@ describe('a path a drawing program notes in an SVG', () => {
       ],
     ]) {
       assert.deepEqual(
-        machineNote(drawing(type)),
-        { address, where: 'its document type (`<!DOCTYPE …>`)' },
+        machineNote(drawing(type), FILE),
+        {
+          address,
+          fromRoot: true,
+          where: 'its document type (`<!DOCTYPE …>`)',
+        },
         type,
       );
+    }
+  });
+
+  it('is found where a relative path leads out of course/', () => {
+    const OUT = '../../../sources/a';
+    const type = (doctype) => `${doctype}${svg('')}`;
+    for (const [drawing, address] of [
+      [svg(`<style>a { fill: url(${OUT}.svg#g) }</style>`), `${OUT}.svg#g`],
+      [svg(`<style>@import "${OUT}.css";</style>`), `${OUT}.css`],
+      [svg(`<path style="fill:url('${OUT}.svg#g')"/>`), `${OUT}.svg#g`],
+      [svg(`<path fill="url(${OUT}.svg#g)"/>`), `${OUT}.svg#g`],
+      [svg(`<g xml:base="${OUT}/"/>`), `${OUT}/`],
+      [svg(`<script src="..\\..\\..\\a.js"/>`), '..\\..\\..\\a.js'],
+      [
+        svg(`<foreignObject><object data="${OUT}.pdf"/></foreignObject>`),
+        `${OUT}.pdf`,
+      ],
+      [type(`<!DOCTYPE svg [<!ENTITY x SYSTEM "${OUT}.svg">]>`), `${OUT}.svg`],
+    ]) {
+      const note = machineNote(drawing, FILE);
+      assert.equal(note?.address, address, drawing);
+      assert.equal(note.fromRoot, false);
+      // From two folders up, the same address stays in `course/`.
+      assert.equal(machineNote(drawing, `a/b/${FILE}`), null, drawing);
     }
   });
 
@@ -189,6 +225,9 @@ describe('a path a drawing program notes in an SVG', () => {
       '<path fill="url(#gradient)" filter="url(filters.svg#blur)"/>',
       '<style>a { fill: url(https://example.org/a.svg#g) } b { fill: url(//example.org/a) }</style>',
       '<style>@import "a.css"; @import "https://example.org/a.css";</style>',
+      // No address in these, whatever they look like.
+      '<path d="M0 0h9" data-a="../../../../a" inkscape:label="../../../../a"/>',
+      '<text>../../../../a</text>',
       '<path id="/" class="/a" data-ratio="1/2" data-date="12/26/2026"/>',
       '<!-- <path sodipodi:absref="/Users/someone/photo.png"/> -->',
       '<text>an absref="/Users/someone/photo.png" in words</text>',
@@ -198,7 +237,10 @@ describe('a path a drawing program notes in an SVG', () => {
       `<image href="data:image/png;base64,${'/Users/a/'.repeat(2000)}"/>`,
     ]) {
       assert.equal(
-        machineNote(`<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`),
+        machineNote(
+          `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`,
+          FILE,
+        ),
         null,
         body.slice(0, 80),
       );
@@ -214,7 +256,7 @@ describe('a path a drawing program notes in an SVG', () => {
       '<!DOCTYPE svg>',
     ]) {
       assert.equal(
-        machineNote(`${type}<svg><text>"/Users/a/b.png"</text></svg>`),
+        machineNote(`${type}<svg><text>"/Users/a/b.png"</text></svg>`, FILE),
         null,
         type,
       );

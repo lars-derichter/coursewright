@@ -1148,6 +1148,16 @@ describe('validateModules — what an SVG links to', () => {
     });
   });
 
+  it('warns about a style that leads out of course/', () => {
+    writeItem(
+      '_files/drawing.svg',
+      '<svg xmlns="http://www.w3.org/2000/svg"><path fill="url(../../../sources/a.svg#g)"/></svg>',
+    );
+    assert.deepEqual(run().warnings, [
+      '01-module/_files/drawing.svg: the drawing names ../../../sources/a.svg#g in a `url()` in `fill`, a path that leads out of course/. It is published with the drawing, on the website, on Canvas and in a Word export. Save the drawing without the notes of the program that drew it, in Inkscape as "Plain SVG", or take that path out.',
+    ]);
+  });
+
   it('warns about the address a drawing links to before a note, and says nothing of a file it cannot read', () => {
     writeItem(
       '_files/drawing.svg',

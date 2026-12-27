@@ -943,7 +943,8 @@ migration, which `npx coursewright migrate` carries out and
   (`<!ENTITY x SYSTEM "/Users/…">`). Nothing shows what is there, and the path,
   with your name in it, goes along to the website, to Canvas and into a Word
   export, which says nothing of it. An `.svgz`, a compressed SVG, is read as
-  well. One warning per file, and `validate` still passes.
+  well. In a style, an entity or an `xml:base`, a path that leads out of
+  `course/` counts too. One warning per file, and `validate` still passes.
 - A PDF, Word or markdown export leaves a link, an image, a reference or a
   footnote marker alone in every kind of code, as the website does: an indented
   block, a fence in a quote and a fence on the line of a list marker

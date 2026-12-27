@@ -9,6 +9,9 @@ const {
 } = require('../lib/convert/svg-links');
 const { toPosixPath } = require('../lib/paths/posix');
 
+const placeOf = (own) =>
+  own.fromRoot ? 'a path on your computer' : 'a path that leads out of course/';
+
 const ADVICE = 'Embed the picture in the SVG, or save the drawing as a PNG.';
 
 /** The most a compressed drawing may hold, unpacked: no drawing is this long. */
@@ -64,18 +67,15 @@ function svgWarnings(courseDir) {
     if (svg === null) continue;
     const own = machinePath(svg, file);
     if (own) {
-      const what = own.fromRoot
-        ? 'a path on your computer'
-        : 'a path that leads out of course/';
       warnings.push(
-        `${file}: the drawing links to ${own.address}, ${what}. What is there is shown nowhere, not on the website, on Canvas or in an export, and the path is published with the drawing. ${ADVICE}`,
+        `${file}: the drawing links to ${own.address}, ${placeOf(own)}. What is there is shown nowhere, not on the website, on Canvas or in an export, and the path is published with the drawing. ${ADVICE}`,
       );
       continue;
     }
-    const note = machineNote(svg);
+    const note = machineNote(svg, file);
     if (note) {
       warnings.push(
-        `${file}: the drawing names ${note.address} in ${note.where}, a path on your computer. It is published with the drawing, on the website, on Canvas and in a Word export. Save the drawing without the notes of the program that drew it, in Inkscape as "Plain SVG", or take that path out.`,
+        `${file}: the drawing names ${note.address} in ${note.where}, ${placeOf(note)}. It is published with the drawing, on the website, on Canvas and in a Word export. Save the drawing without the notes of the program that drew it, in Inkscape as "Plain SVG", or take that path out.`,
       );
       continue;
     }
