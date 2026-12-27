@@ -2725,6 +2725,77 @@ describe('plan: adoption', () => {
     assert.match(decision.summary, /"welcome"/);
   });
 
+  // Two titles that differ in case or in Unicode form are told apart by the
+  // exact one; only what has no exact twin is compared more loosely.
+  const alike = [
+    ['Unicode form', 'Caf\u00e9', 'Cafe\u0301'],
+    ['case', 'Welcome', 'welcome'],
+  ];
+  for (const [what, one, other] of alike) {
+    for (const adopt of ['local', 'canvas']) {
+      it(`adopts each of two titles that differ only in ${what}, pinned to ${adopt}`, () => {
+        const TWIN = '01-intro/02-twin.md';
+        const result = plan({
+          base: { modules: { [FOLDER]: bMod([]) } },
+          local: {
+            modules: [
+              lMod(FOLDER, [PATH, TWIN], {
+                items: { [PATH]: { title: one }, [TWIN]: { title: other } },
+              }),
+            ],
+          },
+          canvas: {
+            modules: [
+              // The other way round, so that no order pairs them by luck.
+              cMod([PATH, TWIN], {
+                items: { [PATH]: { title: other }, [TWIN]: { title: one } },
+              }),
+            ],
+          },
+          policy: { adopt },
+        });
+
+        assert.deepEqual(result.decisions, []);
+        assert.equal(result.adopted.length, 2);
+        const claimed = Object.fromEntries(
+          result.adopted.map((pair) => [pair.itemPath, pair.moduleItemId]),
+        );
+        assert.deepEqual(claimed, {
+          [PATH]: cItem(TWIN).moduleItemId,
+          [TWIN]: cItem(PATH).moduleItemId,
+        });
+      });
+    }
+  }
+
+  it('pairs two modules whose names differ only in Unicode form', () => {
+    const NEXT = '02-next';
+    const first = cMod([], { name: 'Cafe\u0301' });
+    const second = { ...cMod([], { name: 'Caf\u00e9' }), canvasModuleId: 200 };
+    const result = plan({
+      base: { modules: {} },
+      local: {
+        modules: [
+          { ...lMod(FOLDER, []), name: 'Caf\u00e9' },
+          { ...lMod(NEXT, []), name: 'Cafe\u0301' },
+        ],
+      },
+      canvas: { modules: [first, second] },
+      policy: { adopt: 'local' },
+    });
+
+    assert.deepEqual(
+      result.actions
+        .filter(({ type }) => type === 'link-base-module')
+        .map(({ folder, canvasModuleId }) => [folder, canvasModuleId]),
+      [
+        [FOLDER, 200],
+        [NEXT, 100],
+      ],
+    );
+    assert.ok(!types(result).some((type) => type.startsWith('create-')));
+  });
+
   it('will not write the Canvas copy over a file holding uncommitted work', () => {
     const result = plan({
       ...both({ localFields: { dirty: true } }),

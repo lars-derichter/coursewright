@@ -1178,10 +1178,14 @@ Under a pinned direction, `planAdoptions` pairs the items neither side has a
 base row for by type and title, so a Canvas object already sitting in the module
 is claimed by the local file that matches it rather than copied beside it. Types
 have to match exactly. A local page does not adopt a Canvas assignment of the
-same name: that is a conversion, and this tool cannot do one. A title carried by
-two items on either side is ambiguous, so nothing is adopted for it and the
-report names them. Everything else in the module is left exactly where it is: a
-quiz you placed by hand, a page that is not in your repository, an LTI link. See
+same name: that is a conversion, and this tool cannot do one. The title as it is
+written is compared first, then without its case and with an accented letter as
+one character, so two titles that differ only in that each find their own item
+(`lib/sync/pair-names.js`, which pairs modules and renamed files as well). A
+title carried by two items on either side is ambiguous, so nothing is adopted
+for it and the report names them. Everything else in the module is left exactly
+where it is: a quiz you placed by hand, a page that is not in your repository,
+an LTI link. See
 [Push reconciles a module's item list](limitations.md#push-reconciles-a-modules-item-list)
 for what that means item by item.
 

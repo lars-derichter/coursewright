@@ -282,6 +282,28 @@ describe('detectRenames, step 2: renamed and edited', () => {
   });
 });
 
+describe('detectRenames, step 2: titles that differ only in Unicode form', () => {
+  it('follows each to the file with its own form', () => {
+    const composed = { title: 'Caf\u00e9' };
+    const split = { title: 'Cafe\u0301' };
+    const result = detectRenames({
+      base: [
+        baseRow('01-intro/01-one.md', { ...composed, local_hash: 'a' }),
+        baseRow('01-intro/02-two.md', { ...split, local_hash: 'b' }),
+      ],
+      local: [
+        localItem('01-intro/03-three.md', { ...split, localHash: 'c' }),
+        localItem('01-intro/04-four.md', { ...composed, localHash: 'd' }),
+      ],
+    });
+
+    assert.deepEqual(moves(result), [
+      '01-intro/02-two.md -> 01-intro/03-three.md (probable)',
+      '01-intro/01-one.md -> 01-intro/04-four.md (probable)',
+    ]);
+  });
+});
+
 describe('detectRenames, step 3: genuine adds and deletes', () => {
   it('reports an unrelated delete and create as exactly that', () => {
     const result = detectRenames({

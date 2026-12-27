@@ -1976,6 +1976,12 @@ migration, which `npx coursewright migrate` carries out and
   that says why, and the links to it are repointed, as for one that cannot be
   moved for another reason. A link to a folder inside the course is followed as
   before.
+- `push` and `pull` without a sync state, or with new files on both sides, claim
+  each of two items in a module whose titles differ only in case or in the
+  Unicode form of an accented letter. They adopted neither and made a second
+  copy of both. The title as it is written is compared first, and only what has
+  no exact twin more loosely. The same goes for two modules, and for two files
+  renamed and edited in one go.
 - `-m` takes the name of a module with an accented letter in either Unicode
   form, in a sync and in the commands on modules and items. A name typed on the
   keyboard for a folder named in the Finder was refused as "Module not found",
