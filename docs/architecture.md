@@ -993,6 +993,10 @@ stays on a file somebody renamed in Canvas is not one of them: the binary goes
 up beside that file under its own name for the other item, so there are two
 files, each with the lock of its own item.
 
+Published together, such items take one request. Canvas publishes the others
+with the first, since it opens their file, so the row of each says published and
+nothing more is sent (`publishCanvasItem`).
+
 Canvas publishes a file on its first upload, so the request after the upload of
 one that is to be unpublished locks it (`lockUnpublished` in
 `lib/sync/apply.js`), before a module item is made on it. That item reads as

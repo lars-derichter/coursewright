@@ -143,27 +143,6 @@ describe('two file items on one file, one of them unpublished', () => {
     assert.match(await course.run('status'), /Nothing to do/);
   });
 
-  it('are each published with a request of their own', async (t) => {
-    // `p4f-g5-5-push`. One would do if Canvas publishes the second with its
-    // file, which no recording shows.
-    for (const [make, second] of [
-      [tree, SECOND],
-      [across, ELSEWHERE],
-    ]) {
-      const course = filesCourse(t, make(false, false));
-      await course.run('push');
-      for (const [item, text] of Object.entries(make(true, true))) {
-        course.write(item, text);
-      }
-      const out = await course.run('push');
-      assert.deepEqual(lockWrites(course), [false, false]);
-      assert.match(out, /Canvas: 2 items published/);
-      assert.equal(rowOf(course, FIRST).published, true);
-      assert.equal(rowOf(course, second).published, true);
-      assert.match(await course.run('status'), /Nothing to do/);
-    }
-  });
-
   it('are each asked for when Canvas refused the first', async (t) => {
     const course = filesCourse(t, tree(false, false));
     await course.run('push');
@@ -480,5 +459,59 @@ describe('a file item that goes to a file already on Canvas', () => {
       out,
       /Locked on Canvas[^\n]*\n {2}- 02-next\/_files\/own\.docx/,
     );
+  });
+});
+
+describe('two file items on one file that are published together', () => {
+  // Canvas publishes the second with the first (`p7b-g1-2-hand-api`), so the
+  // request for it changed nothing (`p7b-g1-4-push`, requests 11 and 12).
+  for (const [where, second, make] of [
+    ['in one module', SECOND, tree],
+    ['in two modules', ELSEWHERE, across],
+  ]) {
+    for (const command of ['push', 'sync']) {
+      it(`take one request, ${where}, in a ${command}`, async (t) => {
+        const course = filesCourse(t, make(false, false));
+        await course.run('push');
+        assert.ok(!isOpen(course));
+        const next = make(true, true);
+        course.write(FIRST, next[FIRST]);
+        course.write(second, next[second]);
+        const out = await course.run(command);
+        const { module_item_id: itemId } = rowOf(course, FIRST);
+        assert.deepEqual(
+          course.canvas
+            .writes()
+            .map(({ method, url }) => `${method} ${new URL(url).pathname}`),
+          [`PUT /api/v1/courses/4242/modules/1000/items/${itemId}`],
+        );
+        assert.match(out, /2 items published/);
+        assert.ok(isOpen(course));
+        for (const item of [FIRST, second]) {
+          assert.equal(rowOf(course, item).published, true);
+          const { canvas_module_id: moduleId } =
+            course.state().modules[item.split('/')[0]];
+          const live = course.canvas
+            .items(moduleId)
+            .find(({ id }) => id === rowOf(course, item).module_item_id);
+          assert.equal(live.published, true);
+        }
+        assert.match(await course.run('status'), /Nothing to do/);
+      });
+    }
+  }
+
+  it('take the one that is left after a run that ended in between', async (t) => {
+    const course = filesCourse(t, tree(false, false));
+    await course.run('push');
+    course.write(FIRST, wrapper('Word', true));
+    course.write(SECOND, wrapper('Again', true));
+    assert.match(await course.die('push', 1), /^PUT .*\/items\/\d+$/);
+    await course.run('push');
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.ok(isOpen(course));
+    assert.equal(rowOf(course, FIRST).published, true);
+    assert.equal(rowOf(course, SECOND).published, true);
+    assert.match(await course.run('status'), /Nothing to do/);
   });
 });

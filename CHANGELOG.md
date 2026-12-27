@@ -2292,6 +2292,9 @@ migration, which `npx coursewright migrate` carries out and
   first, took that write for a change of yours when it came to the second, left
   that one as `changed-since-read` and exited 1. The file is also downloaded
   once now, where every item on it had it downloaded again.
+- Two file items on one file that you publish together take one request to
+  Canvas. Canvas publishes the second with the first, and the request for it
+  changed nothing.
 - `npx coursewright preview` and `build`, stopped by a signal that reaches the
   CLI alone at the moment it starts Docusaurus, stop Docusaurus too. In that
   moment the signal ended the CLI and left Docusaurus running, a preview holding
