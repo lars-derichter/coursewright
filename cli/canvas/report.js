@@ -2,6 +2,7 @@ const { buildRenameMap } = require('../../lib/convert/relink');
 const { describeLosses } = require('../../lib/sync/plan');
 const { BACKUP_HINT } = require('./backup-warning');
 const log = require('../logger');
+const { pathForShell } = require('../../lib/paths/shell');
 const { visible } = require('../../lib/visible-text');
 const { docPath } = require('../project-root');
 
@@ -686,7 +687,7 @@ function foundClosed(files, { ahead = false } = {}) {
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
   const { marked, closerOff } = files[0];
-  const itemPath = one ? files[0].closes : '<path>';
+  const itemPath = one ? pathForShell(files[0].closes) : '<path>';
   const lineOf = ({ ref, fileId, pages, closes, closers }) =>
     `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closes} ` +
     (closers

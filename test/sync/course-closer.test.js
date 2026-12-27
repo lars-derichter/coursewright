@@ -87,6 +87,24 @@ describe('a file that an unpublished file item of the course closes', () => {
     });
   }
 
+  it('is named with a command that takes a name with a space', async (t) => {
+    const spaced = '01-start/03-item two.md';
+    const { course } = await moved(t, {
+      [spaced]: wrapper('Item two', 'second', true),
+      '01-start/_files/second.docx': 'second',
+    });
+    course.write(ITEM, wrapper('Item', 'first', true));
+    course.write(spaced, wrapper('Item two', 'closed', true));
+    const quote = process.platform === 'win32' ? '"' : "'";
+    const said = under(await course.run('push'), LOCKED);
+    assert.ok(
+      said.includes(
+        `\`npx coursewright publish ${quote}${spaced}${quote}\`, then sync`,
+      ),
+      said,
+    );
+  });
+
   it('is still locked after the push that takes that item off, which says so', async (t) => {
     const { course, file, closer } = await moved(t);
     await course.run('push');
