@@ -378,6 +378,19 @@ describe('extractFileReferences', () => {
     assert.deepEqual(refs, ['01-intro/_files/my guide.pdf']);
   });
 
+  it('takes the escapes out of a destination, as marked does', () => {
+    // A push looks the file up by the address marked gives, so with the
+    // backslash in the name here it uploaded nothing and left the link dead.
+    const md =
+      '![a](_files/my\\_plan\\[1\\].png) [b](<_files/a\\&b.pdf>) ![c](..\\..\\a.png) ![d](_files\\\\e\\f.png)';
+    assert.deepEqual(extractFileReferences(md, '01-intro/01-welcome.md'), [
+      '01-intro/_files/my_plan[1].png',
+      '01-intro/_files/a&b.pdf',
+      '01-intro/....\\a.png',
+      '01-intro/_files\\e\\f.png',
+    ]);
+  });
+
   it('skips .md links', () => {
     const md = '[next](./02-setup.md)';
     const refs = extractFileReferences(md, '01-intro/01-welcome.md');

@@ -687,6 +687,12 @@ migration, which `npx coursewright migrate` carries out and
   when it next changes. `validate` also reports a `%` that belongs to no escape
   in the address of any file, since the website build stops on one: write it as
   `%25`. See [Images and Files](docs/markdown.md#images-and-files).
+- So is one with a backslash before a punctuation mark, which markdown takes for
+  an escape: `_files/my\_plan.pdf` is `_files/my_plan.pdf`. `validate` and
+  `check-links` reported it as missing and a push did not upload it.
+  `![](..\..\plan.png)` names a folder of four full stops that way, and
+  `validate` on Windows no longer says that it leaves `course/`, but that the
+  file is missing.
 - An address with a scheme, such as `tel:+3214000000`, `sms:` or
   `pathname:///demo.html`, is no file of the course to any command. `validate`
   stopped on one with "referenced file not found", a push warned about it, and a

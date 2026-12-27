@@ -103,6 +103,13 @@ describe('cleanTarget with angle brackets', () => {
   it('still ends a bare destination at the title', () => {
     assert.equal(cleanTarget('page.md "Title"'), 'page.md');
   });
+
+  it('takes the escapes out, and leaves any other backslash', () => {
+    assert.equal(cleanTarget('my\\_page.md'), 'my_page.md');
+    assert.equal(cleanTarget('<my\\_page.md>'), 'my_page.md');
+    assert.equal(cleanTarget('..\\..\\page.md'), '....\\page.md');
+    assert.equal(cleanTarget('a\\\\b\\c.md'), 'a\\b\\c.md');
+  });
 });
 
 describe('decodeLinkPath', () => {

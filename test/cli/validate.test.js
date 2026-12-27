@@ -188,6 +188,53 @@ describe('validateModules — file items', () => {
     });
   });
 
+  it('reads a backslash in an address as the website does', () => {
+    // Before a punctuation mark it is an escape and goes: this is no path out
+    // of the course, on Windows either.
+    const page = (body) => {
+      writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
+      return run().errors;
+    };
+    for (const body of [
+      '![c](..\\..\\outside.png)',
+      '[c](..\\..\\outside.png)',
+      '![c](<..\\..\\outside.png> "T")',
+    ]) {
+      assert.deepEqual(
+        page(body),
+        [
+          '01-module/01-page.md: referenced file not found: 01-module/....\\outside.png',
+        ],
+        body,
+      );
+    }
+    // These have the backslashes in the address, a path to Windows alone.
+    const reason =
+      process.platform === 'win32'
+        ? 'referenced file 01-module/..\\..\\outside.png resolves outside course/'
+        : 'referenced file not found: 01-module/..\\..\\outside.png';
+    for (const body of [
+      '![c](..\\\\..\\\\outside.png)',
+      '[c](..\\\\..\\\\outside.png)',
+      '<img src="..\\..\\outside.png">',
+      '![c](..%5C..%5Coutside.png)',
+    ]) {
+      const errors = page(body);
+      assert.equal(errors.length, 1, body);
+      assert.ok(errors[0].startsWith(`01-module/01-page.md: ${reason}`), body);
+    }
+
+    writeItem('_files/my_plan[1].png', 'binary');
+    writeItem('02_next.md', '---\ntitle: Next\n---\n\nText.\n');
+    assert.deepEqual(
+      page('![p](_files/my\\_plan\\[1\\].png) and [next](02\\_next.md)'),
+      [],
+    );
+    assert.deepEqual(page('[gone](03\\_next.md)'), [
+      '01-module/01-page.md: broken link to "03_next.md" (resolved: 01-module/03_next.md)',
+    ]);
+  });
+
   it('skips raw binaries dropped in a module folder', () => {
     writeItem('slides.pptx', 'binary');
 
