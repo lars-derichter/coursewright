@@ -2769,6 +2769,10 @@ migration, which `npx coursewright migrate` carries out and
   held as a possible rename of the old file, a question that only a `sync` in a
   terminal asks, so a course that is only pushed never got the page. A question
   about an item that Canvas still has is unchanged.
+- A page that a sync sends in the run that also renumbers files here, because
+  their order changed in Canvas, is not sent a second time by the next sync. The
+  run corrects the links to those files in the page after it sent it, and the
+  sync state kept the page as it was before that.
 
 ### For Work on Coursewright Itself
 
