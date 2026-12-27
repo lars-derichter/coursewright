@@ -84,6 +84,16 @@ const PAGES = {
     '[^1]: text\ntext\n===\n     text `code`\n\n> [^1]: text\n> text\n> =\n>\n>     text\n\n[^1]: text\n\ntext\n===\n\n    code',
   'a block of HTML in a quote under a footnote, with a definition in it':
     '> [^1]: [a]\n[a]:  \n><div>\n>[a]: <html> (html)',
+  'an indented line in a quote under a list that runs on, which is text':
+    '> - text\ntext\n>     text `code`',
+  'such a line where the list ended with no paragraph open, which is code':
+    '> - -\n    >\ntext\n>     code',
+  'such a line where a footnote has ended the list':
+    '> 1. [^1]: text\n[^1]: text\ntext\n>     code\n\n> - text\n[^1]: text\n    >\n=\n>     code',
+  'such a line under a heading in the item, which the line before it opens':
+    '> 1. text\ntext\n>     ##\n\tcode',
+  'a list in a quote that ends in an empty item, under code in a quote':
+    '>     code\n\n>- - \n  text',
   'an alert the exporter has made a div of':
     '::: {.alert .note}\n<div>html</div>\n:::\ntext\n::: {.alert .note}\n    code\n:::\ntext',
 };

@@ -347,6 +347,56 @@ describe('inlineReferences', () => {
     );
   });
 
+  it('takes no line of a list in a quote for a definition, after one without its marker', () => {
+    // The second line runs on without the `>`, and the third runs on in that.
+    for (const md of [
+      '> - text\nmore\n> [a]: /a\n> [b]: /b\n\nSee [a] and [b].',
+      '> - > text\nmore\n> [a]: /a\n\nSee [a].',
+      '> - [c]: /c\n     [a]:\n> [a]: </a> (T)\n\nSee [a].',
+    ]) {
+      const { length } = md.split('\n');
+      const out = inlineReferences(md).split('\n');
+      assert.deepEqual(out.slice(2), md.split('\n').slice(2));
+      assert.equal(out.length, length);
+    }
+    // Under one that is a definition, it is the next.
+    assert.equal(
+      inlineReferences(
+        '> - [c]: /c\n     [a]: /a\n> [b]: /b\n\nSee [a] and [b].',
+      ),
+      '> -\n>\n\nSee [a](/a) and [b](/b).',
+    );
+    // An indented one there is no code, and its link is one.
+    assert.equal(
+      inlineReferences('> - text\nmore\n>     [a]\n\n[a]: /a'),
+      '> - text\nmore\n>     [a](/a)\n',
+    );
+    assert.equal(
+      inlineReferences('> text\n>\n[a]: /a\n\n> - text\n>\n[b]: /b\n\n[a] [b]'),
+      '> text\n>\n\n> - text\n>\n\n[a](/a) [b](/b)',
+    );
+    // A tag there is HTML, and the line under it is not.
+    assert.equal(
+      inlineReferences('> - text\nmore\n> <b>\n> [a]\n\n[a]: /a'),
+      '> - text\nmore\n> <b>\n> [a](/a)\n',
+    );
+    // A line that is no more of the item has ended the list and the quote.
+    for (const line of ['  [a]:  ', '[^1]: [a]']) {
+      const item = line.startsWith('[^') ? 'text' : '# H';
+      assert.equal(
+        inlineReferences(`> - ${item}\n${line}\n> [a]: /a\n\n[a]`),
+        `> - ${item}\n${line.replace('[a]', '[a](/a)')}\n>\n\n[a](/a)`,
+      );
+    }
+    // Under a blank line of the quote, or under a heading, it is a definition.
+    assert.equal(
+      inlineReferences(
+        '> - text\nmore\n>\n> [a]: /a\n\n> - # H\n> [b]: /b\n\n[a] [b]',
+      ),
+      '> - text\nmore\n>\n>\n\n> - # H\n>\n\n[a](/a) [b](/b)',
+    );
+  });
+
   it('takes no line under a footnote for a definition', () => {
     const md = 'A.[^1] [docs]\n\n[^1]: Word\n[docs]: /docs';
     assert.equal(inlineReferences(md), md);

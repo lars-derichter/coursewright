@@ -826,6 +826,11 @@ migration, which `npx coursewright migrate` carries out and
   is a definition as well to the website, which shows nothing of it. An export
   printed it as text with a link in it, and read none of the definitions under
   it.
+- In a list in a quote, a line may run on without the `>` of the quote. A line
+  under that one that looks like a link definition, or is indented like code, is
+  more of the same text on the website, and is in an export now. The first was
+  gone from the document, and `[docs]` elsewhere on the page became a link by
+  it; a link in the second stayed as typed.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word
