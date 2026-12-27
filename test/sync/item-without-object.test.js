@@ -2,7 +2,10 @@ const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createAssignment } = require('../../lib/canvas/assignments');
-const { createModuleItem } = require('../../lib/canvas/modules');
+const {
+  createModuleItem,
+  listModuleItems,
+} = require('../../lib/canvas/modules');
 const { createPage } = require('../../lib/canvas/pages');
 const { filesCourse } = require('../helpers/files-course');
 
@@ -50,6 +53,22 @@ async function gonePage(t, title = 'Gone') {
     published: true,
   });
   made.course.canvas.dropPage(url);
+  return made;
+}
+
+/** An assignment made in Canvas and deleted there, its item left. */
+async function goneAssignment(t) {
+  const made = await courseWith(t);
+  const { id } = await createAssignment(4242, { name: 'Mine' });
+  await createModuleItem(4242, made.moduleId, {
+    title: 'Mine',
+    type: 'Assignment',
+    contentId: id,
+    position: 2,
+  });
+  // It goes once its list was read, which this run is for.
+  made.course.canvas.dropAssignment(id);
+  await made.course.run('status');
   return made;
 }
 
@@ -131,16 +150,39 @@ describe('an item on Canvas with nothing behind it', () => {
     assert.match(output, /page "Mine" left alone/);
   });
 
-  it('gives a push of that file its item, as before', async (t) => {
-    const { course, moduleId } = await gonePage(t, 'Mine');
-    course.write('01-week/03-mine.md', page('Mine'));
-    await course.run('push');
-    assert.equal(process.exitCode, 0);
-    assert.equal(
-      course.canvas.titles(moduleId).filter((title) => title === 'Mine').length,
-      1,
-    );
-  });
+  for (const type of ['page', 'assignment']) {
+    it(`leaves a new ${type} of its title an item of its own in a push`, async (t) => {
+      const { course, moduleId } =
+        type === 'page' ? await gonePage(t, 'Mine') : await goneAssignment(t);
+      course.write(
+        '01-week/03-mine.md',
+        page('Mine').replace('canvas_type: page', `canvas_type: ${type}`),
+      );
+      const output = await course.run('push');
+      assert.equal(process.exitCode, 0, output);
+
+      // The item of the file is on what the push made, which answers.
+      const row = course.state().modules['01-week'].items['01-week/03-mine.md'];
+      const item = (await listModuleItems(4242, moduleId)).find(
+        ({ id }) => id === row.module_item_id,
+      );
+      if (type === 'page') {
+        assert.equal(item.page_url, row.page_url);
+        assert.ok(course.canvas.page(row.page_url));
+      } else {
+        assert.equal(item.content_id, row.canvas_id);
+        assert.ok(course.canvas.assignment(row.canvas_id));
+      }
+
+      assert.match(output, new RegExp(`${type} "Mine" left alone`));
+
+      course.canvas.reset();
+      const again = await course.run('push');
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.doesNotMatch(again, /404/);
+      assert.equal(linesOn(again, 'Mine').length, 1, again);
+    });
+  }
 
   it('does not bring back a subfolder deleted here', async (t) => {
     const { course, moduleId } = await courseWith(t);

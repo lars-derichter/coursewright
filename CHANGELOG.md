@@ -1307,8 +1307,11 @@ migration, which `npx coursewright migrate` carries out and
   `sync` and `pull` tried to write a file for it, ended in an error on the read,
   and renumbered the files behind it in the module. The report now has one line
   for it under "On Canvas with nothing behind it", in `status` too, until you
-  remove the item in Canvas. A `pull` does not match it to a file with the same
-  title either; a `push` does, and makes the page again.
+  remove the item in Canvas. Neither a `pull` nor a `push` matches it to a file
+  with the same title. A push made the page or the assignment again for such a
+  file and recorded the old item for it, which stays on the object that is gone:
+  the new one was in no module, and every later run warned about a 404. The file
+  now gets an object and an item of its own.
 - `push --prune-canvas` and `sync --prune-canvas` no longer delete a file from
   Canvas that a page here shows by its Canvas address, such as
   `/courses/42/files/7/preview`. A pull leaves such an address in HTML it keeps,

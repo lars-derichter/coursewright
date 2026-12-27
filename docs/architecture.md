@@ -1723,9 +1723,11 @@ hidden.
   and the Canvas module it is in, alone and says so: without a fingerprint
   nothing shows whether it changed since the last sync. One that no row and no
   file here names is left alone by every command, which lists it under "On
-  Canvas with nothing behind it": there is nothing to write a file from. Only a
-  push with a file of its type and title takes it over, and makes the object
-  again.
+  Canvas with nothing behind it": there is nothing to write a file from. A push
+  with a file of its type and title does not take it over either. What the push
+  makes for the file is another object, with an id or an address of its own, and
+  a module item stays on the object it was made for, so the file gets an item of
+  its own.
 - **Saving the state**: the sync state is written once the alert icons are
   uploaded, after every action that was applied or failed, and again at the end
   of the run. However a run stops, an error or an outright kill alike, it loses
