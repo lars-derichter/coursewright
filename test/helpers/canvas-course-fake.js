@@ -29,28 +29,42 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  * - The list of the course's files gives each with its folder, its name and
  *   `locked` (recorded on the sandbox on 11 December 2026, `a2-cleanup`).
  *   So does the list of one folder (25 December 2026, `a2-p10-folders`).
- * - A body comes back with the host of Canvas in front of every address in it
- *   that starts from the root, in the answer to the write itself (recorded on
- *   26 December 2026, `p6b-g2-push`, for a link and an image; that it does the
- *   same in a player and a frame is read from the source of Canvas, which
- *   corrects every `href` and `src`, `lib/api/html/content.rb`).
+ * - A body comes back with the host of Canvas in front of the address of a
+ *   link, an image and a frame that starts from the root, in the answer to the
+ *   write itself, and of nothing else: the address of a player stays as it was
+ *   sent (recorded on 26 December 2026, `p6b-g2-push`, for a link and an image,
+ *   and on 27 December, `p8-g2-readback-api`, for the rest).
+ * - Canvas drops `ping`, the `srcset` of an `<img>`, and that of a `<source>`
+ *   whose address is relative; a full one it keeps (27 December 2026,
+ *   `p8-g2-readback-api` and `p8-g2-probe-api`).
  * - A body that is read names a file by the id it has by now, whatever id was
  *   written, and with the `verifier` of that file behind it (recorded on the
  *   sandbox on 1 October 2026, `b2-08c-readback`: a page written with an image
- *   under 14261544 came back with 14261546, which had replaced it). That a link
- *   is served like an image is not recorded.
+ *   under 14261544 came back with 14261546, which had replaced it). A link is
+ *   served like an image (27 December 2026, `p8-g1a-readback-api`).
  * - A page and an assignment are created unpublished unless the request says
  *   `published: true`, and a file is published by its first upload. Other
  *   bytes uploaded under its name keep the lock it had. An item and the
  *   object behind it have one publish state, which either can change; a file
- *   shows it as `locked`, and a `PUT` of the file with `locked` sets it.
+ *   shows it as `locked`, and a `PUT` of the file with `locked` sets it. So one
+ *   `PUT` that publishes a file item publishes every item on that file, in
+ *   other modules too, and opens the file (27 December 2026,
+ *   `p8-g5e-readback-api`).
  * - The course itself comes with its name, its code, its term and the number of
  *   its students (recorded on 25 December 2026, `p6-21-reset-y`), and the
  *   `DELETE` of a page or an assignment answers with what is gone (recorded on
  *   11 December 2026, `a2-cleanup`) and takes its items out of every module.
  * - The address of a page is handed out once. A second page of one title gets
  *   `…-2`, and so does one made after the first was deleted (recorded on the
- *   sandbox on 11 December 2026, `a3-8c-readback` and `a3-P9-readback`).
+ *   sandbox on 11 December 2026, `a3-8c-readback` and `a3-P9-readback`, and
+ *   two minutes after the delete on 27 December, `p8-g6a-sync-tty`).
+ * - A title keeps its Unicode form, on the page and on its module item, and the
+ *   address is made of its letters without their accents, so two titles that
+ *   differ in that form alone get `cafe` and `cafe-2` (27 December 2026,
+ *   `p8-g6g-readback-api` and `p8-g6g-items-api`).
+ * - A folder made with a space at the end of its name has none, and `Shared` is
+ *   another folder than `shared` (27 December 2026, `p8-g1e-folders-api`). That
+ *   an upload which names its folder by path is trimmed as well is not recorded.
  *
  * @param {object} options
  * @param {object} [options.course] - Fields of the course, over the usual ones.
@@ -73,14 +87,20 @@ function fakeCanvasCourse({
 } = {}) {
   let clock = Date.parse('2026-09-01T10:00:00.000Z');
   let nextId = 7000;
+  /** A body without the attributes Canvas drops. */
+  const sanitised = (html) =>
+    html
+      .replace(/(<a\b[^>]*?)\sping="[^"]*"/g, '$1')
+      .replace(/(<img\b[^>]*?)\ssrcset="[^"]*"/g, '$1')
+      .replace(/(<source\b[^>]*?)\ssrcset="(?!https?:)[^"]*"/g, '$1');
   /** The fields of a write, with the body as Canvas keeps it. */
   const stored = (fields) =>
     Object.fromEntries(
       Object.entries(fields).map(([name, value]) => [
         name,
         /^(?:body|description|message)$/.test(name) && value
-          ? value.replace(
-              /(\s(?:href|src)=")(?=\/(?!\/))/g,
+          ? sanitised(value).replace(
+              /(<(?:a|img|iframe)\b[^>]*?\s(?:href|src)=")(?=\/(?!\/))/g,
               '$1https://canvas.example.com',
             )
           : value,
@@ -93,7 +113,11 @@ function fakeCanvasCourse({
   const pageUrls = new Set(pageStore.keys());
   /** The address a new page of this title gets, which no page had before. */
   const freeUrl = (title) => {
-    const slug = String(title).toLowerCase().replace(/\W+/g, '-');
+    const slug = String(title)
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/\W+/g, '-');
     let url = slug;
     for (let n = 2; pageUrls.has(url); n += 1) url = `${slug}-${n}`;
     pageUrls.add(url);
@@ -112,8 +136,10 @@ function fakeCanvasCourse({
   const fileStore = new Map();
   const replacedBy = new Map();
   const folderIds = [];
+  const folderNamed = (folder) =>
+    folder.replace(/^\/+/, '').replace(/ +(?=\/|$)/g, '');
   const folderId = (folder) => {
-    const name = folder.replace(/^\/+/, '');
+    const name = folderNamed(folder);
     if (!folderIds.includes(name)) folderIds.push(name);
     return 300 + folderIds.indexOf(name);
   };
@@ -128,12 +154,17 @@ function fakeCanvasCourse({
     folderId(folder);
     const file = {
       id,
-      folder: folder.replace(/^\/+/, ''),
+      folder: folderNamed(folder),
       name,
       // What it was uploaded as, which no later name changes, spelt as in an
-      // address (`caf%C3%A9.png`, `my+plan.pdf` in the recordings of the
-      // uploads `p7b-g9b-push` and `p6b-g2-push`).
-      filename: encodeURIComponent(name).replace(/%20/g, '+'),
+      // address (`caf%C3%A9.png`, `my+plan.pdf`, `c%2B%2B+a%2Bb.docx`,
+      // `100%25.docx`, `plan%281%29.png` and `a%26b.pdf` in the recordings of
+      // the uploads `p7b-g9b-push`, `p6b-g2-push`, `p8-g1e-upload-plus`,
+      // `p8-g1e-upload-percent` and `p8-g2-push`).
+      filename: encodeURIComponent(name)
+        .replace(/%20/g, '+')
+        .replace(/\(/g, '%28')
+        .replace(/\)/g, '%29'),
       bytes: Buffer.from(bytes),
       modified_at: now(),
       published,
@@ -221,7 +252,7 @@ function fakeCanvasCourse({
 
     if (parts[0] === 'upload' && method === 'POST') {
       const grant = {
-        folder: searchParams.get('folder'),
+        folder: folderNamed(searchParams.get('folder')),
         name: searchParams.get('name'),
       };
       const bytes = Buffer.from(await body.get('file').arrayBuffer());
@@ -330,9 +361,10 @@ function fakeCanvasCourse({
         /^\/+|\/+$/g,
         '',
       );
-      const name = [parent, body.name].filter(Boolean).join('/');
+      const name = folderNamed([parent, body.name].filter(Boolean).join('/'));
       return fakeResponse({
         id: folderId(name),
+        name: name.split('/').pop(),
         full_name: `course files/${name}`,
       });
     }

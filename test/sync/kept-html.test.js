@@ -49,31 +49,29 @@ describe('an image with a srcset', () => {
     '---\ntitle: Page\npublished: true\n---\n\n<details>\n' +
     `<summary>A <img src="_files/a.png" srcset="${srcset}" /></summary>\n\nx\n\n</details>\n`;
   const HERE = '_files/a.png 1x, _files/b.png 480w';
+  const sentBody = (course) =>
+    course.canvas.writes().find(({ url }) => url.endsWith('/pages')).body
+      .wiki_page.body;
 
-  it('takes every version to Canvas and back', async (t) => {
+  it('sends every version, of which Canvas keeps the one in `src`', async (t) => {
     const course = filesCourse(t, {
       [PAGE]: text(HERE),
       '01-intro/_files/a.png': 'a',
       '01-intro/_files/b.png': 'b',
     });
     await course.run('push');
-    const { body } = course.canvas.page('page');
     const [a, b] = ['a', 'b'].map(
       (name) => course.state().files[`01-intro/_files/${name}.png`],
     );
+    const sent = sentBody(course);
     const url = ({ canvas_file_id: id }) =>
       `https://canvas.example.com/courses/4242/files/${id}/preview`;
-    assert.ok(body.includes(`srcset="${url(a)} 1x, ${url(b)} 480w"`), body);
+    assert.ok(sent.includes(`srcset="${url(a)} 1x, ${url(b)} 480w"`), sent);
+    const { body } = course.canvas.page('page');
+    assert.ok(body.includes(`src="${url(a)}"`), body);
+    assert.doesNotMatch(body, /srcset/);
 
-    course.canvas.editPage('page', { body: `${body}<p>more</p>` });
-    await course.run('pull');
-    assert.match(course.read(PAGE), /more/);
-    assert.ok(
-      course
-        .read(PAGE)
-        .includes(`srcset="./_files/a.png 1x, ./_files/b.png 480w"`),
-      course.read(PAGE),
-    );
+    // Which is no change that anybody made there.
     await course.run('push', { pruneCanvas: true });
     assert.deepEqual(course.canvas.writes(), []);
   });
@@ -85,7 +83,7 @@ describe('an image with a srcset', () => {
     });
     const printed = await course.run('push');
     assert.match(printed, /_files\/b\.png/);
-    assert.match(course.canvas.page('page').body, / 1x, _files\/b\.png 480w"/);
+    assert.match(sentBody(course), / 1x, _files\/b\.png 480w"/);
   });
 });
 
@@ -109,7 +107,7 @@ describe('a video added to a page on Canvas', () => {
     assert.match(
       body,
       new RegExp(
-        `<video src="https://canvas.example.com/courses/4242/files/${clip.id}/[^"]*" controls>`,
+        `<video src="(?:https://canvas.example.com)?/courses/4242/files/${clip.id}/[^"]*" controls>`,
       ),
     );
     assert.match(body, /<summary>Still<\/summary>/);

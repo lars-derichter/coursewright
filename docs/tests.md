@@ -159,7 +159,8 @@ settings the repo has, so a write in a test formats the way it does in
 production; `points-cases.js`, the table of `--points` spellings that the CLI's
 reader and the extension's copy of its rule are each held to in their own test;
 `canvas-modules-fake.js`, a Canvas that keeps its modules and items;
-`canvas-course-fake.js`, the same with pages, assignments and files behind them;
+`canvas-course-fake.js`, the same with pages, assignments and files behind them,
+which `test/canvas-fake.test.js` holds to what a Canvas sandbox answered;
 `canvas-from-course.js`, the Canvas course behind a sync state, made from it and
 its `course/` tree; `publish-course.js`, a synced course with one item of every
 type and a publish state on both sides; `first-sync.js`, a script rather than a
