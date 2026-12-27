@@ -253,6 +253,93 @@ describe('a line break in a name, in what a sync says', { skip }, () => {
     );
   });
 
+  it('is an escape in everything about the lock of a file', async (t) => {
+    log.configure({ verbose: true });
+    const KEY = `${B}/05-key\nzz.md`;
+    const KEY_FILE = `${B}/_files/key\nzz.pdf`;
+    const key = (published, ref = 'key') =>
+      `---\ntitle: "Key\\nzz"\ncanvas_type: file\n` +
+      `file_ref: "_files/${ref}\\nzz.pdf"\npublished: ${published}\n---\n`;
+    const course = await pushed(t);
+    const said = [];
+    const says = async (command, options) => {
+      said.push(await whole(course, command, options));
+    };
+    /** The same while Canvas will not list the files of the course. */
+    const saysUnlisted = async (command, options) => {
+      const { fetch } = global;
+      global.fetch = (url, init = {}) =>
+        /\/courses\/4242\/files\?/.test(url) && (init.method ?? 'GET') === 'GET'
+          ? Promise.resolve(fakeResponse({ message: 'no' }, { status: 403 }))
+          : fetch(url, init);
+      await says(command, options);
+      global.fetch = fetch;
+    };
+    course.write(KEY, key(false));
+    course.write(KEY_FILE, 'KEY');
+
+    // No answer to the upload, and then neither a list nor a lock.
+    const { output } = await course.unanswered('push', 2);
+    assertWhole(output);
+    assert.match(output, /key\\u000azz\.pdf went to Canvas .* no answer/);
+    await says('status');
+    await saysUnlisted('push', { module: ['01'] });
+    assert.match(said.at(-1), /key\\u000azz\.pdf may be open on Canvas/);
+    course.canvas.failNext('PUT', /\/files\/\d+$/);
+    await says('push', { module: ['01'] });
+    assert.match(said.at(-1), /key\\u000azz\.pdf is open on Canvas as file/);
+    await says('push');
+
+    // The same bytes again, whose lock Canvas refuses, and refuses again.
+    const row = () => course.state().modules[B].items[KEY];
+    const state = course.state();
+    state.modules[B].items[KEY].local_hash = 'sha256:other';
+    course.setState(state);
+    course.canvas.failNext('PUT', /\/files\/\d+$/);
+    await says('push');
+    course.canvas.failNext('PUT', /\/files\/\d+$/);
+    await says('push', { module: ['01'] });
+    assert.match(said.at(-1), /key\\u000azz\.pdf is open on Canvas as file/);
+    await says('push', { module: ['01'] });
+    await says('push');
+
+    // To a file somebody locked, which a dry run cannot ask about.
+    const locked = course.canvas.addFile({
+      folder: `${B}/_files`,
+      name: 'locked\nzz.pdf',
+      bytes: 'LOCKED',
+    });
+    locked.published = false;
+    course.write(`${B}/_files/locked\nzz.pdf`, 'LOCKED');
+    course.write(KEY, key(true));
+    await says('push');
+    course.write(KEY, key(true, 'locked'));
+    await saysUnlisted('push', { dryRun: true });
+    assert.match(said.at(-1), /Whether .*locked\\u000azz\.pdf is locked/);
+    await says('status');
+    await says('sync');
+    assert.equal(row().canvas_id, locked.id);
+
+    // Off it again, with the file it leaves renamed in Canvas and the delete of
+    // its module item refused, so that the next run comes back to both.
+    course.write(KEY, key(true));
+    course.canvas.failNext('DELETE', /\/items\/\d+$/);
+    await says('push');
+    course.canvas.file(locked.id).name = 'theirs\nzz.pdf';
+    await says('status', { pruneCanvas: true });
+    await says('push', { pruneCanvas: true });
+    course.write(KEY, key(false));
+    course.write(
+      ONE,
+      page('One', `[x](../02-b${TARGET}/_files/key${TARGET}.pdf)`),
+    );
+    await says('push');
+    course.remove(KEY);
+    await says('push', { dryRun: true, pruneCanvas: true });
+    await says('push', { pruneCanvas: true });
+    process.exitCode = 0;
+  });
+
   it('is an escape in what a run finds out of place', async (t) => {
     const course = await pushed(t, {
       [`${A}/_category_.json`]: JSON.stringify({
@@ -266,6 +353,116 @@ describe('a line break in a name, in what a sync says', { skip }, () => {
     course.write(TWO, page('Two', 'Again'));
     await whole(course, 'push');
   });
+});
+
+/**
+ * Two lines about the file of a file item that no other test here reaches, with
+ * each character `visible` is for. The logger escapes the last two in whatever
+ * it prints; a line break it has to leave, so the name is escaped where the line
+ * is made.
+ */
+describe('a character a terminal obeys, in a line about the file of an item', () => {
+  afterEach(() => {
+    log.configure();
+    mock.restoreAll();
+    process.exitCode = 0;
+  });
+
+  const START = '01-start';
+  const category = {
+    [`${START}/_category_.json`]:
+      '{ "label": "Start", "position": 1, "customProps": { "published": true } }\n',
+  };
+  const wrapper = (title, name) =>
+    `---\ntitle: ${title}\ncanvas_type: file\n` +
+    `file_ref: ${JSON.stringify(`_files/${name}`)}\npublished: true\n---\n`;
+  const rowOf = (course, item) => course.state().modules[START].items[item];
+
+  for (const [what, odd, shown, skipped] of [
+    ['a line break', '\n', '\\u000a', skip],
+    ['an escape sequence', '\u001b[31m', '\\u001b[31m', skip],
+    // A name NTFS takes as well.
+    ['a mark that turns the text around', '\u202e', '\\u202e', false],
+  ]) {
+    const FIRST = `${START}/01-first${odd}zz.md`;
+    const [A_NAME, B_NAME] = [`a${odd}zz.docx`, `b${odd}zz.docx`];
+    // A line break is in every output: `whole` looks for a name cut in two.
+    const reaches = (output) => odd !== '\n' && output.includes(odd);
+
+    it(
+      `is an escape where a \`file_ref\` names the binary of another file: ${what}`,
+      { skip: skipped },
+      async (t) => {
+        const course = filesCourse(t, {
+          ...category,
+          [FIRST]: wrapper('First', A_NAME),
+          [`${START}/02-second.md`]: wrapper('Second', B_NAME),
+          [`${START}/_files/${A_NAME}`]: 'the bytes of a',
+          [`${START}/_files/${B_NAME}`]: 'the bytes of b',
+        });
+        await course.run('push');
+        course.canvas.file(rowOf(course, FIRST).canvas_id).name =
+          'renamed.docx';
+        course.write(FIRST, wrapper('First', B_NAME));
+
+        const output = await whole(course, 'pull');
+
+        assert.ok(
+          output.includes(
+            `${START}/01-first${shown}zz.md: its \`file_ref\` names ` +
+              `${START}/_files/b${shown}zz.docx, which is the binary of another`,
+          ),
+          output,
+        );
+        assert.ok(!reaches(output), 'none of it reaches the terminal');
+        assert.equal(
+          course.read(`${START}/_files/${B_NAME}`),
+          'the bytes of b',
+        );
+      },
+    );
+
+    it(
+      `is an escape where a prune deletes a file an earlier run left: ${what}`,
+      { skip: skipped },
+      async (t) => {
+        const ITEM = `${START}/02-word.md`;
+        // A push of the item to its second file that dies as it sends the
+        // delete of the first, as in `test/sync/left-file.test.js`.
+        let course;
+        for (
+          let at = 1, died = '';
+          !/^DELETE .*\/files\//.test(died);
+          at += 1
+        ) {
+          assert.ok(at < 20, 'the run makes that write');
+          mock.restoreAll();
+          course = filesCourse(t, {
+            ...category,
+            [ITEM]: wrapper('Word', A_NAME),
+            [`${START}/_files/${A_NAME}`]: 'first',
+            [`${START}/_files/second.docx`]: 'second',
+          });
+          await course.run('push');
+          course.write(ITEM, wrapper('Word', 'second.docx'));
+          died = (await course.die('push', at, {}, { lost: true })) ?? '';
+        }
+        const [left] = Object.keys(course.state().left_files);
+        log.configure({ verbose: true });
+
+        const output = await whole(course, 'push', { pruneCanvas: true });
+
+        assert.ok(
+          output.includes(
+            `Deleted Canvas file ${left} ("a${shown}zz.docx"), which an earlier`,
+          ),
+          output,
+        );
+        assert.ok(!reaches(output), 'none of it reaches the terminal');
+        assert.equal(course.canvas.file(left), undefined);
+      },
+    );
+  }
 });
 
 describe('a line break in a name on Canvas, in what the others say', () => {
@@ -386,6 +583,39 @@ describe('a line break in a name on Canvas, in what the others say', () => {
     assert.match(output, /Deleted \.canvas-sync\.json/);
     assert.equal(status, 0);
   });
+
+  it(
+    'is an escape in publish and unpublish, of a file with two items',
+    { skip },
+    (t) => {
+      const item = (published) =>
+        typed('file', 'file_ref: "_files/doc\\nzz.pdf"\n').replace(
+          'published: true',
+          `published: ${published}`,
+        );
+      const { run } = cliProject(t, {
+        '.canvas-sync.json': JSON.stringify({ schema_version: 4, modules: {} }),
+        [`course/${B}/_category_.json`]: '{ "label": "B", "position": 1 }',
+        [`course/${B}/01-one\nzz.md`]: item(false),
+        [`course/${B}/02-two\nzz.md`]: item(false),
+        [`course/${DOC}`]: 'PDF',
+      });
+      const path = `course/${B}/01-one\nzz.md`;
+      const opened = run('publish', path).output;
+      assertWhole(opened);
+      assert.match(
+        opened,
+        /doc\\u000azz\.pdf stays closed .* until 02-b\\u000azz\/02-two\\u000azz\.md/,
+      );
+      run('publish', '--all');
+      const closed = run('unpublish', path).output;
+      assertWhole(closed);
+      assert.match(
+        closed,
+        /This closes 02-b\\u000azz\/_files\/doc\\u000azz\.pdf/,
+      );
+    },
+  );
 
   it('is an escape in init', async (t) => {
     const { dir } = cliProject(t, {

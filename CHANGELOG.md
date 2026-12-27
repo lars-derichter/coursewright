@@ -2304,6 +2304,10 @@ migration, which `npx coursewright migrate` carries out and
   answer, and to lock it in the Files area until the next `push` or `sync` does.
   They named the file and what a run would do, but not that it may be open now,
   which only the run that was cut off had said.
+- A name with a line break, another control character or one that turns the
+  direction of text is shown as an escape in every line about the lock of a file
+  too, in the errors of a sync and in what `publish` and `unpublish` say of a
+  file with two items.
 - `npx coursewright preview` and `build`, stopped by a signal that reaches the
   CLI alone at the moment it starts Docusaurus, stop Docusaurus too. In that
   moment the signal ended the CLI and left Docusaurus running, a preview holding

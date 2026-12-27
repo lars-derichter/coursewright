@@ -147,7 +147,7 @@ function mark({ key, kind }, published) {
  */
 function nameSharedFiles(command, modules, targets, syncFile) {
   const marked = new Set(targets.map(({ key }) => key));
-  const list = (items) => items.join(' and ');
+  const list = (items) => items.map(visible).join(' and ');
   for (const [ref, items] of itemsByFile(modules, COURSE_DIR, syncFile)) {
     const { open, closed } = items;
     if (open.length === 0 || closed.length === 0) continue;
@@ -158,13 +158,13 @@ function nameSharedFiles(command, modules, targets, syncFile) {
     if (command === 'publish' && open.some((item) => marked.has(item))) {
       const are = closed.length === 1 ? 'is' : 'are';
       log.warn(
-        `[publish] ${ref} stays closed to students until ${list(closed)} ` +
+        `[publish] ${visible(ref)} stays closed to students until ${list(closed)} ` +
           `${are} published too, so ${list(open)} opens nothing yet. ${rule}`,
       );
     }
     if (command === 'unpublish' && closed.some((item) => marked.has(item))) {
       log.warn(
-        `[unpublish] This closes ${ref} for ${list(open)} as well. ${rule} ` +
+        `[unpublish] This closes ${visible(ref)} for ${list(open)} as well. ${rule} ` +
           'To keep one open, give it a copy of the file under another name.',
       );
     }
