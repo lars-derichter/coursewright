@@ -119,16 +119,18 @@ Their short list, in full:
   `<style>` in the drawing. The website, Canvas and a Word export take the SVG
   as it is, so a path in it goes along, and with it the name of your folders.
   `npx coursewright validate` names each such drawing and the address in it, and
-  a Word export says so again for a path on your computer. `validate` also names
-  a path that a drawing program left outside an `href`, in a note such as the
-  `sodipodi:absref` and `inkscape:export-filename` of Inkscape, in a `url()` or
-  an `@import` of a style or in an entity of the `<!DOCTYPE>`, and in each but a
-  note a path that leads out of `course/`: save as "Plain SVG" there. It names a
-  path written out in a comment or in the `<metadata>` of the drawing as well,
-  when it is a `file:` address, a path with a drive letter or one in the folder
-  of a user. A Word export carries a note, a comment and the `<metadata>`
-  without a word, and a PDF has none of them. A path in the `<title>`, the
-  `<desc>` or the text of a drawing is not looked for.
+  a Word export says so again for a path on your computer. For such a path both
+  read a `srcset` as well, and the `from`, `to` and `values` with which an
+  animation changes an `href`. `validate` also names a path that a drawing
+  program left outside an `href`, in a note such as the `sodipodi:absref` and
+  `inkscape:export-filename` of Inkscape, in a `url()` or an `@import` of a
+  style or in an entity of the `<!DOCTYPE>`, and in each but a note a path that
+  leads out of `course/`: save as "Plain SVG" there. It names a path written out
+  in a comment or in the `<metadata>` of the drawing as well, when it is a
+  `file:` address, a path with a drive letter or one in the folder of a user. A
+  Word export carries a note, a comment and the `<metadata>` without a word, and
+  a PDF has none of them. A path in the `<title>`, the `<desc>` or the text of a
+  drawing is not looked for.
 - **An export takes a remote image from an `https://` address only.** Pandoc
   fetches it while it builds the PDF or the Word file, so the server sees a
   request from the machine of whoever exports. An image at `http://…`,

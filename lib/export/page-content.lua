@@ -641,6 +641,37 @@ local function leaves_course(address, name)
   return false
 end
 
+-- The attributes of a drawing that hold an address: an `href`, a `srcset`, and
+-- what an `<animate>` or a `<set>` makes of an `href`. Each up to its quote.
+local ADDRESSED = {
+  "%s(href)%s*=%s*([\"'])", "%s[%w_.-]+:(href)%s*=%s*([\"'])",
+  "%s(srcset)%s*=%s*([\"'])", "%s(from)%s*=%s*([\"'])",
+  "%s(to)%s*=%s*([\"'])", "%s(values)%s*=%s*([\"'])",
+}
+
+-- Each address by itself in the value of such an attribute.
+local function addresses_of(attribute, value)
+  local several = {}
+  if attribute == "values" then
+    for address in value:gmatch("[^;]+") do several[#several + 1] = address end
+  elseif attribute == "srcset" then
+    local from = 1
+    while true do
+      local _, finish, address = value:find("^[%s,]*([^%s,]%S*)", from)
+      if not finish then break end
+      local alone = address:gsub(",+$", "")
+      several[#several + 1] = alone
+      from = finish + 1
+      -- The descriptor behind it, `2x`, ends at a comma. One right behind the
+      -- address is followed by the next address.
+      if alone == address then from = value:find(",", from, true) or #value + 1 end
+    end
+  else
+    several[1] = value
+  end
+  return several
+end
+
 -- The first address in an SVG that is a path of the author's own, if it has
 -- one: from the root of a disk, a `file:` address, or a path that leads out of
 -- `course/`. `machinePath` in ../convert/svg-links.js asks the same for
@@ -648,11 +679,17 @@ end
 local function machine_path(svg, name)
   svg = svg:gsub("<!%-%-.-%-%->", "")
   local from = 1
+  -- Where each of them is next, looked for again only once it is passed.
+  local ahead = {}
   while true do
-    local first, start, quote = svg:find("%shref%s*=%s*([\"'])", from)
-    local prefixed, other, mark = svg:find("%s[%w_.-]+:href%s*=%s*([\"'])", from)
-    if prefixed and (not first or prefixed < first) then
-      first, start, quote = prefixed, other, mark
+    local first, start, attribute, quote
+    for i, pattern in ipairs(ADDRESSED) do
+      if ahead[i] == nil or (ahead[i][1] and ahead[i][1] < from) then
+        ahead[i] = { svg:find(pattern, from) }
+      end
+      if ahead[i][1] and (not first or ahead[i][1] < first) then
+        first, start, attribute, quote = table.unpack(ahead[i])
+      end
     end
     local finish = first and svg:find(quote, start + 1, true)
     if not finish then return nil end
@@ -661,18 +698,30 @@ local function machine_path(svg, name)
     local tag = svg:sub(math.max(1, first - 4096), first):match("^.*(<.*)$") or ""
     local in_text = tag:gsub('"[^"]*"', ""):gsub("'[^']*'", ""):find(">", 1, true)
     -- A picture the drawing holds is megabytes long, and is none of these.
-    local is_held = svg:sub(start + 1, start + 99):lower():match("^%s*data:")
+    local is_listed = attribute ~= "href"
+    local is_held = not is_listed
+      and svg:sub(start + 1, start + 99):lower():match("^%s*data:")
+    local value = ""
     if tag ~= "" and not in_text and not is_held then
-      local address = svg:sub(start + 1, finish - 1)
-        :gsub("&(#?%w+);", entity):match("^%s*(.-)%s*$")
+      value = svg:sub(start + 1, finish - 1):gsub("&(#?%w+);", entity)
+    end
+    for _, written in ipairs(addresses_of(attribute, value)) do
+      local address = written:match("^%s*(.-)%s*$")
       local lower = address:lower()
       local on_disk = lower:match("^%a:[/\\]") or lower:match("^\\") or lower:match("^file:")
         or address:match("^/Users/[^/]+/[^/]") or address:match("^/home/[^/]+/[^/]")
         or address:match("^/Volumes/[^/]+/[^/]")
       local element = tag:match("^<[%w_.-]+:([%w_.-]+)") or tag:match("^<([%w_.-]+)")
+      -- An animation goes through anything, a colour or a label, so a path from
+      -- the root of a disk is two folders deep there.
+      if is_listed then
+        on_disk = lower:match("^\\\\") or lower:match("^%a:[/\\]") or lower:match("^file:")
+          or address:match("^/[^/%s]+/[^/%s]")
+      end
       -- An `<a>` is a link to click, where `/about` is a page of the website and
       -- `/Users/you/a` is not.
       if on_disk then return address, element end
+      if is_listed and address:match("^/") then address = "" end
       if element ~= "a" and not address:match("^#") and address ~= "" then
         if address:match("^/[^/]") or address == "/" then return address, element end
         local is_web = address:match("^//") or address:match("^%a[%w+.-]*:")

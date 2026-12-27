@@ -101,6 +101,57 @@ const CASES = [
     machine: isMachine ? address : null,
     linked: null,
   })),
+  // Each address by itself, of an attribute that holds several or that an
+  // animation makes an `href` of.
+  ...[
+    [
+      '<image href="a.png"><set attributeName="href" to="../../../sources/b.png"/></image>',
+      '../../../sources/b.png',
+      'a.png',
+    ],
+    [
+      '<image href="a.png"><animate attributeName="href" values="a.png; /Users/someone/b.png ;c.png"/></image>',
+      '/Users/someone/b.png',
+      'a.png',
+    ],
+    [
+      '<use href="#a"><animate attributeName="href" from="#a" values="#a;../../../b.svg#c;/Users/someone/d.svg"/></use>',
+      '../../../b.svg#c',
+      null,
+    ],
+    [
+      '<use href="#a"><animate attributeName="href" from="C:\\a.svg#b" to="#a"/></use>',
+      'C:\\a.svg#b',
+      null,
+    ],
+    [
+      '<foreignObject><img srcset="a.png, ../../../b.png 2x, /Users/someone/c.png 3x"/></foreignObject>',
+      '../../../b.png',
+      null,
+    ],
+    [
+      "<foreignObject><img srcset='a.png 1x,b.png, file:///Users/someone/c.png 3x'/></foreignObject>",
+      'file:///Users/someone/c.png',
+      null,
+    ],
+    // What an animation goes through is an address by its look alone.
+    [
+      '<path><animate attributeName="d" values="M0 0h9;M0 0h8" from="/a" to="1/2"/></path>',
+      null,
+      null,
+    ],
+    [
+      '<foreignObject><img srcset="../../a.png, https://example.org/../../../b.png 2x"/></foreignObject>',
+      null,
+      null,
+    ],
+    ['<text>to="/Users/someone/a.png" in words</text>', null, null],
+  ].map(([body, machine, linked]) => ({
+    name: body,
+    svg: svg(body),
+    machine,
+    linked,
+  })),
   // None of these names a folder of the author.
   ...[
     ['photo.png', 'photo.png'],

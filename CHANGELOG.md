@@ -1003,8 +1003,10 @@ migration, which `npx coursewright migrate` carries out and
   the drawing. The warning says what becomes of the link and what to do about
   it, by the element it stands on: a picture is to be embedded, the rules of a
   linked style sheet go into a `<style>` in the drawing, and a link to click
-  gets a web address or goes. A course with such a drawing gets a new warning,
-  and `validate` still passes.
+  gets a web address or goes. Of a path on your computer or out of `course/`
+  each one in a `srcset`, or in the `from`, `to` or `values` of an animation, is
+  read by itself, by a Word export too. A course with such a drawing gets a new
+  warning, and `validate` still passes.
 - `validate` also warns about an SVG that holds a path on your computer outside
   an `href`: in a note of the program that drew it, as Inkscape keeps where a
   linked picture was (`sodipodi:absref`) and where the last export went

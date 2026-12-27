@@ -18,6 +18,23 @@ describe('what an SVG links to', () => {
     });
   }
 
+  it('leaves what an animation goes through to the check of a link', () => {
+    const drawing = svg(
+      '<use href="#a"><animate attributeName="href" values="/Users/a/b.svg;#a"/></use>',
+    );
+    assert.deepEqual(machinePath(drawing, FILE), {
+      address: '/Users/a/b.svg',
+      fromRoot: true,
+      element: 'animate',
+    });
+    assert.equal(machineNote(drawing, FILE), null);
+    // But for a `url()` in it, of a `fill` say.
+    assert.equal(
+      machineNote(svg('<set to="url(/Users/a/b.svg#c)"/>'), FILE)?.address,
+      '/Users/a/b.svg#c',
+    );
+  });
+
   it('says whether the path starts at the root of a disk', () => {
     const fromRoot = (address, file = FILE) =>
       machinePath(svg(`<image href="${address}"/>`), file)?.fromRoot;
