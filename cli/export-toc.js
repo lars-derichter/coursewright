@@ -8,6 +8,7 @@ const { unreadableRefusal } = require('../lib/convert/frontmatter');
 const { scanCourse } = require('../lib/convert/course-scanner');
 const { generateToc } = require('../lib/export/toc');
 const { loadCourseConfig } = require('../lib/config/course-config');
+const { quotedForShell } = require('../lib/paths/shell');
 const { visible } = require('../lib/visible-text');
 
 const EXPORTS_DIR = path.join(PROJECT_ROOT, 'exports');
@@ -68,7 +69,9 @@ async function exportTocCmd(options = {}) {
 
   log.info(`[export-toc] Wrote ${visible(rel)}`);
   log.info('[export-toc] Delete the lines you do not want, then run:');
-  log.info(`[export-toc]   npx coursewright export --toc ${visible(rel)}`);
+  log.info(
+    `[export-toc]   npx coursewright export --toc ${quotedForShell(visible(rel))}`,
+  );
 }
 
 module.exports = exportTocCmd;

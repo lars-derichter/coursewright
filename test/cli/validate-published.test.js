@@ -119,16 +119,19 @@ describe('the publish state in validate', () => {
       }),
       'course/01-intro/01-part/01-page.md':
         '---\ntitle: Page\npublished: true\n---\n\nPage.\n',
+      'course/01-intro/02-b c/01-page.md':
+        '---\ntitle: Other\npublished: true\n---\n\nPage.\n',
     });
     const { output } = run('validate');
     const named = [...output.matchAll(/`npx coursewright publish (.+?)`/g)];
+    const quote = process.platform === 'win32' ? '"' : "'";
     assert.deepEqual(
       named.map(([, folder]) => folder),
-      ['01-intro', '01-intro/01-part'],
+      ['01-intro', '01-intro/01-part', `${quote}01-intro/02-b c${quote}`],
       output,
     );
     for (const [, folder] of named)
-      assert.equal(run('publish', folder).status, 0);
+      assert.equal(run('publish', folder.replaceAll(quote, '')).status, 0);
     assert.match(run('validate').output, /All checks passed/);
   });
 

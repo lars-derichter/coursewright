@@ -42,6 +42,12 @@ describe('npx coursewright export-toc over an existing file', () => {
     );
   });
 
+  it('names one with a space in its name in quotes in the command to run', () => {
+    const run = exportToc(['-o', 'exports/my list.md']);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /export --toc (['"])exports.my list\.md\1$/m);
+  });
+
   it('refuses to replace an existing one and leaves it alone', () => {
     const toc = path.join(dir, 'exports', 'toc.md');
     fs.mkdirSync(path.dirname(toc), { recursive: true });
