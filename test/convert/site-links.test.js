@@ -45,6 +45,13 @@ describe('linksIn, on an image that is a link', () => {
     assert.deepEqual(linksIn('![a](a.png)](b.md)'), [inline('a.png', true)]);
   });
 
+  it('reads brackets in the text, and a link behind an escaped `!`', () => {
+    assert.deepEqual(linksIn('[see [1] here](/a.pdf) \\![b](/b.pdf)'), [
+      inline('/a.pdf', false),
+      inline('/b.pdf', false),
+    ]);
+  });
+
   it('leaves one in code alone', () => {
     assert.deepEqual(linksIn('`[![l](/img/l.png)](/plan.pdf)`'), []);
   });

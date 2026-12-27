@@ -702,6 +702,12 @@ migration, which `npx coursewright migrate` carries out and
   address, `<_files/plan(1).pdf>`, did not help and are read now. The exports
   read all of these already. `validate` and a push no longer take minutes over a
   page with tens of thousands of brackets that nothing closes either.
+- So is one behind a text that has brackets or an image in it,
+  `[see [1] here](_files/plan.pdf)` or
+  `[![Alt](_files/a.png)](_files/plan.pdf)`. `validate` and `check-links` said
+  nothing when the file was missing, and a push did not upload it. They may name
+  a broken link they passed over before. `\![text](_files/plan.pdf)` is a link
+  to them and no image, as on the website.
 - An address with a scheme, such as `tel:+3214000000`, `sms:` or
   `pathname:///demo.html`, is no file of the course to any command. `validate`
   stopped on one with "referenced file not found", a push warned about it, and a

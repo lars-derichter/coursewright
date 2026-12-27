@@ -73,6 +73,11 @@ Their short list, in full:
   so is the markup of every inline tag but `<br>`, `<sub>`, `<sup>` and `<kbd>`:
   a `<mark>` prints as plain text. See
   [What GFM Means in Practice](markdown.md#what-gfm-means-in-practice).
+- **A link in the alt text of an image is checked as a link.** The website shows
+  `![see [this](other.md)](_files/plan.png)` as the image alone, with "see this"
+  as its alt text. `npx coursewright validate`, `check-links` and a push read
+  the link in it as well: a missing `other.md` is reported, and a file it names
+  is uploaded. Keep a link out of the alt text and they agree.
 - **A blank line ends a block of HTML, a comment in it included.** That is
   GitHub Flavored Markdown, so the website and a PDF or Word export both show
   what follows the blank line in a comment between two tags, an image TODO
@@ -671,6 +676,11 @@ elsewhere and a few kinds of link fall outside that:
 - **An href with a parenthesis in it.** `[notes](week(1).md)` is not matched, so
   it is not rewritten. Wrapping the href in angle brackets,
   `[notes](<week(1).md>)`, makes it followable.
+- **Brackets two deep in the text of a link, and a `]` behind a backslash.**
+  `[see [a [b]] here](page.md)` and `[a \] b](page.md)` are links to the website
+  and to `npx coursewright validate`, and a rename does not rewrite them. The
+  same goes for a link whose text has a code span that holds `](`.
+  `npx coursewright check` lists the link it broke.
 - **Code.** A link inside a fenced block or an inline code span is an example
   and is left alone on purpose. An indented code block, or a fence inside a
   blockquote, is not recognised as code, so links in it are rewritten like any

@@ -403,6 +403,21 @@ describe('extractFileReferences', () => {
     );
   });
 
+  it('reads a text with brackets in it, and no image behind an escaped `!`', () => {
+    const md =
+      '[see [1] here](_files/a.pdf) [![b](_files/b.png)](_files/b.pdf) \\![c](_files/c.zip)';
+    assert.deepEqual(extractFileReferences(md, '01-intro/01-welcome.md'), [
+      '01-intro/_files/a.pdf',
+      '01-intro/_files/b.png',
+      '01-intro/_files/b.pdf',
+      '01-intro/_files/c.zip',
+    ]);
+    assert.deepEqual(
+      extractFileReferences(md, '01-intro/01-welcome.md', { images: true }),
+      ['01-intro/_files/b.png'],
+    );
+  });
+
   it('takes the escapes out of a destination, as marked does', () => {
     // A push looks the file up by the address marked gives, so with the
     // backslash in the name here it uploaded nothing and left the link dead.

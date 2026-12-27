@@ -257,6 +257,20 @@ describe('validateModules — file items', () => {
     ]);
   });
 
+  it('reads the address behind a text with brackets in it', () => {
+    writeItem('_files/a.png', 'binary');
+    writeItem(
+      '01-page.md',
+      '---\ntitle: Page\n---\n\n[see [1] here](_files/a.pdf) and [see [2]](02-gone.md)\n\n' +
+        '[![a](_files/a.png)](_files/b.pdf)\n',
+    );
+    assert.deepEqual(run().errors, [
+      '01-module/01-page.md: broken link to "02-gone.md" (resolved: 01-module/02-gone.md)',
+      '01-module/01-page.md: referenced file not found: 01-module/_files/a.pdf',
+      '01-module/01-page.md: referenced file not found: 01-module/_files/b.pdf',
+    ]);
+  });
+
   it('skips raw binaries dropped in a module folder', () => {
     writeItem('slides.pptx', 'binary');
 

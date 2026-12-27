@@ -52,13 +52,11 @@ describe('inlineAddresses', () => {
       ({ image, dest }) => `${image ? '!' : ''}${dest}`,
     );
 
-  it('finds every link and image, from the first bracket to the next that closes', () => {
+  it('finds every link and image', () => {
     assert.deepEqual(
       found('![a](a(1).png) and [b](<b c.pdf>) and [c [d](e&amp;f.md)'),
       ['!a(1).png', 'b c.pdf', 'e&f.md'],
     );
-    // The text ends at the first `]`, so a link around an image is the image.
-    assert.deepEqual(found('[![a](a.png)](b.md)'), ['a.png']);
     assert.deepEqual(found('!![a](a.png)[b]()[c](c.md)'), ['!a.png', 'c.md']);
     assert.deepEqual(found('[a] (b.md) ](c.md) [d](e.md'), []);
     // The `!` of an image is its own, not the end of the address before it.
@@ -69,6 +67,35 @@ describe('inlineAddresses', () => {
     ]);
   });
 
+  it('reads brackets in the text of one as the website does', () => {
+    assert.deepEqual(found('[see [1] here](_files/a.pdf)'), ['_files/a.pdf']);
+    assert.deepEqual(found('![a [b] c](a.png) [[a]](a.md)'), [
+      '!a.png',
+      'a.md',
+    ]);
+    // An image in a link has an address of its own, and the link keeps its one.
+    assert.deepEqual(found('[![a](a.png)](b.md)'), ['!a.png', 'b.md']);
+    // A link in a link does not: the brackets around it are text.
+    assert.deepEqual(found('[a [b](b.md) c](c.md) [d](d.md)'), [
+      'b.md',
+      'd.md',
+    ]);
+    assert.deepEqual(found('[a [b [c](c.md)](b.md)](a.md)'), ['c.md']);
+    // Nor does one bracket begin two.
+    assert.deepEqual(found('[a](a.md)](b.md)'), ['a.md']);
+    // A link in the alt text of an image is named too, where the website has
+    // the image alone, with the words of the link in its alt text
+    // (docs/limitations.md). Before, the link was read as the image.
+    assert.deepEqual(found('![see [this](b.md)](a.png)'), ['b.md', '!a.png']);
+  });
+
+  it('takes a bracket or a `!` behind a backslash for a letter', () => {
+    assert.deepEqual(found('\\![x](y.md)'), ['y.md']);
+    assert.deepEqual(found('\\\\![x](y.png)'), ['!y.png']);
+    assert.deepEqual(found('\\[x](y.md) [a \\] b](a.md)'), ['a.md']);
+    assert.deepEqual(found('[a\\](a.md)'), []);
+  });
+
   it('takes a time that grows with the length of a page and no faster', () => {
     // A pattern went from every `[` to the next `]`, so a page 16 times as
     // long took 16 times the time for each of its characters.
@@ -76,6 +103,9 @@ describe('inlineAddresses', () => {
       (n) => '['.repeat(n),
       (n) => '[a]('.repeat(n / 4),
       (n) => '[a](b) '.repeat(n / 7),
+      (n) => `${'['.repeat(n / 2)}${']'.repeat(n / 2)}(a)`,
+      (n) => `${'['.repeat(n / 4)}${'](a'.repeat(n / 4)})`,
+      (n) => '['.repeat(n / 2) + '[a](b)'.repeat(n / 12),
     ]) {
       const ratio = growth((text) => {
         for (const address of inlineAddresses(text)) assert.ok(address);

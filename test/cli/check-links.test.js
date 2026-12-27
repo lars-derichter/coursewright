@@ -66,6 +66,15 @@ describe('extractLinks', () => {
       { target: 'c&d.md', line: 2 },
     ]);
   });
+
+  it('finds the target behind a text with brackets or an image in it', () => {
+    const md = '[see [1] here](_files/a.pdf)\n[![a](_files/a.png)](02-b.md)';
+    assert.deepEqual(extractLinks(md), [
+      { target: '_files/a.pdf', line: 1 },
+      { target: '_files/a.png', line: 2 },
+      { target: '02-b.md', line: 2 },
+    ]);
+  });
 });
 
 describe('classify', () => {
