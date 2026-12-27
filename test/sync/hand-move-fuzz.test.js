@@ -25,10 +25,11 @@ const { rng } = require('../helpers/sync-fuzz');
  * nothing): the first run after a move records it, whatever that run is, and
  * the push that follows has to know still that the page shows another file.
  *
- * A push that dies once Canvas has carried out the write of a page is left out:
- * the page then reads as changed on Canvas, a push leaves it for a pull, and so
- * it leaves a later change to its image. That is older than the moves and has
- * nothing to do with them.
+ * A push that dies once Canvas has carried out one of its writes is not among
+ * the commands in between, so that a seed stays the course it was. `DIED` has
+ * the seeds that are run with one instead: the page it had sent read as changed
+ * on Canvas, a push left it for a pull, and so it left a later change to its
+ * image (`noteAlreadySent` in `lib/sync/apply.js`).
  */
 
 afterEach(() => {
@@ -48,6 +49,9 @@ const WITNESSES = [49, 150, 276, 379, 448, 531, 731];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
 
+/** Seeds whose page was left with the image of before by a push that died. */
+const DIED = [193, 351];
+
 const MODULES = ['01-a', '02-b', '03-c'];
 const NAMES = ['x.png', 'y.png'];
 const BYTES = ['p', 'q', 'r', 's'];
@@ -59,7 +63,7 @@ const isPage = (file) => /t\d+\.md$/.test(file);
 const imageOf = (text) => /_files\/(.*)\)/.exec(text)[1];
 const titleOf = (text) => /title: (.*)/.exec(text)[1];
 
-async function runSeed(t, seed) {
+async function runSeed(t, seed, { died = false } = {}) {
   const r = rng(seed);
   /** The tree here, by path. */
   const tree = {};
@@ -141,7 +145,8 @@ async function runSeed(t, seed) {
         if (before[file] !== contents) course.write(file, contents);
       }
 
-      const between = r.pick(BETWEEN);
+      const picked = r.pick(BETWEEN);
+      const between = died ? 'died' : picked;
       steps.push(`between: ${between}`);
       if (['pull', 'sync', 'status'].includes(between)) {
         await course.run(between);
@@ -149,8 +154,10 @@ async function runSeed(t, seed) {
       if (between === 'module') {
         await course.run('push', { module: [r.pick(MODULES)] });
       }
-      if (between === 'lost') {
-        await course.die('push', 1 + r.int(4), undefined, { lost: true });
+      if (between === 'lost' || between === 'died') {
+        await course.die('push', 1 + r.int(4), undefined, {
+          lost: between === 'lost',
+        });
       }
       await course.run('push');
       steps.push('pushed');
@@ -192,6 +199,13 @@ describe('pages and images of a random course, moved by hand', () => {
   it(`show their own image on ${SEEDS.length} seeds`, async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed);
+      mock.restoreAll();
+    }
+  });
+
+  it(`show it after a push that died, on ${DIED.length} seeds`, async (t) => {
+    for (const seed of DIED) {
+      await runSeed(t, seed, { died: true });
       mock.restoreAll();
     }
   });

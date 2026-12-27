@@ -1611,6 +1611,7 @@ describe('rows that name a file an upload replaced', () => {
   function quietCtx(state, courseDir) {
     return {
       plan: { actions: [] },
+      save() {},
       uploading: new Set(),
       published: new Set(),
       state,

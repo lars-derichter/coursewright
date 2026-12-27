@@ -267,7 +267,8 @@ Key properties:
   from the run that re-keyed it after a move without a command until the item is
   pushed or pulled, and only when its links lead to other Canvas files in the
   folder it is in now. See
-  [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
+  [Where a File Goes on Canvas](#where-a-file-goes-on-canvas). And from the save
+  after an upload of a file it names until its body names that file as well.
 - **`left_files`** is only there while a Canvas file that a file item went away
   from is still to be deleted: its id, with its name, its folder, and whether an
   unpublished file item had locked it. See
@@ -794,6 +795,27 @@ new id in the address and with another `verifier`, though nobody touched the
 page. So the second hash is taken of the body with each file under the first id
 the state knows for it and without the `verifier` (`settleFileAddresses` in
 `lib/convert/link-resolver.js`), and such a page is unchanged.
+
+One change on Canvas is the engine's own. A run that dies once Canvas has
+carried out the write of a page, and before the state is saved, leaves a page
+that reads as changed there with a row that does not know of it. So an item
+whose `canvas_hash` moved is compared with the file here as well: what a push
+would send now goes over the fields the gather read, and when that changes
+nothing (`noteAlreadySent` in `lib/sync/apply.js`), the item counts as sent and
+the run records its row. Both bodies are compared as markdown, with the ids
+settled as above, and by what no markdown holds: each element with its
+attributes, the addresses left out (`markupFingerprint` in
+`lib/sync/fingerprint.js`). A changed colour of a `<span>` is in no markdown,
+and without that second comparison it would never reach a page that reads as
+sent. For the same reason nothing is compared while the markdown of the page is
+what the row has: the planner calls that unchanged on Canvas without help, and a
+change made here goes up. Where Canvas takes something out of what it is sent, a
+`style` property it does not allow for one, the two never compare as equal, and
+the page reads as changed, as it did before. It costs no request, and the
+planner gets only the answer: `holdsLocalHash` on the item, with the hash of the
+file it holds for. A name or an indent somebody gave the module item in Canvas
+is neither what the row has nor what is here, and such an item reads as changed
+like any other.
 
 A row an older release wrote has no such hash. An assignment and a discussion
 gain it at the next run that writes, from the course-wide lists; for a page that
@@ -1813,7 +1835,11 @@ hidden.
   the module item that places it, and the object's id is recorded and saved as
   soon as Canvas hands it out. A row with a content id and no `module_item_id`
   is one the next push places, writing the file over the object it names, rather
-  than one it creates again. A run with nothing to apply saves nothing.
+  than one it creates again. The files a page embeds are saved once they are up,
+  before the page is written, with `relink` on the row of each item the run is
+  still to write that names one of them (`markUnshown`), so that a run that
+  stops there leaves none without its image and sends no file twice. A run with
+  nothing to apply saves nothing.
 - **Interrupted reorders**: a reorder parks each file it moves under a temporary
   `__cw_order_<name>` before any lands. A process killed in between leaves files
   parked, and the next `sync`, `push` or `pull` that writes renames them back

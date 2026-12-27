@@ -1563,6 +1563,16 @@ migration, which `npx coursewright migrate` carries out and
   report now names the file under "Left on Canvas", once, with the name it has
   there and the one it had, and it is yours to keep or to delete in the Files
   area. It takes no request more.
+- A `push` that finds a page, an assignment or a discussion on Canvas as it is
+  in `course/` takes it as sent, also when the sync state says otherwise. A run
+  that was cut off once Canvas had the page left it reading as changed on
+  Canvas: every later `push` left it alone, with it any later change to its
+  images, and a `sync` or a `pull` could write the page back over the file here.
+  It asks Canvas nothing more.
+- A new image that two pages show reaches both when the run is cut off, or
+  Canvas refuses the second page, after the image went up. The second page kept
+  a link that led nowhere until somebody changed its text. The next run does not
+  send the image again either.
 - A file no longer opens to students when a run takes one unpublished file item
   off it and could not make another one for it. The new item says
   `published: false` here, and its upload failed, so nothing in the sync state

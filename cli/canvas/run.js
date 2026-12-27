@@ -4,6 +4,7 @@ const {
   foreseeFoundLocks,
   foreseeKeptFiles,
   foreseeUnlocks,
+  noteAlreadySent,
 } = require('../../lib/sync/apply');
 const {
   gatherCanvas,
@@ -619,6 +620,8 @@ async function runCommand(command, options = {}) {
     log.warn(`[${tag}] ${visible(warning)}`);
 
   if (source !== 'local' && !mayRun({ local, canvas, state })) return;
+
+  noteAlreadySent({ local, canvas }, { courseId, courseDir, state });
 
   let policy = { ...pinned, modules };
   const inputs = { base: state, local, canvas };

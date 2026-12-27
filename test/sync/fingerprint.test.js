@@ -11,6 +11,7 @@ const {
   canvasTimestamp,
   hashLocalFile,
   legacyFileFingerprint,
+  markupFingerprint,
   needsContentFetch,
 } = require('../../lib/sync/fingerprint');
 const { hashBinaryFile, hashText } = require('../../lib/project/hash');
@@ -760,6 +761,80 @@ describe('legacyFileFingerprint, the 1.5.2 migration bridge', () => {
       legacyFileFingerprint({ item, content: file }),
       canvasFingerprint({ item, content: file }, 'file'),
     );
+  });
+});
+
+describe('markupFingerprint', () => {
+  const same = (a, b) => markupFingerprint(a) === markupFingerprint(b);
+
+  it('tells apart what no markdown holds', () => {
+    for (const [a, b] of [
+      [
+        '<span style="color: red;">x</span>',
+        '<span style="color: blue;">x</span>',
+      ],
+      ['<div class="a">x</div>', '<div class="b">x</div>'],
+      [
+        '<a href="https://e.org/" target="_blank">x</a>',
+        '<a href="https://e.org/">x</a>',
+      ],
+      [
+        '<img src="x.png" alt="x" width="10">',
+        '<img src="x.png" alt="x" width="30">',
+      ],
+      ['<p>x</p>', '<p>x</p><p></p>'],
+    ]) {
+      assert.equal(same(a, b), false, `${a} and ${b}`);
+    }
+  });
+
+  it('takes an address as Canvas writes it for the one that was sent', () => {
+    const host = 'https://canvas.example.com';
+    // The recording `p7b-g9b-push`: a host, a verifier, and where each leads.
+    assert.ok(
+      same(
+        '<p><a href="/courses/1/pages/other">o</a> ' +
+          '<img style="height: 0.8em;" src="/courses/1/files/7/preview" alt="" /></p>',
+        `<p><a href="${host}/courses/1/pages/other" ` +
+          `data-api-endpoint="${host}/api/v1/courses/1/pages/other" ` +
+          'data-api-returntype="Page">o</a> ' +
+          `<img style="height: 0.8em;" src="${host}/courses/1/files/7/preview?verifier=abc" ` +
+          `alt="" loading="lazy" data-api-endpoint="${host}/api/v1/courses/1/files/7" ` +
+          'data-api-returntype="File"></p>',
+      ),
+    );
+  });
+
+  it('reads no element in the text of a code block or in a quoted value', () => {
+    assert.ok(
+      same(
+        '<pre><code>&lt;b class="x"&gt;</code></pre>',
+        '<pre><code>y</code></pre>',
+      ),
+    );
+    assert.ok(
+      same('<img alt="a > b" class="c">', '<img class="c" alt="a &gt; b">'),
+    );
+    assert.equal(
+      same('<img alt="a > b" class="c">', '<img alt="a > b" class="d">'),
+      false,
+    );
+  });
+
+  it('calls a body Canvas took something out of another one', () => {
+    // The probe `a2-p1-sanitiser`: Canvas stores no `font-weight` and no `onclick`.
+    assert.equal(
+      same(
+        '<p style="color: red; font-weight: bold; margin: 4px;">x</p>',
+        '<p style="color: red;  margin: 4px;">x</p>',
+      ),
+      false,
+    );
+    assert.equal(same('<p onclick="alert(3)">x</p>', '<p>x</p>'), false);
+  });
+
+  it('answers for a body that is missing', () => {
+    assert.equal(markupFingerprint(null), markupFingerprint(''));
   });
 });
 
