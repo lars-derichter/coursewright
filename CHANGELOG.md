@@ -2336,6 +2336,10 @@ migration, which `npx coursewright migrate` carries out and
   runs at once no longer install from and delete each other's files.
 - The tests run git without the configuration of the machine. With commit
   signing on, every commit a test makes was signed, and one failed under load.
+- When a stage of `npm run test:vscode` runs out of time, the message names it.
+  `CW_VSCODE_TIMEOUT_MS` bounds packaging the extension, installing it and each
+  run of the extension host by itself, and every one of them was reported as
+  "killing the host". See [Tests](docs/tests.md#the-extension-host-smoke-test).
 - `npm test` leaves no folder behind in the temp directory. Eleven test files
   made one for each test and removed none, some 550 a run. They are removed now,
   and `npm test` fails a test file that leaves one

@@ -55,13 +55,16 @@ const {
  * - **The run is bounded.** A wedged extension host is a CI job that never
  *   finishes rather than one that fails, and neither `runTests()` nor Electron
  *   has a timeout of its own. This spawns the host itself so it can kill the
- *   process tree when the bound is reached.
+ *   process tree when the bound is reached. Packaging, the install and each of
+ *   the two host runs are stages with the whole bound each, and the message
+ *   names the one that ran out of it.
  *
  * Environment:
  * - `CW_VSCODE_VERSION` — which VS Code to run. Defaults to the floor in the
  *   extension's `engines.vscode`, so CI is reproducible and the floor is a
  *   claim the test actually makes. `stable` is worth a run now and then.
- * - `CW_VSCODE_TIMEOUT_MS` — the bound on the host run.
+ * - `CW_VSCODE_TIMEOUT_MS` — the bound on each stage. The download of VS Code
+ *   is none of them, and is not bounded.
  */
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -199,9 +202,10 @@ let running = null;
 /**
  * Run a command to completion, or kill it and everything under it when
  * `timeoutMs` runs out. Resolves with the exit code; rejects only when the
- * command could not be started at all.
+ * command could not be started at all. `stage` is what the command is for, for
+ * the message.
  */
-function spawnBounded(command, args, timeoutMs, extraEnv = {}) {
+function spawnBounded(stage, command, args, timeoutMs, extraEnv = {}) {
   // VS Code's Windows CLI is `bin/code.cmd`, and since CVE-2024-27980 Node
   // refuses to spawn a `.cmd` or `.bat` without a shell. Through a shell every
   // value carries its own quotes rather than being argued about: a Windows
@@ -234,7 +238,7 @@ function spawnBounded(command, args, timeoutMs, extraEnv = {}) {
     const timer = setTimeout(() => {
       timedOut = true;
       process.stderr.write(
-        `\ntest:vscode: no exit after ${timeoutMs}ms, killing the host\n`,
+        `\ntest:vscode: no end to ${stage} after ${timeoutMs}ms, killing it\n`,
       );
       killTree(child.pid, 'SIGTERM');
       hardKill = setTimeout(() => {
@@ -369,6 +373,18 @@ function fail(message) {
   process.exit(1);
 }
 
+/** Stop when a stage ran out of time or failed; `advice` is for the first. */
+function requirePassed(stage, { code, signal, timedOut }, timeoutMs, advice) {
+  if (timedOut) {
+    fail(
+      `${stage} did not finish within ${timeoutMs}ms and was killed. ${advice}`,
+    );
+  }
+  if (code !== 0) fail(`${stage} exited ${code ?? signal}`);
+}
+
+const MORE_TIME = 'Set CW_VSCODE_TIMEOUT_MS to give each stage longer.';
+
 /** The extension host's command line, for one folder and its window state. */
 function hostArgs(folder, userDataDir) {
   return [
@@ -428,20 +444,22 @@ async function main() {
   // The script `vscode:install` packages with, so this is the artifact an
   // author installs. The last `-o` is the one that counts, and it is what
   // keeps two runs from writing one file.
+  const packaging = 'packaging the extension';
   const packaged = await spawnBounded(
+    packaging,
     process.platform === 'win32' ? 'npm.cmd' : 'npm',
     ['--prefix', ROOT, 'run', 'vscode:package', '--', '-o', VSIX],
     timeoutMs,
   );
-  if (packaged.code !== 0) {
-    fail(`packaging the extension exited ${packaged.code ?? packaged.signal}`);
-  }
+  requirePassed(packaging, packaged, timeoutMs, MORE_TIME);
 
   // Both directories are new. A stale install would let a command that no
   // longer exists answer for itself, and a stale user-data directory remembers
   // which views were open, which decides whether the extension is already awake
   // when the first case asserts that it is not.
+  const installing = `installing ${path.basename(VSIX)}`;
   const install = await spawnBounded(
+    installing,
     cli,
     [
       '--install-extension',
@@ -453,11 +471,7 @@ async function main() {
     ],
     timeoutMs,
   );
-  if (install.code !== 0) {
-    fail(
-      `installing ${path.basename(VSIX)} exited ${install.code ?? install.signal}`,
-    );
-  }
+  requirePassed(installing, install, timeoutMs, MORE_TIME);
 
   const runs = [
     {
@@ -476,25 +490,20 @@ async function main() {
   for (const run of runs) {
     run.build();
     process.stdout.write(`\n# layout: ${run.layout} (${run.folder})\n`);
+    const hosting = `the extension host (${run.layout} layout)`;
     const host = await spawnBounded(
+      hosting,
       executable,
       hostArgs(run.folder, run.userDataDir),
       timeoutMs,
       { CW_SMOKE_LAYOUT: run.layout },
     );
-    if (host.timedOut) {
-      fail(
-        `the extension host (${run.layout} layout) did not finish within ` +
-          `${timeoutMs}ms and was killed. It hung; the last case it ` +
-          'reported is where.',
-      );
-    }
-    if (host.code !== 0) {
-      fail(
-        `the extension host (${run.layout} layout) exited ` +
-          `${host.code ?? host.signal}`,
-      );
-    }
+    requirePassed(
+      hosting,
+      host,
+      timeoutMs,
+      'It hung; the last case it reported is where.',
+    );
   }
   process.stdout.write(`\ntest:vscode: passed against VS Code ${version}\n`);
 }

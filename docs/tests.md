@@ -595,8 +595,12 @@ and runs a CLI command in 1.93. It does not exercise every command, and the CLI
 itself runs on the `node` from PATH rather than on the editor's bundled Node, so
 the editor's version says nothing about which Node the CLI needs. Running it
 against `stable` now and then is how you find out that the newest editor broke
-something. `CW_VSCODE_TIMEOUT_MS` moves the bound on the host run, which
-defaults to three minutes.
+something. `CW_VSCODE_TIMEOUT_MS` moves the bound, which defaults to three
+minutes. Each stage has the whole of it: packaging the extension, installing it,
+and each of the two host runs. A stage that runs out of it is killed, and the
+message names it; packaging, which fetches `vsce` through `npx`, can take longer
+than the bound on a slow machine. The download of VS Code before it has no
+bound.
 
 **One case does not run on Windows, and says so.** Proving that the contributed
 sidebar is bound to the tree the extension builds means catching the read VS
