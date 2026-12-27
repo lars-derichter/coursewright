@@ -138,6 +138,81 @@ describe('a link to a path of the machine', () => {
     ]);
   });
 
+  it('takes every other attribute with such a path out of its tag in the markdown', () => {
+    const machineLinks = [];
+    const out = preprocessPlainItem(
+      [
+        '<video controls poster="/Users/someone/a.png" src="https://example.org/a.mp4"></video>',
+        '<a href="https://example.org/" ping="https://example.org/p file:///Users/someone/p">web</a>',
+        '<embed src=\'/Users/someone/a.pdf\' type="application/pdf">',
+        '<object data="C:\\Users\\someone\\a.pdf"></object>',
+        '<table background=/Users/someone/b.png><tr><td>cell</td></tr></table>',
+        '<div style="color: red; background: url(&quot;/Users/someone/c.png&quot;)">text</div>',
+        '<picture><source srcset="/Users/someone/d.png 2x, _files/d.png"></picture>',
+        '<blockquote cite="file:///Users/someone/e.html">words</blockquote>',
+      ].join('\n\n'),
+      item,
+      { machineLinks },
+    );
+    assert.equal(
+      out,
+      [
+        '<video controls src="https://example.org/a.mp4"></video>',
+        '<a href="https://example.org/">web</a>',
+        '<embed type="application/pdf">',
+        '<object></object>',
+        '<table><tr><td>cell</td></tr></table>',
+        '<div>text</div>',
+        '<picture><source></picture>',
+        '<blockquote>words</blockquote>',
+      ].join('\n\n'),
+    );
+    const FROM_ROOT =
+      'An address from the root of the website, or of a disk, leads nowhere from a document.';
+    const ON_COMPUTER = 'A path on a computer leads nowhere from a document.';
+    const line = (attribute, address, reason) =>
+      `Left out the attribute ${attribute} on the page "course/01-mod/01-page.md": ${address}. ${reason}`;
+    assert.deepEqual(machineLinkLines(machineLinks, new Map()), [
+      line('`poster` of `<video>`', '/Users/someone/a.png', FROM_ROOT),
+      line('`ping` of `<a>`', 'file:///Users/someone/p', ON_COMPUTER),
+      line('`src` of `<embed>`', '/Users/someone/a.pdf', FROM_ROOT),
+      line('`data` of `<object>`', 'C:\\Users\\someone\\a.pdf', ON_COMPUTER),
+      line('`background` of `<table>`', '/Users/someone/b.png', FROM_ROOT),
+      line('`style` of `<div>`', '/Users/someone/c.png', FROM_ROOT),
+      line('`srcset` of `<source>`', '/Users/someone/d.png', FROM_ROOT),
+      line(
+        '`cite` of `<blockquote>`',
+        'file:///Users/someone/e.html',
+        ON_COMPUTER,
+      ),
+    ]);
+  });
+
+  it('leaves such an attribute alone in code, with another address and as text', () => {
+    const every = (md) => {
+      const found = [];
+      const out = unlinkMachinePaths(md, 'a.md', found, undefined, {
+        everyTag: true,
+      });
+      return [out, found.length];
+    };
+    for (const md of [
+      '`<video poster="/Users/someone/a.png">`',
+      '    <embed src="/Users/someone/a.pdf">',
+      '<!-- <embed src="/Users/someone/a.pdf"> -->',
+      '\\<embed src="/Users/someone/a.pdf">',
+      '<video poster="_files/a.png" src="https://example.org/Users/a.mp4"></video>',
+      '<div style="background: url(_files/c.png)" title="/Users/someone">text</div>',
+      '<img alt="C:\\Users\\someone" src="_files/a.png" srcset="_files/a.png 2x">',
+      '<a ping="/">home</a>',
+    ]) {
+      assert.deepEqual(every(md), [md, 0], md);
+    }
+    // A format that keeps no tag is not asked, and loses nothing by it.
+    const kept = '<video poster="/Users/someone/a.png"></video>';
+    assert.equal(unlinkMachinePaths(kept, 'a.md'), kept);
+  });
+
   it('leaves a link to the home page of the website alone, in each form', () => {
     // What becomes of it is the rule for a page only the website has.
     for (const md of [

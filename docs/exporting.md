@@ -90,7 +90,11 @@ the path has the names of your folders in it and leads nowhere from a document.
 The export names the page and the address. An address from the root of the
 website, `/plan.pdf`, looks the same and goes the same way, and the line says
 that it is one or the other. The root by itself, `/`, is the home page of the
-website and no path: this rule leaves it alone.
+website and no path: this rule leaves it alone. A markdown export keeps the tags
+of a page as they are, so there the same goes for the address of a player or a
+frame, and for any other attribute of a tag that holds such a path, a `poster`,
+the `data` of an `<object>` or a `style` with it in a `url()`: the attribute
+goes, and the export names it.
 
 Output lands in `exports/` (gitignored). A whole-course export takes its title,
 and its filename, from `title` in `course.config.yml`

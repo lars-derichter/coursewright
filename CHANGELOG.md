@@ -867,6 +867,11 @@ migration, which `npx coursewright migrate` carries out and
 - A markdown export leaves a path on your computer out of the tag of a player or
   a frame too, `<video src="/Users/you/a.mp4">`, and says so. A PDF and a Word
   document hold no such tag.
+- It does the same for every other attribute of a tag that holds an address: the
+  `poster` of a `<video>`, the `data` of an `<object>`, the `src` of an
+  `<embed>`, a `ping`, a `background`, a `cite`, a `srcset` and a `style` with
+  the path in a `url()`. The attribute goes, the rest of the tag stays, and the
+  export names the attribute and the page.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word

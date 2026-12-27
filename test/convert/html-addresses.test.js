@@ -2,7 +2,9 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
+  dropAttributes,
   htmlAddresses,
+  htmlOpeningTag,
   mapHtmlAddresses,
 } = require('../../lib/convert/html-addresses');
 const { extractFileReferences } = require('../../lib/convert/link-resolver');
@@ -44,6 +46,59 @@ describe('mapHtmlAddresses', () => {
       '<a href="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&amp;" title="t">x</a> <img src=\'b.png\'>',
       'and leaves a tag without one byte for byte',
     );
+  });
+});
+
+describe('dropAttributes', () => {
+  const without = (html, names) =>
+    html.replace(htmlOpeningTag(), (tag) =>
+      dropAttributes(tag, ({ name }) => names.includes(name)),
+    );
+
+  it('takes an attribute out of a tag with its value, however it is quoted', () => {
+    for (const [html, names, out] of [
+      [
+        '<video controls poster="a.png" src=b.mp4>',
+        ['poster'],
+        '<video controls src=b.mp4>',
+      ],
+      [
+        "<a\n  HREF = 'a.md'\n  PING=b>x</a>",
+        ['ping'],
+        "<a\n  HREF = 'a.md'>x</a>",
+      ],
+      ['<td background=a.png class="b"/>', ['background', 'class'], '<td/>'],
+      ['<x-y data="a" data="b">', ['data'], '<x-y>'],
+    ]) {
+      assert.equal(without(html, names), out);
+    }
+  });
+
+  it('asks about a value with its entities read, and not without a value', () => {
+    const asked = [];
+    const tag = '<div hidden style="a:url(&quot;b&amp;c&quot;)" title=\'d\'>';
+    assert.equal(
+      dropAttributes(tag, (found) => {
+        asked.push(found);
+        return false;
+      }),
+      tag,
+    );
+    assert.deepEqual(asked, [
+      { element: 'div', name: 'style', value: 'a:url("b&c")' },
+      { element: 'div', name: 'title', value: 'd' },
+    ]);
+  });
+
+  it('leaves a comment, a closing tag and a tag behind a backslash alone', () => {
+    for (const html of [
+      '<!-- <a ping="b"> -->',
+      '</a ping="b">',
+      '\\<a ping="b">',
+      'a < b ping="c">',
+    ]) {
+      assert.equal(without(html, ['ping']), html);
+    }
   });
 });
 
