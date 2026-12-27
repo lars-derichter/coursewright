@@ -837,11 +837,13 @@ describe('a file item that says published, on an open file', () => {
     assert.equal(rowOf(course).canvas_id, second);
     assert.ok(!isOpen(course, second));
     assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
-    assert.match(out, /publish it in the Files area/);
+    assert.match(out, /02-next\/01-other\.md closes it/);
+    assert.match(out, /`npx coursewright publish 01-start\/02-word\.md`/);
 
     // A later run that takes that item off does not know whose lock it was, so
-    // the file stays as the first run named it, and a sync says so here.
-    await course.run('push', { pruneCanvas: true });
+    // the file stays as it is, and the run and a sync after it say so.
+    const later = await course.run('push', { pruneCanvas: true });
+    assert.match(later, /left locked\n[^\n]*02-word\.md is on it\n/);
     assert.deepEqual(written(course), ['DELETE /modules/1001/items/5002']);
     assert.ok(!isOpen(course, second));
     assert.match(await course.run('sync'), /1 item marked unpublished/);

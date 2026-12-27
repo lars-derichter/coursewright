@@ -485,8 +485,18 @@ function leftLockedLines(files) {
       ),
     ),
     ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
-    ...foundLocked(files.filter(({ closes, marked }) => closes && !marked)),
-    ...foundLocked(files.filter(({ closes, marked }) => closes && marked)),
+    ...[false, true].flatMap((marked) => {
+      const found = files.filter(
+        (file) => file.closes && (file.marked === true) === marked,
+      );
+      return [
+        ...foundLocked(
+          found.filter((file) => !file.closers && !file.closerOff),
+        ),
+        ...foundClosed(found.filter((file) => file.closers)),
+        ...foundClosed(found.filter((file) => file.closerOff)),
+      ];
+    }),
     ...hiddenLocked(files.filter(({ hidden }) => hidden)),
   ];
 }
@@ -589,8 +599,67 @@ function foundLocked(files) {
   ];
 }
 
+/**
+ * The ones that another file item of the course, unpublished, had closed: it is
+ * on the file in Canvas still (`closers`), or the run took it off (`closerOff`).
+ * The file stays closed either way, so this says how it opens. With `ahead` in a
+ * preview, and with `marked` after a sync that wrote the state here.
+ */
+function foundClosed(files, { ahead = false } = {}) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  const { marked, closerOff } = files[0];
+  const itemPath = one ? files[0].closes : '<path>';
+  const lineOf = ({ ref, fileId, pages, closes, closers }) =>
+    `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closes} ` +
+    (closers
+      ? `${ahead ? 'would be' : 'is'} on it${ahead ? '' : ' now'}, and ` +
+        `${closers.join(' and ')} ${closers.length === 1 ? 'closes' : 'close'} it`
+      : 'is on it');
+  const why = closerOff
+    ? `An unpublished file item of this course had ${it} locked. That item ` +
+      `${ahead ? 'would be' : 'is'} off the ${one ? 'file' : 'files'} ` +
+      `${ahead ? 'then' : 'now'}, Canvas keeps the lock, and no later run ` +
+      `opens ${it} by itself.`
+    : `An unpublished file item of this course has ${it} locked and is still ` +
+      `on ${it} in Canvas. ` +
+      (ahead
+        ? 'Only a run that takes that item off as it brings the other one ' +
+          `there opens ${it}: add \`--prune-canvas\` when it is gone here.`
+        : `A later run that takes that item off leaves ${it} locked.`);
+  const state =
+    `So the file item ${ahead ? 'would be' : 'is'} unpublished on Canvas, ` +
+    `${marked ? 'and says `published: false` here now' : 'whatever it says here'}.`;
+  const publish = `\`npx coursewright publish ${itemPath}\`, then sync`;
+  return [
+    ...files.map(lineOf),
+    `  ${why} ${state} If students should have ${it}, ` +
+      (marked
+        ? `publish the file item again: ${publish}.`
+        : 'let a `sync` write `published: false` here and publish the file ' +
+          `item again: ${publish}.`),
+  ];
+}
+
 /** The ones a run would bring a file item to and leave locked, in a preview. */
 function wouldLeaveLockedLines(files) {
+  return [
+    ...wouldLeaveFoundLines(
+      files.filter(({ closers, closerOff }) => !closers && !closerOff),
+    ),
+    ...foundClosed(
+      files.filter(({ closers }) => closers),
+      { ahead: true },
+    ),
+    ...foundClosed(
+      files.filter(({ closerOff }) => closerOff),
+      { ahead: true },
+    ),
+  ];
+}
+
+function wouldLeaveFoundLines(files) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const it = one ? 'it' : 'them';

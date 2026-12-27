@@ -1366,6 +1366,15 @@ migration, which `npx coursewright migrate` carries out and
   Canvas takes for the same file. The file and the item are under "Locked on
   Canvas before this run, and left locked" now, also after a `sync`, and a dry
   run and `status` say so beforehand.
+- The report names the course's own file item that keeps a file closed. A file
+  item that says `published: true` can go to a file that an unpublished one had
+  closed and that is still on Canvas, because its file here is gone and no prune
+  took it off yet. The run said that somebody may have locked the file in Canvas
+  on purpose. It now names the item that closes the file and says what opens it,
+  and so does a dry run. The later run with `--prune-canvas` that takes that
+  item off names the file as well, with the item that is on it: the file stays
+  closed until you publish that item again. See
+  [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - `status` no longer lists the file behind a file item as one nothing embeds any
   more, and a dry run with `--prune-canvas` no longer says it would delete it.
   That happened once no page linked the file itself any longer, for instance
