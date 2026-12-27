@@ -51,7 +51,7 @@ function child(script) {
   const proc = spawn(
     process.execPath,
     ['-e', `const lock = require(${JSON.stringify(LOCK_MODULE)});\n${script}`],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    { stdio: ['pipe', 'pipe', 'pipe'] },
   );
   let out = '';
   let resolveReady;
@@ -211,17 +211,22 @@ describe('the lock across processes', () => {
   });
 
   it('lets exactly one of several processes started together have it', async () => {
+    // The one that has it keeps it until its input closes, which is when all
+    // five have said how it went: on a slow machine the last may start seconds
+    // after the first.
     const runs = Array.from({ length: 5 }, () =>
       child(
         `try {\n` +
           `  lock.acquireLock({ command: 'push', file: ${JSON.stringify(file)} });\n` +
-          `  console.log('GOT');\n` +
-          `  setTimeout(() => {}, 800);\n` +
+          `  console.log('GOT, READY');\n` +
+          `  process.stdin.resume();\n` +
           `} catch (err) {\n` +
-          `  console.log(err.name);\n` +
+          `  console.log(err.name + ', READY');\n` +
           `}`,
       ),
     );
+    await Promise.all(runs.map((run) => Promise.race([run.ready, run.done])));
+    for (const run of runs) run.proc.stdin.end();
     const results = await Promise.all(runs.map((run) => run.done));
     const got = results.filter((result) => result.out.includes('GOT'));
     const refused = results.filter((result) =>
