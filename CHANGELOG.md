@@ -2179,7 +2179,9 @@ migration, which `npx coursewright migrate` carries out and
   wrote that into the page: the image was gone from the website, and `validate`
   and a push no longer said anything of it. Where an earlier pull wrote the host
   into a page, take it out by hand. An address on Canvas that your page does not
-  have still comes in as Canvas gives it.
+  have still comes in as Canvas gives it. One from the page itself, `[up](../)`,
+  which Canvas gives back as it was sent, stays as you typed it, beside a link
+  to `/` too.
 - The error about an address in other capitals than its file ends with the
   address to type (`Write it as ../_files/my%20plan.pdf`), where it gave the
   file's path under `course/`. The error about an address from the root of the

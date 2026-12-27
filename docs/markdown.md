@@ -170,7 +170,11 @@ changed here since the last push, and every address of a page you pull for the
 first time, in a fresh clone without the page for example. A pull of an earlier
 version wrote the Canvas address into every such page it changed. Search
 `course/` for the address of your Canvas, and where a hit is not a link to
-Canvas itself (`/courses/…`), take the host off again.
+Canvas itself (`/courses/…`), take the host off again. An address from the page
+(`../`, `#top`) is stored as you typed it and comes back the same. A page that
+has one address both ways, `/plan.pdf` and
+`https://school.instructure.com/plan.pdf`, gets the short one for both: Canvas
+gives the two back as one.
 
 An image can also be its own module item instead of part of a page: a file-item
 wrapper with `file_ref` (see [Frontmatter](frontmatter.md#file-item)) renders
