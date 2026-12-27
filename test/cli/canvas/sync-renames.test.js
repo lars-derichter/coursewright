@@ -230,6 +230,142 @@ describe('recordRenames', () => {
     assert.ok(state.files['01-introduction/_files/one.png']);
   });
 
+  describe('with an upload that got no answer', () => {
+    // The mark is by the path of the binary and has the place it was sent to.
+    const place = (name, folder) => ({ name, folder });
+    const withMarks = (modules, marks) => {
+      const state = writeState(modules);
+      state.unanswered_uploads = marks;
+      fs.writeFileSync(file, JSON.stringify(state));
+    };
+    const TWO = {
+      '01-intro': { id: 100, items: { '01-intro/01-a.md': pageRow(1, 'a') } },
+      '02-setup': { id: 200, items: { '02-setup/01-b.md': pageRow(2, 'b') } },
+    };
+    const KEY = place('key.pdf', '01-intro/_files');
+
+    it('carries it with a renamed module, and keeps the place', () => {
+      withMarks(TWO, { '01-intro/_files/key.pdf': KEY });
+      recordRenames(
+        [{ fromDir: courseDir, renames: [{ from: '01-intro', to: '01-in' }] }],
+        opts(),
+      );
+      assert.deepEqual(readState().unanswered_uploads, {
+        '01-in/_files/key.pdf': KEY,
+      });
+    });
+
+    it('carries it past the one of a module that changes places with it', () => {
+      const other = place('key.pdf', '02-setup/_files');
+      withMarks(TWO, {
+        '01-intro/_files/key.pdf': KEY,
+        '02-setup/_files/key.pdf': other,
+      });
+      recordRenames(
+        [
+          {
+            fromDir: courseDir,
+            renames: [
+              { from: '02-setup', to: '01-setup' },
+              { from: '01-intro', to: '02-intro' },
+            ],
+          },
+        ],
+        opts(),
+      );
+      assert.deepEqual(readState().unanswered_uploads, {
+        '02-intro/_files/key.pdf': KEY,
+        '01-setup/_files/key.pdf': other,
+      });
+    });
+
+    it('carries it with a file whose item has no row yet', () => {
+      // rename-item and move-item: the run ended before the item was made, so
+      // the mark is all the state has of it.
+      withMarks(TWO, {
+        '01-intro/02-key.pdf': place('02-key.pdf', '01-intro'),
+      });
+      const moved = recordRenames(
+        [
+          {
+            fromDir: at('01-intro'),
+            renames: [{ from: '02-key.pdf', to: '03-answers.pdf' }],
+          },
+        ],
+        opts(),
+      );
+      assert.equal(moved, 1);
+      assert.deepEqual(readState().unanswered_uploads, {
+        '01-intro/03-answers.pdf': place('02-key.pdf', '01-intro'),
+      });
+    });
+
+    it('carries it with a binary that goes to another module', () => {
+      // movetomodule-item: the wrapper, then the binary `carry-assets` moves.
+      withMarks(TWO, { '01-intro/_files/key.pdf': KEY });
+      recordRenames(
+        [
+          {
+            fromDir: at('01-intro'),
+            toDir: at('02-setup'),
+            renames: [{ from: '02-key.md', to: '02-key.md' }],
+          },
+          {
+            fromDir: at('01-intro'),
+            toDir: at('02-setup'),
+            renames: [{ from: '_files/key.pdf', to: '_files/key.pdf' }],
+          },
+        ],
+        opts(),
+      );
+      assert.deepEqual(readState().unanswered_uploads, {
+        '02-setup/_files/key.pdf': KEY,
+      });
+    });
+
+    it('keeps the form of an accent the file has', () => {
+      const loose = '01-cafe\u0301';
+      withMarks(
+        { '01-caf\u00e9': { id: 100 } },
+        { '01-caf\u00e9/_files/cle\u0301.pdf': KEY },
+      );
+      recordRenames(
+        [
+          {
+            fromDir: courseDir,
+            renames: [{ from: loose, to: '02-cafe\u0301' }],
+          },
+        ],
+        opts(),
+      );
+      assert.deepEqual(readState().unanswered_uploads, {
+        '02-caf\u00e9/_files/cl\u00e9.pdf': KEY,
+      });
+    });
+
+    it('loses neither where one would land on another', () => {
+      const other = place('key.pdf', '02-setup/_files');
+      withMarks(TWO, {
+        '01-intro/_files/key.pdf': KEY,
+        '02-setup/_files/key.pdf': other,
+      });
+      recordRenames(
+        [
+          {
+            fromDir: at('01-intro'),
+            toDir: at('02-setup'),
+            renames: [{ from: '_files/key.pdf', to: '_files/key.pdf' }],
+          },
+        ],
+        opts(),
+      );
+      assert.deepEqual(readState().unanswered_uploads, {
+        '01-intro/_files/key.pdf': KEY,
+        '02-setup/_files/key.pdf': other,
+      });
+    });
+  });
+
   it('carries reordered modules past each other', () => {
     // move-module, and delete-module's gap-closing renumber.
     writeState({

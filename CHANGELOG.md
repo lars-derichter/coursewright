@@ -2295,6 +2295,11 @@ migration, which `npx coursewright migrate` carries out and
 - Two file items on one file that you publish together take one request to
   Canvas. Canvas publishes the second with the first, and the request for it
   changed nothing.
+- A command that renames or moves an item or a module takes the note of an
+  upload without an answer along. When the connection drops while a file goes up
+  for an unpublished item, the next run looks for that file on Canvas and locks
+  it. A rename in between left the note under the old path, so `status` and the
+  run after it named a file that is not there.
 - `npx coursewright preview` and `build`, stopped by a signal that reaches the
   CLI alone at the moment it starts Docusaurus, stop Docusaurus too. In that
   moment the signal ended the CLI and left Docusaurus running, a preview holding

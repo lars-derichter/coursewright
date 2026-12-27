@@ -1,7 +1,13 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
+const path = require('path');
+
+const { applyRenames } = require('../../cli/course-changes');
 const { filesCourse } = require('../helpers/files-course');
+const { attachSyncStateListener } = require('../helpers/sync-state-listener');
+
+attachSyncStateListener();
 
 /**
  * Canvas opens a new upload to students, and the run locks the file in the next
@@ -276,5 +282,56 @@ describe('the mark of an upload', () => {
     });
     await course.run('push');
     assert.equal(seen, undefined);
+  });
+});
+
+describe('an upload without an answer whose module a command renames', () => {
+  /** The file is on Canvas, open, and then `rename-module` ran. */
+  async function renamed(t) {
+    const { course } = await lost(t);
+    course.move('01-start', '01-begin');
+    await applyRenames(
+      [
+        {
+          fromDir: course.path(''),
+          renames: [{ from: '01-start', to: '01-begin' }],
+        },
+      ],
+      {
+        courseDir: course.path(''),
+        file: path.join(course.path(''), '..', '.canvas-sync.json'),
+      },
+    );
+    assert.deepEqual(course.state().unanswered_uploads, {
+      '01-begin/_files/course.docx': MARK,
+    });
+    return course;
+  }
+
+  it('is locked by the next push, which names the file by its path now', async (t) => {
+    const course = await renamed(t);
+    const status = await course.run('status');
+    assert.match(status, /- 01-begin\/_files\/course\.docx\n/);
+    const out = await course.run('push');
+    assert.match(out, /after all[^\n]*\n {2}- 01-begin\/_files\/course\.docx/);
+    assert.deepEqual(locks(course)[0], [7000, { locked: true }]);
+    assert.ok(!isOpen(course));
+    assert.equal(course.state().unanswered_uploads, undefined);
+  });
+
+  it('is locked as well when the author publishes the item now', async (t) => {
+    // The item goes up to its new folder, beside the file that was sent first.
+    const course = await renamed(t);
+    course.write('01-begin/02-word.md', wrapper(true));
+    await course.run('push');
+    const { canvas_id: id } =
+      course.state().modules['01-begin'].items['01-begin/02-word.md'];
+    assert.notEqual(id, 7000);
+    assert.ok(isOpen(course, id));
+    await course.run('push');
+    assert.ok(!isOpen(course), 'no item is on it');
+    assert.ok(isOpen(course, id));
+    assert.equal(course.state().unanswered_uploads, undefined);
+    assert.match(await course.run('status'), /Nothing to do/);
   });
 });

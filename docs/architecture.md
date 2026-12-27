@@ -1220,7 +1220,11 @@ and when the run publishes a file item on that binary. A file somebody put there
 under that name in between cannot be told from the one the upload left, so the
 run locks it and says so. Bytes that go over a file Canvas already has get no
 such mark: when their answer is lost, that file is as open or as locked as it
-was.
+was. A command that renames the file, its item or its module carries the mark to
+the new path (`moveUploadMarks` in `lib/sync/state.js`) and leaves the place in
+it, which is where the upload went. So a published item whose file goes up to
+its new place does not take the mark away (`isSentTo`): the next run still locks
+the first file.
 
 To lock a file again takes knowing that it was locked: from the file its row
 named, read before the upload, or from a file item Canvas listed on it. A file
