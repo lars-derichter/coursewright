@@ -2723,6 +2723,13 @@ migration, which `npx coursewright migrate` carries out and
   which exited 1 and named a page that it had just deleted as what held the
   folder. A page or a wrapper that stays holds a folder back as before, and the
   report names that one.
+- A `push` or a `sync` that finishes the work of a run that could not lock a
+  file after its upload, or that was cut off there, no longer sends the same
+  bytes again. Canvas opens a file for those, so it locked the file, opened it
+  with the upload and locked it once more: students could open a file that you
+  or a colleague had locked for most of a second. The row of the file item now
+  has `next_file` and `next_sha256` from the answer to the upload on, and the
+  next run reads there that nothing is left to send.
 
 ### For Work on Coursewright Itself
 

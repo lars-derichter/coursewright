@@ -1167,7 +1167,12 @@ describe('an upload that comes back under a new file id', () => {
     assert.match(outcome.errors[0].error, /status 403/);
     assert.deepEqual(moduleItemWrites(calls), []);
     assert.deepEqual(fileDeletes(calls), []);
-    assert.deepEqual(state.modules['01-intro'].items[WRAPPER], rowBefore);
+    // But for where the bytes are, so that the next run does not send them again.
+    const { next_file, next_sha256, ...row } =
+      state.modules['01-intro'].items[WRAPPER];
+    assert.deepEqual(row, rowBefore);
+    assert.equal(next_file, NEW_FILE_ID);
+    assert.match(next_sha256, /^[0-9a-f]{64}$/);
   });
 });
 

@@ -880,11 +880,9 @@ describe('an item a push makes', () => {
     process.exitCode = 0;
     await course.run('push');
     assert.equal(course.published('01-intro/26-dropped.txt'), false);
-    // The item is still to be made, and what is made with it goes up first.
-    assert.deepEqual(
-      course.canvas.uploads.map((upload) => upload.id),
-      [id],
-    );
+    // The item is still to be made, on the file that has its bytes already.
+    assert.deepEqual(course.canvas.uploads, []);
+    assert.equal(course.row('01-intro/26-dropped.txt').canvas_id, id);
   });
 
   it('does not publish the quiz a reference names', async (t) => {

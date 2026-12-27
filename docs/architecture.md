@@ -259,17 +259,16 @@ Key properties:
   `published: false`, when the file was locked on Canvas before the item took
   that state. The lock is somebody's in Canvas and not the item's, so it stays
   when the item goes. See [The Lock of a File](#the-lock-of-a-file).
-- **`next_file`** on the row of a file item is only there while the item is
-  going to another Canvas file: the id of that file, from before its new module
-  item is made until the row names both, with the hash of its bytes in
-  `next_sha256`. See
+- **`next_file`** on the row of a file item is only there from the answer to the
+  upload of its binary until the item is recorded: the id of the file the bytes
+  are in, with their hash in `next_sha256`. See
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 - **`left_item`** on such a row is only there from then until the module item it
   had on the old file is deleted: the id of that module item. The row of a page,
   an assignment or a discussion has it from the save after the object was made
   again until the old module item is deleted. It goes as well in the run that no
   longer finds that module item on Canvas, and so does a `next_file` that no
-  module item is on.
+  module item is on, once no update of the item is due.
 - **`relink`** on the row of a page, an assignment or a discussion is only there
   from the run that re-keyed it after a move without a command until the item is
   pushed or pulled, and only when its links lead to other Canvas files in the
@@ -361,11 +360,16 @@ the same way, so a file somebody locked is not open for a request
 bytes here and the file on Canvas has the id and the `modified_at` the row has:
 other bytes get another id, the same ones move the date, and a publish, a lock
 or a rename moves `updated_at` alone. The row of another file item proves it as
-it does for a page. And after a run that was cut off on the way, the row of the
-item itself does, with the hash beside its `next_file`. None of the three takes
-a request, since Canvas has answered for the file by then. A run that never got
-the answer to an upload proves nothing: only the name and the folder of that
-file are known, so the next run sends the bytes again.
+it does for a page. And after a run that ended between the upload and the record
+of the item, because Canvas refused the lock or because it was cut off, the row
+of the item itself does, for the item and for a page that embeds the binary
+alike: it has the id of the file and the hash of what went there from the answer
+to the upload on (`noteSent`). The next run then locks the file, if that is
+still to be done, and sends nothing. None of the three takes a request, since
+Canvas has answered for the file by then, but for a file that went up beside the
+old one and has no module item yet. A run that never got the answer to an upload
+proves nothing: only the name and the folder of that file are known, so the next
+run sends the bytes again.
 
 A module item is made again only when its file item goes to another file: the
 binary has another name, the wrapper names another one, or the old file is
@@ -373,12 +377,12 @@ another row's as well. A module item's file cannot be changed. The new item is
 made in the module the old one is in at that moment (`homeModuleOf`): an update
 comes before a move, so a file item on its way to another module is still in the
 one it came from. What follows in the same run, a move, a reorder or a change of
-the publish state, then goes to the new item (`replacedItems`). Before the new
-item is made the row says which file the item is going to (`next_file`), and it
-says so until the row names the new item and that file: a run that is cut off in
-between leaves two module items on Canvas, and the next one takes the new one
-for this item's, rather than for one somebody added there, and deletes the old
-one (`makeOnNewFile` and `madeBefore` in `lib/sync/apply.js`, `claimMadeItem` in
+the publish state, then goes to the new item (`replacedItems`). The row says
+which file the item is going to from the upload on (`next_file`), and it says so
+until the row names the new item and that file: a run that is cut off in between
+leaves two module items on Canvas, and the next one takes the new one for this
+item's, rather than for one somebody added there, and deletes the old one
+(`makeOnNewFile` and `madeBefore` in `lib/sync/apply.js`, `claimMadeItem` in
 `lib/sync/plan.js`). The plan says which module item that is, and keeps it from
 the row of any other file item on that file: a row whose module item was deleted
 in Canvas finds its item again by the file, and would take this one (`madeFor`
