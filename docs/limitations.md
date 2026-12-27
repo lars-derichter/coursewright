@@ -254,6 +254,8 @@ only what differs is written.
 - **An ambiguous adoption is refused.** Two local files, or two Canvas objects,
   sharing one type and one title, and push claims neither. It names them and
   asks you to retitle one, or to link them by hand in `.canvas-sync.json`.
+  `npx coursewright validate` warns about two files of one type and title in a
+  module before a sync meets them.
 - **Module item ids survive a push**, so a direct link of the form
   `/courses/123/modules/items/456` keeps working. An item whose local file moved
   to another module folder is moved on Canvas rather than recreated, and

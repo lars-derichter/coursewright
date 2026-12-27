@@ -1976,6 +1976,13 @@ migration, which `npx coursewright migrate` carries out and
   that says why, and the links to it are repointed, as for one that cannot be
   moved for another reason. A link to a folder inside the course is followed as
   before.
+- `npx coursewright validate` warns, in a course that uses Canvas, about two
+  items of one type and title in a module, or two subfolders with one label, and
+  names them. Only the sync state tells those apart: without it, after
+  `reset-sync-state` or in a first sync with a course that has them, a `push` or
+  a `pull` claims none of them on Canvas and makes a second copy of each. It is
+  no error, since a course may mean them to share a title. See
+  [`validate`](docs/cli-reference.md#validate).
 - `push` and `pull` without a sync state, or with new files on both sides, claim
   each of two items in a module whose titles differ only in case or in the
   Unicode form of an accented letter. They adopted neither and made a second

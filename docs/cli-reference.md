@@ -382,6 +382,14 @@ it from the page either. The same goes for a published page that shows, as an
 image, an unpublished file without a wrapper, or a file in an unpublished
 module: the website and the exports leave the image out.
 
+Two items of one type and title in a module are a warning there as well, one in
+a subsection and one outside it included, and so are two subsections with one
+label. Only `.canvas-sync.json` tells a sync which is which on Canvas. Without
+it, after `reset-sync-state` or in a first sync with a course that has them, a
+`push` or a `pull`
+[claims none of them](limitations.md#push-reconciles-a-modules-item-list) and
+makes a second copy of each. Keep them if they are meant to share the title.
+
 ## Modules
 
 ### `new-module`

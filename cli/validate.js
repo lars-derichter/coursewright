@@ -52,6 +52,7 @@ const { homeProblems } = require('./validate-home');
 const { sameIdProblems } = require('./validate-ids');
 const { publishWarnings } = require('./validate-published');
 const { svgWarnings } = require('./validate-svg');
+const { sameTitleWarnings } = require('./validate-titles');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
 const { cleanTarget, decodeLinkPath } = require('./check-links');
@@ -1274,6 +1275,7 @@ async function validate() {
   }
   warnings.push(
     ...publishWarnings(modules, COURSE_DIR, PROJECT_ROOT).map(visible),
+    ...sameTitleWarnings(modules, PROJECT_ROOT).map(visible),
   );
 
   // Report results
