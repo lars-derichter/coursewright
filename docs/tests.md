@@ -251,9 +251,12 @@ the item and its row, wherever a reorder of the run had put them. After a `push`
 it also compares the order of the linked items on the two sides: a push leaves
 alone a module that looks reordered on Canvas, so there an empty second plan
 does not show that the first run got the order right. The seeds are fixed, so a
-failure names the one that reproduces it, and the run takes about six seconds.
-Where today's planner breaks an invariant, one predicate per known defect, named
-by its finding id, sets exactly that case aside; anything else fails.
+failure names the one that reproduces it: 1 to 60 (`RANGE`), and the witnesses,
+the seeds beyond that range that reproduce a finding the range does not reach.
+The run starts no server and waits on no timer, so how long it takes depends on
+the machine and its load alone, and no figure for it is given here. Where
+today's planner breaks an invariant, one predicate per known defect, named by
+its finding id, sets exactly that case aside; anything else fails.
 `test/sync/known-violations.test.js` holds one directed test per defect in the
 smallest course that shows it, marked `todo`: each runs and fails without
 failing the suite. `node:test` says nothing when a `todo` test starts to pass,
