@@ -412,16 +412,19 @@ Canvas is asked only when one may (`clearPlace`): about each file of that name
 (`rivalsIn`), whatever folder its row has, because somebody can have moved it in
 the Files area since, and not about one whose place this run already had from
 Canvas. That is one request for each such file, or the list of the folder the
-upload goes to when the run has fewer uploads of that name to come than there
-are files to ask for. A course with a `diagram.png` in forty modules pays one
-request for the next one, and forty at most. A file item counts under the name
-Canvas has for it too, because a file without a wrapper keeps the name it went
-up under, number and all, and a move or a reorder gives it another number here.
-If it does, that file is moved to the folder its own path has here now, under
-its own id, so the page that shows it needs no push. The upload then takes the
-free place. If Canvas will not move it, nothing is uploaded and the item fails
-with the path of the file in the way. A file that no row records is not known to
-the sync, so an upload into its folder under its name still replaces it.
+upload goes to when that takes fewer. The list costs one request for every
+hundred files in the folder, which Canvas says with the folder itself
+(`files_count`, `listRequests`), and it says nothing about the folder of the
+next upload of that name. A course with a `diagram.png` in forty modules pays
+one request for the next one, thirty where that one goes into a folder of 3,000
+files, and forty at most. A file item counts under the name Canvas has for it
+too, because a file without a wrapper keeps the name it went up under, number
+and all, and a move or a reorder gives it another number here. If it does, that
+file is moved to the folder its own path has here now, under its own id, so the
+page that shows it needs no push. The upload then takes the free place. If
+Canvas will not move it, nothing is uploaded and the item fails with the path of
+the file in the way. A file that no row records is not known to the sync, so an
+upload into its folder under its name still replaces it.
 
 A binary that a page links to or shows can also move without a command, in the
 editor or with `git mv`. Then `followMovedFiles` in `lib/sync/plan.js` re-keys

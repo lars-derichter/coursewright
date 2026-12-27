@@ -62,6 +62,16 @@ const asked = (course) =>
         .replace('/api/v1', '')
         .replace(/\d+/, (id) => (url.includes('/folders/') ? 'n' : id)),
     );
+const perKind = (paths) => ({
+  files: paths.filter((at) => at.startsWith('/files/')).length,
+  folders: paths.filter((at) => at.startsWith('/folders/')).length,
+});
+/** Put this many other files in a folder on Canvas. */
+function fill(course, folder, count) {
+  for (let n = 1; n <= count; n += 1) {
+    course.canvas.addFile({ folder, name: `filler-${n}.txt`, bytes: 'x' });
+  }
+}
 const fileOf = (course, folder) =>
   course.state().files[`${folder}/_files/diagram.png`].canvas_file_id;
 
@@ -82,6 +92,52 @@ describe('An upload under a name other modules have as well', () => {
         `new in ${number(count + 1)}-m`,
         `other.png ${count + 1}`,
       ]);
+    });
+  }
+
+  // Requests for the files of that name by the size of the folder: the list has
+  // a hundred files a page, so it is read where it takes fewer pages than there
+  // are files to ask for.
+  for (const [count, size, asks] of [
+    [1, 30, { files: 1, folders: 0 }],
+    [1, 300, { files: 1, folders: 0 }],
+    [1, 3000, { files: 1, folders: 0 }],
+    [2, 30, { files: 0, folders: 1 }],
+    [2, 300, { files: 2, folders: 0 }],
+    [2, 3000, { files: 2, folders: 0 }],
+    [40, 30, { files: 0, folders: 1 }],
+    [40, 300, { files: 0, folders: 3 }],
+    [40, 3000, { files: 0, folders: 30 }],
+    [40, 4000, { files: 40, folders: 0 }],
+  ]) {
+    it(`asks for the cheaper of ${count} files and a folder of ${size}`, async (t) => {
+      const course = await withDiagrams(t, count);
+      const folder = `${number(count + 1)}-m/_files`;
+      // One of them is `other.png`.
+      fill(course, folder, size - 1);
+      await course.run('push');
+      assert.deepEqual(perKind(asked(course)), asks);
+      assert.equal(
+        course.shown(`page-${count + 1}`)[0],
+        `new in ${folder.slice(0, 4)}`,
+      );
+    });
+  }
+
+  for (const [size, asks] of [
+    [30, { files: 0, folders: 2 }],
+    [4000, { files: 40, folders: 1 }],
+  ]) {
+    it(`asks how many files are in a folder of ${size} it has by its id`, async (t) => {
+      // Somebody renamed the file in Canvas, and new bytes go over it: under the
+      // name it has here, so in that folder nothing else may have that one.
+      const course = await withDiagrams(t, 41, 0);
+      const id = fileOf(course, '41-m');
+      course.canvas.file(id).name = 'theirs.png';
+      fill(course, '41-m/_files', size - 1);
+      course.write('41-m/_files/diagram.png', 'newer');
+      await course.run('push');
+      assert.deepEqual(perKind(asked(course).slice(1)), asks);
     });
   }
 

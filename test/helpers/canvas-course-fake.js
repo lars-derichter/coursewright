@@ -28,7 +28,9 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   sandbox on 25 December 2026.
  * - The list of the course's files gives each with its folder, its name and
  *   `locked` (recorded on the sandbox on 11 December 2026, `a2-cleanup`).
- *   So does the list of one folder (25 December 2026, `a2-p10-folders`).
+ *   So does the list of one folder (25 December 2026, `a2-p10-folders`). A
+ *   folder says how many files are in it, by its path (27 December,
+ *   `p8-g1c-push`) and by its id (25 December).
  * - A body comes back with the host of Canvas in front of the address of a
  *   link, an image and a frame that starts from the root, in the answer to the
  *   write itself, and of nothing else: the address of a player stays as it was
@@ -198,6 +200,13 @@ function fakeCanvasCourse({
           : value,
       ]),
     );
+  const folderJson = (name) => ({
+    id: folderId(name),
+    name: name.split('/').pop(),
+    full_name: `course files/${name}`,
+    files_count: [...fileStore.values()].filter(({ folder }) => folder === name)
+      .length,
+  });
   const fileJson = (file) => ({
     id: file.id,
     folder_id: folderId(file.folder),
@@ -266,7 +275,12 @@ function fakeCanvasCourse({
       return file ? fakeResponse(file.bytes) : gone();
     }
     // api, v1, files, :id
-    // The files in one folder, each as the list of the course gives it.
+    // A folder by its id, and the files in it, each as the list of the course
+    // gives it.
+    if (parts[2] === 'folders' && parts.length === 4 && method === 'GET') {
+      const folder = folderIds[parts[3] - 300];
+      return folder == null ? gone() : fakeResponse(folderJson(folder));
+    }
     if (parts[2] === 'folders' && parts[4] === 'files' && method === 'GET') {
       if (failingLists.has('folder')) {
         return fakeResponse({ message: 'not allowed' }, { status: 403 });
@@ -349,11 +363,8 @@ function fakeCanvasCourse({
         folderIds.some((at) => at === name || at.startsWith(`${name}/`));
       if (!chain.every(held)) return gone();
       return fakeResponse([
-        { id: 299, full_name: 'course files' },
-        ...chain.map((name) => ({
-          id: folderId(name),
-          full_name: `course files/${name}`,
-        })),
+        { id: 299, full_name: 'course files', files_count: 0 },
+        ...chain.map((name) => folderJson(name)),
       ]);
     }
     if (kind === 'folders' && method === 'POST') {
@@ -362,11 +373,7 @@ function fakeCanvasCourse({
         '',
       );
       const name = folderNamed([parent, body.name].filter(Boolean).join('/'));
-      return fakeResponse({
-        id: folderId(name),
-        name: name.split('/').pop(),
-        full_name: `course files/${name}`,
-      });
+      return fakeResponse(folderJson(name));
     }
     if (kind === 'files' && method === 'GET' && id === undefined) {
       return fakeList([...fileStore.values()].map(fileJson), url);

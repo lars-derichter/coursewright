@@ -2695,6 +2695,11 @@ migration, which `npx coursewright migrate` carries out and
   first file is listed as orphaned on Canvas from then on and `--prune-canvas`
   deletes it. The comparison takes one download, in the run that finds such a
   file.
+- Before a new file goes up under a name that other modules use as well
+  (`diagram.png`), a push reads the list of the folder it goes to only where
+  that costs fewer requests than asking Canvas for each file of that name. The
+  list takes one request for every hundred files, so in a folder of thousands it
+  cost more than it saved.
 
 ### For Work on Coursewright Itself
 
