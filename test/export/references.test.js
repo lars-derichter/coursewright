@@ -310,6 +310,30 @@ describe('inlineReferences', () => {
     ]) {
       assert.equal(inlineReferences(md), out);
     }
+    // Indented by four it is no footnote, and `[^1]` is a label like any other.
+    assert.equal(
+      inlineReferences(
+        '[a]: /a\n    [^1]: [a]\n    [b]: /b\n\nSee [a] and [b].',
+      ),
+      'See [a](/a) and [b](/b).',
+    );
+    // Behind the last of them the rest is text, whatever a line looks like.
+    assert.equal(
+      inlineReferences(
+        '[a]: /a\n    [^1]: /b\n    on [a]\n    # H\n    [c]: /c\n\n[c]',
+      ),
+      '[//]: # ""\n    on [a](/a)\n    # H\n    [c]: /c\n\n[c]',
+    );
+    // The line under it is one again, and what it holds is no definition.
+    assert.equal(
+      inlineReferences('[a]: /a\n    [b]: /b\n[^1]: [a] [b]\n\nSee.[^1]'),
+      '[^1]: [a](/a) [b](/b)\n\nSee.[^1]',
+    );
+    // Nor is the note itself one, behind a title that runs on outside a quote.
+    assert.equal(
+      inlineReferences('> [a]: /a\n(T)\n[^1]: [b](/b)\n\nSee.[^1]'),
+      '> [//]: # ""\n[^1]: [b](/b)\n\nSee.[^1]',
+    );
     assert.equal(
       inlineReferences('[a]: /a\n    [b]: /b\n\nSee [a] and [b].'),
       'See [a](/a) and [b](/b).',

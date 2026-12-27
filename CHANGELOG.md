@@ -822,6 +822,10 @@ migration, which `npx coursewright migrate` carries out and
   text of the note in an export, as it is on the website. The export took it for
   the line under a heading and what is indented under it for code, so an image
   there was left out and a link stayed as typed.
+- A line such as `[^1]: [docs]` that is indented right under a link definition
+  is a definition as well to the website, which shows nothing of it. An export
+  printed it as text with a link in it, and read none of the definitions under
+  it.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word
