@@ -31,7 +31,13 @@ const {
 const { isDraft, siteRoutes } = require('../lib/convert/site-routes');
 const { siteOnlyMessages } = require('../lib/convert/site-only-links');
 const { isWebUrl } = require('../lib/convert/web-url');
-const { NOT_LOCAL, addressOf, pathOf } = require('../lib/paths/address');
+const {
+  NOT_LOCAL,
+  addressOf,
+  isMalformed,
+  malformedMessage,
+  pathOf,
+} = require('../lib/paths/address');
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { diskNames, spellingMessage } = require('../lib/paths/disk-names');
 const { toPosixPath } = require('../lib/paths/posix');
@@ -55,7 +61,6 @@ const { svgWarnings } = require('./validate-svg');
 const { sameTitleWarnings } = require('./validate-titles');
 const { COURSE_DIR } = require('./module-utils');
 const { PROJECT_ROOT } = require('./project-root');
-const { decodeLinkPath } = require('./check-links');
 const { inlineAddresses } = require('../lib/convert/link-target');
 const {
   htmlAddresses,
@@ -142,14 +147,6 @@ const VALID_CANVAS_TYPES = new Set([
   'external_tool',
   'file',
 ]);
-
-/** Whether an address has a `%` escape in its path that does not decode. */
-const isMalformed = (address) =>
-  decodeLinkPath(address.split(/[?#]/)[0]) === null;
-
-const malformedMessage = (address) =>
-  `malformed link "${address}" (a % escape that does not decode; write the ` +
-  'sign % itself as %25)';
 
 /**
  * The addresses of a page's reference definitions that lead out of `course/`.
@@ -517,8 +514,7 @@ function addressProblems(
   for (const href of hrefs) {
     if (NOT_LOCAL.test(href)) continue;
     // As the site build reads it: the query and the fragment off, and `%20` a
-    // space. The build fails on an escape that does not decode, without naming
-    // the page.
+    // space. The build fails on an escape that does not decode, in these words.
     const pathPart = pathOf(href);
     const resolved = path.posix.normalize(path.posix.join(itemDir, pathPart));
     if (isMalformed(href)) {

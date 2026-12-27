@@ -689,7 +689,9 @@ migration, which `npx coursewright migrate` carries out and
   relative path and now leads to the file. A page already on Canvas gets this
   when it next changes. `validate` also reports a `%` that belongs to no escape
   in the address of any file, since the website build stops on one: write it as
-  `%25`. See [Images and Files](docs/markdown.md#images-and-files).
+  `%25`. The build says so as well, with the page, the line and the address,
+  where it said "URI malformed" and nothing else. See
+  [Images and Files](docs/markdown.md#images-and-files).
 - So is one with a backslash before a punctuation mark, which markdown takes for
   an escape: `_files/my\_plan.pdf` is `_files/my_plan.pdf`. `validate` and
   `check-links` reported it as missing and a push did not upload it.

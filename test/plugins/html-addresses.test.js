@@ -257,6 +257,35 @@ describe('a link or an image written as HTML, on the site', () => {
     );
   });
 
+  it('stops the build on an address that does not decode, by its name', async () => {
+    const said = (line, address) =>
+      `  course/01-a/01-one.md:${line}: malformed link "${address}" (a % escape that does not decode; write the sign % itself as %25)`;
+    for (const [content, ...lines] of [
+      ['# A\n\n![a](_files/100%.png)', said(3, '_files/100%.png')],
+      ['# A\n\n![a](_files/%ff.png)', said(3, '_files/%ff.png')],
+      [
+        '<p>\n<img src="_files/100%.png">\n</p>\n\n[a](1%.pdf#page=2)',
+        said(5, '1%.pdf#page=2'),
+        said(2, '_files/100%.png'),
+      ],
+      ['![a](/img/1%.png)', said(1, '/img/1%.png')],
+      ['<video poster="1%.png"></video>', said(1, '1%.png')],
+    ]) {
+      await assert.rejects(compile(content), {
+        message: `A page has an address that cannot be read:\n${lines.join('\n')}`,
+      });
+    }
+    // The build looks for no file here: it passed these before as well.
+    for (const content of [
+      '![a](https://example.org/1%.png)',
+      '![a](_files/pixel.png?a=1%)',
+      '[a](1%.md) [b](1%) [c](#1%)',
+      '`![a](1%.png)`',
+    ]) {
+      await compile(content);
+    }
+  });
+
   it('passes as an image the build cannot look for', async () => {
     const sources = [
       'https://example.org/gone.png',

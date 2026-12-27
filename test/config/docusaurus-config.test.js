@@ -489,7 +489,8 @@ describe('createConfig for a project apart from the package', () => {
         rehypeHtmlAddresses,
         remarkHtmlAddresses,
       } = require('../../src/plugins/html-addresses');
-      const [addresses, boundary] = options.docs.beforeDefaultRemarkPlugins;
+      const [addresses, boundary, malformed] =
+        options.docs.beforeDefaultRemarkPlugins;
       assert.equal(addresses[0], remarkHtmlAddresses);
       assert.deepEqual(options.docs.rehypePlugins, [rehypeHtmlAddresses]);
       assert.equal(
@@ -498,6 +499,11 @@ describe('createConfig for a project apart from the package', () => {
         'the boundary plugin runs before anything can bundle a file',
       );
       assert.equal(boundary[1].courseDir, path.join(dir, 'course'));
+      assert.equal(
+        malformed[0],
+        require('../../src/plugins/remark-malformed-address'),
+      );
+      assert.equal(malformed[1].projectDir, dir);
     });
   });
 

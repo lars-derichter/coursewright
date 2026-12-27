@@ -297,9 +297,10 @@ is the reference.
   the starter's first line points an editor at it, so a new setting goes there
   first; its path is one courses write down, so it does not move.
 - `src/plugins/`: the remark plugins the preview needs (alerts, link and file
-  cards, `.html` links, links and images written as HTML), and the two that
+  cards, `.html` links, links and images written as HTML), and the three that
   guard a build: `remark-course-boundary.js` fails it on a link or an image that
-  leaves `course/`, and `remark-unpublished-links.js` unlinks an unpublished
+  leaves `course/`, `remark-malformed-address.js` on an address with a `%` that
+  does not decode, and `remark-unpublished-links.js` unlinks an unpublished
   page, which the `markdown.parseFrontMatter` hook in
   `lib/site/create-config.js` turns into a draft. What is unpublished is
   `lib/project/visibility.js`, which the exports ask as well.

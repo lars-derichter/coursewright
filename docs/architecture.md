@@ -1695,8 +1695,7 @@ which is where `validate` reports one. The PDF and DOCX exports are not
 affected: they drop the tags, and of a block of HTML, such as a table kept as
 HTML or a `<summary>`, `lib/export/page-content.lua` keeps the text.
 
-Two more plugins guard what a build publishes, and both run before the four
-above.
+Three more plugins guard a build, and all run before the four above.
 
 **The course boundary**: Docusaurus bundles the file behind any link or image it
 finds on disk, whether the path is relative to the page, goes through its
@@ -1714,6 +1713,11 @@ which it does not bundle. Only markdown nodes are read, which a relative
 `<a href>`, `<img src>`, `srcset` or `poster` in HTML is by then as well: any
 other attribute in HTML, whose file no build takes along, and an `import` in an
 MDX page are not checked.
+
+**Addresses that do not decode**: `![Results](_files/100%.png)` stops Docusaurus
+with "URI malformed" and no name of a page. `remark-malformed-address.js` stops
+the build before that, with the page, the line and the address, in the words of
+`validate` (`malformedMessage` in `lib/paths/address.js`).
 
 **Unpublished items**: the `markdown.parseFrontMatter` hook in
 `create-config.js` makes an unpublished page a Docusaurus draft, which a
