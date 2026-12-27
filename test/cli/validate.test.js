@@ -1187,6 +1187,24 @@ describe('validateModules — what an SVG links to', () => {
     }
   });
 
+  it('warns about a path in a comment or in the notes of a drawing', () => {
+    for (const [body, where] of [
+      ['<!-- Exported from /Users/someone/drawings/a.ai -->', 'a comment'],
+      [
+        '<metadata><dc:source>/Users/someone/drawings/a.ai</dc:source></metadata>',
+        'its `<metadata>`',
+      ],
+    ]) {
+      writeItem(
+        '_files/drawing.svg',
+        `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`,
+      );
+      assert.deepEqual(run().warnings, [
+        `01-module/_files/drawing.svg: the drawing names /Users/someone/drawings/a.ai in ${where}, a path on your computer. It is published with the drawing, on the website, on Canvas and in a Word export. Save the drawing without the notes of the program that drew it, in Inkscape as "Plain SVG", or take that path out.`,
+      ]);
+    }
+  });
+
   it('warns about a linked picture that names no folder, because a PDF export stops there', () => {
     writeItem('_files/photo.png', 'binary');
     writeItem('02-photo.md', '---\ntitle: P\n---\n\n![P](_files/photo.png)\n');

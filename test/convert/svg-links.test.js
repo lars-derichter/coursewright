@@ -240,12 +240,18 @@ describe('a path a drawing program notes in an SVG', () => {
       '<path d="M0 0h9" data-a="../../../../a" inkscape:label="../../../../a"/>',
       '<text>../../../../a</text>',
       '<path id="/" class="/a" data-ratio="1/2" data-date="12/26/2026"/>',
-      '<!-- <path sodipodi:absref="/Users/someone/photo.png"/> -->',
       '<text>an absref="/Users/someone/photo.png" in words</text>',
       '<text>url(/Users/someone/photo.png) in words</text>',
       '<text>"/Users/someone/photo.png" in words</text>',
       '<text><![CDATA[<!DOCTYPE svg SYSTEM "/Users/someone/svg.dtd">]]></text>',
       `<image href="data:image/png;base64,${'/Users/a/'.repeat(2000)}"/>`,
+      // Words that name no folder of a disk, in a comment and in the notes.
+      '<!-- see https://example.org/home/someone/a, ../home/a/b and 1/2 -->',
+      '<!-- <image href="/Users/photo.png"/> made 12/26/2026, ratio 16:/9 -->',
+      '<metadata><dc:source>https://example.org/Users/someone/a</dc:source></metadata>',
+      '<metadata><dc:format>image/svg+xml</dc:format></metadata>',
+      // What a reader of the drawing is shown is the author's to write.
+      '<title>/Users/someone/a title</title><desc>C:\\Users\\someone</desc>',
     ]) {
       assert.equal(
         machineNote(
@@ -258,12 +264,65 @@ describe('a path a drawing program notes in an SVG', () => {
     }
   });
 
+  it('is found in the words of a comment and of `<metadata>`', () => {
+    // Nothing shows either, and both go along with the file as it is.
+    for (const [body, address, where] of [
+      [
+        '<!-- Exported from /Users/someone/Documents/drawing.ai. -->',
+        '/Users/someone/Documents/drawing.ai',
+        'a comment',
+      ],
+      [
+        '<!--\n  Generator: C:\\Users\\someone\\draw.exe\n-->',
+        'C:\\Users\\someone\\draw.exe',
+        'a comment',
+      ],
+      [
+        '<!-- <path sodipodi:absref="/home/someone/photo.png"/> -->',
+        '/home/someone/photo.png',
+        'a comment',
+      ],
+      [
+        '<metadata><rdf:RDF><cc:Work rdf:about=""><dc:source>file:///Users/someone/a&amp;b.sketch</dc:source></cc:Work></rdf:RDF></metadata>',
+        'file:///Users/someone/a&b.sketch',
+        'its `<metadata>`',
+      ],
+      [
+        '<svg:metadata id="m">saved to \\\\server\\share\\a.ai, twice</svg:metadata>',
+        '\\\\server\\share\\a.ai',
+        'its `<metadata>`',
+      ],
+      [
+        '<metadata>from /Volumes/Backup/drawings/a.svg</metadata>',
+        '/Volumes/Backup/drawings/a.svg',
+        'its `<metadata>`',
+      ],
+    ]) {
+      assert.deepEqual(
+        machineNote(
+          `<svg xmlns="http://www.w3.org/2000/svg">${body}</svg>`,
+          FILE,
+        ),
+        { address, fromRoot: true, where },
+        body,
+      );
+    }
+    // An address in a tag comes first, and a comment last.
+    assert.equal(
+      machineNote(
+        '<!-- /Users/someone/a/b --><svg><path sodipodi:absref="/Users/other/c.png"/></svg>',
+        FILE,
+      ).address,
+      '/Users/other/c.png',
+    );
+  });
+
   it('is none in a document type that names no such folder', () => {
     for (const type of [
       '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">',
       '<!DOCTYPE svg [<!ENTITY x SYSTEM "logo.svg"><!ENTITY y "http://ns.adobe.com/a/">]>',
-      '<!-- <!DOCTYPE svg SYSTEM "/Users/someone/svg.dtd"> -->',
-      '<!DOCTYPE svg [<!-- "/Users/someone/svg.dtd" --> <!ENTITY y "1/2">]>',
+      '<!-- <!DOCTYPE svg SYSTEM "svg.dtd"> -->',
+      '<!DOCTYPE svg [<!-- "/Users/svg.dtd" --> <!ENTITY y "1/2">]>',
       '<!DOCTYPE svg>',
     ]) {
       assert.equal(

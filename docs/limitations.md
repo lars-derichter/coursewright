@@ -102,8 +102,12 @@ Their short list, in full:
   a path that a drawing program left outside an `href`, in a note such as the
   `sodipodi:absref` and `inkscape:export-filename` of Inkscape, in a `url()` or
   an `@import` of a style or in an entity of the `<!DOCTYPE>`, and in each but a
-  note a path that leads out of `course/`: save as "Plain SVG" there. A Word
-  export carries such a note without a word, and a PDF does not have it.
+  note a path that leads out of `course/`: save as "Plain SVG" there. It names a
+  path written out in a comment or in the `<metadata>` of the drawing as well,
+  when it is a `file:` address, a path with a drive letter or one in the folder
+  of a user. A Word export carries a note, a comment and the `<metadata>`
+  without a word, and a PDF has none of them. A path in the `<title>`, the
+  `<desc>` or the text of a drawing is not looked for.
 - **An export takes a remote image from an `https://` address only.** Pandoc
   fetches it while it builds the PDF or the Word file, so the server sees a
   request from the machine of whoever exports. An image at `http://…`,
