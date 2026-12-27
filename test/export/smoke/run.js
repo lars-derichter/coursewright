@@ -3,7 +3,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
+const yaml = require('js-yaml');
 
+const { loadYaml } = require('../../../lib/load-yaml');
 const { machinePath, pdfParts } = require('../../helpers/machine-paths');
 const { readZip } = require('../../helpers/zip');
 
@@ -76,8 +78,9 @@ const DEEPER_TITLE = 'One Level Deeper';
 const QUOTED_TITLE = 'A Title in a Quote';
 
 /**
- * A label of the author's own, which a file item of the tutorial prints: the
- * template puts it in the Typst source, where each of these is a sign.
+ * A label of the author's own, which a file item of the tutorial prints, so it
+ * is checked where the tutorial is: the template puts it in the Typst source,
+ * where each of these is a sign.
  */
 const ATTACHMENT_LABEL = 'Download... a--b, x-?y or -5:';
 
@@ -352,16 +355,25 @@ function startsWith(file, bytes) {
   return head.equals(Buffer.from(bytes));
 }
 
+/** Beside the labels the course sets itself, if it sets any. */
+function setAttachmentLabel(file) {
+  const config = fs.existsSync(file)
+    ? (loadYaml(fs.readFileSync(file, 'utf8')) ?? {})
+    : {};
+  config.labels = {
+    ...config.labels,
+    export: { ...config.labels?.export, attachment: ATTACHMENT_LABEL },
+  };
+  fs.writeFileSync(file, yaml.dump(config));
+}
+
 function buildProject(dir) {
   for (const [from, rel] of COPIED) {
     if (fs.existsSync(from)) {
       fs.cpSync(from, path.join(dir, rel), { recursive: true });
     }
   }
-  fs.appendFileSync(
-    path.join(dir, 'course.config.yml'),
-    `\nlabels:\n  export:\n    attachment: '${ATTACHMENT_LABEL}'\n`,
-  );
+  setAttachmentLabel(path.join(dir, 'course.config.yml'));
   const moduleDir = path.join(dir, 'course', MODULE_DIR);
   const pictures = path.join(moduleDir, '_files', 'my pictures');
   fs.mkdirSync(pictures, { recursive: true });
@@ -705,10 +717,12 @@ function checkPdf(file) {
   );
   check(text.includes(OUT_OF_REACH), `text contains "${OUT_OF_REACH}"`);
   const folded = text.replace(/\s+/g, ' ');
-  check(
-    folded.includes(ATTACHMENT_LABEL),
-    `text contains a label as typed: "${ATTACHMENT_LABEL}"`,
-  );
+  if (TUTORIAL_HEADINGS.length > 0) {
+    check(
+      folded.includes(ATTACHMENT_LABEL),
+      `text contains a label as typed: "${ATTACHMENT_LABEL}"`,
+    );
+  }
   checkGfmText(folded, 'text');
 }
 
