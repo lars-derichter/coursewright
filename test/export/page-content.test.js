@@ -250,7 +250,8 @@ return filters
       const typst = render(
         'a-<i>-b</i>, c.<b>.d</b> and x/<i>/y</i>, which starts no comment.',
       );
-      assert.match(typst, /a-\\-b, c\.\\\.d and x\/\\\/y, which/);
+      // The writer of pandoc 3.8 escapes both slashes, a later one the second.
+      assert.match(typst, /a-\\-b, c\.\\\.d and x\\?\/\\\/y, which/);
     });
 
     it('is as typed in a Word document', () => {
