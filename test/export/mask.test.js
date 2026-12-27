@@ -50,6 +50,14 @@ const PAGES = {
   'no tag': 'text < text > text <3 text',
   'the target of a link': '[text](<html text.md>) text',
   'a definition': '[text]: <text> "text"\n[text]: text\n\ntext',
+  'a label without an address above a fence or a block of HTML, which is no definition':
+    '[text]:\n```\ncode\n```\ntext `code`\n\n[text]:\n<div>\nhtml\n\ntext',
+  'such a label in a quote, in a list and above the line of a heading':
+    '> [text]:\n> ~~~\n> code\n> ~~~\n> text\n\n- [text]:\n  ```\n  code\n  ```\n  text `code`\n- text\n\n[text]:\n---\ntext `code`',
+  'such a label above the one hyphen that makes a heading of it, and code under that':
+    '[text]:\n-\n    [code]\n\n[text]:\n=\n    [code]\n\n- [text]:\n  -\n      code\n\n  text `code`',
+  'such a label above a line that is text for being indented outside its quote':
+    '> [text]:\n\t```text\n> text `code`\n\n> - text\n    [text]:\n    </div>\n    text `code`',
   'a footnote':
     'text\n\n[^1]: text\n\n    text\n\n        code\n\n    ```\n    code\n    ```\n\ntext\n\n    code',
   'a fence without an end in a list, which ends with the item':

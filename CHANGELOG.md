@@ -764,7 +764,9 @@ migration, which `npx coursewright migrate` carries out and
   line without the `>` of the quote, as the website reads it; a link to a page
   defined so led nowhere in an export, and nothing said so, or the title was
   printed as text under it. A tab after the colon of the definition, in the
-  place of a space, had the same effect, and is read now too.
+  place of a space, had the same effect, and is read now too. A label with
+  nothing behind it above a block of code, as in `[Example]:` over a fence, is
+  no definition and prints as the text it is, with its code under it.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word

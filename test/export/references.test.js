@@ -244,6 +244,25 @@ describe('inlineReferences', () => {
     }
   });
 
+  it('takes what stands under a label for its address where it is no fence', () => {
+    // Indented by a tab outside the quote, which makes it text there.
+    assert.equal(
+      inlineReferences('> [a]:\n\t```js\n> text [a]'),
+      '>\n> text [a](```js)',
+    );
+  });
+
+  it('takes no label above a fence for a definition, with the fence as its address', () => {
+    // A lead-in that ends in a colon, as `[Example]:` above its code. The
+    // fence went with it, and the code printed as text with its links read.
+    const md =
+      'A [docs].\n\n[Example]:\n```java\nint[] x; // [docs]\n```\n\n[docs]: /docs';
+    assert.equal(
+      inlineReferences(md),
+      'A [docs](/docs).\n\n[Example]:\n```java\nint[] x; // [docs]\n```\n',
+    );
+  });
+
   it('takes a line indented right under a definition for code', () => {
     // Not as the website does, which has a paragraph there: docs/limitations.md
     // says so. What matters is that the line is still there, as typed.
