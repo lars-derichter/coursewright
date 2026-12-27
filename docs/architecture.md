@@ -555,15 +555,16 @@ was asked to delete the folder and did not. `_files/` and `_category_.json` do
 not count, since they belong to the pages and go with them, and neither does an
 empty folder or what an operating system leaves behind. A file under the folder
 that an item of another module uses holds the delete back as well
-(`usedFromOutside` in `lib/sync/plan.js`), since the item that stays would lose
-it: a file a page embeds (`embeds` of every local item) or the one a wrapper
-names in its `file_ref` (`binaryPath`). Those two are also all a run uploads, so
-no folder goes that holds a file the same run sends, or failed to send. What a
-page shows in another form counts too (`filesShownOn` in
-`lib/convert/shown-files.js`: an image behind a reference definition, an address
-through `@site/course/`, a player or its `poster`, a `<source srcset>`, an
-`<object>`, an `<embed>`), and so does what a markdown file shows, or names in
-`file_ref`, that is no item (`pagesBesideItems` in
+(`usedFromOutside` in `lib/sync/plan.js`; `settleLocalDeletes` weighs the
+deletes of the run together, so an item that goes itself holds nothing), since
+the item that stays would lose it: a file a page embeds (`embeds` of every local
+item) or the one a wrapper names in its `file_ref` (`binaryPath`). Those two are
+also all a run uploads, so no folder goes that holds a file the same run sends,
+or failed to send. What a page shows in another form counts too (`filesShownOn`
+in `lib/convert/shown-files.js`: an image behind a reference definition, an
+address through `@site/course/`, a player or its `poster`, a `<source srcset>`,
+an `<object>`, an `<embed>`), and so does what a markdown file shows, or names
+in `file_ref`, that is no item (`pagesBesideItems` in
 `lib/convert/course-scanner.js`): an `.mdx` page, the home page, a page nested
 too deep, and a file with an internal name. A subfolder that is deleted by
 itself, after its text header went on Canvas, is held to the rule for a file no

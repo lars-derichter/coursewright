@@ -2713,6 +2713,12 @@ migration, which `npx coursewright migrate` carries out and
   other one. When the second write never came, no later run sent the page again.
   The next `push` or `sync` does now; a page an earlier release left that way
   goes up when you edit it.
+- `--prune-local` deletes modules that are gone from Canvas and use each other's
+  files in one run. Two that each used a file of the other were left at every
+  run, and where one used a file of the other it took two runs, the first of
+  which exited 1 and named a page that it had just deleted as what held the
+  folder. A page or a wrapper that stays holds a folder back as before, and the
+  report names that one.
 
 ### For Work on Coursewright Itself
 

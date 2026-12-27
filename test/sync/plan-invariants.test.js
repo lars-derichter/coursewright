@@ -51,6 +51,7 @@ const WITNESSES = [
   279, // S-44: an item inserted into a folder with an unprefixed name
   282, // S-06, fixed: a module emptied into another and deleted in Canvas
   392, // S-59, fixed: a file nested too deep, in a module deleted on Canvas
+  707, // a subfolder the prune deletes, in a module renumbered in the same run
   784, // S-44, fixed: a subfolder renamed by hand while a file moves out of it
   1230, // S-51, fixed: a subfolder renamed before the delete that names it
   1336, // S-50, fixed: a module folder deleted locally, with a new item on Canvas

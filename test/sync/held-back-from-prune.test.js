@@ -395,3 +395,117 @@ it('knows a folder that a page spells another way than the disk does', () => {
     [['shown-elsewhere', folder]],
   );
 });
+
+describe('a local prune of more than one thing that uses the files of the other', () => {
+  /** Two modules that go, and one that stays, with files that use each other. */
+  const FIRST = {
+    '01-start/01-doc.md': wrapper('Doc', '../02-old/_files/doc.pdf'),
+    '01-start/_files/plan.pdf': 'plan',
+  };
+  const SECOND = {
+    '02-old/01-page.md': page('Old page', '[p](../01-start/_files/plan.pdf)'),
+    '02-old/_files/doc.pdf': 'pdf',
+  };
+  const STAYS = { '03-stay/01-page.md': page('Stay') };
+  const GONE = ['01-start', '02-old'];
+
+  const CASES = {
+    'each other': { ...FIRST, ...SECOND, ...STAYS },
+    'the later one': {
+      ...FIRST,
+      '02-old/01-page.md': page('Old page'),
+      '02-old/_files/doc.pdf': 'pdf',
+      ...STAYS,
+    },
+    'the earlier one': { ...SECOND, ...FIRST, ...STAYS },
+  };
+  delete CASES['the earlier one']['01-start/01-doc.md'];
+  CASES['the earlier one']['01-start/01-page.md'] = page('Start');
+
+  for (const [name, tree] of Object.entries(CASES)) {
+    for (const command of ['pull', 'sync']) {
+      it(`deletes two modules in one run that use a file of ${name}, ${command}`, async (t) => {
+        const course = await without(t, tree, GONE);
+        const output = await course.run(command, { pruneLocal: true });
+        assert.deepEqual(course.folders(), ['03-stay'], output);
+        assert.doesNotMatch(output, /Skipped/);
+        assert.equal(process.exitCode, 0);
+        assert.doesNotMatch(await course.run('status'), /Orphaned locally/);
+      });
+    }
+  }
+
+  it('leaves both when a page that stays shows a file of one', async (t) => {
+    const course = await without(
+      t,
+      {
+        ...FIRST,
+        ...SECOND,
+        '03-stay/01-page.md': page('Stay', '[p](../01-start/_files/plan.pdf)'),
+      },
+      GONE,
+    );
+    const output = await course.run('sync', { pruneLocal: true });
+    assert.deepEqual(course.folders(), ['01-start', '02-old', '03-stay']);
+    // The first for that page, and the second for the first, which stays.
+    assert.match(
+      output,
+      /- 01-start \(shown-elsewhere\): .*plan\.pdf, which 03-stay\/01-page\.md shows/,
+    );
+    assert.match(
+      output,
+      /- 02-old \(shown-elsewhere\): .*doc\.pdf, which 01-start\/01-doc\.md names/,
+    );
+  });
+
+  it('leaves a module for one that stays for work git has no copy of', async (t) => {
+    const course = await without(t, CASES['the later one'], GONE);
+    const output = await course.run('sync', {
+      pruneLocal: true,
+      gitDirty: {
+        available: true,
+        paths: new Set(['01-start', '01-start/01-doc.md']),
+        files: new Set(['01-start/01-doc.md']),
+        reason: null,
+      },
+    });
+    assert.deepEqual(course.folders(), ['01-start', '02-old', '03-stay']);
+    assert.match(output, /- 01-start \(git-dirty\)/);
+    assert.match(
+      output,
+      /- 02-old \(shown-elsewhere\): .*01-start\/01-doc\.md/,
+    );
+  });
+
+  it('deletes a file that only a page of a module that goes shows', async (t) => {
+    const course = await without(
+      t,
+      {
+        '01-start/01-plan.pdf': 'plan',
+        '01-start/02-page.md': page('Start'),
+        '02-old/01-page.md': page('Old page', '[p](../01-start/01-plan.pdf)'),
+      },
+      ['01-start/01-plan.pdf', '02-old'],
+    );
+    const output = await course.run('sync', { pruneLocal: true });
+    assert.deepEqual(course.folders(), ['01-start'], output);
+    assert.ok(!course.has('01-start/01-plan.pdf'));
+    assert.equal(process.exitCode, 0, output);
+  });
+
+  it('deletes a module whose file only a page shows that goes by itself', async (t) => {
+    const course = await without(
+      t,
+      {
+        '01-start/01-page.md': page('Start', '[d](../02-old/_files/doc.pdf)'),
+        '01-start/02-page.md': page('Other'),
+        '02-old/01-page.md': page('Old page'),
+        '02-old/_files/doc.pdf': 'pdf',
+      },
+      ['01-start/01-page.md', '02-old'],
+    );
+    const output = await course.run('sync', { pruneLocal: true });
+    assert.deepEqual(course.folders(), ['01-start'], output);
+    assert.equal(process.exitCode, 0, output);
+  });
+});
