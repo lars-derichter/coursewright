@@ -2006,6 +2006,10 @@ migration, which `npx coursewright migrate` carries out and
   both, keeps its item on Canvas. It was made a second time, its old item stayed
   behind, and the next `sync` wrote that one here again in a folder under the
   old name.
+- A new item goes below the one before it when Canvas holds that one under
+  another number than the sync state: after a run that was cut off, or when you
+  took it out of its module in Canvas and added it again. It went above it, and
+  the next `pull` renumbered both files here to match.
 - The report of a `sync` or a `pull` that renumbered files names each one as the
   run left it, with the old name beside it:
   `01-intro/02-start.md (was 01-intro/01-start.md)`. Some lines had the new name

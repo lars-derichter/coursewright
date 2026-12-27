@@ -63,11 +63,12 @@ const RANGE = 6;
  * for an item that says `published: false` (1923), gave a page an open copy of a
  * locked one (2019), opened one that an unpublished item on Canvas still had
  * closed (908), or left a new one open, unknown to the state, when the answer to
- * its upload was lost (76).
+ * its upload was lost (76). In one (2272) a pull renamed the file items here,
+ * because the run before it had put one above the page a cut-off run had made.
  */
 const WITNESSES = [
   76, 139, 343, 431, 575, 632, 776, 908, 954, 1198, 1416, 1735, 1923, 2019,
-  2425,
+  2272, 2425,
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
