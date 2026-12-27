@@ -1010,8 +1010,11 @@ migration, which `npx coursewright migrate` carries out and
   took its entry out of the sync state, so the next `sync` made the item a
   second time on both sides. Where the old item is still on Canvas, a new one of
   the same title gets the next free number, so that `--prune-canvas` deletes the
-  old one alone. If your course has such doubles, delete one of the two on
-  Canvas and its file here.
+  old one alone. So does a file that a `sync` or a `pull` renumbers to follow
+  the order on Canvas: it could be given the number, and with it the path, of an
+  item whose file is gone here while the sync state still has its entry, and was
+  then taken for that item. If your course has such doubles, delete one of the
+  two on Canvas and its file here.
 - `--prune-local` and `--prune-canvas` find an item in a subfolder that the same
   run renumbers. With `sync --order canvas --prune-local`, an item added on
   Canvas above a text header made `02-theory` into `03-theory` before the prune
