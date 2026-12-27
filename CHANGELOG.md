@@ -2002,6 +2002,10 @@ migration, which `npx coursewright migrate` carries out and
   that subfolder by hand, is settled in one run. The sync state kept a row for
   the file under the new name of the subfolder, where it never was, until the
   next run took it away.
+- A file you edited in a folder you renamed by hand, a module, a subfolder or
+  both, keeps its item on Canvas. It was made a second time, its old item stayed
+  behind, and the next `sync` wrote that one here again in a folder under the
+  old name.
 - The report of a `sync` or a `pull` that renumbered files names each one as the
   run left it, with the old name beside it:
   `01-intro/02-start.md (was 01-intro/01-start.md)`. Some lines had the new name

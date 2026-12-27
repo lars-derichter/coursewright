@@ -424,17 +424,21 @@ LTI link added by hand in Canvas is adopted or left where it is, never deleted.
 Frontmatter has no say in it, because no markdown file carries an identity to
 claim with.
 
-An item that moved to another module is a move rather than a deletion. Rename
-detection runs over the whole course before the `--module` filter narrows
-anything, and a rename is applied when either end is in scope. With only the
-module the file left in scope, the row follows the file and Canvas keeps the
-item where it is, until a run that covers the other module moves it; a prune of
-the module the file left keeps the Canvas module while such an item is still in
-it. With only the module the file reached in scope, the run moves the item on
-Canvas too. One case is left to a later run whole: a file that went to a module
-the state does not link to Canvas, outside the scope. The run that covers the
-module creates or pairs it and records the move with it, so until then the row
-stays where it was and the report names the move under "Needs a decision".
+An item that moved to another module is a move rather than a deletion. A file
+that was edited in a folder that was renamed or moved is followed by its name,
+where the unedited files of that folder, or the title of a subfolder that stayed
+in its module, say where it went (`movedFolders` in
+`lib/sync/rename-detect.js`). Rename detection runs over the whole course before
+the `--module` filter narrows anything, and a rename is applied when either end
+is in scope. With only the module the file left in scope, the row follows the
+file and Canvas keeps the item where it is, until a run that covers the other
+module moves it; a prune of the module the file left keeps the Canvas module
+while such an item is still in it. With only the module the file reached in
+scope, the run moves the item on Canvas too. One case is left to a later run
+whole: a file that went to a module the state does not link to Canvas, outside
+the scope. The run that covers the module creates or pairs it and records the
+move with it, so until then the row stays where it was and the report names the
+move under "Needs a decision".
 
 A module entry can lack a Canvas id. `movetomodule-item` and a pull leave one
 when an item goes to a folder no push has made a module of, because the row has

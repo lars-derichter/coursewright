@@ -142,7 +142,130 @@ describe('detectRenames, step 1: identical content', () => {
   });
 });
 
-describe('detectRenames, step 2: renamed and edited', () => {
+describe('detectRenames, step 2: an edited file in a folder that moved', () => {
+  const header = (itemPath) =>
+    baseRow(itemPath, {
+      canvas_type: 'sub_header',
+      title: 'Theory',
+      local_hash: 'hash-theory',
+    });
+  const headerHere = (itemPath) =>
+    localItem(itemPath, {
+      canvasType: 'sub_header',
+      title: 'Theory',
+      localHash: 'hash-theory',
+    });
+  const file = (itemPath, hash) => baseRow(itemPath, { local_hash: hash });
+  const fileHere = (itemPath, hash, overrides) =>
+    localItem(itemPath, {
+      canvasType: 'page',
+      title: `Title of ${hash}`,
+      localHash: hash,
+      ...overrides,
+    });
+
+  it('follows a file under a new title in a renamed subfolder', () => {
+    const result = detectRenames({
+      base: [
+        header('01-intro/02-theory'),
+        file('01-intro/02-theory/01-a.md', 'a'),
+      ],
+      local: [
+        headerHere('01-intro/03-theory'),
+        fileHere('01-intro/03-theory/01-a.md', 'a2'),
+      ],
+    });
+    assert.deepEqual(moves(result), [
+      '01-intro/02-theory -> 01-intro/03-theory (exact)',
+      '01-intro/02-theory/01-a.md -> 01-intro/03-theory/01-a.md (exact)',
+    ]);
+  });
+
+  it('follows one in a module and in a subfolder of it, both renamed', () => {
+    const result = detectRenames({
+      base: [
+        file('01-start/01-a.md', 'a'),
+        file('01-start/02-b.md', 'b'),
+        header('01-start/03-theory'),
+        file('01-start/03-theory/01-c.md', 'c'),
+      ],
+      local: [
+        fileHere('01-begin/01-a.md', 'a'),
+        fileHere('01-begin/02-b.md', 'b2'),
+        headerHere('01-begin/03-chapter'),
+        fileHere('01-begin/03-chapter/01-c.md', 'c2'),
+      ],
+    });
+    assert.deepEqual(result.unmatchedBase, []);
+    assert.deepEqual(result.unmatchedLocal, []);
+  });
+
+  for (const [what, base, local] of [
+    [
+      'the header alone is in another module, which may be a new "Theory"',
+      [header('01-intro/02-theory'), file('01-intro/02-theory/01-a.md', 'a')],
+      [
+        headerHere('05-later/02-theory'),
+        fileHere('05-later/02-theory/01-a.md', 'other'),
+      ],
+    ],
+    [
+      'the course knew the folder it would have moved to',
+      [
+        file('01-old/01-a.md', 'a'),
+        file('01-old/02-b.md', 'b'),
+        file('02-new/03-c.md', 'c'),
+      ],
+      [
+        fileHere('02-new/01-a.md', 'a'),
+        fileHere('02-new/02-b.md', 'other'),
+        fileHere('02-new/03-c.md', 'c'),
+      ],
+    ],
+    [
+      'something is left in the folder',
+      [
+        file('01-old/01-a.md', 'a'),
+        file('01-old/02-b.md', 'b'),
+        file('01-old/03-c.md', 'c'),
+      ],
+      [
+        fileHere('02-new/01-a.md', 'a'),
+        fileHere('02-new/02-b.md', 'other'),
+        fileHere('01-old/03-c.md', 'c'),
+      ],
+    ],
+    [
+      'the files of the folder went to two others',
+      [
+        file('01-old/01-a.md', 'a'),
+        file('01-old/02-b.md', 'b'),
+        file('01-old/03-c.md', 'c'),
+      ],
+      [
+        fileHere('02-new/01-a.md', 'a'),
+        fileHere('02-new/02-b.md', 'other'),
+        fileHere('03-more/03-c.md', 'c'),
+      ],
+    ],
+    [
+      'the file there is of another type',
+      [file('01-old/01-a.md', 'a'), file('01-old/02-b.md', 'b')],
+      [
+        fileHere('02-new/01-a.md', 'a'),
+        fileHere('02-new/02-b.md', 'other', { canvasType: 'assignment' }),
+      ],
+    ],
+  ]) {
+    it(`does not where ${what}`, () => {
+      const result = detectRenames({ base, local });
+      assert.equal(result.unmatchedBase.length, 1);
+      assert.equal(result.unmatchedLocal.length, 1);
+    });
+  }
+});
+
+describe('detectRenames, step 3: renamed and edited', () => {
   it('reports a same-directory, same-title match as probable', () => {
     const result = detectRenames({
       base: [baseRow('01-intro/01-welcome.md', { title: 'Welcome' })],
@@ -282,7 +405,7 @@ describe('detectRenames, step 2: renamed and edited', () => {
   });
 });
 
-describe('detectRenames, step 2: titles that differ only in Unicode form', () => {
+describe('detectRenames, step 3: titles that differ only in Unicode form', () => {
   it('follows each to the file with its own form', () => {
     const composed = { title: 'Caf\u00e9' };
     const split = { title: 'Cafe\u0301' };
@@ -304,7 +427,7 @@ describe('detectRenames, step 2: titles that differ only in Unicode form', () =>
   });
 });
 
-describe('detectRenames, step 3: genuine adds and deletes', () => {
+describe('detectRenames, step 4: genuine adds and deletes', () => {
   it('reports an unrelated delete and create as exactly that', () => {
     const result = detectRenames({
       base: [baseRow('01-intro/01-welcome.md', { title: 'Welcome' })],

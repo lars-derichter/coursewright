@@ -58,6 +58,7 @@ const WITNESSES = [
   2774, // S-52, fixed: a create and a delete of one path in one plan
   4105, // S-44, fixed: a subfolder deleted here while Canvas adds under its header
   5487, // S-59: a subfolder kept for a file nested too deep, and asked about again
+  7580, // a file retitled in a subfolder renamed by hand
   10532, // S-44, fixed: a subfolder deleted here, both rows under it lost
   14408, // S-44, fixed: the same, with the header renamed in Canvas
 ];

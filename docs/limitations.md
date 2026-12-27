@@ -674,7 +674,11 @@ bug when you meet it.
 Renames are detected by content. A path the sync state knows that has no file
 any more, paired with a new file whose bytes hash identically, is read as that
 item having moved, and the row is re-keyed without asking. That is what makes a
-rename in Finder, or one arriving with a merge, cost nothing.
+rename in Finder, or one arriving with a merge, cost nothing. A file you edited
+as well is followed in one case: the folder it is in was renamed and the file
+kept its name. What says where the folder went are the files in it that you did
+not edit, or the title of a subfolder that stayed in its module. Where nothing
+does, the folder counts as deleted and made anew.
 
 The row of a deleted item stays behind on purpose, so that the Canvas object it
 names can be reported and pruned. Those two facts meet in one narrow case.
