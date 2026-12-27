@@ -924,6 +924,37 @@ describe('npx coursewright export -f md with a subfolder page', () => {
     ]);
   });
 
+  it('says which link lost its target, for being a path of the machine', () => {
+    fs.writeFileSync(
+      path.join(dir, 'course', '02-b', '01-other.md'),
+      '---\ntitle: Other\n---\n\nSee [my notes](/Users/someone/notes.md) and [the web](https://example.org).\n',
+    );
+    const out = path.join(dir, 'out.md');
+    const run = spawnSync(
+      process.execPath,
+      [CLI, 'export', '-f', 'md', '-o', out],
+      {
+        cwd: dir,
+        env: { ...process.env, CW_PROJECT_ROOT: dir },
+        input: '',
+        encoding: 'utf8',
+        timeout: 30000,
+      },
+    );
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(
+      fs.readFileSync(out, 'utf8'),
+      /^See my notes and \[the web\]\(https:\/\/example\.org\)\.$/m,
+    );
+    assert.deepEqual(
+      run.stderr.split(/\r?\n/).filter((line) => line.includes('/Users/')),
+      [
+        '[export] Left out the target of a link on the page "Other": /Users/someone/notes.md. ' +
+          'A path from the root of a disk or of the website leads nowhere from a document, so the link is plain text.',
+      ],
+    );
+  });
+
   it('refuses a page whose frontmatter does not parse, by its name', () => {
     // It used to end in the parser's stack trace, which named no file.
     fs.writeFileSync(

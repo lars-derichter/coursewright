@@ -84,6 +84,12 @@ such an item from a page that is in the export becomes plain text, as a link to
 any page outside the document does. An image that is such an item, a file
 dropped into a module, leaves its alt text, and the export names it.
 
+A link to a path on your computer (`/Users/you/notes.md`, `C:\notes.md`,
+`file:///…`) keeps its text and loses its target in all three formats, because
+the path has the names of your folders in it and leads nowhere from a document.
+The export names the page and the address. An address from the root of the
+website, `/plan.pdf`, looks the same and goes the same way.
+
 Output lands in `exports/` (gitignored). A whole-course export takes its title,
 and its filename, from `title` in `course.config.yml`
 (`exports/programming-fundamentals.pdf`); a module export is titled after the
@@ -168,16 +174,16 @@ own title is the one H1 in the file.
 
 Everything the chatbot cannot follow is taken out. Images become their alt text
 in italics, and disappear when they have none. Links to other pages, to
-`#anchors` and to files in `_files/` become plain text, while a link to the web,
-a mail address or a phone number (`tel:`) keeps its href. A reference-style link
-is written inline and its definition goes, so no link in the file points at a
-line further down. HTML comments go, image TODOs and notes to yourself included,
-and frontmatter goes with them. Alerts survive as written, `> [!NOTE]` and the
-rest, being readable markdown already. A file item becomes a heading and an
-`Attachment:` line naming the file, an external URL a heading and the URL, a
-quiz or an external tool a heading and the notice that it is managed in Canvas.
-Nothing pandoc-specific reaches the file: no `:::` blocks, no `{#anchor}`
-attributes, no YAML.
+`#anchors`, to files in `_files/` and to a path on your computer become plain
+text, while a link to the web, a mail address or a phone number (`tel:`) keeps
+its href. A reference-style link is written inline and its definition goes, so
+no link in the file points at a line further down. HTML comments go, image TODOs
+and notes to yourself included, and frontmatter goes with them. Alerts survive
+as written, `> [!NOTE]` and the rest, being readable markdown already. A file
+item becomes a heading and an `Attachment:` line naming the file, an external
+URL a heading and the URL, a quiz or an external tool a heading and the notice
+that it is managed in Canvas. Nothing pandoc-specific reaches the file: no `:::`
+blocks, no `{#anchor}` attributes, no YAML.
 
 Output lands in `exports/<slug>.md`, next to the PDFs. `-o` writes it anywhere
 else, `course/01-intro/_files/study-pack.md` for instance, when the file should

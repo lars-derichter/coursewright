@@ -123,6 +123,28 @@ describe('a page read for export', { skip: NO_PANDOC }, () => {
     assert.doesNotMatch(xml, /<m:oMath/);
   });
 
+  it('prints a link to a path of the machine without its target', () => {
+    const body =
+      'See [one](/Users/someone/a.md), [two][r], <file:///Users/someone/c.md>, ' +
+      '<a href="/Users/someone/d.md">four</a> and [web](https://a.b/Users/x).' +
+      '\n\n[r]: C:\\\\Users\\\\someone\\\\b.md';
+    const text = /See one, two, file:\/\/\/Users\/someone\/c\.md, four and /;
+    const typst = render(body);
+    assert.match(plain(typst), text);
+    assert.deepEqual(typst.match(/#link\([^)]*\)/g), [
+      '#link("https://a.b/Users/x")',
+    ]);
+    const { result } = runPandocOn(combined(body), 'docx');
+    assert.match(
+      wordText(result.get('word/document.xml').toString('utf8')),
+      text,
+    );
+    const rels = result.get('word/_rels/document.xml.rels').toString('utf8');
+    assert.deepEqual(rels.match(/Target="[^"]*"(?= TargetMode="External")/g), [
+      'Target="https://a.b/Users/x"',
+    ]);
+  });
+
   it('reads a list directly under a line of text', () => {
     assert.match(render('Two things:\n- one\n- two'), /^- one\n- two$/m);
   });
@@ -296,7 +318,8 @@ return filters
       ['~a ~b~ c~', '[a [b] c]'],
       ['\\~e\\~ ~f\\~ g~ &#126;h~ &#x7E;i~', '~e~ [f~ g] ~h~ ~i~'],
       ['`~c~` ~`c`~', '`~c~` [`c`]'],
-      ['[l~m](/x~y)~', 'l~m~'],
+      ['[l~m](x~y)~', 'l~m~'],
+      ['[l~m](https://e.org/x~y)~', 'l~m~'],
       ['https://e.org/a~b~c', 'https://e.org/a~b~c'],
       ['- ~a\n- b~', '- ~a - b~'],
       ['- [x] ~a~', '- ☒ [a]'],

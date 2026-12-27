@@ -837,6 +837,14 @@ migration, which `npx coursewright migrate` carries out and
   first one ended with took in the second.
 - An export no longer takes minutes over a page with a very long run of spaces
   or tabs in it.
+- A PDF or Word export leaves out the target of a link to a path on your
+  computer, `[notes](/Users/you/notes.md)`, `[notes](file:///…)`, `<file:///…>`
+  or an `<a href>` with one, and keeps the text of the link. The document
+  carried the path, and with it the names of your folders. The markdown export
+  did so for the first two only, without a word, and does for each now. All
+  three say which address it is and on which page. An address from the root of
+  the website, `/plan.pdf`, looks the same and goes too: it led nowhere from a
+  document.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word

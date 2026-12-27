@@ -193,6 +193,10 @@ By an absolute path, which names no file of the course:
 
 ![Not of this course](<${outside}>)
 
+And links to that file, by its path, by the reference and in HTML:
+[the first](<${outside}>), [the second][outside] and
+<a href="${outside}">the third</a>.
+
 ### ${DEEPER_TITLE}
 
 A section inside a section, which no contents page lists.
@@ -837,12 +841,13 @@ function checkDocx(file, work) {
 }
 
 /** The markdown export hands the page on as it is, GFM being what it is. */
-function checkMarkdown(file) {
+function checkMarkdown(file, work) {
   process.stdout.write(`\nMarkdown: ${file}\n`);
   const text = fs.readFileSync(file, 'utf8');
   const [, body] = GFM_PAGE.split(/^---\n\n/m);
   check(text.includes(body.trim()), 'holds the GFM page unchanged');
   check(text.includes(`## ${GFM_TITLE}\n`), `heads it "## ${GFM_TITLE}"`);
+  checkNamesNoFolder(new Map([['the file', Buffer.from(text)]]), work);
 }
 
 function main() {
@@ -891,7 +896,7 @@ function main() {
       checkNamesNoFolder(parts, work);
     }
     checkDocx(docx, work);
-    checkMarkdown(md);
+    checkMarkdown(md, work);
     checkRefusedPdf(project, path.join(outDir, 'refused.pdf'));
     checkOwnDefaults(project, path.join(outDir, 'own-defaults.pdf'));
   } finally {

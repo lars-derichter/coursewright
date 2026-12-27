@@ -32,6 +32,7 @@ const {
   buildCombinedMarkdown,
   contentsDepth,
 } = require('../lib/export/assemble');
+const { machineLinkLines } = require('../lib/export/machine-links');
 const { buildPlainMarkdown } = require('../lib/export/plain-markdown');
 const { parseToc, validateTocPaths } = require('../lib/export/toc');
 const { loadCourseConfig } = require('../lib/config/course-config');
@@ -228,6 +229,13 @@ function pageTitles(groups) {
       .filter((node) => node.type === 'item')
       .map((node) => [toPosixPath(node.relativePath), node.title]),
   );
+}
+
+/** Say which links lost their target, for being a path of the machine. */
+function warnMachineLinks(found, groups) {
+  for (const line of machineLinkLines(found, pageTitles(groups))) {
+    log.warn(`[export] ${line}`);
+  }
 }
 
 /** Collect the posix relativePaths of every markdown item in the groups. */
@@ -746,10 +754,13 @@ async function exportMarkdown(paths, options) {
   }
 
   const meta = documentMeta(mode, options, { title, language });
+  const machineLinks = [];
   const combined = buildPlainMarkdown(mode.groups, meta, {
     courseDir: COURSE_DIR,
     labels,
+    machineLinks,
   });
+  warnMachineLinks(machineLinks, mode.groups);
 
   // -o may point anywhere, a module's _files/ included; writeThroughTemp
   // creates the folder.
@@ -926,9 +937,11 @@ async function exportCmd(paths = [], options = {}) {
   const { linkMap, courseId } = buildLinkContext();
   const images = new PageImages();
   const hiddenImages = new Set();
+  const machineLinks = [];
   const combined = buildCombinedMarkdown(mode.groups, meta, {
     courseDir: COURSE_DIR,
     images,
+    machineLinks,
     hidesFile: index.visibility.hidesFile,
     hiddenImages,
     includedPaths: collectIncludedPaths(mode.groups),
@@ -940,6 +953,7 @@ async function exportCmd(paths = [], options = {}) {
   for (const line of images.leftOutLines(pageTitles(mode.groups))) {
     log.warn(`[export] ${line}`);
   }
+  warnMachineLinks(machineLinks, mode.groups);
 
   if (hiddenImages.size > 0) {
     log.warn(
