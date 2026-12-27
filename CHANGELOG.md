@@ -1998,6 +1998,10 @@ migration, which `npx coursewright migrate` carries out and
   another number and no `_category_.json`, and the next `sync` renamed it,
   published the header again and sent a new order. With `--prune-canvas` the
   header was deleted from Canvas and made again by the next run.
+- A file you move out of a subfolder and into another place, while you rename
+  that subfolder by hand, is settled in one run. The sync state kept a row for
+  the file under the new name of the subfolder, where it never was, until the
+  next run took it away.
 - The report of a `sync` or a `pull` that renumbered files names each one as the
   run left it, with the old name beside it:
   `01-intro/02-start.md (was 01-intro/01-start.md)`. Some lines had the new name

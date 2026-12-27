@@ -52,7 +52,7 @@ const WITNESSES = [
   279, // S-44: an item inserted into a folder with an unprefixed name
   282, // S-06, fixed: a module emptied into another and deleted in Canvas
   392, // S-59, fixed: a file nested too deep, in a module deleted on Canvas
-  784, // S-44: a subfolder renamed by hand while a file moves out of it
+  784, // S-44, fixed: a subfolder renamed by hand while a file moves out of it
   1230, // S-51, fixed: the same, in the run that applies it
   1336, // S-50, fixed: a module folder deleted locally, with a new item on Canvas
   2774, // S-52, fixed: a create and a delete of one path in one plan
@@ -267,27 +267,6 @@ const KNOWN = [
           ),
       );
       return created && unprefixed;
-    },
-  },
-  {
-    // S-44, second case: a subfolder renamed by hand while a file moves out of
-    // it leaves a row under a path that never existed, which the next run
-    // drops. Recognised: the next run drops a row under the new name of a
-    // header the applied run re-keyed.
-    // Todo test: 'S-44: a subfolder renamed by hand while a file moves out of it settles in one push' in known-violations.test.js.
-    finding: 'S-44',
-    case: 'a subfolder renamed while a file moves out',
-    invariants: ['converges'],
-    matches(v) {
-      const action = v.extra.nextAction;
-      if (action.type !== 'drop-base-row') return false;
-      const rows = rowsOf(v.inputs.base);
-      return v.report.actions.some(
-        (a) =>
-          a.type === 'rekey-base' &&
-          rows.get(a.from)?.canvas_type === 'sub_header' &&
-          action.itemPath.startsWith(`${a.to}/`),
-      );
     },
   },
 ];

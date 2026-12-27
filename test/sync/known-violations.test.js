@@ -354,33 +354,28 @@ describe('known planner defects (todo until fixed)', () => {
     },
   );
 
-  // Predicate: 'S-44 (a subfolder renamed while a file moves out)' in
-  // plan-invariants.test.js.
-  knownDefect(
-    'S-44: a subfolder renamed by hand while a file moves out of it settles in one push',
-    async (t) => {
-      const world = await syncedWorld(t, {
-        '01-week/01-labs/_category_.json': category('Labs'),
-        '01-week/01-labs/01-a.md': linkFile('A', 'a'),
-        '01-week/01-labs/02-b.md': linkFile('B', 'b'),
-        '01-week/01-labs/03-c.md': linkFile('C', 'c'),
-        '01-week/02-wrap.md': linkFile('Wrap', 'wrap'),
-      });
-      // The subfolder is renamed and renumbered, and B moved out of it, in one
-      // edit.
-      const abs = (rel) => path.join(world.courseDir, rel);
-      fs.renameSync(abs('01-week/01-labs'), abs('01-week/03-practice'));
-      fs.renameSync(abs('01-week/03-practice/02-b.md'), abs('01-week/04-b.md'));
+  it('S-44: a subfolder renamed by hand while a file moves out of it settles in one push', async (t) => {
+    const world = await syncedWorld(t, {
+      '01-week/01-labs/_category_.json': category('Labs'),
+      '01-week/01-labs/01-a.md': linkFile('A', 'a'),
+      '01-week/01-labs/02-b.md': linkFile('B', 'b'),
+      '01-week/01-labs/03-c.md': linkFile('C', 'c'),
+      '01-week/02-wrap.md': linkFile('Wrap', 'wrap'),
+    });
+    // The subfolder is renamed and renumbered, and B moved out of it, in one
+    // edit.
+    const abs = (rel) => path.join(world.courseDir, rel);
+    fs.renameSync(abs('01-week/01-labs'), abs('01-week/03-practice'));
+    fs.renameSync(abs('01-week/03-practice/02-b.md'), abs('01-week/04-b.md'));
 
-      const policy = POLICIES.push({ imposeLocalOrder: true });
-      await runCommand(world, policy);
-      assert.deepEqual(
-        actionsOf(await planOf(world, policy)),
-        [],
-        'the second push finds no row the first one left behind',
-      );
-    },
-  );
+    const policy = POLICIES.push({ imposeLocalOrder: true });
+    await runCommand(world, policy);
+    assert.deepEqual(
+      actionsOf(await planOf(world, policy)),
+      [],
+      'the second push finds no row the first one left behind',
+    );
+  });
 
   it('S-44: a subfolder deleted here while Canvas adds an item under its header settles in one sync', async (t) => {
     const world = await syncedWorld(t, {
