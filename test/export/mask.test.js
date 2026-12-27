@@ -2,6 +2,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
+  closeOpenFence,
   definitionTabs,
   maskCode,
   maskLiteral,
@@ -179,5 +180,63 @@ describe('the tabs of a definition', () => {
       const ratio = best(line(long)) / best(line(short));
       assert.ok(ratio < 24, `${ratio.toFixed(1)} times as long for ${line}`);
     }
+  });
+});
+
+describe('a fence a page leaves open', () => {
+  it('is closed at the end of the page, by a fence of its own kind', () => {
+    for (const [page, closed] of [
+      ['Run:\n\n```bash\nnpm start\n', 'Run:\n\n```bash\nnpm start\n```'],
+      ['Run:\n\n```bash\nnpm start', 'Run:\n\n```bash\nnpm start\n```'],
+      // As long as the one that opened it, and of the same character.
+      ['~~~~\n```\ncode\n```\n~~~\n', '~~~~\n```\ncode\n```\n~~~\n~~~~'],
+      ['`````js\ncode\n```', '`````js\ncode\n```\n`````'],
+      ['   ```\n   code', '   ```\n   code\n```'],
+      // A fence at the end of a page opens a block with nothing in it.
+      ['```\ncode\n```\ntext\n```', '```\ncode\n```\ntext\n```\n```'],
+      ['```', '```\n```'],
+    ]) {
+      assert.equal(closeOpenFence(page), closed, JSON.stringify(page));
+    }
+  });
+
+  it('leaves a page be that leaves none open', () => {
+    for (const page of [
+      '',
+      'text',
+      '```js\ncode\n```',
+      '```js\ncode\n```\n\n',
+      '```js\ncode\n  ````  \n',
+      '~~~\ncode\n~~~\n\ntext',
+      // The end of the item or of the quote closes these on every reader.
+      '- item\n\n  ```\n  code',
+      '> ```\n> code',
+      // No fence: four columns in, in a paragraph, and in a span.
+      'text\n\n    ```\n    code',
+      'text ``` text',
+    ]) {
+      assert.equal(closeOpenFence(page), page, JSON.stringify(page));
+    }
+  });
+
+  it('adds none where the last fence of a page closes a block', () => {
+    for (const page of [
+      // Marked takes the fence under a label for its address, and the one
+      // that closes the block for one that opens another.
+      '[later]:\n~~~\ncode\n~~~',
+      '[^2]: Another.\n[later]:\n```\ncode\n```\n',
+      'text\n\n[later]:\n~~~\ncode\n~~~\n\n```js\nmore\n```\n',
+      // In a footnote, which ends the block as a list item does.
+      '[^1]: A note.\n\n    ~~~\n    code',
+      // In an item three columns in or less, where the line alone says nothing.
+      '1. item\n   ```\n   code',
+    ]) {
+      assert.equal(closeOpenFence(page), page, JSON.stringify(page));
+    }
+    // Under such a label too, a fence nothing closes is closed.
+    assert.equal(
+      closeOpenFence('[later]:\n~~~\ncode\n'),
+      '[later]:\n~~~\ncode\n~~~',
+    );
   });
 });

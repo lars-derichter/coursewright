@@ -857,6 +857,12 @@ migration, which `npx coursewright migrate` carries out and
   inside each other no longer ends it in a stack trace. A link whose address
   nests parentheses more than 32 deep is text in an export now, as it is on the
   website.
+- A page that ends in a block of code without the fence that closes it shows
+  right on the website, where the code runs to the end of the page. In an export
+  the block ran on over the next page, its heading included, up to the first
+  fence there, and what that fence was to open was read as markdown, with its
+  links and images. An export closes such a block at the end of its page now,
+  and in an alert, where it took the end of the alert in.
 - A PDF or Word export leaves out the target of a link to a path on your
   computer, `[notes](/Users/you/notes.md)`, `[notes](file:///…)`, `<file:///…>`
   or an `<a href>` with one, and keeps the text of the link. The document

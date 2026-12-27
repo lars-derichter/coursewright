@@ -692,6 +692,25 @@ describe('preprocessItem', () => {
   const item = { relativePath: '01-a/02-open.md' };
   const ctx = { courseDir: '/course', includedPaths: new Set() };
 
+  it('closes the fence a page leaves open, so that the next page is not in it', () => {
+    // The website shows such a page as its author meant it: the code runs to
+    // the end of the page. In one document it ran on over the heading of the
+    // next page, up to the first fence there.
+    assert.equal(
+      preprocessItem('Run this:\n\n```bash\nnpm start\n', item, ctx),
+      'Run this:\n\n```bash\nnpm start\n```',
+    );
+    // In an alert, where the quote ended it, it took the end of the alert in.
+    assert.equal(
+      preprocessItem(
+        '> [!NOTE]\n> Run this:\n>\n> ```bash\n> npm start\n\nText.\n',
+        item,
+        ctx,
+      ),
+      '::: {.alert .note}\nRun this:\n\n```bash\nnpm start\n```\n:::\n\nText.',
+    );
+  });
+
   it('gives the body without its frontmatter', () => {
     assert.equal(
       preprocessItem('---\ntitle: Open\n---\n\nBody.\n', item, ctx),

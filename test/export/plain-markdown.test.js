@@ -179,6 +179,13 @@ describe('unlinkLocalLinks', () => {
 });
 
 describe('preprocessPlainItem', () => {
+  it('closes the fence a page leaves open, so that the next page is not in it', () => {
+    assert.equal(
+      preprocessPlainItem('Run this:\n\n```bash\nnpm start\n', {}, {}),
+      'Run this:\n\n```bash\nnpm start\n```',
+    );
+  });
+
   it('reads a reference-style image or link as an inline one', () => {
     assert.equal(
       preprocessPlainItem(
