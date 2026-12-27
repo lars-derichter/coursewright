@@ -1711,9 +1711,9 @@ agree on them. `siteLinksAmong` in `lib/convert/site-links.js` finds those of a
 page for `validate` and for a push, which warns about them; `validate` also
 knows there what Docusaurus does with one in an HTML tag or behind a reference,
 which it does not bundle. Only markdown nodes are read, which a relative
-`<a href>`, `<img src>` or `srcset` in HTML is by then as well: any other
-attribute in HTML, whose file no build takes along, and an `import` in an MDX
-page are not checked.
+`<a href>`, `<img src>`, `srcset` or `poster` in HTML is by then as well: any
+other attribute in HTML, whose file no build takes along, and an `import` in an
+MDX page are not checked.
 
 **Unpublished items**: the `markdown.parseFrontMatter` hook in
 `create-config.js` makes an unpublished page a Docusaurus draft, which a

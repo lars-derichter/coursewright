@@ -854,6 +854,26 @@ describe('validateModules — raw HTML file references', () => {
     assert.match(errors[0], /_files\/diagram@2x\.png/);
   });
 
+  it('checks a <source srcset> and a poster as it does an <img src>', () => {
+    writePage(
+      '<picture>\n<source srcset="_files/diagram.png, _files/wide.png 2x">\n<img src="_files/diagram.png" alt="D">\n</picture>\n\n' +
+        '<video poster="_files/still%20one.png" src="https://example.org/clip.mp4"></video>\n\n' +
+        '<video poster="../../../sources/a.png"></video> <video poster="_files/100%.png"></video>\n\n' +
+        '<video poster="https://example.org/a.png"></video> `<video poster="gone.png">`\n',
+    );
+    const { errors, warnings } = run();
+    assert.deepEqual(warnings, []);
+    assert.deepEqual(
+      errors.map((line) => line.replace(/^01-module\/01-page\.md: /, '')),
+      [
+        'malformed link "_files/100%.png" (a % escape that does not decode; write the sign % itself as %25)',
+        'referenced file not found: 01-module/_files/wide.png',
+        'referenced file not found: 01-module/_files/still one.png',
+        "referenced file ../../sources/a.png resolves outside course/, and only files under course/ are published. Move the file under course/_files/ (shared) or the module's own _files/ folder and point the reference there.",
+      ],
+    );
+  });
+
   it('leaves a poster unwarned', () => {
     // It is as dead on Canvas as everything this warns about, and out of the
     // checked set on purpose (see the table in cli/validate.js and the bullet

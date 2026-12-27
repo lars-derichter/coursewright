@@ -60,6 +60,7 @@ const { inlineAddresses } = require('../lib/convert/link-target');
 const {
   htmlAddresses,
   isRelativeAddress,
+  pictureAddresses,
 } = require('../lib/convert/html-addresses');
 
 // A file reference written as an HTML tag that a push does not follow: `src` on
@@ -385,7 +386,8 @@ function addressProblems(
   for (const { dest: href } of inlineAddresses(scannable)) {
     if (!isSiteAddress(href)) hrefs.push(href);
   }
-  for (const { address } of htmlAddresses(scannable)) {
+  const pictures = pictureAddresses(scannable);
+  for (const { address } of [...htmlAddresses(scannable), ...pictures]) {
     if (!isSiteAddress(address)) hrefs.push(address);
   }
   // A link that takes its address from a definition, `[plan][r]`. The site
@@ -563,7 +565,13 @@ function addressProblems(
 
   // Check file references exist on disk
   try {
-    const refs = extractFileReferences(raw, relativePath);
+    const refs = new Set(extractFileReferences(raw, relativePath));
+    // And what the website takes along beside those, and a push does not.
+    for (const { address } of pictures) {
+      const file = pathOf(address);
+      if (!isRelativeAddress(address) || !path.posix.extname(file)) continue;
+      refs.add(path.posix.join(itemDir, file));
+    }
     for (const ref of refs) {
       const file = path.resolve(courseDir, ref);
       const status = assetStatus(courseDir, file);

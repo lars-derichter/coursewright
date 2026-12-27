@@ -140,6 +140,37 @@ describe('a link or an image written as HTML, on the site', () => {
     assert.doesNotMatch(page, /04-map|srcSet|cwHtmlAddress/);
   });
 
+  it('is resolved in a <source> of a <picture> and in the poster of a <video>', async () => {
+    const tags = (srcset, end = '') =>
+      `<picture>\n<source ${srcset}="_files/pixel.png 1x, https://example.org/b.png 2x" media="print"${end}>` +
+      `\n<img src="https://example.org/a.png" alt="A"${end}>\n</picture>\n` +
+      `<video controls poster="./_files/pixel.png" src="https://example.org/a.mp4">\n<p>No video.</p>\n</video>`;
+    for (const [page, format] of [
+      [tags('srcset'), 'md'],
+      [tags('srcSet', ' /'), 'mdx'],
+    ]) {
+      const out = await compile(`<div>\n${page}\n</div>`, format);
+      const [source] = out.match(/<(?:_components\.)?source[^]*?\/>/g);
+      assert.match(source, /srcSet=\{[^]*?require\([^]*?pixel\.png/);
+      assert.match(source, /" 1x, https:\/\/example\.org\/b\.png 2x"/);
+      assert.match(source, /media="print"/);
+      const [video] = out.match(/<(?:_components\.)?video[^]*?>\s*</g);
+      assert.match(video, /controls/);
+      assert.match(video, /poster=\{require\([^]*?pixel\.png/);
+      assert.match(video, /src="https:\/\/example\.org\/a\.mp4"/);
+      assert.match(out, /No video\.[^]*?video>/);
+      assert.doesNotMatch(out, /cwHtmlAddress/);
+    }
+    // An unpublished file is in neither, and nothing else goes with it.
+    const hidden = await compile(
+      '<picture><source srcset="04-map.png" media="print"><img src="_files/pixel.png"></picture>\n\n' +
+        '<video poster="04-map.png" controls></video>',
+    );
+    assert.doesNotMatch(hidden, /04-map|poster|srcSet/);
+    assert.match(hidden, /media="print"/);
+    assert.match(hidden, /video[^>]*controls/);
+  });
+
   it('is left out as an image that is an unpublished file, for its alt text', async () => {
     const page = await compile(
       '<div>A <img src="04-map.png" alt="map"> and <img src="./04-map.png">.</div>',
@@ -207,11 +238,21 @@ describe('a link or an image written as HTML, on the site', () => {
         '_files/pixel@2x.png',
         '1:1',
       ],
+      [
+        '<picture>\n<source srcset="_files/pixel.png, gone.png 2x">\n</picture>',
+        'gone.png',
+        '2:1',
+      ],
+      ['A <video poster="gone.png"></video>', 'gone.png', '1:3'],
     ]) {
       await assert.rejects(compile(content), broken(address, line), content);
     }
     await assert.rejects(
       compile('<p>\n<img src="gone.png" />\n</p>', 'mdx'),
+      broken('gone.png', '2:1'),
+    );
+    await assert.rejects(
+      compile('<p>\n<video poster="gone.png" />\n</p>', 'mdx'),
       broken('gone.png', '2:1'),
     );
   });
@@ -225,7 +266,12 @@ describe('a link or an image written as HTML, on the site', () => {
       '../b/badge',
     ];
     const page = await compile(
-      sources.map((src) => `<img src="${src}" srcset="${src} 2x">`).join('\n'),
+      sources
+        .map(
+          (src) =>
+            `<img src="${src}" srcset="${src} 2x"><video poster="${src}"></video>`,
+        )
+        .join('\n'),
     );
     for (const src of sources) assert.ok(page.includes(`src="${src}"`), src);
     // `validate` reads what is between backticks as an example, in HTML too.

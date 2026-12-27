@@ -858,7 +858,9 @@ to merge against even in principle.
   about the attribute each of the other tags names its file with: `src` on
   `video`, `audio`, `source`, `iframe` and `embed`, and `data` on `object`. A
   path written in another attribute (`poster`, the `srcset` of a `<source>`) or
-  on a `<track>` tag is just as dead on Canvas and is not warned about.
+  on a `<track>` tag is just as dead on Canvas and is not warned about. The
+  website does show the picture of a `poster` and of a `<source srcset>`, so
+  `validate` and the build report one whose file is not there.
 - **A file referenced through a link definition is not uploaded either.**
   `![diagram][d]` with `[d]: _files/diagram.png` further down the page renders
   locally, but push reads inline destinations only, so the file is never

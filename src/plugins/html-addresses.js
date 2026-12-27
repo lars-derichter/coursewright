@@ -2,9 +2,11 @@ const fs = require('fs');
 const path = require('path');
 
 const {
+  PICTURED,
   htmlAddresses,
   isRelativeAddress,
   mapSrcset,
+  pictureAddresses,
 } = require('../../lib/convert/html-addresses');
 const { maskCodeRegions } = require('../../lib/convert/link-resolver');
 const { pathOf } = require('../../lib/paths/address');
@@ -24,7 +26,8 @@ const { pathOf } = require('../../lib/paths/address');
  * link or image of its own in a carrier at the end, before any of them runs.
  * The second half, once the HTML of the page is parsed, takes the carriers out
  * and writes what became of each into the tag it stands for. So for each address
- * in the `srcset` of an image, which a browser prefers to its `src`.
+ * in the `srcset` of an image, which a browser prefers to its `src`, and for the
+ * pictures of a `<source srcset>` and a `<video poster>` (`PICTURED`).
  */
 
 const CARRIER = 'cwHtmlAddress';
@@ -43,10 +46,18 @@ function textAttribute(node, name) {
 
 /** The links and images a node of the page holds as HTML, or as JSX in MDX. */
 function addressesOf(node) {
-  if (node.type === 'html') return htmlAddresses(node.value);
-  if (JSX.has(node.type) && ADDRESS_OF[node.name]) {
-    const element = node.name;
-    const address = textAttribute(node, ADDRESS_OF[element]);
+  if (node.type === 'html') {
+    const pictures = pictureAddresses(node.value);
+    return [
+      ...htmlAddresses(node.value),
+      ...pictures.map((found) => ({ ...found, element: 'img' })),
+    ];
+  }
+  const attribute = { ...PICTURED, ...ADDRESS_OF }[node.name];
+  if (JSX.has(node.type) && attribute) {
+    const element = node.name === 'a' ? 'a' : 'img';
+    const address =
+      attribute === 'srcset' ? null : textAttribute(node, attribute);
     const found = address ? [address] : [];
     mapSrcset(srcsetOf(node) ?? '', (each) => {
       found.push(each);
@@ -57,14 +68,17 @@ function addressesOf(node) {
   return [];
 }
 
+/** The name of an element, as a tag or as JSX. */
+const elementOf = (node) => (JSX.has(node.type) ? node.name : node.tagName);
+
 /** The other versions of an image, as its tag or its JSX names them. */
 function srcsetOf(node) {
+  if (!['img', 'source'].includes(elementOf(node))) return null;
   if (JSX.has(node.type)) {
-    if (node.name !== 'img') return null;
     return textAttribute(node, 'srcSet') ?? textAttribute(node, 'srcset');
   }
   const { srcSet } = node.properties ?? {};
-  return node.tagName === 'img' && typeof srcSet === 'string' ? srcSet : null;
+  return typeof srcSet === 'string' ? srcSet : null;
 }
 
 /**
@@ -257,7 +271,7 @@ function withSrcset(node, value, answers) {
   );
   const image = {
     type: node.type === 'mdxJsxFlowElement' ? node.type : 'mdxJsxTextElement',
-    name: 'img',
+    name: elementOf(node),
     attributes: others,
     children: [],
   };
@@ -302,6 +316,32 @@ function withSrcset(node, value, answers) {
   return image;
 }
 
+/**
+ * A video with its still answered as an image is, and without it where a plugin
+ * took that image away.
+ */
+function withPoster(node, answers) {
+  if (elementOf(node) !== 'video') return node;
+  const poster = JSX.has(node.type)
+    ? textAttribute(node, 'poster')
+    : node.properties?.poster;
+  const key = keyOf('img', poster);
+  if (!answers.has(key)) return node;
+  const answer = answers.get(key);
+  const value =
+    answer?.attributes?.find(({ name }) => name === 'src')?.value ??
+    answer?.properties?.src;
+  const attributes = attributesOf(node).filter(({ name }) => name !== 'poster');
+  if (value)
+    attributes.push({ type: 'mdxJsxAttribute', name: 'poster', value });
+  return {
+    type: node.type === 'mdxJsxFlowElement' ? node.type : 'mdxJsxTextElement',
+    name: 'video',
+    attributes,
+    children: node.children,
+  };
+}
+
 /** The second half: to run once the HTML of the page is parsed. */
 function rehypeHtmlAddresses() {
   return (tree) => {
@@ -317,7 +357,7 @@ function rehypeHtmlAddresses() {
     /** What a node becomes: itself, another, or what was in it. */
     const answered = (node) => {
       const isJsx = JSX.has(node.type);
-      const element = isJsx ? node.name : node.tagName;
+      const element = elementOf(node);
       const attribute = ADDRESS_OF[element];
       if (!attribute) return [node];
       const address = isJsx
@@ -346,7 +386,9 @@ function rehypeHtmlAddresses() {
     };
     const withAnswers = (node) => {
       const srcset = srcsetOf(node);
-      return answered(srcset ? withSrcset(node, srcset, answers) : node);
+      return answered(
+        srcset ? withSrcset(node, srcset, answers) : withPoster(node, answers),
+      );
     };
     const walk = (node) => {
       if (!node.children) return;
