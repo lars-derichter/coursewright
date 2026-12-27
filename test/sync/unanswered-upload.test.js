@@ -2,6 +2,7 @@ const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const path = require('path');
+const { setTimeout: sleep } = require('node:timers/promises');
 
 const { applyRenames } = require('../../cli/course-changes');
 const { filesCourse } = require('../helpers/files-course');
@@ -295,6 +296,9 @@ describe('an upload without an answer whose module a command renames', () => {
   /** The file is on Canvas, open, and then `rename-module` ran. */
   async function renamed(t) {
     const { course } = await lost(t);
+    // The fake reads an upload with `arrayBuffer()`, which leaves the file open
+    // until the event loop turns once. Windows renames no folder above it.
+    await sleep(0);
     course.move('01-start', '01-begin');
     await applyRenames(
       [
