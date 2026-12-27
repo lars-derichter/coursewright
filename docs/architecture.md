@@ -1039,14 +1039,16 @@ not know that one.
 The other way round, a file that somebody opened in Canvas under an unpublished
 file item, or that a published one on the same file opened, stays open when a
 `push` moves that item, and the file the item goes to is closed: a `push` opens
-a file for what the item says here only. Where the plan cannot tell that it is
-another file, because somebody renamed the old one in Canvas as well or no sync
-recorded a state of the item, the upload can: bytes that replaced nothing under
-the name of the old file went to another one, and the request after the upload
-closes it (`closesAnother` on the action). A binary of the same name in another
-folder is no other file to Canvas. It replaces the one the item is on, which
-stays as somebody set it. A `sync` takes that state along as well, and writes
-`published: true` here, unless the file the item goes to is locked.
+a file for what the item says here only. A published file item that is on that
+file is closed with it, so the two are one of the pairs above (`closesItsNext`
+in `lib/sync/plan.js`) and the report names both. Where the plan cannot tell
+that it is another file, because somebody renamed the old one in Canvas as well
+or no sync recorded a state of the item, the upload can: bytes that replaced
+nothing under the name of the old file went to another one, and the request
+after the upload closes it (`closesAnother` on the action). A binary of the same
+name in another folder is no other file to Canvas. It replaces the one the item
+is on, which stays as somebody set it. A `sync` takes that state along as well,
+and writes `published: true` here, unless the file the item goes to is locked.
 
 An embedded file has no `published` of its own, yet it can be locked: by hand in
 Canvas, or by an unpublished file item on the same Canvas file. The lock stays

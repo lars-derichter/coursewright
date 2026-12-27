@@ -301,6 +301,64 @@ describe('a file item that leaves the file of another one', () => {
     assert.equal(says(course, FIRST), false);
   });
 
+  for (const renamed of [false, true]) {
+    const old = renamed ? 'opened and renamed' : 'opened';
+    it(`is named when it closes the file of a published one, its own ${old} in Canvas`, async (t) => {
+      // The push closes the new file for what the item says here. The other item
+      // says that file is open, and nothing named it.
+      const course = filesCourse(t, {
+        ...tree(false, true),
+        [SECOND]: wrapper('Again', true, '_files/other.docx'),
+        [OTHER]: 'other',
+      });
+      await course.run('push');
+      const { canvas_id: first } = rowOf(course, FIRST);
+      const { canvas_id: second } = rowOf(course, SECOND);
+      const file = course.canvas.file(first);
+      file.published = true;
+      if (renamed) file.name = 'renamed.docx';
+      course.write(FIRST, wrapper('Word', false, '_files/other.docx'));
+      const dry = await course.run('push', { dryRun: true });
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0, out);
+      assert.equal(course.canvas.file(second).published, false);
+      for (const said of [dry, out]) {
+        assert.ok(said.includes(SECTION), said);
+        const line =
+          `  - ${SECOND}: ${FIRST} says \`published: false\`, and both are ` +
+          'for 01-start/_files/other.docx';
+        assert.ok(said.includes(line), said);
+      }
+      // As before: a push writes nothing here, and a sync settles the two.
+      assert.equal(says(course, SECOND), true);
+      await course.run('sync');
+      assert.deepEqual(lockWrites(course), []);
+      assert.equal(says(course, SECOND), false);
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  it('closes that file also when the other item is published in the same push', async (t) => {
+    // Unpublished wins, whichever of the two comes first in the module. The
+    // request for the other one opened the file again.
+    const course = filesCourse(t, {
+      ...tree(false, false),
+      [SECOND]: wrapper('Again', false, '_files/other.docx'),
+      [OTHER]: 'other',
+    });
+    await course.run('push');
+    course.canvas.file(rowOf(course, FIRST).canvas_id).published = true;
+    course.write(FIRST, wrapper('Word', false, '_files/other.docx'));
+    course.write(SECOND, wrapper('Again', true, '_files/other.docx'));
+    const out = await course.run('push');
+    assert.ok(out.includes(SECTION), out);
+    assert.equal(
+      course.canvas.file(rowOf(course, SECOND).canvas_id).published,
+      false,
+    );
+    assert.deepEqual(lockWrites(course), [true]);
+  });
+
   it('is closed with one that Canvas unpublished, which is said of Canvas', async (t) => {
     // Somebody locked the file of a published file item, and another one comes
     // to it. A push takes the state Canvas has for the file, and writes no file

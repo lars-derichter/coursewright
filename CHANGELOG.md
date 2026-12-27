@@ -1568,6 +1568,15 @@ migration, which `npx coursewright migrate` carries out and
   another file, so it keeps the item closed, and it said only "1 item marked
   unpublished" under "Left alone". The file is under "Locked on Canvas for an
   unpublished file item here" now, with the way to open it.
+- A `push` names the file of a published file item that it closes for an
+  unpublished one. That happened when somebody had opened the file of the
+  unpublished item in Canvas and its `file_ref` then went to the file of the
+  published one: the push locked that file without a line in the report, and the
+  next `sync` wrote `published: false` into the published item. Both items and
+  the file are under "Closed with another file item on the same file" now, also
+  in a dry run. When you publish the other item in that same push, its file
+  stays closed too, as unpublished wins for every other pair; that push used to
+  leave it open.
 - A new file that is to be locked no longer stays open when the answer to its
   upload is lost. Canvas opens a new upload to students, and the run locks the
   file in the next request for an unpublished file item here; that request needs
