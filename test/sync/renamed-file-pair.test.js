@@ -39,6 +39,12 @@ const rowOf = (course, item) => course.state().modules['01-start'].items[item];
 const saidIn = (course, item) =>
   /^published: (\w+)$/m.exec(course.read(item))[1];
 
+/** What the last command sent to Canvas, in order. */
+const written = (course) =>
+  course.canvas
+    .writes()
+    .map((call) => `${call.method} ${new URL(call.url).pathname}`);
+
 /** A published item whose file somebody renamed, and a second one for it. */
 async function renamed(t, command) {
   const course = filesCourse(t, TREE);
@@ -86,17 +92,57 @@ describe('two file items for one binary whose file was renamed in Canvas', () =>
       course.canvas.file(first).name = 'renamed.docx';
       course.write(SECOND, wrapper('Second', true));
       const out = await course.run(command);
+      const writes = written(course);
       assert.equal(process.exitCode, 0, out);
       const { canvas_id: second } = rowOf(course, SECOND);
       assert.notEqual(second, first);
       assert.equal(course.canvas.file(first).published, false);
       assert.equal(course.canvas.file(second).published, true);
       assert.doesNotMatch(out, /Closed with another file item/);
+      // The unpublished item is on the renamed file, which is closed: the new
+      // one is open for the item that was published on it, and for no other.
+      assert.doesNotMatch(out, /Open on Canvas with an unpublished file item/);
+      // Never closed in between: it goes up open, and its item reads as
+      // published with it.
+      assert.deepEqual(writes, [
+        'POST /api/v1/courses/4242/files',
+        'POST /upload',
+        'POST /api/v1/courses/4242/modules/1000/items',
+      ]);
       await course.run('sync');
       assert.deepEqual(course.canvas.writes(), []);
       assert.equal(saidIn(course, FIRST), 'false');
       assert.equal(saidIn(course, SECOND), 'true');
       assert.match(await course.run('status'), /Nothing to do/);
+    });
+  }
+
+  for (const command of ['push', 'sync']) {
+    it(`leave it open for a published one that goes there in a ${command}`, async (t) => {
+      const OTHER = '01-start/_files/other.docx';
+      const course = filesCourse(t, {
+        ...TREE,
+        [FIRST]: wrapper('First', false),
+        [SECOND]: wrapper('Second', true).replace('course.docx', 'other.docx'),
+        [OTHER]: 'other',
+      });
+      await course.run('push');
+      const { canvas_id: first } = rowOf(course, FIRST);
+      course.canvas.file(first).name = 'renamed.docx';
+      course.write(SECOND, wrapper('Second', true));
+      const out = await course.run(command);
+      const locks = course.canvas
+        .writes()
+        .filter((call) => call.body?.locked === true);
+      assert.deepEqual(locks, []);
+      assert.equal(process.exitCode, 0, out);
+      const { canvas_id: second } = rowOf(course, SECOND);
+      assert.notEqual(second, first);
+      assert.equal(course.canvas.file(first).published, false);
+      assert.equal(course.canvas.file(second).published, true);
+      assert.doesNotMatch(out, /Open on Canvas with an unpublished file item/);
+      await course.run('sync');
+      assert.deepEqual(course.canvas.writes(), []);
     });
   }
 
