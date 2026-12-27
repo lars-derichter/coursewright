@@ -20,6 +20,7 @@ afterEach(() => {
 const DOCX = '01-start/_files/course.docx';
 const FIRST = '01-start/01-word.md';
 const SECOND = '01-start/02-again.md';
+const THIRD = '01-start/03-third.md';
 const ELSEWHERE = '02-next/01-again.md';
 
 const wrapper = (title, published, ref = '_files/course.docx') =>
@@ -220,6 +221,67 @@ describe('two file items on one file, one of them unpublished', () => {
     assert.ok(out.includes(SECTION));
     assert.deepEqual(course.canvas.writes(), []);
     assert.equal(says(course, SECOND), true);
+  });
+
+  for (const three of [false, true]) {
+    const what = three ? 'with a third' : 'in a pair';
+    it(`are both closed here by the pull after a push, ${what}`, async (t) => {
+      // A push records both as unpublished, and says so. The pull read what the
+      // published one says as something a push still has to send.
+      const course = filesCourse(t, {
+        ...tree(true, false),
+        ...(three ? { [THIRD]: wrapper('Third', true) } : {}),
+      });
+      await course.run('push');
+      const others = three ? [FIRST, THIRD] : [FIRST];
+      for (const [command, flags] of [
+        ['status', {}],
+        ['pull', { dryRun: true }],
+        ['pull', {}],
+      ]) {
+        const out = await course.run(command, flags);
+        assert.doesNotMatch(out, /Canvas: \d items? published/);
+        assert.match(
+          out,
+          new RegExp(`ocally: ${others.length} items? marked unpublished`),
+        );
+        for (const item of others) {
+          assert.ok(out.includes(`- ${item}: ${SECOND} says`), out);
+        }
+        assert.deepEqual(course.canvas.writes(), []);
+      }
+      if (three) assert.equal(says(course, THIRD), false);
+      assert.match(await course.run('pull'), /already holds everything/);
+      await closedForBoth(course);
+    });
+  }
+
+  it('are left to a push by a pull when both are published here', async (t) => {
+    const course = filesCourse(t, tree(false, false));
+    await course.run('push');
+    course.write(FIRST, wrapper('Word', true));
+    course.write(SECOND, wrapper('Again', true));
+    const out = await course.run('pull');
+    assert.match(out, /Canvas: 2 items published/);
+    assert.ok(!out.includes(SECTION), out);
+    assert.equal(says(course, FIRST), true);
+    assert.equal(says(course, SECOND), true);
+    await course.run('push');
+    assert.ok(isOpen(course));
+  });
+
+  it('are left as they are by a pull when the unpublished one leaves', async (t) => {
+    const course = filesCourse(t, {
+      ...tree(true, false),
+      '01-start/_files/other.docx': 'other',
+    });
+    await course.run('push');
+    course.write(SECOND, wrapper('Again', false, '_files/other.docx'));
+    const out = await course.run('pull');
+    assert.ok(!out.includes(SECTION), out);
+    assert.equal(says(course, FIRST), true);
+    await course.run('push');
+    assert.ok(isOpen(course), 'and the push opens it, as the pull said');
   });
 
   it('take the state of Canvas in a pull', async (t) => {

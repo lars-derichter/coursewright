@@ -2760,6 +2760,10 @@ migration, which `npx coursewright migrate` carries out and
   one file it could name one that says `published: true`, and publishing that
   one opened nothing. It names all of them when more than one says so, because
   the file opens once each is published.
+- A `pull` writes `published: false` into a file item whose file another file
+  item here closes, as a `sync` does. After a push it said "Canvas: 1 item
+  published" under "Left alone" for such an item, on every run, although no push
+  would have published it.
 
 ### For Work on Coursewright Itself
 

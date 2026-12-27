@@ -564,15 +564,16 @@ item somebody published in Canvas. To keep the file from students, open
 
 Two file items here are for the same file, and one of them is unpublished. A
 file on Canvas is open or closed for every file item on it, so the published one
-is closed as well. A `sync` writes `published: false` into it. A `push` writes
-no file here, so it keeps the file closed. It has the section again on every run
-for an item that was closed from its first push, or that you published here
-after the file was closed. For an item that was open until you unpublished the
-other one, only the first push has the section: the later ones say "Locally: 1
-item marked unpublished" under "Left alone", until a `sync` writes the key or
-the two agree. Where the line says that the other item is unpublished on Canvas,
-its file here still says `published: true`: somebody closed it in Canvas, and a
-`sync` writes that into the file before you can publish it again.
+is closed as well. A `sync` writes `published: false` into it, and so does a
+`pull` once the file is closed in Canvas. A `push` writes no file here, so it
+keeps the file closed. It has the section again on every run for an item that
+was closed from its first push, or that you published here after the file was
+closed. For an item that was open until you unpublished the other one, only the
+first push has the section: the later ones say "Locally: 1 item marked
+unpublished" under "Left alone", until a `sync` writes the key or the two agree.
+Where the line says that the other item is unpublished on Canvas, its file here
+still says `published: true`: somebody closed it in Canvas, and a `sync` writes
+that into the file before you can publish it again.
 
 To let students open the file, say `published: true` in every file item on it.
 To open it in one place and keep it closed in another, give one of the items a

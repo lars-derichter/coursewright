@@ -1056,18 +1056,20 @@ run. Without that rule the item written last decided, and the next run read its
 state as a change somebody had made to the others in Canvas, so an unpublished
 file item could be opened and marked published here for its place in the module
 alone. The pass runs once the modules are planned, over the actions of both
-sides, and lists each such item in the report. A `push` keeps the file closed
-and writes nothing here. It lists the item again on every run only while it
-would itself open the file for it, which is while the item says
-`published: true` here and the sync state has it as unpublished: a pair that was
-pushed that way, or an item published here after the file was closed. Where the
-state has both items as published and one is then set to `published: false`, the
-first push lists the pair, and each later one reads the other item as
-unpublished in Canvas and prints only "Locally: 1 item marked unpublished" under
-"Left alone", until a `sync` writes that key or the files agree. An item that
-stays on a file somebody renamed in Canvas is not one of them: the binary goes
-up beside that file under its own name for the other item, so there are two
-files, each with the lock of its own item.
+sides, and lists each such item in the report. A `pull` writes that key as well:
+what the item says here would otherwise be read as a publish that a push still
+has to send, and no push sends it. A `push` keeps the file closed and writes
+nothing here. It lists the item again on every run only while it would itself
+open the file for it, which is while the item says `published: true` here and
+the sync state has it as unpublished: a pair that was pushed that way, or an
+item published here after the file was closed. Where the state has both items as
+published and one is then set to `published: false`, the first push lists the
+pair, and each later one reads the other item as unpublished in Canvas and
+prints only "Locally: 1 item marked unpublished" under "Left alone", until a
+`sync` writes that key or the files agree. An item that stays on a file somebody
+renamed in Canvas is not one of them: the binary goes up beside that file under
+its own name for the other item, so there are two files, each with the lock of
+its own item.
 
 A run with `-m` that leaves out an item on the file does not weigh the others:
 the one outside may say `published: true` by now. It opens the file for none of
