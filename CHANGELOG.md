@@ -2663,6 +2663,10 @@ migration, which `npx coursewright migrate` carries out and
   run that takes that item off leaves the lock and says so under "Locked on
   Canvas before this run, and left locked", and its preview said only "1 item
   deleted".
+- New contents for a file that a page shows, that an unpublished file item is
+  for and that somebody renamed in Canvas go up once. A push sent them for the
+  item, locked them, and sent them again for the page, for which Canvas opened
+  the file and left it open.
 
 ### For Work on Coursewright Itself
 

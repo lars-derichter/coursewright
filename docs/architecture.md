@@ -327,21 +327,23 @@ run and end as one file. Whichever of the two is written first uploads them,
 which replaces the file and moves both rows to the replacement
 (`repointReplacedFile`), as Canvas moves the module item. The second asks its
 row, not the plan, which file that is (`fileIdFor`), finds that this run already
-sent these bytes there (`sentAlready`) and uploads nothing. A second upload
-would be no harmless repeat. The same bytes sent again keep the id of the file,
-but Canvas moves its `modified_at`, which reads as a change somebody made to the
-file item, and unlocks the file, which publishes an unpublished file item. The
-same goes for a page that comes to link the binary of a file item from an
-earlier run, for which `state.files` has no row: the page takes the file the
-item is on (`heldByAnItem`), without an upload. And it goes for a page on a file
-that somebody replaced in Canvas: a `pull` writes the new bytes and the new id
-into the row of the file item alone, and Canvas answers the id in the row of the
-page with that same file (`readPrevious`). The row of the item proves the bytes
-on both sides. Its `local_hash` holds the hash of the binary, so the bytes here
-are the ones it sent when the hash still comes out the same, and the
-`modified_at` of the file on Canvas, which was read for where an upload would
-go, is the one in the row unless something else went up there since. Where one
-of the two differs the page uploads.
+sent these bytes there (`sentAlready`) and uploads nothing. The same goes where
+the row of a page still names a file that somebody renamed in Canvas, beside
+which the bytes went up. A second upload would be no harmless repeat. The same
+bytes sent again keep the id of the file, but Canvas moves its `modified_at`,
+which reads as a change somebody made to the file item, and unlocks the file,
+which publishes an unpublished file item. The same goes for a page that comes to
+link the binary of a file item from an earlier run, for which `state.files` has
+no row: the page takes the file the item is on (`heldByAnItem`), without an
+upload. And it goes for a page on a file that somebody replaced in Canvas: a
+`pull` writes the new bytes and the new id into the row of the file item alone,
+and Canvas answers the id in the row of the page with that same file
+(`readPrevious`). The row of the item proves the bytes on both sides. Its
+`local_hash` holds the hash of the binary, so the bytes here are the ones it
+sent when the hash still comes out the same, and the `modified_at` of the file
+on Canvas, which was read for where an upload would go, is the one in the row
+unless something else went up there since. Where one of the two differs the page
+uploads.
 
 A file item that comes to a binary Canvas has already takes the file as it is in
 the same way, so a file somebody locked is not open for a request

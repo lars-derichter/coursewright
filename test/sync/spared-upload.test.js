@@ -263,6 +263,37 @@ describe('a page on a file that a pull took from Canvas', () => {
   });
 });
 
+describe('a page whose file was renamed in Canvas', () => {
+  const FIRST = '01-start/00-word.md';
+  for (const command of ['push', 'sync']) {
+    it(`takes the bytes an unpublished item sent before it, in a ${command}`, async (t) => {
+      const course = filesCourse(t, {
+        ...tree(),
+        [FIRST]: wrapper('a', false),
+      });
+      await course.run('push');
+      const { canvas_file_id: old } = course.state().files[B];
+      course.canvas.file(old).name = 'renamed.docx';
+      course.write(B, 'new');
+      course.write(FIRST, wrapper('b', false));
+      const out = await course.run(command);
+      assert.equal(process.exitCode, 0, out);
+      assert.equal(course.canvas.uploads.length, 1);
+      const { canvas_file_id: id } = course.state().files[B];
+      assert.notEqual(id, old);
+      assert.equal(
+        course.state().modules['01-start'].items[FIRST].canvas_id,
+        id,
+      );
+      assert.equal(course.canvas.file(id).published, false);
+      assert.deepEqual(course.shown('page'), ['new']);
+      await course.run('sync');
+      assert.deepEqual(written(course), []);
+      assert.match(course.read(FIRST), /published: false/);
+    });
+  }
+});
+
 describe('a run after one that was cut off on its way to a new file', () => {
   /** A push to `c` that died as it recorded the new module item. */
   async function cutOff(t, published) {
