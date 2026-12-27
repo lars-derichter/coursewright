@@ -462,9 +462,34 @@ local function links_picture(svg)
   return false
 end
 
--- The names `drawing_name` gave, by address, and which are given.
-local drawing_names = {}
+-- The names images from the web and in a `data:` address have in a Word export,
+-- by address, and with the alt text for the second (`name_key`), and which are
+-- given.
+local given_names = {}
 local is_given = {}
+
+local function is_data(src) return src:lower():match("^data:") ~= nil end
+
+-- What an image from an address is known by: two pictures of the same bytes, each
+-- with a description of its own, are two.
+local function name_key(el)
+  return is_data(el.src) and el.src .. "\n" .. pandoc.utils.stringify(el.caption) or el.src
+end
+
+-- The name a picture in a `data:` address goes by in a Word export: its alt
+-- text. Pandoc's Word writer puts the name of every picture beside its alt text,
+-- as a description, and of one without a name that was the whole of its bytes
+-- once more. A space behind it, which no description shows, tells it from a name
+-- that is taken, and from an address, which the writer would go and look for.
+local function described_name(alt)
+  local name = alt
+  while pandoc.mediabag.lookup(name) or approved_images[name]
+    or approved_images[(name:gsub("%.png$", ""))]
+    or (name == alt and (name:match("^%a[%w+.-]*:") or name:match("^[/\\]"))) do
+    name = name .. " "
+  end
+  return name
+end
 
 -- The name a drawing from the web goes by in a Word export. Pandoc makes a PNG
 -- of every SVG, for a Word that shows none, with `rsvg-convert`. It keeps it,
@@ -475,13 +500,19 @@ local is_given = {}
 -- counts as a path to elsewhere. So the name is what the warning has to say, the
 -- page the drawing is first on and its address, without those: the address
 -- reads as its escapes spell it, and a `%` that is left, or one in the title of
--- the page, is the wide one.
-local function drawing_name(src)
-  local address = shown(src):gsub("^[Hh][Tt][Tt][Pp][Ss]://", "")
-  local decoded = address:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
-  if utf8.len(decoded) then address = decoded end
+-- the page, is the wide one. A drawing in a `data:` address has none to say, and
+-- goes by its alt text there.
+local function drawing_name(el)
+  local address
+  if is_data(el.src) then
+    address = pandoc.utils.stringify(el.caption):gsub("//+", "/")
+  else
+    address = shown(el.src):gsub("^[Hh][Tt][Tt][Pp][Ss]://", "")
+    local decoded = address:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+    if utf8.len(decoded) then address = decoded end
+  end
   local text = "of the " .. (current_page and 'page "' .. current_page .. '"' or "document")
-    .. ": " .. address
+    .. (address == "" and "" or ": " .. address)
   text = printable(text):gsub("%%", "％"):gsub("%.%.", "…")
   -- The PNG of a drawing is kept under its name with `.png` behind it, which is
   -- the name another address can spell.
@@ -492,7 +523,6 @@ local function drawing_name(src)
   end
   is_given[name] = true
   is_given[name .. ".png"] = true
-  drawing_names[src] = name
   return name
 end
 
@@ -534,8 +564,9 @@ end
 -- named, or went into the Word document as `rId9.shtml`. Nothing else than an
 -- image goes into a document from an address a page names.
 local function fetched(el)
-  if drawing_names[el.src] then
-    el.src = drawing_names[el.src]
+  local key = name_key(el)
+  if given_names[key] then
+    el.src = given_names[key]
     return el
   end
   local found, mime, contents = pcall(pandoc.mediabag.fetch, el.src)
@@ -576,9 +607,14 @@ local function fetched(el)
   end
   -- By what it is, not by what the server or the address calls it: the type
   -- names the file in the document.
-  if FORMAT:match("docx") and kind == "image/svg+xml" then
-    look_for_converter()
-    el.src = drawing_name(el.src)
+  if FORMAT:match("docx") and (kind == "image/svg+xml" or is_data(el.src)) then
+    if kind == "image/svg+xml" then
+      look_for_converter()
+      el.src = drawing_name(el)
+    else
+      el.src = described_name(pandoc.utils.stringify(el.caption))
+    end
+    given_names[key] = el.src
   end
   pandoc.mediabag.insert(el.src, kind, contents)
   return el

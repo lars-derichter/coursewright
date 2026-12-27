@@ -794,6 +794,66 @@ describe('the images of a page', { skip: NO_PANDOC }, () => {
    */
   const DATA_IMAGE = /image(?:\.decode)?\(/;
 
+  it('describes one in a data: url by its alt text, and not by its bytes', () => {
+    // The PNG with its comment, so no two of them are the same picture.
+    const address = (n) =>
+      `data:image/png;base64,${Buffer.concat([Buffer.from(PIXEL, 'base64'), Buffer.from([n])]).toString('base64')}`;
+    const body = [
+      `![A *bold* chart](${address(1)})`,
+      `![](${address(2)})`,
+      // The same words over another picture, and other words over the first.
+      `![A bold chart](${address(3)})`,
+      `![Once more](${address(1)})`,
+      `<img src="${address(4)}" alt="In HTML">`,
+      // What the writer would go and look for, as an address or as a file.
+      `![https://127.0.0.1:1/a.png](${address(5)})`,
+      `![/etc/hosts](${address(6)})`,
+      `![C:\\\\a.png](${address(7)})`,
+      `![data:image/png;base64,AA](${address(8)})`,
+      `![100% of ../a](${address(9)})`,
+    ].join('\n\n');
+    const { result, messages } = runPandocOn(
+      combined(body, { courseDir }),
+      'docx',
+      new PageImages(),
+    );
+    assert.equal(messages, '');
+    const xml = result.get('word/document.xml').toString('utf8');
+    const described = (element) =>
+      [
+        ...xml.matchAll(new RegExp(`<${element} [^>]*?descr="([^"]*)"`, 'g')),
+      ].map(([, text]) => text.trimEnd());
+    const texts = [
+      'A bold chart',
+      '',
+      'A bold chart',
+      'Once more',
+      'In HTML',
+      'https://127.0.0.1:1/a.png',
+      '/etc/hosts',
+      'C:\\a.png',
+      'data:image/png;base64,AA',
+      '100% of ../a',
+    ];
+    assert.deepEqual(described('pic:cNvPr'), texts);
+    assert.deepEqual(described('wp:docPr'), texts);
+    // Each has its own picture behind it.
+    const rels = result.get('word/_rels/document.xml.rels').toString('utf8');
+    const shown = [...xml.matchAll(/<a:blip r:embed="([^"]*)"/g)].map(
+      ([, id]) => {
+        const relation = rels
+          .match(/<Relationship [^>]*>/g)
+          .find((tag) => tag.includes(`Id="${id}"`));
+        const file = /Target="([^"]*)"/.exec(relation)[1];
+        return result.get(`word/${file}`).at(-1);
+      },
+    );
+    assert.deepEqual(shown, [1, 2, 3, 1, 4, 5, 6, 7, 8, 9]);
+    const typst = render(body);
+    if (WRITES_ALT) assert.match(typst, /alt: "A bold chart"/);
+    assert.doesNotMatch(typst, /iVBOR/);
+  });
+
   it('keeps one in a data: url', () => {
     for (const body of written(`data:image/png;base64,${PIXEL}`)) {
       assert.match(typst(body), DATA_IMAGE, body);
@@ -1030,32 +1090,32 @@ end
       const [one, two] = ['<rect>', '<path>'].map((tag) =>
         address(`${open}${tag}</svg>`),
       );
-      // The first twice on its page and once on another.
-      const body = `![a](${one}) ![b](${two}) ![c](${one})`;
+      // The first twice on its page and once on another, and one more under
+      // the text of the first.
+      const three = address(`${open}<line></svg>`);
+      const body = `![a](${one}) ![b](${two}) ![a](${one}) ![a](${three})`;
       const images = new PageImages();
       const { messages, result } = runPandocOn(
-        `${combined(body, { courseDir, images })}\n\n# Next {#sec-next}\n\n![d](${one})\n`,
+        `${combined(body, { courseDir, images })}\n\n# Next {#sec-next}\n\n![a](${one})\n`,
         'docx',
         images,
       );
       const lines = messages.split(/\r?\n/).filter(Boolean);
       // What rsvg-convert says itself, and pandoc's warning.
-      assert.equal(lines.filter((line) => /XML/.test(line)).length, 2);
+      assert.equal(lines.filter((line) => /XML/.test(line)).length, 3);
       const warnings = lines.filter((line) => line.startsWith('[WARNING]'));
-      const shown = `${one.slice(0, 40)}…`;
-      assert.equal(`${two.slice(0, 40)}…`, shown);
       assert.deepEqual(
         warnings.map((line) => line.replace(/: "?conversion .*$/, '')).sort(),
-        ['', ' (2)'].map(
-          (nth) =>
-            `[WARNING] Could not convert image of the page "A Page": ${shown}${nth}`,
+        ['a', 'a (2)', 'b'].map(
+          (shown) =>
+            `[WARNING] Could not convert image of the page "A Page": ${shown}`,
         ),
       );
-      assert.equal(lines.length, 4, messages);
+      assert.equal(lines.length, 6, messages);
       // They are in the document as they are.
       assert.equal(
         [...result.keys()].filter((name) => name.endsWith('.svg')).length,
-        2,
+        3,
       );
     },
   );
@@ -1065,10 +1125,10 @@ end
     const nowhere = tempDir('cw-no-rsvg-');
     const drawing =
       '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
-    const run = (address, defaults, title) => {
+    const run = (address, { defaults, title, alt = 'a' } = {}) => {
       const images = new PageImages();
       const { messages, result } = runPandocOn(
-        combined(`![a](${address}) and ![b](${address})`, {
+        combined(`![${alt}](${address}) and ![${alt}](${address})`, {
           courseDir,
           images,
           title,
@@ -1099,14 +1159,19 @@ end
       '"check that rsvg-convert is in path.';
 
     const inPage = `data:image/svg+xml;base64,${Buffer.from(drawing).toString('base64')}`;
-    assert.deepEqual(run(inPage), [
+    // It has no address to go by, and has its alt text.
+    assert.deepEqual(run(inPage, { alt: 'x//y: ../50%' }), [
       INSTALL,
-      warning(`${inPage.slice(0, 40)}…`),
+      warning('x/y: …/50％'),
+    ]);
+    assert.deepEqual(run(inPage, { alt: '' }), [
+      INSTALL,
+      warning('').replace('": : ', '": '),
     ]);
     // The title of the page is no address: it spells no character as `%41`.
-    assert.deepEqual(run(inPage, undefined, '100% of %41 a/b'), [
+    assert.deepEqual(run(inPage, { title: '100% of %41 a/b' }), [
       INSTALL,
-      warning(`${inPage.slice(0, 40)}…`, '100％ of ％41 a/b'),
+      warning('a', '100％ of ％41 a/b'),
     ]);
 
     // Stands in for the host: pandoc asks for no address it has already. It
@@ -1126,10 +1191,9 @@ end
 end
 `,
       );
-      const said = run(
-        address,
-        `filters: [${JSON.stringify(filter.split(path.sep).join('/'))}]\n`,
-      );
+      const said = run(address, {
+        defaults: `filters: [${JSON.stringify(filter.split(path.sep).join('/'))}]\n`,
+      });
       assert.ok(said.includes(INSTALL), address);
       assert.ok(said.includes(warning(shown)), said.join('\n'));
     }

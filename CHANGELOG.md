@@ -845,6 +845,11 @@ migration, which `npx coursewright migrate` carries out and
   three say which address it is and on which page. An address from the root of
   the website, `/plan.pdf`, looks the same and goes too: it led nowhere from a
   document.
+- A Word export describes an image given as a `data:` address by the alt text
+  you typed, or by nothing when there is none. Beside that text the document
+  also held the address, which is the whole picture once more as letters, where
+  a program that lists the images of a document shows it. A broken SVG given
+  that way goes by its alt text in the warning too.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word
