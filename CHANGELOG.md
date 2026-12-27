@@ -722,6 +722,11 @@ migration, which `npx coursewright migrate` carries out and
   nothing when the file was missing, and a push did not upload it. They may name
   a broken link they passed over before. `\![text](_files/plan.pdf)` is a link
   to them and no image, as on the website.
+- `npx coursewright check-links` reads a page whole, with the same eye for code
+  as `validate`. It read one line at a time, so a link or an image whose text
+  runs over two lines, as a formatter leaves a long one, or an `<img>` with its
+  `src` on a line of its own, was no link to it, and a missing file behind one
+  passed. It may name a broken link it passed over before.
 - An address with a scheme, such as `tel:+3214000000`, `sms:` or
   `pathname:///demo.html`, is no file of the course to any command. `validate`
   stopped on one with "referenced file not found", a push warned about it, and a

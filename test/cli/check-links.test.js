@@ -75,6 +75,42 @@ describe('extractLinks', () => {
       { target: '02-b.md', line: 2 },
     ]);
   });
+
+  it('reads a page whole, as validate does, and no line by itself', () => {
+    // A text over two lines is one link to the website and to `validate`.
+    // Line by line there was none, so a missing file passed here.
+    assert.deepEqual(
+      extractLinks(
+        'intro\n[the plan\nof the week](gone.md) and\n[next](02-b.md)',
+      ),
+      [
+        { target: 'gone.md', line: 2 },
+        { target: '02-b.md', line: 4 },
+      ],
+    );
+    // A tag over two lines, and an address on the line under its text.
+    assert.deepEqual(
+      extractLinks(
+        '<img\n  alt="A plan"\n  src="_files/gone.png">\n\n[a](\n02-b.md)',
+      ),
+      [
+        { target: '_files/gone.png', line: 1 },
+        { target: '02-b.md', line: 5 },
+      ],
+    );
+    // What is code to `validate` is code here: a fence closes with as many
+    // signs as opened it, and two backticks open a span that holds one.
+    assert.deepEqual(
+      extractLinks(
+        '````md\n```\n[a](in-code.md)\n```\n[b](in-code.md)\n````\n' +
+          '`` a ` [c](in-code.md) `` [d](02-b.md)\r\n[e](03-c.md)',
+      ),
+      [
+        { target: '02-b.md', line: 7 },
+        { target: '03-c.md', line: 8 },
+      ],
+    );
+  });
 });
 
 describe('classify', () => {

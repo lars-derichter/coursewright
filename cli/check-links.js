@@ -5,6 +5,7 @@ const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
 const { htmlAddresses } = require('../lib/convert/html-addresses');
+const { maskCodeRegions } = require('../lib/convert/link-resolver');
 const {
   NOT_LOCAL,
   backslashNote,
@@ -25,15 +26,6 @@ const {
 // each root and asks one question of each relative link and image: does the
 // target exist on disk. The roots are `checks.links.roots` in course.config.yml,
 // `course` alone by default, or a repeated --root flag.
-
-/**
- * Blank out inline `code` spans on one line, keeping the line's length so the
- * link positions that follow still hold. Fences span lines, so extractLinks
- * tracks those itself and only hands this the lines outside them.
- */
-function stripInlineCode(line) {
-  return line.replace(/`[^`]*`/g, (m) => ' '.repeat(m.length));
-}
 
 /**
  * Clean a raw link target: drop an optional `"title"`/`'title'`, strip angle
@@ -63,51 +55,51 @@ function decodeLinkPath(filePath) {
 
 /**
  * Extract every link and image target from a document, in markdown or as an
- * `<a href>` or `<img src>` on one line, with 1-based line numbers. Fenced code blocks and inline code are ignored so code samples
- * never register as links.
+ * `<a href>` or `<img src>`, each with the 1-based number of the line it starts
+ * on. A block of code and a span of it are left out, so a sample is no link.
+ *
+ * The page is read whole and with the mask `validate` has, so the two read one
+ * page alike. Read line by line, with a mask of its own, a link whose text or
+ * tag runs over two lines was none here, and its missing file passed.
  *
  * @param {string} content - Raw markdown.
  * @returns {Array<{ target: string, line: number }>}
  */
 function extractLinks(content) {
-  const links = [];
-  const lines = content.split(/\r?\n/);
-  let inFence = false;
-  let fenceMarker = '';
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    const fenceMatch = line.match(/^\s*(```+|~~~+)/);
-    if (fenceMatch) {
-      const marker = fenceMatch[1][0];
-      if (!inFence) {
-        inFence = true;
-        fenceMarker = marker;
-      } else if (marker === fenceMarker) {
-        inFence = false;
-        fenceMarker = '';
-      }
-      continue;
-    }
-    if (inFence) continue;
-
-    const cleaned = stripInlineCode(line);
-    // The address as the website reads it, so validate, a push and this
-    // command read one alike: `<my page.md> "Title"` is `my page.md`, and
-    // `plan(1).pdf` keeps its parentheses.
-    for (const { dest: target } of inlineAddresses(cleaned)) {
-      if (target) links.push({ target, line: i + 1 });
-    }
-    // In HTML a path without an extension is a route of the website, which
-    // works there and names nothing on disk.
-    for (const { address } of htmlAddresses(cleaned)) {
-      if (path.extname(pathOf(address))) {
-        links.push({ target: address, line: i + 1 });
-      }
-    }
+  const scannable = maskCodeRegions(content);
+  const found = [];
+  // The address as the website reads it, so validate, a push and this
+  // command read one alike: `<my page.md> "Title"` is `my page.md`, and
+  // `plan(1).pdf` keeps its parentheses.
+  for (const { dest: target, start: at } of inlineAddresses(scannable)) {
+    if (target) found.push({ target, at });
+  }
+  // In HTML a path without an extension is a route of the website, which
+  // works there and names nothing on disk.
+  for (const { address, at } of htmlAddresses(scannable)) {
+    if (path.extname(pathOf(address))) found.push({ target: address, at });
   }
 
-  return links;
+  const breaks = [];
+  for (let i = scannable.indexOf('\n'); i !== -1;) {
+    breaks.push(i);
+    i = scannable.indexOf('\n', i + 1);
+  }
+  const lineOf = (at) => {
+    let low = 0;
+    let high = breaks.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (breaks[middle] < at) low = middle + 1;
+      else high = middle;
+    }
+    return low + 1;
+  };
+  // By line, and within one as found: markdown before HTML, and an image
+  // before the link around it.
+  return found
+    .map(({ target, at }) => ({ target, line: lineOf(at) }))
+    .sort((one, other) => one.line - other.line);
 }
 
 /**
@@ -252,5 +244,4 @@ module.exports.classify = classify;
 module.exports.splitFragment = splitFragment;
 module.exports.cleanTarget = cleanTarget;
 module.exports.decodeLinkPath = decodeLinkPath;
-module.exports.stripInlineCode = stripInlineCode;
 module.exports.checkLinks = checkLinks;
