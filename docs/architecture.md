@@ -1389,7 +1389,9 @@ the run left it, the old one in brackets where the two differ:
 `01-intro/03-theory/02-page.md (was 01-intro/02-theory/01-page.md)`. That goes
 for every entry on an item, applied, kept, skipped or failed (`pathsAfter` in
 `cli/canvas/report.js`). A local file that turns out to be gone already loses
-its row and is not counted as deleted.
+its row and is not counted as deleted. It stands under "Gone on both sides",
+apart from "Orphaned locally", whose advice (the prune flag, or taking the entry
+out of the sync state) is for a file that is there.
 
 ## Content Conversion
 

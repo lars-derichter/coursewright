@@ -158,10 +158,7 @@ describe('the paths in the report of a run that renumbered a module', () => {
         ],
       },
     );
-    assert.ok(
-      lines.includes(`  - ${MOVED}: page "One" (its file was gone already)`),
-      lines.join('\n'),
-    );
+    assert.ok(lines.includes(`  - ${MOVED}: page "One"`), lines.join('\n'));
   });
 
   it('give a file the run made the one name it ever had', () => {
@@ -192,5 +189,39 @@ describe('the paths in the report of a run that renumbered a module', () => {
     );
     const text = said.mock.calls.map((call) => call.arguments.join(' '));
     assert.ok(text.includes(`  - ${MOVED}: refused`), text.join('\n'));
+  });
+});
+
+describe('a file a prune was to delete and somebody had deleted already', () => {
+  it('has a heading whose advice works', async (t) => {
+    const course = filesCourse(t, {
+      '01-intro/_category_.json': FOLDER,
+      '01-intro/01-start.md': page('Start'),
+      '01-intro/02-more.md': page('More'),
+    });
+    await course.run('push');
+    const { items } = course.state().modules['01-intro'];
+    course.canvas.dropItem(items['01-intro/02-more.md'].module_item_id);
+
+    const live = global.fetch;
+    global.fetch = async (...args) => {
+      if (course.has('01-intro/02-more.md')) {
+        course.remove('01-intro/02-more.md');
+      }
+      return live(...args);
+    };
+    const output = await course.run('sync', { pruneLocal: true });
+    global.fetch = live;
+    assert.match(
+      output,
+      /\nGone on both sides .*\n {2}- 01-intro\/02-more\.md: page "More"\n/,
+    );
+    assert.doesNotMatch(output, /Orphaned locally|failed/);
+    assert.equal(process.exitCode, 0);
+
+    course.write('01-intro/02-more.md', page('More'));
+    await course.run('push');
+    const { canvas_module_id: id } = course.state().modules['01-intro'];
+    assert.deepEqual(course.canvas.titles(id), ['Start', 'More']);
   });
 });

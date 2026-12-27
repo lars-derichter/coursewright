@@ -1978,7 +1978,13 @@ describe('the sync report', () => {
       ],
       pruneLocal: true,
     }).join('\n');
-    assert.match(text, /04-x\.md.*\(its file was gone already\)/);
+    // Nothing under "Orphaned locally" can be done about it: no file to delete,
+    // and no entry left in the sync state to take out.
+    assert.doesNotMatch(text, /Orphaned locally|Or put one back|was deleted/);
+    assert.match(
+      text,
+      /Gone on both sides .*\n {2}- 01-intro\/04-x\.md: page "[^"]*"\n {2}The run had nothing to delete for it .*put the file back from git/,
+    );
   });
 
   it('leaves the planner\u2019s own reason for an orphan it declined to delete', () => {

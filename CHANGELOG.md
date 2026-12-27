@@ -1988,6 +1988,9 @@ migration, which `npx coursewright migrate` carries out and
   is in the file, `../02-more/02-goals.md`, which leads nowhere there, and no
   later run put it right, because the file had not changed. A page this happened
   to is sent again after any edit to it.
+- A file that `--prune-local` was to delete and that somebody deleted while the
+  run was at work stands under "Gone on both sides", with how to have it back.
+  It stood under "Orphaned locally", whose advice is for a file that is there.
 - The report of a `sync` or a `pull` that renumbered files names each one as the
   run left it, with the old name beside it:
   `01-intro/02-start.md (was 01-intro/01-start.md)`. Some lines had the new name

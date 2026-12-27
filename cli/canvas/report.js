@@ -299,7 +299,11 @@ function orphanFooter(pruning, unconfirmed, flag) {
 function orphanNotes(orphan, run) {
   const notes = [];
   if (orphan.reason) notes.push(orphan.reason);
-  if (run.executed && orphan.pruned === true) {
+  if (
+    run.executed &&
+    orphan.pruned === true &&
+    !run.gone.has(orphan.itemPath)
+  ) {
     const why = run.kept.get(orphan.itemPath);
     notes.push(
       why ?? 'the delete was attempted and it failed; see the errors below',
@@ -826,10 +830,14 @@ function buildReport(report, options = {}) {
     ...pathsAfter(options.renames),
     landed: appliedIndex(options.applied),
     kept: new Map(
-      (options.kept || []).map(({ itemPath, why, gone }) => [
-        itemPath,
-        gone ? why : `left there: ${why}`,
-      ]),
+      (options.kept || [])
+        .filter(({ gone }) => !gone)
+        .map(({ itemPath, why }) => [itemPath, `left there: ${why}`]),
+    ),
+    gone: new Set(
+      (options.kept || [])
+        .filter(({ gone }) => gone)
+        .map(({ itemPath }) => itemPath),
     ),
   };
 
@@ -1040,15 +1048,21 @@ function buildReport(report, options = {}) {
   const localOrphans = (report.orphans.local || []).filter(
     (orphan) => !orphanDeleted(orphan, 'local', run),
   );
-  if (localOrphans.length > 0) {
-    const body = localOrphans.map((orphan) => {
-      const what =
-        orphan.kind === 'module'
-          ? `folder "${orphan.moduleFolder}" (${plural(orphan.itemCount || 0, 'item')})`
-          : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"`;
-      const why = orphanNotes(orphan, run);
-      return `  - ${run.at(orphan.itemPath || orphan.moduleFolder)}: ${what}${why}`;
-    });
+  const localOrphanLine = (orphan) => {
+    const what =
+      orphan.kind === 'module'
+        ? `folder "${orphan.moduleFolder}" (${plural(orphan.itemCount || 0, 'item')})`
+        : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"`;
+    const why = orphanNotes(orphan, run);
+    return `  - ${run.at(orphan.itemPath || orphan.moduleFolder)}: ${what}${why}`;
+  };
+  const isGone = (orphan) =>
+    orphan.kind === 'item' &&
+    orphan.pruned === true &&
+    run.gone.has(orphan.itemPath);
+  const orphansHere = localOrphans.filter((orphan) => !isGone(orphan));
+  if (orphansHere.length > 0) {
+    const body = orphansHere.map(localOrphanLine);
     body.push(
       orphanFooter(
         options.pruneLocal,
@@ -1077,6 +1091,19 @@ function buildReport(report, options = {}) {
         `${docPath('frontmatter.md#adopting-an-item-you-made-by-hand-in-canvas')}.`,
     );
     section('Orphaned locally (gone from Canvas, still here)', body);
+  }
+  // Under a heading of its own: there is no file left to delete, and no entry
+  // in the sync state to take out, so none of the advice above fits.
+  const goneBefore = localOrphans.filter(isGone);
+  if (goneBefore.length > 0) {
+    const one = goneBefore.length === 1;
+    section('Gone on both sides (the file here was gone before the prune)', [
+      ...goneBefore.map(localOrphanLine),
+      `  The run had nothing to delete for ${one ? 'it' : 'them'} and took ` +
+        `${one ? 'its entry' : 'their entries'} out of the sync state. To ` +
+        `have ${one ? 'it' : 'one'} back, put the file back from git or a ` +
+        'backup: the next push makes a new item of it on Canvas.',
+    ]);
   }
 
   // --- Conflicts resolved --------------------------------------------------
