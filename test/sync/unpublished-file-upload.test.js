@@ -313,7 +313,8 @@ describe('the file of an unpublished file item', () => {
 
   it('is locked again when it is one a page shows and somebody locked', async (t) => {
     // The file the item leaves is the one Canvas is asked for, so nothing read
-    // the lock of the one it comes to.
+    // the lock of the one it comes to. Under a state that does not prove that
+    // Canvas has the bytes.
     const course = filesCourse(t, {
       ...ALONE,
       [PAGE]: page('_files/handout.docx'),
@@ -322,6 +323,7 @@ describe('the file of an unpublished file item', () => {
     await course.run('push');
     const id = course.state().files[HANDOUT].canvas_file_id;
     course.canvas.file(id).published = false;
+    course.forgetDates();
     const before = rowOf(course);
     course.write(ITEM, wrapper(false, '_files/handout.docx'));
     await course.run('push');

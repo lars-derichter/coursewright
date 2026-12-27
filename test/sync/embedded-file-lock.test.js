@@ -460,10 +460,8 @@ describe('an embedded file that stays locked', () => {
     await course.run('push', { pruneCanvas: true });
     assert.ok(course.state().modules['01-start'].items[ITEM]);
     assert.ok(!isOpen(course));
-    // The new file item sent the same bytes, which opened the file.
-    assert.deepEqual(filePuts(course), [
-      [embedded(course).canvas_file_id, { locked: true }],
-    ]);
+    // The new file item sent no bytes, so nothing opened the file.
+    assert.deepEqual(filePuts(course), []);
   });
 
   it('is one a colleague made an item on in Canvas', async (t) => {
@@ -1044,10 +1042,12 @@ describe('a file somebody locked in Canvas, under a page students can see', () =
 
 describe('a file item put on a locked file that a page embeds', () => {
   // The upload for it sends the bytes Canvas already has, which unlocks the
-  // file. The next request locks it again, before any for a module item.
+  // file. The next request locks it again, before any for a module item. A state
+  // that proves Canvas has them spares it all three (`spared-upload.test.js`).
   const start = async (t, { published, tree = START }) => {
     const { course, id } = await pushed(t, tree);
     course.canvas.file(id).published = false;
+    course.forgetDates();
     course.write(ITEM, wrapper({ published }));
     return { course, id };
   };
@@ -1134,6 +1134,7 @@ describe('a file item put on a locked file that a page embeds', () => {
     await course.run('push');
     assert.ok(!isOpen(course, id));
 
+    course.forgetDates();
     course.write(ITEM, wrapper());
     await course.run('push');
     assert.deepEqual(written(course), upToTheItem(course, id));
@@ -1177,6 +1178,7 @@ describe('a file item put on a locked file that a page embeds', () => {
         ...(recorded === undefined ? {} : { published: recorded }),
       };
       course.setState(state);
+      course.forgetDates();
       course.canvas.dropItem(module_item_id);
       course.canvas.file(id).published = false;
       return { course, id };
@@ -1307,11 +1309,13 @@ describe('an unpublished file item that sends bytes Canvas already has', () => {
       course.write(ITEM, wrapper({ ref: HANDOUT, published }));
       await course.run('push');
       assert.equal(rowOf(course).canvas_id, id, 'the two are on one file now');
-      closesAtOnce(course, id);
+      // The row of the other one says that Canvas has the bytes.
+      assert.deepEqual(course.canvas.uploads, []);
+      assert.ok(!written(course).some((line) => line.startsWith('PUT ')));
       return { course, id };
     };
 
-    it('closes it at once, and the item made again needs no request', async (t) => {
+    it('leaves it closed, and the item made again needs no request', async (t) => {
       const { course, id } = await joins(t, false);
       assert.ok(!isOpen(course, id));
       assert.equal(rowOf(course).published, false);

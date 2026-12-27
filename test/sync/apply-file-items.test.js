@@ -1230,6 +1230,7 @@ describe('a renamed binary’s module item replaced one request at a time', () =
     assert.deepEqual(state.modules['01-intro'].items[WRAPPER], {
       ...rowBefore,
       next_file: NEW_FILE_ID,
+      next_sha256: hashBinaryBytes(Buffer.from('PDF-BYTES')),
     });
   });
 

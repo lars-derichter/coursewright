@@ -339,8 +339,8 @@ describe('a file item that leaves the file of another one', () => {
   }
 
   it('closes that file also when the other item is published in the same push', async (t) => {
-    // Unpublished wins, whichever of the two comes first in the module. The
-    // request for the other one opened the file again.
+    // Unpublished wins, whichever of the two comes first in the module. The file
+    // is closed already and has its bytes, so no request goes to it.
     const course = filesCourse(t, {
       ...tree(false, false),
       [SECOND]: wrapper('Again', false, '_files/other.docx'),
@@ -356,7 +356,7 @@ describe('a file item that leaves the file of another one', () => {
       course.canvas.file(rowOf(course, SECOND).canvas_id).published,
       false,
     );
-    assert.deepEqual(lockWrites(course), [true]);
+    assert.deepEqual(lockWrites(course), []);
   });
 
   it('is closed with one that Canvas unpublished, which is said of Canvas', async (t) => {

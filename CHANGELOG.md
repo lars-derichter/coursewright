@@ -1626,6 +1626,14 @@ migration, which `npx coursewright migrate` carries out and
   renamed in Canvas. The new file is another one than that item's, and the run
   locked it after the upload and opened it again with the item, two requests
   that did nothing.
+- A `push` or a `sync` no longer uploads a file that Canvas already has when a
+  file item comes to it. Canvas opens a file for the same bytes sent again, also
+  one that somebody locked there, and students could open it until the next
+  request locked it. The run now takes the file as it is where the sync state
+  proves which bytes it has: from the page that shows it, from another file item
+  on it, or from a run that was cut off after it sent them. That is three
+  requests fewer. A file that an earlier version uploaded goes up once more
+  first, because the state did not keep when Canvas got it.
 - A `pull`, or a `sync` that Canvas wins, no longer writes the file of one item
   over the binary of another. A pull downloads a file item's Canvas file onto
   the path its `file_ref` names. When the author had pointed the wrapper at the

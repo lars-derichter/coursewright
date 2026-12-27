@@ -182,8 +182,10 @@ Key properties:
   one Canvas no longer has.
 - **files**: one row per embedded binary (an image, a PDF) with its Canvas file
   id and URL and a SHA-256 of its content, so a changed file is re-uploaded and
-  an unchanged one is not. A key normally opens with its module folder; one for
-  a shared binary under the root `course/_files/` carries no module segment.
+  an unchanged one is not. `canvas_updated_at` is the `modified_at` the file had
+  with those bytes, and is not there once something else replaced the file. A
+  key normally opens with its module folder; one for a shared binary under the
+  root `course/_files/` carries no module segment.
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas) says which folder
   an upload names. A row vouches that the file lives in this course, so a pull
   that meets a file embedded from another course downloads the binary without
@@ -250,7 +252,8 @@ Key properties:
   [The Lock of a File](#the-lock-of-a-file).
 - **`next_file`** on the row of a file item is only there while the item is
   going to another Canvas file: the id of that file, from before its new module
-  item is made until the row names both. See
+  item is made until the row names both, with the hash of its bytes in
+  `next_sha256`. See
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 - **`left_item`** on such a row is only there from then until the module item it
   had on the old file is deleted: the id of that module item. It goes as well in
@@ -326,22 +329,36 @@ bytes on both sides. Its `local_hash` holds the hash of the binary, so the bytes
 here are the ones it sent when the hash still comes out the same, and the
 `modified_at` of the file on Canvas, which was read for where an upload would
 go, is the one in the row unless something else went up there since. Where one
-of the two differs the page uploads. A module item is made again only when its
-file item goes to another file: the binary has another name, the wrapper names
-another one, or the old file is another row's as well. A module item's file
-cannot be changed. The new item is made in the module the old one is in at that
-moment (`homeModuleOf`): an update comes before a move, so a file item on its
-way to another module is still in the one it came from. What follows in the same
-run, a move, a reorder or a change of the publish state, then goes to the new
-item (`replacedItems`). Before the new item is made the row says which file the
-item is going to (`next_file`), and it says so until the row names the new item
-and that file: a run that is cut off in between leaves two module items on
-Canvas, and the next one takes the new one for this item's, rather than for one
-somebody added there, and deletes the old one (`makeOnNewFile` and `madeBefore`
-in `lib/sync/apply.js`, `claimMadeItem` in `lib/sync/plan.js`). The plan says
-which module item that is, and keeps it from the row of any other file item on
-that file: a row whose module item was deleted in Canvas finds its item again by
-the file, and would take this one (`madeFor` in `matchBaseToCanvas`).
+of the two differs the page uploads.
+
+A file item that comes to a binary Canvas has already takes the file as it is in
+the same way, so a file somebody locked is not open for a request
+(`heldByARow`). The row of a page proves it when its `sha256` is that of the
+bytes here and the file on Canvas has the id and the `modified_at` the row has:
+other bytes get another id, the same ones move the date, and a publish, a lock
+or a rename moves `updated_at` alone. The row of another file item proves it as
+it does for a page. And after a run that was cut off on the way, the row of the
+item itself does, with the hash beside its `next_file`. None of the three takes
+a request, since Canvas has answered for the file by then. A run that never got
+the answer to an upload proves nothing: only the name and the folder of that
+file are known, so the next run sends the bytes again.
+
+A module item is made again only when its file item goes to another file: the
+binary has another name, the wrapper names another one, or the old file is
+another row's as well. A module item's file cannot be changed. The new item is
+made in the module the old one is in at that moment (`homeModuleOf`): an update
+comes before a move, so a file item on its way to another module is still in the
+one it came from. What follows in the same run, a move, a reorder or a change of
+the publish state, then goes to the new item (`replacedItems`). Before the new
+item is made the row says which file the item is going to (`next_file`), and it
+says so until the row names the new item and that file: a run that is cut off in
+between leaves two module items on Canvas, and the next one takes the new one
+for this item's, rather than for one somebody added there, and deletes the old
+one (`makeOnNewFile` and `madeBefore` in `lib/sync/apply.js`, `claimMadeItem` in
+`lib/sync/plan.js`). The plan says which module item that is, and keeps it from
+the row of any other file item on that file: a row whose module item was deleted
+in Canvas finds its item again by the file, and would take this one (`madeFor`
+in `matchBaseToCanvas`).
 
 The old module item goes last, so a run can end, or Canvas can refuse, between
 the record of the new one and that delete. The row says which module item is

@@ -238,7 +238,11 @@ describe('a push of a file item whose file was locked in Canvas', () => {
       const out = await course.run('push');
       assert.equal(rowOf(course).canvas_id, second);
       assert.ok(!isOpen(course, second));
-      assert.deepEqual(locks(course), [`PUT /files/${second} {"locked":true}`]);
+      // The row of a file the state knows says that Canvas has its bytes.
+      assert.deepEqual(
+        locks(course),
+        known ? [] : [`PUT /files/${second} {"locked":true}`],
+      );
       assert.match(
         out,
         /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/second\.docx \(Canvas file \d+\)[^\n]*02-word\.md/,
@@ -616,9 +620,13 @@ describe('a file item that says published, on an open file', () => {
       });
       const out = await course.run('push');
       assert.deepEqual(written(course), [
-        'POST /files',
-        'POST /upload',
-        `PUT /files/${second} {"locked":true}`,
+        ...(known
+          ? []
+          : [
+              'POST /files',
+              'POST /upload',
+              `PUT /files/${second} {"locked":true}`,
+            ]),
         `POST ${items}`,
         `DELETE ${items}/${itemId}`,
         `DELETE /files/${first}`,
@@ -664,7 +672,7 @@ describe('a file item that says published, on an open file', () => {
     const { course, second } = await published(t);
     const out = await course.run('sync');
     assert.ok(!isOpen(course, second));
-    assert.deepEqual(locks(course), [`PUT /files/${second} {"locked":true}`]);
+    assert.deepEqual(locks(course), []);
     assert.match(course.read(ITEM), /^published: false$/m);
     assert.equal(rowOf(course).published, false);
     assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
@@ -959,9 +967,13 @@ describe('a sync of an unpublished file item that was opened in Canvas', () => {
       });
       const out = await course.run('sync');
       assert.deepEqual(written(course), [
-        'POST /files',
-        'POST /upload',
-        `PUT /files/${second} {"locked":true}`,
+        ...(known
+          ? []
+          : [
+              'POST /files',
+              'POST /upload',
+              `PUT /files/${second} {"locked":true}`,
+            ]),
         `POST ${items}`,
         `DELETE ${items}/${itemId}`,
         `DELETE /files/${first}`,

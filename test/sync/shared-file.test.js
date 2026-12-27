@@ -517,6 +517,7 @@ describe('the file once only the file item uses it', () => {
     const id = look(course).embedded.canvas_file_id;
     course.write(BEFORE, '---\ntitle: Basics\npublished: true\n---\n\nHi.\n');
     await course.run('push');
+    course.forgetDates();
     course.write(ITEM, made);
     course.canvas.failNext('POST', /\/courses\/4242\/files$/);
     await course.run('push', { pruneCanvas: true });

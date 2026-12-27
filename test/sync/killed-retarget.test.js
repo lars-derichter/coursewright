@@ -114,8 +114,8 @@ describe('a run that dies while a file item goes to another binary', () => {
     );
     assert.equal(
       course.canvas.writes().filter(({ method }) => method === 'POST').length,
-      // The bytes again, in two requests, and no module item.
-      2,
+      // Neither the bytes again nor a module item.
+      0,
     );
   });
 

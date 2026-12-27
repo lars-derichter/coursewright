@@ -171,9 +171,21 @@ function filesCourse(t, tree, onCanvas = {}) {
     }
   }
 
+  /**
+   * Take from each embedded file the date that says its bytes are still the ones
+   * on Canvas, as a state from before 2.0 has none: a file item on it then sends
+   * them again.
+   */
+  function forgetDates() {
+    const kept = state();
+    for (const row of Object.values(kept.files)) delete row.canvas_updated_at;
+    setState(kept);
+  }
+
   return {
     die,
     unanswered,
+    forgetDates,
     canvas,
     write,
     path: (relative) => path.join(courseDir, relative),
