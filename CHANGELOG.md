@@ -737,6 +737,9 @@ migration, which `npx coursewright migrate` carries out and
   the next line. It left those pointing at the old name, and a delete did not
   list them. What the website shows as text, `\[a](02-b.md)` for one, is no
   longer rewritten.
+- `validate`, `check-links`, a push and a rename read no link across an empty
+  line. A `[` in one paragraph and a `](gone.md)` in another are text on the
+  website, and `validate` reported the file as missing.
 - `npx coursewright check-links` reads a page whole, with the same eye for code
   as `validate`. It read one line at a time, so a link or an image whose text
   runs over two lines, as a formatter leaves a long one, or an `<img>` with its

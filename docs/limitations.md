@@ -78,6 +78,12 @@ Their short list, in full:
   as its alt text. `npx coursewright validate`, `check-links` and a push read
   the link in it as well: a missing `other.md` is reported, and a file it names
   is uploaded. Keep a link out of the alt text and they agree.
+- **Brackets that open in one block and close in the next are read as a link.**
+  `[a` with `- b](other.md)` right under it is a line of text and a list item on
+  the website, and a link to `npx coursewright validate`, `check-links` and a
+  push. So is one that runs from a line into a heading, or from one cell of a
+  table into the next. An empty line between the two ends the brackets, as on
+  the website.
 - **A blank line ends a block of HTML, a comment in it included.** That is
   GitHub Flavored Markdown, so the website and a PDF or Word export both show
   what follows the blank line in a comment between two tags, an image TODO

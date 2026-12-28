@@ -381,7 +381,7 @@ function addressProblems(
   // The destination as check-links and a push read it, which is how the
   // website does: angle brackets off (with the spaces they allow kept), a
   // title dropped, parentheses that balance kept and an entity read.
-  for (const { dest: href } of inlineAddresses(scannable)) {
+  for (const { dest: href } of inlineAddresses(scannable, raw)) {
     if (!isSiteAddress(href)) hrefs.push(href);
   }
   const carried = carriedAddresses(scannable);

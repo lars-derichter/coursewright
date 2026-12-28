@@ -5,6 +5,10 @@ const {
   destinationAt,
   inlineAddresses,
 } = require('../../lib/convert/link-target');
+const {
+  extractFileReferences,
+  maskCodeRegions,
+} = require('../../lib/convert/link-resolver');
 const { growth } = require('../helpers/growth');
 
 /** The address behind the first `(` of a text. */
@@ -96,6 +100,49 @@ describe('inlineAddresses', () => {
     assert.deepEqual(found('[a\\](a.md)'), []);
   });
 
+  it('reads none across an empty line, which ends a paragraph', () => {
+    for (const text of [
+      '[a\n\nb](gone.md)',
+      '[a\r\n \t\r\nb](gone.md)',
+      '![a\n\nb](gone.png)',
+      '> [a\n>\n> b](gone.md)',
+      '- [a\n\n  b](gone.md)',
+      '[a](\n\ngone.md)',
+      '[a](gone.md\n\n"T")',
+      '[a](gone.md and\n\nmore)',
+    ]) {
+      assert.deepEqual(found(text), [], JSON.stringify(text));
+    }
+    // Where no empty line stands between two blocks one is read all the same,
+    // which docs/limitations.md says.
+    for (const text of ['[a\n- b](b.md)', '[a\n# b](b.md)', '|[a|b](b.md)|']) {
+      assert.deepEqual(found(text), ['b.md'], JSON.stringify(text));
+    }
+    // The links of the paragraphs themselves are found, each by itself.
+    assert.deepEqual(found('[a\n\n![b](b.png) c](c.md)'), ['!b.png']);
+    assert.deepEqual(found('[ ] a\n\n[b](b.md) [c\nd](d.md)'), [
+      'b.md',
+      'd.md',
+    ]);
+    assert.deepEqual(found('> [a\n> b](b.md)\n>\n> [c](c.md)'), [
+      'b.md',
+      'c.md',
+    ]);
+  });
+
+  it('takes a line of code for no empty one, for who gives the page itself', () => {
+    const page = '[see\n`code by itself`\nhere](a.md) [b\n\nc](b.md)';
+    const masked = maskCodeRegions(page);
+    assert.match(masked, /\n +\n/);
+    assert.deepEqual(
+      [...inlineAddresses(masked, page)].map(({ dest }) => dest),
+      ['a.md'],
+    );
+    assert.deepEqual(extractFileReferences('[see\n`x`\nhere](a.pdf)', 'b.md'), [
+      'a.pdf',
+    ]);
+  });
+
   it('takes a time that grows with the length of a page and no faster', () => {
     // A pattern went from every `[` to the next `]`, so a page 16 times as
     // long took 16 times the time for each of its characters.
@@ -106,6 +153,9 @@ describe('inlineAddresses', () => {
       (n) => `${'['.repeat(n / 2)}${']'.repeat(n / 2)}(a)`,
       (n) => `${'['.repeat(n / 4)}${'](a'.repeat(n / 4)})`,
       (n) => '['.repeat(n / 2) + '[a](b)'.repeat(n / 12),
+      (n) => '[a\n\n'.repeat(n / 4) + '](b)',
+      (n) => '\n'.repeat(n) + '](b)',
+      (n) => `[a${' '.repeat(n)}](b)`,
     ]) {
       const ratio = growth((text) => {
         for (const address of inlineAddresses(text)) assert.ok(address);

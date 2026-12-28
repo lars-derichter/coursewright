@@ -71,7 +71,10 @@ function extractLinks(content) {
   // The address as the website reads it, so validate, a push and this
   // command read one alike: `<my page.md> "Title"` is `my page.md`, and
   // `plan(1).pdf` keeps its parentheses.
-  for (const { dest: target, start: at } of inlineAddresses(scannable)) {
+  for (const { dest: target, start: at } of inlineAddresses(
+    scannable,
+    content,
+  )) {
     if (target) found.push({ target, at });
   }
   // In HTML a path without an extension is a route of the website, which
