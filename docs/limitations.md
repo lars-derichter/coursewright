@@ -706,10 +706,10 @@ Moving an item into another module carries along the binaries only it uses
 ([Links Follow a Rename](user-guide.md#links-follow-a-rename)), and "only it" is
 decided from the same links. A binary another page reaches only through another
 tag, a `<video>` say, therefore counts as unused: it moves, and that page's
-player breaks. On Canvas a carried binary stays in the old module's folder in
-Files, because the sync keeps the Canvas file rather than uploading it again;
-pages reach it by id, so nothing breaks, but anyone browsing Files sees it
-there.
+player breaks. The build stops on it, and `npx coursewright validate` names it.
+On Canvas a carried binary stays in the old module's folder in Files, because
+the sync keeps the Canvas file rather than uploading it again; pages reach it by
+id, so nothing breaks, but anyone browsing Files sees it there.
 
 A pull leaves a link on any host other than the configured Canvas instance as it
 is, even when its path matches an item of this course, because on that host the
@@ -874,8 +874,11 @@ to merge against even in principle.
   names its file with: `src` on `video`, `audio`, `source`, `iframe` and
   `embed`, and `data` on `object`. A path in the `poster` of a `<video>` or on a
   `<track>` tag is just as dead on Canvas and is not warned about. The website
-  does show the picture of a `poster` and of a `<source srcset>`, so `validate`
-  and the build report one whose file is not there.
+  does show the picture of a `poster` and of a `<source srcset>`, and plays the
+  file of a `<video>`, an `<audio>`, a `<source>` and a `<track>`, so `validate`
+  and the build report one whose file is not there. A relative path in an
+  `<iframe>` is left as you typed it on the website too, and its file is not in
+  the build.
 - **Canvas takes some attributes out of the HTML of a page.** The `srcset` of an
   `<img>` goes, whatever address is in it, so students get the image in its
   `src` and never one of the others. `npx coursewright validate` warns about a

@@ -72,15 +72,16 @@ still verified.
      mechanically: unknown `canvas_type` values, an `external_url` or
      `external_tool` item with no URL, a `file` or `quiz` item whose `file_ref`
      or `quiz_ref` names nothing on disk. Every error it reports is a finding.
-     It also reports broken markdown links and missing referenced files; fold
-     those into step 3's findings. A file a player or a frame names in raw HTML
-     it only warns about as never syncing, without checking the target exists;
-     that existence check stays step 3's. What no command checks stays a
-     judgement call against `<docs>/frontmatter.md`: assignment pages missing
-     the fields the worked examples carry. Without the CLI, check the points
-     `validate` covers by hand, from step 2's inventory, and say in the report
-     that they were checked by hand because `npx coursewright validate` did not
-     run.
+     It also reports broken markdown links and missing referenced files, the
+     file of a player written as HTML included (`<video>`, `<audio>`,
+     `<source>`, `<track>`); fold those into step 3's findings. A file a frame
+     names in raw HTML (`<iframe>`, `<embed>`, `<object>`) it only warns about
+     as never syncing, without checking the target exists; that existence check
+     stays step 3's. What no command checks stays a judgement call against
+     `<docs>/frontmatter.md`: assignment pages missing the fields the worked
+     examples carry. Without the CLI, check the points `validate` covers by
+     hand, from step 2's inventory, and say in the report that they were checked
+     by hand because `npx coursewright validate` did not run.
    - A body that opens with a level-1 heading. The same
      `npx coursewright validate` run warns about each one by path and quotes the
      line. Every such warning is a finding, and the fix is the one the warning

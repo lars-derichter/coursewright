@@ -2,11 +2,11 @@ const fs = require('fs');
 const path = require('path');
 
 const {
+  MEDIA,
   PICTURED,
   htmlAddresses,
   isRelativeAddress,
   mapSrcset,
-  pictureAddresses,
 } = require('../../lib/convert/html-addresses');
 const { maskCodeRegions } = require('../../lib/convert/link-resolver');
 const { pathOf } = require('../../lib/paths/address');
@@ -26,13 +26,19 @@ const { pathOf } = require('../../lib/paths/address');
  * link or image of its own in a carrier at the end, before any of them runs.
  * The second half, once the HTML of the page is parsed, takes the carriers out
  * and writes what became of each into the tag it stands for. So for each address
- * in the `srcset` of an image, which a browser prefers to its `src`, and for the
- * pictures of a `<source srcset>` and a `<video poster>` (`PICTURED`).
+ * in the `srcset` of an image, which a browser prefers to its `src`, for the
+ * pictures of a `<source srcset>` and a `<video poster>` (`PICTURED`), and for
+ * what a `<video>`, an `<audio>`, a `<source>` and a `<track>` play (`MEDIA`).
  */
 
 const CARRIER = 'cwHtmlAddress';
 const ADDRESS_OF = { a: 'href', img: 'src' };
 const JSX = new Set(['mdxJsxTextElement', 'mdxJsxFlowElement']);
+/**
+ * What stands for the element of a file that plays. Its carrier is a link, for
+ * the build copies a linked file as it is, where it reads an image for its size.
+ */
+const PLAYS = 'media';
 
 const keyOf = (element, address) => `${element} ${address}`;
 
@@ -47,25 +53,25 @@ function textAttribute(node, name) {
 /** The links and images a node of the page holds as HTML, or as JSX in MDX. */
 function addressesOf(node) {
   if (node.type === 'html') {
-    const pictures = pictureAddresses(node.value);
+    const as = (element) => (found) => ({ ...found, element });
     return [
       ...htmlAddresses(node.value),
-      ...pictures.map((found) => ({ ...found, element: 'img' })),
+      ...htmlAddresses(node.value, PICTURED).map(as('img')),
+      ...htmlAddresses(node.value, MEDIA).map(as(PLAYS)),
     ];
   }
-  const attribute = { ...PICTURED, ...ADDRESS_OF }[node.name];
-  if (JSX.has(node.type) && attribute) {
-    const element = node.name === 'a' ? 'a' : 'img';
-    const address =
-      attribute === 'srcset' ? null : textAttribute(node, attribute);
-    const found = address ? [address] : [];
-    mapSrcset(srcsetOf(node) ?? '', (each) => {
-      found.push(each);
-      return null;
-    });
-    return found.map((each) => ({ element, address: each }));
-  }
-  return [];
+  if (!JSX.has(node.type)) return [];
+  const found = [];
+  const note = (element, address) => {
+    if (address) found.push({ element, address });
+    return null;
+  };
+  const own = ADDRESS_OF[node.name];
+  if (own) note(node.name, textAttribute(node, own));
+  mapSrcset(srcsetOf(node) ?? '', (each) => note('img', each));
+  if (node.name === 'video') note('img', textAttribute(node, 'poster'));
+  if (MEDIA[node.name]) note(PLAYS, textAttribute(node, 'src'));
+  return found;
 }
 
 /** The name of an element, as a tag or as JSX. */
@@ -83,24 +89,32 @@ function srcsetOf(node) {
 
 /**
  * Whether an address goes the way of a markdown one: a path from the page to a
- * markdown file, or to a file that is there. So does an image that is not
- * there, for the build to stop on as it does on one in markdown, but only where
- * `validate` reports it (`extractFileReferences`): its path has an extension,
- * and it is not between backticks in a block of HTML. Any other address may be a route of the site
- * (`../other-page`), which a browser resolves by itself.
+ * markdown file, or to a file that is there. So does an image, or what plays,
+ * that is not there, for the build to stop on as it does on an image in
+ * markdown, but only where `validate` reports it: its path has an extension, and
+ * it is not between backticks in a block of HTML. Any other address may be a
+ * route of the site (`../other-page`), which a browser resolves by itself.
  */
 function isCarried({ element, address, tag, at }, node, sourceDir) {
   if (!isRelativeAddress(address)) return false;
   const [pathname] = address.split(/[?#]/);
   if (element === 'a' && /\.mdx?$/i.test(pathname)) return true;
+  const there = isFileAt(address, sourceDir);
+  if (there !== null) return there;
+  if (element === 'a' || !path.posix.extname(pathOf(address))) return false;
+  return (
+    node.type !== 'html' || maskCodeRegions(node.value).startsWith(tag, at)
+  );
+}
+
+/** Whether there is a file at an address, or null where nothing is. */
+function isFileAt(address, sourceDir) {
+  const [pathname] = address.split(/[?#]/);
   try {
     const file = path.resolve(sourceDir, decodeURIComponent(pathname));
     return fs.statSync(file).isFile();
   } catch {
-    if (element !== 'img' || !path.posix.extname(pathOf(address))) return false;
-    return (
-      node.type !== 'html' || maskCodeRegions(node.value).startsWith(tag, at)
-    );
+    return null;
   }
 }
 
@@ -134,11 +148,15 @@ function remarkHtmlAddresses() {
         const key = keyOf(found.element, found.address);
         if (carriers.has(key) || !isCarried(found, node, sourceDir)) continue;
         const position = positionOf(node, found, lines);
+        // One that is missing goes as an image, which the build stops on.
+        const isLink =
+          found.element === 'a' ||
+          (found.element === PLAYS && isFileAt(found.address, sourceDir));
         carriers.set(key, {
           type: 'paragraph',
           data: { hName: 'div', hProperties: { [CARRIER]: key } },
           children: [
-            found.element === 'a'
+            isLink
               ? {
                   type: 'link',
                   url: found.address,
@@ -317,26 +335,26 @@ function withSrcset(node, value, answers) {
 }
 
 /**
- * A video with its still answered as an image is, and without it where a plugin
- * took that image away.
+ * A tag with one attribute answered as its carrier is, the still of a video or
+ * what a player plays, and without it where a plugin took that away.
  */
-function withPoster(node, answers) {
-  if (elementOf(node) !== 'video') return node;
-  const poster = JSX.has(node.type)
-    ? textAttribute(node, 'poster')
-    : node.properties?.poster;
-  const key = keyOf('img', poster);
+function withAttribute(node, attribute, stands, answers) {
+  const address = JSX.has(node.type)
+    ? textAttribute(node, attribute)
+    : node.properties?.[attribute];
+  const key = keyOf(stands, address);
   if (!answers.has(key)) return node;
   const answer = answers.get(key);
   const value =
-    answer?.attributes?.find(({ name }) => name === 'src')?.value ??
-    answer?.properties?.src;
-  const attributes = attributesOf(node).filter(({ name }) => name !== 'poster');
-  if (value)
-    attributes.push({ type: 'mdxJsxAttribute', name: 'poster', value });
+    answer?.attributes?.find(({ name }) => /^(?:src|href)$/.test(name))
+      ?.value ?? answer?.properties?.src;
+  const attributes = attributesOf(node).flatMap((own) => {
+    if (own.name !== attribute) return [own];
+    return value ? [{ ...own, value }] : [];
+  });
   return {
     type: node.type === 'mdxJsxFlowElement' ? node.type : 'mdxJsxTextElement',
-    name: 'video',
+    name: elementOf(node),
     attributes,
     children: node.children,
   };
@@ -386,9 +404,13 @@ function rehypeHtmlAddresses() {
     };
     const withAnswers = (node) => {
       const srcset = srcsetOf(node);
-      return answered(
-        srcset ? withSrcset(node, srcset, answers) : withPoster(node, answers),
-      );
+      let own = srcset ? withSrcset(node, srcset, answers) : node;
+      const element = elementOf(node);
+      if (element === 'video') {
+        own = withAttribute(own, 'poster', 'img', answers);
+      }
+      if (MEDIA[element]) own = withAttribute(own, 'src', PLAYS, answers);
+      return answered(own);
     };
     const walk = (node) => {
       if (!node.children) return;

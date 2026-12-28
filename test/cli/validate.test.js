@@ -676,6 +676,13 @@ describe('validateModules — raw HTML file references', () => {
     writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
   }
 
+  /** Put files that play in the `_files/` of the page. */
+  function writePlayed(...names) {
+    for (const name of names) {
+      fs.writeFileSync(path.join(moduleDir, '_files', name), name);
+    }
+  }
+
   it('takes an image and a link written as HTML for what they are', () => {
     writePage(
       '<img src="_files/diagram.png" alt="Diagram">\n\n' +
@@ -702,6 +709,7 @@ describe('validateModules — raw HTML file references', () => {
   });
 
   it('warns about a player written as a raw HTML tag', () => {
+    writePlayed('clip.mp4');
     writePage('<video src="_files/clip.mp4"></video>');
 
     const { errors, warnings } = run();
@@ -772,6 +780,7 @@ describe('validateModules — raw HTML file references', () => {
   });
 
   it('warns about every tag that plays or frames a file', () => {
+    writePlayed('clip.mp4', 'track.mp3', 'clip.webm');
     writePage(
       '<video src="_files/clip.mp4" controls></video>\n\n' +
         '<audio src="_files/track.mp3"></audio>\n\n' +
@@ -879,6 +888,25 @@ describe('validateModules — raw HTML file references', () => {
     );
   });
 
+  it('checks what plays as it does an <img src>', () => {
+    writePage(
+      '<video src="_files/diagram.png"></video> <video src="clip.mp4#t=1"></video>\n\n' +
+        '<audio>\n<source src="talk%20one.mp3">\n</audio>\n\n<audio src="talk.ogg"></audio>\n\n' +
+        '<video src="https://example.org/clip.mp4">\n<track src="en.vtt">\n</video>\n\n' +
+        '<video src="/v.mp4"></video> <iframe src="gone.html"></iframe> `<video src="gone.mp4">`\n',
+    );
+    const { errors } = run();
+    assert.deepEqual(
+      errors.map((line) => line.replace(/^01-module\/01-page\.md: /, '')),
+      [
+        'referenced file not found: 01-module/clip.mp4',
+        'referenced file not found: 01-module/talk one.mp3',
+        'referenced file not found: 01-module/talk.ogg',
+        'referenced file not found: 01-module/en.vtt',
+      ],
+    );
+  });
+
   it('leaves a poster unwarned', () => {
     // It is as dead on Canvas as everything this warns about, and out of the
     // checked set on purpose (see the table in cli/validate.js and the bullet
@@ -892,6 +920,7 @@ describe('validateModules — raw HTML file references', () => {
   });
 
   it('keeps the embed-tag warning out of the exit-code path', () => {
+    writePlayed('clip.mp4');
     writePage('<video src="_files/clip.mp4"></video>');
 
     const { errors } = run();

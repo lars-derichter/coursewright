@@ -1695,10 +1695,15 @@ the second runs once the HTML is parsed, takes those out again and writes the
 result into the tag. It handles a relative path to a markdown file or to a file
 that exists, and that of an image whose file is missing, on which the build
 stops as it does on one in markdown; any other address may be a route of the
-site and stays. The image has to have an extension and to be outside backticks,
-which is where `validate` reports one. The PDF and DOCX exports are not
-affected: they drop the tags, and of a block of HTML, such as a table kept as
-HTML or a `<summary>`, `lib/export/page-content.lua` keeps the text.
+site and stays. `lib/convert/html-addresses.js` lists what counts beside
+`<a href>` and `<img src>`, for the build and for `validate` alike: the pictures
+of a `srcset` and a `poster`, and the `src` of a `<video>`, an `<audio>`, a
+`<source>` and a `<track>`. One that plays goes as a link, so the build copies
+the file without looking for the size of a picture in it. The path of an image
+or a player has to have an extension and to be outside backticks, which is where
+`validate` reports one. The PDF and DOCX exports are not affected: they drop the
+tags, and of a block of HTML, such as a table kept as HTML or a `<summary>`,
+`lib/export/page-content.lua` keeps the text.
 
 Three more plugins guard a build, and all run before the four above.
 
@@ -1715,9 +1720,9 @@ agree on them. `siteLinksAmong` in `lib/convert/site-links.js` finds those of a
 page for `validate` and for a push, which warns about them; `validate` also
 knows there what Docusaurus does with one in an HTML tag or behind a reference,
 which it does not bundle. Only markdown nodes are read, which a relative
-`<a href>`, `<img src>`, `srcset` or `poster` in HTML is by then as well: any
-other attribute in HTML, whose file no build takes along, and an `import` in an
-MDX page are not checked.
+`<a href>`, `<img src>`, `srcset` or `poster` in HTML, or the `src` of a player,
+is by then as well: any other attribute in HTML, whose file no build takes
+along, and an `import` in an MDX page are not checked.
 
 **Addresses that do not decode**: `![Results](_files/100%.png)` stops Docusaurus
 with "URI malformed" and no name of a page. `remark-malformed-address.js` stops

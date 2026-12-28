@@ -35,11 +35,16 @@ before(() => {
   write('course/01-a/_files/pixel.png', PIXEL);
   write(
     'course/01-a/_category_.json',
-    '{"customProps":{"unpublished_files":["04-map.png"]}}',
+    '{"customProps":{"unpublished_files":["04-map.png","05-film.mp4"]}}',
   );
   write('course/01-a/04-map.png', PIXEL);
+  write('course/01-a/05-film.mp4', 'hidden');
+  write('course/01-a/_files/clip.mp4', 'a film');
+  write('course/01-a/_files/talk.mp3', 'a talk');
+  write('course/01-a/_files/en.vtt', 'WEBVTT\n');
   write('course/01-a/_files/demo.html', '<p>demo</p>');
   write('evaluations/key.pdf', 'key');
+  write('evaluations/key.mp4', 'key');
   process.env.NODE_ENV = 'production';
 });
 
@@ -171,6 +176,73 @@ describe('a link or an image written as HTML, on the site', () => {
     assert.match(hidden, /video[^>]*controls/);
   });
 
+  it('takes along what a <video>, an <audio>, a <source> and a <track> play', async () => {
+    const tags =
+      '<video controls width="320" src="_files/clip.mp4#t=1" poster="_files/pixel.png">\n' +
+      '<track kind="captions" srclang="en" default src="./_files/en.vtt" />\n' +
+      '<p>No video.</p>\n</video>\n' +
+      '<audio controls src="_files/talk.mp3"></audio>\n' +
+      '<video controls>\n<source src="_files/clip.mp4" type="video/mp4" />\n</video>';
+    // A file as Docusaurus names a linked one, with the system's separators.
+    const file = (name) =>
+      `src=\\{require\\([^{}]*file-loader[^{}]*_files(?:/|\\\\+)${name}"\\)\\.default`;
+    for (const format of ['md', 'mdx']) {
+      const out = await compile(
+        `<div>\n${format === 'mdx' ? tags.replace('srclang', 'srcLang') : tags}\n</div>`,
+        format,
+      );
+      const tag = (name) =>
+        out.match(
+          new RegExp(`<(?:_components\\.)?${name}[^]*?>\\s*(?=[<{]|$)`, 'g'),
+        );
+      const [video, other] = tag('video');
+      assert.match(video, new RegExp(`${file('clip\\.mp4')} \\+ "#t=1"`));
+      assert.match(video, /controls width="320"/);
+      assert.match(video, /poster=\{require\([^{}]*pixel\.png/);
+      assert.doesNotMatch(other, /src=/);
+      const [track] = tag('track');
+      assert.match(track, new RegExp(file('en\\.vtt')));
+      assert.match(track, /kind="captions" srcLang="en" default/);
+      assert.match(tag('audio')[0], new RegExp(file('talk\\.mp3')));
+      const [source] = tag('source');
+      assert.match(source, new RegExp(file('clip\\.mp4')));
+      assert.match(source, /type="video\/mp4"/);
+      assert.match(out, /No video\.[^]*?video>/);
+      assert.doesNotMatch(out, /cwHtmlAddress|target="_blank"/);
+    }
+  });
+
+  it('leaves a player without the file that the site does not publish', async () => {
+    const out = await compile(
+      '<div><video controls src="05-film.mp4"></video></div>',
+    );
+    assert.match(out, /<_components\.video[^>]*controls/);
+    assert.doesNotMatch(out, /05-film|src=|cwHtmlAddress/);
+    await assert.rejects(
+      compile('<div><video src="../../evaluations/key.mp4"></video></div>'),
+      /01-one\.md:1: \.\.\/\.\.\/evaluations\/key\.mp4/,
+    );
+  });
+
+  it('leaves what a player has from elsewhere, and a frame, as they are', async () => {
+    const out = await compile(
+      '<div>\n<video src="/v.mp4"></video> <video src="https://example.org/v.mp4"></video>\n' +
+        '<audio src="data:audio/mpeg;base64,AAAA"></audio> <audio src="../b/talk"></audio>\n' +
+        '<iframe src="_files/demo.html"></iframe> <iframe src="gone.html"></iframe>\n</div>\n\n`<video src="gone.mp4">`',
+    );
+    for (const address of [
+      '/v.mp4',
+      'https://example.org/v.mp4',
+      'data:audio/mpeg;base64,AAAA',
+      '../b/talk',
+      '_files/demo.html',
+      'gone.html',
+    ]) {
+      assert.ok(out.includes(`src="${address}"`), address);
+    }
+    assert.doesNotMatch(out, /require\(/);
+  });
+
   it('is left out as an image that is an unpublished file, for its alt text', async () => {
     const page = await compile(
       '<div>A <img src="04-map.png" alt="map"> and <img src="./04-map.png">.</div>',
@@ -244,6 +316,10 @@ describe('a link or an image written as HTML, on the site', () => {
         '2:1',
       ],
       ['A <video poster="gone.png"></video>', 'gone.png', '1:3'],
+      ['A <video src="_files/gone.mp4"></video>', '_files/gone.mp4', '1:3'],
+      ['A <audio src="gone.mp3"></audio>', 'gone.mp3', '1:3'],
+      ['<video>\n<source src="gone.mp4">\n</video>', 'gone.mp4', '2:1'],
+      ['<video>\n<track src="gone.vtt">\n</video>', 'gone.vtt', '2:1'],
     ]) {
       await assert.rejects(compile(content), broken(address, line), content);
     }
