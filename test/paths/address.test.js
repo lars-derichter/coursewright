@@ -83,6 +83,25 @@ describe('a backslash in an address', () => {
     const problem = (address) =>
       siteAddressProblem(address, { image: true, courseDir, projectDir });
     assert.equal(problem('/img/a.png'), null);
-    assert.match(problem('/img\\a.png'), /static\/ has no img(?:\\|%5C)a\.png/);
+    // The name as the address has it, on every system, and what to write.
+    const note = backslashNote('\\');
+    const link = (address) =>
+      siteAddressProblem(address, { courseDir, projectDir });
+    for (const [address, said, ask] of [
+      ['/img\\a.png', 'static/ has no img\\a.png', problem],
+      ['/img%5Ca.png', 'static/ has no img\\a.png', problem],
+      ['/01-mod\\a.md', 'course/ has no page 01-mod\\a.md', link],
+      [
+        '@site/course/x\\a.pdf',
+        'there is no course/x\\a.pdf in the project',
+        link,
+      ],
+    ]) {
+      for (const message of [ask(address), onWindows(() => ask(address))]) {
+        assert.ok(message.includes(said), message);
+        assert.ok(message.includes(note), message);
+      }
+    }
+    assert.doesNotMatch(problem('/img/b.png'), /backslash/);
   });
 });

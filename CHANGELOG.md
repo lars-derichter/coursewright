@@ -410,8 +410,9 @@ migration, which `npx coursewright migrate` carries out and
   to Windows alone. Windows opens the folder for it, so a course passed every
   check on the author's computer, and the deploy, which runs on Linux, stopped
   on the image. All three read it as the website does now, on every system, and
-  the two checks say to write `/`. Run `npm run check` after the update and
-  write `/` in each address it names.
+  the two checks say to write `/`, for an address from the root of the website
+  (`/img\logo.png`) too. Run `npm run check` after the update and write `/` in
+  each address it names.
 - **For a course with a link from the root of the website in an HTML tag or
   behind a reference:** `<a href="/plan.pdf">` and `[r]: /plan.pdf` are errors
   in `npx coursewright validate`, and so in `check`, with the form that works,
