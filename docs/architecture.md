@@ -276,7 +276,8 @@ Key properties:
   [Where a File Goes on Canvas](#where-a-file-goes-on-canvas). And from the save
   after an upload of a file it names until its body names that file as well. And
   from its first write until the second one, when it links to an item the same
-  run has yet to make.
+  run has yet to make. And from the run that gave an item it links to an address
+  on Canvas, when the page itself was no part of that run.
 - **`rename_asked`** on a row is only there while a question is open that the
   run could not ask: whether a file in a folder renamed by hand, under the row's
   file name and another title, is the row's file. It goes with the answer, and
@@ -1525,6 +1526,16 @@ leaves it there, so the next `push` or `sync` sends the page again. It stays as
 well when Canvas refused the second write, or refused the item the page links
 to. A page whose link leads to nothing here, or into a module that a `-m` run
 leaves out, is not waited for.
+
+The run that makes that item later is no run of the page, which did not change.
+So an item that gets its address on Canvas has `relink` put on the row of every
+page, assignment and discussion here that links to it (`markLinkers`), in the
+save that records the address. One the run is still to write loses the mark with
+that write, and one it wrote before loses it in the second pass. What keeps it
+was no part of the run: the run names it, and the next `push` or `sync` sends
+it, as the planner decides. The same holds for an item that a push found gone on
+Canvas and made again, which has another address there than the pages that link
+to it were written with.
 
 ### Refusals
 

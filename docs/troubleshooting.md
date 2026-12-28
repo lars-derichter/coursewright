@@ -338,6 +338,13 @@ links to newly-created pages. When a run is cut off before that pass, the next
 `push` or `sync` makes it. Use `--verbose` to see which items needed
 re-resolution.
 
+A page that was pushed before the page it links to existed on Canvas, with
+`push -m` for its own module alone, keeps the link as you wrote it until the
+other page is made. The run that makes it names the first page and leaves it for
+the next `push` or `sync`, which sends it with the address. The same happens
+when a push finds a page gone on Canvas and makes it again: Canvas gives it
+another address, and the pages that link to it go up in the next run.
+
 In `--dry-run` mode, unresolved links are reported as warnings since the second
 pass can't run without creating real pages.
 

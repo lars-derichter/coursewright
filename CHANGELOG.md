@@ -2722,6 +2722,14 @@ migration, which `npx coursewright migrate` carries out and
   other one. When the second write never came, no later run sent the page again.
   The next `push` or `sync` does now; a page an earlier release left that way
   goes up when you edit it.
+- A page keeps no dead link on Canvas to a page that was made after it. A
+  `push -m` of one module sent a page with a link to a new page in another
+  module as it is written here, and the push that made the other page later left
+  the first one alone, with `status` saying there was nothing to do. So did a
+  push that found a page gone on Canvas and made it again under another address:
+  the pages that link to it kept the old one. The run that gives the item its
+  address now names the pages that link to it and were no part of the run, and
+  the next `push` or `sync` sends them.
 - `--prune-local` deletes modules that are gone from Canvas and use each other's
   files in one run. Two that each used a file of the other were left at every
   run, and where one used a file of the other it took two runs, the first of
