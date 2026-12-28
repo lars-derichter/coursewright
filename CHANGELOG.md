@@ -726,6 +726,17 @@ migration, which `npx coursewright migrate` carries out and
   nothing when the file was missing, and a push did not upload it. They may name
   a broken link they passed over before. `\![text](_files/plan.pdf)` is a link
   to them and no image, as on the website.
+- A command that renames or moves an item reads and writes the address of a link
+  definition as it does that of a link. `[r]: week\(1\).md` and
+  `[r]: a&amp;b.md` kept the old name, and a new name with half a pair of
+  parentheses was written in a form the website reads as no definition.
+- A command that renames or moves an item follows every link that
+  `npx coursewright validate` reads as one: one with a parenthesis in its
+  address, `[notes](week(1).md)`, one with brackets two deep or with a `\]` in
+  its text, one whose text has code with `](` in it, and one whose address is on
+  the next line. It left those pointing at the old name, and a delete did not
+  list them. What the website shows as text, `\[a](02-b.md)` for one, is no
+  longer rewritten.
 - `npx coursewright check-links` reads a page whole, with the same eye for code
   as `validate`. It read one line at a time, so a link or an image whose text
   runs over two lines, as a formatter leaves a long one, or an `<img>` with its

@@ -273,6 +273,118 @@ describe('relinkMarkdown', () => {
     assert.equal(result.changed, 2);
   });
 
+  /** What a rename of 02-old.md to 02-new.md makes of a page beside it. */
+  const renamed = (md, to = '02-new.md') => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-old.md', to: `01-a/${to}` }],
+    ]);
+    return relinkMarkdown(md, '01-a/01-x.md', '01-a/01-x.md', lookup).text;
+  };
+
+  it('follows every form of a link that `validate` reads as one', () => {
+    for (const [before, after] of [
+      ['[a [b [c]] d](02-old.md)', '[a [b [c]] d](02-new.md)'],
+      ['[a \\] b](02-old.md)', '[a \\] b](02-new.md)'],
+      ['[a \\[ b](02-old.md)', '[a \\[ b](02-new.md)'],
+      ['[see `x](y)` here](02-old.md)', '[see `x](y)` here](02-new.md)'],
+      ['[a](02-old.md (T))', '[a](02-new.md (T))'],
+      ['[a](\n  02-old.md\n  "T")', '[a](\n  02-new.md\n  "T")'],
+      ['[a](02-old.md "say \\"T\\"")', '[a](02-new.md "say \\"T\\"")'],
+      ['[a](02\\-old.md)', '[a](02-new.md)'],
+      // Of the address no more goes than the path.
+      ['[a](02-old.md?b&amp;c#d\\_e)', '[a](02-new.md?b&amp;c#d\\_e)'],
+      ['[a](<02-old.md?b&amp;c> "T")', '[a](<02-new.md?b&amp;c> "T")'],
+      // The text of a link in a link is text, and so is what it stands in.
+      ['[a [b](02-old.md) c](02-old.md)', '[a [b](02-new.md) c](02-old.md)'],
+    ]) {
+      assert.equal(renamed(before), after);
+    }
+  });
+
+  it('writes a name with a parenthesis so that it is read as one address', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/week(1).md', to: '01-a/week(2).md' }],
+      [{ from: '01-a/_files/b.pdf', to: '01-a/_files/b (1.pdf' }],
+      [{ from: '01-a/_files/c.pdf', to: '01-a/_files/c).pdf' }],
+      [{ from: '01-a/_files/d.pdf', to: '01-a/_files/d&amp;.pdf' }],
+    ]);
+    for (const [before, after] of [
+      ['[a](week(1).md) b', '[a](week(2).md) b'],
+      ['[a](week\\(1\\).md) b', '[a](week(2).md) b'],
+      ['[a](week&#40;1&#41;.md#c) b', '[a](week(2).md#c) b'],
+      ['[a](<week(1).md>) b', '[a](<week(2).md>) b'],
+      ['![a](_files/b.pdf) b', '![a](<_files/b (1.pdf>) b'],
+      ['[a](_files/c.pdf) b', '[a](<_files/c).pdf>) b'],
+      ['[a](_files/d.pdf) b', '[a](_files/d\\&amp;.pdf) b'],
+    ]) {
+      const { text } = relinkMarkdown(before, '01-a/x.md', '01-a/x.md', lookup);
+      assert.equal(text, after);
+    }
+  });
+
+  it('reads and writes the address of a definition as that of a link', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/week(1).md', to: '01-a/week 2.md' }],
+      [{ from: '01-a/a&b.md', to: '01-a/c.md' }],
+      [{ from: '01-a/_files/b.pdf', to: '01-a/_files/b (1.pdf' }],
+      [{ from: '01-a/_files/c.pdf', to: '01-a/_files/c).pdf' }],
+      [{ from: '01-a/_files/d.pdf', to: '01-a/_files/d&amp;.pdf' }],
+      [{ from: '01-a/_files/e f.pdf', to: '01-a/_files/e (f.pdf' }],
+    ]);
+    for (const [before, after] of [
+      // An escape and an entity in the old name are read.
+      ['[r]: week\\(1\\).md "T"', '[r]: <week 2.md> "T"'],
+      ['[r]: <week\\(1\\).md#c>', '[r]: <week 2.md#c>'],
+      ['[r]: a&amp;b.md?d&amp;e', '[r]: c.md?d&amp;e'],
+      // And the new one is written so that it is read as one address.
+      ['[r]: _files/b.pdf', '[r]: <_files/b (1.pdf>'],
+      ['[r]: _files/c.pdf (T)', '[r]: <_files/c).pdf> (T)'],
+      ['[r]: _files/d.pdf', '[r]: _files/d\\&amp;.pdf'],
+      ['[r]: _files/e%20f.pdf', '[r]: <_files/e%20(f.pdf>'],
+    ]) {
+      const page = `[a][r]\n\n${before}\n`;
+      const { text } = relinkMarkdown(page, '01-a/x.md', '01-a/x.md', lookup);
+      assert.equal(text, `[a][r]\n\n${after}\n`);
+    }
+  });
+
+  it('keeps a query as typed where the new name takes angle brackets', () => {
+    assert.equal(
+      renamed('[a](02-old.md?b&amp;c#d\\_e)', '02 new.md'),
+      '[a](<02 new.md?b&amp;c#d\\_e>)',
+    );
+    // But for one that would end the brackets, which is written out.
+    assert.equal(
+      renamed('[a](02-old.md#b>c)', '02 new.md'),
+      '[a](<02 new.md#b\\>c>)',
+    );
+    // And a parenthesis of the old name that the fragment closed.
+    assert.equal(renamed('[a](02-old.md#(b))'), '[a](02-new.md#(b))');
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/w(1.md', to: '01-a/w.md' }],
+    ]);
+    assert.equal(
+      relinkMarkdown('[a](w(1.md#b))', '01-a/x.md', '01-a/x.md', lookup).text,
+      '[a](<w.md#b)>)',
+    );
+  });
+
+  it('leaves what is no link to the website as it is typed', () => {
+    const { lookup } = buildRenameMap([]);
+    for (const text of [
+      '[a](see the note)',
+      '[a](02-old.md and more)',
+      '\\[a](02-old.md)',
+      '[a\\](02-old.md)',
+      '[a] (02-old.md)',
+    ]) {
+      assert.equal(renamed(text), text);
+      // Nor when the page goes to another folder, which respells every link.
+      const moved = relinkMarkdown(text, '01-a/x.md', '02-b/x.md', lookup);
+      assert.equal(moved.text, text);
+    }
+  });
+
   it('follows a link whose text Prettier wrapped onto two lines', () => {
     const { lookup } = buildRenameMap([
       [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],

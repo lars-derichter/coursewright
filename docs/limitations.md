@@ -689,14 +689,6 @@ elsewhere and a few kinds of link fall outside that:
   like a link and an image in markdown, and so is each address in the `srcset`
   of an `<img>` or a `<source>`. An address in any other tag or attribute, the
   `src` of a `<video>` say, is not.
-- **An href with a parenthesis in it.** `[notes](week(1).md)` is not matched, so
-  it is not rewritten. Wrapping the href in angle brackets,
-  `[notes](<week(1).md>)`, makes it followable.
-- **Brackets two deep in the text of a link, and a `]` behind a backslash.**
-  `[see [a [b]] here](page.md)` and `[a \] b](page.md)` are links to the website
-  and to `npx coursewright validate`, and a rename does not rewrite them. The
-  same goes for a link whose text has a code span that holds `](`.
-  `npx coursewright check` lists the link it broke.
 - **Code.** A link inside a fenced block or an inline code span is an example
   and is left alone on purpose. An indented code block, or a fence inside a
   blockquote, is not recognised as code, so links in it are rewritten like any
