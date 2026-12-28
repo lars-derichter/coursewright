@@ -191,6 +191,74 @@ describe('ensureIcons', () => {
       );
     });
 
+    it('says that one is locked on Canvas, and leaves the lock', async () => {
+      // Somebody locked it in the Files area. No run opens a file that somebody
+      // else locked, and students then see no icon in that callout.
+      const out = silence();
+      const note = ICON_TYPES.indexOf('note');
+      const routes = checkRoutes();
+      routes[note].body = { id: RECORDED_ID + note, locked: true };
+      const calls = mockCanvas(routes);
+      const syncData = recordedState();
+
+      await ensureIcons(COURSE_ID, syncData);
+
+      assert.deepEqual(syncData, recordedState());
+      assert.deepEqual(
+        calls.filter(({ method }) => method !== 'GET'),
+        [],
+        'nothing is written',
+      );
+      const warned = out.warn.mock.calls.map((call) =>
+        call.arguments.join(' '),
+      );
+      assert.equal(warned.length, 1, warned.join('\n'));
+      assert.match(
+        warned[0],
+        new RegExp(
+          `${ICON_FILES.note} is locked on Canvas \\(file ${RECORDED_ID + note}\\)`,
+        ),
+      );
+      assert.match(warned[0], /Files area/);
+    });
+
+    it('says so of one that goes up again and stays locked', async () => {
+      // Other bytes over a locked file get a new id, which is locked as well.
+      const out = silence();
+      const NEW_ID = 950;
+      mockCanvas([
+        ...checkRoutes({ note: 404 }),
+        {
+          method: 'POST',
+          path: `/courses/${COURSE_ID}/files`,
+          body: {
+            upload_url: 'https://canvas.example.com/upload/note',
+            upload_params: {},
+          },
+        },
+        {
+          method: 'POST',
+          path: '/upload/note',
+          body: { id: NEW_ID, display_name: ICON_FILES.note, locked: true },
+        },
+      ]);
+      const syncData = recordedState();
+
+      await ensureIcons(COURSE_ID, syncData);
+
+      assert.equal(syncData.icons.note.canvas_file_id, NEW_ID);
+      const warned = out.warn.mock.calls.map((call) =>
+        call.arguments.join(' '),
+      );
+      assert.equal(warned.length, 1, warned.join('\n'));
+      assert.ok(
+        warned[0].includes(
+          `${ICON_FILES.note} is locked on Canvas (file ${NEW_ID})`,
+        ),
+        warned[0],
+      );
+    });
+
     it('uploads it again when its id answers with another file', async () => {
       // A file of a module named `course-icons` went over it in an earlier
       // release, or somebody uploaded one there. Canvas answers the old id with

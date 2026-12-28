@@ -2687,6 +2687,11 @@ migration, which `npx coursewright migrate` carries out and
   that you replaced in the Files area on purpose is overwritten by this too:
   change the colours of the callouts through the `theme` setting instead. As
   with a new theme, a page shows the icon again once it is pushed.
+- A push warns when the icon of a callout is locked in Canvas. Students then see
+  no icon in the callouts of that type, and nothing said so. Somebody locked it
+  in the Files area, and no run opens a file that somebody else locked, so the
+  warning names the icon and where to publish it: the folder `course-icons`. The
+  answer that the push already has of each icon says it, so no request is added.
 - Two errors of an upload to Canvas, one that runs out of time and one that is
   confirmed at another address, show a line break or an escape sequence in the
   name of the file as text. And with `--verbose`, a run names a file it could
