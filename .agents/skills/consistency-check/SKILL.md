@@ -41,12 +41,14 @@ still verified.
    relative link and image under the configured roots whose target does not
    exist, with file and line, and each is a finding. When the sweep is limited
    to modules, pass each one as `--root course/<module>`, so that only their
-   pages are read. Of raw HTML it reads the `<a href>` and `<img src>` that fit
-   on one line, so check the `src=` of a player or a frame yourself: resolve
-   each relative one against the linking file's directory and verify it exists
-   on the filesystem, anchors and query strings stripped, absolute URLs skipped.
-   Without the CLI, do the same by hand for the markdown links too: extract
-   every target with `grep -nE '\]\([^)]+\)'`, keeping file and line.
+   pages are read. Of raw HTML it reads an `<a href>`, an `<img>` and the file
+   of a player or a picture (`<video>`, `<audio>`, `<source>`, `<track>`, a
+   `poster`), so check the `src=` of a frame and the `data=` of an `<object>`
+   yourself: resolve each relative one against the linking file's directory and
+   verify it exists on the filesystem, anchors and query strings stripped,
+   absolute URLs skipped. Without the CLI, do the same by hand for the markdown
+   links too: extract every target with `grep -nE '\]\([^)]+\)'`, keeping file
+   and line.
 
 4. **Glossary checks**: only if the course keeps one; otherwise skip this step
    and say so in the report.

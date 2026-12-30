@@ -36,6 +36,27 @@ describe('extractLinks', () => {
     ]);
   });
 
+  it('finds what a player and a picture name, as validate does', () => {
+    const md =
+      '<video src="clip.mp4#t=1" poster="still.png">\n' +
+      '<source src="clip.webm"><track src="en.vtt"></video>\n' +
+      '<picture><source srcset="wide.png 2x, wider.png 3x">\n' +
+      '<img src="small.png"></picture> <audio src="talk.mp3"></audio>\n' +
+      '<audio src="https://example.org/a.mp3"></audio> `<video src="x.mp4">`\n' +
+      '<iframe src="frame.html"></iframe>\n';
+    assert.deepEqual(extractLinks(md), [
+      { target: 'still.png', line: 1 },
+      { target: 'clip.mp4#t=1', line: 1 },
+      { target: 'clip.webm', line: 2 },
+      { target: 'en.vtt', line: 2 },
+      { target: 'wide.png', line: 3 },
+      { target: 'wider.png', line: 3 },
+      { target: 'small.png', line: 4 },
+      { target: 'talk.mp3', line: 4 },
+      { target: 'https://example.org/a.mp3', line: 5 },
+    ]);
+  });
+
   it('ignores links inside fenced code blocks', () => {
     const md = 'a\n```\n[not a link](./nope.md)\n```\n[real](./yes.md)\n';
     const links = extractLinks(md);
@@ -213,6 +234,38 @@ describe('checkLinks', () => {
       assert.equal(broken[0].target, './99-missing.md');
       assert.match(broken[0].file, /01-index\.md$/);
       assert.equal(broken[0].line, 4);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a player and a picture without their file', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-links-play-'));
+    try {
+      const dir = path.join(root, 'course', '01-mod');
+      fs.mkdirSync(path.join(dir, '_files'), { recursive: true });
+      fs.writeFileSync(path.join(dir, '_files', 'clip.mp4'), 'x');
+      fs.writeFileSync(
+        path.join(dir, '01-index.md'),
+        [
+          '<video src="_files/clip.mp4" poster="_files/gone.png"></video>',
+          '<video src="_files/gone.mp4"></video>',
+          '<audio><source src="_files/gone.mp3"></audio>',
+          '<picture><source srcset="_files/gone-wide.png 2x">',
+          '<img src="_files/clip.mp4"></picture>',
+          '<video src="/root.mp4"><track src="https://example.org/en.vtt"></video>',
+        ].join('\n') + '\n',
+      );
+      const { broken } = checkLinks({ root, roots: ['course'] });
+      assert.deepEqual(
+        broken.map((b) => [b.line, b.target]),
+        [
+          [1, '_files/gone.png'],
+          [2, '_files/gone.mp4'],
+          [3, '_files/gone.mp3'],
+          [4, '_files/gone-wide.png'],
+        ],
+      );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }

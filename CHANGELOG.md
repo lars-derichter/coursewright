@@ -745,6 +745,12 @@ migration, which `npx coursewright migrate` carries out and
   plays the file it deletes. They were left as typed, so a page moved to another
   module lost its player, and the website build, which now takes these files
   along, stopped on it.
+- `npx coursewright check-links` asks for the file of a player and a picture
+  written as HTML too, as `validate` does: the `src` of a `<video>`, an
+  `<audio>`, a `<source>` and a `<track>`, the `poster` of a `<video>` and each
+  address in the `srcset` of a `<source>`. It read an `<a href>` and an `<img>`
+  only, so a missing film passed it. It may name a broken link it passed over
+  before.
 - `validate`, `check-links`, a push and a rename read no link across an empty
   line. A `[` in one paragraph and a `](gone.md)` in another are text on the
   website, and `validate` reported the file as missing.

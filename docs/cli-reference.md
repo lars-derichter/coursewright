@@ -766,9 +766,12 @@ default. `validate` already resolves the links of the pages of the website; this
 is the plain filesystem check beside it. It reads every `.md` and `.mdx` file
 under each root, `course/index.md`, `course/LICENSE.md` and folders nested
 deeper than a module takes included, and asks of each relative link only whether
-the target exists. Links in code blocks and inline code are ignored, and
-addresses with a scheme (`https:`, `mailto:`, `tel:`) and site-absolute paths
-are left alone. Exits non-zero when any link is broken. See
+the target exists. A link is one in markdown or one written as HTML: an
+`<a href>`, an `<img>`, and the file of a player or a picture (the `src` of a
+`<video>`, an `<audio>`, a `<source>` and a `<track>`, a `poster` and a
+`srcset`). Links in code blocks and inline code are ignored, and addresses with
+a scheme (`https:`, `mailto:`, `tel:`) and site-absolute paths are left alone.
+Exits non-zero when any link is broken. See
 [pre-ship checks](customisation.md#pre-ship-checks) for the config key.
 
 ### `hooks install`

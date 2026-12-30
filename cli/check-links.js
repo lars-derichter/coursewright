@@ -4,7 +4,10 @@ const path = require('path');
 const log = require('./logger');
 const { PROJECT_ROOT } = require('./project-root');
 const { loadCourseConfig } = require('../lib/config/course-config');
-const { htmlAddresses } = require('../lib/convert/html-addresses');
+const {
+  carriedAddresses,
+  htmlAddresses,
+} = require('../lib/convert/html-addresses');
 const { maskCodeRegions } = require('../lib/convert/link-resolver');
 const {
   NOT_LOCAL,
@@ -55,8 +58,8 @@ function decodeLinkPath(filePath) {
 
 /**
  * Extract every link and image target from a document, in markdown or as an
- * `<a href>` or `<img src>`, each with the 1-based number of the line it starts
- * on. A block of code and a span of it are left out, so a sample is no link.
+ * `<a href>`, an `<img src>` or the file of a player or a picture, each with
+ * the 1-based number of the line it starts on. A block of code and a span of it are left out, so a sample is no link.
  *
  * The page is read whole and with the mask `validate` has, so the two read one
  * page alike. Read line by line, with a mask of its own, a link whose text or
@@ -78,8 +81,13 @@ function extractLinks(content) {
     if (target) found.push({ target, at });
   }
   // In HTML a path without an extension is a route of the website, which
-  // works there and names nothing on disk.
-  for (const { address, at } of htmlAddresses(scannable)) {
+  // works there and names nothing on disk. Beside a link and an image, what
+  // the website takes along and `validate` asks for: a picture of a
+  // `<source srcset>` or a `poster`, and what a player plays.
+  for (const { address, at } of [
+    ...htmlAddresses(scannable),
+    ...carriedAddresses(scannable),
+  ]) {
     if (path.extname(pathOf(address))) found.push({ target: address, at });
   }
 
