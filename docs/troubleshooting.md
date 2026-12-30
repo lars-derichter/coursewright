@@ -567,6 +567,20 @@ The next `sync` writes `published: true` into the file item, as it does for any
 item somebody published in Canvas. To keep the file from students, open
 **Files** in the Canvas course and lock it before you sync.
 
+### "Open on Canvas beside a File Somebody Renamed and Locked There" in the Report
+
+A page shows a file that somebody gave another name in **Files** in the Canvas
+course and locked there, and you changed that file here. A file under another
+name in Canvas is taken for somebody's own, so the run left it as it is, with
+its lock, and sent your contents as a new file under the name it has here.
+Nothing locks that one, so students can now open the file the page shows, where
+they could not before. The line names both files.
+
+Open **Files** in the Canvas course and lock the new file if students should not
+have it, and delete the renamed one if nobody wants it. No later run lists
+either, and a `status` or a dry run does not announce it: only the run that
+sends the file says so.
+
 ### "In Another Folder on Canvas than Here" in the Report
 
 You pointed the `file_ref` of a file item at a file of the same name in another

@@ -836,6 +836,7 @@ async function runCommand(command, options = {}) {
     leftOpen: outcome.leftOpen,
     leftRenamed: outcome.leftRenamed,
     otherFolder: outcome.otherFolder,
+    besideRenamed: outcome.besideRenamed,
     pruneCanvas: policy.pruneCanvas === true,
     pruneLocal: policy.pruneLocal === true,
     pruneCanvasUnconfirmed: wanted.canvas ? unconfirmed : undefined,

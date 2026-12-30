@@ -2791,6 +2791,12 @@ migration, which `npx coursewright migrate` carries out and
   the item had, in the folder of the old module, and it was looked for in the
   folder of the new one. A new section of the report, "In another folder on
   Canvas than here", names the folder.
+- A push or a sync says so when a file you changed goes up beside the one a page
+  showed, because somebody renamed and locked that one in Canvas. It is left as
+  it is, and the new file is one students can open: the run said nothing of it.
+  A new section of the report, "Open on Canvas beside a file somebody renamed
+  and locked there", names both files, under `--quiet` as well. See
+  [Troubleshooting](docs/troubleshooting.md#open-on-canvas-beside-a-file-somebody-renamed-and-locked-there-in-the-report).
 
 ### For Work on Coursewright Itself
 

@@ -1293,6 +1293,16 @@ gone on Canvas and whose contents changed here as well, which only the answer to
 the upload shows. The sections about a lock are printed under `--quiet` as well,
 since what students can open is no detail of a run.
 
+One locked file does not keep its bytes: the file of a page that somebody gave
+another name in Canvas. A file under another name is taken for somebody's own,
+so the run leaves it as it is, lock and all, and the binary goes up beside it
+under its own name, as a file that nothing closes. No lock changed, but the page
+shows a file students can open where it showed one they could not, so the run
+names both files under "Open on Canvas beside a file somebody renamed and locked
+there" (`noteBesideRenamed`, decision 59). It does not lock the new file:
+nothing here says it should be closed, and the old lock was set on a file that
+is no longer the course's. Only the run that sends the file says so.
+
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the
 deadline, and a lock that an earlier run left behind reads the same. A file left
@@ -1564,14 +1574,15 @@ The other runs that exit non-zero are those that could not do what they were
 asked: a side with no module in it (`reportEmptySide`), a prune with nobody to
 ask, and a course-wide list Canvas would not give, which `gatherCanvas` hands
 over as `failedLists`. `runCommand` in `cli/canvas/run.js` holds the rule. Under
-`--quiet` the report is not printed, so the runner sends nine of its sections to
+`--quiet` the report is not printed, so the runner sends ten of its sections to
 stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused", so
 that a run that fails on an entry there still says why, and "Unlocked on
-Canvas", "Open on Canvas" and the three that start with "Locked on Canvas",
-which fail nothing and say what students can open since, or cannot. The other
-two, "Orphaned on Canvas (left there, as somebody renamed, replaced or locked
-it)" and "Left on Canvas (renamed there while a file item was on it)", are there
-because no later run says it.
+Canvas", "Open on Canvas with an unpublished file item here" and the three that
+start with "Locked on Canvas", which fail nothing and say what students can open
+since, or cannot. The other three, "Orphaned on Canvas (left there, as somebody
+renamed, replaced or locked it)", "Left on Canvas (renamed there while a file
+item was on it)" and "Open on Canvas beside a file somebody renamed and locked
+there", are there because no later run says it.
 
 ## Link Resolution
 
