@@ -93,6 +93,41 @@ describe('alertsToDivs', () => {
     assert.match(alertsToDivs('> [!NOTE]\n> text\n==='), /^::: \{\.alert/);
   });
 
+  it('leaves a marker that is not the first text of its quote', () => {
+    // Text on the website and on Canvas: the quote does not start with it.
+    for (const input of [
+      '> a\n> [!NOTE]\n> b',
+      '> a\n>\n> [!NOTE]\n> b',
+      '> ## Title\n> [!NOTE]\n> b',
+      'text\n> a\n> [!NOTE]',
+    ]) {
+      assert.equal(alertsToDivs(input), input);
+    }
+  });
+
+  it('converts one at the start of a quote that follows something else', () => {
+    for (const [before, quote] of [
+      ['text', '> [!NOTE]\n> b'],
+      ['> a\n', '> [!NOTE]\n> b'],
+      ['', '>\n> [!NOTE]\n> b'],
+      ['```\n> code\n```', '> [!NOTE]\n> b'],
+    ]) {
+      const out = alertsToDivs(`${before}\n${quote}`);
+      assert.ok(
+        out.endsWith('::: {.alert .note}\nb\n:::'),
+        JSON.stringify([before, out]),
+      );
+    }
+  });
+
+  // Under the parity bound: an alert on the website, which docs/limitations.md
+  // says. No page of a course has one.
+  it('leaves an alert in a quote or in a list item a quote', () => {
+    for (const input of ['> > [!NOTE]\n> > b', '- > [!NOTE]\n  > b']) {
+      assert.equal(alertsToDivs(input), input);
+    }
+  });
+
   it('leaves unknown alert kinds untouched', () => {
     const input = '> [!BOGUS]\n> x';
     assert.equal(alertsToDivs(input), input);

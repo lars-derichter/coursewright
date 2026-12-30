@@ -918,6 +918,9 @@ migration, which `npx coursewright migrate` carries out and
   `> [!NOTE]` and `> |---|`, the push of the page failed with "Cannot read
   properties of undefined"; it goes as the table in a quote that the website
   shows.
+- A PDF or Word export shows a marker further down in a quote, `> [!NOTE]` under
+  a line `> text`, as the text it is on the website and on Canvas. It started an
+  alert there, in the document only.
 - It does the same for HTML that a blank line does not end and that a page
   leaves open: a `<pre>`, a `<script>`, a `<style>`, a `<textarea>` or a
   comment. The next page, heading and all, was printed inside it or was gone.

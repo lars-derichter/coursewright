@@ -128,6 +128,11 @@ Their short list, in full:
   line, `>`, after the marker and all three show an alert with a heading in it.
   Under a marker with nothing but `> |---|` below it the website and Canvas show
   a table and an export an alert.
+- **An alert in a quote or behind the marker of a list item is a quote in a PDF
+  or Word export.** `> > [!NOTE]` and `- > [!NOTE]` are alerts on the website
+  and on Canvas. An export reads an alert only on a line that starts with the
+  `>` of its quote, and prints these two as a quote that starts with "[!NOTE]".
+  Write the alert at the margin.
 - **An image that an SVG only links to is shown nowhere.** A drawing can hold a
   picture by its path, as `<image href="/Users/you/photo.png">`. The website,
   Canvas and a Word export leave its place empty, and a PDF export stops and
