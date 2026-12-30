@@ -813,7 +813,11 @@ in a script.
   both sides and named in the report. That does not fail the run, so a script
   that cares should pin `--order`.
 - **A possible rename goes unanswered**, and neither path is touched. An item
-  that is gone from Canvas raises no such question: the new file is created.
+  that is gone from Canvas raises no such question: the new file is created. A
+  page, an assignment or a discussion that is still on Canvas in no module
+  raises another one, whether the new file takes it or gets one of its own.
+  Nothing is made until a `sync` or a `push` in a terminal has the answer: see
+  [Troubleshooting](troubleshooting.md#still-on-canvas-in-no-module-in-the-report).
 - **A page that would lose something is skipped.** When the Canvas version holds
   an element markdown cannot, `sync` and `pull` ask before they write it over
   your file. Without an answer the file stays as it is, the report names the

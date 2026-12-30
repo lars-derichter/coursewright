@@ -2801,6 +2801,15 @@ migration, which `npx coursewright migrate` carries out and
   A new section of the report, "Open on Canvas beside a file somebody renamed
   and locked there", names both files, under `--quiet` as well. See
   [Troubleshooting](docs/troubleshooting.md#open-on-canvas-beside-a-file-somebody-renamed-and-locked-there-in-the-report).
+- A new file under the title of a page, an assignment or a discussion that
+  somebody took out of its module in Canvas and kept, and whose own file is
+  gone, no longer gets a second page without a word. No module held the old
+  page, so it counted as deleted. A run now asks Canvas for it, with one request
+  and only in this case, and while it is there a `sync` or a `push` in a
+  terminal asks whether the new file takes that page or gets one of its own. A
+  dry run, `status`, `pull` and a run without a terminal make nothing and list
+  both files under "Still on Canvas, in no module". See
+  [Troubleshooting](docs/troubleshooting.md#still-on-canvas-in-no-module-in-the-report).
 
 ### For Work on Coursewright Itself
 

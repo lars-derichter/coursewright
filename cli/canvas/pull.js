@@ -87,6 +87,9 @@ const PULL = {
   source: 'canvas',
   asks: ['losses'],
   agreed: 'course/ already holds everything in Canvas.',
+  outside:
+    'A pull makes nothing on Canvas and does not ask: `npx coursewright ' +
+    'sync` or `npx coursewright push` in a terminal does.',
   plan: (options) => ({
     policy: {
       write: { canvas: false, local: true },

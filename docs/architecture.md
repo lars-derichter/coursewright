@@ -522,6 +522,25 @@ no run touches either path. It is not asked about a row whose item no module of
 the course holds (`hasNothingToCarry` in `lib/sync/plan.js`): the new file is
 made, and the row is dropped as that of any item gone on both sides.
 
+In no module is not gone, though. Somebody may have taken a page out of its
+module in Canvas and kept it, and the new file would get a second page beside
+it. The plan reads no more of Canvas than its module items, so for a page, an
+assignment or a discussion it first names the object it would have to know about
+(`outsideOf`, in `pending.outside`). The runner asks Canvas for it, one request
+an object and once a run, whichever of the four commands it is (`findOutside` in
+`lib/sync/gather.js`), and plans again with the answer. An object that answers
+404 is gone, and the row is dropped as above. One that is there is a question of
+its own, which `sync` and `push` put in a terminal (`askOutside` in
+`cli/canvas/run.js`): the new file takes that page, which is then written over
+and gets a module item where the old one was, or it gets a page of its own and
+the other one stays as it is. Neither is made unasked. A run that cannot ask (no
+terminal, a dry run, `status`, and `pull`, which makes nothing on Canvas) leaves
+both files and both rows as they are and lists them under "Still on Canvas, in
+no module", and so does a run that Canvas gave no answer. The answer is kept in
+the row: one that follows the new file loses its `module_item_id` in the same
+save, so a run cut off before the module item leaves a page to place and no
+question (`awaitsPlacement`).
+
 A module entry can lack a Canvas id. `movetomodule-item` and a pull leave one
 when an item goes to a folder no push has made a module of, because the row has
 to be filed somewhere. The planner reads such an entry as a module still to
@@ -1488,9 +1507,16 @@ from a conflict given to Canvas, so the runner goes round twice. Each command
 names the questions it puts (`asks` in `cli/canvas/run.js`): `sync` all four,
 `pull` the last.
 
-Re-planning is free, because nothing is fetched again. It also means the answer
-is applied to the same course it was asked about, rather than to a state that
-moved on while the terminal waited.
+A fifth question is put by `sync` and by `push`, which puts none of those four:
+whether a new file takes a page that is still on Canvas in no module
+(`pending.outside`, under [Prune Semantics](#prune-semantics) above). It is also
+the one place where a plan sends the runner back to Canvas, for the object that
+no module lists: the planner still makes no request, it names the object, and
+the runner plans again with what Canvas said (`planned` in `runCommand`).
+
+Apart from that one request, re-planning is free, because nothing is fetched
+again. It also means the answer is applied to the same course it was asked
+about, rather than to a state that moved on while the terminal waited.
 
 ### What a Run Writes into Your Tree
 

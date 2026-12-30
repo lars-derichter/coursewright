@@ -330,6 +330,40 @@ files Canvas deleted as they were. To put the whole module back, take its entry
 out of `.canvas-sync.json`, and the next push creates the module and all its
 items. Back the course up first: see [Backing up a Canvas course](backups.md).
 
+### "Still on Canvas, in No Module" in the Report
+
+A file is gone here, a new one in the same folder has its title, and the page of
+the old file is still on Canvas, in no module: somebody took it out of its
+module there and kept it. The new file can be that page under another name, or a
+page of its own. The run cannot tell which, and each answer is a page on Canvas,
+so it makes neither and lists both files:
+
+```text
+Still on Canvas, in no module
+  ! 01-week/02-two.md is gone here and 01-week/02-two-again.md is new, and the page "Two" of 02-two.md is still on Canvas, in no module. …
+```
+
+Run `npx coursewright sync` or `npx coursewright push` in a terminal. It asks
+once for each such file:
+
+- `use` gives the new file the page that is there. The run writes the file over
+  it and puts it back in the module, where the old one was.
+- `new` makes a page for the new file. The other one stays on Canvas as it is,
+  in no module, and the sync state forgets it.
+- `skip`, or anything else, leaves both as they are, and the next run asks
+  again.
+
+The same goes for an assignment and a discussion. A dry run, `status`, `pull`
+and a run without a terminal never ask, and until somebody answers they make
+nothing for the new file and keep the row of the old one. A course that is only
+ever pushed from a script gets the answer one of two ways: run the push once in
+a terminal, or settle it in Canvas, where a page that is deleted leaves the new
+file to be made and one that is put back in its module turns the question into a
+possible rename.
+
+Where the line says that Canvas did not say whether the page is still there, the
+request for it failed. Nothing was made then either: run it again.
+
 ### Unresolved Internal Links
 
 When pushing a course for the first time, pages that reference each other can't

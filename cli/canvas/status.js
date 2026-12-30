@@ -45,6 +45,8 @@ const STATUS = {
   // Whose plan this is, and who did not carry it out. Without it, "Left alone"
   // over a list of writes reads as sync's verdict rather than as status's.
   heading: 'What `npx coursewright sync` would do. Status wrote nothing.',
+  // Not a thing a sync would do: it asks, and so does a push.
+  outside: 'A sync or a push in a terminal asks which.',
   plan: () => ({
     policy: {
       write: { canvas: false, local: false },

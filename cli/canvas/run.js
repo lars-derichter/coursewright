@@ -8,6 +8,7 @@ const {
   noteAlreadySent,
 } = require('../../lib/sync/apply');
 const {
+  findOutside,
   gatherCanvas,
   gatherLocal,
   gitDirtyPaths,
@@ -37,8 +38,10 @@ const {
   pruneOutcome,
 } = require('./prune-warning');
 const {
+  baseName,
   buildReport,
   checkModuleFilter,
+  outsideName,
   quietSections,
   plural,
   printErrors,
@@ -70,6 +73,10 @@ const { visible } = require('../../lib/visible-text');
  * blocks on a terminal halfway through. It also means an answer is applied to
  * the same course it was asked about.
  *
+ * One thing a plan can send the runner back to Canvas for: an object that no
+ * module holds, which the gather never read (`planned` in `runCommand`). It is
+ * asked for once, and every plan after it is given the answer.
+ *
  * **Without a terminal nothing here is asked**, and the answer taken is the one
  * that changes nothing: a prune is listed and not made, a conflict and a
  * contested order are skipped and reported. `interactive` in `runCommand` is
@@ -89,12 +96,16 @@ const { visible } = require('../../lib/visible-text');
  * @property {string[]} [asks] - Which of the planner's questions it puts to
  *   the author, as `QUESTIONS` names them. `sync` puts all of them, and `pull`
  *   the one about what a page would lose; `push` and `status` write no file.
+ *   The question about a page in no module is not among them (`askOutside`).
  * @property {(options: object) => string} [withoutGit] - What it means for this
  *   command that git could not answer.
  * @property {(run: object) => Promise<{proceed: boolean, gitDirty?: object}>}
  *   [beforeCanvas] - A question of the command's own, put once the local side
  *   is known and before a request is made. It may hand back the git answer the
  *   rest of the run works with.
+ * @property {string} [outside] - Who asks about a page that is still on Canvas
+ *   in no module (`askOutside`), for a command that never does. The runner has
+ *   the words for the two that do, `sync` and `push`.
  * @property {object} [prune] - Its words for the prune question: `hint`, the
  *   line above it, and `delete`, `unlink` and `both`, the question itself.
  * @property {string} [needsCourse] - Replaces the missing course id message.
@@ -368,6 +379,59 @@ async function askPending(report, { tag, interactive, asks }) {
 }
 
 /**
+ * Ask whether a new file takes the page of a file that is gone, where that page
+ * is still on Canvas and in no module, or gets one of its own.
+ *
+ * A question of its own and not one of `QUESTIONS`, because `push` puts it as
+ * well, which puts none of those: either answer is a page on Canvas, the one
+ * that is there written over or a second one made, so no run makes either
+ * unasked. What is not answered stays in `pending.outside` and is reported, with
+ * both files and both rows as they were.
+ *
+ * @param {object} report
+ * @param {object} options
+ * @param {string} options.tag
+ * @param {boolean} options.asks - Whether this run can ask at all: one that
+ *   writes to Canvas, in a terminal. A `pull` makes no page, and a preview and
+ *   `status` make nothing.
+ * @returns {Promise<object|null>} `policy.resolved.outside`, `'use'` or `'new'`
+ *   by the path of the file that is gone, or null with nothing answered.
+ */
+async function askOutside(report, { tag, asks }) {
+  // One that Canvas did not say anything about is no question yet.
+  const open = report.pending.outside.filter(({ found }) => found === 'there');
+  if (!asks || open.length === 0) return null;
+
+  const answers = {};
+  const rl = createRL();
+  try {
+    for (const entry of open) {
+      log.info(
+        `\n[${tag}] ${visible(entry.from)} is gone and ${visible(entry.to)} is new, ` +
+          (entry.movedFolder
+            ? 'under the same name in the folder that was renamed, with ' +
+              'another title.'
+            : 'with the same title in the same folder.'),
+      );
+      log.info(
+        `[${tag}] The ${visible(outsideName(entry))} of ${visible(baseName(entry.from))} ` +
+          'is still on Canvas, in no module.',
+      );
+      const answer = await ask(
+        rl,
+        `[${tag}] Use it for the new file, or make a new ${entry.canvasType}?`,
+        ['use', 'new', 'skip'],
+        'skip',
+      );
+      if (answer !== 'skip') answers[entry.from] = answer;
+    }
+  } finally {
+    rl.close();
+  }
+  return Object.keys(answers).length > 0 ? answers : null;
+}
+
+/**
  * List what a prune is about to delete on each side its flags name, name
  * the student work behind the Canvas half of it, and ask.
  *
@@ -630,7 +694,33 @@ async function runCommand(command, options = {}) {
 
   let policy = { ...pinned, modules };
   const inputs = { base: state, local, canvas };
-  let report = plan({ ...inputs, policy });
+  // The plan knows of Canvas what its modules list. Where that is not enough
+  // (`outsideOf` in `lib/sync/plan.js`), it says which objects it would have to
+  // know about, and is made again with what Canvas said of each: one request
+  // an object, once a run, whichever command this is.
+  canvas.outside = {};
+  const planned = async () => {
+    for (;;) {
+      const next = plan({ ...inputs, policy });
+      const unasked = next.pending.outside.filter(
+        ({ from }) => !Object.hasOwn(canvas.outside, from),
+      );
+      if (unasked.length === 0) return next;
+      Object.assign(canvas.outside, await findOutside(courseId, unasked));
+    }
+  };
+  let report = await planned();
+
+  // Before the other questions: either answer frees two files, and what the
+  // plan then makes of them may be a question of theirs.
+  const outside = await askOutside(report, {
+    tag,
+    asks: interactive && write.canvas && writes,
+  });
+  if (outside) {
+    policy = { ...policy, resolved: { ...policy.resolved, outside } };
+    report = await planned();
+  }
 
   // Answers go back through the planner rather than being patched into the
   // plan: nothing was refetched, so the second pass costs nothing and stays a
@@ -645,14 +735,17 @@ async function runCommand(command, options = {}) {
     const { resolved = {} } = policy;
     policy = {
       ...policy,
-      resolved: Object.fromEntries(
-        QUESTIONS.map((kind) => [
-          kind,
-          { ...resolved[kind], ...answers[kind] },
-        ]),
-      ),
+      resolved: {
+        ...resolved,
+        ...Object.fromEntries(
+          QUESTIONS.map((kind) => [
+            kind,
+            { ...resolved[kind], ...answers[kind] },
+          ]),
+        ),
+      },
     };
-    report = plan({ ...inputs, policy });
+    report = await planned();
   }
 
   // Three of the fields an assignment update sends move grades that are already
@@ -724,7 +817,7 @@ async function runCommand(command, options = {}) {
     if (answer !== 'confirmed') {
       unconfirmed = answer;
       policy = { ...policy, pruneCanvas: false, pruneLocal: false };
-      report = plan({ ...inputs, policy });
+      report = await planned();
       markLocked();
     }
   }
@@ -837,6 +930,12 @@ async function runCommand(command, options = {}) {
     leftRenamed: outcome.leftRenamed,
     otherFolder: outcome.otherFolder,
     besideRenamed: outcome.besideRenamed,
+    // Who asks what this run held, in the words of the command.
+    outsideNext:
+      command.outside ??
+      (dryRun
+        ? `\`npx coursewright ${tag}\` in a terminal asks which.`
+        : `Run \`npx coursewright ${tag}\` in a terminal to choose.`),
     pruneCanvas: policy.pruneCanvas === true,
     pruneLocal: policy.pruneLocal === true,
     pruneCanvasUnconfirmed: wanted.canvas ? unconfirmed : undefined,

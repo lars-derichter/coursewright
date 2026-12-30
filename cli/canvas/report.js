@@ -111,6 +111,13 @@ const UNREPORTED_ACTIONS = new Set([
   'unlock-canvas-file',
 ]);
 
+/** The last part of a path, which is written with `/` everywhere here. */
+const baseName = (itemPath) => itemPath.split('/').pop();
+
+/** The object of a row that no module holds, as a question and a line name it. */
+const outsideName = ({ canvasType, title }) =>
+  title ? `${canvasType} "${title}"` : canvasType;
+
 /**
  * Where a local create lands, for the verbose report: the item's path once
  * this run's renumber has run, or the module's folder.
@@ -404,6 +411,8 @@ const OTHER_FOLDER_TITLE = 'In another folder on Canvas than here';
 const BESIDE_RENAMED_TITLE =
   'Open on Canvas beside a file somebody renamed and locked there';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
+// A question no run answers for the author (`askOutside` in `cli/canvas/run.js`).
+const OUTSIDE_TITLE = 'Still on Canvas, in no module';
 // The same two in a preview.
 const WOULD_CLOSE_TITLE =
   'Would be locked on Canvas for an unpublished file item here';
@@ -1510,6 +1519,28 @@ function buildReport(report, options = {}) {
     ),
   );
 
+  // --- A page in no module, for a file that may be its own -----------------
+  section(
+    OUTSIDE_TITLE,
+    (report.pending.outside || []).map((entry) => {
+      const files = `  ! ${entry.from} is gone here and ${entry.to} is new, and `;
+      const old = baseName(entry.from);
+      if (entry.found !== 'there') {
+        return (
+          `${files}Canvas did not say whether the ${entry.canvasType} of ` +
+          `${old} is still there, in no module. Neither file's row was ` +
+          'touched and nothing was made. Run it again.'
+        );
+      }
+      return (
+        `${files}the ${outsideName(entry)} of ${old} is still on Canvas, in ` +
+        `no module. The new file takes that ${entry.canvasType} or gets one ` +
+        "of its own: until that is said, neither file's row was touched and " +
+        `nothing was made. ${options.outsideNext || ''}`.trimEnd()
+      );
+    }),
+  );
+
   // --- The refusal ---------------------------------------------------------
   if (report.collision) {
     lines.push('');
@@ -1648,7 +1679,9 @@ function quietSections(lines) {
 }
 
 module.exports = {
+  baseName,
   buildReport,
+  outsideName,
   checkModuleFilter,
   OLD_UPLOAD,
   unusedBut,
