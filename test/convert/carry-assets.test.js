@@ -81,6 +81,44 @@ describe('planAssetCarry', () => {
     ]);
   });
 
+  it('carries what a player of the page plays, and the still of a video', () => {
+    const files = {
+      '01-a/01-p.md': page(
+        '<video src="_files/clip.mp4" poster="_files/still.png"><track src="_files/en.vtt"></video>\n\n' +
+          '<audio><source src="_files/talk.mp3"></audio> <video src="/v.mp4"></video>\n\n' +
+          '`<video src="_files/example.mp4">`',
+      ),
+      '01-a/_files/clip.mp4': 'clip',
+      '01-a/_files/still.png': 'still',
+      '01-a/_files/en.vtt': 'vtt',
+      '01-a/_files/talk.mp3': 'talk',
+      '01-a/_files/example.mp4': 'example',
+      '02-b/01-q.md': page('q'),
+    };
+    const carried = (tree) => {
+      const courseDir = course(tree);
+      return planAssetCarry(
+        path.join(courseDir, '01-a/01-p.md'),
+        path.join(courseDir, '02-b'),
+        { courseDir },
+      ).moves.map(({ asset }) => asset);
+    };
+    assert.deepEqual(carried(files), [
+      '_files/clip.mp4',
+      '_files/en.vtt',
+      '_files/still.png',
+      '_files/talk.mp3',
+    ]);
+    // One that another page plays stays where that page finds it.
+    assert.deepEqual(
+      carried({
+        ...files,
+        '01-a/02-o.md': page('<audio src="_files/talk.mp3"></audio>'),
+      }),
+      ['_files/clip.mp4', '_files/en.vtt', '_files/still.png'],
+    );
+  });
+
   it('counts another wrapper’s file_ref as a use', () => {
     const courseDir = course({
       '01-a/01-p.md': page('[pdf](_files/h.pdf)'),

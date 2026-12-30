@@ -697,9 +697,11 @@ elsewhere and a few kinds of link fall outside that:
   the same and no second file has them; otherwise it is uploaded again.
   `npx coursewright check` lists the links it broke.
 - **Other HTML.** An `<a href>` and an `<img src>` written as HTML are followed
-  like a link and an image in markdown, and so is each address in the `srcset`
-  of an `<img>` or a `<source>`. An address in any other tag or attribute, the
-  `src` of a `<video>` say, is not.
+  like a link and an image in markdown, and so is every other address whose file
+  the website takes along: each in a `srcset`, the `poster` of a `<video>`, and
+  the `src` of a `<video>`, an `<audio>`, a `<source>` and a `<track>`. An
+  address in any other tag or attribute, the `src` of an `<iframe>` or the
+  `data` of an `<object>` say, is not.
 - **Code.** A link inside a fenced block or an inline code span is an example
   and is left alone on purpose. An indented code block, or a fence inside a
   blockquote, is not recognised as code, so links in it are rewritten like any
@@ -708,11 +710,11 @@ elsewhere and a few kinds of link fall outside that:
 Moving an item into another module carries along the binaries only it uses
 ([Links Follow a Rename](user-guide.md#links-follow-a-rename)), and "only it" is
 decided from the same links. A binary another page reaches only through another
-tag, a `<video>` say, therefore counts as unused: it moves, and that page's
-player breaks. The build stops on it, and `npx coursewright validate` names it.
-On Canvas a carried binary stays in the old module's folder in Files, because
-the sync keeps the Canvas file rather than uploading it again; pages reach it by
-id, so nothing breaks, but anyone browsing Files sees it there.
+tag, an `<iframe>` say, therefore counts as unused: it moves, and that page's
+frame is empty. On Canvas a carried binary stays in the old module's folder in
+Files, because the sync keeps the Canvas file rather than uploading it again;
+pages reach it by id, so nothing breaks, but anyone browsing Files sees it
+there.
 
 A pull leaves a link on any host other than the configured Canvas instance as it
 is, even when its path matches an item of this course, because on that host the

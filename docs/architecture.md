@@ -1476,9 +1476,11 @@ re-keys the rest with `recordRenames`, and saves once, so a command writes the
 state at most once and the commands themselves never touch it. The relinker
 walks every `*.md` under `course/` and the TOC files, works out where each file
 was from the batches, and respells any link whose target or starting folder
-moved; the pure respelling lives in `lib/convert/relink.js`. It reads nothing
-from `.canvas-sync.json`, so a course that has never been pushed is relinked the
-same way. For a command that removes a file, `findLinksTo` uses the same link
+moved; the pure respelling lives in `lib/convert/relink.js`. In HTML it follows
+what `FOLLOWED` in `lib/convert/html-addresses.js` lists, every address whose
+file a push sends or the website takes along. It reads nothing from
+`.canvas-sync.json`, so a course that has never been pushed is relinked the same
+way. For a command that removes a file, `findLinksTo` uses the same link
 matching to report what still points at it, before the relink runs.
 `applyRenames` makes that report itself, after the listeners: both walks read
 the whole course and can end a run, and by then the sync state has to match the

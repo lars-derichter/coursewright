@@ -738,6 +738,13 @@ migration, which `npx coursewright migrate` carries out and
   the next line. It left those pointing at the old name, and a delete did not
   list them. What the website shows as text, `\[a](02-b.md)` for one, is no
   longer rewritten.
+- A command that renames or moves an item follows the files of a player written
+  as HTML as well: the `src` of a `<video>`, an `<audio>`, a `<source>` and a
+  `<track>`, and the `poster` of a `<video>`. `movetomodule-item` takes such a
+  file along when no other page uses it, and `delete-item` names the page that
+  plays the file it deletes. They were left as typed, so a page moved to another
+  module lost its player, and the website build, which now takes these files
+  along, stopped on it.
 - `validate`, `check-links`, a push and a rename read no link across an empty
   line. A `[` in one paragraph and a `](gone.md)` in another are text on the
   website, and `validate` reported the file as missing.

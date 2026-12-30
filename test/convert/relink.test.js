@@ -9,6 +9,12 @@ const {
   relinkMarkdown,
   relinkToc,
 } = require('../../lib/convert/relink');
+const {
+  FOLLOWED,
+  MEDIA,
+  PICTURED,
+  SENT,
+} = require('../../lib/convert/html-addresses');
 
 describe('buildRenameMap', () => {
   it('maps a renamed path and leaves the rest as they were', () => {
@@ -572,5 +578,65 @@ describe('linkTargets and tocTargets', () => {
   it('names each TOC item path, the frontmatter skipped', () => {
     const toc = '---\ntags:\n  - 09-no.md\n---\n\n- 01-a/01-x.md  # X\n';
     assert.deepEqual(tocTargets(toc), ['01-a/01-x.md']);
+  });
+});
+
+describe('what a rename follows in a player', () => {
+  const PAGE = '01-a/01-x.md';
+  const TAGS =
+    '<video controls src="_files/clip.mp4#t=1" poster="./_files/still.png">\n' +
+    '<source src="_files/clip.webm" srcset="_files/a.png 1x, _files/b.png 2x" type="video/webm">\n' +
+    '<track kind="captions" srclang="en" src="_files/en.vtt">\n</video>\n' +
+    "<audio src='_files/my%20talk.mp3'></audio>";
+
+  it('is each address the website takes a file along for, once', () => {
+    const seen = FOLLOWED.flatMap((table) =>
+      Object.entries(table).map(([element, own]) => `${element} ${own}`),
+    );
+    assert.equal(new Set(seen).size, seen.length, seen.join(', '));
+    for (const table of [SENT, PICTURED, MEDIA]) {
+      for (const [element, own] of Object.entries(table)) {
+        assert.ok(seen.includes(`${element} ${own}`), `${element} ${own}`);
+      }
+    }
+  });
+
+  it('respells each from the folder the page moved to, and no other byte', () => {
+    const moved = relinkMarkdown(TAGS, PAGE, '02-b/part/01-x.md', (p) => p);
+    // The quotes of an address that changes are double ones, as for an image.
+    assert.equal(
+      moved.text,
+      '<video controls src="../../01-a/_files/clip.mp4#t=1" poster="../../01-a/_files/still.png">\n' +
+        '<source src="../../01-a/_files/clip.webm" srcset="../../01-a/_files/a.png 1x, ../../01-a/_files/b.png 2x" type="video/webm">\n' +
+        '<track kind="captions" srclang="en" src="../../01-a/_files/en.vtt">\n</video>\n' +
+        '<audio src="../../01-a/_files/my%20talk.mp3"></audio>',
+    );
+    assert.equal(moved.changed, 7);
+  });
+
+  it('follows the file of each to its new name', () => {
+    const lookup = (p) => p.replace('01-a/_files/', '01-a/_files/media/');
+    const { text, changed } = relinkMarkdown(TAGS, PAGE, PAGE, lookup);
+    assert.equal(changed, 7);
+    assert.ok(text.includes('src="_files/media/clip.mp4#t=1"'), text);
+    assert.ok(text.includes('poster="./_files/media/still.png"'), text);
+    assert.ok(text.includes('src="_files/media/my%20talk.mp3"'), text);
+    assert.ok(
+      text.includes('srcset="_files/media/a.png 1x, _files/media/b.png 2x"'),
+      text,
+    );
+  });
+
+  it('lists them among the links of the page, and none in code or a frame', () => {
+    const body = `${TAGS}\n\n\`<video src="gone.mp4">\`\n\n<iframe src="_files/demo.html"></iframe>`;
+    assert.deepEqual(linkTargets(body, null, PAGE), [
+      '01-a/_files/a.png',
+      '01-a/_files/b.png',
+      '01-a/_files/still.png',
+      '01-a/_files/clip.mp4',
+      '01-a/_files/clip.webm',
+      '01-a/_files/en.vtt',
+      '01-a/_files/my talk.mp3',
+    ]);
   });
 });
