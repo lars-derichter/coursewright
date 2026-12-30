@@ -13,6 +13,7 @@ const {
   stripHtmlComments,
   unlinkLocalLinks,
 } = require('../../lib/export/plain-markdown');
+const { definitionsIn } = require('../../lib/export/mask');
 const { getLabels } = require('../../lib/config/labels');
 
 /** Build a minimal page item carrying inline markdown. */
@@ -179,7 +180,7 @@ describe('stripHtmlComments', () => {
     );
   });
 
-  // Under the parity bound: docs/limitations.md states both.
+  // Under the parity bound: docs/limitations.md states it.
   it('leaves the marker of a list item that held a comment alone', () => {
     assert.equal(stripHtmlComments('A\n\n- <!-- x -->\n- B'), 'A\n\n-\n- B');
     // No empty line above: `-` now underlines the text, a heading in markdown.
@@ -187,10 +188,67 @@ describe('stripHtmlComments', () => {
     assert.equal(stripHtmlComments('A\n- <!-- x -->\n\nB'), 'A\n-\n\nB');
   });
 
-  it('takes a `<!--` in a sentence for the start of the next comment', () => {
+  it('keeps the text after a `<!--` that opens no comment', () => {
+    for (const [text, left] of [
+      [
+        'Write <!-- here.\n\nB\n\n<!-- x -->\n\nC',
+        'Write <!-- here.\n\nB\n\nC',
+      ],
+      ['# Write <!--\n\nB <!-- x --> C', '# Write <!--\n\nB C'],
+      ['# Write <!--\nB --> C', '# Write <!--\nB --> C'],
+      ['- Write <!--\n- B --> C', '- Write <!--\n- B --> C'],
+      ['> Write <!--\n\nB --> C', '> Write <!--\n\nB --> C'],
+      ['> Write <!--\n>\n> B --> C', '> Write <!--\n>\n> B --> C'],
+      ['- A <!--\n[^1]: B --> C', '- A <!--\n[^1]: B --> C'],
+      [
+        '| A <!-- | B --> |\n| --- | --- |\n| <!-- x --> C | D |',
+        '| A <!-- | B --> |\n| --- | --- |\n| C | D |',
+      ],
+      ['A \\<!-- B\n--> C', 'A \\<!-- B\n--> C'],
+      ['A `<!--` B --> C <!-- x -->', 'A `<!--` B --> C'],
+      ['> - A\n    <!-- B\n\nC', '> - A\n    <!-- B\n\nC'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left);
+    }
+  });
+
+  it('takes a comment out of the paragraph it is closed in', () => {
+    for (const [text, left] of [
+      ['A <!-- x\ny --> B', 'A B'],
+      ['> A <!-- x\n> y --> B', '> A B'],
+      ['- A <!-- x\n  y --> B', '- A B'],
+      ['A <!--> B --> C', 'A B --> C'],
+      ['A <!-- x --> B <!-- C', 'A B <!-- C'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left);
+    }
+  });
+
+  it('ends one in a block of HTML with the block, as the website does', () => {
+    for (const [text, left] of [
+      ['<div>\n<!-- x -->\nA\n</div>', '<div>\nA\n</div>'],
+      ['<div>\n<!-- x\ny -->\n</div>', '<div>\n</div>'],
+      ['<div>\n<!-- x\n\nA\n</div>\n\nB', '<div>\n\nA\n</div>\n\nB'],
+      ['<!-- x --> <!-- y\n\nA', 'A'],
+      // There it is no comment to a browser either.
+      [
+        '<style>\n<!-- a { } -->\n</style>\n\nA',
+        '<style>\n<!-- a { } -->\n</style>\n\nA',
+      ],
+    ]) {
+      assert.equal(stripHtmlComments(text), left);
+    }
+  });
+
+  it('finds them by their look in a page the parser gives up on', () => {
+    const lost = '>- y\nx\n  >\n\n';
+    // The definition is there: nothing of such a page is read.
+    assert.deepEqual(definitionsIn(`${lost}[a]: b`), []);
     assert.equal(
-      stripHtmlComments('Write <!-- here.\n\nB\n\n<!-- x -->\n\nC'),
-      'Write\n\nC',
+      stripHtmlComments(
+        `${lost}<!-- x\n\ny -->\n\nA <!-- B\n\n> C <!-- x\n> y --> D`,
+      ),
+      `${lost}A <!-- B\n\n> C D`,
     );
   });
 

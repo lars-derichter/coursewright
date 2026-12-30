@@ -944,6 +944,13 @@ migration, which `npx coursewright migrate` carries out and
   everything from there to the end of the page, and the file had it all, the
   notes to yourself included. One in a quote, an alert or a list item goes too,
   and ends with it, as on the website.
+- The markdown export keeps the text after a `<!--` typed in a sentence. On the
+  website that `<!--` is text; the export took everything from there to the next
+  `-->` on the page out of the file, whole paragraphs at a time, and said
+  nothing. It now takes out what the website reads as a comment and no more. So
+  a comment inside a `<div>` ends at its first blank line, as it does on the
+  website and in a PDF or Word export: what comes after that line used to be
+  left out and is in the file now. Put such a comment above the `<div>`.
 - A PDF or Word export on Windows reads a backslash in the address of an image,
   `![](_files\plan.png)`, as the website does: as a letter of the name, so it
   finds no picture and says so. Windows opened the folder `_files` for it, and

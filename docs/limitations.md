@@ -90,14 +90,19 @@ Their short list, in full:
   inside a `<div>` for instance. Take the blank line out of the comment, or put
   the comment above the block, where it may have as many as it likes. A `<pre>`
   between two tags is cut the same way: what comes after its blank line is a
-  paragraph and no longer code. The markdown export drops every comment whole.
+  paragraph and no longer code. The markdown export takes the comment out up to
+  the blank line and keeps what follows as well.
 - **The markdown export takes a comment out and leaves what stood around it.** A
   list item that held nothing else keeps its marker: `- <!-- note -->` becomes
   `-`. Right under a line of text, with no empty line between the two, that `-`
   makes a heading of the line and a `1.` joins it as text; with an empty line
-  above the list it is an empty item. A `<!--` typed in a sentence outside
-  backticks is text on the website, and in the export it takes everything up to
-  the next `-->` on the page with it.
+  above the list it is an empty item.
+- **The markdown export can misread a `<!--` beside a footnote.** Where a
+  footnote has another line right above or under it, or a line of a quote lacks
+  its `>`, a `<!--` in those lines that is text or code on the website can be a
+  comment to the export, which leaves it out with what follows it there. Put an
+  empty line before and after the footnote and type every `>`, and the two
+  agree.
 - **An export reads one form of an empty list item in another way.** Right under
   a line of text, or as the first thing after an indented block of code, `- -`
   with nothing behind it is one item with a hyphen in it to the website, and a

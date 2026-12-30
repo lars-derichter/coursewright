@@ -97,7 +97,7 @@ the recipe, and prints one line per finding:
 | `code missing in "…": <first line>` | a fenced block of the raw is absent or changed                                        | restore it verbatim                              |
 | `code extra in "…": <first line>`   | a block the raw does not have                                                         | remove it                                        |
 | `verbatim differs "…"`              | a verbatim section was reworded                                                       | copy the raw's section                           |
-| `leftover line N …`                 | a fenced div, heading attribute, HTML comment, absolute repository path or local link | remove it; the export never emits these          |
+| `leftover line N …`                 | a fenced div, heading attribute, HTML comment, absolute repository path or local link | remove it; name a `<!--` that is text in words   |
 | `` term dropped in "…": `x` ``      | warning: an inline-code term of the raw is absent from the compact section            | check that nothing was lost; a bare value may go |
 | `section ratio …`                   | compact bytes over raw bytes, per section                                             | information                                      |
 
