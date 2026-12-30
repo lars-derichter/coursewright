@@ -1,6 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { setTimeout: sleep } = require('node:timers/promises');
 
 const { fakeResponse, silence } = require('./canvas-mock');
 const { fakeCanvasCourse } = require('./canvas-course-fake');
@@ -88,6 +89,10 @@ function filesCourse(t, tree, onCanvas = {}) {
       yes: true,
       ...options,
     });
+    // The fake reads an upload with `arrayBuffer()`, which leaves the file open
+    // until the event loop turns once, and Windows renames no folder above an
+    // open file: a test that moves one right after a push failed there.
+    await sleep(0);
     return Object.values(sinks)
       .flatMap((sink) => sink.mock.calls.map((c) => c.arguments.join(' ')))
       .join('\n');
