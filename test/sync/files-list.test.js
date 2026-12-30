@@ -82,12 +82,22 @@ describe('the list of the files of the course', () => {
       1,
     ],
     [
-      'for a new file item that is unpublished, or on a file a page has sent',
+      'for a new file item on a file a page has sent',
+      (course) =>
+        course.write('01-start/04-more.md', wrapper('a', true, 'More')),
+      0,
+      0,
+    ],
+    [
+      // In the run only: it closes the file whatever that was, so a preview has
+      // nothing to say that the list would change.
+      'for two new unpublished file items',
       (course) => {
         course.write(OTHER, wrapper('c', false, 'Other'));
-        course.write('01-start/04-more.md', wrapper('a', true, 'More'));
+        course.write('01-start/04-more.md', wrapper('d', false, 'More'));
+        course.write('01-start/_files/d.docx', 'd');
       },
-      0,
+      1,
       0,
     ],
     [

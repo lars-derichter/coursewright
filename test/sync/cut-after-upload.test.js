@@ -156,11 +156,16 @@ describe('a run that could not lock the file of a colleague again', () => {
         t,
         CHANGES['a new item on a file somebody locked, with the same bytes'],
       );
+      // The run reads the list, finds the locked file and would compare the
+      // two and send nothing: only where the file cannot be read do the bytes
+      // go up, and the lock after them can fail.
+      course.canvas.refuseDownloads();
       course.canvas.failNext('PUT', FILE_PUT);
       await course.run('push');
       assert.equal(process.exitCode, 1);
       process.exitCode = 0;
       course.canvas.failNext(null, /./);
+      course.canvas.refuseDownloads(false);
       const id = rowOf(course).canvas_id;
       const lock = `PUT /api/v1/files/${id}`;
       const written = () =>
@@ -191,10 +196,13 @@ describe('a run that could not lock the file of a colleague again', () => {
       t,
       CHANGES['a new item on a file somebody locked, with the same bytes'],
     );
+    course.canvas.refuseDownloads();
     course.canvas.failNext('PUT', FILE_PUT);
     await course.run('push');
+    assert.equal(process.exitCode, 1);
     process.exitCode = 0;
     course.canvas.failNext(null, /./);
+    course.canvas.refuseDownloads(false);
     course.write(DOCX, 'v3');
     await course.run('push');
     const { bytes, published } = course.canvas.file(rowOf(course).canvas_id);

@@ -981,6 +981,8 @@ describe('the fingerprint invariant, a file item and its binary', () => {
         path: '/modules',
         body: { id: 10, name: 'Intro', position: 1 },
       },
+      // A new file item asks what is in the place its binary goes to.
+      { method: 'GET', path: '/courses/4242/files', body: [] },
       {
         method: 'POST',
         path: `/api/v1/courses/${COURSE_ID}/files`,
@@ -6518,6 +6520,8 @@ describe('a create interrupted between the object and its module item', () => {
     });
     const state = stateWithModule();
     mockCanvas([
+      // A new file item asks what is in the place its binary goes to.
+      { method: 'GET', path: '/courses/4242/files', body: [] },
       {
         method: 'POST',
         path: '/courses/4242/files',

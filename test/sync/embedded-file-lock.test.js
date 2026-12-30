@@ -776,13 +776,18 @@ describe('bytes Canvas already has, sent again for a page', () => {
       assert.equal(lists(course), 1);
       assert.equal(course.canvas.count('GET', /\/folders\/by_path\//), 0);
 
-      // And none for a file whose row says where it is, or for a file item.
+      // And none for a file whose row says where it is.
       course.write(DOCX, 'v2');
+      await course.run('push');
+      assert.equal(course.canvas.uploads.length, 1);
+      assert.equal(lists(course), 0);
+
+      // One again for a new file item, whose binary no row knows.
       course.write(ITEM, wrapper({ ref: '_files/word.docx' }));
       course.write('01-start/_files/word.docx', 'word');
       await course.run('push');
-      assert.equal(course.canvas.uploads.length, 2);
-      assert.equal(lists(course), 0);
+      assert.equal(course.canvas.uploads.length, 1);
+      assert.equal(lists(course), 1);
     });
 
     it('are not sent while Canvas will not list the files', async (t) => {

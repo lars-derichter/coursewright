@@ -764,6 +764,8 @@ describe('an upload that renamed nothing deletes nothing', () => {
     const state = stateWithFileItem();
     delete state.modules['01-intro'].items['01-intro/03-syllabus.md'];
     const calls = mockCanvas([
+      // A new file item asks what is in the place its binary goes to.
+      { method: 'GET', path: '/courses/4242/files', body: [] },
       ...uploadRoutes(NEW_FILE_ID, 'handbook.pdf'),
       {
         method: 'POST',

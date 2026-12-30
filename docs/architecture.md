@@ -1336,12 +1336,16 @@ Before it sends them over a file that it knows to be locked, the run compares
 the two (`lockedWith`): a file of the same size is downloaded, and with the same
 bytes in it nothing goes up. It knows of the lock from what it asks anyway: the
 file a row names, and the list of the course's files, which it reads once for a
-page or a published file item whose place on Canvas no row knows. The download
-is one request, and only in a run that would otherwise send that file. A new
-file item that says `published: false` asks for no such list, because it closes
-its file whatever that was, so a colleague's locked file with the same bytes is
-open from its upload to the lock after it, unless something else in the run had
-the list read.
+page or a new file item whose place on Canvas no row knows. The download is one
+request, and only in a run that would otherwise send that file. A new file item
+that says `published: false` reads that list as a published one does (decision
+60). It closes its file whatever that was, so the list changes nothing about
+where it ends, but a colleague's locked file with the same bytes was open from
+the upload to the lock after it. When Canvas will not give the list, the item is
+not sent and fails with that reason. An item that has a row and goes to another
+binary asks only where it may take or keep a lock (`takesLock`, `heedsLock`):
+one that is unpublished and goes to a binary no row knows still sends it
+unasked, unless something else in the run had the list read.
 
 Where the bytes do go up and Canvas opens the file, for a page and for a file
 item alike the next request locks the file again, with a `PUT` of `locked: true`

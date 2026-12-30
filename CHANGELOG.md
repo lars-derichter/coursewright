@@ -2754,8 +2754,12 @@ migration, which `npx coursewright migrate` carries out and
   locked was open to students for most of a second, after an edit of its file
   item for instance, or for a page that came to link a file uploaded by hand.
   The run now downloads a locked file of the same size first and sends nothing
-  when it is the same one. A new file item with `published: false` over a file
-  somebody uploaded and locked by hand still opens it for that one request.
+  when it is the same one. That goes for a new file item with `published: false`
+  over a file somebody uploaded and locked by hand as well: a `push` or a `sync`
+  that makes a file item for a new file now reads the list of the course's files
+  first, once, one request for every hundred files, whatever the item says about
+  `published`. When Canvas will not give the list, such an item is not sent, and
+  the run says why.
 - A prune says so when the file of a file item it is about to delete is locked
   in Canvas. The file goes with its item, also when a colleague locked it, and
   nothing said so. `status`, a dry run of the prune and the list above its

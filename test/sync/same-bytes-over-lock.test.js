@@ -170,22 +170,57 @@ describe('the bytes of a file that somebody locked on Canvas', () => {
     assert.equal(course.canvas.uploads.length, 1);
   });
 
-  // The window that is left: such an item asks nothing before it sends its
-  // binary, because it closes the file whatever that was, and only a request
-  // more in every such run would tell it.
-  it('go up for a new unpublished file item, which locks it next', async (t) => {
+  // No window is left for such an item either. It closes its file whatever
+  // that was, and asks all the same what is in the place: the same bytes would
+  // open a locked file from the upload to the lock after it (decision 60).
+  for (const command of ['push', 'sync']) {
+    it(`do not go up for a new unpublished file item in a ${command}, which reads the list first`, async (t) => {
+      const { course, id } = await withTheirs(t, 'ours', (each) =>
+        each.write(ITEM, wrapper(false)),
+      );
+      const locked = watchLock(course, id);
+      const out = await course.run(command);
+      assert.equal(process.exitCode, 0, out);
+      assert.equal(lists(course), 1);
+      assert.equal(downloads(course), 1);
+      assert.ok(locked.length > 0 && locked.every(Boolean), 'never open');
+      assert.deepEqual(course.canvas.uploads, []);
+      assert.deepEqual(
+        written(course).filter((each) => /files|upload/.test(each)),
+        [],
+      );
+      const row = course.state().modules['01-start'].items[ITEM];
+      assert.equal(row.canvas_id, id);
+      assert.equal(row.published, false);
+      assert.equal(course.canvas.file(id).published, false);
+    });
+  }
+
+  it('go up over other bytes for such an item, in a file that is never open', async (t) => {
+    const { course, id } = await withTheirs(t, 'theirs', (each) =>
+      each.write(ITEM, wrapper(false)),
+    );
+    const locked = watchLock(course, id);
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0, out);
+    assert.equal(lists(course), 1);
+    assert.deepEqual(
+      course.canvas.uploads.map(({ open }) => open),
+      [false],
+    );
+    assert.ok(locked.every(Boolean), 'never open');
+  });
+
+  it('are not sent for such an item while Canvas will not list the files', async (t) => {
+    // Whether a locked file with these bytes is there cannot be known then.
     const { course, id } = await withTheirs(t, 'ours', (each) =>
       each.write(ITEM, wrapper(false)),
     );
+    course.canvas.failList('files');
     const out = await course.run('push');
-    assert.equal(process.exitCode, 0, out);
-    assert.equal(lists(course), 0);
-    assert.equal(downloads(course), 0);
-    assert.deepEqual(written(course).slice(0, 3), [
-      'POST /files',
-      'POST /upload',
-      `PUT /api/v1/files/${id}`,
-    ]);
+    assert.equal(process.exitCode, 1);
+    assert.match(out, /would not list the files of the\s+course/);
+    assert.deepEqual(course.canvas.uploads, []);
     assert.equal(course.canvas.file(id).published, false);
   });
 
