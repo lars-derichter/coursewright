@@ -911,6 +911,13 @@ migration, which `npx coursewright migrate` carries out and
   under its first text as the website does: as a quote with a heading, "[!NOTE]
   Title". It was an alert in the document only. An empty `>` line after the
   marker makes it an alert in both.
+- A push sends the same quote to Canvas as a quote with that heading, where it
+  sent an alert with the marker taken out of the heading: the website, Canvas
+  and the exports now show one thing. A page that is on Canvas already gets it
+  when it next changes. With a line of a table right under the marker,
+  `> [!NOTE]` and `> |---|`, the push of the page failed with "Cannot read
+  properties of undefined"; it goes as the table in a quote that the website
+  shows.
 - It does the same for HTML that a blank line does not end and that a page
   leaves open: a `<pre>`, a `<script>`, a `<style>`, a `<textarea>` or a
   comment. The next page, heading and all, was printed inside it or was gone.
