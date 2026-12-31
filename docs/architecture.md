@@ -1112,11 +1112,11 @@ the sync state has it as unpublished: a pair that was pushed that way, or an
 item published here after the file was closed. Where the state has both items as
 published and one is then set to `published: false`, the first push lists the
 pair, and each later one reads the other item as unpublished in Canvas and
-prints only "Locally: 1 item marked unpublished" under "Left alone", until a
-`sync` writes that key or the files agree. An item that stays on a file somebody
-renamed in Canvas is not one of them: the binary goes up beside that file under
-its own name for the other item, so there are two files, each with the lock of
-its own item.
+prints only "Locally: 1 item marked unpublished" under "Left alone in course/",
+until a `sync` writes that key or the files agree. An item that stays on a file
+somebody renamed in Canvas is not one of them: the binary goes up beside that
+file under its own name for the other item, so there are two files, each with
+the lock of its own item.
 
 A run with `-m` that leaves out an item on the file does not weigh the others:
 the one outside may say `published: true` by now. It opens the file for none of

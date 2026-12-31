@@ -56,6 +56,10 @@ const namesInModule = (orphans, folder, options) =>
  * the count above does not say it already, whatever else is counted there.
  */
 function wordFor(action, { label, object }) {
+  if (action.sameHere) {
+    const word = 'changed in Canvas in a way that changes no file here';
+    return { word, telling: true };
+  }
   if (action.type === 'rekey-base') {
     return { word: `renamed from ${action.from}`, telling: true };
   }

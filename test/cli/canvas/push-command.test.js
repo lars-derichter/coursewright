@@ -368,7 +368,10 @@ describe('npx coursewright push', () => {
       /Hello there/,
       'the local file is not touched either',
     );
-    assert.match(printed(out), /Left alone \(this command does not write/);
+    assert.match(
+      printed(out),
+      /Left alone in course\/ \(this command writes to Canvas only\)/,
+    );
     assert.equal(process.exitCode, 0);
   });
 
@@ -398,7 +401,10 @@ describe('npx coursewright push', () => {
     });
 
     assert.deepEqual(writes(calls), []);
-    assert.match(printed(out), /Left alone \(this command does not write/);
+    assert.match(
+      printed(out),
+      /Left alone in course\/ \(this command writes to Canvas only\)/,
+    );
     assert.doesNotMatch(printed(out), /Skipped/);
     assert.equal(process.exitCode, 0);
   });

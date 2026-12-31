@@ -78,6 +78,9 @@ function verbLabel(action, { verb, side }) {
   return side === 'local' ? `marked ${state}` : state;
 }
 
+/** An update from Canvas that changes no file here, only the sync state. */
+const ROW_UPDATED = { label: 'updated', object: 'row' };
+
 const stateLabel = (published) => (published ? 'published' : 'unpublished');
 
 /**
@@ -128,12 +131,17 @@ const outsideName = ({ canvasType, title }) =>
  *
  * @param {object[]} actions
  * @param {object} run - `lookup` as in `pathsAfter`, `executed`, `verbose`, and
- *   `orphans` of the plan.
+ *   `orphans` of the plan. `hidesRows` for what a push holds back: a change in
+ *   Canvas that has no place in a file here (`sameHere`) leaves it nothing.
  */
-function summariseActions(actions, { orphans, ...run }) {
+function summariseActions(actions, { orphans, hidesRows, ...run }) {
   const sides = new Map(['canvas', 'local', 'base'].map((side) => [side, []]));
   for (const action of actions) {
     if (UNREPORTED_ACTIONS.has(action.type)) continue;
+    if (action.sameHere) {
+      if (!hidesRows) sides.get('base').push({ action, ...ROW_UPDATED });
+      continue;
+    }
     const parts = classifyAction(action.type);
     // The module item and the file behind it go, and the page here stays:
     // "1 item deleted" would say less than that and more.
@@ -407,6 +415,13 @@ const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 const LEFT_RENAMED_TITLE =
   'Left on Canvas (renamed there while a file item was on it)';
 const OTHER_FOLDER_TITLE = 'In another folder on Canvas than here';
+// What the command holds back: a push, a pull, and `status`, which writes to
+// neither side and says what a sync would do.
+const LEFT_HERE_TITLE =
+  'Left alone in course/ (this command writes to Canvas only)';
+const LEFT_THERE_TITLE =
+  'Left alone on Canvas (this command writes to course/ only)';
+const A_SYNC_TITLE = 'A sync would apply';
 const MADE_PLACE_TITLE = 'Moved to another folder on Canvas';
 const WOULD_MAKE_PLACE_TITLE = 'Would be moved to another folder on Canvas';
 const BESIDE_RENAMED_TITLE =
@@ -1079,6 +1094,8 @@ function unpublishedLines(unpublished) {
  *   `--prune-local`.
  * @param {string}  [options.baseUrl]     - For linking Canvas objects.
  * @param {string|number} [options.courseId]
+ * @param {{canvas: boolean, local: boolean}} [options.writes] - The sides the
+ *   command writes to: neither for `status`, and when it is left out.
  * @param {boolean} [options.sendsToCanvas] - False for a run that only writes
  *   here.
  * @param {boolean} [options.verbose]     - Name everything under a count, and
@@ -1148,12 +1165,18 @@ function buildReport(report, options = {}) {
 
   // Under `status`, and under a pinned-direction run, the plan records what the
   // policy forbade rather than losing it — so it can still be named.
+  const writes = options.writes ?? { canvas: false, local: false };
   section(
-    'Left alone (this command does not write to that side)',
+    writes.canvas
+      ? LEFT_HERE_TITLE
+      : writes.local
+        ? LEFT_THERE_TITLE
+        : A_SYNC_TITLE,
     summariseActions(report.withheld || [], {
       ...run,
       ...named,
       executed: false,
+      hidesRows: writes.canvas,
     }),
   );
 

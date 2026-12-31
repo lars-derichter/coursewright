@@ -387,7 +387,10 @@ describe('npx coursewright pull', () => {
       /Edited here/,
       'the local edit is not reverted either',
     );
-    assert.match(printed(out), /Left alone \(this command does not write/);
+    assert.match(
+      printed(out),
+      /Left alone on Canvas \(this command writes to course\/ only\)/,
+    );
     assert.equal(process.exitCode, 0);
   });
 

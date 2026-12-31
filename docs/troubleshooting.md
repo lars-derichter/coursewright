@@ -653,10 +653,10 @@ keeps the file closed. It has the section again on every run for an item that
 was closed from its first push, or that you published here after the file was
 closed. For an item that was open until you unpublished the other one, only the
 first push has the section: the later ones say "Locally: 1 item marked
-unpublished" under "Left alone", until a `sync` writes the key or the two agree.
-Where the line says that the other item is unpublished on Canvas, its file here
-still says `published: true`: somebody closed it in Canvas, and a `sync` writes
-that into the file before you can publish it again.
+unpublished" under "Left alone in course/", until a `sync` writes the key or the
+two agree. Where the line says that the other item is unpublished on Canvas, its
+file here still says `published: true`: somebody closed it in Canvas, and a
+`sync` writes that into the file before you can publish it again.
 
 To let students open the file, say `published: true` in every file item on it.
 To open it in one place and keep it closed in another, give one of the items a

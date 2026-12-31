@@ -244,7 +244,7 @@ describe('npx coursewright status', () => {
     await status({ courseDir, syncFile: file, gitDirty: CLEAN });
 
     assert.match(printed(out), /Nothing to do: course\/ and the Canvas course/);
-    assert.doesNotMatch(printed(out), /Would apply|Left alone/);
+    assert.doesNotMatch(printed(out), /[Ww]ould apply|Left alone/);
     assert.equal(process.exitCode, 0);
   });
 
@@ -301,10 +301,7 @@ describe('npx coursewright status', () => {
     await status({ courseDir, syncFile: file, gitDirty: CLEAN });
 
     const text = printed(out);
-    assert.match(
-      text,
-      /Left alone \(this command does not write to that side\)/,
-    );
+    assert.match(text, /A sync would apply/);
     assert.match(text, /Canvas: 1 item updated/);
     assert.doesNotMatch(text, /Locally: 1 item updated/);
     assert.equal(process.exitCode, 0);
@@ -323,10 +320,7 @@ describe('npx coursewright status', () => {
     await status({ courseDir, syncFile: file, gitDirty: CLEAN });
 
     const text = printed(out);
-    assert.match(
-      text,
-      /Left alone \(this command does not write to that side\)/,
-    );
+    assert.match(text, /A sync would apply/);
     assert.match(text, /Locally: 1 item updated/);
     assert.doesNotMatch(text, /Canvas: 1 item updated/);
     assert.equal(process.exitCode, 0);
@@ -524,7 +518,7 @@ describe('npx coursewright status, on a freshly cloned tree', () => {
     await status({ courseDir, syncFile: file, gitDirty: CLEAN });
 
     assert.match(printed(out), /Nothing to do/);
-    assert.doesNotMatch(printed(out), /Would apply|Left alone/);
+    assert.doesNotMatch(printed(out), /[Ww]ould apply|Left alone/);
   });
 
   it('still reports the one file whose contents really did change', async () => {

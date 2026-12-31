@@ -969,6 +969,7 @@ async function runCommand(command, options = {}) {
     pruneLocalUnconfirmed: wanted.local ? unconfirmed : undefined,
     baseUrl: state.canvas_base_url,
     courseId,
+    writes: write,
     sendsToCanvas: write.canvas || !write.local,
     verbose: log.isVerbose(),
   });

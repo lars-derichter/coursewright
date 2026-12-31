@@ -3136,6 +3136,17 @@ migration, which `npx coursewright migrate` carries out and
   a folder left for files that other pages use has all of those files named,
   where the report had "and 1 more such file"; and a report without the flag no
   longer promises that `--prune-local` deletes a subfolder it would leave.
+- The heading over what a command holds back says what is true of that command.
+  "Left alone (this command does not write to that side)" is now "Left alone in
+  course/ (this command writes to Canvas only)" under a `push`, "Left alone on
+  Canvas (this command writes to course/ only)" under a `pull`, and "A sync
+  would apply" under `status`, which writes to neither side.
+- A `pull` or a `sync` counts a file as updated here only when it wrote one. A
+  file renamed in the Files area of Canvas, or another title there for a file
+  without a wrapper, has no place in a file here: the report said "Locally: 1
+  item updated" and nothing here had changed. It now names the file under "Sync
+  state", since the run does record what Canvas has, and a `push` no longer
+  lists it.
 
 ### For Work on Coursewright Itself
 

@@ -1609,7 +1609,7 @@ describe('the sync report', () => {
     const headings = lines.filter((line) => line && !line.startsWith(' '));
     assert.deepEqual(headings, [
       'Would apply',
-      'Left alone (this command does not write to that side)',
+      'A sync would apply',
       'Adopted (matched to something already in Canvas)',
       'Orphaned on Canvas (gone locally, still there)',
       'Orphaned locally (gone from Canvas, still here)',
@@ -1733,7 +1733,7 @@ describe('the sync report', () => {
     // The migration bridge re-records a file item's `canvas_hash` on the
     // first run after updating, in a course where nothing moved. Counted, it
     // would open that run with "Sync state: 12 hashes refreshed" and have
-    // `status` list the same under "Left alone".
+    // `status` list the same.
     const refresh = {
       type: 'refresh-base-hash',
       folder: '01-intro',

@@ -12,9 +12,8 @@ const { runCommand } = require('./run');
  * Neither side is written. Both flags off is what makes this a preview of
  * `sync` rather than of push or pull: no direction is pinned, so the planner
  * decides each item the way a plain `sync` would, and every write it may not
- * make lands in `withheld`, which the report prints under "Left alone". So
- * nothing ever reaches "Would apply", and the writes a real sync would make are
- * read off "Left alone", one line per side.
+ * make lands in `withheld`, which the report prints under "A sync would apply",
+ * one line per side with the names under it.
  *
  * ## There is no offline status
  *
@@ -42,8 +41,7 @@ const STATUS = {
   source: null,
   listsUnpublished: true,
   agreed: 'Nothing to do: course/ and the Canvas course agree.',
-  // Whose plan this is, and who did not carry it out. Without it, "Left alone"
-  // over a list of writes reads as sync's verdict rather than as status's.
+  // Whose plan this is, and who did not carry it out.
   heading: 'What `npx coursewright sync` would do. Status wrote nothing.',
   // Not a thing a sync would do: it asks, and so does a push.
   outside: 'A sync or a push in a terminal asks which.',
