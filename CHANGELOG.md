@@ -2850,6 +2850,16 @@ migration, which `npx coursewright migrate` carries out and
   of two items for that file in the same run in which the other comes to it. It
   named the published one, and said that its old file was locked in Canvas since
   the last sync, which it was not.
+- A sync or a pull no longer writes the old contents of a file over a committed
+  edit of yours when somebody added a module item on that file in Canvas. The
+  wrapper it writes for the new item names the binary that is here, and it took
+  the file from Canvas for it, though only the binary here had changed: the edit
+  was gone, nothing was sent, and the report said "1 item updated, 1 item
+  created". An edit that was not committed was spared by the git check. Such a
+  binary now stays as it is, the run says so, and it goes to Canvas in the same
+  sync or with the next push. Where the file changed on Canvas as well, a pull
+  takes it and names the file it wrote over, and a sync follows `--conflict`.
+  See [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
 
 ### For Work on Coursewright Itself
 

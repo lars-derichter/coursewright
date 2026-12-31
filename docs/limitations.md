@@ -955,6 +955,15 @@ to merge against even in principle.
   or that a page shows: the bytes of this item's file never land over it, and
   the run says in a warning which file it left alone. A file item first met on
   Canvas has no `file_ref` to keep, so its binary lands there too.
+- **A file item first met on Canvas does not write over a binary you changed.**
+  When somebody adds a module item in Canvas on a file the course has already,
+  the wrapper a pull or a sync writes names the binary that is here. That binary
+  is written only where Canvas has other contents than the last sync left. One
+  you changed since, while Canvas still has the old contents, stays as it is,
+  committed or not; the run says so in a warning, and a push or a sync sends it.
+  Where both sides changed, a pull takes the contents of Canvas and a sync
+  follows `--conflict`: both name the file they wrote over, and a sync that was
+  to ask leaves the item and says how to choose.
 - **A file without a wrapper stays one.** A pull puts the bytes Canvas has into
   the file itself, under its own name, and leaves a file that already holds them
   untouched; it writes no wrapper for it. A title somebody gave its item in

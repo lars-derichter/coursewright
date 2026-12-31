@@ -1620,6 +1620,7 @@ describe('rows that name a file an upload replaced', () => {
     return {
       plan: { actions: [] },
       canvas: canvasFiles,
+      keptBinaries: new Map(),
       save() {},
       uploading: new Set(),
       published: new Set(),

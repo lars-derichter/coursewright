@@ -856,6 +856,7 @@ async function runCommand(command, options = {}) {
       gitDirty,
       writesCanvas: write.canvas,
       writesLocal: write.local,
+      conflict: policy.conflict,
       save: (next) => saveState(next, syncFile),
       log,
     });
