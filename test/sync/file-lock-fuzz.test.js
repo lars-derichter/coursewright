@@ -101,9 +101,10 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
  * without the section for a file left open passed the others (8, 10), and so did
  * one with a condition turned round (13) and one that took a lock off at an
  * upload (16, 19). And a page that comes to a locked file in the run that takes
- * an item to its binary opened it (1800).
+ * an item to its binary opened it (1800), and a preview did not know that a file
+ * gets another name where its own is taken (2254).
  */
-const DRAWN = [...SEEDS.slice(0, RANGE), 8, 10, 13, 16, 19, 1800];
+const DRAWN = [...SEEDS.slice(0, RANGE), 8, 10, 13, 16, 19, 1800, 2254];
 
 /**
  * The seeds of the variant in which somebody opens and renames a file in Canvas
@@ -113,8 +114,9 @@ const DRAWN = [...SEEDS.slice(0, RANGE), 8, 10, 13, 16, 19, 1800];
  * a dry run announced a file that the run left closed (772), a file was
  * deleted that another module item was on (2005), a file closed for an item
  * was not named (1978), a published item was closed here for another item of
- * its binary, which had a file of its own on Canvas (2298), and a pull wrote
- * the file of one item over the binary of another (1525).
+ * its binary, which had a file of its own on Canvas (2298), a pull wrote the
+ * file of one item over the binary of another (1525), and a preview named a file
+ * as left locked that the run locked for an item (1468).
  */
 const RENAMED = [
   ...SEEDS.slice(0, RANGE),
@@ -123,6 +125,7 @@ const RENAMED = [
   304,
   447,
   772,
+  1468,
   1525,
   1978,
   2005,

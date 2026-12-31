@@ -3241,6 +3241,11 @@ migration, which `npx coursewright migrate` carries out and
   another name on Canvas" with both names, and under "Would be given another
   name on Canvas" in a dry run and in `status`. That happens when two file items
   trade their files in one run.
+- A dry run and `status` name the right files when a run is to give a file
+  another name on Canvas because its own is taken there, as when two file items
+  trade their files. They left out that name and could announce that a file
+  would be left locked, or opened, where the run then said something else about
+  it.
 
 ### For Work on Coursewright Itself
 

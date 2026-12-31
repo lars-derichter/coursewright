@@ -1,0 +1,79 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+const { lockLines } = require('../helpers/lock-lines');
+
+/**
+ * Two file items that trade their binaries in one run, while a page shows one of
+ * them. Each file on Canvas is in the way of the other then, and a file that
+ * comes to a name that is taken gets one with a number behind it
+ * (`clearPlace` in `lib/sync/apply.js`).
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const category = (label, position) =>
+  `${JSON.stringify({ label, position, customProps: { published: true } })}\n`;
+const wrapper = (title, ref, published) =>
+  `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: ${ref}\n` +
+  `published: ${published}\n---\n`;
+
+const ONE = '01-start/02-one.md';
+const TWO = '02-next/01-two.md';
+const OWN = '01-start/_files/own.docx';
+
+/** `folder` has the binary that the page shows. */
+async function traded(t, { folder, bytes }) {
+  const plan = `${folder}/_files/plan.docx`;
+  const from = (module) =>
+    module === folder ? '_files/plan.docx' : `../${plan}`;
+  const course = filesCourse(t, {
+    '01-start/_category_.json': category('Start', 1),
+    '02-next/_category_.json': category('Next', 2),
+    '01-start/01-basics.md':
+      '---\ntitle: Basics\npublished: true\n---\n\n' +
+      `[Plan](${from('01-start')})\n`,
+    [ONE]: wrapper('One', from('01-start'), false),
+    [TWO]: wrapper('Two', `../${OWN}`, false),
+    [plan]: 'plan',
+    [OWN]: bytes,
+  });
+  await course.run('push');
+  const id = course.state().files[plan].canvas_file_id;
+  course.write(ONE, wrapper('One', '_files/own.docx', false));
+  course.write(TWO, wrapper('Two', from('02-next'), true));
+  return { course, plan, id };
+}
+
+const CASES = [
+  { folder: '01-start', bytes: 'plan', what: 'the same contents, one folder' },
+  { folder: '01-start', bytes: 'own', what: 'other contents, one folder' },
+  { folder: '02-next', bytes: 'plan', what: 'the same contents, two folders' },
+  { folder: '02-next', bytes: 'own', what: 'other contents, two folders' },
+];
+
+describe('two file items that trade their binaries in one run', () => {
+  for (const { what, ...how } of CASES) {
+    it(`have a preview that says what the run does: ${what}`, async (t) => {
+      const { course } = await traded(t, how);
+      const previews = [
+        await course.run('push', { dryRun: true }),
+        await course.run('status'),
+      ];
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0);
+      const numbered = (text) => text.match(/\b[\w-]+-1\.docx\b/g);
+      for (const preview of previews) {
+        assert.deepEqual(numbered(preview), numbered(out));
+        assert.deepEqual(lockLines(preview), lockLines(out));
+      }
+    });
+  }
+});

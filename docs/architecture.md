@@ -1331,11 +1331,13 @@ a run, as far as it is about files: the uploads of the pages, the file items,
 and what puts one on a file or takes one off. It does so on a copy of the sync
 state and on a stand-in for Canvas (`lib/sync/rehearsal.js`), which reads the
 real course and keeps every write to itself, and the end of the run then judges
-what is left. So a rule about a lock is written once, and a function that a
-preview goes through makes its requests about files by `ctx.canvas`, never by
-the functions of `lib/canvas/` themselves. `test/sync/lock-lines.test.js` holds
-the three together for each line, and the fuzz test of the locks a dry run and
-its run on every seed, in what they say of a lock and in what they ask Canvas.
+what is left. It answers a write as Canvas was measured to, down to the name
+with a number that a file gets when it moves to where its own is taken. So a
+rule about a lock is written once, and a function that a preview goes through
+makes its requests about files by `ctx.canvas`, never by the functions of
+`lib/canvas/` themselves. `test/sync/lock-lines.test.js` holds the three
+together for each line, and the fuzz test of the locks a dry run and its run on
+every seed, in what they say of a lock and in what they ask Canvas.
 
 A preview asks Canvas what the run asks before its writes: the file behind each
 binary that goes up, a file whose item is gone on Canvas, and what is in a
