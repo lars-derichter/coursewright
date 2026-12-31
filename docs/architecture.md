@@ -1322,7 +1322,9 @@ shows a file students can open where it showed one they could not, so the run
 names both files under "Open on Canvas beside a file somebody renamed and locked
 there" (`noteBesideRenamed`, decision 59). It does not lock the new file:
 nothing here says it should be closed, and the old lock was set on a file that
-is no longer the course's. Only the run that sends the file says so.
+is no longer the course's. No run after the one that sends the file says so; a
+preview of that one does, under "Would be open on Canvas beside a file somebody
+renamed and locked there".
 
 Any other locked file is left locked, new bytes and all. Somebody may have
 locked it in Canvas on purpose, as with solutions a page links to before the

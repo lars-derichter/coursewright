@@ -8,6 +8,7 @@ const TITLES = [
   ],
   ['closed', /^(Would be locked|Locked) on Canvas for an unpublished file/],
   ['open', /^Open on Canvas.* with an unpublished file item here/],
+  ['beside', /^(Would be open|Open) on Canvas beside a file somebody renamed/],
 ];
 
 /**

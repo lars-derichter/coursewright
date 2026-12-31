@@ -23,6 +23,8 @@ afterEach(() => {
 const PAGE = '01-start/01-basics.md';
 const DOCX = '01-start/_files/course.docx';
 const TITLE = 'Open on Canvas beside a file somebody renamed and locked there';
+const WOULD_TITLE =
+  'Would be open on Canvas beside a file somebody renamed and locked there';
 const TREE = {
   '01-start/_category_.json': JSON.stringify({
     label: 'Start',
@@ -89,6 +91,30 @@ describe('a file of a page that somebody renamed and locked in Canvas', () => {
     });
   }
 
+  it('is announced by a dry run and by `status`, which send nothing', async (t) => {
+    const { course, id } = await pushed(t);
+    course.write(DOCX, 'ours, edited');
+    const line =
+      `  - ${DOCX} would go up as a new file that students can open, for ` +
+      `${PAGE}. The file it is now, "old-course.docx" (Canvas file ${id}), has ` +
+      'another name in Canvas and is locked there, and would stay as it is. ' +
+      'Lock the new one in the Files area of the course after the run if ' +
+      'students should not have it.';
+    for (const [command, flags] of [
+      ['push', { dryRun: true }],
+      ['sync', { dryRun: true }],
+      ['status', {}],
+    ]) {
+      const output = await course.run(command, flags);
+      assert.deepEqual(course.canvas.writes(), []);
+      const lines = output.split('\n');
+      const at = lines.indexOf(WOULD_TITLE);
+      assert.notEqual(at, -1, output);
+      assert.equal(lines[at + 1], line);
+      assert.ok(!lines.includes(TITLE), output);
+    }
+  });
+
   it('is named under --quiet as well, as no later run says it', async (t) => {
     const { course } = await pushed(t);
     course.write(DOCX, 'ours, edited');
@@ -99,6 +125,8 @@ describe('a file of a page that somebody renamed and locked in Canvas', () => {
   it('says nothing of one that was renamed and not locked', async (t) => {
     const { course, id } = await pushed(t, { locked: false });
     course.write(DOCX, 'ours, edited');
+    const preview = await course.run('push', { dryRun: true });
+    assert.ok(!preview.includes(WOULD_TITLE), preview);
     const output = await course.run('push');
     assert.ok(!output.includes(TITLE), output);
     assert.notEqual(course.state().files[DOCX].canvas_file_id, id);
@@ -107,6 +135,8 @@ describe('a file of a page that somebody renamed and locked in Canvas', () => {
   it('says nothing of one that was locked under its own name', async (t) => {
     const { course } = await pushed(t, { name: 'course.docx' });
     course.write(DOCX, 'ours, edited');
+    const preview = await course.run('push', { dryRun: true });
+    assert.ok(!preview.includes(WOULD_TITLE), preview);
     const output = await course.run('push');
     assert.ok(!output.includes(TITLE), output);
     // Its own file, which the upload went over: locked as it was.
@@ -114,8 +144,34 @@ describe('a file of a page that somebody renamed and locked in Canvas', () => {
     assert.equal(course.canvas.file(now).published, false);
   });
 
+  it('keeps the lock once the file has its name back in Canvas', async (t) => {
+    const { course, id } = await pushed(t);
+    course.write(DOCX, 'ours, edited');
+    assert.ok((await course.run('status')).includes(WOULD_TITLE));
+    // What `docs/troubleshooting.md` advises, before the push.
+    course.canvas.file(id).name = 'course.docx';
+    const preview = await course.run('status');
+    assert.ok(!preview.includes(WOULD_TITLE), preview);
+    assert.match(preview, /Locked on Canvas, and would be left locked/);
+
+    const output = await course.run('push');
+    assert.equal(process.exitCode, 0, output);
+    assert.ok(!output.includes(TITLE), output);
+    // The contents went over the file somebody locked, which is never open.
+    assert.deepEqual(
+      course.canvas.uploads.map(({ open }) => open),
+      [false],
+    );
+    const now = course.state().files[DOCX].canvas_file_id;
+    assert.equal(course.canvas.file(now).published, false);
+    assert.equal(course.canvas.file(now).bytes.toString(), 'ours, edited');
+    assert.deepEqual(course.canvas.fileList(), [DOCX, 'icons/note.svg']);
+  });
+
   it('says nothing while the contents here are what the file has', async (t) => {
     const { course, id } = await pushed(t);
+    const preview = await course.run('push', { dryRun: true });
+    assert.ok(!preview.includes(WOULD_TITLE), preview);
     const output = await course.run('push');
     assert.deepEqual(course.canvas.writes(), []);
     assert.ok(!output.includes(TITLE), output);

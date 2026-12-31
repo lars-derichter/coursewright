@@ -2802,7 +2802,9 @@ migration, which `npx coursewright migrate` carries out and
   showed, because somebody renamed and locked that one in Canvas. It is left as
   it is, and the new file is one students can open: the run said nothing of it.
   A new section of the report, "Open on Canvas beside a file somebody renamed
-  and locked there", names both files, under `--quiet` as well. See
+  and locked there", names both files, under `--quiet` as well. A dry run and
+  `status` announce it, under "Would be open on Canvas beside a file somebody
+  renamed and locked there". See
   [Troubleshooting](docs/troubleshooting.md#open-on-canvas-beside-a-file-somebody-renamed-and-locked-there-in-the-report).
 - A new file under the title of a page, an assignment or a discussion that
   somebody took out of its module in Canvas and kept, and whose own file is

@@ -613,8 +613,10 @@ they could not before. The line names both files.
 
 Open **Files** in the Canvas course and lock the new file if students should not
 have it, and delete the renamed one if nobody wants it. No later run lists
-either, and a `status` or a dry run does not announce it: only the run that
-sends the file says so.
+either. A dry run and `status` announce it before anything is sent, under "Would
+be open on Canvas beside a file somebody renamed and locked there". To keep the
+lock, give the file in Canvas its old name back before you push: your contents
+then go over it, and it stays locked.
 
 ### "In Another Folder on Canvas than Here" in the Report
 

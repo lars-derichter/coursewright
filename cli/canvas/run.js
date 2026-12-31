@@ -843,7 +843,7 @@ async function runCommand(command, options = {}) {
     linked: local.embedded.refs,
     allPagesRead: local.embedded.complete,
   };
-  let ahead = { unlocked: [], leftLocked: [], leftOpen: [], idle: [] };
+  let ahead = { unlocked: [], leftLocked: [], leftOpen: [], besideRenamed: [] };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -915,6 +915,7 @@ async function runCommand(command, options = {}) {
     wouldLeaveLocked: ahead.leftLocked.filter(({ closedBy }) => !closedBy),
     wouldClose: ahead.leftLocked.filter(({ closedBy }) => closedBy),
     wouldLeaveOpen: ahead.leftOpen,
+    wouldBeBeside: ahead.besideRenamed,
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
     leftRenamed: outcome.leftRenamed,

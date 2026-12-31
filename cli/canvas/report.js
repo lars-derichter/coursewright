@@ -418,6 +418,8 @@ const WOULD_CLOSE_TITLE =
   'Would be locked on Canvas for an unpublished file item here';
 const WOULD_LEAVE_OPEN_TITLE =
   'Open on Canvas, and would be left open, with an unpublished file item here';
+const WOULD_BE_BESIDE_TITLE =
+  'Would be open on Canvas beside a file somebody renamed and locked there';
 const LOCKED_LATE_TITLE =
   'Locked on Canvas after all (an earlier run could not)';
 
@@ -477,14 +479,19 @@ function leftRenamedLines(files) {
  * The files a page sent that are open beside the one it showed, which somebody
  * renamed and locked in Canvas: one line for each, naming both.
  */
-function besideRenamedLines(files) {
+function besideRenamedLines(files, { ahead = false } = {}) {
   return files.map(
-    ({ ref, fileId, itemPath, renamedId, renamedName }) =>
-      `  - ${ref} (Canvas file ${fileId}) went up as a new file that students ` +
-      `can open, for ${itemPath}. The file it was, "${renamedName}" (Canvas ` +
-      `file ${renamedId}), has another name in Canvas and is locked there, ` +
-      'and stays as it is. Lock the new one in the Files area of the course ' +
-      'if students should not have it.',
+    ({ ref, fileId, itemPath, renamedId, renamedName, maybe }) =>
+      `  - ${ref}${idOf(fileId)} ${ahead ? 'would go' : 'went'} up as a new ` +
+      `file that students can open, for ${itemPath}${onlyIf(maybe)}. The file ` +
+      `it ${ahead ? 'is now' : 'was'}, "${renamedName}" (Canvas file ` +
+      `${renamedId}), has another name in Canvas and is locked there, and ` +
+      `${ahead ? 'would stay' : 'stays'} as it is. ` +
+      (ahead
+        ? 'Lock the new one in the Files area of the course after the run if ' +
+          'students should not have it.'
+        : 'Lock the new one in the Files area of the course if students ' +
+          'should not have it.'),
   );
 }
 
@@ -1224,6 +1231,10 @@ function buildReport(report, options = {}) {
   section(
     WOULD_LEAVE_OPEN_TITLE,
     leftOpenLines(options.wouldLeaveOpen || [], { ahead: true }),
+  );
+  section(
+    WOULD_BE_BESIDE_TITLE,
+    besideRenamedLines(options.wouldBeBeside || [], { ahead: true }),
   );
   section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
   section(LEFT_OPEN_TITLE, leftOpenLines(options.leftOpen || []));
