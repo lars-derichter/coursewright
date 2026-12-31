@@ -1163,9 +1163,59 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     if (!unreadable.has(file)) unreadablePage(error, file);
   }
 
+  errors.push(...backslashNameErrors(courseEntries(courseDir)));
+
   warnings.push(...filesFolderWarnings(courseDir), ...svgWarnings(courseDir));
 
   return { errors: report(errors), warnings: report(warnings) };
+}
+
+/**
+ * Every file and folder under `course/`, a hidden one and what is in it aside,
+ * with `/` between its folders and each name as the disk has it. A symbolic
+ * link is listed and not followed.
+ *
+ * @param {string} courseDir
+ * @returns {string[]}
+ */
+function courseEntries(courseDir) {
+  const found = [];
+  const walk = (dir, rel) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue;
+      const childRel = rel ? `${rel}/${entry.name}` : entry.name;
+      found.push(childRel);
+      if (entry.isDirectory()) walk(path.join(dir, entry.name), childRel);
+    }
+  };
+  walk(courseDir, '');
+  return found.sort();
+}
+
+/**
+ * One error for each file or folder with a backslash in its own name, which
+ * macOS and Linux allow and Windows does not. The sync makes a `/` of it in
+ * every path it keeps (`toPosixPath`), so it looks for a page in a folder that
+ * is not there, and the sync state it writes for a binary is one it refuses to
+ * read. A zip made on Windows and opened elsewhere is where such a name comes
+ * from: `01-week\01-intro.md`, one file, where a folder and a file were meant.
+ *
+ * @param {string[]} entries - As `courseEntries` lists them.
+ * @returns {string[]}
+ */
+function backslashNameErrors(entries) {
+  return entries
+    .filter((entry) => path.posix.basename(entry).includes('\\'))
+    .map(
+      (entry) =>
+        `${entry}: a backslash in the name. A sync reads it as the / between two folders and does not find what is here, and no file on Windows can have such a name. Rename it.`,
+    );
 }
 
 /**
@@ -1353,3 +1403,4 @@ async function validate() {
 
 module.exports = validate;
 module.exports._validateModules = validateModules;
+module.exports._backslashNameErrors = backslashNameErrors;

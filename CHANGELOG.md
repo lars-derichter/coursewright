@@ -556,6 +556,17 @@ migration, which `npx coursewright migrate` carries out and
   `npx coursewright check`, which names the links to correct. `status` and
   `pull` warn about it and go on. A folder that a command or a pull made has a
   number already.
+- **For a course with a backslash in the name of a file or a folder:**
+  `npx coursewright validate` fails on it, and with it `check`, the pre-push
+  hook, the course checks and the deploy. macOS and Linux allow such a name,
+  `02-a\b.md`, and a zip made on Windows can leave one behind: `01-week\01-a.md`
+  as one file, where a folder and a file were meant. A sync reads the backslash
+  as the `/` between two folders: a push failed on such a page with "no such
+  file or directory" at every run, and for a picture with such a name it wrote a
+  sync state that the next run refused to read. `validate` passed the file and
+  an export read it, so nothing said what was wrong. Rename the file or the
+  folder; a link to it follows when you use `rename-item`. See
+  [The Folder Structure Is a Contract](docs/limitations.md#the-folder-structure-is-a-contract).
 
 ### New
 
