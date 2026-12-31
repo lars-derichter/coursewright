@@ -161,7 +161,7 @@ describe('stripHtmlComments', () => {
     }
     assert.equal(
       stripHtmlComments('> A\n>\n> <!-- note\n> more\n\n[B](b.md)'),
-      '> A\n>\n>\n\n[B](b.md)',
+      '> A\n\n[B](b.md)',
     );
   });
 
@@ -176,16 +176,71 @@ describe('stripHtmlComments', () => {
     // Nor does it reach for the end of one further on that has none.
     assert.equal(
       stripHtmlComments('Write <!-- here.\n\nB\n\n> <!-- note'),
-      'Write <!-- here.\n\nB\n\n>',
+      'Write <!-- here.\n\nB\n',
     );
   });
 
-  // Under the parity bound: docs/limitations.md states it.
-  it('leaves the marker of a list item that held a comment alone', () => {
-    assert.equal(stripHtmlComments('A\n\n- <!-- x -->\n- B'), 'A\n\n-\n- B');
-    // No empty line above: `-` now underlines the text, a heading in markdown.
-    assert.equal(stripHtmlComments('A\n- <!-- note\n\nB'), 'A\n-\n\nB');
-    assert.equal(stripHtmlComments('A\n- <!-- x -->\n\nB'), 'A\n-\n\nB');
+  it('takes the marker along of what held a comment and nothing else', () => {
+    for (const [text, left] of [
+      // `A` and `-` under it would be a heading.
+      ['A\n- <!-- x -->\n\nB', 'A\n\nB'],
+      ['A\n- <!-- x\n\nB', 'A\n\nB'],
+      ['A\n\n- <!-- x -->\n- B', 'A\n\n- B'],
+      ['- A\n- <!-- x -->\n- B', '- A\n- B'],
+      ['- A\n  - <!-- x\n    y -->\n- B', '- A\n- B'],
+      ['- - > <!-- x\n    > y -->\n\nB', 'B'],
+      ['- <!-- x -->\n\n  <!-- y -->\n- B', '- B'],
+      ['1. A\n2. <!-- x -->\n3. <!-- y -->\n\nB', '1. A\n\nB'],
+      ['A\n\n> <!-- x -->\n> <!-- y -->\n\nB', 'A\n\nB'],
+      ['> A\n>\n> <!-- x -->\n\nB', '> A\n\nB'],
+      ['> <!-- x -->\n>\n> A', '> A'],
+      ['> [!TIP]\n> <!-- x -->\n> A\n> <!-- y -->', '> [!TIP]\n>\n> A'],
+      ['A\n[^1]: <!-- x\n\nB', 'A\n\nB'],
+      ['A\n\n[^1]: <!-- x -->\n[^2]: B', 'A\n\n[^2]: B'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left, JSON.stringify(text));
+    }
+  });
+
+  it('leaves an empty line where that would join two texts', () => {
+    for (const [text, left] of [
+      ['- A\n- <!-- x -->\nB', '- A\n\nB'],
+      ['A\n> <!-- x -->\nB', 'A\n\nB'],
+      ['> A\n> <!-- x -->\n> B', '> A\n>\n> B'],
+      ['> A\n> <!-- x -->\nB', '> A\n\nB'],
+      ['> A\n- <!-- x -->\n> - B', '> A\n\n> - B'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left, JSON.stringify(text));
+    }
+  });
+
+  it('keeps the marker where something else is in it', () => {
+    for (const [text, left] of [
+      ['- <!-- x --> A', '- A'],
+      ['- A <!-- x -->', '- A'],
+      ['- [ ] <!-- x -->\n- B', '- [ ]\n- B'],
+      // Behind the marker: an item ends at a second empty line.
+      ['- <!-- x -->\n\n  A\n- B', '- A\n- B'],
+      ['1. <!-- x\n   y -->\n   - A\n2. B', '1. - A\n2. B'],
+      ['> - <!-- x -->\n>\n>   A', '> - A'],
+      ['- > <!-- x -->\n  > A', '- >\n  > A'],
+      // The `>` ends a tag here and is no quote.
+      ['<p\n  id="a"\n><!-- x -->\nA</p>', '<p\n  id="a"\n>\nA</p>'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left, JSON.stringify(text));
+    }
+  });
+
+  // docs/limitations.md states these.
+  it('keeps an empty item of a numbered list, and a footnote in use', () => {
+    for (const [text, left] of [
+      ['1. <!-- x -->\n2. A', '1.\n2. A'],
+      ['1. A\n2. <!-- x -->\n3. B', '1. A\n2.\n3. B'],
+      ['- <!-- x -->\n\n      A', '-\n\n      A'],
+      ['A[^a].\n\n[^A]: <!-- x -->', 'A[^a].\n\n[^A]:'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left, JSON.stringify(text));
+    }
   });
 
   it('keeps the text after a `<!--` that opens no comment', () => {

@@ -92,11 +92,15 @@ Their short list, in full:
   between two tags is cut the same way: what comes after its blank line is a
   paragraph and no longer code. The markdown export takes the comment out up to
   the blank line and keeps what follows as well.
-- **The markdown export takes a comment out and leaves what stood around it.** A
-  list item that held nothing else keeps its marker: `- <!-- note -->` becomes
-  `-`. Right under a line of text, with no empty line between the two, that `-`
-  makes a heading of the line and a `1.` joins it as text; with an empty line
-  above the list it is an empty item.
+- **A comment can leave an empty item in the markdown export.** A list item, a
+  quote or a footnote that held nothing else goes with its marker, but for an
+  item of a numbered list with another item under it, since that one would get
+  another number, and a footnote the page refers to: `2. <!-- note -->` leaves
+  `2.` and `[^1]: <!-- note -->` leaves `[^1]:`. Right under a line of text,
+  with no empty line between the two, `1.` joins that line and the items under
+  it do as well; with an empty line above the list it is an empty item. An item
+  with a comment above an indented block of code keeps its marker on a line of
+  its own, and the code stands outside the item. Put the comment above the list.
 - **The markdown export can misread a `<!--` beside a footnote.** Where a
   footnote has another line right above or under it, or a line of a quote lacks
   its `>`, a `<!--` in those lines that is text or code on the website can be a

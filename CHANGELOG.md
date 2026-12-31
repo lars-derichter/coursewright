@@ -951,6 +951,11 @@ migration, which `npx coursewright migrate` carries out and
   a comment inside a `<div>` ends at its first blank line, as it does on the
   website and in a PDF or Word export: what comes after that line used to be
   left out and is in the file now. Put such a comment above the `<div>`.
+- A list item, a quote or a footnote with a comment and nothing else in it goes
+  out of the markdown export with its marker. `- <!-- note -->` left a `-`,
+  which made a heading of a line of text right above it. An empty item of a
+  numbered list stays where another item follows, so that none gets another
+  number.
 - A PDF or Word export on Windows reads a backslash in the address of an image,
   `![](_files\plan.png)`, as the website does: as a letter of the name, so it
   finds no picture and says so. Windows opened the folder `_files` for it, and
