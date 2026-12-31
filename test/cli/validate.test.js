@@ -658,6 +658,36 @@ describe('validateModules — footnotes', () => {
     }
   });
 
+  it('says it of a footnote in a quote and in a list item', () => {
+    // The website shows a note from there as from the margin.
+    for (const [body, line] of [
+      ['> A claim.[^1]\n>\n> [^1]: The source.', 7],
+      ['> > A claim.[^1]\n> >\n> > [^1]: The source.', 7],
+      ['- A claim.[^1]\n\n  [^1]: The source.', 7],
+      ['1.  A claim.[^1]\n\n    [^1]: The source.', 7],
+      ['>[^1]: The source.\n\nA claim.[^1]', 5],
+    ]) {
+      writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
+      const { warnings } = runOnCanvas();
+      assert.equal(warnings.length, 1, body);
+      assert.ok(
+        warnings[0].startsWith(`01-module/01-page.md:${line}: footnotes show`),
+        warnings[0],
+      );
+    }
+  });
+
+  it('says nothing about one in code that is indented, in a quote too', () => {
+    for (const body of [
+      'Text.\n\n    [^1]: The source.',
+      '> Text.\n>\n>     [^1]: The source.',
+      '> ```\n> [^1]: The source.\n> ```',
+    ]) {
+      writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
+      assert.deepEqual(runOnCanvas().warnings, [], body);
+    }
+  });
+
   it('says nothing about a footnote in a code example', () => {
     writeItem(
       '01-page.md',

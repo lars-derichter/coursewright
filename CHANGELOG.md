@@ -977,6 +977,11 @@ migration, which `npx coursewright migrate` carries out and
   indented block of code, nor about a footnote in a comment or in a block of
   HTML. No output shows either, and the line it gave could be that of the
   example instead of the one that shows.
+- `npx coursewright validate` says of a footnote in a quote or in a list item
+  what it says of one at the margin, in a course that uses Canvas: the website
+  shows the note, and Canvas gets the marker and the note as text. It said
+  nothing of a page whose notes were all in a quote, or four spaces into an
+  item.
 - `npx coursewright validate` and the website read a `file_ref` with a
   backslash, `_files\plan.png`, as a path on every system. On macOS and Linux
   both took the backslash for a letter of a name: `validate` reported a file

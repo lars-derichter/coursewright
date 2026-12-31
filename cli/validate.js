@@ -128,10 +128,16 @@ function referenceDefinitions(tokens) {
   return defs;
 }
 
-// A GFM footnote definition, `[^label]: text`, at the start of a line with at
-// most three spaces before it. The definition is what makes `[^label]` a
-// footnote at all; without one the marker is plain text in every output.
-const FOOTNOTE_DEFINITION = new RegExp(`^ {0,3}${FOOTNOTE_LABEL}`, 'm');
+// A GFM footnote definition, `[^label]: text`, at the start of a line, of a
+// line of a quote or of the text of a list item: the website shows a note from
+// each. It is asked of a page with its code blanked, so the blanks before it
+// are those of an item and never of code. The definition is what makes
+// `[^label]` a footnote at all; without one the marker is plain text in every
+// output.
+const FOOTNOTE_DEFINITION = new RegExp(
+  `^(?:[ \\t]*>)*[ \\t]*${FOOTNOTE_LABEL}`,
+  'm',
+);
 
 /**
  * The line of the body's first footnote definition outside code, comments and
