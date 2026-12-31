@@ -333,15 +333,31 @@ const DIFFERED = {
       sync: [`closed ${B} ${PAGE} ${ITEM} ${OTHER}`],
     },
   ],
-  'the same on a file that no page shows': [
+  'an item is unpublished here while another comes to its file': [
     {
-      [PAGE]: page([]),
+      [PAGE]: page(['b']),
       [ITEM]: wrapper('b', true),
-      [OTHER]: wrapper('a', false, 'Other'),
+      [OTHER]: wrapper('a', true, 'Other'),
     },
-    (course) => course.write(OTHER, wrapper('b', false, 'Other')),
-    [],
+    (course) => {
+      course.write(ITEM, wrapper('b', false));
+      course.write(OTHER, wrapper('b', true, 'Other'));
+    },
+    {
+      push: [`closed ${B} ${PAGE} ${ITEM}`],
+      sync: [`closed ${B} ${PAGE} ${ITEM} ${OTHER}`],
+    },
   ],
+  'an unpublished item comes to the file of a published one that no page shows':
+    [
+      {
+        [PAGE]: page([]),
+        [ITEM]: wrapper('b', true),
+        [OTHER]: wrapper('a', false, 'Other'),
+      },
+      (course) => course.write(OTHER, wrapper('b', false, 'Other')),
+      [],
+    ],
   'new contents go over a file that a row of a deleted item has as well': [
     {
       ...WITH_NEXT,

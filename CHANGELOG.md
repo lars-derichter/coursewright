@@ -2828,6 +2828,10 @@ migration, which `npx coursewright migrate` carries out and
   does not download a locked file to compare its contents, as the run does: a
   line that depends on them ends in "if that file has other contents than here".
   "May unlock on Canvas" is no longer in the report.
+- A push or a sync names the file item that closes a file when you unpublish one
+  of two items for that file in the same run in which the other comes to it. It
+  named the published one, and said that its old file was locked in Canvas since
+  the last sync, which it was not.
 
 ### For Work on Coursewright Itself
 
