@@ -168,7 +168,7 @@ const WRAPPERS = [
 const COMMANDS = ['push', 'push', 'sync', 'sync', 'pull'];
 
 afterEach(() => {
-  mock.restoreAll();
+  mock.reset();
   process.exitCode = 0;
 });
 
@@ -1016,67 +1016,69 @@ async function runSeed(
   }
 }
 
+// `mock.reset()` lets go of the fakes of a seed. `mock.restoreAll()` keeps them,
+// and goes through all of them again after every seed that follows.
 describe('the locks of the files of a random course', () => {
   it('hold for every seed', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed);
-      mock.restoreAll();
+      mock.reset();
     }
   });
 
   it('are set by the next run when Canvas refuses one', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { refusing: true });
-      mock.restoreAll();
+      mock.reset();
     }
   });
 
   it('hold when somebody opens and renames a file in Canvas', async (t) => {
     for (const seed of RENAMED) {
       await runSeed(t, seed, { renaming: true });
-      mock.restoreAll();
+      mock.reset();
     }
   });
 
   it('hold when a colleague locks a file of that name or drops a page', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { meddling: true });
-      mock.restoreAll();
+      mock.reset();
     }
   });
 
   it('hold when a file is opened in Canvas or a page comes to a locked one', async (t) => {
     for (const seed of DRAWN) {
       await runSeed(t, seed, { showing: true });
-      mock.restoreAll();
+      mock.reset();
     }
   });
 
   it('hold when the run before was cut between an upload and its answer', async (t) => {
     for (const seed of DRAWN) {
       await runSeed(t, seed, { cutting: true });
-      mock.restoreAll();
+      mock.reset();
     }
   });
 
   it('hold when Canvas refuses a read', async (t) => {
     for (const seed of DRAWN) {
       await runSeed(t, seed, { forbidding: true });
-      mock.restoreAll();
+      mock.reset();
     }
   });
 
   it('hold when the run before died at one of its writes', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { dying: true });
-      mock.restoreAll();
+      mock.reset();
     }
   });
 
   it('hold when a write or an answer of the run before was lost', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { losing: true });
-      mock.restoreAll();
+      mock.reset();
     }
   });
 });
