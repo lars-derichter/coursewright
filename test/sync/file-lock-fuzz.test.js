@@ -100,9 +100,10 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
  * The seeds of the variants that draw `openOrShow`. Outside the range: a preview
  * without the section for a file left open passed the others (8, 10), and so did
  * one with a condition turned round (13) and one that took a lock off at an
- * upload (16, 19).
+ * upload (16, 19). And a page that comes to a locked file in the run that takes
+ * an item to its binary opened it (1800).
  */
-const DRAWN = [...SEEDS.slice(0, RANGE), 8, 10, 13, 16, 19];
+const DRAWN = [...SEEDS.slice(0, RANGE), 8, 10, 13, 16, 19, 1800];
 
 /**
  * The seeds of the variant in which somebody opens and renames a file in Canvas

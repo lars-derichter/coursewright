@@ -1511,7 +1511,9 @@ So these are the runs that ask it, and no other does
 
 - a `push` or a `sync` in which a page sends a file whose place the state does
   not know: a new one, which no page has sent and no file item here is for, or
-  one whose row names a file that is gone or was replaced in Canvas;
+  one whose row names a file that is gone, was replaced in Canvas or has another
+  name there. A new one for a file item that is still on another file, because
+  the same run takes it to this one, is asked about as well;
 - a `push` or a `sync` that takes a file item to such a file. The file of an
   item whose wrapper is gone here is one of those;
 - a `push` or a `sync` that makes a file item for a binary the state does not

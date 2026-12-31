@@ -128,7 +128,8 @@ describe('An upload under a name other modules have as well', () => {
 
   for (const [size, asks] of [
     [30, { files: 0, folders: 2 }],
-    [4000, { files: 40, folders: 1 }],
+    // And the list of the folder, for a locked file with the name of here.
+    [4000, { files: 40, folders: 41 }],
   ]) {
     it(`asks how many files are in a folder of ${size} it has by its id`, async (t) => {
       // Somebody renamed the file in Canvas, and new bytes go over it: under the

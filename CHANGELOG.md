@@ -3228,6 +3228,14 @@ migration, which `npx coursewright migrate` carries out and
   away, and the fourth goes over a file of somebody else.
   [Advanced Commands](docs/advanced-commands.md#reset-sync-state) says which
   marks it does not name, and why.
+- A `push` or a `sync` no longer opens a file somebody locked in Canvas when a
+  page comes to show a binary with the name of that file in one of two
+  situations: a file item goes to the same binary in that run, or somebody gave
+  the page's own file another name in Canvas. The file was opened to students
+  without a word where it had the contents of here, and a preview said nothing
+  of it either way. It stays locked now, the report names it, and `status` and a
+  dry run say so beforehand. Such a run asks Canvas for the files of that folder
+  before it sends the binary.
 
 ### For Work on Coursewright Itself
 
