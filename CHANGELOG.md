@@ -954,6 +954,11 @@ migration, which `npx coursewright migrate` carries out and
   a definition: "a comment where the address belongs", with what to write. It
   reported `!-- todo --` as a file that is not there, and did so for a link in a
   comment as well, where it now says nothing.
+- `npx coursewright validate` warns about an image that takes its address from a
+  definition, `![plan][p]` with `[p]: _files/plan.png`, when that file is not
+  there. The build of the website passes such an image, where it stops on
+  `![plan](_files/plan.png)`, and the page showed no image without a word from
+  `validate`.
 - `npx coursewright validate` warns about a comment that ends before its `-->`
   with text below it. In a block of HTML an empty line ends a comment: of
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas

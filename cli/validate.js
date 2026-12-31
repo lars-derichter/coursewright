@@ -430,9 +430,12 @@ function addressProblems(
   // To any other file it does not: an inline link to `_files/plan.pdf` is
   // turned into the file's address on the website, and this one is left as
   // written, a path the build then finds no page at and stops on, the file
-  // being there or not. An image behind a reference is shown, so it passes.
+  // being there or not. An image behind a reference is shown, so it passes,
+  // and the build passes one without its file too, where it stops on such an
+  // image written inline: the page then has no image, which is said here.
   const behindReference = new Set();
   const shown = new Set();
+  const notThere = new Map();
   const definedOutside = definitionsOutside(tokens, itemDir, {
     courseDir,
     projectRoot,
@@ -445,8 +448,14 @@ function addressProblems(
   for (const { address, image, form } of links) {
     if (form !== 'reference') continue;
     if (image) shown.add(address);
-    if (image || !isRelativeAddress(address) || isMalformed(address)) continue;
+    if (!isRelativeAddress(address) || isMalformed(address)) continue;
     if (definedOutside.has(address)) continue;
+    if (image) {
+      const file = path.posix.join(itemDir, diskPathOf(address));
+      const status = assetStatus(courseDir, path.resolve(courseDir, file));
+      if (status === 'missing') notThere.set(address, file);
+      continue;
+    }
     const pathPart = pathOf(address);
     if (/\.mdx?$/.test(pathPart)) {
       hrefs.push(address);
@@ -456,6 +465,11 @@ function addressProblems(
     ) {
       behindReference.add(address);
     }
+  }
+  for (const [address, file] of notThere) {
+    unsure.push(
+      `${relativePath}: the image "${address}" behind a reference names a file that is not there (${file}), so the website shows no image for it. Its build does not stop on an image behind a reference.`,
+    );
   }
   for (const address of behindReference) {
     errors.push(

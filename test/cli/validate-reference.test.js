@@ -28,7 +28,7 @@ const FILES = {
   'course/02-next/01-three.md': '---\ntitle: Three\n---\n\nHi\n',
 };
 
-function validate(t, body, file = '01-one.md') {
+function validate(t, body, file = '01-one.md', { onCanvas = true } = {}) {
   const dir = fs.realpathSync(
     fs.mkdtempSync(path.join(os.tmpdir(), 'cw-reference-')),
   );
@@ -38,6 +38,7 @@ function validate(t, body, file = '01-one.md') {
     ...FILES,
     [`course/01-intro/${file}`]: page,
   })) {
+    if (!onCanvas && name === '.canvas-sync.json') continue;
     const full = path.join(dir, name);
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, text);
@@ -50,6 +51,93 @@ function validate(t, body, file = '01-one.md') {
     lines.filter((line) => line.startsWith(`01-intro/${file}: `));
   return { errors: ofPage(found.errors), warnings: ofPage(found.warnings) };
 }
+
+/**
+ * An image written that way whose file is not there. The build of the website
+ * passes, where it stops on `![a](_files/no.png)`, and the page has no image.
+ */
+describe('validateModules: an image behind a reference, without its file', () => {
+  const NOT_THERE = /names a file that is not there/;
+  const said = (address, resolved) =>
+    `01-intro/01-one.md: the image "${address}" behind a reference names a ` +
+    `file that is not there (${resolved}), so the website shows no image for ` +
+    'it. Its build does not stop on an image behind a reference.';
+
+  for (const [what, body, address, resolved] of [
+    [
+      'in _files/',
+      '![a][r]\n\n[r]: _files/no.png',
+      '_files/no.png',
+      '01-intro/_files/no.png',
+    ],
+    ['beside the page', '![a][r]\n\n[r]: no.png', 'no.png', '01-intro/no.png'],
+    [
+      'in another module',
+      '![a][r]\n\n[r]: ../02-next/_files/no.png',
+      '../02-next/_files/no.png',
+      '02-next/_files/no.png',
+    ],
+    [
+      'with an escaped space and a title',
+      '![a][r]\n\n[r]: <_files/no%20pic.png> "Title"',
+      '_files/no%20pic.png',
+      '01-intro/_files/no pic.png',
+    ],
+    ['in the short form', '![r]\n\n[r]: no.png', 'no.png', '01-intro/no.png'],
+  ]) {
+    for (const onCanvas of [true, false]) {
+      it(`is a warning ${what}, ${onCanvas ? 'with' : 'without'} Canvas`, (t) => {
+        const found = validate(t, body, '01-one.md', { onCanvas });
+        assert.deepEqual(found.errors, []);
+        assert.deepEqual(
+          found.warnings.filter((line) => NOT_THERE.test(line)),
+          [said(address, resolved)],
+        );
+      });
+    }
+  }
+
+  it('is one warning for a definition two images use', (t) => {
+    const { warnings } = validate(t, '![a][r] ![b][r]\n\n[r]: no.png');
+    assert.equal(warnings.filter((line) => NOT_THERE.test(line)).length, 1);
+  });
+
+  it('stands beside the error of a link that shares the definition', (t) => {
+    const found = validate(t, '[a][r] and ![b][r]\n\n[r]: _files/no.png');
+    assert.equal(found.errors.length, 1, found.errors.join('\n'));
+    assert.match(found.errors[0], /does not follow a link to a file behind/);
+    assert.equal(
+      found.warnings.filter((line) => NOT_THERE.test(line)).length,
+      1,
+    );
+  });
+
+  for (const [what, body] of [
+    ['a file that is there', '![a][r]\n\n[r]: _files/pic.png'],
+    ['a web address', '![a][r]\n\n[r]: https://example.org/no.png'],
+    ['an address from the root of the website', '![a][r]\n\n[r]: /img/no.png'],
+    ['a definition no image uses', 'Hi\n\n[r]: _files/no.png'],
+    ['an image in a code span', '`![a][r]`\n\n[r]: _files/no.png'],
+    ['an address that is a comment', '![a][r]\n\n[r]: <!-- todo -->'],
+  ]) {
+    it(`says nothing of ${what}`, (t) => {
+      const { warnings } = validate(t, body);
+      assert.deepEqual(
+        warnings.filter((line) => NOT_THERE.test(line)),
+        [],
+      );
+    });
+  }
+
+  it('leaves an image out of course/ to the error it has', (t) => {
+    const found = validate(t, '![a][r]\n\n[r]: ../../key.png');
+    assert.equal(found.errors.length, 1, found.errors.join('\n'));
+    assert.deepEqual(
+      found.warnings.filter((line) => NOT_THERE.test(line)),
+      [],
+    );
+  });
+});
 
 describe('validateModules: a link behind a reference, from the page', () => {
   for (const [what, body, address] of [

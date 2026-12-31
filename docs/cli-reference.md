@@ -287,7 +287,9 @@ A link to a file behind a reference that starts from the page, `[plan][r]` with
 the website follows such a link to a page (`[r]: 02-setup.md`) and to nothing
 else, and its build stops on it. An image written that way is shown on the
 website, and in a course that uses Canvas it gets the warning that it does not
-get there.
+get there. One whose file is not there gets a warning in any course: the build
+passes it, where it stops on such an image written inline, and the page has no
+image.
 
 A link or an image with a comment for an address, `[plan](<!-- todo -->)` or
 `[plan][p]` with `[p]: <!-- todo -->`, is an error: the website reads the
