@@ -289,6 +289,13 @@ else, and its build stops on it. An image written that way is shown on the
 website, and in a course that uses Canvas it gets the warning that it does not
 get there.
 
+A link or an image with a comment for an address, `[plan](<!-- todo -->)` or
+`[plan][p]` with `[p]: <!-- todo -->`, is an error: the website reads the
+comment's angle brackets as those around an address, and its build stops on the
+file it does not find. Write the address there, or take the brackets away. An
+image that takes it from a definition stops no build and gets a warning. A
+comment behind a definition that no link uses gets no error.
+
 A comment that ends before its `-->` gets a warning when something below it
 shows, since that may be a solution its author meant to hide: one between two
 tags, which

@@ -334,6 +334,38 @@ function draftProblems(relativePath, links, where) {
   return [...problems];
 }
 
+/** Whether an address was typed as a comment, `<!-- todo -->`. */
+const isComment = (address) => address.startsWith('!--');
+
+/**
+ * The links and images of a page with a comment for an address,
+ * `[plan](<!-- todo -->)` or `[plan][p]` with `[p]: <!-- todo -->`. The website
+ * takes the angle brackets for those around an address and looks for a file
+ * named `!-- todo --`, unless the link is in code or in a comment itself.
+ *
+ * @param {string} body - Of the page.
+ * @param {boolean} mdx
+ * @returns {{links: ReturnType<typeof linksIn>, others: Set<string>}} `others`
+ *   has the comments behind text in brackets that is no link for what follows
+ *   them: `[plan](<!-- old.md --> plan.md)`.
+ */
+function commentAddresses(body, mdx) {
+  const others = new Set();
+  if (!/\][(:][\s>]*<!--/.test(body)) return { links: [], others };
+  const page = body.replaceAll('\r\n', '\n');
+  const { text } = hideComments(page);
+  // MDX has no code by indentation, which `maskCode` blanks.
+  const shown = mdx ? text : maskCode(text);
+  const links = linksIn(shown, { mdx, tokens: markdownTokens(text) }).filter(
+    ({ address }) => isComment(address),
+  );
+  for (const { dest, start } of inlineAddresses(maskCodeRegions(page), page)) {
+    const isLink = links.some(({ address }) => address === dest);
+    if (isComment(dest) && !isLink && shown[start] === '[') others.add(dest);
+  }
+  return { links, others };
+}
+
 /**
  * What is wrong with the links and the images of a page, an `.mdx` page of the
  * website alike.
@@ -342,6 +374,7 @@ function draftProblems(relativePath, links, where) {
  * @param {string} raw - The whole file.
  * @param {object} where
  * @param {string} where.scannable - `raw` with its code blanked out.
+ * @param {string} where.body - `raw` without its frontmatter.
  * @param {Array<object>} where.tokens - Its body, from `markdownTokens`.
  * @param {Set<string>} where.pages - Every item, by its path under `course/`.
  * @param {Set<string>} where.sitePages - Every page on the website alone.
@@ -371,6 +404,7 @@ function addressProblems(
   raw,
   {
     scannable,
+    body,
     tokens,
     pages,
     sitePages,
@@ -386,13 +420,33 @@ function addressProblems(
   const errors = [];
   const unsure = [];
   const itemDir = path.posix.dirname(relativePath);
-  const links = linksIn(raw, { mdx, tokens });
+  const commented = commentAddresses(body, mdx);
+  for (const { address, image, form } of commented.links) {
+    // The build lets an image behind a reference pass, whatever its address.
+    const passes = image && form === 'reference';
+    (passes ? unsure : errors).push(
+      `${relativePath}: the address of ${image ? 'an image' : 'a link'} is a comment, <${address}>, and the website ${passes ? 'shows no image for it' : 'build stops on it'}. Write the address where the comment stands, or take the brackets away.`,
+    );
+  }
+  // One of those is reported, and one in code or in a comment is no link.
+  const isDone = ({ address }) =>
+    isComment(address) && !commented.others.has(address);
+  const all = linksIn(raw, { mdx, tokens });
+  const links = all.filter((link) => !isDone(link));
+  /** The paths no more is to be said of. */
+  const done = new Set(
+    all
+      .filter(isDone)
+      .map(({ address }) =>
+        path.posix.normalize(path.posix.join(itemDir, pathOf(address))),
+      ),
+  );
   const hrefs = [];
   // The destination as check-links and a push read it, which is how the
   // website does: angle brackets off (with the spaces they allow kept), a
   // title dropped, parentheses that balance kept and an entity read.
   for (const { dest: href } of inlineAddresses(scannable, raw)) {
-    if (!isSiteAddress(href)) hrefs.push(href);
+    if (!isSiteAddress(href) && !isDone({ address: href })) hrefs.push(href);
   }
   const carried = carriedAddresses(scannable);
   for (const { address } of [...htmlAddresses(scannable), ...carried]) {
@@ -521,7 +575,6 @@ function addressProblems(
         isRelativeAddress(address) &&
         path.posix.join(itemDir, pathOf(address)) === target,
     );
-  const malformed = new Set();
   for (const href of hrefs) {
     if (NOT_LOCAL.test(href)) continue;
     // As the site build reads it: the query and the fragment off, and `%20` a
@@ -529,7 +582,7 @@ function addressProblems(
     const pathPart = pathOf(href);
     const resolved = path.posix.normalize(path.posix.join(itemDir, pathPart));
     if (isMalformed(href)) {
-      malformed.add(resolved);
+      done.add(resolved);
       errors.push(`${relativePath}: ${malformedMessage(href)}`);
       continue;
     }
@@ -588,7 +641,7 @@ function addressProblems(
         errors.push(`${relativePath}: referenced file ${outsideMessage(ref)}`);
         continue;
       }
-      if (malformed.has(ref)) continue;
+      if (done.has(ref)) continue;
       const problem = misspelt(ref, {
         opens: status !== 'missing',
         address: linksTo(ref)[0]?.address,
@@ -1086,6 +1139,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       const scannable = maskCodeRegions(raw);
       const found = addressProblems(item.relativePath, raw, {
         scannable,
+        body,
         tokens,
         pages: allPaths,
         sitePages,
@@ -1168,9 +1222,11 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         `${file}: an .mdx file is a page on the website only. It never goes to Canvas and is in no export; make it a .md file if it has to.`,
       );
     }
+    let body = '';
     let tokens = [];
     try {
       const { data, content } = parseFrontmatter(raw);
+      body = content;
       tokens = markdownTokens(content);
       if (!mdx) {
         warnings.push(...tagWarnings(file, raw, content, tokens));
@@ -1184,6 +1240,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     }
     const found = addressProblems(file, raw, {
       scannable: maskCodeRegions(raw),
+      body,
       tokens,
       pages: allPaths,
       sitePages,

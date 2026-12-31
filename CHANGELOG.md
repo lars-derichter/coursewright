@@ -943,6 +943,13 @@ migration, which `npx coursewright migrate` carries out and
   definition when the file is not there. It looked at links with the address
   behind them only. A course that runs it in its own checks can see a broken
   link reported that it did not before.
+- `npx coursewright validate` says of `[plan](<!-- todo -->)` that the address
+  of the link is a comment, and what to do about it. It said "referenced file
+  not found: !-- todo --", and nothing at all when the comment stood in a
+  definition that the link uses, `[plan][p]` with `[p]: <!-- todo -->`. The
+  build of the website stops on both. An image that uses such a definition,
+  which the build lets pass and no reader sees, gets a warning. The same text in
+  a comment or in an indented block of code is no longer reported.
 - `npx coursewright validate` warns about a comment that ends before its `-->`
   with text below it. In a block of HTML an empty line ends a comment: of
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas
