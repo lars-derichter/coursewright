@@ -179,8 +179,8 @@ async function moveEntry(sourceDir, entryName, destDir, position) {
 }
 
 /**
- * Say which binaries went along, which stayed and why, and which moved
- * wrappers will upload their binary again on the next push.
+ * Say which binaries went along, which stayed and why, and what the next push
+ * does for a moved wrapper that names its binary from another place now.
  */
 function reportAssets(assets, carried, rewritten) {
   const { sourceModule, destModule } = assets;
@@ -206,15 +206,19 @@ function reportAssets(assets, carried, rewritten) {
         'repointed.',
     );
   }
-  // No warning: the bytes go up over the Canvas file the item has, in the
-  // folder that one is in, and Canvas keeps the id of a file for the same bytes
-  // under the same name. It only explains the upload the next push makes.
+  // No warning: the item keeps the Canvas file it has. The push sends nothing
+  // where it knows that Canvas has these bytes: from a page or another file item
+  // on the same binary, or from the file itself where the item is unpublished.
+  // For a published item alone on its binary they go up once more over that same
+  // file, in the folder it is in, and Canvas keeps the id of a file for the same
+  // bytes under the same name. Which it is takes the sync state and Canvas.
   for (const { wrapper, from, to } of rewritten) {
     console.log(
-      `[movetomodule] ${visible(wrapper)}: file_ref changes from ${visible(from)} to ${visible(to)}, so ` +
-        'the next push sends the file again. Canvas keeps the file it has ' +
-        'for the same contents under the same name, so the links to it keep ' +
-        'working.',
+      `[movetomodule] ${visible(wrapper)}: file_ref changes from ${visible(from)} to ${visible(to)}, ` +
+        'which is the same file here. An item that is on Canvas keeps the ' +
+        'file it has there, so the links to it keep working. The next push ' +
+        'moves the item, and may send the file once more, which changes ' +
+        'nothing there while the contents are the same.',
     );
   }
 }

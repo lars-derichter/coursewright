@@ -407,10 +407,13 @@ the output:
 A file item is the one case where the move shows on Canvas at all. Its
 fingerprint covers the text of the wrapper, so when its `file_ref` has to be
 respelt, because the binary stayed behind or because the item moved in or out of
-a subsection, the next push sends the binary again. Canvas keeps the file it has
-when the same contents arrive under the same name, so the file keeps its id, the
-links students have keep working and nothing stays behind. The command says so
-when a move has set that up.
+a subsection, the next push goes over the item. The item stays on the file it
+has on Canvas. The push sends no file where a page or another file item uses the
+same binary, and mostly none for an unpublished item, whose file it can compare.
+For a published item that is alone on its binary it sends the binary again, and
+Canvas keeps the file it has when the same contents arrive under the same name.
+Either way the file keeps its id, the links students have keep working and
+nothing stays behind. The command says so when a move has set that up.
 
 A delete or a merge removes a file, and a link to it has nowhere left to go.
 **Coursewright: Delete Item**, **Coursewright: Delete Module** and a merge leave

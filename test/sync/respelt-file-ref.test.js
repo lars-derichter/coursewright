@@ -86,6 +86,48 @@ describe('a file item whose `file_ref` is spelt anew', () => {
     );
   });
 
+  // Why `movetomodule-item` says that the push "may" send the file once more.
+  for (const [other, more] of [
+    [
+      'a page',
+      {
+        '01-start/03-shows.md':
+          '---\ntitle: Shows\npublished: true\n---\n\n[x](_files/course.docx)\n',
+      },
+    ],
+    [
+      'another file item',
+      { '01-start/03-again.md': wrapper('_files/course.docx') },
+    ],
+    [
+      'nothing else, and the item is unpublished',
+      { [ITEM]: wrapper('_files/course.docx', false) },
+    ],
+  ]) {
+    it(`sends no file when it moves and ${other} is on the binary`, async (t) => {
+      const course = filesCourse(t, { ...TREE, ...more });
+      await course.run('push');
+      const { canvas_id: id, module_item_id: item } = rowOf(course, ITEM);
+      const isPublished = !more[ITEM];
+
+      course.move(ITEM, MOVED);
+      course.write(
+        MOVED,
+        wrapper('../01-start/_files/course.docx', isPublished),
+      );
+      const state = course.state();
+      renamePaths(state, [{ from: ITEM, to: MOVED }]);
+      course.setState(state);
+      const out = await course.run('push');
+
+      assert.equal(process.exitCode, 0, out);
+      assert.deepEqual(sent(course), []);
+      assert.equal(rowOf(course, MOVED).canvas_id, id);
+      assert.equal(rowOf(course, MOVED).module_item_id, item);
+      assert.equal(course.canvas.file(id).published, isPublished);
+    });
+  }
+
   it('keeps its Canvas file when the binary comes along into a subsection', async (t) => {
     const course = filesCourse(t, {
       ...TREE,

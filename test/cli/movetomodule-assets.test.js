@@ -242,10 +242,10 @@ describe('movetomodule-item carries the item’s own assets', () => {
       result.stderr,
       /\[movetomodule\] 02-new\/_files\/img\.png already exists, so 01-old\/_files\/img\.png stays where it is/,
     );
-    assert.doesNotMatch(result.stdout, /sends the file again/);
+    assert.doesNotMatch(result.stdout, /file_ref changes/);
   });
 
-  it('says that a file wrapper whose binary cannot come along is sent again', () => {
+  it('says what the next push does for a file wrapper whose binary cannot come along', () => {
     const dir = project({
       'course/01-old/02-handout.md': wrapper('Handout', '_files/handout.pdf'),
       'course/01-old/_files/handout.pdf': 'old',
@@ -267,7 +267,7 @@ describe('movetomodule-item carries the item’s own assets', () => {
     assert.doesNotMatch(result.stderr, /overwritten|new Canvas file/);
     assert.match(
       result.stdout,
-      /02-new\/02-handout\.md: file_ref changes from _files\/handout\.pdf to \.\.\/01-old\/_files\/handout\.pdf, so the next push sends the file again\. Canvas keeps the file it has for the same contents under the same name, so the links to it keep working\./,
+      /02-new\/02-handout\.md: file_ref changes from _files\/handout\.pdf to \.\.\/01-old\/_files\/handout\.pdf, which is the same file here\. An item that is on Canvas keeps the file it has there, so the links to it keep working\. The next push moves the item, and may send the file once more, which changes nothing there while the contents are the same\./,
     );
   });
 

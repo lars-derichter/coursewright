@@ -3205,6 +3205,13 @@ migration, which `npx coursewright migrate` carries out and
   items went. It gave the number of items the module had before the run. The
   module stays on Canvas until a `--prune-canvas`, as before, and the line under
   it names that flag.
+- `movetomodule-item` says what the next push does with a file item whose
+  `file_ref` it had to spell anew. It said that the push sends the file again,
+  and the push often sends none: not where a page or another file item uses the
+  same binary, and not for an unpublished item. The line says that the item
+  keeps the file it has on Canvas, that the push moves the item, and that it may
+  send the file once more, which changes nothing there while the contents are
+  the same.
 
 ### For Work on Coursewright Itself
 
