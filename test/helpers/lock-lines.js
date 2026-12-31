@@ -1,6 +1,6 @@
 /** The titles about a lock, each under a letter for the run and its preview. */
 const TITLES = [
-  ['unlocked', /^(Would unlock|May unlock|Unlocked) on Canvas/],
+  ['unlocked', /^(Would unlock|Unlocked) on Canvas/],
   ['late', /^(Would lock|Locked) on Canvas after all/],
   [
     'found',

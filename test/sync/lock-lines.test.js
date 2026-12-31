@@ -224,11 +224,138 @@ const LINES = {
   ],
 };
 
+/** A file item of a second module, on a binary of the first. */
+const NEXT = '02-next/01-word.md';
+const nextTo = (ref, published) =>
+  wrapper(`../../01-start/_files/${ref}`, published, 'Next');
+const WITH_NEXT = {
+  '02-next/_category_.json':
+    '{ "label": "Next", "position": 2, "customProps": { "published": true } }\n',
+};
+/** Rename the file a file item is on in Canvas, and open it. */
+const renamedOpen = (course, itemPath) => {
+  const items = course.state().modules[itemPath.split('/')[0]].items;
+  const file = course.canvas.file(items[itemPath].canvas_id);
+  file.name = 'renamed.docx';
+  file.published = true;
+};
+const noteLateLock = (course, id, name) => {
+  const state = course.state();
+  state.pending_locks = { [id]: name };
+  course.setState(state);
+};
+
+/**
+ * Courses of the lock fuzz whose preview had other lines than the run, each
+ * brought down to what made the two differ. In the form of `LINES`.
+ */
+const DIFFERED = {
+  'an item outside the run stays on the file it has': [
+    { ...WITH_NEXT, [PAGE]: page(['b']), [NEXT]: nextTo('a', false) },
+    (course) => {
+      renamedOpen(course, NEXT);
+      course.write(NEXT, nextTo('b', false));
+      course.write(B, 'b2');
+    },
+    [],
+    { module: '01-start' },
+  ],
+  'an item opens the file of one that is gone in Canvas': [
+    { [ITEM]: wrapper('a', false), [OTHER]: wrapper('b', true, 'Other') },
+    (course) => {
+      course.canvas.dropItem(itemRow(course).module_item_id);
+      course.write(OTHER, wrapper('a', true, 'Other'));
+    },
+    [],
+  ],
+  'an item comes to a file that is still to be locked': [
+    { [PAGE]: page(['a', 'b']), [ITEM]: wrapper('a', true) },
+    (course) => {
+      noteLateLock(course, embedded(course, B), 'b.docx');
+      course.write(ITEM, wrapper('b', true));
+    },
+    [`found ${B} ${PAGE} ${ITEM}`, `late ${B}`],
+  ],
+  'somebody opened the file of an item gone in Canvas': [
+    { [ITEM]: wrapper('a', false) },
+    (course) => {
+      course.canvas.dropItem(itemRow(course).module_item_id);
+      course.remove(ITEM);
+      course.canvas.file(embedded(course, A)).published = true;
+    },
+    [],
+  ],
+  'a page comes to show the file its item goes from': [
+    { [PAGE]: page(['b']), [ITEM]: wrapper('a', false) },
+    (course) => {
+      course.write(PAGE, page(['a']));
+      course.write(ITEM, wrapper('b', false));
+    },
+    [`unlocked ${A}`],
+  ],
+  'a page comes to show the file of a module that goes': [
+    { ...WITH_NEXT, [NEXT]: nextTo('b', false) },
+    (course) => {
+      course.remove('02-next');
+      course.write(PAGE, page(['a', 'b']));
+    },
+    [`unlocked ${B}`],
+    { pruneCanvas: true },
+  ],
+  'an unpublished item comes to the file of a published one': [
+    {
+      [PAGE]: page(['b']),
+      [ITEM]: wrapper('b', true),
+      [OTHER]: wrapper('a', false, 'Other'),
+    },
+    (course) => course.write(OTHER, wrapper('b', false, 'Other')),
+    {
+      push: [`closed ${B} ${PAGE} ${OTHER}`],
+      sync: [`closed ${B} ${PAGE} ${ITEM} ${OTHER}`],
+    },
+  ],
+  'the same on a file that no page shows': [
+    {
+      [PAGE]: page([]),
+      [ITEM]: wrapper('b', true),
+      [OTHER]: wrapper('a', false, 'Other'),
+    },
+    (course) => course.write(OTHER, wrapper('b', false, 'Other')),
+    [],
+  ],
+  'an item is unpublished here and its file locked in Canvas': [
+    { [PAGE]: page(['b']), [ITEM]: wrapper('b', true) },
+    (course) => {
+      course.write(B, 'b2');
+      lock(course, embedded(course, B));
+      course.write(ITEM, wrapper('b', false));
+    },
+    [`closed ${B} ${PAGE} ${ITEM}`],
+  ],
+  'an unpublished item comes to a file that somebody locked': [
+    {
+      [PAGE]: page(['b']),
+      [ITEM]: wrapper('b', true),
+      [OTHER]: wrapper('a', true, 'Other'),
+    },
+    (course) => {
+      lock(course, embedded(course, B));
+      renamedOpen(course, OTHER);
+      course.write(OTHER, wrapper('b', false, 'Other'));
+      course.write(B, 'b2');
+    },
+    {
+      push: [`closed ${B} ${PAGE} ${OTHER}`],
+      sync: [`closed ${B} ${PAGE} ${ITEM} ${OTHER}`],
+    },
+  ],
+};
+
 describe('the lines about a lock', () => {
   for (const [
     what,
     [tree, change, expected, flags = {}, then],
-  ] of Object.entries(LINES)) {
+  ] of Object.entries({ ...LINES, ...DIFFERED })) {
     for (const command of ['push', 'sync']) {
       it(`are the same before and after a ${command}: ${what}`, async (t) => {
         const course = filesCourse(t, { ...TREE, ...tree });

@@ -1,10 +1,8 @@
 const { describeLosses, plan } = require('../../lib/sync/plan');
 const {
   applyPlan,
-  foreseeFoundLocks,
-  foreseeUnlocks,
+  foreseeLocks,
   foreseeUnusedFiles,
-  foreseeUploads,
   noteAlreadySent,
 } = require('../../lib/sync/apply');
 const {
@@ -841,10 +839,11 @@ async function runCommand(command, options = {}) {
     shownBy: shownToStudents(local, courseDir),
     hiddenBy: shownHidden(local, courseDir),
     allItemsListed: canvas.modules.every((mod) => !mod.unreadable),
+    namedFiles: local.embedded.canvasFiles,
+    linked: local.embedded.refs,
+    allPagesRead: local.embedded.complete,
   };
-  let unlocks = { would: [], may: [], stays: [] };
-  let foundLocks = [];
-  let uploads = { found: [], closed: [], open: [] };
+  let ahead = { unlocked: [], leftLocked: [], leftOpen: [] };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -855,9 +854,6 @@ async function runCommand(command, options = {}) {
     outcome = await applyPlan(report, {
       ...known,
       gitDirty,
-      namedFiles: local.embedded.canvasFiles,
-      linked: local.embedded.refs,
-      allPagesRead: local.embedded.complete,
       writesCanvas: write.canvas,
       writesLocal: write.local,
       save: (next) => saveState(next, syncFile),
@@ -882,28 +878,14 @@ async function runCommand(command, options = {}) {
   if (!writes && !report.collision && (write.canvas || !write.local)) {
     const { actions, withheld } = report;
     const planned = { actions: write.canvas ? actions : withheld };
-    foundLocks = await foreseeFoundLocks(planned, { ...known, log });
-    unlocks = await foreseeUnlocks(planned, { ...known, log });
-    // A file that another item comes to is named with that item.
-    const named = new Set(foundLocks.map(({ ref }) => ref));
-    unlocks.stays = unlocks.stays.filter(({ ref }) => !named.has(ref));
-    uploads = await foreseeUploads(
-      planned,
-      {
-        ...known,
-        linked: local.embedded.refs,
-        writesLocal: write.local || !write.canvas,
-        log,
-      },
-      [
-        ...unlocks.would,
-        ...unlocks.may,
-        ...[...unlocks.stays, ...foundLocks].map(({ ref }) => ref),
-      ],
-    );
+    ahead = await foreseeLocks(planned, {
+      ...known,
+      writesLocal: write.local || !write.canvas,
+      log,
+    });
     // Open on Canvas now, and closed with the file it goes to: not a state the
     // run would take.
-    const closed = new Set(foundLocks.map(({ closes }) => closes));
+    const closed = new Set(ahead.leftLocked.map(({ closes }) => closes));
     for (const list of ['actions', 'withheld']) {
       report[list] = report[list].filter(
         ({ type, itemPath, published }) =>
@@ -920,11 +902,10 @@ async function runCommand(command, options = {}) {
     kept: outcome.kept,
     renames: outcome.renames,
     unlocked: outcome.unlocked,
-    wouldUnlock: unlocks.would,
-    mayUnlock: unlocks.may,
-    wouldLeaveLocked: [...unlocks.stays, ...foundLocks, ...uploads.found],
-    wouldClose: uploads.closed,
-    wouldLeaveOpen: uploads.open,
+    wouldUnlock: ahead.unlocked,
+    wouldLeaveLocked: ahead.leftLocked.filter(({ closedBy }) => !closedBy),
+    wouldClose: ahead.leftLocked.filter(({ closedBy }) => closedBy),
+    wouldLeaveOpen: ahead.leftOpen,
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
     leftRenamed: outcome.leftRenamed,

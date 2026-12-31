@@ -32,9 +32,8 @@ const { hashText } = require('../../lib/project/hash');
  * - A run closes a file only for a file item here that does not say
  *   `published: true`: a lock set in Canvas closes the file it was set on and no
  *   other.
- * - A dry run writes nothing, and names as "Would unlock" only what the run
- *   after it unlocks, and what that run unlocks for a file item gone on Canvas
- *   as "May unlock".
+ * - A dry run writes nothing, and names as "Would unlock" what the run after it
+ *   unlocks and nothing else.
  * - After a sync of the whole course, the file items on one file have one
  *   publish state, which is that of the file.
  * - What the report calls locked is locked after the run, and what it calls open
@@ -433,21 +432,17 @@ async function runAndCheck(
   if (die) await course.die(command, die.at, options, die);
   let dry = null;
   let announced = [];
-  let mentioned = [];
   if (command !== 'pull') {
     dry = await course.run(command, { ...options, dryRun: true });
     assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
     assert.deepEqual(calledUnused(course, dry), [], 'called unused');
     announced = listedUnder('Would unlock on Canvas', dry);
-    mentioned = [...announced, ...listedUnder('May unlock on Canvas', dry)];
   }
   const {
     pending_locks: pending = {},
     // Files an earlier run took such an item from and did not get to open.
     pending_unlocks: owed = {},
-    files: embedded,
   } = course.state();
-  const known = Object.keys(embedded);
 
   process.exitCode = 0;
   const { output, upload = null } =
@@ -568,9 +563,7 @@ async function runAndCheck(
     assert.ok(unlocked.includes(ref), `${ref} was announced and not unlocked`);
   }
   for (const ref of command === 'pull' ? [] : unlocked) {
-    // Not one that a page here shows for the first time in this run.
-    if (!known.includes(ref)) continue;
-    assert.ok(mentioned.includes(ref), `${ref} was unlocked, unannounced`);
+    assert.ok(announced.includes(ref), `${ref} was unlocked, unannounced`);
   }
 
   if (command !== 'pull' && !failed) {

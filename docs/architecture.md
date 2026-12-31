@@ -1206,13 +1206,12 @@ the file stays locked, and the report names that other item with the file
 The run that takes it off later does not open the file: the published item came
 to it as it was, and no mark in the state says so. That run names the file once
 more, with the item that is on it (`stillClosed`), and publishing the item again
-opens it. A dry run and `status` name the file as well (`foreseeFoundLocks`). A
-lock on the file the item stays on is named in the same way when new bytes go
-over it, new contents or a binary of the same name in another folder: the gather
-read that file, so it takes no request. For an item that goes to another file
-they ask Canvas what the run would ask before its upload: the file the item is
-on, the one it goes to, and the list of the course's files when the state does
-not know that one.
+opens it. A lock on the file the item stays on is named in the same way when new
+bytes go over it, new contents or a binary of the same name in another folder:
+the gather read that file, so it takes no request. For an item that goes to
+another file the run asks Canvas before its upload: the file the item is on, the
+one it goes to, and the list of the course's files when the state does not know
+that one.
 
 The other way round, a file that somebody opened in Canvas under an unpublished
 file item, or that a published one on the same file opened, stays open when a
@@ -1287,30 +1286,28 @@ a file that a page here shows gets one. A `pull` keeps it and says nothing.
 The report lists what was unlocked under "Unlocked on Canvas". When Canvas
 refuses, or would not list a module that may hold a file item, the file is under
 "Skipped" as `file-locked`, the run exits non-zero and the next one tries again.
-A dry run and `status` announce it under "Would unlock on Canvas"
-(`foreseeUnlocks`): the plan is played on a copy of the sync state and what is
-left is judged by the same rules, with an unpublished file item counted for the
-file it goes to. That takes no request, because the gather reads every file a
-file item is on, with its lock. A file whose item was deleted in Canvas is not
-read, so it is under "May unlock on Canvas": its row says that the item had it
-closed, and the run asks Canvas for the lock before it unlocks anything. What is
-not announced is a file that a page here shows for the first time in that run.
+A dry run and `status` announce it under "Would unlock on Canvas".
 
-The other lines about a lock have a preview too, so that a dry run, `status` and
-the run name the same files for the same plan (`test/sync/lock-lines.test.js`
-holds the three together for each line, and the fuzz test of the locks a dry run
-and its run). `foreseeUploads` goes through the files that the plan sends. One
-that an unpublished file item here closes costs no request. One that only a page
-sends, a page students can see, is read as the run reads it before its upload:
-one request for each such file the state knows, and the list of the course's
-files for the others. A file that a run takes its last file item off, and that
-somebody had locked before that item, is named by `foreseeUnlocks` with the
-files the run would open. That costs one request where the item is gone on
-Canvas, as it does in the run. Two things a preview cannot say: the id of a file
-that is still to be made, and whether a file stays locked whose closing item is
-gone on Canvas and whose contents changed here as well, which only the answer to
-the upload shows. The sections about a lock are printed under `--quiet` as well,
-since what students can open is no detail of a run.
+Every line about the lock of a file has a preview, so that a dry run, `status`
+and the run name the same files for the same plan. `foreseeLocks` in
+`lib/sync/apply.js` carries the plan out with the functions that carry it out in
+a run, as far as it is about files: the uploads of the pages, the file items,
+and what puts one on a file or takes one off. It does so on a copy of the sync
+state and on a stand-in for Canvas (`lib/sync/rehearsal.js`), which reads the
+real course and keeps every write to itself, and the end of the run then judges
+what is left. So a rule about a lock is written once, and a function that a
+preview goes through makes its requests about files by `ctx.canvas`, never by
+the functions of `lib/canvas/` themselves. `test/sync/lock-lines.test.js` holds
+the three together for each line, and the fuzz test of the locks a dry run and
+its run.
+
+A preview asks Canvas what the run asks before its writes: the file behind each
+binary that goes up, a file whose item is gone on Canvas, and the list of the
+course's files where the run reads it. What only the answer to a write shows it
+cannot say: the id of a file that is still to be made, and that Canvas refuses a
+lock. When Canvas will not show it a file, it says that it could not ask, and
+nothing about the lock. The sections about a lock are printed under `--quiet` as
+well, since what students can open is no detail of a run.
 
 One locked file does not keep its bytes: the file of a page that somebody gave
 another name in Canvas. A file under another name is taken for somebody's own,

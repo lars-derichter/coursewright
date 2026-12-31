@@ -1679,9 +1679,10 @@ migration, which `npx coursewright migrate` carries out and
   before it. It locks the file again and names it under "Locked on Canvas". When
   Canvas will not give that list, the file is not sent and its page fails with
   the reason; the next run sends both.
-- A dry run and `status` name a file that the run may open to students because
-  its unpublished file item was deleted in Canvas, under "May unlock on Canvas".
-  They only said "1 row dropped", and the run after them unlocked the file.
+- A dry run and `status` name a file that the run would open to students because
+  its unpublished file item was deleted in Canvas, under "Would unlock on
+  Canvas". They only said "1 row dropped", and the run after them unlocked the
+  file. It costs them the request the run makes, one for each such file.
 - They also name a file that the run would unlock once it has deleted the module
   item an earlier run left on it. A run that was cut off between the new module
   item of a file item that went to another file and the delete of the old one
@@ -2810,6 +2811,16 @@ migration, which `npx coursewright migrate` carries out and
   dry run, `status`, `pull` and a run without a terminal make nothing and list
   both files under "Still on Canvas, in no module". See
   [Troubleshooting](docs/troubleshooting.md#still-on-canvas-in-no-module-in-the-report).
+- A dry run and `status` say of the lock of a file what the run says. They
+  worked that out by rules of their own, which missed cases: they announced a
+  lock for a file item that the run did not get to, as with `-m`, or for one
+  that is gone in Canvas, they announced files that the run left closed as files
+  it would open, and they left out files that the run then named as locked. They
+  now go through the uploads and the file items as the run does, without writing
+  anything. So a preview asks Canvas for each changed file that a page or a file
+  item sends, as the run does before it sends one, for hidden pages too, and for
+  a file whose upload got no answer it reads the list of the course's files.
+  "May unlock on Canvas" is no longer in the report.
 
 ### For Work on Coursewright Itself
 

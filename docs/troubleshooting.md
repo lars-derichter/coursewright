@@ -472,12 +472,9 @@ leaves that to the next `push` or `sync`, which then lists the file here. When
 somebody changed the file in Canvas in the meantime, it stays locked, and the
 report names it under "Locked on Canvas before this run, and left locked".
 
-Under "Would unlock on Canvas" a dry run and `status` say it beforehand. When
-somebody deleted the item in Canvas, or its module, they name the file under
-"May unlock on Canvas" instead. They ask Canvas nothing extra, so they do not
-know whether that file is still locked; the run itself asks, and unlocks it when
-it is. They cannot tell when a page shows the file for the first time in that
-run.
+Under "Would unlock on Canvas" a dry run and `status` say it beforehand. That
+goes for an item that somebody deleted in Canvas, too: they ask Canvas whether
+its file is still locked, as the run does.
 
 To keep the file from students, give it a file item that says
 `published: false`, lock it in **Files** in the Canvas course, or take the link
@@ -574,9 +571,9 @@ before.
 The same title names a new file whose upload got no answer: the connection
 dropped after the bytes went out, so the earlier run had no file to lock and
 said that it may be open. This run found it in **Files** and locked it. A dry
-run and `status` do not look for it. They name the file and say that students
-can open it now if the upload arrived: run `npx coursewright sync`, or lock it
-in **Files** yourself. To give it to students, publish the file item it is for.
+run and `status` name the file and say that students can open it now if the
+upload arrived: run `npx coursewright sync`, or lock it in **Files** yourself.
+To give it to students, publish the file item it is for.
 
 If students should have a file that no file item is on, open **Files** in the
 Canvas course and publish it there. If it is closed on purpose, nothing is

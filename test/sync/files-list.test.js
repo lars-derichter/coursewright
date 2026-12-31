@@ -159,14 +159,14 @@ describe('the list of the files of the course', () => {
     });
   }
 
-  it('is read once by the run after an upload without an answer', async (t) => {
+  it('is read once by a preview and by the run after an upload without an answer', async (t) => {
     const course = filesCourse(t, TREE);
     await course.run('push');
     course.write(OTHER, wrapper('c', false, 'Other'));
     await course.unanswered('push', 2);
     process.exitCode = 0;
     await course.run('status');
-    assert.equal(lists(course), 0);
+    assert.equal(lists(course), 1);
     await course.run('push');
     assert.equal(lists(course), 1);
     await course.run('push');

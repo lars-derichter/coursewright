@@ -303,13 +303,16 @@ describe('a file that a run would unlock', () => {
     await holds(course, 'push', { pruneCanvas: true }, false);
   });
 
-  /** Named with a doubt: only a request says whether the file is locked. */
-  const MAY =
-    /May unlock on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx\n[^\n]*asks Canvas/;
+  /** What a preview asks of the file, which no file item is on any more. */
+  const asksOf = (course, id) =>
+    course.canvas
+      .requests()
+      .filter(({ url }) => new URL(url).pathname === `/api/v1/files/${id}`)
+      .map(({ method }) => method);
 
-  it('is named as one it may unlock when the item was deleted in Canvas', async (t) => {
+  it('is named after one request when the item was deleted in Canvas', async (t) => {
     for (const here of [true, false]) {
-      const { course } = await pushed(t, SHARED);
+      const { course, id } = await pushed(t, SHARED);
       const row = course.state().modules['01-start'].items[ITEM];
       course.canvas.dropItem(row.module_item_id);
       if (here) course.remove(ITEM);
@@ -319,11 +322,25 @@ describe('a file that a run would unlock', () => {
         ...(here ? [['push', { dryRun: true }], ['status']] : []),
       ]) {
         const said = await preview(course, command, more);
-        assert.match(said, MAY, command);
-        assert.doesNotMatch(said, /Would unlock/);
+        assert.match(said, WOULD, command);
+        assert.deepEqual(asksOf(course, id), ['GET'], command);
       }
       assert.match(await course.run('sync', options), REPORT);
     }
+  });
+
+  it('is not named when Canvas will not say whether it is locked', async (t) => {
+    const { course, id } = await pushed(t, SHARED);
+    const row = course.state().modules['01-start'].items[ITEM];
+    course.canvas.dropItem(row.module_item_id);
+    course.remove(ITEM);
+    course.canvas.failFile('GET', id);
+    const said = await preview(course, 'push', { dryRun: true });
+    assert.doesNotMatch(said, /Would unlock/);
+    assert.match(
+      said,
+      /Whether 01-start\/_files\/course\.docx is locked on Canvas could not be asked \(/,
+    );
   });
 
   it('is named so when the module of the item was deleted in Canvas', async (t) => {
@@ -332,7 +349,7 @@ describe('a file that a run would unlock', () => {
       course.state().modules['02-next'].canvas_module_id,
     );
     course.remove('02-next');
-    assert.match(await preview(course, 'sync', { dryRun: true }), MAY);
+    assert.match(await preview(course, 'sync', { dryRun: true }), WOULD);
     assert.match(await course.run('sync'), REPORT);
   });
 
@@ -347,7 +364,7 @@ describe('a file that a run would unlock', () => {
       course.remove(ITEM);
       const command = published ? 'push' : 'pull';
       const said = await preview(course, command, { dryRun: true });
-      assert.doesNotMatch(said, /(May|Would) unlock/);
+      assert.doesNotMatch(said, /Would unlock/);
     }
   });
 
@@ -360,7 +377,7 @@ describe('a file that a run would unlock', () => {
     course.canvas.dropItem(row.module_item_id);
     course.remove(ITEM);
     const said = await preview(course, 'push', { dryRun: true });
-    assert.doesNotMatch(said, /(May|Would) unlock/);
+    assert.doesNotMatch(said, /Would unlock/);
   });
 });
 
