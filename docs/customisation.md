@@ -465,11 +465,12 @@ the website. The key is optional and `false` by default; a value other than
 `npx coursewright clear` after you change it, since the site's cache keeps pages
 compiled the old way.
 
-With either value, the website reads an HTML comment as Docusaurus does by
-default, with `markdown.mdx1Compat.comments` on, and the exports and Canvas
-follow that setting: a `docusaurus.config.js` of your own that turns it off, as
-`future: { v4: true }` does, changes where some comments end on the website
-alone.
+With either value, the website reads an HTML comment with Docusaurus's
+`markdown.mdx1Compat.comments` on. The site configuration sets it, so
+`future: { v4: true }` in a `docusaurus.config.js` of your own, which turns the
+rest of that group off, leaves it on. The exports and Canvas follow that
+reading: a configuration that sets it to `false` changes where some comments end
+on the website alone.
 
 ## Pre-Ship Checks
 

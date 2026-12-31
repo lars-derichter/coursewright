@@ -978,6 +978,11 @@ migration, which `npx coursewright migrate` carries out and
 - The markdown export takes out a comment right behind the bracket of what is no
   link, `[plan](<!-- old.md --> plan.md)`, as the website hides it there. The
   export kept it, and what the comment said was in the file.
+- The site configuration sets `markdown.mdx1Compat.comments` on, where it left
+  that to Docusaurus's default. The exports and Canvas end an HTML comment where
+  that setting makes the website end it, and `future: { v4: true }` in a
+  `docusaurus.config.js` of your own turned the default off, for the website
+  alone. Nothing changes for a course without that flag.
 - A markdown export keeps the words behind a link with `<!--` in its title or
   its address when a `-->` follows,
   `[plan](plan.md "<!-- old") and more --> text`. It took that for a comment and

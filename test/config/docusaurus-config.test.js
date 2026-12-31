@@ -358,8 +358,8 @@ describe('createConfig for a project apart from the package', () => {
   });
 
   // The exports and a push end a comment where this plugin of Docusaurus's
-  // ends it (lib/export/mask.js). It is on by default, and the default is
-  // Docusaurus's to change: docs/customisation.md says what follows.
+  // ends it (lib/export/mask.js): docs/customisation.md says what follows
+  // from turning it off.
   it('has a comment read by the plugin of Docusaurus that the exports follow', () => {
     for (const mdx of ['', 'markdown:\n  mdx: true\n']) {
       withThinProject(`title: Thin\n${mdx}`, (dir) => {
@@ -370,6 +370,21 @@ describe('createConfig for a project apart from the package', () => {
         assert.equal(markdown.mdx1Compat.comments, true);
       });
     }
+  });
+
+  // `future: { v4: true }` turns off every setting of the group that a
+  // configuration leaves to Docusaurus, as Docusaurus 4 will.
+  it('keeps that plugin on under the flags of Docusaurus 4', () => {
+    withThinProject('title: Thin\n', (dir) => {
+      const { markdown } = validateConfig(
+        { ...createConfig(dir), future: { v4: true } },
+        'docusaurus.config.js',
+      );
+      assert.equal(markdown.mdx1Compat.comments, true);
+      // The others of the group are still Docusaurus's to switch.
+      assert.equal(markdown.mdx1Compat.admonitions, false);
+      assert.equal(markdown.mdx1Compat.headingIds, false);
+    });
   });
 
   it('makes an item with published: false a draft, and leaves others alone', async () => {
