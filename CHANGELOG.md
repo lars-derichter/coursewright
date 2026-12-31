@@ -3088,6 +3088,16 @@ migration, which `npx coursewright migrate` carries out and
   they read the course. With forty changed files of 5 MB and one of 200 MB, a
   `status` took 8.6 seconds and takes 3.8. A run still reads a file at the
   moment it sends it.
+- A run with `-m` no longer leaves a conflict behind in another module. When the
+  same file was used in two modules, by a file item in one and a page or a
+  second file item in the other, and new contents went up with a `push` or a
+  `sync` for one of the two, the next `status` reported a conflict for the file
+  item in the other module and exited 1, and the next `sync` settled it as
+  "local won". A title that a colleague had given that file item in Canvas in
+  the meantime was lost with it. The same came of a `pull` or a `sync` for one
+  module that brought down a file somebody had replaced in Canvas. Now the other
+  module has nothing left to do, as after a run of the whole course, and a page
+  there is no longer sent again for a file it already shows.
 
 ### For Work on Coursewright Itself
 

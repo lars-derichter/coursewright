@@ -322,6 +322,11 @@ function fakeCanvasModules({
     module(moduleId) {
       return { ...moduleOf(moduleId).module };
     },
+    /** Give one item another title in its module, as "Edit" there does. */
+    retitleItem(itemId, title) {
+      const { items } = holderOf(itemId);
+      items.find((item) => String(item.id) === String(itemId)).title = title;
+    },
     /** Publish or unpublish one item in Canvas, as its button there does. */
     publishItem(itemId, published = true) {
       const { items } = holderOf(itemId);

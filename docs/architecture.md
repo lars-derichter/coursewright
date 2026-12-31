@@ -669,7 +669,11 @@ takes one request there. A run that only lists them asks nothing and says
 nothing of the lock. The upload that causes such a replacement also moves every
 other row in `.canvas-sync.json` that named the old id onto the new one, the way
 Canvas moves the module items, once a read of the old id confirms it now answers
-with the replacement.
+with the replacement. A row whose item the run does not write, because its
+module is outside a run with `-m`, takes the bytes along as well
+(`settleHolders`): both sides have them, so the next run has nothing to do for
+it, as after a run of the whole course. A pull does the same for the other file
+items on a file that somebody replaced in Canvas (`settleHoldersHere`).
 
 Where only the lock is asked, the list of the course's files says it for all
 such files, at one request for every hundred files of the course: in a `status`,
@@ -1357,11 +1361,9 @@ the next `sync` takes the state.
 The same bytes uploaded again do the opposite: Canvas keeps the id of the file
 and unlocks it, whatever locked it. Within one run a file goes up once
 (`sentAlready`). A page sends bytes Canvas already has whenever the state knows
-less than Canvas holds: after a run with `-m` for the module of the file item
-alone, since the `sha256` of the page's row stays behind on purpose, after an
-interrupted run, and with a row that is lost. A new file item on a file that a
-page already embeds sends them too when the state does not prove that Canvas has
-them.
+less than Canvas holds: after an interrupted run, and with a row that is lost. A
+new file item on a file that a page already embeds sends them too when the state
+does not prove that Canvas has them.
 
 Before it sends them over a file that it knows to be locked, the run compares
 the two (`lockedWith`): a file of the same size is downloaded, and with the same

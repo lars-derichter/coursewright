@@ -657,9 +657,15 @@ describe('bytes Canvas already has, sent again for a page', () => {
 
   it('are not sent when the row of the file item knows of them', async (t) => {
     const { course } = await pushed(t, ACROSS);
+    const { sha256: before } = embedded(course);
     course.write(DOCX, 'v2');
     await course.run('push', { module: '02-next' });
     const id = embedded(course).canvas_file_id;
+    // As a run of an earlier release left the row of the page.
+    const state = course.state();
+    state.files[DOCX].sha256 = before;
+    delete state.files[DOCX].canvas_updated_at;
+    course.setState(state);
     await course.run('push');
     const [put, ...more] = written(course);
     assert.match(put, /^PUT .*\/pages\//);

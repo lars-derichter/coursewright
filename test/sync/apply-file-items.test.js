@@ -1715,8 +1715,8 @@ describe('rows that name a file an upload replaced', () => {
     );
     assert.equal(
       state.files[EMBED].sha256,
-      'what-the-page-uploaded',
-      'the hash describes what that row’s own upload sent',
+      hashBinaryBytes(Buffer.from('PDF-BYTES')),
+      'the page shows the bytes the wrapper sent',
     );
   });
 
