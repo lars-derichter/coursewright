@@ -149,6 +149,22 @@ describe('the list of the files of the course', () => {
       0,
       { ...TREE, [ITEM]: wrapper('b', false) },
     ],
+    [
+      // The file of the two is moved out of the way, and named after the binary
+      // of the one that goes. The preview goes through the plan twice for it.
+      'when one of two unpublished items goes to a file that a page has sent',
+      (course) => {
+        course.write('01-start/_files/c.docx', 'c2');
+        course.write(OTHER, wrapper('a', false, 'Other'));
+      },
+      0,
+      0,
+      {
+        ...TREE,
+        [ITEM]: wrapper('c', false),
+        [OTHER]: wrapper('c', false, 'Other'),
+      },
+    ],
   ]) {
     it(`is read ${times === 0 ? 'by no run' : 'once'} ${what}`, async (t) => {
       for (const [command, options, expected] of [
