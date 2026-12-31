@@ -116,9 +116,9 @@ before a push what would otherwise stop the deploy.
 ### Alerts Not Rendering
 
 Coursewright's alert plugin requires the exact syntax `> [!TYPE]` on a new line
-inside a blockquote. Make sure there's no space before the `[` and the type is
-one of: NOTE, TIP, IMPORTANT, WARNING, ATTENTION (or its synonym CAUTION),
-CHECK.
+inside a blockquote. Make sure the type is one of NOTE, TIP, IMPORTANT, WARNING,
+ATTENTION (or its synonym CAUTION) and CHECK, in any case, and that no backslash
+stands before a bracket: `\[!NOTE]` is text.
 
 ### The Deploy Runs, but Nothing Is Published
 

@@ -422,10 +422,7 @@ describe('the GFM fixture on the website', () => {
   before(async () => {
     body = parseHtml(await renderSite());
   });
-  declare(SITE_CHECKS, () => body, {
-    'an alert with a lowercase marker':
-      'C-22: the site reads only an uppercase marker',
-  });
+  declare(SITE_CHECKS, () => body, {});
 });
 
 describe('the GFM fixture on Canvas', () => {
@@ -436,8 +433,6 @@ describe('the GFM fixture on Canvas', () => {
   declare(HTML_CHECKS, () => body, {
     'a footnote, its marker linked to its note':
       'S-14: Canvas gets the marker and the note as plain text',
-    'an alert with a lowercase marker':
-      'C-22: the Canvas converter reads only an uppercase marker',
     [SCRIPT]:
       'S-32: the push sends <script> as it is, and leaves the stripping to Canvas',
   });
@@ -453,9 +448,6 @@ describe(
     before(() => {
       typst = renderExport();
     });
-    declare(TYPST_CHECKS, () => typst, {
-      'an alert with a lowercase marker':
-        'C-22: the export reads only an uppercase marker, as the website does',
-    });
+    declare(TYPST_CHECKS, () => typst, {});
   },
 );

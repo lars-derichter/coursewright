@@ -41,12 +41,9 @@ is a good introduction.
 
 One page with every construct above, `test/fixtures/every-gfm-construct.md` in
 the Coursewright repository, is rendered through all three outputs by a test,
-one check per construct per output. Besides footnotes on Canvas, it records
-these gaps, each still to be fixed:
+one check per construct per output. Besides footnotes on Canvas, it records this
+gap, still to be fixed:
 
-- An alert marker in lower case (`> [!tip]`) is an alert on GitHub only: the
-  website, Canvas and the exports show a quote that starts with "[!tip]". Write
-  the marker in capitals.
 - A `<script>` element, which GitHub shows as text, is in what a push sends to
   Canvas as it is, and Canvas removes it when it saves the page.
 
@@ -325,6 +322,10 @@ styling in the Docusaurus preview, in PDF and Word exports, and on Canvas.
 >
 > Verification step or checklist item.
 ```
+
+The marker may be in any case, as on GitHub: `> [!note]` is the same alert as
+`> [!NOTE]` on the website, on Canvas and in the exports. A pull writes it in
+capitals.
 
 Each type displays with a distinct colour, icon, and title. Titles follow the
 course language set in `course.config.yml` (English: Note, Tip, Important,

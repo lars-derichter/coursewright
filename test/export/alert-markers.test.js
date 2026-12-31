@@ -2,6 +2,7 @@ const { before, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 
+const { ALERT_KIND_MAP } = require('../../lib/convert/alert-icons');
 const { markdownToHtml } = require('../../lib/convert/markdown-to-html');
 const { alertsToDivs } = require('../../lib/export/preprocess');
 const remarkGfmAlerts = require('../../src/plugins/remark-gfm-alerts');
@@ -34,17 +35,22 @@ const READERS = {
 };
 
 const QUOTES = [
-  '> [!note]\n> Text.',
-  '> [!Note]\n> Text.',
-  '> [!note] Text.',
-  '> [!attention]\n> Text.',
-  '> [!check]\n> Text.',
   '> [!HINT]\n> Text.',
   '> [!HINT] Text.',
-  // The name of a property that every object has.
+  '> [!hint]\n> Text.',
+  // The names of properties that every object has.
   '> [!constructor]\n> Text.',
+  '> [!CONSTRUCTOR]\n> Text.',
+  '> [!__proto__]\n> Text.',
+  '> [!__PROTO__]\n> Text.',
+  '> [!toString]\n> Text.',
+  '> [!tostring]\n> Text.',
+  // The capital of the dotless i is the I of TIP.
+  '> [!t\u0131p]\n> Text.',
   // A backslash makes text of a bracket, and so of the marker.
   '> \\[!NOTE]\n> Text.',
+  '> \\[!note]\n> Text.',
+  '> [!Note\\]\n> Text.',
   '> [!NOTE\\]\n> Text.',
   '> &#91;!NOTE]\n> Text.',
 ];
@@ -58,6 +64,15 @@ const ALERTS = {
   '> [!NOTE]': 'note',
   '> [!ATTENTION]\n> Text.': 'caution',
   '> [!CHECK]\n> Text.': 'check',
+  '> [!note] Text.': 'note',
+  '> [!nOtE]\n>\n> Text.': 'note',
+  // Every marker there is, in the cases a person types.
+  ...Object.fromEntries(
+    Object.entries(ALERT_KIND_MAP).flatMap(([word, kind]) => [
+      [`> [!${word}]\n> Text.`, kind],
+      [`> [!${word[0].toUpperCase()}${word.slice(1)}]\n> Text.`, kind],
+    ]),
+  ),
 };
 
 for (const [name, kindOf] of Object.entries(READERS)) {
@@ -75,6 +90,20 @@ for (const [name, kindOf] of Object.entries(READERS)) {
   });
 }
 
+describe('an alert in a list item or a quote', () => {
+  // The export reads none there; docs/limitations.md says so.
+  for (const md of [
+    '- > [!ATTENTION]\n  > Text.',
+    '- > [!attention]\n  > Text.',
+    '> > [!Attention]\n> > Text.',
+  ]) {
+    it(`is one on the website and on Canvas: ${JSON.stringify(md)}`, () => {
+      assert.equal(READERS.website(md), 'caution');
+      assert.equal(READERS.Canvas(md), 'caution');
+    });
+  }
+});
+
 describe('an export of a quote that is no alert', () => {
   it('keeps the marker as text, with every line of the quote', () => {
     for (const md of QUOTES) assert.equal(alertsToDivs(md), md);
@@ -91,6 +120,9 @@ describe('a marker with a link or a definition made of it', () => {
     ['> [!NOTE][a]\n> Text.\n\n[a]: page.md', null, 'note', 'note'],
     ['> [!NOTE]: word\n> Text.', null, null, 'note'],
     ['> [!NOTE]: two words\n> Text.', 'note', 'note', 'note'],
+    ['> [!note](page.md)\n> Text.', null, 'note', 'note'],
+    ['> [!note][a]\n> Text.\n\n[a]: page.md', null, 'note', 'note'],
+    ['> [!note]: word\n> Text.', null, null, 'note'],
   ]) {
     it(`is read by each in its own way: ${JSON.stringify(md)}`, () => {
       assert.deepEqual(

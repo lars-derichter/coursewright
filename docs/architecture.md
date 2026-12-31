@@ -1739,12 +1739,13 @@ out of the sync state) is for a file that is there.
 
 - Strips YAML frontmatter
 - Uses `marked` with GFM extensions
-- `marked-alert` handles `> [!NOTE]` etc. `[!ATTENTION]`, this project's
-  spelling of GitHub's `[!CAUTION]`, is rewritten to it in the source before
-  parsing. That is the one rewrite here that works on text rather than on
-  tokens, so it runs through `replaceOutsideCode`
-  (`lib/convert/link-resolver.js`) and skips fenced blocks and inline code: a
-  lesson that documents the alert syntax keeps saying what its author wrote
+- `marked-alert` handles `> [!NOTE]` etc., and knows a marker by its kind in
+  capitals. A marker in another case, `[!note]`, and `[!ATTENTION]`, this
+  project's spelling of GitHub's `[!CAUTION]`, are handed to it in that form, in
+  the tokens of the quote and never in the text of the page: a lesson that
+  documents the alert syntax keeps saying what its author wrote. `alertKindOf`
+  (`lib/convert/alert-icons.js`) says which markers there are, to the website's
+  plugin and to the exports as well
 - Custom renderer produces inline-styled alert HTML with Canvas-hosted SVG
   icons. The icon is decorative and carries an empty `alt`: the alert's title
   says the same thing in words, right beside it

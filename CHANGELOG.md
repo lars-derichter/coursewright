@@ -567,12 +567,6 @@ migration, which `npx coursewright migrate` carries out and
   an export read it, so nothing said what was wrong. Rename the file or the
   folder; a link to it follows when you use `rename-item`. See
   [The Folder Structure Is a Contract](docs/limitations.md#the-folder-structure-is-a-contract).
-- **For a course that exports to PDF or Word with an alert marker in lower
-  case:** `> [!note]`, `> [!Tip]` and any other marker that is not in capitals
-  was an alert in the document. It is a quote that starts with "[!note]" there
-  now, as it always was on the website and on Canvas: the export reads the
-  marker as those two do. Write the marker in capitals, `> [!NOTE]`, for an
-  alert in all three.
 
 ### New
 
@@ -937,6 +931,13 @@ migration, which `npx coursewright migrate` carries out and
   fence there, and what that fence was to open was read as markdown, with its
   links and images. An export closes such a block at the end of its page now,
   and in an alert, where it took the end of the alert in.
+- The website and Canvas read the marker of an alert in any case, as GitHub and
+  the PDF and Word exports do: `> [!note]`, `> [!Note]` and `> [!NOTE]` are the
+  same alert in every output. The first two were a quote that starts with
+  "[!note]" on the website and on Canvas. A page that is on Canvas already gets
+  its alert when it next changes, and a pull writes the marker in capitals. A
+  push also reads `[!ATTENTION]` as an alert in a list item or in another quote,
+  as it did the other markers and as the website does.
 - A PDF or Word export reads `> [!NOTE]` with a line of `===` or `---` right
   under its first text as the website does: as a quote with a heading, "[!NOTE]
   Title". It was an alert in the document only. An empty `>` line after the
@@ -3019,13 +3020,13 @@ migration, which `npx coursewright migrate` carries out and
   Markdown construct, `test/fixtures/every-gfm-construct.md`, through the
   website's markdown pipeline, the Canvas converter and the export's pandoc
   call, with one assertion per construct per output. A construct an output lacks
-  is a `todo` test named by its finding: footnotes on Canvas (S-14), lowercase
-  alert markers in all three (C-22) and a `<script>` in what a push sends
-  (S-32). That the website serves a `<script>` as the author wrote it is held as
-  an ordinary test. The export half skips, saying so, without pandoc; the
-  `export` job in CI runs it, with `test/export/page-content.test.js`, which
-  holds what a page's own text can and cannot do in an export.
-  `docs/markdown.md` and `docs/limitations.md` list the gaps.
+  is a `todo` test named by its finding: footnotes on Canvas (S-14) and a
+  `<script>` in what a push sends (S-32). That the website serves a `<script>`
+  as the author wrote it is held as an ordinary test. The export half skips,
+  saying so, without pandoc; the `export` job in CI runs it, with
+  `test/export/page-content.test.js`, which holds what a page's own text can and
+  cannot do in an export. `docs/markdown.md` and `docs/limitations.md` list the
+  gaps.
 - Every release commit bumps `vscode/package.json` with
   `npm --prefix vscode version` and renames `## Unreleased` in
   `vscode/CHANGELOG.md`, and `npm test` fails when the extension's version

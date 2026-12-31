@@ -12,7 +12,8 @@ output.
 ## Syntax
 
 Alerts use the blockquote alert syntax: the type marker on its own line, then
-the text on the following line(s):
+the text on the following line(s). The marker works in any case, `[!note]` as
+well as `[!NOTE]`:
 
 ```markdown
 > [!NOTE]

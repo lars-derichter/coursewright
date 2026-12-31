@@ -11,6 +11,7 @@ const { LABEL_SETS } = require('../../lib/config/labels');
 const { ALERT_KINDS, loadTheme } = require('../../lib/config/theme');
 const {
   ALERT_KIND_MAP,
+  alertKindOf,
   readIconSvg,
 } = require('../../lib/convert/alert-icons');
 
@@ -38,20 +39,13 @@ function visit(tree, type, visitor) {
 }
 
 /**
- * The alert markers, as they are written in markdown, mapped to the CSS variant
- * each renders as. Derived from ALERT_KIND_MAP in lib/convert/alert-icons.js so
- * the preview site and the PDF export recognise exactly the same set, aliases
- * (`ATTENTION` for `CAUTION`) included.
+ * An alert marker, in any case, as GitHub reads it. Derived from ALERT_KIND_MAP
+ * in lib/convert/alert-icons.js so the preview site and the PDF export recognise
+ * exactly the same set, aliases (`ATTENTION` for `CAUTION`) included.
  */
-const ALERT_TYPES = Object.fromEntries(
-  Object.entries(ALERT_KIND_MAP).map(([marker, cssType]) => [
-    marker.toUpperCase(),
-    { cssType },
-  ]),
-);
-
 const ALERT_PATTERN = new RegExp(
-  `^\\[!(${Object.keys(ALERT_TYPES).join('|')})\\]\\s*\\n?`,
+  `^\\[!(${Object.keys(ALERT_KIND_MAP).join('|')})\\]\\s*\\n?`,
+  'i',
 );
 
 /**
@@ -106,9 +100,7 @@ function remarkGfmAlerts(options = {}) {
       const match = firstText.match(ALERT_PATTERN);
       if (!match) return;
 
-      const alertKey = match[1];
-      const alertDef = ALERT_TYPES[alertKey];
-      if (!alertDef) return;
+      const [, marker] = match;
 
       // The parser has taken the backslash out of `\[!NOTE]`, which is text
       // and no marker: to Canvas, to an export and on GitHub. So the marker is
@@ -119,9 +111,9 @@ function remarkGfmAlerts(options = {}) {
         typeof file?.value === 'string' &&
         at !== undefined &&
         file.value[node.position?.start.offset] === '>';
-      if (isPlaced && !file.value.startsWith(`[!${alertKey}]`, at)) return;
+      if (isPlaced && !file.value.startsWith(`[!${marker}]`, at)) return;
 
-      const { cssType } = alertDef;
+      const cssType = alertKindOf(marker);
       const title = titles[cssType];
       const iconDataUri = ICON_DATA_URIS[cssType];
 
