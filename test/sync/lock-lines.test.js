@@ -342,6 +342,21 @@ const DIFFERED = {
     (course) => course.write(OTHER, wrapper('b', false, 'Other')),
     [],
   ],
+  'new contents go over a file that a row of a deleted item has as well': [
+    {
+      ...WITH_NEXT,
+      [PAGE]: page(['b']),
+      [ITEM]: wrapper('a', false),
+      [OTHER]: wrapper('a', true, 'Other'),
+      [NEXT]: nextTo('b', true),
+    },
+    (course) => {
+      course.remove(ITEM);
+      course.write(A, 'a2');
+      course.write(NEXT, nextTo('a', false));
+    },
+    [],
+  ],
   'an item is unpublished here and its file locked in Canvas': [
     { [PAGE]: page(['b']), [ITEM]: wrapper('b', true) },
     (course) => {
