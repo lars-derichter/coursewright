@@ -268,9 +268,12 @@ function orphanDeleted(orphan, side, run) {
  * @param {string} [unconfirmed]      - 'cannot-ask' or 'declined', when the
  *                                      flag was given and the prune stopped.
  * @param {string} flag               - The flag that prunes this side.
+ * @param {object[]} orphans          - What is listed above the line. One with
+ *   a `reason` is not deleted by the flag alone.
  * @returns {string}
  */
-function orphanFooter(pruning, unconfirmed, flag) {
+function orphanFooter(pruning, unconfirmed, flag, orphans) {
+  const held = orphans.filter(({ reason }) => reason).length;
   if (pruning) return '  Nothing above was deleted; each line says why.';
   if (unconfirmed === 'cannot-ask')
     return (
@@ -279,7 +282,11 @@ function orphanFooter(pruning, unconfirmed, flag) {
     );
   if (unconfirmed === 'declined')
     return '  Nothing was deleted: you answered no to the prune.';
-  return `  Nothing was deleted. \`${flag}\` is what deletes these.`;
+  if (held === orphans.length) {
+    return '  Nothing was deleted; each line says why.';
+  }
+  const but = held > 0 ? ', but not one that a line gives a reason for' : '';
+  return `  Nothing was deleted. \`${flag}\` is what deletes these${but}.`;
 }
 
 /**
@@ -297,10 +304,15 @@ function orphanFooter(pruning, unconfirmed, flag) {
  * Called only for orphans that survived the filter, so `pruned` still true on
  * an executed run means exactly "attempted, and it did not land".
  */
-function orphanNotes(orphan, run) {
+function orphanNotes(orphan, side, run) {
   const notes = [];
   if (orphan.reason) notes.push(orphan.reason);
-  if (
+  const held = run.heldBack.get(orphan.itemPath);
+  if (orphan.coveredByModule && run.heldModules.has(orphan.moduleFolder)) {
+    notes.push(`left alone with its ${side === 'local' ? 'folder' : 'module'}`);
+  } else if (run.executed && orphan.pruned === true && held) {
+    notes.push(`left alone: ${held}`);
+  } else if (
     run.executed &&
     orphan.pruned === true &&
     !run.gone.has(orphan.itemPath)
@@ -1086,6 +1098,19 @@ function buildReport(report, options = {}) {
     executed: Array.isArray(options.applied),
     ...pathsAfter(options.renames),
     landed: appliedIndex(options.applied),
+    // The folders whose module or whose own delete the plan held back, by which
+    // an item in one of them stays as well.
+    heldModules: new Set(
+      [...(report.orphans.canvas || []), ...(report.orphans.local || [])]
+        .filter(({ kind, reason }) => kind === 'module' && reason)
+        .map(({ moduleFolder }) => moduleFolder),
+    ),
+    // What only the executor could refuse, in the words for the line itself.
+    heldBack: new Map(
+      (report.skipped || [])
+        .filter(({ itemPath, why }) => itemPath && why)
+        .map(({ itemPath, why }) => [itemPath, why]),
+    ),
     kept: new Map(
       (options.kept || [])
         .filter(({ gone }) => !gone)
@@ -1312,7 +1337,7 @@ function buildReport(report, options = {}) {
                 `${unusedBut(orphan)}${lockedNote(orphan)}`
             : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"` +
               lockedNote(orphan);
-      const why = orphanNotes(orphan, run);
+      const why = orphanNotes(orphan, 'canvas', run);
       const site = orphan.sitePage
         ? `. An .mdx file is a page of the website and no longer goes to ` +
           `Canvas; \`--prune-canvas\` removes ${OLD_UPLOAD}, and ` +
@@ -1328,6 +1353,7 @@ function buildReport(report, options = {}) {
           options.pruneCanvas,
           options.pruneCanvasUnconfirmed,
           '--prune-canvas',
+          orphans,
         ),
       );
       if (!options.pruneCanvas) body.push(`  ${BACKUP_HINT}`);
@@ -1362,7 +1388,7 @@ function buildReport(report, options = {}) {
       orphan.kind === 'module'
         ? `folder "${orphan.moduleFolder}" (${plural(orphan.itemCount || 0, 'item')})`
         : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"`;
-    const why = orphanNotes(orphan, run);
+    const why = orphanNotes(orphan, 'local', run);
     return `  - ${run.at(orphan.itemPath || orphan.moduleFolder)}: ${what}${why}`;
   };
   const isGone = (orphan) =>
@@ -1377,6 +1403,7 @@ function buildReport(report, options = {}) {
         options.pruneLocal,
         options.pruneLocalUnconfirmed,
         '--prune-local',
+        orphansHere,
       ),
     );
     if (!options.pruneLocal) body.push(`  ${BACKUP_HINT}`);

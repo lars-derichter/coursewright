@@ -617,14 +617,15 @@ in `file_ref`, that is no item (`pagesBesideItems` in
 `lib/convert/course-scanner.js`): an `.mdx` page, the home page, a page nested
 too deep, and a file with an internal name. A subfolder that is deleted by
 itself, after its text header went on Canvas, is held to the rule for a file no
-sync reads by the executor, which looks into the folder before it deletes it
-(`firstFileIn`): what it finds there is an entry under "Skipped" as well, and
-the planner still names the delete in a dry run. An item outside the subfolder,
-in the same module or in another, that uses one of its files holds the folder
-back in the planner, as it does for a module. The items in the subfolder still
-go, and an item of the same module that this run deletes too does not count. A
-file without a wrapper is held to the same question when its own item is gone
-from Canvas (`planFileDeletes`).
+sync reads by the planner, with the list the gather makes for a module
+(`localOnly`), so a dry run names no such delete. The executor looks into the
+folder once more before it deletes it (`firstFileIn`), for a file written since;
+what it finds there is an entry under "Skipped" as well. An item outside the
+subfolder, in the same module or in another, that uses one of its files holds
+the folder back in the planner, as it does for a module. The items in the
+subfolder still go, and an item of the same module that this run deletes too
+does not count. A file without a wrapper is held to the same question when its
+own item is gone from Canvas (`planFileDeletes`).
 
 Content is looked up first, the filename second, and a match on the name alone
 is marked `heldByName` on the orphan, which the report and the prompt word as a

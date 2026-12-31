@@ -113,6 +113,8 @@ describe('a local prune of a subfolder that holds a file no sync reads', () => {
     return course;
   }
 
+  // Each with what the line names: a folder no sync reads stands for all in it,
+  // as it does where a whole module stays.
   const LEFT = {
     'a draft kept out of every output': '02-b/02-sub/_draft-notes.md',
     'a file whose name starts with a dot': '02-b/02-sub/.notes',
@@ -128,7 +130,7 @@ describe('a local prune of a subfolder that holds a file no sync reads', () => {
       assert.match(
         output,
         new RegExp(
-          `02-b/02-sub \\(folder-not-empty\\): .*${file.slice('02-b/02-sub/'.length)}`,
+          `02-b/02-sub \\(folder-not-empty\\): 02-b/02-sub/ holds ${file.split('/').slice(0, 3).join('/')}`,
         ),
       );
       assert.equal(process.exitCode, 1);

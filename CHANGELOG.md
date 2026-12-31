@@ -3128,6 +3128,14 @@ migration, which `npx coursewright migrate` carries out and
   created and nothing about the file. Under `-m` the line also says when the
   file is of a module that the run leaves out. See
   ["Moved to Another Folder on Canvas" in the Report](docs/troubleshooting.md#moved-to-another-folder-on-canvas-in-the-report).
+- A dry run of a prune holds back what the run holds back. `--prune-local`
+  leaves a subfolder that holds a file no sync reads, such as a
+  `_draft-notes.md`; its dry run announced the delete and exited 0, and now
+  names the files and exits 1, as the run does. Every folder, file and item that
+  a prune leaves says why on its own line, one in a module that stays included;
+  a folder left for files that other pages use has all of those files named,
+  where the report had "and 1 more such file"; and a report without the flag no
+  longer promises that `--prune-local` deletes a subfolder it would leave.
 
 ### For Work on Coursewright Itself
 
