@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   closeOpenBlock,
   definitionTabs,
+  endRunOnComments,
   maskCode,
   maskLiteral,
 } = require('../../lib/export/mask');
@@ -291,5 +292,43 @@ describe('a fence a page leaves open', () => {
       closeOpenBlock('[later]:\n~~~\ncode\n'),
       '[later]:\n~~~\ncode\n~~~',
     );
+  });
+});
+
+// The website reads a comment with a plugin of Docusaurus's own, on by default
+// (`markdown.mdx1Compat.comments`), and pandoc as any markdown.
+describe('a comment that the website reads on below its quote or item', () => {
+  it('ends where its quote or item does, and the rest of it is gone', () => {
+    for (const [page, cut] of [
+      ['> A\n> <!-- x\n\ny -->\n\nB', '> A\n> <!-- x\n\nB'],
+      ['- A\n  <!-- x\n\ny\n-->\n- B', '- A\n  <!-- x\n- B'],
+      ['> <!-- x\nlazy\n> y -->\n\nB', '> <!-- x\n\nB'],
+      ['[^1]: A\n\n    <!-- x\n\ny -->\n\nB', '[^1]: A\n\n    <!-- x\n\nB'],
+      // What stands behind the `-->` is text.
+      ['> <!-- x\n\ny --> B\n\nC', '> <!-- x\n B\n\nC'],
+    ]) {
+      assert.equal(endRunOnComments(page), cut, JSON.stringify(page));
+    }
+  });
+
+  it('is left alone where it ends with them on the website too', () => {
+    for (const page of [
+      // Closed in the quote, or at the margin of the page.
+      '> <!-- x\n> y -->\n\nB',
+      '<!-- x\n\ny -->\n\nB',
+      // A line that starts a quote, an item or a footnote of its own ends it.
+      '- A\n  <!-- x\n> y -->\n\nB',
+      '> - A\n>   <!-- x\n> - y -->\n\nB',
+      '1. A\n   <!-- x\n\n2. y -->\n\nB',
+      '- A\n  <!-- x\n\n[^1]: y -->\n\nB[^1]',
+      // Nothing closes it.
+      '> <!-- x\n\ny\n\nB',
+      // In a line of text it is none, and in a block of other HTML it is not
+      // read on.
+      '> A <!-- x\n\ny -->\n\nB',
+      '> <div>\n> <!-- x\n\ny -->\n\nB',
+    ]) {
+      assert.equal(endRunOnComments(page), page, JSON.stringify(page));
+    }
   });
 });

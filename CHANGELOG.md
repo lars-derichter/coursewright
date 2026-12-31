@@ -956,6 +956,16 @@ migration, which `npx coursewright migrate` carries out and
   a comment inside a `<div>` ends at its first blank line, as it does on the
   website and in a PDF or Word export: what comes after that line used to be
   left out and is in the file now. Put such a comment above the `<div>`.
+- An export takes a comment out to its end where that is below the quote, the
+  list item or the footnote the comment starts in. The website reads such a
+  comment on to its `-->`, over empty lines and over lines outside the quote,
+  and stops only at a line that starts a quote, an item or a footnote of its
+  own. A PDF, Word or markdown export ended the comment with the quote and
+  printed the rest of it, the notes to yourself included. A comment that begins
+  on a line that runs on from a list item without its indentation, and closes on
+  the next line, goes out of the markdown export as well. A push still ends such
+  a comment with its quote; see
+  [Limitations](docs/limitations.md#the-website-and-the-exports-have-less-small-print).
 - A list item, a quote or a footnote with a comment and nothing else in it goes
   out of the markdown export with its marker. `- <!-- note -->` left a `-`,
   which made a heading of a line of text right above it. An empty item of a

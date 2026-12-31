@@ -284,7 +284,6 @@ describe('stripHtmlComments', () => {
       ['<div>\n<!-- x -->\nA\n</div>', '<div>\nA\n</div>'],
       ['<div>\n<!-- x\ny -->\n</div>', '<div>\n</div>'],
       ['<div>\n<!-- x\n\nA\n</div>\n\nB', '<div>\n\nA\n</div>\n\nB'],
-      ['<!-- x --> <!-- y\n\nA', 'A'],
       // There it is no comment to a browser either.
       [
         '<style>\n<!-- a { } -->\n</style>\n\nA',
@@ -293,6 +292,51 @@ describe('stripHtmlComments', () => {
     ]) {
       assert.equal(stripHtmlComments(text), left);
     }
+  });
+
+  // The website reads a comment with a plugin of Docusaurus's own, which does
+  // not end one with the quote or the item it starts in.
+  it('takes one out to its end below the quote or the item it starts in', () => {
+    for (const [text, left] of [
+      ['- A\n  <!-- x\n\ny\n-->\n- B', '- A\n- B'],
+      ['> A\n> <!-- x\n\ny -->\n\nB', '> A\n\nB'],
+      ['> [!TIP]\n> A\n> <!-- x\ny -->\n\nB', '> [!TIP]\n> A\n\nB'],
+      ['- <!-- x\n\ny -->\n\nB', 'B'],
+      // Over a line that is in the quote again, and over a rule.
+      ['> <!-- x\n\n> y -->\n\nB', 'B'],
+      ['> - A\n>   <!-- x\n> y -->\n\nB', '> - A\n\nB'],
+      ['- A\n\n  <!-- x\n---\ny -->\n\nB', '- A\n\nB'],
+      ['A[^1]\n\n[^1]: B\n\n    <!-- x\n\ny -->\n\nC', 'A[^1]\n\n[^1]: B\n\nC'],
+      // A second one on the line of a first starts a block of its own.
+      ['<!-- x --> <!-- y\n\nz -->\n\nB', 'B'],
+      ['<!-- x --> <!-- y\n\nA', ''],
+    ]) {
+      assert.equal(stripHtmlComments(text), left, JSON.stringify(text));
+    }
+  });
+
+  it('ends one with its quote or item at a line that starts another', () => {
+    for (const [text, left] of [
+      ['- A\n  <!-- x\n> y -->\n\nB', '- A\n> y -->\n\nB'],
+      ['> - A\n>   <!-- x\n> - y -->\n\nB', '> - A\n>\n> - y -->\n\nB'],
+      ['1. A\n   <!-- x\n\n2. y -->\n\nB', '1. A\n\n2. y -->\n\nB'],
+      ['- A\n  <!-- x\n\n[^1]: y -->\n\nB[^1]', '- A\n\n[^1]: y -->\n\nB[^1]'],
+      // And with nothing to close it.
+      ['- A\n  <!-- x\n\ny\n\nB', '- A\n\ny\n\nB'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left, JSON.stringify(text));
+    }
+  });
+
+  // docs/limitations.md states this: the website hides that one line alone.
+  it('takes one that nothing closes out to the end of the page', () => {
+    assert.equal(stripHtmlComments('> A\n<!-- x\nB\n\nC'), '> A');
+    assert.equal(stripHtmlComments('- A\n<!-- x\nB\n\nC'), '- A');
+  });
+
+  it('takes one out that begins on a line that runs on from a list item', () => {
+    assert.equal(stripHtmlComments('- A\nB <!-- x\ny --> C'), '- A\nB C');
+    assert.equal(stripHtmlComments('> - A\nB <!-- x\ny --> C'), '> - A\nB C');
   });
 
   it('finds them by their look in a page the parser gives up on', () => {

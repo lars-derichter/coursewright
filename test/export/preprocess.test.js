@@ -912,6 +912,18 @@ describe('preprocessItem', () => {
     );
   });
 
+  it('ends a comment where the website does, below the quote it starts in', () => {
+    // An image in the rest of the comment is none of the document.
+    assert.equal(
+      preprocessItem(
+        '> A\n> <!-- note\n\n![x](_files/x.png) more -->\n\nText.\n',
+        item,
+        ctx,
+      ),
+      '> A\n> <!-- note\n\nText.',
+    );
+  });
+
   it('keeps the note of a link out of the block a page leaves open', () => {
     const linked = {
       ...ctx,
