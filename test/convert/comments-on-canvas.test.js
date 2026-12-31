@@ -118,6 +118,16 @@ describe('what Canvas shows of a page with a comment', () => {
     ['one that is the address of a link', '[a](<!-- todo -->) c', 'a c'],
     ['the same with a title', '[a](<!-- todo --> "t") c', 'a c'],
     [
+      'one that is the address of a definition',
+      '[r]: <!-- todo -->\n\nA [r].',
+      'A r.',
+    ],
+    [
+      'the same with a title, and a <!-- in it',
+      '[r]: <!-- todo --> "<!-- t"\n\nA [r].',
+      'A r.',
+    ],
+    [
       'one behind a link by its label',
       '[a][r](<!-- b --> c)\n\n[r]: d.md',
       'a( c)',
