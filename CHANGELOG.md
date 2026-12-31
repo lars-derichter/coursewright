@@ -3187,6 +3187,12 @@ migration, which `npx coursewright migrate` carries out and
   of a renamed binary, and the next run counts that as "1 old module item
   removed". "Add `published: false` by hand" names the file and the key. See
   [Troubleshooting](docs/troubleshooting.md#may-have-made-the-page-all-the-same).
+- A question that a run could not ask is printed under `--quiet` as well:
+  whether a file was renamed, and whether a new file takes a page that is on
+  Canvas in no module. Such a run exits 0 and touches neither file, so a
+  scripted run held the question for ever without a word. The exit code stays 0.
+  See
+  [Running without a Terminal](docs/user-guide.md#running-without-a-terminal).
 
 ### For Work on Coursewright Itself
 

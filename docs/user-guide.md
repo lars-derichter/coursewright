@@ -845,6 +845,10 @@ in a script.
   raises another one, whether the new file takes it or gets one of its own.
   Nothing is made until a `sync` or a `push` in a terminal has the answer: see
   [Troubleshooting](troubleshooting.md#still-on-canvas-in-no-module-in-the-report).
+  Neither question fails the run: it exits 0 and leaves the files it is about as
+  they are, at every run until somebody answers. So the report names both, and
+  `--quiet` prints those two sections as well, under "Possible renames awaiting
+  an answer" and "Still on Canvas, in no module".
 - **A page that would lose something is skipped.** When the Canvas version holds
   an element markdown cannot, `sync` and `pull` ask before they write it over
   your file. Without an answer the file stays as it is, the report names the

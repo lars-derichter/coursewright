@@ -476,6 +476,7 @@ const BESIDE_RENAMED_TITLE =
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
 // A question no run answers for the author (`askOutside` in `cli/canvas/run.js`).
 const OUTSIDE_TITLE = 'Still on Canvas, in no module';
+const RENAMES_TITLE = 'Possible renames awaiting an answer';
 // The same two in a preview.
 const WOULD_CLOSE_TITLE =
   'Would be locked on Canvas for an unpublished file item here';
@@ -1765,7 +1766,7 @@ function buildReport(report, options = {}) {
 
   // --- Renames awaiting an answer -----------------------------------------
   section(
-    'Possible renames awaiting an answer',
+    RENAMES_TITLE,
     (report.pending.renames || []).map(
       (rename) =>
         `  ! ${rename.from} may have been renamed to ${rename.to}. Neither ` +
@@ -1902,8 +1903,9 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
 
 /**
  * The sections of the report a run under `--quiet` prints: the two that fail
- * it, the five that say what students can open on Canvas since, or cannot, and
- * the three that no later run has.
+ * it, the five that say what students can open on Canvas since, or cannot, the
+ * three that no later run has, and the two with a question that a run could not
+ * ask, which every later run without a terminal holds as well.
  */
 const QUIET_SECTIONS = new Set([
   'Skipped',
@@ -1916,6 +1918,8 @@ const QUIET_SECTIONS = new Set([
   ORPHAN_FORGOTTEN_TITLE,
   LEFT_RENAMED_TITLE,
   BESIDE_RENAMED_TITLE,
+  OUTSIDE_TITLE,
+  RENAMES_TITLE,
 ]);
 
 /**
