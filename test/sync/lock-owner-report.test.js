@@ -2,6 +2,7 @@ const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { filesCourse } = require('../helpers/files-course');
+const { lockLines } = require('../helpers/lock-lines');
 
 /**
  * Whose lock a line of the report is about: an unpublished file item of the
@@ -225,6 +226,36 @@ describe('the unpublished file item that had a file locked', () => {
     course.write(ITEM, wrapper('Item', 'key.docx', true));
     await course.run('sync');
     assert.equal(isOpen(course), true);
+  });
+
+  it('hangs on no contents of a file that the run deletes first', async (t) => {
+    const course = filesCourse(t, {
+      '01-a/_category_.json': moduleFile(true),
+      '01-a/03-page.md': page('Page', '[own](_files/own.docx)'),
+      [CLOSER]: wrapper('Closer', 'key.docx', false),
+      [ITEM]: wrapper('Item', 'key.docx', false),
+      [FILE]: 'key',
+      '01-a/_files/own.docx': 'own',
+      '01-a/_files/new.docx': 'new',
+    });
+    await course.run('push');
+    // It leaves the file and comes back, while the other item goes and takes
+    // the file along.
+    course.write(ITEM, wrapper('Item', 'own.docx', true));
+    await course.run('push', PRUNE);
+    course.write(CLOSER, wrapper('Closer', 'new.docx', false));
+    course.write(ITEM, wrapper('Item', 'key.docx', true));
+    const previews = [
+      await course.run('push', { ...PRUNE, ...DRY }),
+      await course.run('status'),
+    ];
+    const out = await course.run('push', PRUNE);
+    assert.equal(process.exitCode, 0);
+    assert.notDeepEqual(lockLines(out), []);
+    for (const preview of previews) {
+      assert.doesNotMatch(preview, /if that file has/);
+      assert.deepEqual(lockLines(preview), lockLines(out));
+    }
   });
 });
 
