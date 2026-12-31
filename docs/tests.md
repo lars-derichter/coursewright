@@ -275,23 +275,25 @@ it no longer, that a file an upload opened was locked in the next request when
 the run left it closed, that no file a file item here is on is called unused or
 deleted, that it closed a file only for a file item here that does not say
 `published: true`, that a file a page was given holds the bytes it has here,
-that the dry run before it announced only what it unlocked, and that after a
-`sync` the file items on one file have the state of that file. On the seeds of
-`npm test` the dry run also has to name the same files under the lines about a
-lock as the run. It does not on every random course, so a long run lists the
-others under a test marked `todo`, and the comment at `PREVIEWED` says what
-differs. Then the same courses go through runs in which Canvas refuses a lock,
-each followed by one in which it does not, and that one has to close every file
-the first left open. And they go through runs that die at one of their first
-eight writes, just after Canvas carried it out, each followed by the same
-command run whole, and the two together may do no more than one run may. A last
-variant loses something: the run before dies as it sends a write that Canvas
-never gets, or at a read between two writes, or it gets no answer to a `POST`
-that Canvas carried out and goes on. When the lost answer was that of an upload
-which made a file, and the run after closes that file, the sync state has to
-have said where it went. What the report of a run says is held to Canvas for one
-that failed as well. In a variant of its own somebody opens and renames a file
-in Canvas whose file item then goes to another binary.
+that the dry run before it asked Canvas nothing that the run does not and named
+the same files under the lines about a lock, and that after a `sync` the file
+items on one file have the state of that file. A run in which Canvas refuses a
+write or does not answer one is left out of the comparison with its dry run,
+because only the answer to the write says so. Then the same courses go through
+runs in which Canvas refuses a lock, each followed by one in which it does not,
+and that one has to close every file the first left open. And they go through
+runs that die at one of their first eight writes, just after Canvas carried it
+out, each followed by the same command run whole, and the two together may do no
+more than one run may. A last variant loses something: the run before dies as it
+sends a write that Canvas never gets, or at a read between two writes, or it
+gets no answer to a `POST` that Canvas carried out and goes on. When the lost
+answer was that of an upload which made a file, and the run after closes that
+file, the sync state has to have said where it went. What the report of a run
+says is held to Canvas for one that failed as well. In a variant of its own
+somebody opens and renames a file in Canvas whose file item then goes to another
+binary, and in another a colleague locks a file of their own in Canvas in the
+place of a new file item's binary, or throws away a page, which the next run
+makes again.
 
 `test/sync/hand-move-fuzz.test.js` covers what neither of the two moves: a page
 and its image, carried to another module in the editor or with `git mv`. A seed

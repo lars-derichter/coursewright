@@ -31,4 +31,19 @@ function lockLines(output) {
   return found.sort();
 }
 
-module.exports = { lockLines };
+/**
+ * The lines of a preview, held to those of the run after it: one that hangs on
+ * the contents of a file is a line of the run or it is none, and the run says
+ * which. Every other line has to be there, and there is no other.
+ */
+function foreseen(preview, output) {
+  const said = lockLines(output);
+  return lockLines(preview)
+    .flatMap((line) => {
+      const definite = line.replace(/^maybe /, '');
+      return definite === line || said.includes(definite) ? [definite] : [];
+    })
+    .sort();
+}
+
+module.exports = { foreseen, lockLines };

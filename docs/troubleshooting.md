@@ -487,13 +487,12 @@ file item. [The Lock of a File](architecture.md#the-lock-of-a-file) has the
 rules a run goes by. The report has three headings that start with these words.
 A dry run and `status` name the same files under "Locked on Canvas, and would be
 left locked", "Would lock on Canvas after all" and "Would be locked on Canvas
-for an unpublished file item here". A preview goes by what it can read before
-anything is sent. Where several file items are on one file, or `-m` leaves one
-of them out, its lines can differ from those of the run, and the report of the
-run is the one to go by. A line that ends in "if that file has other contents
-than here" or "if that file has the contents of here already" is one that the
-run prints in that case alone. The run downloads the file to compare the two,
-and a preview does not.
+for an unpublished file item here". What only an answer to the run can tell is
+in the report of the run alone: Canvas refuses a lock, or an upload gets no
+answer. A line that ends in "if that file has other contents than here" or "if
+that file has the contents of here already" is one that the run prints in that
+case alone. The run downloads the file to compare the two, and a preview does
+not.
 
 **"Locked on Canvas for an unpublished file item here".** The line ends in the
 name of the file item that closes the file. That item says `published: false`

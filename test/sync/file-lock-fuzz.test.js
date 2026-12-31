@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 
 const { filesCourse } = require('../helpers/files-course');
-const { lockLines } = require('../helpers/lock-lines');
+const { foreseen, lockLines } = require('../helpers/lock-lines');
 const { rng } = require('../helpers/sync-fuzz');
 const { hashText } = require('../../lib/project/hash');
 
@@ -32,8 +32,11 @@ const { hashText } = require('../../lib/project/hash');
  * - A run closes a file only for a file item here that does not say
  *   `published: true`: a lock set in Canvas closes the file it was set on and no
  *   other.
- * - A dry run writes nothing, and names as "Would unlock" what the run after it
- *   unlocks and nothing else.
+ * - A dry run writes nothing, asks Canvas nothing that the run after it does not,
+ *   and has every line about a lock that the run prints and no other. A line that
+ *   hangs on what is in a file is one of the run or none, and the run says which.
+ *   One case is left out by name: a run in which Canvas refuses a write or gives
+ *   no answer to one. Only that answer says so, and a preview sends no write.
  * - After a sync of the whole course, the file items on one file have one
  *   publish state, which is that of the file.
  * - What the report calls locked is locked after the run, and what it calls open
@@ -50,9 +53,11 @@ const { hashText } = require('../../lib/project/hash');
  * check leaves something out for such a run, a comment beside it says why.
  *
  * Every seed runs in each variant: as it is, with a lock Canvas refuses, with a
- * run that dies, and with a write or an answer that is lost. So the range here is
- * small, and `npm test` takes as long as it did with fewer variants. The long
- * runs are for a change to the locks: copy the file, raise `RANGE`.
+ * colleague who locks a file of their own under a name from here or throws a page
+ * away, with a run that dies, and with a write or an answer that is lost. So the
+ * range here is small, and `npm test` takes as long as it did with fewer
+ * variants. The long runs are for a change to the locks: copy the file, raise
+ * `RANGE`.
  */
 const RANGE = 6;
 
@@ -65,10 +70,15 @@ const RANGE = 6;
  * closed (908), or left a new one open, unknown to the state, when the answer to
  * its upload was lost (76). In one (2272) a pull renamed the file items here,
  * because the run before it had put one above the page a cut-off run had made.
+ *
+ * And two for what a preview says that no seed of the range brings up: a line
+ * that hangs on what is in a locked file (138), and a file that would go up
+ * beside one somebody renamed and locked (34). Without the first, a preview
+ * that never played its plan through a second time passed `npm test`.
  */
 const WITNESSES = [
-  76, 139, 343, 431, 575, 632, 776, 908, 954, 1198, 1416, 1735, 1923, 2019,
-  2272, 2425,
+  34, 76, 138, 139, 343, 431, 575, 632, 776, 908, 954, 1198, 1416, 1735, 1923,
+  2019, 2272, 2425,
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
@@ -96,23 +106,6 @@ const RENAMED = [
   2005,
   2298,
 ];
-
-/**
- * The seeds on which a dry run has to print the lines about a lock that the run
- * after it prints: those of `npm test`, each in the variants it runs in there,
- * so a witness of one variant is not held in the other by a long run alone. It
- * does not on every course. Of seeds 1 to 2,504 some 150 runs differ, in more than twenty ways: a
- * line that only one of the two has, a file that one calls closed and the other
- * open or locked by hand, another item named as the one that closes it. What
- * the run does to the lock is the same in each, which the other checks hold. So
- * a long run lists them under a test marked `todo` and does not stop at the
- * first.
- */
-const PREVIEWED = {
-  asItIs: new Set([1, 2, 3, 4, 5, 6, ...WITNESSES]),
-  renamed: new Set([1, 2, 3, 4, 5, 6, ...RENAMED.slice(RANGE)]),
-};
-const unlike = [];
 
 const BINARIES = [
   '01-start/_files/a.docx',
@@ -292,6 +285,49 @@ function renameAndRetarget(r, world, course) {
   return said;
 }
 
+/**
+ * What a colleague does in Canvas: lock a file of their own in the place of a
+ * binary that is not there yet, with the same bytes or others, just before an
+ * unpublished file item for it is new here; or throw a page away, which the next
+ * run makes again. Says what they did.
+ */
+function meddle(r, world, course) {
+  const said = [];
+  const there = filesOnCanvas(course);
+  const free = BINARIES.filter(
+    (ref) => !there.has(ref) && (world.hasNext || !ref.startsWith('02-next')),
+  );
+  const rows = new Map(fileRows(course));
+  const unmade = WRAPPERS.filter(
+    (each) => !world.wrappers[each] && !rows.has(each),
+  );
+  if (free.length > 0 && unmade.length > 0 && r.chance(0.7)) {
+    const ref = r.pick(free);
+    const name = path.posix.basename(ref);
+    const bytes = r.pick([world.bytes[ref], 'zz', 'theirs']);
+    course.canvas.addFile({
+      folder: path.posix.dirname(ref),
+      name,
+      bytes,
+      published: false,
+    });
+    const wrapper = r.pick(unmade);
+    world.wrappers[wrapper] = { published: r.chance(0.2), ref };
+    said.push(`${name} with "${bytes}" locked in Canvas, for ${wrapper}`);
+  }
+  const pages = Object.values(course.state().modules)
+    .flatMap(({ items }) => Object.entries(items || {}))
+    .filter(([itemPath]) => PAGES.includes(itemPath));
+  if (pages.length > 0 && r.chance(0.4)) {
+    const [itemPath, row] = r.pick(pages);
+    if (course.canvas.page(row.page_url)) {
+      course.canvas.dropPage(row.page_url);
+      said.push(`${itemPath} thrown away in Canvas`);
+    }
+  }
+  return said;
+}
+
 function isListed(course, row) {
   return Object.values(course.state().modules).some(
     ({ canvas_module_id: moduleId }) => {
@@ -339,6 +375,16 @@ function closedLate(course, { unanswered, failed }) {
     })
     .map(({ name }) => name);
 }
+
+/** What a run asked Canvas, each request once. */
+const reads = (course) => [
+  ...new Set(
+    course.canvas
+      .requests()
+      .filter(({ method }) => method === 'GET')
+      .map(({ url }) => url),
+  ),
+];
 
 /** The binaries that a file item here is for. */
 const wrappedHere = (course) =>
@@ -431,11 +477,13 @@ async function runAndCheck(
 
   if (die) await course.die(command, die.at, options, die);
   let dry = null;
+  let asked = [];
   let announced = [];
   if (command !== 'pull') {
     dry = await course.run(command, { ...options, dryRun: true });
     assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
     assert.deepEqual(calledUnused(course, dry), [], 'called unused');
+    asked = reads(course);
     announced = listedUnder('Would unlock on Canvas', dry);
   }
   const {
@@ -450,17 +498,19 @@ async function runAndCheck(
       ? { output: await course.run(command, options) }
       : await course.unanswered(command, unansweredAt, options);
   const failed = process.exitCode !== 0;
-  // But for new contents here with their item gone on Canvas: the run looks at
-  // the file once it is up, and the dry run has nothing to look at. And after a
-  // run that died: a file it was still to lock can be locked already, which the
-  // dry run says it does not know.
-  if (dry && !die && !failed && !dry.includes('the Canvas copy is gone')) {
-    const [ahead, after] = [lockLines(dry), lockLines(output)];
-    if (PREVIEWED[renaming ? 'renamed' : 'asItIs'].has(course.seed)) {
-      assert.deepEqual(ahead, after, 'lines about a lock');
-    } else if (JSON.stringify(ahead) !== JSON.stringify(after)) {
-      unlike.push({ seed: course.seed, command, options, ahead, after });
-    }
+  // A run that failed got an answer to a write that a preview cannot foresee.
+  if (dry && !failed) {
+    assert.deepEqual(
+      foreseen(dry, output),
+      lockLines(output),
+      `lines about a lock\n${dry}\n${output}`,
+    );
+    const answered = new Set(reads(course));
+    assert.deepEqual(
+      asked.filter((each) => !answered.has(each)),
+      [],
+      'a dry run asked what the run does not',
+    );
   }
   assert.deepEqual(calledUnused(course, output), [], 'called unused');
   for (const [itemPath, row] of fileRows(course)) {
@@ -559,11 +609,16 @@ async function runAndCheck(
     );
   }
   const unlocked = listedUnder('Unlocked on Canvas', output);
-  for (const ref of failed ? [] : announced) {
-    assert.ok(unlocked.includes(ref), `${ref} was announced and not unlocked`);
+  for (const line of failed ? [] : announced) {
+    // A line with a condition is an unlock in that case alone.
+    if (line.includes(', if that file has')) continue;
+    assert.ok(unlocked.includes(line), `${line} was announced, not unlocked`);
   }
   for (const ref of command === 'pull' ? [] : unlocked) {
-    assert.ok(announced.includes(ref), `${ref} was unlocked, unannounced`);
+    assert.ok(
+      announced.some((line) => line.split(',')[0] === ref),
+      `${ref} was unlocked, unannounced`,
+    );
   }
 
   if (command !== 'pull' && !failed) {
@@ -626,12 +681,19 @@ async function runRefused(course, command, options) {
 async function runSeed(
   t,
   seed,
-  { refusing = false, dying = false, losing = false, renaming = false } = {},
+  {
+    refusing = false,
+    dying = false,
+    losing = false,
+    renaming = false,
+    meddling = false,
+  } = {},
 ) {
   const r = rng(seed);
   // Of their own, so that a seed is the same course with and without.
   const dies = rng(seed + 100000);
   const renames = rng(seed + 200000);
+  const meddles = rng(seed + 300000);
   const world = firstWorld(r);
   let tree = treeOf(world);
   const course = filesCourse(t, tree);
@@ -654,6 +716,7 @@ async function runSeed(
         const renamed = renameAndRetarget(renames, world, course);
         if (renamed) steps.push(renamed);
       }
+      if (meddling) steps.push(...meddle(meddles, world, course));
       const next = treeOf(world);
       for (const file of Object.keys(tree)) {
         if (!(file in next)) course.remove(file);
@@ -732,6 +795,13 @@ describe('the locks of the files of a random course', () => {
     }
   });
 
+  it('hold when a colleague locks a file of that name or drops a page', async (t) => {
+    for (const seed of SEEDS) {
+      await runSeed(t, seed, { meddling: true });
+      mock.restoreAll();
+    }
+  });
+
   it('hold when the run before died at one of its writes', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { dying: true });
@@ -745,20 +815,4 @@ describe('the locks of the files of a random course', () => {
       mock.restoreAll();
     }
   });
-
-  // After the others, which fill the list. No seed of `npm test` is in it.
-  it(
-    'are named by a dry run as by the run after it, on every seed',
-    { todo: 'a preview and its run differ on some random courses' },
-    () => {
-      assert.deepEqual(
-        unlike.map(
-          ({ seed, command, options, ahead, after }) =>
-            `seed ${seed}, ${command} ${JSON.stringify(options)}: ` +
-            `${JSON.stringify(ahead)} and then ${JSON.stringify(after)}`,
-        ),
-        [],
-      );
-    },
-  );
 });
