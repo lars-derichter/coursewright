@@ -276,6 +276,25 @@ const DIFFERED = {
     },
     [`found ${B} ${PAGE} ${ITEM}`, `late ${B}`],
   ],
+  'somebody locked the file that a run was still to lock': [
+    {},
+    (course) => {
+      noteLateLock(course, embedded(course, A), 'a.docx');
+      lock(course, embedded(course, A));
+    },
+    [],
+  ],
+  'an upload without an answer never arrived': [
+    {},
+    (course) => {
+      const state = course.state();
+      state.unanswered_uploads = {
+        [B]: { name: 'b.docx', folder: '01-start/_files' },
+      };
+      course.setState(state);
+    },
+    [],
+  ],
   'somebody opened the file of an item gone in Canvas': [
     { [ITEM]: wrapper('a', false) },
     (course) => {

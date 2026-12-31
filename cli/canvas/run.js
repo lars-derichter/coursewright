@@ -843,7 +843,7 @@ async function runCommand(command, options = {}) {
     linked: local.embedded.refs,
     allPagesRead: local.embedded.complete,
   };
-  let ahead = { unlocked: [], leftLocked: [], leftOpen: [] };
+  let ahead = { unlocked: [], leftLocked: [], leftOpen: [], idle: [] };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -888,8 +888,13 @@ async function runCommand(command, options = {}) {
     const closed = new Set(ahead.leftLocked.map(({ closes }) => closes));
     for (const list of ['actions', 'withheld']) {
       report[list] = report[list].filter(
-        ({ type, itemPath, published }) =>
-          !(type === 'publish-local-item' && published && closed.has(itemPath)),
+        (action) =>
+          !ahead.idle.includes(action) &&
+          !(
+            action.type === 'publish-local-item' &&
+            action.published &&
+            closed.has(action.itemPath)
+          ),
       );
     }
   }

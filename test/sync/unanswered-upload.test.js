@@ -57,7 +57,7 @@ const MARK = {
 const LATE =
   /Locked on Canvas after all[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file 7000\)/;
 const WOULD =
-  /Would lock on Canvas after all[^\n]*\n {2}- 01-start\/_files\/course\.docx\n/;
+  /Would lock on Canvas after all[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file 7000\)\n/;
 
 const isOpen = (course, id = 7000) =>
   course.canvas.file(id).published !== false;
@@ -148,12 +148,27 @@ describe('a new file whose upload got no answer', () => {
       // The danger and what to do about it, as the run that was cut off said.
       assert.match(
         out,
-        /If the upload reached Canvas, students can open it now\. .* until then, look in the Files area of the course and lock it there\./,
+        /The upload had arrived, and students can open it now\. .* until then, lock it in the Files area of the course\./,
         command,
       );
       assert.deepEqual(course.canvas.writes(), [], command);
       assert.deepEqual(course.state().unanswered_uploads, { [DOCX]: MARK });
     }
+  });
+
+  it('is announced with a doubt when Canvas would not list the files', async (t) => {
+    const { course } = await lost(t);
+    course.canvas.failNext('GET', /\/courses\/4242\/files\?/);
+    const out = await course.run('push', { dryRun: true });
+    assert.match(out, /Would lock .*\n {2}- 01-start\/_files\/course\.docx\n/);
+    assert.match(
+      out,
+      /Whether .*course\.docx is locked on Canvas could not be/,
+    );
+    assert.match(
+      out,
+      /If the upload reached Canvas, students can open it now\./,
+    );
   });
 
   it('is left by a pull, which keeps the mark', async (t) => {
@@ -336,7 +351,10 @@ describe('an upload without an answer whose module a command renames', () => {
   it('is locked by the next push, which names the file by its path now', async (t) => {
     const course = await renamed(t);
     const status = await course.run('status');
-    assert.match(status, /- 01-begin\/_files\/course\.docx\n/);
+    assert.match(
+      status,
+      /- 01-begin\/_files\/course\.docx \(Canvas file 7000\)\n/,
+    );
     const out = await course.run('push');
     assert.match(out, /after all[^\n]*\n {2}- 01-begin\/_files\/course\.docx/);
     assert.deepEqual(locks(course), [[7000, { locked: true }]]);

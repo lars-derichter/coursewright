@@ -2538,7 +2538,9 @@ migration, which `npx coursewright migrate` carries out and
 - `status` and a dry run say that students can open a file whose upload got no
   answer, and to lock it in the Files area until the next `push` or `sync` does.
   They named the file and what a run would do, but not that it may be open now,
-  which only the run that was cut off had said.
+  which only the run that was cut off had said. They look for the file in Canvas
+  as the run does, name it with its id there, and say nothing of an upload that
+  never arrived or of a file that somebody locked since.
 - They say the same of a file that Canvas refused to lock after an upload: that
   students can open it now, unless somebody locked it since, and to lock it in
   the Files area until a run does. They said only that the run would lock it.

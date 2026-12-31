@@ -522,18 +522,20 @@ function lockedLateLines(actions, { executed }) {
   if (unanswered.length > 0) {
     const it = unanswered.length === 1 ? 'it' : 'them';
     lines.push(
-      ...unanswered.map(({ itemPath, canvasFileId }) =>
-        executed
-          ? `  - ${itemPath} (Canvas file ${canvasFileId})`
-          : `  - ${itemPath}`,
+      ...unanswered.map(
+        ({ itemPath, canvasFileId }) => `  - ${itemPath}${idOf(canvasFileId)}`,
       ),
       `  That run sent ${it} for an unpublished file item and got no answer ` +
         `to the upload, so it had no file to lock. ` +
         (executed
           ? `The upload had arrived, and this run locked ${it}.`
-          : `If the upload reached Canvas, students can open ${it} now. The ` +
-            `run would look for ${it} in the Files area and lock ${it}; until ` +
-            `then, look in the Files area of the course and lock ${it} there.`) +
+          : unanswered.every(({ canvasFileId }) => canvasFileId != null)
+            ? `The upload had arrived, and students can open ${it} now. The run ` +
+              `would lock ${it}; until then, lock ${it} in the Files area of ` +
+              'the course.'
+            : `If the upload reached Canvas, students can open ${it} now. The ` +
+              `run would look for ${it} in the Files area and lock ${it}; until ` +
+              `then, look in the Files area of the course and lock ${it} there.`) +
         ` If students should have ${it}, publish the file item: ` +
         '`npx coursewright publish <path>`, then sync.',
     );
