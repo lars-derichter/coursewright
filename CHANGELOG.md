@@ -3236,6 +3236,11 @@ migration, which `npx coursewright migrate` carries out and
   of it either way. It stays locked now, the report names it, and `status` and a
   dry run say so beforehand. Such a run asks Canvas for the files of that folder
   before it sends the binary.
+- A run that gives a file another name on Canvas, in the folder it is in, no
+  longer says that it went from a folder to the same folder. It is under "Given
+  another name on Canvas" with both names, and under "Would be given another
+  name on Canvas" in a dry run and in `status`. That happens when two file items
+  trade their files in one run.
 
 ### For Work on Coursewright Itself
 

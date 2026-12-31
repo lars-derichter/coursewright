@@ -506,6 +506,8 @@ const LEFT_THERE_TITLE =
 const A_SYNC_TITLE = 'A sync would apply';
 const MADE_PLACE_TITLE = 'Moved to another folder on Canvas';
 const WOULD_MAKE_PLACE_TITLE = 'Would be moved to another folder on Canvas';
+const RENAMED_THERE_TITLE = 'Given another name on Canvas';
+const WOULD_RENAME_THERE_TITLE = 'Would be given another name on Canvas';
 const BESIDE_RENAMED_TITLE =
   'Open on Canvas beside a file somebody renamed and locked there';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
@@ -640,24 +642,36 @@ function otherFolderLines(files) {
 }
 
 /**
- * The files that a run moves to the folder on Canvas that their path here has,
- * so that a file of the same name does not replace them there (`madePlace`).
+ * The files that a run moves on Canvas, to the folder and the name that their
+ * path here has, so that a file of the same name does not replace them there
+ * (`madePlace`). One that is in that folder already gets another name and stays:
+ * those have a section of their own (`renamed`).
  */
-function madePlaceLines(files, { ahead = false } = {}) {
-  if (files.length === 0) return [];
+function madePlaceLines(files, { ahead = false, renamed = false } = {}) {
+  const listed = files.filter(({ from, to }) => (from === to) === renamed);
+  if (listed.length === 0) return [];
+  const went = ahead ? 'would go' : 'went';
+  const how = ({ ref, forRef, from, to, name }) => {
+    const [file, own] = [forRef, ref].map(baseName);
+    return renamed
+      ? `${went} from the name ${file} to ${name ?? own} there, because ` +
+          `${forRef} goes up under that name`
+      : `${went} from ${from} to ${to} there` +
+          `${name === undefined ? '' : `, as ${name}`}, because ${forRef} ` +
+          `goes up where it ${ahead ? 'is' : 'was'}`;
+  };
   return [
-    ...files.map(
-      ({ ref, forRef, from, to, name, outside, maybe }) =>
-        `  - ${ref}: ${ahead ? 'would go' : 'went'} from ${from} to ${to} there` +
-        `${name === undefined ? '' : `, as ${name}`}, because ${forRef} goes ` +
-        `up where it ${ahead ? 'is' : 'was'}${onlyIf(maybe)}` +
-        (outside
-          ? `. ${outside} is not in this run: nothing but the folder of this ` +
-            'file changes there'
+    ...listed.map(
+      (file) =>
+        `  - ${file.ref}: ${how(file)}${onlyIf(file.maybe)}` +
+        (file.outside
+          ? `. ${file.outside} is not in this run: nothing but the ` +
+            `${renamed ? 'name' : 'folder'} of this file changes there`
           : ''),
     ),
     '  Two files of one name do not fit in one folder on Canvas, so the file ' +
-      'goes to the folder it has here. The links to it keep working.',
+      (renamed ? 'gets another there. ' : 'goes to the folder it has here. ') +
+      'The links to it keep working.',
   ];
 }
 
@@ -1447,7 +1461,18 @@ function buildReport(report, options = {}) {
     WOULD_MAKE_PLACE_TITLE,
     madePlaceLines(options.wouldMakePlace || [], { ahead: true }),
   );
+  section(
+    WOULD_RENAME_THERE_TITLE,
+    madePlaceLines(options.wouldMakePlace || [], {
+      ahead: true,
+      renamed: true,
+    }),
+  );
   section(MADE_PLACE_TITLE, madePlaceLines(options.madePlace || []));
+  section(
+    RENAMED_THERE_TITLE,
+    madePlaceLines(options.madePlace || [], { renamed: true }),
+  );
 
   const locked = (files = []) =>
     files.map((file) => ({

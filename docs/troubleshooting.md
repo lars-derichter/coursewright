@@ -682,6 +682,12 @@ run moved it to the folder it has here first. Links to it go on working, and a
 lock on it stays. Nothing needs doing. A dry run and `status` say it beforehand,
 under "Would be moved to another folder on Canvas".
 
+A file that is in the right folder already and only has the wrong name there is
+under "Given another name on Canvas" instead, and "Would be given another name
+on Canvas" beforehand. That happens when two file items trade their files in one
+run. Canvas adds a number when the name is taken as well (`plan-1.docx`), which
+does no harm: the links, and the name of the file here, stay what they are.
+
 A run with `-m` moves such a file also when it is of a module the run leaves
 out, because the file of your module has nowhere else to go. The line says which
 module that is. Nothing else of it changes.

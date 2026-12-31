@@ -110,3 +110,50 @@ describe('a file a run moves to another folder on Canvas', () => {
     );
   });
 });
+
+describe('a file a run gives another name in the folder it is in', () => {
+  // Two file items in two modules change places between two binaries of one
+  // folder, so neither file goes to another one.
+  const NEXT = '02-next/_files/next.png';
+  const OTHER = '02-next/_files/other.png';
+  const RENAMED = 'Given another name on Canvas';
+  const WOULD_RENAME = 'Would be given another name on Canvas';
+
+  async function changedPlaces(t) {
+    const course = filesCourse(t, {
+      '01-start/01-one.md': wrapper('One', '../02-next/_files/next.png'),
+      '02-next/01-two.md': wrapper('Two', '_files/other.png'),
+      [NEXT]: 'next',
+      [OTHER]: 'other',
+    });
+    await course.run('push');
+    course.write('01-start/01-one.md', wrapper('One', `../${OTHER}`));
+    course.write('02-next/01-two.md', wrapper('Two', '_files/next.png'));
+    return course;
+  }
+
+  it('is named with both names, and not as moved', async (t) => {
+    const course = await changedPlaces(t);
+    const line = (went) =>
+      new RegExp(
+        `^ {2}- 02-next/_files/(\\w+)\\.png: ${went} from the name (\\w+)\\.png ` +
+          'to \\1(?:-1)?\\.png there, because 02-next/_files/\\2\\.png goes up ' +
+          'under that name$',
+      );
+    for (const [command, options] of [
+      ['status', {}],
+      ['push', { dryRun: true }],
+    ]) {
+      const out = await course.run(command, options);
+      assert.deepEqual(under(AHEAD, out), [], command);
+      assert.match(under(WOULD_RENAME, out)[0] ?? out, line('would go'));
+    }
+
+    const out = await course.run('push');
+    assert.deepEqual(under(DONE, out), []);
+    const [first, ...rest] = under(RENAMED, out);
+    assert.match(first ?? out, line('went'));
+    assert.match(rest.at(-1), /Two files of one name do not fit in one folder/);
+    assert.match(rest.at(-1), /The links to it keep working\.$/);
+  });
+});
