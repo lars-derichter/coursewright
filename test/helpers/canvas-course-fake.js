@@ -43,7 +43,9 @@ const { fakeCanvasModules } = require('./canvas-modules-fake');
  *   written, and with the `verifier` of that file behind it (recorded on the
  *   sandbox on 1 October 2026, `b2-08c-readback`: a page written with an image
  *   under 14261544 came back with 14261546, which had replaced it). A link is
- *   served like an image (27 December 2026, `p8-g1a-readback-api`).
+ *   served like an image (27 December 2026, `p8-g1a-readback-api`), and the
+ *   address in the `srcset` of a `<source>` gets a `verifier` too
+ *   (`p8-g2-probe-api`); that its id follows as well is not recorded.
  * - A page and an assignment are created unpublished unless the request says
  *   `published: true`, and a file is published by its first upload. Other
  *   bytes uploaded under its name keep the lock it had. An item and the
@@ -198,7 +200,7 @@ function fakeCanvasCourse({
         name,
         /^(?:body|description|message)$/.test(name) && value
           ? value.replace(
-              /(\s(?:href|src)="[^"]*\/courses\/4242\/files\/)(\d+)(\/\w+)?(?=")/g,
+              /(\s(?:href|src|srcset)="[^"]*\/courses\/4242\/files\/)(\d+)(\/\w+)?(?=")/g,
               (address, before, id, form = '') => {
                 const file = fileOf(id);
                 return file

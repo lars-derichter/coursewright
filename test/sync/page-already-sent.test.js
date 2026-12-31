@@ -61,6 +61,46 @@ describe('A page that a run sent before it died', () => {
     });
   }
 
+  // Canvas gives the address in a `<source srcset>` a `verifier` and keeps no
+  // `srcset` of an `<img>` (`p8-g2-probe-api`).
+  const PICTURE = (ref) =>
+    `<picture><source srcset="${ref}" /><img src="_files/x.png" srcset="_files/x.png 2x" alt="" /></picture>`;
+  for (const name of ['push', 'sync', 'pull']) {
+    it(`is not touched by the next ${name} with a \`srcset\` in it either`, async (t) => {
+      const course = filesCourse(t, tree());
+      course.write(PAGE, page('Page', `One\n\n${PICTURE('_files/x.png')}`));
+      await course.run('push');
+      assert.match(await course.run('status'), /Nothing to do/);
+      course.write(PAGE, page('Page', `Two\n\n${PICTURE('_files/x.png')}`));
+      assert.match(await course.die('push', 1), /^PUT .*\/pages\//);
+
+      const output = await course.run(name);
+
+      assert.equal(process.exitCode, 0, output);
+      assert.deepEqual(written(course), []);
+      assert.doesNotMatch(output, /[Cc]onflict|Skipped/);
+    });
+  }
+
+  it('is still another page once somebody changed a `srcset` in Canvas', async (t) => {
+    const course = filesCourse(t, tree());
+    course.write(PAGE, page('Page', `One\n\n${PICTURE('_files/x.png')}`));
+    await course.run('push');
+    course.write(PAGE, page('Page', `Two\n\n${PICTURE('_files/x.png')}`));
+    await course.die('push', 1);
+    const { body } = course.canvas.page('page');
+    const theirs = body.replace(
+      /(<source srcset=")[^"]*/,
+      '$1https://example.org/theirs.png',
+    );
+    assert.notEqual(theirs, body);
+    course.canvas.editPage('page', { body: theirs });
+
+    const output = await course.run('push');
+
+    assert.match(output, /Conflicts resolved/);
+  });
+
   it('costs no request beyond the reads of the run', async (t) => {
     const course = filesCourse(t, tree());
     await course.run('push');
