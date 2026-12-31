@@ -707,6 +707,38 @@ describe('validateModules — footnotes', () => {
     }
   });
 
+  it('says it of one below a comment that ends with its quote or its list', () => {
+    // Nothing closes these, and the website shows the note in each.
+    for (const [body, line] of [
+      ['> A claim.[^1]\n<!-- later\n\n[^1]: The source.', 8],
+      ['> A claim.[^1]\n<!-- later\nmore\n\n[^1]: The source.', 9],
+      ['> A claim.[^1]\n> <!-- later\n\n[^1]: The source.', 8],
+      ['> A claim.[^1]\n>\n> <!-- later\n\n[^1]: The source.', 9],
+      ['- A claim.[^1]\n  <!-- later\n\n[^1]: The source.', 8],
+      ['- A claim.[^1]\n\n  <!-- later\n\n[^1]: The source.', 9],
+    ]) {
+      writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
+      const { warnings } = runOnCanvas();
+      assert.equal(warnings.length, 1, body);
+      assert.ok(
+        warnings[0].startsWith(`01-module/01-page.md:${line}: footnotes show`),
+        warnings[0],
+      );
+    }
+  });
+
+  it('says nothing about one that such a comment hides', () => {
+    for (const body of [
+      'A claim.[^1]\n\n<!-- later\n\n[^1]: The source.',
+      '> A claim.[^1]\n\n<!-- later\n\n[^1]: The source.',
+      '> A claim.[^1]\n>\n> <!-- later\n> [^1]: The source.',
+      '- A claim.[^1]\n\n  <!-- later\n\n  [^1]: The source.',
+    ]) {
+      writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
+      assert.deepEqual(runOnCanvas().warnings, [], body);
+    }
+  });
+
   it('gives the line of the first one that shows, below a comment', () => {
     writeItem(
       '01-page.md',

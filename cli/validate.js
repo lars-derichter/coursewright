@@ -141,10 +141,11 @@ const FOOTNOTE_DEFINITION = new RegExp(
 
 /**
  * The line of the body's first footnote definition outside code, comments and
- * other HTML, counted from the start of the body, or 0 when it has none.
+ * other HTML, counted from the start of the body, or 0 when it has none. A
+ * comment ends where the website ends it, with its quote for one.
  */
 function firstFootnoteLine(body) {
-  const masked = maskLiteral(body);
+  const masked = maskLiteral(hideComments(body).text);
   const match = FOOTNOTE_DEFINITION.exec(masked);
   return match ? masked.slice(0, match.index).split('\n').length : 0;
 }

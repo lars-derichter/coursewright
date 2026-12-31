@@ -1024,6 +1024,10 @@ migration, which `npx coursewright migrate` carries out and
   indented block of code, nor about a footnote in a comment or in a block of
   HTML. No output shows either, and the line it gave could be that of the
   example instead of the one that shows.
+- `npx coursewright validate` warns about a footnote below a comment that
+  nothing closes right under the text of a quote, in a course that uses Canvas.
+  The website ends the comment with the quote and shows the note, and `validate`
+  took it for a part of the comment.
 - `npx coursewright validate` says of a footnote in a quote or in a list item
   what it says of one at the margin, in a course that uses Canvas: the website
   shows the note, and Canvas gets the marker and the note as text. It said
