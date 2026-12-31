@@ -6,6 +6,7 @@ const { getFileLoaderUtils, escapePath } = require('@docusaurus/utils');
 const { LABEL_SETS } = require('../../lib/config/labels');
 const { mediaKind } = require('../../lib/convert/media-types');
 const { assetStatus, outsideMessage } = require('../../lib/paths/contain');
+const { toPosixPath } = require('../../lib/paths/posix');
 const { requireAttributeValue } = require('./require-attribute');
 
 /**
@@ -38,7 +39,8 @@ function remarkFileItem(options = {}) {
     if (frontMatter.canvas_type !== 'file') return;
     if (!frontMatter.file_ref) return;
 
-    const fileRef = frontMatter.file_ref;
+    // A path and no address: a backslash in it stands between two folders.
+    const fileRef = toPosixPath(frontMatter.file_ref);
     const fileName = fileRef.split('/').pop();
 
     // Emit a `@site/`-aliased URL when we know the site root. Docusaurus's
@@ -54,7 +56,7 @@ function remarkFileItem(options = {}) {
       if (courseDir && assetStatus(courseDir, absPath) === 'outside') {
         throw new Error(
           `${path.relative(courseDir, vfile.path)}: file_ref ` +
-            outsideMessage(fileRef),
+            outsideMessage(frontMatter.file_ref),
         );
       }
       if (siteDir) {

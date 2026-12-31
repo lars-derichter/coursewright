@@ -331,7 +331,9 @@ An address in other capitals than its file (`_files/Photo.JPG` for `photo.jpg`)
 is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. The
 error ends with the address as you have to type it, `%20` for a space included.
 Such an address opens on macOS and Windows, but not where the website is built,
-which is a Linux machine, and Canvas counts capitals in a file name as well.
+which is a Linux machine, and Canvas counts capitals in a file name as well. A
+`file_ref` or a `quiz_ref` with a backslash between its folders,
+`_files\photo.jpg`, gets a warning: write `/`.
 
 An accented letter has two forms that look the same: one character, or a letter
 with an accent behind it. A keyboard types the first, and the Finder gives a

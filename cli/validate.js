@@ -854,26 +854,28 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
    * asks before it uploads, so an asset that would be refused there is an error
    * here first. A reference that leaves course/, by `../` or through a symlink,
    * is reported as that rather than as missing: moving the file is the fix
-   * either way.
+   * either way. A backslash in one that names its file gets a warning.
    */
-  const fileRefErrors = (file, data) => {
+  const checkFileRef = (file, data) => {
     const { canvas_type: type, file_ref: ref } = data;
-    if (type !== 'file' || !ref || typeof ref !== 'string') return [];
+    if (type !== 'file' || !ref || typeof ref !== 'string') return;
     const folder = path.dirname(path.resolve(courseDir, file));
-    const refPath = path.resolve(folder, ref);
+    const refPath = fileRefPath(folder, ref);
     const status = assetStatus(courseDir, refPath);
+    const spelled =
+      status !== 'outside' &&
+      misspeltPath(courseDir, refPath, { written: ref, from: folder });
     if (status === 'outside') {
-      return [`${file}: file_ref ${outsideMessage(ref)}`];
+      errors.push(`${file}: file_ref ${outsideMessage(ref)}`);
+    } else if (spelled) {
+      errors.push(`${file}: file_ref ${spelled}`);
+    } else if (status === 'missing') {
+      errors.push(`${file}: file_ref not found: ${ref}`);
+    } else if (status === 'not-a-file') {
+      errors.push(`${file}: file_ref names a folder, not a file: ${ref}`);
+    } else if (ref.includes('\\')) {
+      warnings.push(`${file}: ${backslashAdvice('file_ref', ref)}`);
     }
-    const spelled = misspeltPath(courseDir, refPath, {
-      written: ref,
-      from: folder,
-    });
-    if (spelled) return [`${file}: file_ref ${spelled}`];
-    if (status === 'missing') return [`${file}: file_ref not found: ${ref}`];
-    return status === 'not-a-file'
-      ? [`${file}: file_ref names a folder, not a file: ${ref}`]
-      : [];
   };
 
   for (const mod of modules) {
@@ -1010,7 +1012,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
             `${item.relativePath}: quiz has no quiz_ref, so a rollover to a fresh Canvas course cannot rebuild it. Point quiz_ref at the QTI zip (relative to the repo root) once you have one.`,
           );
         } else {
-          const refPath = path.resolve(projectRoot, data.quiz_ref);
+          // A path as a `file_ref` is: a backslash stands between two folders.
+          const refPath = fileRefPath(projectRoot, data.quiz_ref);
           const spelled = misspeltPath(projectRoot, refPath, {
             written: data.quiz_ref,
           });
@@ -1019,6 +1022,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           } else if (!fs.existsSync(refPath)) {
             errors.push(
               `${item.relativePath}: quiz_ref not found: ${data.quiz_ref} (resolved from the repo root)`,
+            );
+          } else if (data.quiz_ref.includes('\\')) {
+            warnings.push(
+              `${item.relativePath}: ${backslashAdvice('quiz_ref', data.quiz_ref)}`,
             );
           }
         }
@@ -1031,7 +1038,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           `${item.relativePath}: file type requires a file_ref field`,
         );
       }
-      errors.push(...fileRefErrors(item.relativePath, data));
+      checkFileRef(item.relativePath, data);
 
       // An external_url is a link someone follows, on the site, in an
       // export, on Canvas and from the extension: a web address only.
@@ -1136,7 +1143,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       if (!mdx) warnings.push(...tagWarnings(file, raw, content, tokens));
       // The website makes a card of it here too. Without a `file_ref` it is a
       // page like any other.
-      errors.push(...fileRefErrors(file, data));
+      checkFileRef(file, data);
     } catch {
       // Reported below, with every other page that cannot be read.
     }
@@ -1200,6 +1207,25 @@ function courseEntries(courseDir) {
   walk(courseDir, '');
   return found.sort();
 }
+
+/**
+ * Where a `file_ref` or a `quiz_ref` leads. Each is a path and no address, so a
+ * backslash in it stands between two folders on every system, not on Windows
+ * alone.
+ *
+ * @param {string} folder - That the path starts from, absolute: the wrapper's
+ *   for a `file_ref`, the project's for a `quiz_ref`.
+ * @param {string} ref
+ * @param {path.PlatformPath} [system]
+ * @returns {string}
+ */
+function fileRefPath(folder, ref, system = path) {
+  return system.resolve(folder, toPosixPath(ref));
+}
+
+/** The warning for such a path that names its file with a backslash in it. */
+const backslashAdvice = (key, ref) =>
+  `${key} ${ref} has a backslash between its folders. Write ${toPosixPath(ref)}: a forward slash is the spelling every system shares.`;
 
 /**
  * One error for each file or folder with a backslash in its own name, which
@@ -1299,7 +1325,12 @@ function filesFolderWarnings(courseDir) {
       if (data && data.file_ref && typeof data.file_ref === 'string') {
         referenced.add(
           path.posix
-            .normalize(path.posix.join(path.posix.dirname(page), data.file_ref))
+            .normalize(
+              path.posix.join(
+                path.posix.dirname(page),
+                toPosixPath(data.file_ref),
+              ),
+            )
             .normalize(),
         );
       }
@@ -1407,3 +1438,4 @@ async function validate() {
 module.exports = validate;
 module.exports._validateModules = validateModules;
 module.exports._backslashNameErrors = backslashNameErrors;
+module.exports._fileRefPath = fileRefPath;

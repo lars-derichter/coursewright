@@ -964,6 +964,13 @@ migration, which `npx coursewright migrate` carries out and
   sends each of these closed, where the website ends it. Your page keeps the
   comment as you typed it. A page that is on Canvas already gets the correction
   when it next changes.
+- `npx coursewright validate` and the website read a `file_ref` with a
+  backslash, `_files\plan.png`, as a path on every system. On macOS and Linux
+  both took the backslash for a letter of a name: `validate` reported a file
+  that is there as missing, and the card on the website led nowhere. `validate`
+  finds the file now, as it did on Windows, and warns on every system: write
+  `_files/plan.png`, which a push from macOS and Linux needs. It reads a
+  `quiz_ref` the same way.
 - A PDF or Word export reads the marker of an alert as the website and Canvas
   do: in capitals. `> [!note]` was an alert in the document and a quote that
   starts with "[!note]" in the other two; it is that quote in the document too
