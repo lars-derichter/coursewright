@@ -908,6 +908,12 @@ to merge against even in principle.
   page that is new here is written without asking, and the report names what was
   left out of it. How something looks goes without a word: colours, widths, the
   wrappers and classes the Canvas editor adds.
+- **A pull brings no comment back.** Canvas stores a page without its HTML
+  comments, so a `<!-- … -->` is in your file and nowhere else. When a colleague
+  edits the page on Canvas and a pull writes that version over the file, every
+  comment the file had is gone from it: a note to yourself, a solution, an image
+  TODO. The report of the run does not name them. `git diff` shows each one
+  before you commit, and that is where to put it back from.
 - **A video or a sound uploaded on Canvas stays there.** When a colleague embeds
   one in a page with the Canvas editor, a pull keeps the player with its address
   on Canvas and does not download the file. It plays in Canvas; on the website
