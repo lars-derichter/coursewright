@@ -1312,9 +1312,12 @@ size, which says whether the contents here are on it already (`hasBytes`).
 `foreseeLocks` then plays the plan through twice, once for each answer. What is
 said both times is said as it is, and what is said once ends in the condition,
 "if that file has other contents than here". When Canvas will not show it a
-file, it says that it could not ask, and nothing about the lock. The sections
-about a lock are printed under `--quiet` as well, since what students can open
-is no detail of a run.
+file, it says that it could not ask, and nothing about the lock. An item that a
+run would refuse, or that fails on a file here, stops there in a preview as it
+does in a run, and the preview names it in a line of its own ("The locks of the
+files of … could not be foreseen to the end"): what the item does to a lock
+after that is missing from it. The sections about a lock are printed under
+`--quiet` as well, since what students can open is no detail of a run.
 
 One locked file does not keep its bytes: the file of a page that somebody gave
 another name in Canvas. A file under another name is taken for somebody's own,

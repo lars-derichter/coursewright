@@ -1,5 +1,6 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 
 const log = require('../../cli/logger');
 const { filesCourse } = require('../helpers/files-course');
@@ -341,6 +342,36 @@ describe('a file that a run would unlock', () => {
       said,
       /Whether 01-start\/_files\/course\.docx is locked on Canvas could not be asked \(/,
     );
+  });
+
+  it('says which item it could not look ahead at to the end', async (t) => {
+    const { course } = await pushed(t, START);
+    // A file outside `course/`, which a run refuses the whole page for.
+    fs.writeFileSync(course.path('../outside.docx'), 'outside');
+    course.write(
+      BASICS,
+      page(
+        'Basics',
+        '[Outside](../../outside.docx) and [the course](_files/course.docx).',
+      ),
+    );
+    course.write(DOCX, 'other contents');
+    for (const [command, options] of [
+      ['status'],
+      ['push', { dryRun: true }],
+      ['sync', { dryRun: true }],
+    ]) {
+      const said = await preview(course, command, options);
+      assert.match(
+        said,
+        /The locks of the files of 01-start\/01-basics\.md could not be foreseen to the end \([^\n]*outside course\//,
+        command,
+      );
+      assert.equal(said.match(/could not be foreseen/g).length, 1, command);
+    }
+    // And the run refuses the page for the reason the preview gave.
+    assert.match(await course.run('push'), /outside course\//);
+    assert.equal(process.exitCode, 1);
   });
 
   it('is named so when the module of the item was deleted in Canvas', async (t) => {

@@ -46,4 +46,17 @@ function foreseen(preview, output) {
     .sort();
 }
 
-module.exports = { foreseen, lockLines };
+/**
+ * A dry run or a `status`, and the items whose locks it could not foresee to
+ * the end, as it says: what comes after that in such an item is missing from
+ * the preview.
+ */
+async function previewOf(run) {
+  const output = await run();
+  const inPart = output
+    .split('\n')
+    .filter((line) => line.includes('could not be foreseen to the end'));
+  return { output, inPart };
+}
+
+module.exports = { foreseen, lockLines, previewOf };

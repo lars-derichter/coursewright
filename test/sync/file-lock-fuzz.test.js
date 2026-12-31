@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 
 const { filesCourse } = require('../helpers/files-course');
-const { foreseen, lockLines } = require('../helpers/lock-lines');
+const { foreseen, lockLines, previewOf } = require('../helpers/lock-lines');
 const { rng } = require('../helpers/sync-fuzz');
 const { hashText } = require('../../lib/project/hash');
 
@@ -35,6 +35,7 @@ const { hashText } = require('../../lib/project/hash');
  * - A dry run writes nothing, asks Canvas nothing that the run after it does not,
  *   and has every line about a lock that the run prints and no other. A line that
  *   hangs on what is in a file is one of the run or none, and the run says which.
+ *   Nor does it give up on an item halfway, which it says in a line of its own.
  *   One case is left out by name: a run in which Canvas refuses a write or gives
  *   no answer to one. Only that answer says so, and a preview sends no write.
  * - After a sync of the whole course, the file items on one file have one
@@ -485,7 +486,11 @@ async function runAndCheck(
   let asked = [];
   let announced = [];
   if (command !== 'pull') {
-    dry = await course.run(command, { ...options, dryRun: true });
+    const { output: preview, inPart } = await previewOf(() =>
+      course.run(command, { ...options, dryRun: true }),
+    );
+    dry = preview;
+    assert.deepEqual(inPart, [], 'a dry run gave up on an item');
     assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
     assert.deepEqual(calledUnused(course, dry), [], 'called unused');
     asked = reads(course);

@@ -185,3 +185,80 @@ describe('An upload under a name other modules have as well', () => {
     assert.deepEqual(course.shown('page-2'), ['diagram.png 2']);
   });
 });
+
+describe('A preview of an upload to a folder the run is to make', () => {
+  const category = (label, position) =>
+    `${JSON.stringify({ label, position, customProps: { published: true } })}\n`;
+
+  /**
+   * A module that got another number, whose files a run moves to a folder of
+   * that name, and a file that is new in it under a name other modules have.
+   */
+  async function renumbered(t) {
+    const tree = {};
+    for (const n of [1, 2, 3, 4]) {
+      const refs = n === 1 ? ['diagram.png'] : ['diagram.png', 'extra.png'];
+      tree[`0${n}-m/_category_.json`] = category(`M${n}`, n);
+      tree[`0${n}-m/01-page.md`] = page(refs).replace('Page', `Page ${n}`);
+      for (const ref of refs) tree[`0${n}-m/_files/${ref}`] = `${ref} ${n}`;
+    }
+    const course = filesCourse(t, tree);
+    await course.run('push');
+    assert.equal(process.exitCode, 0);
+
+    course.move('01-m', '09-m');
+    course.setState(
+      JSON.parse(JSON.stringify(course.state()).replaceAll('01-m', '09-m')),
+    );
+    course.write(
+      '09-m/01-page.md',
+      page(['diagram.png', 'extra.png']).replace('Page', 'Page 1'),
+    );
+    course.write('09-m/_files/extra.png', 'extra.png 9');
+    // A new module takes its place, so the folder of that name stays.
+    course.write('01-m/_category_.json', category('New', 1));
+    course.write(
+      '01-m/01-page.md',
+      page(['diagram.png']).replace('Page', 'Page 10'),
+    );
+    course.write('01-m/_files/diagram.png', 'diagram.png new');
+    return course;
+  }
+  /** The files and folders a command asked Canvas for, by their address. */
+  const addresses = (course) =>
+    course.canvas
+      .requests()
+      .map(({ url }) =>
+        decodeURIComponent(new URL(url).pathname).replace('/api/v1', ''),
+      )
+      .filter((at) => /^\/(?:files|folders)\//.test(at));
+
+  for (const [command, options] of [
+    ['status', {}],
+    ['push', { dryRun: true }],
+  ]) {
+    const name = options.dryRun ? `${command} --dry-run` : command;
+
+    it(`asks Canvas for no folder of its own making in ${name}`, async (t) => {
+      const course = await renumbered(t);
+
+      await course.run(command, options);
+
+      const previewed = addresses(course);
+      assert.deepEqual(
+        previewed.filter(
+          (at) => !/^\/(?:files|folders)\/\d+(?:\/files)?$/.test(at),
+        ),
+        [],
+      );
+      // And nothing that the run does not ask for.
+      await course.run('push');
+      assert.equal(process.exitCode, 0);
+      const run = addresses(course);
+      assert.deepEqual(
+        previewed.filter((at) => !run.includes(at)),
+        [],
+      );
+    });
+  }
+});

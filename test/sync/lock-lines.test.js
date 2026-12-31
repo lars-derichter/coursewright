@@ -20,6 +20,7 @@ afterEach(() => {
   process.exitCode = 0;
 });
 
+const FIRST = '01-start/00-first.md';
 const PAGE = '01-start/01-page.md';
 const ITEM = '01-start/02-word.md';
 const OTHER = '01-start/03-other.md';
@@ -192,6 +193,15 @@ const LINES = {
   'a page that comes to a file somebody locked': [
     {},
     (course) => {
+      theirs(course, 'theirs');
+      course.write(PAGE, page(['a', 'b']));
+    },
+    [`found ${B} ${PAGE}`],
+  ],
+  'the same after another file, which an item before the page sent': [
+    { [FIRST]: wrapper('a', true, 'First') },
+    (course) => {
+      course.write(A, 'a2');
       theirs(course, 'theirs');
       course.write(PAGE, page(['a', 'b']));
     },

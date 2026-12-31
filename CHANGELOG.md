@@ -2837,7 +2837,10 @@ migration, which `npx coursewright migrate` carries out and
   a file whose upload got no answer it reads the list of the course's files. It
   does not download a locked file to compare its contents, as the run does: a
   line that depends on them ends in "if that file has other contents than here".
-  "May unlock on Canvas" is no longer in the report.
+  Where it cannot go through an item to the end, as for a page with a file
+  outside `course/`, which a run refuses, it names the item and says that the
+  locks of its files could not be foreseen. "May unlock on Canvas" is no longer
+  in the report.
 - The run after one that was cut off while it sent a page knows that page as
   sent when it has a `<picture>` in it. Canvas writes a `verifier` into the
   `srcset` of a `<source>` and drops that of an `<img>`, so the page read as
