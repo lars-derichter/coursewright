@@ -1657,18 +1657,19 @@ The other runs that exit non-zero are those that could not do what they were
 asked: a side with no module in it (`reportEmptySide`), a prune with nobody to
 ask, and a course-wide list Canvas would not give, which `gatherCanvas` hands
 over as `failedLists`. `runCommand` in `cli/canvas/run.js` holds the rule. Under
-`--quiet` the report is not printed, so the runner sends twelve of its sections
-to stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and "Refused",
-so that a run that fails on an entry there still says why, and "Unlocked on
-Canvas", "Open on Canvas with an unpublished file item here" and the three that
-start with "Locked on Canvas", which fail nothing and say what students can open
-since, or cannot. Another three, "Orphaned on Canvas (left there, as somebody
-renamed, replaced or locked it)", "Left on Canvas (renamed there while a file
-item was on it)" and "Open on Canvas beside a file somebody renamed and locked
-there", are there because no later run says it. The last two hold a question
-that a run without a terminal could not ask, "Possible renames awaiting an
-answer" and "Still on Canvas, in no module": the run exits 0, and every later
-one would hold the same question without a word.
+`--quiet` the report is not printed, so the runner sends thirteen of its
+sections to stderr (`quietSections` in `cli/canvas/report.js`): "Skipped" and
+"Refused", so that a run that fails on an entry there still says why, and
+"Unlocked on Canvas", "Open on Canvas with an unpublished file item here" and
+the three that start with "Locked on Canvas", which fail nothing and say what
+students can open since, or cannot. Another four, "Comments not brought back
+(Canvas keeps none)", "Orphaned on Canvas (left there, as somebody renamed,
+replaced or locked it)", "Left on Canvas (renamed there while a file item was on
+it)" and "Open on Canvas beside a file somebody renamed and locked there", are
+there because no later run says it. The last two hold a question that a run
+without a terminal could not ask, "Possible renames awaiting an answer" and
+"Still on Canvas, in no module": the run exits 0, and every later one would hold
+the same question without a word.
 
 ## Link Resolution
 

@@ -3255,6 +3255,12 @@ migration, which `npx coursewright migrate` carries out and
   The next run said "Conflicts resolved" of it, and could lock its new file.
 - A dry run says of a module whose order differs that it "would take the local
   order" or "would take the Canvas order", where it said "took".
+- A `pull` or a `sync` that writes the text of Canvas over a page, an assignment
+  or a discussion here says how many comments (`<!-- … -->`) went with the old
+  text, under "Comments not brought back (Canvas keeps none)", also under
+  `--quiet`. Canvas stores no comment, so none can come back, and the report
+  said only that the page was updated. `status` and a dry run name them before
+  the pull. A comment that is an example in code does not count.
 
 ### For Work on Coursewright Itself
 

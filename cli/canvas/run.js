@@ -13,6 +13,7 @@ const {
   shownHidden,
   shownToStudents,
 } = require('../../lib/sync/gather');
+const { commentsToLose } = require('../../lib/sync/lost-comments');
 const { loadState, saveState } = require('../../lib/sync/state');
 const { loadTheme } = require('../../lib/config/theme');
 const { unreadableRefusal } = require('../../lib/convert/frontmatter');
@@ -902,6 +903,12 @@ async function runCommand(command, options = {}) {
     oldFiles: [],
     refused: [],
   };
+  // Counted before the run writes: the files have them only until then. A
+  // `status` writes to neither side, and speaks of the sync that would.
+  const lostComments = commentsToLose(
+    write.canvas || write.local ? report.actions : report.withheld,
+    courseDir,
+  );
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -997,6 +1004,7 @@ async function runCommand(command, options = {}) {
     otherFolder: outcome.otherFolder,
     madePlace: (outcome.madePlace ?? []).map(withModule),
     besideRenamed: outcome.besideRenamed,
+    lostComments,
     // Who asks what this run held, in the words of the command.
     outsideNext:
       command.outside ??

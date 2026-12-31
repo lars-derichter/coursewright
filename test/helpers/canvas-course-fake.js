@@ -613,6 +613,11 @@ function fakeCanvasCourse({
         updated_at: now(),
       });
     },
+    editDiscussion(id, fields = {}) {
+      Object.assign(discussionStore.get(String(id)), fields, {
+        updated_at: now(),
+      });
+    },
     /** How many requests match, over every run so far or since `reset`. */
     count: (method, pattern) =>
       fake.calls.filter(

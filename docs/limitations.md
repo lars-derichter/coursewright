@@ -940,10 +940,13 @@ to merge against even in principle.
   wrappers and classes the Canvas editor adds.
 - **A pull brings no comment back.** Canvas stores a page without its HTML
   comments, so a `<!-- … -->` is in your file and nowhere else. When a colleague
-  edits the page on Canvas and a pull writes that version over the file, every
-  comment the file had is gone from it: a note to yourself, a solution, an image
-  TODO. The report of the run does not name them. `git diff` shows each one
-  before you commit, and that is where to put it back from.
+  edits the page on Canvas and a `pull` or a `sync` writes that version over the
+  file, every comment the file had is gone from it: a note to yourself, a
+  solution, an image TODO. The report names each page, assignment and discussion
+  with how many it had, under "Comments not brought back", and a dry run and
+  `status` say it beforehand. `git diff` shows each one before you commit, and
+  that is where to put it back from. A note you want to keep for good is safer
+  in `sources/`.
 - **A video or a sound uploaded on Canvas stays there.** When a colleague embeds
   one in a page with the Canvas editor, a pull keeps the player with its address
   on Canvas and does not download the file. It plays in Canvas; on the website

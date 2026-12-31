@@ -506,6 +506,9 @@ const LEFT_THERE_TITLE =
 const A_SYNC_TITLE = 'A sync would apply';
 const MADE_PLACE_TITLE = 'Moved to another folder on Canvas';
 const WOULD_MAKE_PLACE_TITLE = 'Would be moved to another folder on Canvas';
+const LOST_COMMENTS_TITLE = 'Comments not brought back (Canvas keeps none)';
+const WOULD_LOSE_COMMENTS_TITLE =
+  'Comments that would not come back (Canvas keeps none)';
 const RENAMED_THERE_TITLE = 'Given another name on Canvas';
 const WOULD_RENAME_THERE_TITLE = 'Would be given another name on Canvas';
 const BESIDE_RENAMED_TITLE =
@@ -638,6 +641,35 @@ function otherFolderLines(files) {
       'the file it has on Canvas, in the folder that one is in, with the links ' +
       'to it and a lock somebody set there. A later run moves it when that ' +
       'place is needed.',
+  ];
+}
+
+/**
+ * The files here whose text was replaced by the one on Canvas, or would be, and
+ * the comments that went with it. Only a note of the author's own is lost there,
+ * and no later run knows of it.
+ *
+ * @param {object[]} actions
+ * @param {Map<string, number>} [counts] - By the path the plan has.
+ */
+function lostCommentsLines(actions, counts = new Map(), run) {
+  const written = actions.filter(
+    ({ type, itemPath }) =>
+      type === 'update-local-item' && counts.has(itemPath),
+  );
+  if (written.length === 0) return [];
+  return [
+    ...written.map(
+      (action) =>
+        `  - ${whereIs(action, run)}: ` +
+        plural(counts.get(action.itemPath), 'comment'),
+    ),
+    '  Canvas stores no comment (`<!-- … -->`), so the text that ' +
+      (run.executed
+        ? 'came down has none. The last commit has the ones that were in it: ' +
+          '`git diff` shows them.'
+        : 'would come down has none. The last commit has the ones that are in ' +
+          'it: `git diff` would show them after the run.'),
   ];
 }
 
@@ -1269,6 +1301,8 @@ function unpublishedLines(unpublished) {
  *   renamedId: number, renamedName: string}>} [options.besideRenamed] - The
  *   files a page sent that are open beside the one it showed, which somebody
  *   renamed and locked in Canvas.
+ * @param {Map<string, number>} [options.lostComments] - How many comments the
+ *   files here have that a write would take out, by the path in the plan.
  * @param {Array<{ref: string, forRef: string, from: string, to: string,
  *   name?: string, outside?: string}>} [options.madePlace] - The files the run
  *   moved to another folder on Canvas, `outside` naming the module of one that
@@ -1378,6 +1412,15 @@ function buildReport(report, options = {}) {
         (action) =>
           `  - ${whereIs(action, run)}: ` + describeLosses(action.losses),
       ),
+  );
+
+  section(
+    run.executed ? LOST_COMMENTS_TITLE : WOULD_LOSE_COMMENTS_TITLE,
+    lostCommentsLines(
+      run.executed ? written : [...written, ...(report.withheld || [])],
+      options.lostComments,
+      run,
+    ),
   );
 
   // --- The publish state ----------------------------------------------------
@@ -1979,7 +2022,7 @@ function checkModuleFilter(modules, { local, canvas, state, tag }) {
 /**
  * The sections of the report a run under `--quiet` prints: the two that fail
  * it, the five that say what students can open on Canvas since, or cannot, the
- * three that no later run has, and the two with a question that a run could not
+ * four that no later run has, and the two with a question that a run could not
  * ask, which every later run without a terminal holds as well.
  */
 const QUIET_SECTIONS = new Set([
@@ -1993,6 +2036,7 @@ const QUIET_SECTIONS = new Set([
   ORPHAN_FORGOTTEN_TITLE,
   LEFT_RENAMED_TITLE,
   BESIDE_RENAMED_TITLE,
+  LOST_COMMENTS_TITLE,
   OUTSIDE_TITLE,
   RENAMES_TITLE,
 ]);
