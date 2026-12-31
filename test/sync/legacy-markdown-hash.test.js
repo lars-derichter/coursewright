@@ -88,6 +88,59 @@ describe('a course synced by a release that recorded no markdown hash', () => {
     assert.ok(course.row(PAGE).canvas_markdown_hash);
   });
 
+  describe('says so, once', () => {
+    const TITLE = 'Once after an update of Coursewright';
+    const READS =
+      '1 page on Canvas to record what is in it. Later runs read only a page ' +
+      'that changed.';
+    const NAMED =
+      '  Saved in Canvas before the update, so counted as changed there once, ' +
+      `also when no word in it changed:\n    - ${PAGE}\n    - ${TASK}`;
+    const noteOf = (printed) =>
+      printed.includes(TITLE)
+        ? printed.split(`\n${TITLE}\n`)[1].split('\n\n')[0]
+        : null;
+
+    it('of the pages it reads, in the run and before it', async (t) => {
+      const course = syncedCourse(t, { markdownHash: false });
+      const next =
+        '  The next `sync`, `push` or `pull` of the whole course reads ';
+      assert.equal(noteOf(await course.run('status')), next + READS);
+      assert.equal(
+        noteOf(await course.run('push', { dryRun: true })),
+        next + READS,
+      );
+      const printed = await course.run('sync');
+      assert.equal(noteOf(printed), `  This run read ${READS}`);
+      assert.match(printed, /Everything is already in sync/);
+      for (const command of ['status', 'push', 'sync', 'pull']) {
+        assert.equal(noteOf(await course.run(command)), null, command);
+      }
+    });
+
+    for (const [command, options] of [
+      ['status', {}],
+      ['sync', { dryRun: true }],
+      ['push', {}],
+      ['pull', {}],
+    ]) {
+      it(`of what was saved in Canvas before (${command})`, async (t) => {
+        const course = syncedCourse(t, { markdownHash: false });
+        resave(course.canvas);
+        const printed = await course.run(command, options);
+        assert.ok(noteOf(printed)?.startsWith(NAMED), printed);
+      });
+    }
+
+    it('and not of a save after it', async (t) => {
+      const course = syncedCourse(t);
+      course.canvas.editPage('basics', { body: '<p>Edited.</p>' });
+      const printed = await course.run('sync');
+      assert.match(printed, /Locally: 1 item updated/);
+      assert.equal(noteOf(printed), null);
+    });
+  });
+
   // None of these records what it read, or not for every page, so reading
   // would cost the same requests again at the next one.
   for (const [name, options] of [

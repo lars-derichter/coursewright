@@ -3161,6 +3161,13 @@ migration, which `npx coursewright migrate` carries out and
   stands under files that would be deleted here, nor under a `pull`. Where a
   command has no flag for the side, the report names the one that has it,
   `npx coursewright sync --prune-canvas` or `--prune-local`.
+- The first run after an update from 2.0.0-beta.1 or older says what it does
+  once, under "Once after an update of Coursewright": that it reads every page
+  on Canvas, and which items count as changed there because they were saved in
+  Canvas before the update, also when no word in them changed. `status` and a
+  dry run say it beforehand.
+  [The First Sync after an Update](docs/updating-your-project.md#the-first-sync-after-an-update)
+  explains both.
 
 ### For Work on Coursewright Itself
 

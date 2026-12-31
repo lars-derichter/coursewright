@@ -916,7 +916,9 @@ A row an older release wrote has no such hash. An assignment and a discussion
 gain it at the next run that writes, from the course-wide lists; for a page that
 has not moved, which is otherwise never fetched, the first `sync`, `push` or
 `pull` without `-m` reads it once (`lib/sync/legacy-markdown-hash.js`, upgrade
-code that one line in `lib/sync/gather.js` registers, until 2.2).
+code that one line in `lib/sync/gather.js` registers, until 2.2). What it has to
+tell the author goes with it: `note` there writes the lines, and
+`cli/canvas/run.js` prints them under "Once after an update of Coursewright".
 
 `local_hash` goes the other way, and for the mirror-image reason: a push records
 the bytes it read and sent, plus the `title:` line it may add afterwards,

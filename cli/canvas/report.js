@@ -1819,6 +1819,7 @@ module.exports = {
   unusedBut,
 
   lockedNote,
+  pathsAfter,
   plural,
   printErrors,
   quietSections,

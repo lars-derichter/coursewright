@@ -175,4 +175,4 @@ function namedChanges(counted, { executed, lookup, orphans = [], verbose }) {
   return names;
 }
 
-module.exports = { namedChanges, namesInModule };
+module.exports = { firstNames, namedChanges, namesInModule };

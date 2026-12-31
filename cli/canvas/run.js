@@ -41,12 +41,14 @@ const {
   buildReport,
   checkModuleFilter,
   outsideName,
+  pathsAfter,
   quietSections,
   plural,
   printErrors,
   stamp,
   unpublishedLines,
 } = require('./report');
+const { firstNames } = require('./named-changes');
 const { docPath } = require('../project-root');
 const log = require('../logger');
 const { visible } = require('../../lib/visible-text');
@@ -562,6 +564,28 @@ function scope(command, option, sides) {
 }
 
 /**
+ * What the gather's upgrade code has to say of this plan, each line with the
+ * items it is about: those that count as changed on Canvas in the plan.
+ */
+function upgradeLines(notes, { actions, withheld, conflicts }) {
+  const changed = new Set(
+    [
+      ...[...actions, ...withheld].filter(
+        ({ type }) => type === 'update-local-item',
+      ),
+      ...conflicts,
+    ].map(({ itemPath }) => itemPath),
+  );
+  return notes
+    .map(({ line, changed: items }) => ({
+      line,
+      paths: [...changed].filter((each) => items?.includes(each)),
+      always: !items,
+    }))
+    .filter(({ paths, always }) => always || paths.length > 0);
+}
+
+/**
  * Carry out one command.
  *
  * The exit code is the run's verdict: non-zero for a run that could not do what
@@ -984,6 +1008,18 @@ async function runCommand(command, options = {}) {
     log.info(`[${tag}] Nothing was applied. See the errors below.`);
   } else {
     log.info(`[${tag}] ${command.agreed}`);
+  }
+  const once = upgradeLines(canvas.upgradeNotes, report);
+  if (once.length > 0) {
+    const { at } = pathsAfter(outcome.renames);
+    log.info('\nOnce after an update of Coursewright');
+    for (const { line, paths } of once) {
+      const names = paths.map((each) => `    - ${at(each)}`);
+      log.info(`  ${line}`);
+      for (const name of firstNames(names, { verbose: log.isVerbose() })) {
+        log.info(visible(name));
+      }
+    }
   }
   if (command.listsUnpublished) {
     for (const line of unpublishedLines(report.unpublished)) log.info(line);

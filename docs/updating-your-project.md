@@ -89,6 +89,24 @@ One thing in a release does lean on your scripts: the two workflows run
 either, such as a `prebuild` script, runs in CI with it; a `package.json`
 without one fails the workflow with a message naming the script.
 
+## The First Sync after an Update
+
+After an update from 2.0.0-beta.1 or older, the first `sync`, `push` or `pull`
+of the whole course does two things once. It says so under "Once after an update
+of Coursewright", and `npx coursewright status` says it beforehand.
+
+- **It reads every page on Canvas**, one request each, where a sync otherwise
+  reads only the pages that changed. The sync state gets a record of what each
+  page says, which an older release did not keep. It is what tells a page that
+  somebody opened and saved in Canvas's editor from one that somebody changed.
+- **What was saved in Canvas before the update counts as changed there**, also
+  when nobody changed a word in it: there was no such record to compare it with.
+  The report names each one. A `sync` or a `pull` writes it into your file, in
+  the layout a pull writes: another marker for a list, other line breaks. Look
+  at `git diff` before you commit. When you edited the same page here since the
+  last sync, it is a conflict, and the newest side wins it:
+  `npx coursewright sync --conflict ask` asks for each instead.
+
 ## With an AI Assistant
 
 `/project-update` runs the whole update and does what the two commands cannot.
