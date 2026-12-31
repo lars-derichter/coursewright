@@ -931,6 +931,10 @@ migration, which `npx coursewright migrate` carries out and
   `> [!NOTE]` and `> |---|`, the push of the page failed with "Cannot read
   properties of undefined"; it goes as the table in a quote that the website
   shows.
+- A push sends an alert with an empty `>` line above its marker, or with more
+  than one space before `[!NOTE]`, as the alert the website shows. Canvas got a
+  quote that starts with "[!NOTE]". A page that is on Canvas already gets it
+  when it next changes.
 - A PDF or Word export shows a marker further down in a quote, `> [!NOTE]` under
   a line `> text`, as the text it is on the website and on Canvas. It started an
   alert there, in the document only.
