@@ -1065,8 +1065,10 @@ refuses while another runs, so a push in one terminal and a pull in another
 cannot each save a sync state that drops the other's ids (see
 [Another Command Is Running](troubleshooting.md#another-command-is-running-in-this-project)).
 Nothing locks the Canvas course, and if two of you push to it from your own
-clones, the last push wins. Sort out who owns which module the way you would
-sort out who owns which file.
+clones, the last push wins. That goes for the icons of the callouts too: while
+two clones have another `theme`, each push sends its own colours over those of
+the other, until both have the same `course.config.yml` and `.canvas-sync.json`.
+Sort out who owns which module the way you would sort out who owns which file.
 
 ## What to Do Instead
 
