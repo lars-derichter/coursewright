@@ -922,6 +922,17 @@ file it holds for. A name or an indent somebody gave the module item in Canvas
 is neither what the row has nor what is here, and such an item reads as changed
 like any other.
 
+The same comparison of the body alone says whether a change on Canvas touched
+the text. Somebody gives a page another title there, or an assignment other
+points: the item reads as changed and comes down, and its body is still what a
+push of the file would send. It then has `holdsLocalText`, the action that
+writes the file `keepsText`, and the executor writes the frontmatter around the
+text that is here (`writeAroundText`), byte for byte. Canvas stores no comment,
+so a text written from Canvas would have lost every `<!-- … -->` the author kept
+in it, for a change that was not about the text. Where the two bodies differ,
+the text of Canvas comes down as it always did, and the report names the
+comments that went with the old one (`lib/sync/lost-comments.js`).
+
 A row an older release wrote has no such hash. An assignment and a discussion
 gain it at the next run that writes, from the course-wide lists; for a page that
 has not moved, which is otherwise never fetched, the first `sync`, `push` or

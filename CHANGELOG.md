@@ -3266,6 +3266,14 @@ migration, which `npx coursewright migrate` carries out and
   got a second copy of the file, in the folder of the module it came from. When
   the author published the item later, that copy opened, and the link on the
   page stayed closed.
+- A `pull` or a `sync` that brings down another title for a page, an assignment
+  or a discussion, or another setting such as the points of an assignment,
+  leaves the text of the file as you wrote it when the text on Canvas is the
+  same: only the frontmatter changes. It wrote the whole file from Canvas, which
+  stores no comment, so every `<!-- … -->` in the text was gone for a change
+  that touched no word, and your own line breaks with it. Where the text changed
+  on Canvas as well it comes down as before, and the report names the comments
+  that went.
 
 ### For Work on Coursewright Itself
 

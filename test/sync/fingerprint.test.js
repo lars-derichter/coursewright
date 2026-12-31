@@ -836,6 +836,13 @@ describe('markupFingerprint', () => {
   it('answers for a body that is missing', () => {
     assert.equal(markupFingerprint(null), markupFingerprint(''));
   });
+
+  it('counts no tag in a comment, which Canvas does not store', () => {
+    assert.ok(same('<p>A</p><!-- <b class="x">b</b> -->', '<p>A</p>'));
+    assert.ok(same('<p>A</p><!-- <i>b --!><p>C</p>', '<p>A</p><p>C</p>'));
+    assert.ok(same('<p>A</p><!-- <i>left open', '<p>A</p>'));
+    assert.ok(!same('<p>A</p><!-- b --><b>c</b>', '<p>A</p>'));
+  });
 });
 
 describe('canvasTimestamp', () => {
