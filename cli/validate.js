@@ -731,10 +731,19 @@ function srcsetWarnings(relativePath, raw, body) {
  * its author may have meant to hide: a solution, for one. A comment that starts
  * its line outside a tag runs over an empty line; one in a block of HTML ends
  * there with the block.
+ *
+ * And about a `<!--` that starts none, behind other text on its line and with
+ * its `-->` outside its paragraph or its cell: every output shows that one as
+ * the text it is, with all that its author wrote behind it.
  */
 function cutCommentWarnings(relativePath, raw, body) {
   const before = linesBefore(raw, body);
-  return hideComments(body).cut.map(({ line, atEmptyLine }) => {
+  const { cut, asText } = hideComments(body);
+  const shown = asText.map(
+    (line) =>
+      `${relativePath}:${before + line}: the \`<!--\` here starts no comment, so it is shown to students with what is behind it. A comment behind other text on its line has to close in its paragraph, and in a table in its cell: write the \`-->\` before the next empty line, or start the comment on a line of its own. For the characters themselves, write \`\\<!--\`.`,
+  );
+  const ended = cut.map(({ line, atEmptyLine }) => {
     const [end, advice] = atEmptyLine
       ? [
           'at the empty line below it, because it stands in a block of HTML. What is below the empty line',
@@ -746,6 +755,7 @@ function cutCommentWarnings(relativePath, raw, body) {
         ];
     return `${relativePath}:${before + line}: the comment that starts here ends ${end} is shown to students. ${advice}`;
   });
+  return [...ended, ...shown];
 }
 
 /**

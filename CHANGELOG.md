@@ -955,6 +955,11 @@ migration, which `npx coursewright migrate` carries out and
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas
   and an export all show students the 42. The warning names the line the comment
   starts on, in a course with or without Canvas.
+- `npx coursewright validate` warns about a `<!--` that starts no comment.
+  Behind other text on its line, a comment has to close in its paragraph, and in
+  a table in its cell: of `Text. <!-- to do`, an empty line and
+  `rewrite this -->`, the website, Canvas and an export show every word, the
+  `<!--` included. One written as `\<!--` or in code gets no warning.
 - A pull writes a plain quote, with its title and its text, for an alert on
   Canvas of a kind Coursewright does not have. Only HTML edited by hand there
   has one, and a class of `markdown-alert-constructor` came back as a marker

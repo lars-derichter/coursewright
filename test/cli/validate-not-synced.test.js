@@ -69,10 +69,15 @@ describe('a player in HTML in a course that uses Canvas', () => {
     });
   }
 
-  for (const [what, body] of [
+  for (const [what, body, also] of [
     ['after a comment', `<!-- a --> ${PLAYER}\n\n<!-- b -->`],
     ['between two', `<!-- a -->\n\n${PLAYER}\n\n<!-- b -->`],
-    ['after a <!-- typed in a sentence', `A <!-- b\n\n${PLAYER}\n\n<!-- c -->`],
+    [
+      'after a <!-- typed in a sentence',
+      `A <!-- b\n\n${PLAYER}\n\n<!-- c -->`,
+      // Which is text on the website, and has a warning of its own.
+      /the `<!--` here starts no comment/,
+    ],
     [
       'in a sentence, a list, a quote',
       `A ${PLAYER}\n\n- ${PLAYER}\n\n> ${PLAYER}`,
@@ -81,7 +86,9 @@ describe('a player in HTML in a course that uses Canvas', () => {
     ['over two lines', '<video controls\n  src="_files/clip.mp4"></video>'],
   ]) {
     it(`keeps its warning ${what}`, () => {
-      const found = warnings(body, { onCanvas: true });
+      const all = warnings(body, { onCanvas: true });
+      const found = all.filter((message) => !also?.test(message));
+      assert.equal(all.length - found.length, also ? 1 : 0, all.join('\n'));
       assert.equal(found.length, 1, found.join('\n'));
       assert.match(found[0], /raw HTML <video src="_files\/clip\.mp4"> will/);
     });

@@ -163,3 +163,99 @@ describe('a comment the website hides whole', () => {
     );
   });
 });
+
+/**
+ * A `<!--` behind other text on its line starts a comment only when its `-->`
+ * is in the same paragraph, or the same cell of a table. Else the website,
+ * Canvas and an export show the `<!--` and all that its author wrote behind it.
+ */
+describe('a `<!--` that starts no comment', () => {
+  const AS_TEXT =
+    'the `<!--` here starts no comment, so it is shown to students with what ' +
+    'is behind it. A comment behind other text on its line has to close in ' +
+    'its paragraph, and in a table in its cell: write the `-->` before the ' +
+    'next empty line, or start the comment on a line of its own. For the ' +
+    'characters themselves, write `\\<!--`.';
+
+  for (const onCanvas of [true, false]) {
+    it(`is a warning in a course ${onCanvas ? 'with' : 'without'} Canvas`, () => {
+      assert.deepEqual(warnings('A <!-- b\n\n42 --> c', { onCanvas }), [
+        `${PAGE}:${ABOVE + 1}: ${AS_TEXT}`,
+      ]);
+    });
+  }
+
+  for (const [what, line, body] of [
+    ['that nothing closes', 1, 'A <!-- b'],
+    [
+      'in a cell, with its `-->` in the next',
+      3,
+      '| a | b |\n| --- | --- |\n| <!-- c | d --> e |',
+    ],
+    ['in a list item', 2, '- A\n- B <!-- c\n\n  42 -->'],
+    ['in a quote', 1, '> A <!-- b\n\n42 -->'],
+    ['behind a tag on its line', 1, '<span>A</span> <!-- b\n\n42 -->'],
+    ['in a heading', 1, '## A <!-- b\n\n-->'],
+    [
+      'behind a comment that is closed',
+      3,
+      'A <!-- b --> c.\n\nD <!-- e\n\nF -->',
+    ],
+    ['with Windows line endings', 1, 'A <!-- b\r\n\r\n42 --> c'],
+  ]) {
+    it(`is one ${what}`, () => {
+      assert.deepEqual(warnings(body), [`${PAGE}:${ABOVE + line}: ${AS_TEXT}`]);
+    });
+  }
+
+  it('is one warning for a line with two', () => {
+    assert.deepEqual(warnings('A <!-- b <!-- c\n\nD'), [
+      `${PAGE}:${ABOVE + 1}: ${AS_TEXT}`,
+    ]);
+  });
+
+  it('is one on a page read as MDX, which goes to Canvas and in an export', () => {
+    const found = warnings('A <!-- b\n\n42 -->', {
+      config: 'markdown:\n  mdx: true\n',
+    });
+    assert.deepEqual(found, [`${PAGE}:${ABOVE + 1}: ${AS_TEXT}`]);
+  });
+
+  for (const [what, body] of [
+    ['written with a backslash', 'A \\<!-- b\n\n42'],
+    ['in a code span', 'Write `<!--` and\n\n`-->`.'],
+    ['in a fence', '```\nA <!-- b\n\n42\n```'],
+    ['in an indented block', 'A\n\n    B <!-- c\n\nD'],
+    ['that closes in its paragraph', 'A <!-- b\nc --> d\n\nE'],
+    ['that starts a line under text and runs on', 'A\n<!-- b\n\n42 -->\n\nC'],
+    ['in a <script>', '<script>\nvar a = "<!--";\n</script>\n\nA'],
+  ]) {
+    it(`has no warning: one ${what}`, () => {
+      assert.deepEqual(warnings(body), []);
+    });
+  }
+
+  it('leaves the address of a link to the check of addresses', () => {
+    const dir = tempDir('cw-cut-comment-');
+    fs.mkdirSync(path.join(dir, 'course', '01-a'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'course.config.yml'), 'title: Test\n');
+    fs.writeFileSync(
+      path.join(dir, 'course', PAGE),
+      `${HEAD}See [the plan](<!-- todo -->) and [more][r].\n\n[r]: <!-- todo -->\n`,
+    );
+    const courseDir = path.join(dir, 'course');
+    const found = validateModules(scanCourse(courseDir), courseDir, dir);
+    for (const message of [...found.errors, ...found.warnings]) {
+      assert.doesNotMatch(message, /starts no comment/);
+    }
+    assert.notDeepEqual(found.errors, []);
+  });
+
+  it('has none on an .mdx page, which is read as MDX and never exported', () => {
+    const found = warnings('A <!-- b\n\n42 -->', { page: '01-a/02-two.mdx' });
+    assert.ok(
+      found.every((message) => !message.includes('comment')),
+      found[0],
+    );
+  });
+});
