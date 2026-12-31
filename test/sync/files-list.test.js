@@ -89,8 +89,6 @@ describe('the list of the files of the course', () => {
       0,
     ],
     [
-      // In the run only: it closes the file whatever that was, so a preview has
-      // nothing to say that the list would change.
       'for two new unpublished file items',
       (course) => {
         course.write(OTHER, wrapper('c', false, 'Other'));
@@ -98,7 +96,7 @@ describe('the list of the files of the course', () => {
         course.write('01-start/_files/d.docx', 'd');
       },
       1,
-      0,
+      1,
     ],
     [
       'when a published item goes to a file the state does not know',

@@ -196,6 +196,30 @@ describe('the bytes of a file that somebody locked on Canvas', () => {
     });
   }
 
+  it('are looked for by a preview as well, which names the file that is there', async (t) => {
+    const { course, id } = await withTheirs(t, 'ours', (each) =>
+      each.write(ITEM, wrapper(false)),
+    );
+    course.write(PAGE, LINKING);
+    const line = `  - ${DOCX} (Canvas file ${id}), on ${PAGE}; ${ITEM} `;
+    for (const [command, flags, words] of [
+      ['push', { dryRun: true }, 'closes it'],
+      ['status', {}, 'closes it'],
+      ['push', {}, 'closes it'],
+    ]) {
+      course.canvas.reset();
+      const out = await course.run(command, flags);
+      assert.equal(lists(course), 1);
+      // The run alone compares the two.
+      assert.equal(
+        downloads(course),
+        flags.dryRun || command === 'status' ? 0 : 1,
+      );
+      assert.ok(out.split('\n').includes(line + words), out);
+    }
+    assert.deepEqual(course.canvas.uploads, []);
+  });
+
   it('go up over other bytes for such an item, in a file that is never open', async (t) => {
     const { course, id } = await withTheirs(t, 'theirs', (each) =>
       each.write(ITEM, wrapper(false)),
@@ -217,6 +241,11 @@ describe('the bytes of a file that somebody locked on Canvas', () => {
       each.write(ITEM, wrapper(false)),
     );
     course.canvas.failList('files');
+    const preview = await course.run('push', { dryRun: true });
+    assert.match(
+      preview,
+      /Whether 01-start\/_files\/course\.docx is locked on Canvas could not be asked/,
+    );
     const out = await course.run('push');
     assert.equal(process.exitCode, 1);
     assert.match(out, /would not list the files of the\s+course/);
