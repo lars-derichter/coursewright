@@ -101,3 +101,48 @@ describe('two file items that trade their binaries in one run', () => {
     });
   }
 });
+
+/**
+ * A file item goes to a binary that a page shows, and another one, which is
+ * first in its turn, to the binary it leaves. That moves the file of the former
+ * beside that of the page, which nobody has asked Canvas for by then.
+ */
+describe('a file that is moved beside the file of a page', () => {
+  const PLAN = '01-start/_files/plan.docx';
+  for (const bytes of ['plan', 'own']) {
+    const what = bytes === 'plan' ? 'the same' : 'other';
+    it(`is not taken for it in a preview: ${what} contents`, async (t) => {
+      const course = filesCourse(t, {
+        '01-start/_category_.json': category('Start', 1),
+        '02-next/_category_.json': category('Next', 2),
+        '01-start/01-basics.md':
+          '---\ntitle: Basics\npublished: true\n---\n\n' +
+          '[Plan](_files/plan.docx)\n',
+        [ONE]: wrapper('One', '_files/other.docx', false),
+        [TWO]: wrapper('Two', `../${OWN}`, false),
+        [PLAN]: 'plan',
+        '01-start/_files/other.docx': 'other',
+        [OWN]: bytes,
+      });
+      await course.run('push');
+      const id = course.state().files[PLAN].canvas_file_id;
+      course.write(ONE, wrapper('One', '_files/own.docx', false));
+      course.write(TWO, wrapper('Two', `../${PLAN}`, true));
+      const previews = [
+        await course.run('push', { dryRun: true }),
+        await course.run('status'),
+      ];
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0);
+      const { items } = course.state().modules['02-next'];
+      assert.equal(items[TWO].canvas_id, id);
+      // The file of the page was open, so nothing is opened for the item.
+      assert.deepEqual(lockLines(out), []);
+      assert.match(out, /from the name own\.docx to plan-1\.docx there/);
+      for (const preview of previews) {
+        assert.deepEqual(lockLines(preview), []);
+        assert.match(preview, /from the name own\.docx to plan-1\.docx there/);
+      }
+    });
+  }
+});
