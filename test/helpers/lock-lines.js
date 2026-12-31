@@ -12,11 +12,11 @@ const TITLES = [
 ];
 
 /**
- * What a report says of the lock of a file, the same for a run and for the dry
- * run of it: each line of those sections, as its section and then every path it
- * names.
+ * Each line of those sections: its section, every path it names, the file on
+ * Canvas it gives, and for a line of a preview that hangs on the contents of a
+ * locked file on Canvas, with which it holds: `same` as here, or `others`.
  */
-function lockLines(output) {
+function linesOf(output) {
   const found = [];
   let section = null;
   for (const line of output.split('\n')) {
@@ -24,27 +24,71 @@ function lockLines(output) {
       section = TITLES.find(([, title]) => title.test(line))?.[0] ?? null;
     } else if (section && line.startsWith('  - ')) {
       const paths = line.match(/[\w-]+\/[\w/.-]*\w/g) ?? [];
-      const maybe = line.includes(', if that file has') ? ['maybe'] : [];
-      found.push([...maybe, section, ...paths].join(' '));
+      const [, said] =
+        /, if that file has (the contents of here already|other contents than here)/.exec(
+          line,
+        ) ?? [];
+      found.push({
+        said: [section, ...paths].join(' '),
+        ref: paths[0],
+        id: /\(Canvas file (\d+)\)/.exec(line)?.[1] ?? null,
+        hangsOn: said && (said.startsWith('other') ? 'others' : 'same'),
+        // The other line with a condition: it stands, and half of it hangs.
+        goesOver: /contents here would go over it( if it has others)?/.exec(
+          line,
+        ),
+        wentOver: line.includes('the contents here went over it'),
+      });
     }
   }
-  return found.sort();
+  return found;
 }
 
 /**
- * The lines of a preview, held to those of the run after it: one that hangs on
- * the contents of a file is a line of the run or it is none, and the run says
- * which. Every other line has to be there, and there is no other.
+ * What a report says of the lock of a file, the same for a run and for the dry
+ * run of it.
  */
-function foreseen(preview, output) {
-  const said = lockLines(output);
-  return lockLines(preview)
-    .flatMap((line) => {
-      const definite = line.replace(/^maybe /, '');
-      return definite === line || said.includes(definite) ? [definite] : [];
-    })
+function lockLines(output) {
+  return linesOf(output)
+    .map(({ said, hangsOn }) => (hangsOn ? `maybe ${said}` : said))
     .sort();
 }
+
+/**
+ * The lines of a preview, held to those of the run after it. One that hangs on
+ * the contents of a file is a line of the run when they are as it says, and none
+ * otherwise. Every other line has to be there, and there is no other.
+ *
+ * @param {string} preview
+ * @param {(line: {ref: string, id: string|null}) => boolean} hasSame - Whether
+ *   the file on Canvas of such a line had the contents of here before the run.
+ * @returns {string[]} In the form of `lockLines`.
+ */
+function foreseen(preview, hasSame) {
+  return linesOf(preview)
+    .filter(
+      (line) => !line.hangsOn || (line.hangsOn === 'same') === hasSame(line),
+    )
+    .map(({ said }) => said)
+    .sort();
+}
+
+/**
+ * The lines of a run that say its contents went over a locked file, and those a
+ * preview announces, each as the binary. The preview may say "if it has others".
+ */
+const wentOver = (output) =>
+  linesOf(output)
+    .filter((line) => line.wentOver)
+    .map(({ ref }) => ref)
+    .sort();
+const wouldGoOver = (preview, hasSame) =>
+  linesOf(preview)
+    .filter(
+      ({ goesOver, ...line }) => goesOver && !(goesOver[1] && hasSame(line)),
+    )
+    .map(({ ref }) => ref)
+    .sort();
 
 /**
  * A dry run or a `status`, and the items whose locks it could not foresee to
@@ -59,4 +103,4 @@ async function previewOf(run) {
   return { output, inPart };
 }
 
-module.exports = { foreseen, lockLines, previewOf };
+module.exports = { foreseen, lockLines, previewOf, wentOver, wouldGoOver };

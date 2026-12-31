@@ -276,25 +276,39 @@ the run left it closed, that no file a file item here is on is called unused or
 deleted, that it closed a file only for a file item here that does not say
 `published: true`, that a file a page was given holds the bytes it has here,
 that the dry run before it asked Canvas nothing that the run does not, gave up
-on no item halfway and named the same files under the lines about a lock, and
-that after a `sync` the file items on one file have the state of that file. A
-run in which Canvas refuses a write or does not answer one is left out of the
-comparison with its dry run, because only the answer to the write says so. Then
-the same courses go through runs in which Canvas refuses a lock, each followed
-by one in which it does not, and that one has to close every file the first left
-open. And they go through runs that die at one of their first eight writes, just
-after Canvas carried it out, each followed by the same command run whole, and
-the two together may do no more than one run may. A last variant loses
-something: the run before dies as it sends a write that Canvas never gets, or at
-a read between two writes, or it gets no answer to a `POST` that Canvas carried
-out and goes on. When the lost answer was that of an upload which made a file,
-and the run after closes that file, the sync state has to have said where it
-went. What the report of a run says is held to Canvas for one that failed as
-well. In a variant of its own somebody opens and renames a file in Canvas whose
-file item then goes to another binary, and in another a colleague locks a file
-of their own in Canvas in the place of the binary of a new file item, or of one
-that goes there and that the author may publish in the same run, or throws away
-a page, which the next run makes again.
+on no item halfway and named the same files under the lines about a lock, that a
+line of it that hangs on what is in a locked file came true when the file had
+those contents and only then, that `status` wrote nothing and has the lines of
+the dry run of a `sync`, and that after a `sync` the file items on one file have
+the state of that file. A run in which Canvas refuses a write or does not answer
+one is left out of the comparison with its dry run, because only the answer to
+the write says so. Then the same courses go through runs in which Canvas refuses
+a lock, each followed by one in which it does not, and that one has to close
+every file the first left open. And they go through runs that die at one of
+their first eight writes, just after Canvas carried it out, each followed by the
+same command run whole, and the two together may do no more than one run may.
+Another variant loses something: the run before dies as it sends a write that
+Canvas never gets, or at a read between two writes, or it gets no answer to a
+`POST` that Canvas carried out and goes on. When the lost answer was that of an
+upload which made a file, and the run after closes that file, the sync state has
+to have said where it went. What the report of a run says is held to Canvas for
+one that failed as well. In a variant of its own somebody opens and renames a
+file in Canvas whose file item then goes to another binary, and in another a
+colleague locks a file of their own in Canvas in the place of the binary of a
+new file item, or of one that goes there and that the author may publish in the
+same run, or throws away a page, which the next run makes again.
+
+Three variants draw what those edits come to in no seed, or in one of hundreds.
+Somebody opens the file of an unpublished file item in Canvas while its contents
+change here, a page comes to show a binary in whose place a locked file is, or
+an unpublished item leaves a file that no page shows and a published one comes
+to it. The same edits go through a run that was cut between an upload and its
+answer, with a `status` and a dry run right after the cut, and through a run and
+its previews that Canvas refuses one kind of read, followed by one that it
+answers: where the refusal fails the run, the preview has said that it could not
+read or ask. Three changes to a preview passed 500 seeds before these were
+drawn: no section for a file left open, a condition turned round, and a lock
+that an upload took off.
 
 `test/sync/hand-move-fuzz.test.js` covers what neither of the two moves: a page
 and its image, carried to another module in the editor or with `git mv`. A seed

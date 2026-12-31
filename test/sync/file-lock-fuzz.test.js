@@ -3,7 +3,13 @@ const assert = require('node:assert/strict');
 const path = require('path');
 
 const { filesCourse } = require('../helpers/files-course');
-const { foreseen, lockLines, previewOf } = require('../helpers/lock-lines');
+const {
+  foreseen,
+  lockLines,
+  previewOf,
+  wentOver,
+  wouldGoOver,
+} = require('../helpers/lock-lines');
 const { rng } = require('../helpers/sync-fuzz');
 const { hashText } = require('../../lib/project/hash');
 
@@ -35,10 +41,13 @@ const { hashText } = require('../../lib/project/hash');
  *   other.
  * - A dry run writes nothing, asks Canvas nothing that the run after it does not,
  *   and has every line about a lock that the run prints and no other. A line that
- *   hangs on what is in a file is one of the run or none, and the run says which.
+ *   hangs on what is in a locked file is one of the run when the file has those
+ *   contents, and none when it has not.
  *   Nor does it give up on an item halfway, which it says in a line of its own.
  *   One case is left out by name: a run in which Canvas refuses a write or gives
  *   no answer to one. Only that answer says so, and a preview sends no write.
+ * - A `status` writes nothing either, and has the lines about a lock of the dry
+ *   run of a sync that prunes nothing.
  * - After a sync of the whole course, the file items on one file have one
  *   publish state, which is that of the file.
  * - What the report calls locked is locked after the run, and what it calls open
@@ -56,10 +65,12 @@ const { hashText } = require('../../lib/project/hash');
  *
  * Every seed runs in each variant: as it is, with a lock Canvas refuses, with a
  * colleague who locks a file of their own under a name from here or throws a page
- * away, with a run that dies, and with a write or an answer that is lost. So the
- * range here is small, and `npm test` takes as long as it did with fewer
- * variants. The long runs are for a change to the locks: copy the file, raise
- * `RANGE`.
+ * away, with a run that dies, and with a write or an answer that is lost. Three
+ * more draw edits that bring one line of a preview each (`openOrShow`): as they
+ * are, with a run cut between an upload and its answer, and with a read that
+ * Canvas refuses. So the range here is small, and `npm test` takes about as long
+ * as it did with fewer variants. The long runs are for a change to the locks:
+ * copy the file, raise `RANGE`.
  */
 const RANGE = 6;
 
@@ -84,6 +95,14 @@ const WITNESSES = [
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
+
+/**
+ * The seeds of the variants that draw `openOrShow`. Outside the range: a preview
+ * without the section for a file left open passed the others (8, 10), and so did
+ * one with a condition turned round (13) and one that took a lock off at an
+ * upload (16, 19).
+ */
+const DRAWN = [...SEEDS.slice(0, RANGE), 8, 10, 13, 16, 19];
 
 /**
  * The seeds of the variant in which somebody opens and renames a file in Canvas
@@ -114,6 +133,11 @@ const BINARIES = [
   '01-start/_files/b.docx',
   '02-next/_files/c.docx',
 ];
+/**
+ * One that no page shows, in the variants that draw `openOrShow` alone: the
+ * courses of the others stay what they were.
+ */
+const OWN = '01-start/_files/own.docx';
 const PAGES = [
   '01-start/01-basics.md',
   '01-start/04-late.md',
@@ -167,7 +191,7 @@ function treeOf({ hasNext, bytes, pages, wrappers }) {
     };
     tree[`${folder}/_category_.json`] = JSON.stringify(category);
   }
-  for (const ref of BINARIES.filter(holds)) tree[ref] = bytes[ref];
+  for (const ref of Object.keys(bytes).filter(holds)) tree[ref] = bytes[ref];
   for (const [page, { published, refs }] of Object.entries(pages)) {
     if (!holds(page)) continue;
     const links = refs.filter(holds).map((ref) => `[x](${link(page, ref)})`);
@@ -219,6 +243,25 @@ function filesOnCanvas(course) {
     if (file) files.set(`${file.folder}/${file.name}`, file);
   }
   return files;
+}
+
+/**
+ * Whether the file on Canvas that a line is about has the contents it has here,
+ * as things are now: the one the line gives, or else the one in its place.
+ */
+function sameAsHere(course) {
+  const byPlace = filesOnCanvas(course);
+  const contents = new Map();
+  for (const [place, file] of byPlace) {
+    contents.set(place, file.bytes.toString());
+    contents.set(String(file.id), file.bytes.toString());
+  }
+  const here = new Map(
+    [...BINARIES, OWN]
+      .filter((ref) => course.has(ref))
+      .map((ref) => [ref, course.read(ref)]),
+  );
+  return ({ ref, id }) => contents.get(id ?? ref) === here.get(ref);
 }
 
 /** One edit, here or in Canvas. Says what it did when it was in Canvas. */
@@ -286,6 +329,78 @@ function renameAndRetarget(r, world, course) {
   world.bytes[ref] = `v${4 + r.int(3)}`;
   return said;
 }
+
+/**
+ * What brings a line of a preview that the edits above come to in no seed, or in
+ * one of hundreds. Says what it did.
+ *
+ * - The file of an unpublished file item opened in Canvas, and new contents for
+ *   it here.
+ * - An unpublished file item that goes, and a published one that comes to its
+ *   file, which no page shows (`OWN`): nothing here says what is in that file.
+ * - A page that comes to show a binary in whose place a colleague's locked file
+ *   is, with the contents of here or others.
+ */
+function openOrShow(r, world, course) {
+  const holds = (itemPath) => world.hasNext || !itemPath.startsWith('02-next');
+  const kind = r.pick(['open', 'leave', 'show']);
+  const closed = fileRows(course).filter(
+    ([wrapper, row]) =>
+      world.wrappers[wrapper]?.published === false &&
+      isListed(course, row) &&
+      course.canvas.file(row.canvas_id),
+  );
+  if (kind === 'open') {
+    if (closed.length === 0) return undefined;
+    const [wrapper, row] = r.pick(closed);
+    course.canvas.file(row.canvas_id).published = true;
+    world.bytes[world.wrappers[wrapper].ref] = `v${7 + r.int(3)}`;
+    return `the file of ${wrapper} opened in Canvas`;
+  }
+  if (kind === 'leave') {
+    const on = closed.find(([wrapper]) => wrappedBy(course, wrapper) === OWN);
+    const others = WRAPPERS.filter((each) => each !== on?.[0]);
+    // Best one that has been published for a while: the file stays closed for
+    // it, and whether it does can hang on what is in the file.
+    const published = fileRows(course)
+      .filter(([wrapper, row]) => row.published && others.includes(wrapper))
+      .map(([wrapper]) => wrapper);
+    const other = r.pick(on && published.length > 0 ? published : others);
+    world.wrappers[other] = { published: on !== undefined, ref: OWN };
+    // One that is on it has to be there before it can leave.
+    if (!on) return `${other} comes to ${OWN}`;
+    delete world.wrappers[on[0]];
+    if (r.chance(0.8)) world.bytes[OWN] = `v${r.int(10)}`;
+    return `${on[0]} leaves ${OWN}, and ${other} comes to it`;
+  }
+  const there = filesOnCanvas(course);
+  const free = BINARIES.filter((ref) => !there.has(ref) && holds(ref));
+  if (free.length === 0) return undefined;
+  const ref = r.pick(free);
+  const bytes = r.pick([world.bytes[ref], 'zz', 'theirs']);
+  course.canvas.addFile({
+    folder: path.posix.dirname(ref),
+    name: path.posix.basename(ref),
+    bytes,
+    published: false,
+  });
+  const page = r.pick(PAGES.filter(holds));
+  world.pages[page].refs = [...new Set([...world.pages[page].refs, ref])];
+  return `${ref} with "${bytes}" locked in Canvas, for ${page}`;
+}
+
+/** What a preview says of a read it was refused, by itself or in the gather. */
+const COULD_NOT_ASK =
+  /could not be asked|Could not read Canvas file|Canvas file \d+ for .* could not be read/;
+
+/** The reads that Canvas can refuse a run and its previews. */
+const READS = {
+  'the files of the course': /\/courses\/\d+\/files\?/,
+  'the files of a folder': /\/folders\/\d+\/files/,
+  'a folder by its path': /\/folders\/by_path/,
+  'a file': /\/api\/v1\/files\/\d+$/,
+  'the contents of a file': /\/download\/\d+$/,
+};
 
 /**
  * What a colleague does in Canvas: lock a file of their own in the place of a
@@ -454,7 +569,13 @@ async function runAndCheck(
   course,
   command,
   options,
-  { die = null, unansweredAt = null, renaming = false } = {},
+  {
+    die = null,
+    unansweredAt = null,
+    renaming = false,
+    forbidden = false,
+    afterRefusal = false,
+  } = {},
 ) {
   const isOpen = (file) => file.published !== false;
   const placesBefore = new Set(filesOnCanvas(course).keys());
@@ -487,10 +608,12 @@ async function runAndCheck(
   );
 
   if (die) await course.die(command, die.at, options, die);
+  const hasSame = sameAsHere(course);
   let dry = null;
   let asked = [];
   let announced = [];
   if (command !== 'pull') {
+    await checkStatus(course, options);
     const { output: preview, inPart } = await previewOf(() =>
       course.run(command, { ...options, dryRun: true }),
     );
@@ -513,12 +636,21 @@ async function runAndCheck(
       ? { output: await course.run(command, options) }
       : await course.unanswered(command, unansweredAt, options);
   const failed = process.exitCode !== 0;
+  // Nothing but the read was refused, and the preview was refused it too.
+  if (dry && failed && forbidden) {
+    assert.match(dry, COULD_NOT_ASK, `a refused read\n${output}`);
+  }
   // A run that failed got an answer to a write that a preview cannot foresee.
   if (dry && !failed) {
     assert.deepEqual(
-      foreseen(dry, output),
+      foreseen(dry, hasSame),
       lockLines(output),
       `lines about a lock\n${dry}\n${output}`,
+    );
+    assert.deepEqual(
+      wouldGoOver(dry, hasSame),
+      wentOver(output),
+      `contents over a locked file\n${dry}\n${output}`,
     );
     const answered = new Set(reads(course));
     assert.deepEqual(
@@ -561,12 +693,15 @@ async function runAndCheck(
         publishedIn(course, itemPath) !== true,
     );
     // Beside a locked file that somebody renamed, the binary goes up again under
-    // its own name and is locked as that one is. The report says so.
+    // its own name and is locked as that one is. The report says so. And after a
+    // run that was refused the read of a file, a new item on it sent the same
+    // bytes again, and an item that leaves that file reads as closed by somebody
+    // in Canvas: in doubt its next file is closed, and the report names it.
     const told = ['before', 'for'].flatMap((word) =>
       listedUnder(`Locked on Canvas ${word}`, output),
     );
     if (
-      renaming &&
+      (renaming || afterRefusal) &&
       told.some((line) => line.includes(`(Canvas file ${file.id})`))
     ) {
       continue;
@@ -658,6 +793,32 @@ async function runAndCheck(
 }
 
 /**
+ * A `status`, held to the dry run of what it speaks of, a sync that prunes
+ * nothing: it writes nothing and has the same lines about a lock.
+ */
+async function checkStatus(course, { module: only }) {
+  const options = only ? { module: only } : {};
+  const before = JSON.stringify(course.state());
+  const { output: status, inPart } = await previewOf(() =>
+    course.run('status', options),
+  );
+  assert.deepEqual(inPart, [], '`status` gave up on an item');
+  assert.deepEqual(course.canvas.writes(), [], '`status` wrote to Canvas');
+  assert.equal(
+    JSON.stringify(course.state()),
+    before,
+    '`status` wrote a state',
+  );
+  assert.deepEqual(calledUnused(course, status), [], 'called unused');
+  const dry = await course.run('sync', { ...options, dryRun: true });
+  assert.deepEqual(
+    lockLines(status),
+    lockLines(dry),
+    `lines about a lock\n${status}\n${dry}`,
+  );
+}
+
+/**
  * The file that an upload without an answer made and left open, when nothing in
  * the sync state says where it went, or null. Only a file that is new: bytes
  * that went over one that was there left it as it was.
@@ -694,6 +855,21 @@ async function runRefused(course, command, options) {
   }
 }
 
+/**
+ * Run a push or a sync, and its previews, that Canvas refuses a kind of read,
+ * and then one that it answers. The first may leave out what it could not ask
+ * after and says so; it may open no file for that, and the second does the rest.
+ */
+async function runForbidden(course, command, options, pattern) {
+  const allow = course.refuseReads(pattern);
+  try {
+    await runAndCheck(course, command, options, { forbidden: true });
+  } finally {
+    allow();
+  }
+  await runAndCheck(course, command, options, { afterRefusal: true });
+}
+
 async function runSeed(
   t,
   seed,
@@ -703,6 +879,9 @@ async function runSeed(
     losing = false,
     renaming = false,
     meddling = false,
+    showing = false,
+    cutting = false,
+    forbidding = false,
   } = {},
 ) {
   const r = rng(seed);
@@ -710,7 +889,9 @@ async function runSeed(
   const dies = rng(seed + 100000);
   const renames = rng(seed + 200000);
   const meddles = rng(seed + 300000);
+  const shows = rng(seed + 400000);
   const world = firstWorld(r);
+  if (showing || cutting || forbidding) world.bytes[OWN] = 'v1';
   let tree = treeOf(world);
   // One course in four has too many files for one page of their list, so a run
   // asks the folder what is in the place of an upload (`filesInPlace`).
@@ -743,6 +924,12 @@ async function runSeed(
         if (renamed) steps.push(renamed);
       }
       if (meddling) steps.push(...meddle(meddles, world, course));
+      let leaves = false;
+      if (showing || cutting || forbidding) {
+        const said = openOrShow(shows, world, course);
+        if (said) steps.push(said);
+        leaves = said?.includes(' leaves ') ?? false;
+      }
       const next = treeOf(world);
       for (const file of Object.keys(tree)) {
         if (!(file in next)) course.remove(file);
@@ -754,12 +941,23 @@ async function runSeed(
       const options = {};
       if (command !== 'pull' && r.chance(0.6)) options.pruneCanvas = true;
       if (r.chance(0.2)) options.module = '01-start';
+      // Without a prune the item that leaves its file is on it still.
+      if (leaves && command !== 'pull') options.pruneCanvas = true;
       steps.push(
         JSON.stringify(world),
         `${command} ${JSON.stringify(options)}`,
       );
       if (refusing && command !== 'pull') {
         await runRefused(course, command, options);
+      } else if (forbidding && command !== 'pull') {
+        const kind = shows.pick(Object.keys(READS));
+        steps.push(`${kind} refused`);
+        await runForbidden(course, command, options, READS[kind]);
+      } else if (cutting && command !== 'pull') {
+        const at = 1 + shows.int(2);
+        steps.push(`upload ${at} cut from its answer`);
+        const die = { at, upload: true };
+        await runAndCheck(course, command, options, { die });
       } else {
         const breaks = (dying || losing) && command !== 'pull';
         const at = breaks ? 1 + dies.int(losing ? 3 : 8) : null;
@@ -784,7 +982,7 @@ async function runSeed(
       // the item's own (`next_file` on its row). A sync once took it for an item
       // somebody had added there, wrote a second file for it here and numbered
       // the files anew, and the seed ended at that point, unseen.
-      if (dying || losing || renaming) {
+      if (dying || cutting || losing || renaming) {
         assert.deepEqual(
           Object.keys(tree).filter((file) => !course.has(file)),
           [],
@@ -824,6 +1022,27 @@ describe('the locks of the files of a random course', () => {
   it('hold when a colleague locks a file of that name or drops a page', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { meddling: true });
+      mock.restoreAll();
+    }
+  });
+
+  it('hold when a file is opened in Canvas or a page comes to a locked one', async (t) => {
+    for (const seed of DRAWN) {
+      await runSeed(t, seed, { showing: true });
+      mock.restoreAll();
+    }
+  });
+
+  it('hold when the run before was cut between an upload and its answer', async (t) => {
+    for (const seed of DRAWN) {
+      await runSeed(t, seed, { cutting: true });
+      mock.restoreAll();
+    }
+  });
+
+  it('hold when Canvas refuses a read', async (t) => {
+    for (const seed of DRAWN) {
+      await runSeed(t, seed, { forbidding: true });
       mock.restoreAll();
     }
   });

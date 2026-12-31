@@ -104,11 +104,18 @@ function filesCourse(t, tree, onCanvas = {}) {
    * they were when it was sent. With `lost`, it dies as it sends that write,
    * which Canvas never gets: what was saved after the write before it stays.
    * With `read`, it dies as it sends its read number `at` after its first write.
+   * With `upload`, `at` counts the uploads alone, and it dies between that one
+   * and its answer.
    *
    * @returns {Promise<string|null>} The request, or null when the run made
    *   fewer.
    */
-  async function die(name, at, options, { lost = false, read = false } = {}) {
+  async function die(
+    name,
+    at,
+    options,
+    { lost = false, read = false, upload = false } = {},
+  ) {
     const live = global.fetch;
     let writes = 0;
     let reads = 0;
@@ -118,12 +125,11 @@ function filesCourse(t, tree, onCanvas = {}) {
       const { method = 'GET' } = init;
       if (died) return fakeResponse({ message: 'dead' }, { status: 400 });
       if (method === 'GET' && writes > 0) reads += 1;
-      if (method !== 'GET') writes += 1;
-      if (
-        read
-          ? method === 'GET' && reads === at
-          : method !== 'GET' && writes === at
-      ) {
+      const counts = upload
+        ? method === 'POST' && new URL(url).pathname.endsWith('/upload')
+        : method !== 'GET';
+      if (counts) writes += 1;
+      if (read ? method === 'GET' && reads === at : counts && writes === at) {
         died = `${method} ${new URL(url).pathname}`;
         const kept = `${dir}-kept`;
         fs.cpSync(dir, kept, { recursive: true });
@@ -177,6 +183,21 @@ function filesCourse(t, tree, onCanvas = {}) {
   }
 
   /**
+   * Have Canvas refuse each read whose address matches, until the function that
+   * comes back is called.
+   */
+  function refuseReads(pattern) {
+    const live = global.fetch;
+    global.fetch = async (url, init = {}) =>
+      (init.method ?? 'GET') === 'GET' && pattern.test(url)
+        ? fakeResponse({ message: 'not allowed' }, { status: 403 })
+        : live(url, init);
+    return () => {
+      global.fetch = live;
+    };
+  }
+
+  /**
    * Take from each embedded file the date that says its bytes are still the ones
    * on Canvas, as a state from before 2.0 has none, and have Canvas not say what
    * is in them either: a file item on it then sends them again.
@@ -191,6 +212,7 @@ function filesCourse(t, tree, onCanvas = {}) {
   return {
     die,
     unanswered,
+    refuseReads,
     forgetDates,
     canvas,
     write,
