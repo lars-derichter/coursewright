@@ -83,7 +83,7 @@ describe('an .mdx page and Canvas', () => {
       const output = await course.run(command);
       assert.match(
         output,
-        /Orphaned on Canvas \(still here[^\n]*\n {2}- 01-a\/02-tabs\.mdx: file "[^"]*"[^\n]*page of the website and no longer goes to Canvas; `--prune-canvas` removes its module item there, and its file unless/,
+        /Orphaned on Canvas \(still here[^\n]*\n {2}- 01-a\/02-tabs\.mdx: file "[^"]*"[^\n]*page of the website and no longer goes to Canvas; `(?:npx coursewright sync )?--prune-canvas` removes its module item there, and its file unless/,
         command,
       );
       assert.doesNotMatch(output, /gone locally/, command);

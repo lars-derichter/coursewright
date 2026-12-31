@@ -581,7 +581,10 @@ tool does not forget them. The sync state keeps its row for the module and for
 every item that was in it, so each is named under `Orphaned on Canvas` on every
 run until you deal with it, and a prune can reach the module. What a prune
 removes is the module, not the pages behind it, so the unlinked content is still
-yours to clear out in Canvas.
+yours to clear out in Canvas. The question the prune asks and its report name
+each of them as "out of the module, and still in the course". Note them then:
+the prune takes the module out of the sync state with all that was in it, and no
+later run lists them.
 
 ### Fields That Move Grades Already Given
 

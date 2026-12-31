@@ -313,9 +313,9 @@ function describeHeldBack(held, { tag }) {
 }
 
 /** The items in a module that goes whole, under its line. */
-function listItemsOf({ folder }, orphans) {
-  const verbose = log.isVerbose();
-  for (const line of namesInModule(orphans, folder, { verbose })) {
+function listItemsOf({ folder }, orphans, side) {
+  const options = { side, verbose: log.isVerbose() };
+  for (const line of namesInModule(orphans, folder, options)) {
     log.info(visible(line));
   }
 }
@@ -380,8 +380,8 @@ async function describeCanvasPrune(
         'to remove from Canvas:',
     );
     for (const action of doomedModules) {
-      log.info(`  - ${visible(action.folder)} (entire module)`);
-      listItemsOf(action, orphans);
+      log.info(`  - ${visible(action.folder)} (the module)`);
+      listItemsOf(action, orphans, 'canvas');
     }
   }
 
@@ -457,6 +457,7 @@ async function describeCanvasPrune(
       log.info(
         `  - ${visible(action.itemPath)} ("${visible(action.title)}")${why}` +
           (here && `; ${here}`) +
+          (action.goneThere ? '; gone from Canvas already' : '') +
           lockedNote(action),
       );
     }
@@ -532,7 +533,7 @@ function describeLocalPrune(actions, { tag, orphans = [] }) {
     );
     for (const action of doomedModules) {
       log.info(`  - ${visible(action.folder)}/ (the whole folder)`);
-      listItemsOf(action, orphans);
+      listItemsOf(action, orphans, 'local');
     }
   }
 

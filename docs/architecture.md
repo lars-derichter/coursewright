@@ -662,19 +662,21 @@ over the file in the Files area, no run has brought them here, so a prune leaves
 that file and the report names it once (`replacedBySomebody`, for an embedded
 file and for a file item). A dry run of a prune asks for each embedded file it
 would delete, as the prune does right before the delete, and says the same
-(`foreseeUnusedFiles`). A lock does not keep such a file from a prune the author
-confirmed, so whatever names it before the delete says that it is locked in
-Canvas: `status`, the dry run of the prune and the list above its question. No
-module item is on these files, so the gather has read none of them, and each
-takes one request there. A run that only lists them asks nothing and says
-nothing of the lock. The upload that causes such a replacement also moves every
-other row in `.canvas-sync.json` that named the old id onto the new one, the way
-Canvas moves the module items, once a read of the old id confirms it now answers
-with the replacement. A row whose item the run does not write, because its
-module is outside a run with `-m`, takes the bytes along as well
-(`settleHolders`): both sides have them, so the next run has nothing to do for
-it, as after a run of the whole course. A pull does the same for the other file
-items on a file that somebody replaced in Canvas (`settleHoldersHere`).
+(`foreseeUnusedFiles`). What Canvas no longer has is not counted as deleted: the
+handler answers `goneThere`, and the report has it as a dropped row of the sync
+state. A lock does not keep such a file from a prune the author confirmed, so
+whatever names it before the delete says that it is locked in Canvas: `status`,
+the dry run of the prune and the list above its question. No module item is on
+these files, so the gather has read none of them, and each takes one request
+there. A run that only lists them asks nothing and says nothing of the lock. The
+upload that causes such a replacement also moves every other row in
+`.canvas-sync.json` that named the old id onto the new one, the way Canvas moves
+the module items, once a read of the old id confirms it now answers with the
+replacement. A row whose item the run does not write, because its module is
+outside a run with `-m`, takes the bytes along as well (`settleHolders`): both
+sides have them, so the next run has nothing to do for it, as after a run of the
+whole course. A pull does the same for the other file items on a file that
+somebody replaced in Canvas (`settleHoldersHere`).
 
 Where only the lock is asked, the list of the course's files says it for all
 such files, at one request for every hundred files of the course: in a `status`,

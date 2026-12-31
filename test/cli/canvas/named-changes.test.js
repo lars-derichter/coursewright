@@ -119,15 +119,14 @@ describe('the names under a count', () => {
     const flags = { pruneCanvas: true };
     const wanted = [
       '    - 02-next: module deleted',
-      '    - 02-next/01-four.md: in the deleted module',
-      '    - 02-next/02-five.md: in the deleted module',
+      '    - 02-next/01-four.md: out of the module, and still in the course',
+      '    - 02-next/02-five.md: out of the module, and still in the course',
     ];
     const dry = await course.run('push', { ...flags, dryRun: true });
     assert.deepEqual(under('Would apply', dry).slice(1, 4), wanted, dry);
     assert.ok(
       dry.includes(
-        '  - 02-next (entire module)\n' +
-          '    - 02-next/01-four.md\n    - 02-next/02-five.md\n',
+        '  - 02-next (the module)\n' + `${wanted.slice(1).join('\n')}\n`,
       ),
       dry,
     );

@@ -3153,6 +3153,14 @@ migration, which `npx coursewright migrate` carries out and
   delete it and could not. The heading is "Orphaned on Canvas (nothing in
   course/ uses it any more)", and the list above the question of a prune says of
   each embedded file whether it stays here.
+- A prune counts as deleted only what it deleted. A file that was gone from
+  Canvas already is a dropped row of the sync state, "gone from Canvas already".
+  A module that is deleted whole names what was in it: a page, an assignment, a
+  discussion, a quiz or a file is "out of the module, and still in the course",
+  and no later run names it. The sentence that Canvas has no undo no longer
+  stands under files that would be deleted here, nor under a `pull`. Where a
+  command has no flag for the side, the report names the one that has it,
+  `npx coursewright sync --prune-canvas` or `--prune-local`.
 
 ### For Work on Coursewright Itself
 

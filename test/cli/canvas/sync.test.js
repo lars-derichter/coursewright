@@ -1625,8 +1625,14 @@ describe('the sync report', () => {
     assert.match(text, /Canvas: 1 item created, 1 item updated/);
     assert.match(text, /Locally: 1 item updated/);
     // The orphan sections name the flag that deletes them, and the backups doc.
-    assert.match(text, /`--prune-canvas` is what deletes these/);
-    assert.match(text, /`--prune-local` is what deletes these/);
+    assert.match(
+      text,
+      /`npx coursewright sync --prune-canvas` is what deletes these/,
+    );
+    assert.match(
+      text,
+      /`npx coursewright sync --prune-local` is what deletes these/,
+    );
     assert.match(text, /docs\/backups\.md/);
     // A local orphan has a second route, and deleting is not it: the entry
     // comes out of the sync state and the next push creates the object again.
@@ -1844,7 +1850,10 @@ describe('the sync report', () => {
       /01-intro\/_files\/logo\.png: embedded file "logo\.png", which nothing embeds any more/,
     );
     assert.match(text, /courses\/4242\/files\/500/);
-    assert.match(text, /`--prune-canvas` is what deletes these/);
+    assert.match(
+      text,
+      /`npx coursewright sync --prune-canvas` is what deletes these/,
+    );
 
     // And once the delete has landed it stops being reported, like every other
     // orphan: the applied list is what the report believes, not the plan.

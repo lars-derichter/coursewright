@@ -88,7 +88,7 @@ describe('a subfolder that a prune leaves for what no sync reads', () => {
       );
       assert.match(
         output,
-        /`--prune-local` is what deletes these, but not one that a line gives a reason for/,
+        /`npx coursewright sync --prune-local` is what deletes these, but not one that a line gives a reason for/,
       );
     }
   });

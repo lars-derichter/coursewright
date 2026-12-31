@@ -23,6 +23,21 @@ const itemsOfModule = (orphans, folder) =>
       coveredByModule && moduleFolder === folder,
   );
 
+/** What a module item is without anything of its own behind it. */
+const ONLY_IN_MODULE = new Set(['sub_header', 'external_url', 'external_tool']);
+
+const STILL_THERE = 'out of the module, and still in the course';
+
+/**
+ * What becomes of an item of a module that is deleted whole. Here its file goes
+ * with the folder. On Canvas a page, an assignment, a discussion, a quiz and a
+ * file are the course's, and the module only showed them.
+ */
+const fateInModule = ({ canvasType }, side) =>
+  side === 'canvas' && !ONLY_IN_MODULE.has(canvasType)
+    ? STILL_THERE
+    : `gone with the ${side === 'canvas' ? 'module' : 'folder'}`;
+
 /** The first twenty of a list of names, and how to have the rest. */
 function firstNames(lines, { verbose } = {}) {
   if (verbose || lines.length <= NAMED) return lines;
@@ -38,17 +53,21 @@ function firstNames(lines, { verbose } = {}) {
  *
  * @param {object[]} orphans - Of the side that the prune is of.
  * @param {string} folder
- * @param {object} [options]
+ * @param {object} options
+ * @param {'canvas'|'local'} options.side
  * @param {boolean} [options.verbose]
  * @returns {string[]}
  */
-const namesInModule = (orphans, folder, options) =>
+const namesInModule = (orphans, folder, { side, verbose }) =>
   firstNames(
     itemsOfModule(orphans, folder)
-      .map(({ itemPath }) => itemPath)
-      .sort(compareItemPaths)
-      .map((itemPath) => `    - ${itemPath}`),
-    options,
+      .sort((a, b) => compareItemPaths(a.itemPath, b.itemPath))
+      .map(
+        (orphan) =>
+          `    - ${orphan.itemPath}` +
+          (side === 'canvas' ? `: ${fateInModule(orphan, side)}` : ''),
+      ),
+    { verbose },
   );
 
 /**
@@ -56,6 +75,9 @@ const namesInModule = (orphans, folder, options) =>
  * the count above does not say it already, whatever else is counted there.
  */
 function wordFor(action, { label, object }) {
+  if (action.goneThere) {
+    return { word: 'gone from Canvas already', telling: true };
+  }
   if (action.sameHere) {
     const word = 'changed in Canvas in a way that changes no file here';
     return { word, telling: true };
@@ -111,6 +133,7 @@ function namedChanges(counted, { executed, lookup, orphans = [], verbose }) {
     named.set(at, entry);
   };
   const kinds = new Set();
+  let outOfModule = false;
 
   for (const { action, label, object } of counted) {
     kinds.add(`${label}|${object}`);
@@ -126,9 +149,12 @@ function namedChanges(counted, { executed, lookup, orphans = [], verbose }) {
         telling: true,
       });
     }
-    if (/^delete-(?:canvas|local)-module$/.test(action.type)) {
-      for (const { itemPath } of itemsOfModule(orphans, action.folder)) {
-        add(itemPath, { word: 'in the deleted module', telling: true });
+    const [, side] = action.type.match(/^delete-(canvas|local)-module$/) ?? [];
+    if (side && !action.goneThere) {
+      for (const orphan of itemsOfModule(orphans, action.folder)) {
+        const word = fateInModule(orphan, side);
+        outOfModule ||= word === STILL_THERE;
+        add(orphan.itemPath, { word, telling: true });
       }
     }
   }
@@ -139,7 +165,14 @@ function namedChanges(counted, { executed, lookup, orphans = [], verbose }) {
     .map(
       ([at, { words }]) => `    - ${at}${tellsAll ? `: ${joined(words)}` : ''}`,
     );
-  return firstNames(lines, { verbose });
+  const names = firstNames(lines, { verbose });
+  if (outOfModule) {
+    names.push(
+      '    No later run names what is still in the course: delete it in Canvas ' +
+        'if nobody wants it.',
+    );
+  }
+  return names;
 }
 
 module.exports = { namedChanges, namesInModule };

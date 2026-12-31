@@ -780,16 +780,17 @@ async function runCommand(command, options = {}) {
   // itself asks before each delete, so that it does not announce one that will
   // not be made.
   let lockedFiles = new Set();
-  const markLocked = () => {
+  let goneFiles = new Set();
+  const markFiles = () => {
     for (const each of [...report.orphans.canvas, ...report.actions]) {
-      if (lockedFiles.has(each.itemPath) && each.canvasFileId != null) {
-        each.lockedInCanvas = true;
-      }
+      if (each.canvasFileId == null) continue;
+      if (lockedFiles.has(each.itemPath)) each.lockedInCanvas = true;
+      if (goneFiles.has(each.itemPath)) each.goneThere = true;
     }
   };
   const isStatus = !write.canvas && !write.local;
   if ((policy.pruneCanvas === true || isStatus) && !report.collision) {
-    const { kept, locked } = await foreseeUnusedFiles(report, {
+    const { kept, locked, gone } = await foreseeUnusedFiles(report, {
       courseId,
       courseDir,
       state,
@@ -799,7 +800,8 @@ async function runCommand(command, options = {}) {
       locksOnly: writes,
     });
     lockedFiles = locked;
-    markLocked();
+    goneFiles = gone;
+    markFiles();
     report.actions = report.actions.filter(
       ({ type, itemPath }) =>
         type !== 'delete-canvas-file' || !kept.has(itemPath),
@@ -834,7 +836,7 @@ async function runCommand(command, options = {}) {
       unconfirmed = answer;
       policy = { ...policy, pruneCanvas: false, pruneLocal: false };
       report = await planned();
-      markLocked();
+      markFiles();
     }
   }
 

@@ -81,6 +81,9 @@ function verbLabel(action, { verb, side }) {
 /** An update from Canvas that changes no file here, only the sync state. */
 const ROW_UPDATED = { label: 'updated', object: 'row' };
 
+/** A delete of what Canvas no longer had. */
+const ROW_DROPPED = { label: 'dropped', object: 'row' };
+
 const stateLabel = (published) => (published ? 'published' : 'unpublished');
 
 /**
@@ -140,6 +143,11 @@ function summariseActions(actions, { orphans, hidesRows, ...run }) {
     if (UNREPORTED_ACTIONS.has(action.type)) continue;
     if (action.sameHere) {
       if (!hidesRows) sides.get('base').push({ action, ...ROW_UPDATED });
+      continue;
+    }
+    // Nothing was there to delete, so only its row goes.
+    if (action.goneThere) {
+      sides.get('base').push({ action, ...ROW_DROPPED });
       continue;
     }
     const parts = classifyAction(action.type);
@@ -264,6 +272,13 @@ function orphanDeleted(orphan, side, run) {
 }
 
 /**
+ * What prunes a side, for the command that prints it: its own flag, or `sync`
+ * with that flag under a command that never writes there.
+ */
+const pruneOf = (side, writes) =>
+  writes?.[side] ? `--prune-${side}` : `npx coursewright sync --prune-${side}`;
+
+/**
  * The line under an orphan listing, saying why nothing in it was deleted.
  *
  * A run that still prunes has a reason on every line. One that was not given
@@ -275,7 +290,7 @@ function orphanDeleted(orphan, side, run) {
  * @param {boolean} pruning           - Whether the run still prunes this side.
  * @param {string} [unconfirmed]      - 'cannot-ask' or 'declined', when the
  *                                      flag was given and the prune stopped.
- * @param {string} flag               - The flag that prunes this side.
+ * @param {string} flag               - What prunes this side (`pruneOf`).
  * @param {object[]} orphans          - What is listed above the line. One with
  *   a `reason` is not deleted by the flag alone.
  * @returns {string}
@@ -316,6 +331,12 @@ function orphanNotes(orphan, side, run) {
   const notes = [];
   const here = side === 'canvas' && hereNote(orphan);
   if (here) notes.push(here);
+  if (orphan.goneThere) {
+    notes.push(
+      'gone from Canvas already, so a prune only takes its entry out of the ' +
+        'sync state',
+    );
+  }
   if (orphan.reason) notes.push(orphan.reason);
   const held = run.heldBack.get(orphan.itemPath);
   if (orphan.coveredByModule && run.heldModules.has(orphan.moduleFolder)) {
@@ -1382,7 +1403,8 @@ function buildReport(report, options = {}) {
       const why = orphanNotes(orphan, 'canvas', run);
       const site = orphan.sitePage
         ? `. An .mdx file is a page of the website and no longer goes to ` +
-          `Canvas; \`--prune-canvas\` removes ${OLD_UPLOAD}, and ` +
+          `Canvas; \`${pruneOf('canvas', options.writes)}\` removes ` +
+          `${OLD_UPLOAD}, and ` +
           'the page here stays'
         : '';
       return `  - ${run.at(orphan.itemPath || orphan.moduleFolder)}: ${what}${canvasItemUrl(options, orphan)}${why}${site}`;
@@ -1394,11 +1416,13 @@ function buildReport(report, options = {}) {
         orphanFooter(
           options.pruneCanvas,
           options.pruneCanvasUnconfirmed,
-          '--prune-canvas',
+          pruneOf('canvas', options.writes),
           orphans,
         ),
       );
-      if (!options.pruneCanvas) body.push(`  ${BACKUP_HINT}`);
+      // A pull deletes nothing on Canvas, and has no flag that does.
+      const pulls = options.writes?.local && !options.writes.canvas;
+      if (!options.pruneCanvas && !pulls) body.push(`  ${BACKUP_HINT}`);
       section(title, body);
     };
     list(
@@ -1444,11 +1468,10 @@ function buildReport(report, options = {}) {
       orphanFooter(
         options.pruneLocal,
         options.pruneLocalUnconfirmed,
-        '--prune-local',
+        pruneOf('local', options.writes),
         orphansHere,
       ),
     );
-    if (!options.pruneLocal) body.push(`  ${BACKUP_HINT}`);
     // Deleting is one of two routes, and the only one a flag covers. The other
     // is the sync state: an entry taken out of it leaves a file nothing links
     // to Canvas any more, which is a new file, so the next push creates the
@@ -1456,9 +1479,10 @@ function buildReport(report, options = {}) {
     // an author who wants the item back rather than gone would otherwise read
     // the deleting flag as the whole answer.
     //
-    // It sits below the backup hint rather than above it so that the sentence
-    // naming the delete and the warning about the delete stay adjacent, and
-    // carries a precondition: this section is built from what Canvas listed in
+    // No word here of Canvas having no undo: `--prune-local` deletes files in
+    // `course/`, and Canvas has lost the object already.
+    //
+    // It carries a precondition: this section is built from what Canvas listed in
     // the modules, so an object dragged out of every module reads here exactly
     // like a deleted one, and pushing a row-less file at that state creates a
     // second copy of an object that was never gone.

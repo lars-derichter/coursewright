@@ -763,6 +763,11 @@ the question you answer names the grades. `sync --prune` lists both sides, since
 it is the only command that deletes on both. A `--dry-run` prints the same
 listing and asks nothing.
 
+When you deleted a whole module folder, `--prune-canvas` deletes the module on
+Canvas and not the pages, assignments and files in it. Those stay in the course,
+in no module, and the listing and the report name each one. Delete the ones
+nobody wants in Canvas: no later run names them.
+
 Two guards sit behind that question either way. A Canvas item the sync state
 never tracked is never a candidate, so a prune never deletes something a
 colleague built by hand. And a local file git holds no copy of, because it has
