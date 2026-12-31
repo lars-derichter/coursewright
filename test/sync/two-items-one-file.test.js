@@ -649,6 +649,10 @@ describe('three file items on one file, one of them outside the run', () => {
     assert.ok(!isOpen(course));
     assert.deepEqual(says3(course), [false, true, true]);
     assert.ok(out.includes(LEFT_OUT), out);
+    // The next one takes the closed file for a state of Canvas, as the docs say.
+    await course.run('sync', { module: '01-start' });
+    assert.deepEqual(course.canvas.writes(), []);
+    assert.deepEqual(says3(course), [false, false, true]);
     await course.run('sync');
     assert.ok(!isOpen(course));
     assert.deepEqual(says3(course), [false, false, false]);

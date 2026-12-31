@@ -1113,7 +1113,9 @@ well when it does not say `published: true`, since the run that makes it closes
 the file (`closesOnceMade`). It keeps a file closed that is closed now and
 closes none that students can open. The report has one line for the file. An
 item in the run that is unpublished here still closes the file, since rule 4
-asks for that.
+asks for that. The row of an item that was open keeps saying so, so the next
+`sync -m` reads the lock as a change on Canvas and writes it into the wrappers
+of its own module, as a full `sync` does into all of them.
 
 Published together, such items take one request. Canvas publishes the others
 with the first, since it opens their file, so the row of each says published and

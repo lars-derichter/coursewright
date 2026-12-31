@@ -650,7 +650,12 @@ copy of the file under another name.
 A run with `-m` settles such a file only when it has every file item on it.
 Otherwise it keeps the file closed, writes nothing into the items and has one
 line for the file under "Publish state left as it is, for a file item outside
-the run". Run the command without `-m`.
+the run". Run the command without `-m`. When it is a `sync` that closes the
+file, for an item of its own module that you unpublished, the next `sync -m`
+finds the file closed on Canvas. It takes that over like any other change there,
+and writes `published: false` into the items of the module that were open
+before. A `sync` without `-m` writes the same into them, and into those of the
+other modules as well.
 
 ### Missing Content After Pull
 
