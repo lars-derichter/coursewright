@@ -110,3 +110,42 @@ describe('a definition whose label only looks like that of a footnote', () => {
     assert.match(html('[t][r]\n\n[r]: 02-b.md'), /resolved\/02-b\.md">t</);
   });
 });
+
+describe('a footnote right above a line of dashes', () => {
+  // On the website the line ends the note and is a rule. To marked the two were
+  // a heading, whose text was the note: a title in the outline of the page.
+  for (const [what, md, sent] of [
+    ['a word', 'T[^1].\n\n[^1]: Note.\n---\n\nAfter.', '<p>[^1]: Note.</p>'],
+    [
+      'more words',
+      'T[^1].\n\n[^1]: A longer note.\n---\n\nAfter.',
+      '<p>[^1]: A longer note.</p>',
+    ],
+    [
+      'two lines',
+      'T[^1].\n\n[^1]: A note\nthat goes on.\n---\n\nAfter.',
+      '<p>[^1]: A note\nthat goes on.</p>',
+    ],
+  ]) {
+    it(`is a note and a rule, and no heading: ${what}`, () => {
+      const page = html(md);
+      assert.ok(page.includes(`${sent}\n<hr>`), page);
+      assert.doesNotMatch(page, /<h\d/);
+      assert.deepEqual(
+        markdownTokens(md).map((token) => token.type),
+        ['paragraph', 'space', 'paragraph', 'hr', 'space', 'paragraph'],
+      );
+    });
+  }
+
+  it('is a note with a line of `=` in it, as on the website', () => {
+    const page = html('T[^1].\n\n[^1]: Note.\n===\n\nAfter.');
+    assert.ok(page.includes('<p>[^1]: Note.\n===</p>'), page);
+    assert.doesNotMatch(page, /<h\d/);
+  });
+
+  it('leaves the heading any other text makes with such a line', () => {
+    assert.match(html('Title\n---\n\nText.'), /<h2[^>]*>Title<\/h2>/);
+    assert.match(html('[a]: b.md\nTitle\n===\n\n[a]'), /<h1[^>]*>Title</);
+  });
+});

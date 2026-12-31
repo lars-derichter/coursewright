@@ -955,6 +955,11 @@ migration, which `npx coursewright migrate` carries out and
   when it next changes. A definition with a space in its label,
   `[^my note]: other.md`, is that of a link on the website too, and a rename
   follows it.
+- A footnote right above a line of `---`, with no blank line between the two,
+  goes to Canvas as the note and a rule, which is what the website shows. Canvas
+  got a heading with the note as its text. A line of `===` there is one more
+  line of the note, as on the website. A page that is on Canvas already gets it
+  when it next changes.
 - Canvas shows of a comment what the website shows. A `<!--` in a `<div>` whose
   comment an empty line cuts, or one that nothing closes in a quote or a list
   item, went to Canvas without an end, and a browser hides everything after such
