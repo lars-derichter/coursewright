@@ -724,6 +724,12 @@ elsewhere and a few kinds of link fall outside that:
   and is left alone on purpose. An indented code block, or a fence inside a
   blockquote, is not recognised as code, so links in it are rewritten like any
   other.
+- **Comments.** A link in markdown inside an HTML comment is followed, so a line
+  you commented out leads to the right file when you put it back. An address in
+  a tag inside a comment, `<!-- <a href="02-setup.md">…</a> -->`, is not. Code
+  in a comment that reads as a link, `a[i](j)`, is one to a rename and to
+  `validate`, which reports `j` as a file that is not there: write it between
+  backticks.
 - **A backslash between folders.** It is part of a name in an address, on every
   system, as it is to the website, so `[setup](..\02-setup\01-start.md)` leads
   nowhere and is left as it is. `npx coursewright validate` reports such a link:

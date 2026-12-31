@@ -442,6 +442,39 @@ describe('relinkMarkdown', () => {
   });
 });
 
+describe('a comment in a rename', () => {
+  const PAGE = '01-a/01-x.md';
+  const { lookup } = buildRenameMap([
+    [{ from: '01-a/02-b.md', to: '01-a/03-b.md' }],
+  ]);
+
+  it('has its links in markdown follow, for when it is put back', () => {
+    const body = (name) =>
+      `<!-- [a](${name}#c) -->\n\nA <!-- ![b](${name}) --> b.\n\n<!--\n[r]: ${name}\n-->`;
+    assert.deepEqual(relinkMarkdown(body('02-b.md'), PAGE, PAGE, lookup), {
+      text: body('03-b.md'),
+      changed: 3,
+    });
+  });
+
+  it('keeps what else is in it as it is typed', () => {
+    const body =
+      '<!-- <a href="02-b.md">b</a> 02-b.md, b(02-b.md), [b](see 02-b.md), `[b](02-b.md)` -->';
+    assert.equal(relinkMarkdown(body, PAGE, PAGE, lookup).text, body);
+  });
+
+  // By markdown's grammar `a[i](j)` is a link, in a comment as outside one, and
+  // `validate` reports it as a file that is not there. Between backticks it is
+  // code to both.
+  it('respells code that reads as a link when its page moves', () => {
+    const body = (j, k) => `<!-- x = a[i](${j}); \`b[i](${k})\` -->`;
+    const moved = relinkMarkdown(body('j', 'k'), PAGE, '02-b/01-x.md', lookup);
+    assert.deepEqual(moved, { text: body('../01-a/j', 'k'), changed: 1 });
+    const stays = relinkMarkdown(body('j', 'k'), PAGE, PAGE, lookup);
+    assert.deepEqual(stays, { text: body('j', 'k'), changed: 0 });
+  });
+});
+
 // The same on every system: no path of the disk is in it.
 describe('a backslash in a rename', () => {
   const PAGE = '01-a/01-x.md';
