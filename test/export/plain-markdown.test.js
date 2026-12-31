@@ -351,6 +351,28 @@ describe('stripHtmlComments', () => {
     }
   });
 
+  it('takes one out behind the bracket of a link that is none', () => {
+    // An old address in a comment before the new one: no link, and to the
+    // website a comment in the text.
+    for (const [text, left] of [
+      ['[A](<!-- old.md --> b.md)', '[A]( b.md)'],
+      ['![A](<!-- old.png --> b.png)', '![A]( b.png)'],
+      ['[A](<!-- x --!> y --> b.md)', '[A]( b.md)'],
+      ['A](<!-- x --> b', 'A]( b'],
+      ['[A][r](<!-- x --> b)\n\n[r]: c.md', '[A][r]( b)\n\n[r]: c.md'],
+      ['[A [B](c.md) D](<!-- x -->) E', '[A [B](c.md) D]() E'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left);
+    }
+    // The address of a link that is whole, as the website has it.
+    for (const link of ['[A](<!-- x -->) B', '[A](<!-- x --> "t") B']) {
+      assert.equal(stripHtmlComments(link), link);
+    }
+    // And no tag: what the brackets hold is an address.
+    const spaced = 'A](<my file.md> b <!-- x --> c';
+    assert.equal(stripHtmlComments(spaced), 'A](<my file.md> b c');
+  });
+
   it('takes one out where the brackets are no link', () => {
     for (const [text, left] of [
       ['A](b.md "<!-- x") y --> E', 'A](b.md " E'],

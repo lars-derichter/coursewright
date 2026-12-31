@@ -969,6 +969,9 @@ migration, which `npx coursewright migrate` carries out and
   sends each of these closed, where the website ends it. Your page keeps the
   comment as you typed it. A page that is on Canvas already gets the correction
   when it next changes.
+- The markdown export takes out a comment right behind the bracket of what is no
+  link, `[plan](<!-- old.md --> plan.md)`, as the website hides it there. The
+  export kept it, and what the comment said was in the file.
 - A markdown export keeps the words behind a link with `<!--` in its title or
   its address when a `-->` follows,
   `[plan](plan.md "<!-- old") and more --> text`. It took that for a comment and
