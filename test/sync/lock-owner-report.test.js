@@ -98,6 +98,40 @@ describe('a locked file that a published file item opens', () => {
     }
   });
 
+  for (const bytes of ['key', 'other bytes']) {
+    it(`is named by the run after one that died with it: ${bytes}`, async (t) => {
+      const other = '02-b/01-other.md';
+      const course = filesCourse(t, {
+        '01-a/_category_.json': moduleFile(true),
+        '02-b/_category_.json': moduleFile(true),
+        '01-a/03-page.md': page('Page', 'Text.'),
+        '02-b/02-page.md': page('Other page', 'Text.'),
+        [other]: wrapper('Other', 'key.docx', false).replace(
+          '_files',
+          '../01-a/_files',
+        ),
+        [FILE]: 'key',
+      });
+      await course.run('push');
+      course.remove(other);
+      course.write(ITEM, wrapper('Item', 'key.docx', true));
+      // Its file is on its row, and it has no place in the module yet.
+      await course.die('push', 1, PRUNE, { lost: true });
+      course.write(FILE, bytes);
+      const lines = [
+        under(await course.run('push', { ...PRUNE, ...DRY }), WOULD),
+        under(await course.run('push', PRUNE), DID),
+      ];
+      assert.equal(process.exitCode, 0);
+      for (const line of lines) {
+        assert.match(
+          line ?? '(no section)',
+          /^ {2}- 01-a\/_files\/key\.docx \(Canvas file \d+\); 01-a\/02-item\.md opens it\n/,
+        );
+      }
+    });
+  }
+
   it('is not one that was open, or that is new', async (t) => {
     const course = await closed(t);
     course.write('01-a/04-new.md', wrapper('New', 'new.docx', true));
