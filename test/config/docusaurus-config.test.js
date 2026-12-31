@@ -3,6 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const {
+  validateConfig,
+} = require('@docusaurus/core/lib/server/configValidation');
+
 const { createConfig } = require('../../lib/site/create-config');
 
 /** The course project this repository builds its demo site from. */
@@ -351,6 +355,21 @@ describe('createConfig for a project apart from the package', () => {
     withThinProject('title: Thin\nmarkdown:\n  mdx: true\n', (dir) => {
       assert.equal(createConfig(dir).markdown.format, 'mdx');
     });
+  });
+
+  // The exports and a push end a comment where this plugin of Docusaurus's
+  // ends it (lib/export/mask.js). It is on by default, and the default is
+  // Docusaurus's to change: docs/customisation.md says what follows.
+  it('has a comment read by the plugin of Docusaurus that the exports follow', () => {
+    for (const mdx of ['', 'markdown:\n  mdx: true\n']) {
+      withThinProject(`title: Thin\n${mdx}`, (dir) => {
+        const { markdown } = validateConfig(
+          createConfig(dir),
+          'docusaurus.config.js',
+        );
+        assert.equal(markdown.mdx1Compat.comments, true);
+      });
+    }
   });
 
   it('makes an item with published: false a draft, and leaves others alone', async () => {
