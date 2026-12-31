@@ -2821,7 +2821,9 @@ migration, which `npx coursewright migrate` carries out and
   now go through the uploads and the file items as the run does, without writing
   anything. So a preview asks Canvas for each changed file that a page or a file
   item sends, as the run does before it sends one, for hidden pages too, and for
-  a file whose upload got no answer it reads the list of the course's files.
+  a file whose upload got no answer it reads the list of the course's files. It
+  does not download a locked file to compare its contents, as the run does: a
+  line that depends on them ends in "if that file has other contents than here".
   "May unlock on Canvas" is no longer in the report.
 
 ### For Work on Coursewright Itself

@@ -1305,9 +1305,14 @@ A preview asks Canvas what the run asks before its writes: the file behind each
 binary that goes up, a file whose item is gone on Canvas, and the list of the
 course's files where the run reads it. What only the answer to a write shows it
 cannot say: the id of a file that is still to be made, and that Canvas refuses a
-lock. When Canvas will not show it a file, it says that it could not ask, and
-nothing about the lock. The sections about a lock are printed under `--quiet` as
-well, since what students can open is no detail of a run.
+lock. One read it leaves to the run: the download of a locked file of the same
+size, which says whether the contents here are on it already (`hasBytes`).
+`foreseeLocks` then plays the plan through twice, once for each answer. What is
+said both times is said as it is, and what is said once ends in the condition,
+"if that file has other contents than here". When Canvas will not show it a
+file, it says that it could not ask, and nothing about the lock. The sections
+about a lock are printed under `--quiet` as well, since what students can open
+is no detail of a run.
 
 One locked file does not keep its bytes: the file of a page that somebody gave
 another name in Canvas. A file under another name is taken for somebody's own,

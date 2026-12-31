@@ -425,6 +425,73 @@ describe('the lines about a lock', () => {
   }
 });
 
+/**
+ * The run downloads a locked file of the same size before it sends contents over
+ * it, and a preview does not: that is a file for each such upload. So a preview
+ * says on what a line hangs when the run says it with one answer alone.
+ */
+describe('a line that hangs on the contents of a locked file', () => {
+  // The unpublished item goes, and a published one comes to its file.
+  const LEAVES = {
+    [PAGE]: page(['b']),
+    [ITEM]: wrapper('a', false),
+    [OTHER]: wrapper('b', true, 'Other'),
+  };
+  const leaves = (contents) => (course) => {
+    course.remove(ITEM);
+    course.write(OTHER, wrapper('a', true, 'Other'));
+    course.write(A, contents);
+  };
+  const LINE = `  - ${A} (Canvas file 7002); ${OTHER} would be on it`;
+  const HANGS = `${LINE}, if that file has other contents than here`;
+  const cases = {
+    'the same contents': ['a', [], [HANGS]],
+    'other contents of the same size': ['z', [`found ${A} ${OTHER}`], [HANGS]],
+    'contents of another size': ['zz', [`found ${A} ${OTHER}`], [LINE]],
+  };
+  for (const [what, [contents, wanted, lines]] of Object.entries(cases)) {
+    for (const command of ['push', 'sync']) {
+      it(`says so in a preview of a ${command}: ${what}`, async (t) => {
+        const course = filesCourse(t, { ...TREE, ...LEAVES });
+        await course.run('push');
+        leaves(contents)(course);
+        const flags = { pruneCanvas: true };
+        const preview = await course.run(command, { ...flags, dryRun: true });
+        assert.deepEqual(course.canvas.writes(), []);
+        assert.deepEqual(
+          preview.split('\n').filter((line) => line.includes('would be on it')),
+          lines,
+          preview,
+        );
+        const out = await course.run(command, flags);
+        assert.deepEqual(lockLines(out), wanted, out);
+      });
+    }
+  }
+
+  for (const bytes of ['b', 'x']) {
+    it(`is one line when only what goes over the file does: "${bytes}"`, async (t) => {
+      const course = filesCourse(t, TREE);
+      await course.run('push');
+      theirs(course, bytes);
+      course.write(ITEM, wrapper('b', true));
+      const preview = await course.run('push', { dryRun: true });
+      const wanted = [`found ${B} ${ITEM}`];
+      assert.deepEqual(lockLines(preview), wanted, preview);
+      assert.match(
+        preview,
+        /would be on it, and the contents here would go over it if it has others\n/,
+      );
+      const out = await course.run('push');
+      assert.deepEqual(lockLines(out), wanted, out);
+      assert.equal(
+        out.includes('the contents here went over it'),
+        bytes === 'x',
+      );
+    });
+  }
+});
+
 describe('a locked file that Canvas would not show the run', () => {
   it('is named under `--verbose` when only a hidden page shows it', async (t) => {
     t.after(() => log.configure());

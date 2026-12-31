@@ -885,7 +885,11 @@ async function runCommand(command, options = {}) {
     });
     // Open on Canvas now, and closed with the file it goes to: not a state the
     // run would take.
-    const closed = new Set(ahead.leftLocked.map(({ closes }) => closes));
+    const closed = new Set(
+      ahead.leftLocked
+        .filter(({ maybe }) => !maybe)
+        .map(({ closes }) => closes),
+    );
     for (const list of ['actions', 'withheld']) {
       report[list] = report[list].filter(
         (action) =>

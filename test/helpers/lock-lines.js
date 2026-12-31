@@ -23,7 +23,8 @@ function lockLines(output) {
       section = TITLES.find(([, title]) => title.test(line))?.[0] ?? null;
     } else if (section && line.startsWith('  - ')) {
       const paths = line.match(/[\w-]+\/[\w/.-]*\w/g) ?? [];
-      found.push([section, ...paths].join(' '));
+      const maybe = line.includes(', if that file has') ? ['maybe'] : [];
+      found.push([...maybe, section, ...paths].join(' '));
     }
   }
   return found.sort();

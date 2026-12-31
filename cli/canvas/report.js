@@ -424,6 +424,18 @@ const LOCKED_LATE_TITLE =
 /** The id of a file in its line; one that a run is still to make has none. */
 const idOf = (fileId) => (fileId == null ? '' : ` (Canvas file ${fileId})`);
 
+/**
+ * What a line of a preview hangs on (`foreseeLocks` in `lib/sync/apply.js`): the
+ * run compares the contents of a locked file on Canvas with those here, and a
+ * preview does not.
+ */
+const onlyIf = (maybe) =>
+  maybe === undefined
+    ? ''
+    : maybe === 'same'
+      ? ', if that file has the contents of here already'
+      : ', if that file has other contents than here';
+
 /** The files a run uploaded that are open against what a file item here says. */
 function leftOpenLines(files, { ahead = false } = {}) {
   if (files.length === 0) return [];
@@ -431,8 +443,9 @@ function leftOpenLines(files, { ahead = false } = {}) {
   const it = one ? 'it' : 'them';
   return [
     ...files.map(
-      ({ ref, fileId, itemPath }) =>
-        `  - ${ref}${idOf(fileId)}; ${itemPath} says \`published: false\``,
+      ({ ref, fileId, itemPath, maybe }) =>
+        `  - ${ref}${idOf(fileId)}; ${itemPath} says \`published: false\`` +
+        onlyIf(maybe),
     ),
     (ahead
       ? '  The run would leave that as it is, because'
@@ -549,17 +562,20 @@ const KEEP_CLOSED =
   '`published: false`, or lock it in the Files area of the course.';
 
 /** The files a run would unlock, in a preview of it. */
-function wouldUnlockLines(refs) {
-  if (refs.length === 0) return [];
+function wouldUnlockLines(files) {
+  if (files.length === 0) return [];
   const why =
-    refs.length === 1
+    files.length === 1
       ? 'An unpublished file item has it locked on Canvas, and that item is ' +
         'off the file or would be. Canvas keeps the lock then, so the run ' +
         'would unlock the file, and students could open it.'
       : 'An unpublished file item has each of them locked on Canvas, and ' +
         'those items are off the files or would be. Canvas keeps the lock ' +
         'then, so the run would unlock the files, and students could open them.';
-  return [...refs.map((ref) => `  - ${ref}`), `  ${why} ${KEEP_CLOSED}`];
+  return [
+    ...files.map(({ ref, maybe }) => `  - ${ref}${onlyIf(maybe)}`),
+    `  ${why} ${KEEP_CLOSED}`,
+  ];
 }
 
 /** The files a run unlocked, and why it did. */
@@ -621,8 +637,8 @@ function hiddenLocked(files, { ahead = false } = {}) {
   const pages = thosePages(files);
   return [
     ...files.map(
-      ({ ref, fileId, pages: shown }) =>
-        `  - ${ref}${idOf(fileId)}, on ${shown.join(', ')}`,
+      ({ ref, fileId, pages: shown, maybe }) =>
+        `  - ${ref}${idOf(fileId)}, on ${shown.join(', ')}${onlyIf(maybe)}`,
     ),
     (ahead
       ? `  No student can see ${pages} now, so the run would leave ${it} ` +
@@ -674,9 +690,9 @@ function movedLocks(files, { kept = false, ahead = false } = {}) {
     'the item, so ';
   return [
     ...files.map(
-      ({ ref, fileId, pages, closedBy }) =>
+      ({ ref, fileId, pages, closedBy, maybe }) =>
         `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closedBy[0]} ` +
-        `${ahead ? 'would close' : 'closes'} it`,
+        `${ahead ? 'would close' : 'closes'} it${onlyIf(maybe)}`,
     ),
     kept
       ? `${lock}${one ? 'its new file' : 'their new files'} ` +
@@ -732,12 +748,13 @@ function foundClosed(files, { ahead = false } = {}) {
   const { closerOff } = files[0];
   const marked = files[0].marked && !ahead;
   const itemPath = one ? pathForShell(files[0].closes) : '<path>';
-  const lineOf = ({ ref, fileId, pages, closes, closers }) =>
+  const lineOf = ({ ref, fileId, pages, closes, closers, maybe }) =>
     `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closes} ` +
     (closers
       ? `${ahead ? 'would be' : 'is'} on it${ahead ? '' : ' now'}, and ` +
         `${[...closers].sort().join(' and ')} ${closers.length === 1 ? 'closes' : 'close'} it`
-      : 'is on it');
+      : 'is on it') +
+    onlyIf(maybe);
   const why = closerOff
     ? `An unpublished file item of this course had ${it} locked. That item ` +
       `${ahead ? 'would be' : 'is'} off the ${one ? 'file' : 'files'} ` +
@@ -796,9 +813,10 @@ function wouldLeaveFoundLines(files) {
   const it = one ? 'it' : 'them';
   return [
     ...files.map(
-      ({ ref, fileId, pages, closes, wentOver }) =>
+      ({ ref, fileId, pages, closes, wentOver, maybe }) =>
         `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closes} would be on it` +
-        (wentOver ? ', and the contents here would go over it' : ''),
+        (wentOver ? ', and the contents here would go over it' : '') +
+        (wentOver === 'maybe' ? ' if it has others' : onlyIf(maybe)),
     ),
     `  The run would leave ${it} locked: somebody may have locked ${it} in ` +
       'Canvas on purpose. So the file item would be unpublished on Canvas, ' +
@@ -846,10 +864,10 @@ function closedUploadGroup(files) {
       ', then sync. If not, take the link off the page.';
   return [
     ...files.map(
-      ({ ref, fileId, pages, closedBy }) =>
+      ({ ref, fileId, pages, closedBy, maybe }) =>
         `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}; ` +
         `${[...closedBy].sort().join(' and ')} ` +
-        `${closedBy.length === 1 ? 'closes' : 'close'} it`,
+        `${closedBy.length === 1 ? 'closes' : 'close'} it${onlyIf(maybe)}`,
     ),
     `  Students cannot open ${it} from ${thosePages(files)}, new contents and ` +
       'all. A file item that says `published: false` closes its file wherever ' +
@@ -872,8 +890,8 @@ function leftLockedGroup(files, { ahead = false } = {}) {
         `${it} locked: somebody may have locked ${it} in Canvas on purpose. `;
   return [
     ...files.map(
-      ({ ref, fileId, pages }) =>
-        `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}`,
+      ({ ref, fileId, pages, maybe }) =>
+        `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}${onlyIf(maybe)}`,
     ),
     `  Students cannot open ${it} from ${thosePages(files)}. ${why}` +
       `If students should have ${it}, publish ${it} in the Files area of the ` +
