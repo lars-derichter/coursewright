@@ -1069,8 +1069,8 @@ migration, which `npx coursewright migrate` carries out and
   both took the backslash for a letter of a name: `validate` reported a file
   that is there as missing, and the card on the website led nowhere. `validate`
   finds the file now, as it did on Windows, and warns on every system: write
-  `_files/plan.png`, which a push from macOS and Linux needs. It reads a
-  `quiz_ref` the same way.
+  `_files/plan.png`, the spelling every system shares. It reads a `quiz_ref` the
+  same way.
 - `npx coursewright movetomodule-item` takes the file of a wrapper along to the
   other module when its `file_ref` is typed with a backslash, `_files\plan.pdf`.
   It read that as one name, found no such file and left the binary behind in the
