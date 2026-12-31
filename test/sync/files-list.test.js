@@ -128,8 +128,16 @@ describe('the list of the files of the course', () => {
       0,
     ],
     [
-      'when an unpublished item goes to another file',
+      // Decision 72: a locked file with these bytes may be in the place.
+      'when an unpublished item goes to a file the state does not know',
       (course) => course.write(ITEM, wrapper('c', false)),
+      1,
+      1,
+      { ...TREE, [ITEM]: wrapper('b', false) },
+    ],
+    [
+      'when it goes to a file that the state knows',
+      (course) => course.write(ITEM, wrapper('a', false)),
       0,
       0,
       { ...TREE, [ITEM]: wrapper('b', false) },

@@ -23,6 +23,7 @@ afterEach(() => {
 const PAGE = '01-start/01-basics.md';
 const ITEM = '01-start/02-word.md';
 const DOCX = '01-start/_files/course.docx';
+const FIRST = '01-start/_files/first.docx';
 
 const page = (text) => `---\ntitle: Basics\npublished: true\n---\n\n${text}\n`;
 const LINKING = page('[The course](_files/course.docx).');
@@ -35,6 +36,7 @@ const TREE = {
   [PAGE]: page('Text'),
 };
 
+const itemRow = (course) => course.state().modules['01-start'].items[ITEM];
 const downloads = (course) => course.canvas.count('GET', /\/download\//);
 const lists = (course) =>
   course.canvas.count('GET', /\/courses\/4242\/files(?:\?|$)/);
@@ -252,6 +254,82 @@ describe('the bytes of a file that somebody locked on Canvas', () => {
     assert.deepEqual(course.canvas.uploads, []);
     assert.equal(course.canvas.file(id).published, false);
   });
+
+  // One that has a row and goes to another binary has the same window (decision
+  // 72), also when somebody opened and renamed the file it leaves.
+  const AT_FIRST = {
+    ...TREE,
+    [ITEM]: wrapper(false, 'first'),
+    [FIRST]: 'first',
+  };
+  const leavesOpened = (course) =>
+    Object.assign(course.canvas.file(itemRow(course).canvas_id), {
+      name: 'renamed.docx',
+      published: true,
+    });
+  for (const [what, before] of [
+    ['an unpublished item that goes to another file', () => {}],
+    ['one whose file somebody opened and renamed', leavesOpened],
+  ]) {
+    const goesThere = (t, bytes) =>
+      withTheirs(
+        t,
+        bytes,
+        (course) => {
+          before(course);
+          course.write(ITEM, wrapper(false));
+        },
+        AT_FIRST,
+      );
+    for (const command of ['push', 'sync']) {
+      it(`do not go up in a ${command} for ${what}`, async (t) => {
+        const { course, id } = await goesThere(t, 'ours');
+        await course.run(command, { dryRun: true });
+        assert.equal(lists(course), 1);
+        assert.equal(downloads(course), 0);
+        const locked = watchLock(course, id);
+        const out = await course.run(command);
+        assert.equal(process.exitCode, 0, out);
+        assert.equal(lists(course), 1);
+        assert.equal(downloads(course), 1);
+        assert.ok(locked.length > 0 && locked.every(Boolean), 'never open');
+        assert.deepEqual(course.canvas.uploads, []);
+        assert.deepEqual(
+          written(course).filter((each) => /^PUT .*files|upload/.test(each)),
+          [],
+        );
+        assert.equal(itemRow(course).canvas_id, id);
+        assert.equal(itemRow(course).published, false);
+      });
+    }
+
+    it(`go up over other bytes for ${what}, in a file that is never open`, async (t) => {
+      const { course, id } = await goesThere(t, 'theirs');
+      const locked = watchLock(course, id);
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0, out);
+      assert.equal(lists(course), 1);
+      assert.equal(course.canvas.uploads.at(-1).open, false);
+      assert.ok(locked.every(Boolean), 'never open');
+    });
+
+    it(`are not sent for ${what} while Canvas will not list the files`, async (t) => {
+      const { course, id } = await goesThere(t, 'ours');
+      const { canvas_id: had } = itemRow(course);
+      course.canvas.failList('files');
+      const preview = await course.run('push', { dryRun: true });
+      assert.match(
+        preview,
+        /course\.docx is locked on Canvas could not be asked/,
+      );
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 1);
+      assert.match(out, /would not list the files of the\s+course/);
+      assert.deepEqual(course.canvas.uploads, []);
+      assert.equal(itemRow(course).canvas_id, had);
+      assert.equal(course.canvas.file(id).published, false);
+    });
+  }
 
   it('do not for such an item once the run has read the list', async (t) => {
     // The page asks for the list, for a file of its own.

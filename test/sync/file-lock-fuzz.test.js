@@ -287,9 +287,9 @@ function renameAndRetarget(r, world, course) {
 
 /**
  * What a colleague does in Canvas: lock a file of their own in the place of a
- * binary that is not there yet, with the same bytes or others, just before an
- * unpublished file item for it is new here; or throw a page away, which the next
- * run makes again. Says what they did.
+ * binary that is not there yet, with the same bytes or others, just before a
+ * file item for it is new here or an unpublished one goes to it; or throw a page
+ * away, which the next run makes again. Says what they did.
  */
 function meddle(r, world, course) {
   const said = [];
@@ -301,7 +301,11 @@ function meddle(r, world, course) {
   const unmade = WRAPPERS.filter(
     (each) => !world.wrappers[each] && !rows.has(each),
   );
-  if (free.length > 0 && unmade.length > 0 && r.chance(0.7)) {
+  const unpublished = WRAPPERS.filter(
+    (each) => world.wrappers[each]?.published === false,
+  );
+  const coming = r.chance(0.5) ? unmade : unpublished;
+  if (free.length > 0 && coming.length > 0 && r.chance(0.7)) {
     const ref = r.pick(free);
     const name = path.posix.basename(ref);
     const bytes = r.pick([world.bytes[ref], 'zz', 'theirs']);
@@ -311,8 +315,9 @@ function meddle(r, world, course) {
       bytes,
       published: false,
     });
-    const wrapper = r.pick(unmade);
-    world.wrappers[wrapper] = { published: r.chance(0.2), ref };
+    const wrapper = r.pick(coming);
+    const published = coming === unmade && r.chance(0.2);
+    world.wrappers[wrapper] = { published, ref };
     said.push(`${name} with "${bytes}" locked in Canvas, for ${wrapper}`);
   }
   const pages = Object.values(course.state().modules)

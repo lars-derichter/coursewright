@@ -2761,7 +2761,8 @@ migration, which `npx coursewright migrate` carries out and
   over a file somebody uploaded and locked by hand as well: a `push` or a `sync`
   that makes a file item for a new file now reads the list of the course's files
   first, once, one request for every hundred files, whatever the item says about
-  `published`, and so do a dry run and `status`, which name the file that is
+  `published`. So does one that takes an unpublished file item to a file it has
+  not sent before, and so do a dry run and `status`, which name the file that is
   there. When Canvas will not give the list, such an item is not sent, and the
   run says why.
 - A prune says so when the file of a file item it is about to delete is locked

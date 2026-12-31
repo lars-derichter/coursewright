@@ -1364,11 +1364,11 @@ request, and only in a run that would otherwise send that file. A new file item
 that says `published: false` reads that list as a published one does (decision
 60). It closes its file whatever that was, so the list changes nothing about
 where it ends, but a colleague's locked file with the same bytes was open from
-the upload to the lock after it. When Canvas will not give the list, the item is
-not sent and fails with that reason. An item that has a row and goes to another
-binary asks only where it may take or keep a lock (`takesLock`, `heedsLock`):
-one that is unpublished and goes to a binary no row knows still sends it
-unasked, unless something else in the run had the list read.
+the upload to the lock after it. An unpublished item that has a row and goes to
+a binary no row knows reads the list for the same reason (decision 72). When
+Canvas will not give it, the item is not sent and fails with that reason. Only
+an item that the author publishes in the run asks nothing where it goes: it
+opens the file whatever that was.
 
 Where the bytes do go up and Canvas opens the file, for a page and for a file
 item alike the next request locks the file again, with a `PUT` of `locked: true`
@@ -1453,12 +1453,12 @@ is the most Canvas puts on one page of a list, and one for the folder. When
 Canvas will not give the list, such a file is not sent and the page that embeds
 it fails, as when Canvas will not say what is in the place a file goes to: the
 upload could open a file somebody locked, and the next run asks again. A file
-item that is on another file asks the same when it is open on Canvas and nobody
-publishes it in this run, because it leaves a locked file locked. So does a new
-one that is published, when no row names a file for its binary. The others need
-no such question. An unpublished one locks its file after the upload whether or
-not the file was locked before, and one the author publishes in this run opens
-it.
+item that is on another file asks the same when nobody publishes it in this run,
+and so does a new one, when no row names a file for its binary. A published one
+leaves a locked file locked. An unpublished one locks its file after the upload
+whether or not the file was locked before, and asks so as not to send a locked
+file the bytes it has. One the author publishes in this run opens the file and
+needs no such question.
 
 So these are the runs that read the list, once each, and no other does
 (`test/sync/files-list.test.js`):
@@ -1466,15 +1466,15 @@ So these are the runs that read the list, once each, and no other does
 - a `push` or a `sync` in which a page sends a file whose place the state does
   not know: a new one, which no page has sent and no file item here is for, or
   one whose row names a file that is gone or was replaced in Canvas;
-- a `push` or a `sync` that takes a published file item to such a file. The file
-  of an item whose wrapper is gone here is one of those;
-- a `push` or a `sync` that makes a published file item for a binary the state
-  does not know, which includes the first one of a course with such an item;
-- a dry run or a `status` before one of those three, since they name a file that
-  would stay locked. For the files of a page they ask only when students can see
-  that page;
+- a `push` or a `sync` that takes a file item to such a file, unless it
+  publishes that item in the same run. The file of an item whose wrapper is gone
+  here is one of those;
+- a `push` or a `sync` that makes a file item for a binary the state does not
+  know, which includes the first one of a course with such an item;
 - the first `push` or `sync` after an upload without an answer
-  (`lockUnanswered`).
+  (`lockUnanswered`);
+- a dry run or a `status` before one of those four, since they name a file that
+  would stay locked.
 
 ### Adoption, Not Duplication
 
