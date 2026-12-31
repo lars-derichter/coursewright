@@ -51,12 +51,15 @@ report). The command names those files before it asks: once the state is gone,
 nothing knows they were to be locked, and they stay open to students. Run a
 `sync` first, or lock them in **Files** in the Canvas course. That includes a
 new file whose upload got no answer, which the command names by its path here,
-since no run learnt its id. The same goes for a file that a run was to delete
-and did not: it stands under "Orphaned on Canvas" until a prune, and no run
-lists it once the state is gone. And the command names a file that a run was
-still to open, after it took an unpublished file item off it and was cut off:
-that file stays closed, and once the state is gone no run opens it. Run a `sync`
+since no run learnt its id. The command also names a file that a run was still
+to open, after it took an unpublished file item off it and was cut off: that
+file stays closed, and once the state is gone no run opens it. Run a `sync`
 first, or publish it in **Files**.
+
+And it names the old file of a file item that went to another one, when the run
+that was to delete it did not. Such a file stands under "Orphaned on Canvas"
+until a prune, and no run lists it once the state is gone. Run
+`npx coursewright sync --prune-canvas` first, or delete it in **Files**.
 
 ## reset-canvas
 

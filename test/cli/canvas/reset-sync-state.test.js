@@ -169,6 +169,35 @@ describe('npx coursewright reset-sync-state', () => {
       assert.equal(out.unlink.mock.callCount(), 0);
     });
 
+    it('names the old file of an item that no run deleted yet', async () => {
+      // `left_files`: no row names it, so no later run would list it.
+      const out = noWrites();
+      withState({
+        schema_version: 4,
+        modules: {},
+        left_files: {
+          7004: { name: 'old.docx', folder_id: 300 },
+          7005: { name: 'older\u001b[2J.docx', closed: true },
+        },
+      });
+
+      assert.equal(await reset('n\n'), 'settled');
+
+      const all = said(out);
+      assert.match(
+        all,
+        /the old ones are still on Canvas:\n {2}- old\.docx \(Canvas file 7004\)/,
+      );
+      assert.match(all, /older.*\(Canvas file 7005\)/);
+      assert.ok(!all.includes('\u001b'));
+      assert.match(
+        all,
+        /sync --prune-canvas` first, or delete them in the Files/,
+      );
+      assert.doesNotMatch(all, /could not lock|cut off/);
+      assert.equal(out.unlink.mock.callCount(), 0);
+    });
+
     it('says nothing of it for a state without one', async () => {
       const out = noWrites();
       withState({ schema_version: 3, modules: {} });

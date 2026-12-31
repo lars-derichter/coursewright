@@ -2616,7 +2616,10 @@ migration, which `npx coursewright migrate` carries out and
 - `npx coursewright reset-sync-state` names a file that an earlier run was still
   to open, before its question, as it names one that a run could not lock again.
   The sync state alone says that the next run is to open it, which the entry
-  below is about: after a reset the file stays closed, and no run says so.
+  below is about: after a reset the file stays closed, and no run says so. It
+  also names the old file of a file item that went to another one, while no run
+  has deleted it: without the sync state no run lists that file and no prune
+  deletes it.
 - A file no longer stays locked without a word after a run that was cut off just
   before it opened the file. When an unpublished file item goes to another file,
   or is pruned, and a page students can see shows the file it had closed, the

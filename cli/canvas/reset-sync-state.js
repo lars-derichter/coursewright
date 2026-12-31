@@ -24,7 +24,11 @@ const { visible } = require('../../lib/visible-text');
  * does: not deleting.
  */
 async function resetSyncState() {
-  for (const line of [...unlockedLines(), ...stillClosedLines()]) {
+  for (const line of [
+    ...unlockedLines(),
+    ...stillClosedLines(),
+    ...leftFileLines(),
+  ]) {
     log.info(line);
   }
   const ok = await confirm(
@@ -111,6 +115,35 @@ function stillClosedLines() {
       `sync open ${one ? 'it' : 'them'}, and this deletes it. Run a sync ` +
       `first, or publish the ${one ? 'file' : 'files'} in the Files area of ` +
       'the course.',
+  ];
+}
+
+/**
+ * And for the files that file items went away from and that no run deleted yet
+ * (`left_files`). No row names one, so without the state no run lists it under
+ * "Orphaned on Canvas" and no prune deletes it.
+ */
+function leftFileLines() {
+  let left;
+  try {
+    left = JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8')).left_files;
+  } catch {
+    return [];
+  }
+  const files = Object.entries(
+    left && typeof left === 'object' ? left : {},
+  ).map(([id, mark]) => `${mark?.name || 'a file'} (Canvas file ${id})`);
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  return [
+    `[reset] ${one ? 'A file item' : 'File items'} went to ` +
+      `${one ? 'another file, and the old one is' : 'other files, and the old ones are'} ` +
+      'still on Canvas:',
+    ...files.map((file) => `  - ${visible(file)}`),
+    `  The sync state is what makes a run list ${one ? 'it' : 'them'} and a ` +
+      `prune delete ${one ? 'it' : 'them'}, and this deletes it. Run ` +
+      '`npx coursewright sync --prune-canvas` first, or delete ' +
+      `${one ? 'the file' : 'them'} in the Files area of the course.`,
   ];
 }
 
