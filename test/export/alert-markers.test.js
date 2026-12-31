@@ -26,7 +26,7 @@ const kindIn = (text) => /\balert[ -].*?\balert-(\w+)/.exec(text)?.[1] ?? null;
 const READERS = {
   website(md) {
     const tree = parser.parse(md);
-    remarkGfmAlerts({ projectDir: STARTER })(tree);
+    remarkGfmAlerts({ projectDir: STARTER })(tree, { value: md });
     return kindIn(JSON.stringify(tree));
   },
   Canvas: (md) => kindIn(markdownToHtml(md)),
@@ -43,6 +43,10 @@ const QUOTES = [
   '> [!HINT] Text.',
   // The name of a property that every object has.
   '> [!constructor]\n> Text.',
+  // A backslash makes text of a bracket, and so of the marker.
+  '> \\[!NOTE]\n> Text.',
+  '> [!NOTE\\]\n> Text.',
+  '> &#91;!NOTE]\n> Text.',
 ];
 
 const ALERTS = {

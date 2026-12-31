@@ -89,7 +89,7 @@ function remarkGfmAlerts(options = {}) {
   const titles = { ...LABEL_SETS.en.alerts, ...options.titles };
   const ICON_DATA_URIS = iconDataUris(options.projectDir);
 
-  return (tree) => {
+  return (tree, file) => {
     visit(tree, 'blockquote', (node, index, parent) => {
       // Extract the raw text from the first child to check for alert pattern
       const firstChild = node.children && node.children[0];
@@ -109,6 +109,17 @@ function remarkGfmAlerts(options = {}) {
       const alertKey = match[1];
       const alertDef = ALERT_TYPES[alertKey];
       if (!alertDef) return;
+
+      // The parser has taken the backslash out of `\[!NOTE]`, which is text
+      // and no marker: to Canvas, to an export and on GitHub. So the marker is
+      // asked of the page as typed, where the page is known and the places in
+      // the tree are places in it: the quote's own is a `>` there.
+      const at = firstChild.children[0].position?.start.offset;
+      const isPlaced =
+        typeof file?.value === 'string' &&
+        at !== undefined &&
+        file.value[node.position?.start.offset] === '>';
+      if (isPlaced && !file.value.startsWith(`[!${alertKey}]`, at)) return;
 
       const { cssType } = alertDef;
       const title = titles[cssType];

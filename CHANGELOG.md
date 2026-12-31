@@ -992,6 +992,10 @@ migration, which `npx coursewright migrate` carries out and
   do: in capitals. `> [!note]` was an alert in the document and a quote that
   starts with "[!note]" in the other two; it is that quote in the document too
   now. Write `> [!NOTE]` for an alert in all three.
+- The website shows a marker with a backslash before a bracket, `> \[!NOTE]`, as
+  the quote that starts with "[!NOTE]" which Canvas, the exports and GitHub
+  show: the way to write about an alert without starting one. It started an
+  alert on the website only.
 - A PDF or Word export shows a marker further down in a quote, `> [!NOTE]` under
   a line `> text`, as the text it is on the website and on Canvas. It started an
   alert there, in the document only.
