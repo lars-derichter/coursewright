@@ -704,6 +704,12 @@ claiming one `module_item_id`. A hand-edited row can be fixed where it is; a row
 needs only `canvas_type` and `canvas_id` (or `page_url`), and a field it does
 not carry is fine.
 
+"The key uses a backslash" names a file with a backslash in its name that a beta
+of 2.0 uploaded; a sync now stops before it writes such a row. Rename the file
+under `course/`, correct the links to it, and take the row the message names out
+of `.canvas-sync.json`. The next push uploads the file under its new name. The
+one with the old name stays on Canvas, where you delete it under **Files**.
+
 The sync state is committed, so the first answer is git rather than the CLI.
 Take the last good copy back:
 

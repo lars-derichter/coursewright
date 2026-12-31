@@ -16,6 +16,7 @@ const {
 const { loadState, saveState } = require('../../lib/sync/state');
 const { loadTheme } = require('../../lib/config/theme');
 const { unreadableRefusal } = require('../../lib/convert/frontmatter');
+const { backslashNameMessage } = require('../../lib/paths/backslash-name');
 const { RefusalError } = require('../../lib/errors');
 const {
   meetsOwnFolder,
@@ -167,6 +168,21 @@ function refuseUnreadable(local, modules, { tag }) {
   for (const { file, error } of unreadable) {
     log.warn(`[${tag}] ${error.describe(`course/${file}`)}`);
   }
+}
+
+/**
+ * Refuse a course with a name no sync can carry, for every command, wherever it
+ * is and before any request: what a page elsewhere shows is part of a run with
+ * `-m` too.
+ *
+ * @param {object} local - `gatherLocal`'s answer.
+ */
+function refuseBackslashNames({ backslashNames }, { tag }) {
+  if (!backslashNames) return;
+  throw new RefusalError(
+    `[${tag}] Nothing was sent to Canvas or written here. ` +
+      backslashNameMessage(backslashNames),
+  );
 }
 
 /**
@@ -624,6 +640,7 @@ async function runCommand(command, options = {}) {
     base: state,
     prunes: pinned.pruneCanvas === true || pinned.pruneLocal === true,
   });
+  refuseBackslashNames(local, command);
   for (const warning of local.warnings)
     log.warn(`[${tag}] ${visible(warning)}`);
   refuseTakenName(local, write.canvas, command);

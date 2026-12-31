@@ -727,9 +727,12 @@ The scanner is strict, and quiet about most of it:
   ([Shared Files](markdown.md#shared-files)).
 - **No name holds a backslash.** macOS and Linux allow one in the name of a file
   or a folder, Windows does not, and a sync reads it as the `/` between two
-  folders, so it looks for a page in a folder that is not there. `validate`
-  fails on such a name, a picture in `_files/` included. A zip made on Windows
-  and opened elsewhere is the usual cause: `01-week\01-intro.md` as one file.
+  folders, so it would look for a page in a folder that is not there. `sync`,
+  `push`, `pull` and `status` stop on such a name before they ask Canvas
+  anything, wherever under `course/` it is and with `-m` too, and `validate`
+  fails on it, a picture in `_files/` included. Rename the file. A zip made on
+  Windows and opened elsewhere is the usual cause: `01-week\01-intro.md` as one
+  file.
 - **A leading underscore or dot hides a path from the scanner, not from sync.**
   `_files/`, `_category_.json` and anything else you prefix with `_` is never
   read as a module item, handy for drafts and easy to trip over; `.DS_Store` and

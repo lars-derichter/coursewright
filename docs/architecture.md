@@ -1003,6 +1003,12 @@ runner refuses the run before its first request (`refuseUnreadable` in
 run leaves alone. `push`, `pull` and `status` hold back the half that is not
 theirs, as they do for content.
 
+A name with a backslash anywhere under `course/` stops a run in the same place,
+with `-m` too (`refuseBackslashNames`). `toPosixPath` makes a `/` of it on every
+system, so no path of such a name would lead to the file, and the state would
+get a key its own loader refuses. The gather looks for one first and then reads
+nothing.
+
 `published` is in no fingerprint. `hashItemText` leaves the line out of a file's
 `local_hash`, and `canvasFingerprint` does not read the field, so a publish on
 either side is no content change, starts no conversion of a body and leaves
