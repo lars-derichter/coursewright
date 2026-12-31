@@ -387,6 +387,17 @@ describe('stripHtmlComments', () => {
     assert.equal(stripHtmlComments(spaced), 'A](<my file.md> b c');
   });
 
+  // docs/limitations.md states these two.
+  it('leaves out what the website shows behind a --!> that no --> follows', () => {
+    assert.equal(stripHtmlComments('A\n\n<!-- b --!> c\n\nD'), 'A\n');
+    assert.equal(stripHtmlComments('> <!-- a --!> b\n\nC'), 'C');
+  });
+
+  it('keeps a <!-- four spaces in under one that nothing closes in an item', () => {
+    const page = '1. <!-- a\nb\n    <!-- c';
+    assert.equal(stripHtmlComments(page), 'b\n    <!-- c');
+  });
+
   it('takes one out where the brackets are no link', () => {
     for (const [text, left] of [
       ['A](b.md "<!-- x") y --> E', 'A](b.md " E'],

@@ -181,6 +181,12 @@ describe('what Canvas shows of a page with a comment', () => {
     assert.equal(shown('> <!-- a\n\n```\n<!-- b\nc\n```'), '<!-- b c');
   });
 
+  it('prints a <!-- four spaces in under one that nothing closes in an item', () => {
+    // The website has that line in the item, where the `<!--` opens one more
+    // comment. In `docs/limitations.md`.
+    assert.equal(shown('1. <!-- a\nb\n    <!-- c'), 'b <!-- c');
+  });
+
   it('shows what stands behind a --!> that no --> follows', () => {
     // The website's reader of comments wants a `-->`. Without one the block is
     // HTML, where a browser ends the comment at the `--!>`.

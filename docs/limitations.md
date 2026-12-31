@@ -94,14 +94,19 @@ Their short list, in full:
   the blank line and keeps what follows as well.
 - **A comment that nothing closes can hide more in an export than on the
   website.** At the start of a line, with no `-->` after it, it hides the rest
-  of the page everywhere. Right under the text of a quote or a list item, with
-  no empty line between the two, the website has it in that quote or item: it
-  hides that line and every line of the quote or the item under it, and shows
-  what follows. Canvas does the same, and an export leaves out everything down
-  to the end of the page. Below one that starts a line in a quote or a list
-  item, the website can also read a fenced block of code as lines of that quote,
-  and a `<!--` in it as one more comment, where Canvas and an export show the
-  code. Close the comment.
+  of the page everywhere. Unless a `--!>` follows, which ends a comment to a
+  browser: the website and Canvas show what stands behind that, and an export
+  does not. Right under the text of a quote or a list item, with no empty line
+  between the two, the website has it in that quote or item: it hides that line
+  and every line of the quote or the item under it, and shows what follows.
+  Canvas does the same, and an export leaves out everything down to the end of
+  the page. Below one that starts a line in a quote or a list item, the website
+  can also read a fenced block of code as lines of that quote, and a `<!--` in
+  it as one more comment, where Canvas and an export show the code. Under a list
+  item that holds such a comment, with a line of text below it, the website has
+  a further line that is indented four spaces in the item too, and a `<!--`
+  there is one more comment, where Canvas and an export print it. Close the
+  comment.
 - **Text behind a comment that starts its line is not formatted on Canvas or in
   a PDF or Word export.** `<!-- note --> See **this** [page](02-setup.md)` is a
   sentence with bold text and a link on the website. To GitHub Flavored Markdown
