@@ -907,13 +907,20 @@ describe('a file item that says published, on an open file', () => {
     assert.equal(rowOf(course).published, false);
   });
 
-  it('opens it when the author publishes the item in the same edit', async (t) => {
+  it('leaves it locked when the author publishes the item in the same edit', async (t) => {
+    // The word of the author was about the file the item was on (decision 74).
     const { course, second } = await published(t, {
       tree: { [ITEM]: wrapper('first', { published: false }) },
     });
     const out = await course.run('push');
+    assert.ok(!isOpen(course, second));
+    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+
+    // Said once the item is on the file, it opens it.
+    await course.run('sync');
+    course.write(ITEM, wrapper('second'));
+    await course.run('push');
     assert.ok(isOpen(course, second));
-    assert.doesNotMatch(out, /left locked/);
   });
 });
 

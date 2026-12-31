@@ -143,10 +143,11 @@ describe('the list of the files of the course', () => {
       { ...TREE, [ITEM]: wrapper('b', false) },
     ],
     [
+      // Decision 74: a file that somebody locked may be in the place.
       'when an item goes to another file and is published in the same run',
       (course) => course.write(ITEM, wrapper('c')),
-      0,
-      0,
+      1,
+      1,
       { ...TREE, [ITEM]: wrapper('b', false) },
     ],
     [

@@ -523,14 +523,16 @@ Canvas course.
 and did not take it off. When the line ends in a file item, the run brought an
 item that says `published: true`, or that somebody opened in Canvas, to a file
 that somebody had locked there. The file stays locked, so the item is
-unpublished on Canvas. A `push` leaves what the item says here, and the next
-`sync` writes `published: false` into it; a `sync` has done so in the same run.
-The line also names the file an item is on already, when the run sent it new
-contents or a binary of the same name from another folder and somebody had
-locked it since the last sync. If students should have the file, publish it in
-**Files** in the Canvas course: the next `sync` writes `published: true` back
-where it said otherwise. A dry run and `status` name such a file under "Locked
-on Canvas, and would be left locked".
+unpublished on Canvas. That goes for an item you published in the same edit that
+had it name that file as well: `published: true` opens the file an item is on,
+and not one it comes to that somebody else locked. A `push` leaves what the item
+says here, and the next `sync` writes `published: false` into it; a `sync` has
+done so in the same run. The line also names the file an item is on already,
+when the run sent it new contents or a binary of the same name from another
+folder and somebody had locked it since the last sync. If students should have
+the file, publish it in **Files** in the Canvas course: the next `sync` writes
+`published: true` back where it said otherwise. A dry run and `status` name such
+a file under "Locked on Canvas, and would be left locked".
 
 It also names a new file item that says `published: true`, when somebody had
 uploaded a file by that name to that folder in Canvas and locked it. The line

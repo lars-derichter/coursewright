@@ -3063,6 +3063,18 @@ migration, which `npx coursewright migrate` carries out and
   the folders. A course written on Windows may hold such links: run `validate`
   and correct the ones it names. A new name never holds a backslash: the
   commands write a hyphen for it, or refuse a name that reads as a path.
+- A file that somebody locked in Canvas stays locked when you point an
+  unpublished file item at it and publish that item in the same edit. A `push`
+  or a `sync` then opened the file to students and put the contents of the
+  course in it, and neither the run nor its dry run said a word. It goes now as
+  for an item that was published already: the contents go over the file, it
+  stays locked, the item is unpublished on Canvas, and the report and its
+  preview name the file under "Locked on Canvas before this run, and left
+  locked". To open it, publish it in **Files** in the Canvas course; the next
+  `sync` writes `published: true` into the item. The same holds for a file that
+  a page of the course shows and that somebody locked. An item that stays on its
+  file still opens it when you publish it, and so does one that comes to a file
+  which only an unpublished file item of the course had closed.
 
 ### For Work on Coursewright Itself
 

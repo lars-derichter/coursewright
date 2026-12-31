@@ -292,7 +292,8 @@ and the run after closes that file, the sync state has to have said where it
 went. What the report of a run says is held to Canvas for one that failed as
 well. In a variant of its own somebody opens and renames a file in Canvas whose
 file item then goes to another binary, and in another a colleague locks a file
-of their own in Canvas in the place of a new file item's binary, or throws away
+of their own in Canvas in the place of the binary of a new file item, or of one
+that goes there and that the author may publish in the same run, or throws away
 a page, which the next run makes again.
 
 `test/sync/hand-move-fuzz.test.js` covers what neither of the two moves: a page

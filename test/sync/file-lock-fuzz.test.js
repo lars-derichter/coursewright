@@ -18,9 +18,10 @@ const { hashText } = require('../../lib/project/hash');
  * - No run opens a file on Canvas unless a file item on it says
  *   `published: true` here, or an unpublished file item was on it before the
  *   run and none is after it. A pull opens none.
- * - Such a file item said so before the run, and is new in it or was not
- *   published before it: one that only comes to a file somebody locked leaves it
- *   locked, and so does one that was opened in Canvas. A file that unpublished
+ * - Such a file item said so before the run, and is new in it or was on that file
+ *   and not published before it: one that comes to a file somebody locked leaves
+ *   it locked, published in the same run or before it, and so does one that was
+ *   opened in Canvas. A file that unpublished
  *   items had closed is open for it once all of them are gone from Canvas.
  * - A file an upload opened and the run leaves closed was locked in the request
  *   after the upload, whoever sent it: also for an item whose old file somebody
@@ -289,7 +290,8 @@ function renameAndRetarget(r, world, course) {
 /**
  * What a colleague does in Canvas: lock a file of their own in the place of a
  * binary that is not there yet, with the same bytes or others, just before a
- * file item for it is new here or an unpublished one goes to it; or throw a page
+ * file item for it is new here or an unpublished one goes to it, which the author
+ * may publish in the same run; or throw a page
  * away, which the next run makes again. Says what they did.
  */
 function meddle(r, world, course) {
@@ -317,7 +319,7 @@ function meddle(r, world, course) {
       published: false,
     });
     const wrapper = r.pick(coming);
-    const published = coming === unmade && r.chance(0.2);
+    const published = r.chance(0.2);
     world.wrappers[wrapper] = { published, ref };
     said.push(`${name} with "${bytes}" locked in Canvas, for ${wrapper}`);
   }
@@ -477,6 +479,9 @@ async function runAndCheck(
       .filter(([, row]) => row.published === true)
       .map(([itemPath]) => itemPath),
   );
+  const fileBefore = new Map(
+    fileRows(course).map(([itemPath, row]) => [itemPath, row.canvas_id]),
+  );
   const saidBefore = new Set(
     WRAPPERS.filter((wrapper) => publishedIn(course, wrapper)),
   );
@@ -594,7 +599,8 @@ async function runAndCheck(
         ([itemPath, row]) =>
           String(row.canvas_id) === String(file.id) &&
           saidBefore.has(itemPath) &&
-          !publishedBefore.has(itemPath),
+          !publishedBefore.has(itemPath) &&
+          String(fileBefore.get(itemPath) ?? closedId) === String(closedId),
       );
       const leftIt = closing.get(place)?.every((row) => !isListed(course, row));
       assert.ok(

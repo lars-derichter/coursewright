@@ -214,16 +214,29 @@ describe('a lock that is set for an earlier run and taken off again', () => {
     return { course, id };
   }
 
-  for (const [what, before, options] of [
-    ['published in the same edit', false, {}],
-    ['published as it was', true, { pruneCanvas: true }],
+  for (const [what, before] of [
+    ['published in the same edit', false],
+    ['published as it was', true],
   ]) {
     it(`is not named when a moved item opens the file, ${what}`, async (t) => {
       const { course, id } = await open(t, { before });
       course.write(MOVED, moved('course', true));
-      const out = await course.run('push', options);
+      const out = await course.run('push', { pruneCanvas: true });
       assert.ok(isOpen(course, id));
       assert.doesNotMatch(out, /Locked on Canvas after all|This run locked/);
+      assert.equal(course.state().pending_locks, undefined);
+      assert.equal(process.exitCode, 0);
+    });
+
+    it(`stays set while its item is on Canvas, for one ${what}`, async (t) => {
+      const { course, id } = await open(t, { before });
+      course.write(MOVED, moved('course', true));
+      const out = await course.run('push');
+      assert.ok(!isOpen(course, id));
+      assert.match(
+        out,
+        /00-moved\.md is on it now, and [^\n]*02-word\.md closes it/,
+      );
       assert.equal(course.state().pending_locks, undefined);
       assert.equal(process.exitCode, 0);
     });
@@ -233,7 +246,7 @@ describe('a lock that is set for an earlier run and taken off again', () => {
     const { course, id } = await open(t);
     course.write(MOVED, moved('course', true));
     course.write(DOCX, 'v2');
-    const out = await course.run('push');
+    const out = await course.run('push', { pruneCanvas: true });
     const { canvas_id: now } = course.state().modules['01-start'].items[MOVED];
     assert.notEqual(now, id);
     assert.ok(isOpen(course, now));
