@@ -87,10 +87,30 @@ describe('alertsToDivs', () => {
       const out = alertsToDivs(`> [!NOTE]\n${body}`);
       assert.ok(out.startsWith('::: {.alert .note}\n'), JSON.stringify(body));
     }
-    // A table on the website, which docs/limitations.md says: no page has it.
-    assert.match(alertsToDivs('> [!NOTE]\n> |---|'), /^::: \{\.alert/);
     // The line stands outside the quote, so it underlines nothing in it.
     assert.match(alertsToDivs('> [!NOTE]\n> text\n==='), /^::: \{\.alert/);
+  });
+
+  it('leaves one whose marker is in the head of a table, as the website does', () => {
+    for (const [input, output] of [
+      // With a `|` in every line: pandoc sees no table without.
+      ['> [!NOTE]\n> |---|', '> | [!NOTE] |\n> |---|'],
+      [
+        '>\n> [!NOTE] a\n> :--\n> b\n\n> [!TIP]\n> c',
+        '>\n> | [!NOTE] a |\n> | :-- |\n> | b |\n\n::: {.alert .tip}\nc\n:::',
+      ],
+      ['> [!NOTE] | a\n> --|--\n> b | c', '> [!NOTE] | a\n> --|--\n> b | c'],
+    ]) {
+      assert.equal(alertsToDivs(input), output);
+    }
+    // Two columns under one head are no table, nor is a line of another quote.
+    for (const input of [
+      '> [!NOTE]\n> --|--\n> a',
+      '> [!NOTE]\n\n> |---|',
+      '> [!NOTE]\n> a\n> |---|',
+    ]) {
+      assert.match(alertsToDivs(input), /^::: \{\.alert/);
+    }
   });
 
   it('leaves a marker that is not the first text of its quote', () => {

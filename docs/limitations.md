@@ -135,8 +135,8 @@ Their short list, in full:
   heading "[!NOTE] Title" on the website, on Canvas and in an export, as in any
   markdown: the line turns all the text above it into a heading. Put an empty
   line, `>`, after the marker and all three show an alert with a heading in it.
-  Under a marker with nothing but `> |---|` below it the website and Canvas show
-  a table and an export an alert.
+  In the same way a line like `> |---|` right under the marker makes a table of
+  the quote, with the marker in its head.
 - **An alert in a quote or behind the marker of a list item is a quote in a PDF
   or Word export.** `> > [!NOTE]` and `- > [!NOTE]` are alerts on the website
   and on Canvas. An export reads an alert only on a line that starts with the

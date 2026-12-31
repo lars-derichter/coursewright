@@ -923,7 +923,8 @@ migration, which `npx coursewright migrate` carries out and
 - A PDF or Word export reads `> [!NOTE]` with a line of `===` or `---` right
   under its first text as the website does: as a quote with a heading, "[!NOTE]
   Title". It was an alert in the document only. An empty `>` line after the
-  marker makes it an alert in both.
+  marker makes it an alert in both. With a line of a table there, `> |---|`, it
+  is a table in a quote, where the document showed an alert as well.
 - A push sends the same quote to Canvas as a quote with that heading, where it
   sent an alert with the marker taken out of the heading: the website, Canvas
   and the exports now show one thing. A page that is on Canvas already gets it
