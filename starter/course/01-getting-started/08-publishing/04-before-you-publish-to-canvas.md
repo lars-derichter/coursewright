@@ -100,8 +100,9 @@ students have submitted to.
 ## Two Habits Worth Forming
 
 - **Coursewright: Push to Canvas (Dry Run)**, from the command palette, before
-  every real push. It reports what would happen and changes nothing. Read it,
-  then run the real push. (Terminal: `npx coursewright push --dry-run`.)
+  every real push. It names each page and file the push would create, update,
+  move or hide, and changes nothing. Read it, then run the real push. (Terminal:
+  `npx coursewright push --dry-run`.)
 - **Coursewright: Validate**, in the panel’s `…` dropdown, whenever something
   feels off. It catches broken internal links, images and downloads that are not
   where a page says they are, frontmatter that will not parse, and items missing

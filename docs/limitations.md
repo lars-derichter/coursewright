@@ -848,9 +848,10 @@ this is what you get.
 
 What you end up with is one Canvas page in the module you wanted, carrying the
 content you eventually write, under the older page's id and URL. Nothing is lost
-and nothing is duplicated; the run says `1 item moved` where you expected
-`1 item created`, and the id is not the one you would have guessed. Writing
-anything into either file before the next run avoids it entirely.
+and nothing is duplicated; the run says `1 item moved`, and names the module it
+came from, where you expected `1 item created`, and the id is not the one you
+would have guessed. Writing anything into either file before the next run avoids
+it entirely.
 
 The sync state cannot do better here. A row whose file is gone looks the same
 whether the file was deleted or moved, and nothing records which happened.

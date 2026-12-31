@@ -190,7 +190,11 @@ describe('a page that was on Canvas before a push resolved a <source srcset>', (
     course.move('01-intro', '01-start');
     const output = await course.run('sync', { pruneCanvas: true });
 
-    assert.doesNotMatch(output, /wide\.png/);
+    // Named once, as the row that follows its folder: nothing is said to be
+    // gone, or unused.
+    assert.deepEqual(output.match(/^.*wide\.png.*$/gm), [
+      `    - 01-start/_files/wide.png: renamed from ${FILE}`,
+    ]);
     assert.deepEqual(course.canvas.uploads, []);
     assert.equal(
       course.state().files['01-start/_files/wide.png']?.canvas_file_id,

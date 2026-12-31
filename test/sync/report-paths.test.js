@@ -171,9 +171,8 @@ describe('the paths in the report of a run that renumbered a module', () => {
         },
       ],
       renames,
-      verbose: true,
     });
-    assert.ok(lines.includes('    + 01-a/02-x/02-one.md'), lines.join('\n'));
+    assert.ok(lines.includes('    - 01-a/02-x/02-one.md'), lines.join('\n'));
   });
 
   it('are the same in the list of errors', () => {

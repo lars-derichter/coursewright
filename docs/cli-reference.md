@@ -1293,11 +1293,11 @@ and the `api` each one receives.
 These sit before the subcommand: `npx coursewright --verbose sync`, not
 `npx coursewright sync --verbose`.
 
-| Flag            | Description                                                                                                                                           |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-V, --version` | Output the version number                                                                                                                             |
-| `-v, --verbose` | Show detailed output including API request info, and in the closing report of `sync`, `push`, `pull` and `status` the path each local create lands at |
-| `-q, --quiet`   | Only show errors, and what `sync`, `push` and `pull` say about files they opened or locked on Canvas, or left open or locked                          |
+| Flag            | Description                                                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-V, --version` | Output the version number                                                                                                                                                              |
+| `-v, --verbose` | Show detailed output including API request info, and in the closing report of `sync`, `push`, `pull` and `status` every name under a count, where the report otherwise stops at twenty |
+| `-q, --quiet`   | Only show errors, and what `sync`, `push` and `pull` say about files they opened or locked on Canvas, or left open or locked                                                           |
 
 ```bash
 npx coursewright --verbose sync   # show API request details

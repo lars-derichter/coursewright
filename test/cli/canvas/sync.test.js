@@ -1695,7 +1695,7 @@ describe('the sync report', () => {
     assert.match(lines[2], /2 items created/);
   });
 
-  it('names where each local create lands, with --verbose only', () => {
+  it('names where each local create lands', () => {
     const create = {
       type: 'create-local-item',
       itemPath: '03-short/04-n.md',
@@ -1704,21 +1704,14 @@ describe('the sync report', () => {
     const module = { type: 'create-local-module', folder: '04-new' };
     const plan = planOf([], { withheld: [create, module] });
 
-    const quiet = buildReport(plan);
-    assert.equal(
-      quiet.some((line) => line.includes('+ ')),
-      false,
-      'the default report keeps to counts',
-    );
-
-    const lines = buildReport(plan, { verbose: true });
+    const lines = buildReport(plan);
     const at = lines.findIndex((line) => line.startsWith('  Locally:'));
     assert.match(lines[at], /1 item created, 1 module created/);
     // The path the item ends at, after this run's renumber, not the free
     // number it is written under first.
     assert.deepEqual(lines.slice(at + 1, at + 3), [
-      '    + 03-short/02-n.md',
-      '    + 04-new/',
+      '    - 03-short/02-n.md: created',
+      '    - 04-new: module created',
     ]);
   });
 
@@ -1764,6 +1757,7 @@ describe('the sync report', () => {
     assert.deepEqual(lines.slice(1), [
       'Applied',
       '  Sync state: 1 row re-keyed',
+      '    - a/c.md: renamed from a/b.md',
     ]);
   });
 

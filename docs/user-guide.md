@@ -562,7 +562,25 @@ stops to ask.
 
 The three dry runs live in the command palette only: **Coursewright: Sync with
 Canvas (Dry Run)**, **Coursewright: Push to Canvas (Dry Run)** and
-**Coursewright: Pull from Canvas (Dry Run)**. Run one before the real thing.
+**Coursewright: Pull from Canvas (Dry Run)**. Run one before the real thing. It
+counts what the run would do on each side, and names every page, file and module
+under the count by its path:
+
+```text
+Would apply
+  Canvas: 1 item created, 1 item updated, 1 item unpublished, 1 item moved
+    - 01-start/01-welcome.md: updated
+    - 01-start/02-planning.md: unpublished
+    - 01-start/04-reading-list.md: created
+    - 01-start/05-glossary.md: moved from 02-basics
+  Sync state: 1 row re-keyed
+    - 01-start/05-glossary.md: renamed from 02-basics/02-glossary.md
+```
+
+Where everything under a count has the same thing happen to it, the count says
+what, and the lines are the paths alone. A count is followed by the first twenty
+names; `npx coursewright --verbose sync --dry-run` lists them all. `status`
+prints the same list, and the run itself does too, for what it did.
 
 > [!WARNING]
 >

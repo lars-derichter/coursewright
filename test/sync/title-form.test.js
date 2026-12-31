@@ -153,7 +153,7 @@ describe('a title made from a name on disk', () => {
     const { course, module } = await pushedBefore(t);
     assert.match(
       await course.run('status'),
-      /Canvas: 1 module updated, 2 items updated$/,
+      /Canvas: 1 module updated, 2 items updated$/m,
     );
     assert.deepEqual(course.canvas.writes(), []);
 

@@ -1,3 +1,4 @@
+const { namedChanges } = require('./named-changes');
 const { buildRenameMap } = require('../../lib/convert/relink');
 const { describeLosses } = require('../../lib/sync/plan');
 const { BACKUP_HINT } = require('./backup-warning');
@@ -119,59 +120,45 @@ const outsideName = ({ canvasType, title }) =>
   title ? `${canvasType} "${title}"` : canvasType;
 
 /**
- * Where a local create lands, for the verbose report: the item's path once
- * this run's renumber has run, or the module's folder.
- */
-function localCreateTarget(action, run) {
-  if (action.type === 'create-local-item') return whereIs(action, run);
-  if (action.type === 'create-local-module') {
-    return action.folder ? `${action.folder}/` : null;
-  }
-  return null;
-}
-
-/**
- * "Canvas: 2 items created, 1 module reordered", one line per side.
+ * "Canvas: 2 items created, 1 module reordered", one line per side, and under
+ * it the names (`namedChanges`). A count alone says nothing about *which* and
+ * *where*: an author who runs the preview first cannot judge "3 items updated",
+ * and issue #4 reported "2 items created" from `status` and a dry run both,
+ * while the items were about to land in a folder no module owned.
  *
- * With `verbose`, each local create is listed under its side's line by the
- * path it lands at. A count alone says nothing about *where*, and where is
- * what goes wrong when a pull writes into the wrong folder: issue #4 reported
- * "2 items created" from `status` and `--dry-run --verbose` both, while the
- * items were about to land in a folder no module owned.
+ * @param {object[]} actions
+ * @param {object} run - `lookup` as in `pathsAfter`, `executed`, `verbose`, and
+ *   `orphans` of the plan.
  */
-function summariseActions(actions, run, { verbose = false } = {}) {
-  const counts = new Map();
+function summariseActions(actions, { orphans, ...run }) {
+  const sides = new Map(['canvas', 'local', 'base'].map((side) => [side, []]));
   for (const action of actions) {
     if (UNREPORTED_ACTIONS.has(action.type)) continue;
     const parts = classifyAction(action.type);
-    const { side, object } = parts;
     // The module item and the file behind it go, and the page here stays:
     // "1 item deleted" would say less than that and more.
-    const key = action.sitePage
-      ? `${side}|removed|old upload`
-      : `${side}|${verbLabel(action, parts)}|${object}`;
-    counts.set(key, (counts.get(key) || 0) + 1);
+    const kind = action.sitePage
+      ? { label: 'removed', object: 'old upload' }
+      : { label: verbLabel(action, parts), object: parts.object };
+    sides.get(parts.side)?.push({ action, ...kind });
   }
 
-  const lines = [];
-  for (const side of ['canvas', 'local', 'base']) {
-    const parts = [];
-    for (const [key, count] of counts) {
-      const [entrySide, label, object] = key.split('|');
-      if (entrySide !== side) continue;
-      parts.push(`${plural(count, object)} ${label}`);
+  return [...sides].flatMap(([side, counted]) => {
+    if (counted.length === 0) return [];
+    const counts = new Map();
+    for (const { label, object } of counted) {
+      const key = `${label}|${object}`;
+      counts.set(key, (counts.get(key) || 0) + 1);
     }
-    if (parts.length > 0) {
-      lines.push(`  ${SIDE_LABELS[side]}: ${parts.join(', ')}`);
-      if (verbose && side === 'local') {
-        for (const action of actions) {
-          const target = localCreateTarget(action, run);
-          if (target !== null) lines.push(`    + ${target}`);
-        }
-      }
-    }
-  }
-  return lines;
+    const parts = [...counts].map(([key, count]) => {
+      const [label, object] = key.split('|');
+      return `${plural(count, object)} ${label}`;
+    });
+    return [
+      `  ${SIDE_LABELS[side]}: ${parts.join(', ')}`,
+      ...namedChanges(counted, { ...run, orphans: orphans?.[side] }),
+    ];
+  });
 }
 
 /** Where an orphaned Canvas item is, so it can be opened and looked at. */
@@ -1054,8 +1041,8 @@ function unpublishedLines(unpublished) {
  * @param {string|number} [options.courseId]
  * @param {boolean} [options.sendsToCanvas] - False for a run that only writes
  *   here.
- * @param {boolean} [options.verbose]     - List the path of each local create
- *   under its count.
+ * @param {boolean} [options.verbose]     - Name everything under a count, and
+ *   not the first twenty.
  * @returns {string[]} Lines, ready to print one per call.
  */
 function buildReport(report, options = {}) {
@@ -1097,22 +1084,24 @@ function buildReport(report, options = {}) {
   // before it decides what a bare report means. Every command used to
   // answer both cases with the sentence for the second, and a run that refused
   // its only action therefore reported the two sides as agreeing.
+  const named = { verbose: options.verbose, orphans: report.orphans };
   section(
     run.executed ? 'Applied' : 'Would apply',
-    summariseActions(
-      run.executed ? options.applied : report.actions || [],
-      run,
-      {
-        verbose: options.verbose,
-      },
-    ),
+    summariseActions(run.executed ? options.applied : report.actions || [], {
+      ...run,
+      ...named,
+    }),
   );
 
   // Under `status`, and under a pinned-direction run, the plan records what the
   // policy forbade rather than losing it — so it can still be named.
   section(
     'Left alone (this command does not write to that side)',
-    summariseActions(report.withheld || [], run, { verbose: options.verbose }),
+    summariseActions(report.withheld || [], {
+      ...run,
+      ...named,
+      executed: false,
+    }),
   );
 
   // --- Left out by the conversion -------------------------------------------

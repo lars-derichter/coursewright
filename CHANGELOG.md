@@ -3109,6 +3109,18 @@ migration, which `npx coursewright migrate` carries out and
   `status` said that it could not read it. A pull that rewrites such a file item
   writes `/`, and what a push says to import for a quiz names its `quiz_ref`
   with `/` too. A file item typed with `/` is not sent again.
+- `status`, a dry run and the report of a `sync`, `push` or `pull` name what
+  they count. Under "Canvas: 3 items created, 1 item updated" stands each page,
+  file and module by its path, with what happens to it where the count holds
+  more than one kind of change
+  (`01-start/05-glossary.md: moved from 02-basics`). A module that goes whole
+  has its items under it, in the list above the question of a prune as well. A
+  count is followed by its first twenty names, and `--verbose` before the
+  command lists them all; `--verbose` used to add only where a file that comes
+  down lands. The counts read as they did, and `--quiet` prints no more than
+  before. If a script of yours reads this output, it now finds these lines,
+  which start with four spaces and a dash, under each count. See
+  [Canvas Sync](docs/user-guide.md#canvas-sync).
 
 ### For Work on Coursewright Itself
 

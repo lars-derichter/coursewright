@@ -12,6 +12,7 @@ const {
 const { OLD_UPLOAD, lockedNote, plural, unusedBut } = require('./report');
 const log = require('../logger');
 const { visible } = require('../../lib/visible-text');
+const { namesInModule } = require('./named-changes');
 
 /**
  * What a prune is about to take with it, said out loud before it asks.
@@ -305,6 +306,14 @@ function describeHeldBack(held, { tag }) {
   }
 }
 
+/** The items in a module that goes whole, under its line. */
+function listItemsOf({ folder }, orphans) {
+  const verbose = log.isVerbose();
+  for (const line of namesInModule(orphans, folder, { verbose })) {
+    log.info(visible(line));
+  }
+}
+
 /**
  * List everything a prune would remove from Canvas, name the student work
  * behind each item, and hand back the risk for the question to carry.
@@ -314,12 +323,18 @@ function describeHeldBack(held, { tag }) {
  *                               are picked out here.
  * @param {object} options
  * @param {string} options.tag - The calling command's log tag.
+ * @param {object[]} [options.held] - The orphans the prune holds back.
+ * @param {object[]} [options.orphans] - The plan's, for the items of a module.
  * @returns {Promise<{count: number, unlinks: number, risk: {graded: number,
  *   unknown: number, newQuizzes: number}}>} `count` is everything listed,
  *   `unlinks` the part of it that only loses its module item, so a question
  *   can say which of the two it is asking about.
  */
-async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
+async function describeCanvasPrune(
+  courseId,
+  actions,
+  { tag, held = [], orphans = [] },
+) {
   const doomedModules = actions.filter(
     (action) => action.type === 'delete-canvas-module',
   );
@@ -360,6 +375,7 @@ async function describeCanvasPrune(courseId, actions, { tag, held = [] }) {
     );
     for (const action of doomedModules) {
       log.info(`  - ${visible(action.folder)} (entire module)`);
+      listItemsOf(action, orphans);
     }
   }
 
@@ -485,9 +501,10 @@ function pruneOutcome(deletes, unlinks) {
  *                               picked out here.
  * @param {object} options
  * @param {string} options.tag - The calling command's log tag.
+ * @param {object[]} [options.orphans] - The plan's, for the items of a module.
  * @returns {{count: number}}
  */
-function describeLocalPrune(actions, { tag }) {
+function describeLocalPrune(actions, { tag, orphans = [] }) {
   const doomedModules = actions.filter(
     (action) => action.type === 'delete-local-module',
   );
@@ -507,6 +524,7 @@ function describeLocalPrune(actions, { tag }) {
     );
     for (const action of doomedModules) {
       log.info(`  - ${visible(action.folder)}/ (the whole folder)`);
+      listItemsOf(action, orphans);
     }
   }
 

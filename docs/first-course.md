@@ -328,9 +328,10 @@ never uploaded.
 > **Terminal:** `npx coursewright init` runs the same setup.
 
 Check what would happen on Canvas before anything happens. Open the command
-palette and run **Coursewright: Push to Canvas (Dry Run)**. Read that output.
-When it says what you expect, open the panel's `…` dropdown and choose
-**Coursewright: Push to Canvas**.
+palette and run **Coursewright: Push to Canvas (Dry Run)**. Read that output: it
+names each page and file it would create in Canvas. When it says what you
+expect, open the panel's `…` dropdown and choose **Coursewright: Push to
+Canvas**.
 
 > [!TIP]
 >

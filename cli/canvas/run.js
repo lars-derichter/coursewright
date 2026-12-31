@@ -489,10 +489,11 @@ async function confirmPrune(command, report, context) {
     ? await describeCanvasPrune(courseId, actions, {
         tag,
         held: report.orphans.canvas.filter((orphan) => orphan.heldBy),
+        orphans: report.orphans.canvas,
       })
     : { count: 0, unlinks: 0, risk: {} };
   const local = wanted.local
-    ? describeLocalPrune(actions, { tag })
+    ? describeLocalPrune(actions, { tag, orphans: report.orphans.local })
     : { count: 0 };
   const unlinks = canvas.unlinks;
   const deletes = canvas.count - unlinks + local.count;

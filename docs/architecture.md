@@ -800,12 +800,14 @@ no separate push algorithm and no separate pull algorithm. The engine lives in
 
 `cli/canvas/run.js` is the one runner that carries those stages out for all four
 commands: it resolves the theme, reads both sides, plans, asks, applies and
-prints the report `cli/canvas/report.js` renders. `cli/canvas/sync.js`,
-`cli/canvas/push.js`, `cli/canvas/pull.js` and `cli/canvas/status.js` each
-describe one command to it: the policy its flags ask for, its words, and the
-question that is its own (the first push's, `pull --force`'s). They hold no
-sequence and no rule, which is why the four commands agree with each other by
-construction instead of by four implementations happening to match.
+prints the report `cli/canvas/report.js` renders. The names under a count come
+from one place too, `cli/canvas/named-changes.js`, for a preview as for a run.
+`cli/canvas/sync.js`, `cli/canvas/push.js`, `cli/canvas/pull.js` and
+`cli/canvas/status.js` each describe one command to it: the policy its flags ask
+for, its words, and the question that is its own (the first push's,
+`pull --force`'s). They hold no sequence and no rule, which is why the four
+commands agree with each other by construction instead of by four
+implementations happening to match.
 
 Three rules live in the runner because every command has to keep them:
 
