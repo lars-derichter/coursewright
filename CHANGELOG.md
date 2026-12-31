@@ -2888,6 +2888,18 @@ migration, which `npx coursewright migrate` carries out and
   uses Canvas the warning about a player or a frame is gone for one in a comment
   or in an indented block of code, which no output shows as a player. Nor does
   `validate` name a tag that does not exist in a comment that is never closed.
+- A command that renames, moves or deletes an item or a module reads a backslash
+  in a link as part of a name on every system, as the website does. On macOS and
+  Linux one file with a backslash in its name, `02-a\b.md`, stopped such a
+  command with an error, most often after it had renamed the files and before it
+  had followed the links to them. Such a file is now renamed and moved like any
+  other, and the links to it follow. A link with a backslash between folders,
+  `..\02-setup\01-start.md`, leads nowhere on the website and is left as it is,
+  where a rename used to write it with `/`. `npx coursewright validate` reports
+  it as a broken link, on Windows too, and now says what to write: `/` between
+  the folders. A course written on Windows may hold such links: run `validate`
+  and correct the ones it names. A new name never holds a backslash: the
+  commands write a hyphen for it, or refuse a name that reads as a path.
 
 ### For Work on Coursewright Itself
 

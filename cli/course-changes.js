@@ -1,7 +1,7 @@
 const path = require('path');
 const log = require('./logger');
 const { COURSE_DIR } = require('./module-utils');
-const { toPosixPath } = require('../lib/paths/posix');
+const { posixFromDisk } = require('../lib/paths/posix');
 const { buildRenameMap } = require('../lib/convert/relink');
 const { carryUnpublishedFiles } = require('../lib/project/unpublished-files');
 const {
@@ -131,7 +131,7 @@ async function applyRenames(batches, options = {}) {
     carryUnpublishedFiles(courseRelativeBatches(batches, courseDir), {
       courseDir,
       removed: removed
-        ? toPosixPath(path.relative(courseDir, removed))
+        ? posixFromDisk(path.relative(courseDir, removed))
         : undefined,
     });
   } catch (err) {
@@ -184,7 +184,7 @@ function warnLinksToRemoved(
   batches,
   { tag = 'sync-state', mergedInto, courseDir = COURSE_DIR } = {},
 ) {
-  const removed = toPosixPath(path.relative(courseDir, removedPath));
+  const removed = posixFromDisk(path.relative(courseDir, removedPath));
   const relBatches = courseRelativeBatches(batches, courseDir);
   const found = findLinksTo([removed], { courseDir, batches: relBatches });
   if (found.length === 0) return found;
@@ -192,7 +192,7 @@ function warnLinksToRemoved(
   let why = `${visible(removed)}, which was deleted`;
   if (mergedInto) {
     const target = buildRenameMap(relBatches).lookup(
-      toPosixPath(path.relative(courseDir, mergedInto)),
+      posixFromDisk(path.relative(courseDir, mergedInto)),
     );
     why = `${visible(removed)}, whose content now lives in ${visible(target)}`;
   }

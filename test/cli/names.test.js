@@ -119,6 +119,42 @@ for (const { name, args, makes } of COMMANDS) {
   });
 }
 
+describe('a backslash in a new name', () => {
+  // A name on disk never gets one, whatever the system it is made on.
+  it('is no letter of the file or the folder', (t) => {
+    const { run, tree } = project(t);
+    for (const args of [
+      ['new-item', '-m', '1', '-t', 'page', '-n', 'Read\\write'],
+      ['rename-item', '--path', welcome, '-n', 'Yes\\no'],
+      ['rename-item', '--path', part, '-n', 'In\\out'],
+      ['rename-module', '-m', '2', '-n', 'On\\off'],
+    ]) {
+      const result = run(args);
+      assert.equal(result.status, 0, result.stderr);
+    }
+    const made = tree();
+    for (const name of [
+      '01-intro/04-read-write.md',
+      '01-intro/01-yes-no.md',
+      '01-intro/03-in-out',
+      '02-on-off',
+    ]) {
+      assert.ok(made.includes(name), made.join('\n'));
+    }
+  });
+
+  it('is refused by a rename where the name reads as a path', (t) => {
+    const { run, tree } = project(t);
+    const before = tree();
+    for (const name of ['a\\b.md', '02-more\\next', '..\\next']) {
+      const result = run(['rename-item', '--path', welcome, '-n', name]);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /reads as a path/);
+    }
+    assert.deepEqual(tree(), before);
+  });
+});
+
 describe('a title typed at a prompt', () => {
   it('is asked for again when no name can be made of it', (t) => {
     const { run, tree } = project(t);

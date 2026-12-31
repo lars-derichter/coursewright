@@ -534,7 +534,7 @@ function addressProblems(
       // on the other form of an accented letter on every system.
       const problem =
         misspelt(resolved, { address: href }) ??
-        `broken link to "${href}" (resolved: ${resolved})`;
+        `broken link to "${href}" (resolved: ${resolved})${backslashNote(pathPart)}`;
       errors.push(`${relativePath}: ${problem}`);
     } else if (/[^\0-\x7f]/.test(resolved)) {
       // The page is there by this name, and git may commit it under another.

@@ -724,6 +724,10 @@ elsewhere and a few kinds of link fall outside that:
   and is left alone on purpose. An indented code block, or a fence inside a
   blockquote, is not recognised as code, so links in it are rewritten like any
   other.
+- **A backslash between folders.** It is part of a name in an address, on every
+  system, as it is to the website, so `[setup](..\02-setup\01-start.md)` leads
+  nowhere and is left as it is. `npx coursewright validate` reports such a link:
+  write `/`.
 
 Moving an item into another module carries along the binaries only it uses
 ([Links Follow a Rename](user-guide.md#links-follow-a-rename)), and "only it" is

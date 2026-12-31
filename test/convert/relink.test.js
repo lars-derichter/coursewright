@@ -1,5 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const { pathOf } = require('../../lib/paths/address');
+const { inlineAddresses } = require('../../lib/convert/link-target');
 const {
   buildRenameMap,
   linkTargets,
@@ -437,6 +439,47 @@ describe('relinkMarkdown', () => {
     const result = relinkMarkdown(md, '01-a/01-x.md', '01-a/01-x.md', lookup);
     assert.equal(result.changed, 0);
     assert.equal(result.text, md);
+  });
+});
+
+// The same on every system: no path of the disk is in it.
+describe('a backslash in a rename', () => {
+  const PAGE = '01-a/01-x.md';
+  const follow = (body, from, to) =>
+    relinkMarkdown(body, PAGE, PAGE, buildRenameMap([[{ from, to }]]).lookup)
+      .text;
+
+  for (const [from, to] of [
+    ['02-a\\b.md', '03-a\\b.md'],
+    ['02-b.md', '02-a\\-(b.md'],
+    ['02-a\\[b', '03-a\\[b\\'],
+  ]) {
+    it(`is a letter of a name, from ${from} to ${to}`, () => {
+      const typed = from.replace(/\\/g, '\\\\');
+      const escaped = from.replace(/\\/g, '%5C');
+      const body = `[a](${typed}) [b](<${typed}#c>) [d](${escaped})`;
+      const text = follow(body, `01-a/${from}`, `01-a/${to}`);
+      const read = [...inlineAddresses(text, text)].map((a) => pathOf(a.dest));
+      assert.deepEqual(read, [to, to, to], text);
+    });
+  }
+
+  it('is no slash in an address, so a dead link stays the one it is', () => {
+    const body = '[a](..\\02-b\\01-c.md) <a href="..\\02-b\\01-c.md">c</a>';
+    assert.equal(follow(body, '02-b', '03-b'), body);
+    assert.deepEqual(linkTargets('[a](_files\\a.png)', null, PAGE), [
+      '01-a/_files\\a.png',
+    ]);
+  });
+
+  it('parts folders in a file_ref, as a sync reads one', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/_files/a.pdf', to: '01-a/_files/b.pdf' }],
+    ]);
+    assert.equal(
+      relinkFileRef({ file_ref: '_files\\a.pdf' }, PAGE, PAGE, lookup),
+      '_files/b.pdf',
+    );
   });
 });
 
