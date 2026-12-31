@@ -25,7 +25,7 @@ const {
   markdownTokens,
 } = require('../lib/convert/markdown-tokens');
 const { shownHtml, unknownHtmlTags } = require('../lib/convert/raw-html');
-const { maskCode, maskLiteral } = require('../lib/export/mask');
+const { hideComments, maskCode, maskLiteral } = require('../lib/export/mask');
 const {
   linksIn,
   schemeLinksAmong,
@@ -673,6 +673,28 @@ function srcsetWarnings(relativePath, raw, body) {
 }
 
 /**
+ * The warnings about a comment that ends before its `-->`, with text below that
+ * its author may have meant to hide: a solution, for one. A comment that starts
+ * its line outside a tag runs over an empty line; one in a block of HTML ends
+ * there with the block.
+ */
+function cutCommentWarnings(relativePath, raw, body) {
+  const before = linesBefore(raw, body);
+  return hideComments(body).cut.map(({ line, atEmptyLine }) => {
+    const [end, advice] = atEmptyLine
+      ? [
+          'at the empty line below it, because it stands in a block of HTML. What is below the empty line',
+          'Leave no empty line in a comment between two tags, or put the comment outside the tags.',
+        ]
+      : [
+          'with the quote, the list item or the tag it is in. What is below that',
+          'Put the comment on lines of its own, outside them.',
+        ];
+    return `${relativePath}:${before + line}: the comment that starts here ends ${end} is shown to students. ${advice}`;
+  });
+}
+
+/**
  * The warnings about a file reference in an HTML tag a push does not follow. It
  * uploads and rewrites what `extractFileReferences` finds, and a player or a
  * frame is not among that, so the tag reaches Canvas with the relative path
@@ -968,6 +990,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       if (!readsMdx) {
         warnings.push(...tagWarnings(item.relativePath, raw, body, tokens));
       }
+      warnings.push(...cutCommentWarnings(item.relativePath, raw, body));
 
       // Footnotes are GitHub Flavored Markdown, and the site and the exports
       // render them; the Canvas converter does not yet, so there the marker
@@ -1149,7 +1172,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
     try {
       const { data, content } = parseFrontmatter(raw);
       tokens = markdownTokens(content);
-      if (!mdx) warnings.push(...tagWarnings(file, raw, content, tokens));
+      if (!mdx) {
+        warnings.push(...tagWarnings(file, raw, content, tokens));
+        warnings.push(...cutCommentWarnings(file, raw, content));
+      }
       // The website makes a card of it here too. Without a `file_ref` it is a
       // page like any other.
       checkFileRef(file, data);

@@ -289,6 +289,13 @@ else, and its build stops on it. An image written that way is shown on the
 website, and in a course that uses Canvas it gets the warning that it does not
 get there.
 
+A comment that ends before its `-->` gets a warning when something below it
+shows, since that may be a solution its author meant to hide: one between two
+tags, which
+[a blank line ends](limitations.md#the-website-and-the-exports-have-less-small-print),
+and one in a quote or a list item that the next quote or item ends. A comment
+that is hidden whole gets none, blank lines in it or not.
+
 A link to a folder, `[next](../02-next/)`, is an error in every form, with a
 page of that folder to link to instead: the website has no page at the name of a
 numbered folder, and its build stops on the link. One that leads to the page of

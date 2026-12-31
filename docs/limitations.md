@@ -93,7 +93,8 @@ Their short list, in full:
   the comment above the block, where it may have as many as it likes. A `<pre>`
   between two tags is cut the same way: what comes after its blank line is a
   paragraph and no longer code. The markdown export takes the comment out up to
-  the blank line and keeps what follows as well.
+  the blank line and keeps what follows as well. `npx coursewright validate`
+  warns about each such comment with text below it, with its line.
 - **A comment that nothing closes can hide more in an export than on the
   website.** At the start of a line, with no `-->` after it, it hides the rest
   of the page everywhere. Unless a `--!>` follows, which ends a comment to a
