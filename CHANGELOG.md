@@ -934,10 +934,12 @@ migration, which `npx coursewright migrate` carries out and
 - The website and Canvas read the marker of an alert in any case, as GitHub and
   the PDF and Word exports do: `> [!note]`, `> [!Note]` and `> [!NOTE]` are the
   same alert in every output. The first two were a quote that starts with
-  "[!note]" on the website and on Canvas. A page that is on Canvas already gets
-  its alert when it next changes, and a pull writes the marker in capitals. A
-  push also reads `[!ATTENTION]` as an alert in a list item or in another quote,
-  as it did the other markers and as the website does.
+  "[!note]" on the website and on Canvas. A push also reads `[!ATTENTION]` as an
+  alert in a list item or in another quote, as it did the other markers and as
+  the website does. A page that is on Canvas already gets its alert when it next
+  changes, and a pull writes the marker in capitals. Where such a page is edited
+  on Canvas before it changes here, a pull writes the quote that Canvas has,
+  `> \[!note\]`: take the two backslashes out to have the alert.
 - `npx coursewright check-links` follows a link or an image whose address is in
   a definition, `[plan][p]` with `[p]: 02-plan.md`, and reports the line of the
   definition when the file is not there. It looked at links with the address
