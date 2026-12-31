@@ -80,3 +80,23 @@ describe('an export of a quote that is no alert', () => {
     for (const md of QUOTES) assert.equal(alertsToDivs(md), md);
   });
 });
+
+/**
+ * Forms no page has, in which the three differ and are left to: a link or a
+ * definition made of the marker. docs/limitations.md says so.
+ */
+describe('a marker with a link or a definition made of it', () => {
+  for (const [md, website, canvas, exported] of [
+    ['> [!NOTE](page.md)\n> Text.', null, 'note', 'note'],
+    ['> [!NOTE][a]\n> Text.\n\n[a]: page.md', null, 'note', 'note'],
+    ['> [!NOTE]: word\n> Text.', null, null, 'note'],
+    ['> [!NOTE]: two words\n> Text.', 'note', 'note', 'note'],
+  ]) {
+    it(`is read by each in its own way: ${JSON.stringify(md)}`, () => {
+      assert.deepEqual(
+        [READERS.website(md), READERS.Canvas(md), READERS.export(md)],
+        [website, canvas, exported],
+      );
+    });
+  }
+});

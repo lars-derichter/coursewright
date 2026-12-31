@@ -159,6 +159,13 @@ Their short list, in full:
   and on Canvas. An export reads an alert only on a line that starts with the
   `>` of its quote, and prints these two as a quote that starts with "[!NOTE]".
   Write the alert at the margin.
+- **A marker with a link or a definition made of it is read three ways.**
+  `> [!NOTE](page.md)` and `> [!NOTE][label]` are a quote with a link whose text
+  is "!NOTE" on the website, an alert with that link in it on Canvas, and an
+  alert that starts with "(page.md)" in a PDF or Word export. `> [!NOTE]: word`
+  is the definition of a link to the website and to Canvas, which show a quote
+  without that line, and an alert that starts with ": word" in an export. Leave
+  a space or the end of the line behind the marker.
 - **An image that an SVG only links to is shown nowhere.** A drawing can hold a
   picture by its path, as `<image href="/Users/you/photo.png">`. The website,
   Canvas and a Word export leave its place empty, and a PDF export stops and
