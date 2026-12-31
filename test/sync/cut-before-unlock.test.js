@@ -44,7 +44,7 @@ const TREE = {
 const UNLOCKED = /Unlocked on Canvas[^\n]*\n {2}- 01-start\/_files\/key\.docx/;
 const WOULD = /Would unlock on Canvas[^\n]*\n {2}- 01-start\/_files\/key\.docx/;
 const LEFT =
-  /Locked on Canvas before this run, and left locked[^\n]*\n {2}- 01-start\/_files\/key\.docx/;
+  /Locked on Canvas, and left locked[^\n]*\n {2}- 01-start\/_files\/key\.docx/;
 const WOULD_LEAVE =
   /Locked on Canvas, and would be left locked[^\n]*\n {2}- 01-start\/_files\/key\.docx/;
 

@@ -213,7 +213,7 @@ describe('a file that keeps its lock when a prune takes its item', () => {
     assert.match(dry, /Locked on Canvas, and would be left locked/);
     const out = await course.run('push', options);
     assert.match(out, file);
-    assert.match(out, /Locked on Canvas before this run, and left locked/);
+    assert.match(out, /Locked on Canvas, and left locked/);
   });
 });
 

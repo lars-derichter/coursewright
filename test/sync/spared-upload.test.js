@@ -97,7 +97,7 @@ describe('a file item that comes to a file with these bytes', () => {
       assert.match(
         out,
         published
-          ? /Locked on Canvas before this run[^]*02-word\.md is on it now/
+          ? /Locked on Canvas, and left locked[^]*02-word\.md is on it now/
           : /Locked on Canvas for an unpublished[^]*02-word\.md closes it/,
       );
       await course.run('sync');

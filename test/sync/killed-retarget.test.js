@@ -276,10 +276,14 @@ describe('the module item a run left on a file, in a preview of the next one', (
         const out = await course.run('sync', options);
         assert.equal(process.exitCode, 0, out);
         const unlocked = listed('Unlocked on Canvas', out);
-        assert.deepEqual(unlocked, [SHOWN], `${died}\n${out}`);
+        assert.deepEqual(
+          unlocked,
+          [`${SHOWN}; ${ITEM} had it locked`],
+          `${died}\n${out}`,
+        );
         assert.deepEqual(
           listed('Would unlock on Canvas', dry),
-          unlocked,
+          [`${SHOWN}; ${ITEM} has it locked`],
           `the preview after ${died}\n${dry}`,
         );
         mock.restoreAll();

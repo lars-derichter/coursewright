@@ -1692,14 +1692,13 @@ migration, which `npx coursewright migrate` carries out and
 - A file that somebody locked in Canvas stays locked when a file item that says
   `published: true` gets a `file_ref` that names it. A `push` and a `sync`
   opened it to students, without a line in the report. The run now leaves it
-  locked and names it with the item under "Locked on Canvas before this run, and
-  left locked", and a dry run and `status` say so beforehand. The item is
-  unpublished on Canvas then: a `sync` writes `published: false` into it, and a
-  `push` leaves that to the next `sync`. To open the file, publish it in
-  **Files** in the Canvas course. A new file item that says `published: true`,
-  or one you publish in the same edit, still opens its file. So does one that
-  takes the place of an unpublished file item, once that item is gone from
-  Canvas. See
+  locked and names it with the item under "Locked on Canvas, and left locked",
+  and a dry run and `status` say so beforehand. The item is unpublished on
+  Canvas then: a `sync` writes `published: false` into it, and a `push` leaves
+  that to the next `sync`. To open the file, publish it in **Files** in the
+  Canvas course. A new file item that says `published: true`, or one you publish
+  in the same edit, still opens its file. So does one that takes the place of an
+  unpublished file item, once that item is gone from Canvas. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - A `sync` leaves such a file locked for an unpublished file item that somebody
   opened in Canvas as well. It took the state from Canvas along to the file that
@@ -1712,8 +1711,8 @@ migration, which `npx coursewright migrate` carries out and
   only said "1 item marked unpublished" under "Left alone". That goes for a
   `file_ref` that names a file of the same name in another folder too, which
   Canvas takes for the same file. The file and the item are under "Locked on
-  Canvas before this run, and left locked" now, also after a `sync`, and a dry
-  run and `status` say so beforehand.
+  Canvas, and left locked" now, also after a `sync`, and a dry run and `status`
+  say so beforehand.
 - The report names the course's own file item that keeps a file closed. A file
   item that says `published: true` can go to a file that an unpublished one had
   closed and that is still on Canvas, because its file here is gone and no prune
@@ -1792,9 +1791,9 @@ migration, which `npx coursewright migrate` carries out and
 - A `push` or a `sync` that uploads a file an unpublished file item closes,
   while a page students can see shows it, names the file, the page and the item
   under "Locked on Canvas for an unpublished file item here". A file the run
-  found locked is under "Locked on Canvas before this run, and left locked". The
-  report only counted the items it updated, and only `npx coursewright validate`
-  said that students could not open the file. See
+  found locked is under "Locked on Canvas, and left locked". The report only
+  counted the items it updated, and only `npx coursewright validate` said that
+  students could not open the file. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - An upload that fails no longer leaves an unpublished file item marked as
   published in `.canvas-sync.json` while its file is still locked on Canvas. A
@@ -2034,9 +2033,9 @@ migration, which `npx coursewright migrate` carries out and
   keeps it, and no run opens a file for a page students cannot see. Nothing said
   so, and nothing did when the page was published later: students got a link
   that would not open. The run now names the file and the page under "Locked on
-  Canvas before this run, and left locked", and says to publish the file in the
-  Files area when you publish the page. A `pull` that finds the item deleted in
-  Canvas says the same, for one more request.
+  Canvas, and left locked", and says to publish the file in the Files area when
+  you publish the page. A `pull` that finds the item deleted in Canvas says the
+  same, for one more request.
 - A `sync` or a `pull` with a sync state from before an upload keeps the file of
   a page under its own name. That happens after a run that was cut off just
   after it updated the page, and when the state was not committed. New contents
@@ -2055,7 +2054,7 @@ migration, which `npx coursewright migrate` carries out and
   closed there. An older version could put two files of one name on one Canvas
   file. The next upload of one of them gives it its own file, which stays closed
   when the shared one was, and nothing said so when a file item closed that one.
-  It is under "Locked on Canvas before this run, and left locked".
+  It is under "Locked on Canvas, and left locked".
 - A push of a file item goes over the file its module item is on, when somebody
   replaced that file in the Files area of the course since the last sync. For a
   file that an earlier version had put in the module's folder, the push made a
@@ -2808,14 +2807,13 @@ migration, which `npx coursewright migrate` carries out and
   already, uploaded by hand and locked, the push sent the contents of the course
   over it and then published the item, which opened the file to students. The
   file stays locked now, as it does for an item whose `file_ref` changes, and
-  the report names it under "Locked on Canvas before this run, and left locked",
-  with the word that the contents here went over it. The item is unpublished on
-  Canvas, the next `sync` writes that here, and publishing it after that opens
-  the file. A file that the course sent itself, for a page or for another item,
-  opens for a new item as before. A `push` or a `sync` that makes a published
-  file item for a new file reads the list of the course's files for this, once,
-  one request for every hundred files, and so do a dry run and `status` before
-  it. See
+  the report names it under "Locked on Canvas, and left locked", with the word
+  that the contents here went over it. The item is unpublished on Canvas, the
+  next `sync` writes that here, and publishing it after that opens the file. A
+  file that the course sent itself, for a page or for another item, opens for a
+  new item as before. A `push` or a `sync` that makes a published file item for
+  a new file reads the list of the course's files for this, once, one request
+  for every hundred files, and so do a dry run and `status` before it. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - A dry run and `status` name more files whose lock the run after them would say
   something about, and the run prints what they announced. A `push` that brought
@@ -2848,8 +2846,7 @@ migration, which `npx coursewright migrate` carries out and
 - A dry run and `status` name a file that a removal leaves locked. Where
   somebody had locked the file in Canvas before a file item here was on it, a
   run that takes that item off leaves the lock and says so under "Locked on
-  Canvas before this run, and left locked", and its preview said only "1 item
-  deleted".
+  Canvas, and left locked", and its preview said only "1 item deleted".
 - New contents for a file that a page shows, that an unpublished file item is
   for and that somebody renamed in Canvas go up once. A push sent them for the
   item, locked them, and sent them again for the page, for which Canvas opened
@@ -3073,12 +3070,12 @@ migration, which `npx coursewright migrate` carries out and
   course in it, and neither the run nor its dry run said a word. It goes now as
   for an item that was published already: the contents go over the file, it
   stays locked, the item is unpublished on Canvas, and the report and its
-  preview name the file under "Locked on Canvas before this run, and left
-  locked". To open it, publish it in **Files** in the Canvas course; the next
-  `sync` writes `published: true` into the item. The same holds for a file that
-  a page of the course shows and that somebody locked. An item that stays on its
-  file still opens it when you publish it, and so does one that comes to a file
-  which only an unpublished file item of the course had closed.
+  preview name the file under "Locked on Canvas, and left locked". To open it,
+  publish it in **Files** in the Canvas course; the next `sync` writes
+  `published: true` into the item. The same holds for a file that a page of the
+  course shows and that somebody locked. An item that stays on its file still
+  opens it when you publish it, and so does one that comes to a file which only
+  an unpublished file item of the course had closed.
 - `status`, a dry run and a run ask Canvas for less before a new file goes up in
   a course with many files. To see whether somebody locked a file of that name
   in its place, they read the list of all the files of the course, one request
@@ -3168,6 +3165,16 @@ migration, which `npx coursewright migrate` carries out and
   dry run say it beforehand.
   [The First Sync after an Update](docs/updating-your-project.md#the-first-sync-after-an-update)
   explains both.
+- The lines of a report about a locked file say whose lock it is. A file that an
+  unpublished file item had locked, and that the run took off it, names that
+  item ("01-start/02-word.md had it locked"), also where new contents went over
+  the file: that line said that somebody may have locked it in Canvas on
+  purpose. A file that a run opens by publishing a file item is named, with the
+  item, under "Opened on Canvas for a published file item here", which no line
+  said. "Unlinked …: the file stays in Canvas" adds that the file is still
+  locked there, or open now. The heading "Locked on Canvas before this run, and
+  left locked" is "Locked on Canvas, and left locked", since some of those locks
+  are of the course itself. A dry run and `status` say the same beforehand.
 
 ### For Work on Coursewright Itself
 

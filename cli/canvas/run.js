@@ -893,6 +893,7 @@ async function runCommand(command, options = {}) {
     leftOpen: [],
     besideRenamed: [],
     madePlace: [],
+    opened: [],
   };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
@@ -977,6 +978,9 @@ async function runCommand(command, options = {}) {
     wouldLeaveOpen: ahead.leftOpen,
     wouldBeBeside: ahead.besideRenamed,
     wouldMakePlace: ahead.madePlace.map(withModule),
+    wouldOpen: ahead.opened,
+    opened: outcome.opened,
+    hadLocked: writes ? outcome.hadLocked : ahead.hadLocked,
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
     leftRenamed: outcome.leftRenamed,

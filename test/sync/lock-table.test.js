@@ -131,7 +131,7 @@ function cellOf(course, out) {
   const named = [
     ['p', 'Closed with another file item on the same file'],
     ['i', 'Locked on Canvas for an unpublished file item here'],
-    ['l', 'Locked on Canvas before this run, and left locked'],
+    ['l', 'Locked on Canvas, and left locked'],
   ].filter(([, title]) => out.split('\n').includes(title));
   return (
     (file.published === false ? 'c' : 'O') +

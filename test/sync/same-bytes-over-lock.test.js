@@ -95,7 +95,7 @@ describe('the bytes of a file that somebody locked on Canvas', () => {
           [],
         );
         assert.equal(downloads(course), 1);
-        assert.match(out, /Locked on Canvas before this run, and left locked/);
+        assert.match(out, /Locked on Canvas, and left locked/);
         assert.match(out, new RegExp(`course\\.docx \\(Canvas file ${id}\\)`));
 
         await course.run(command);

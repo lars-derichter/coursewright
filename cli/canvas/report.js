@@ -1,4 +1,4 @@
-const { namedChanges } = require('./named-changes');
+const { firstNames, namedChanges } = require('./named-changes');
 const { buildRenameMap } = require('../../lib/convert/relink');
 const { describeLosses } = require('../../lib/sync/plan');
 const { BACKUP_HINT } = require('./backup-warning');
@@ -447,8 +447,11 @@ const ORPHAN_FORGOTTEN_TITLE =
 const UNLOCKED_TITLE =
   'Unlocked on Canvas (a page shows the file, and no file item is on it)';
 // Two titles, because the run found the one lock and stands behind the other.
-const LEFT_LOCKED_TITLE = 'Locked on Canvas before this run, and left locked';
+const LEFT_LOCKED_TITLE = 'Locked on Canvas, and left locked';
 const WOULD_LEAVE_LOCKED_TITLE = 'Locked on Canvas, and would be left locked';
+const OPENED_TITLE = 'Opened on Canvas for a published file item here';
+const WOULD_OPEN_TITLE =
+  'Would be opened on Canvas for a published file item here';
 const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 
 const LEFT_RENAMED_TITLE =
@@ -492,6 +495,35 @@ const onlyIf = (maybe) =>
     : maybe === 'same'
       ? ', if that file has the contents of here already'
       : ', if that file has other contents than here';
+
+/**
+ * Who had a file locked, in its line: the unpublished file items of the course
+ * that are off it now, or will be, as far as the run knows them (`hadLocked`
+ * of `applyPlan`).
+ */
+const lockedBy = ({ hadLocked }, { ahead = false } = {}) => {
+  if (!hadLocked) return '';
+  const has = hadLocked.length === 1 ? 'has' : 'have';
+  return `; ${hadLocked.join(' and ')} ${ahead ? has : 'had'} it locked`;
+};
+
+/** The locked files a run opens by publishing a file item on them. */
+function openedLines(files, { ahead = false, verbose } = {}) {
+  if (files.length === 0) return [];
+  const it = files.length === 1 ? 'it' : 'them';
+  const names = files.map(
+    ({ ref, fileId, pages, itemPath, maybe }) =>
+      `  - ${ref}${idOf(fileId)}${onPages(pages)}` +
+      `${itemPath === ref ? '' : `; ${itemPath} opens it`}${onlyIf(maybe)}`,
+  );
+  return [
+    ...firstNames(names, { verbose }),
+    `  A file item that says \`published: true\` opens its file, so students ` +
+      `${ahead ? 'could' : 'can'} open ${it} ${ahead ? 'then' : 'now'}. ` +
+      `If they should not have ${it}, unpublish the file item: ` +
+      '`npx coursewright unpublish <path>`, then sync.',
+  ];
+}
 
 /** The files a run uploaded that are open against what a file item here says. */
 function leftOpenLines(files, { ahead = false } = {}) {
@@ -657,23 +689,29 @@ function wouldUnlockLines(files) {
         'those items are off the files or would be. Canvas keeps the lock ' +
         'then, so the run would unlock the files, and students could open them.';
   return [
-    ...files.map(({ ref, maybe }) => `  - ${ref}${onlyIf(maybe)}`),
+    ...files.map(
+      (file) =>
+        `  - ${file.ref}${lockedBy(file, { ahead: true })}${onlyIf(file.maybe)}`,
+    ),
     `  ${why} ${KEEP_CLOSED}`,
   ];
 }
 
 /** The files a run unlocked, and why it did. */
-function unlockedLines(refs) {
-  if (refs.length === 0) return [];
+function unlockedLines(files) {
+  if (files.length === 0) return [];
   const why =
-    refs.length === 1
+    files.length === 1
       ? 'An unpublished file item had it locked on Canvas, and that item is ' +
         'off the file now. Canvas keeps the lock then, so the run unlocked ' +
         'the file, and students can open it now.'
       : 'An unpublished file item had each of them locked on Canvas, and ' +
         'those items are off the files now. Canvas keeps the lock then, so ' +
         'the run unlocked the files, and students can open them now.';
-  return [...refs.map((ref) => `  - ${ref}`), `  ${why} ${KEEP_CLOSED}`];
+  return [
+    ...files.map((file) => `  - ${file.ref}${lockedBy(file)}`),
+    `  ${why} ${KEEP_CLOSED}`,
+  ];
 }
 
 /**
@@ -721,8 +759,10 @@ function hiddenLocked(files, { ahead = false } = {}) {
   const pages = thosePages(files);
   return [
     ...files.map(
-      ({ ref, fileId, pages: shown, maybe }) =>
-        `  - ${ref}${idOf(fileId)}, on ${shown.join(', ')}${onlyIf(maybe)}`,
+      ({ ref, fileId, pages: shown, maybe, hadLocked }) =>
+        `  - ${ref}${idOf(fileId)}, on ${shown.join(', ')}` +
+        lockedBy({ hadLocked }, { ahead }) +
+        onlyIf(maybe),
     ),
     (ahead
       ? `  No student can see ${pages} now, so the run would leave ${it} ` +
@@ -832,12 +872,28 @@ function foundClosed(files, { ahead = false } = {}) {
   const { closerOff } = files[0];
   const marked = files[0].marked && !ahead;
   const itemPath = one ? pathForShell(files[0].closes) : '<path>';
-  const lineOf = ({ ref, fileId, pages, closes, closers, maybe }) =>
+  const lineOf = ({
+    ref,
+    fileId,
+    pages,
+    closes,
+    closers,
+    maybe,
+    hadLocked,
+    wentOver,
+  }) =>
     `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closes} ` +
     (closers
       ? `${ahead ? 'would be' : 'is'} on it${ahead ? '' : ' now'}, and ` +
         `${[...closers].sort().join(' and ')} ${closers.length === 1 ? 'closes' : 'close'} it`
-      : 'is on it') +
+      : closerOff !== 'came'
+        ? 'is on it'
+        : (ahead ? 'would be on it' : 'is on it now') +
+          (wentOver
+            ? `, and the contents here ${ahead ? 'would go' : 'went'} over it` +
+              (wentOver === 'maybe' ? ' if it has others' : '')
+            : '')) +
+    (closers ? '' : lockedBy({ hadLocked }, { ahead })) +
     onlyIf(maybe);
   const why = closerOff
     ? `An unpublished file item of this course had ${it} locked. That item ` +
@@ -974,8 +1030,10 @@ function leftLockedGroup(files, { ahead = false } = {}) {
         `${it} locked: somebody may have locked ${it} in Canvas on purpose. `;
   return [
     ...files.map(
-      ({ ref, fileId, pages, maybe }) =>
-        `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}${onlyIf(maybe)}`,
+      ({ ref, fileId, pages, maybe, hadLocked }) =>
+        `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}` +
+        (files[0].itemGone ? lockedBy({ hadLocked }, { ahead }) : '') +
+        onlyIf(maybe),
     ),
     `  Students cannot open ${it} from ${thosePages(files)}. ${why}` +
       `If students should have ${it}, publish ${it} in the Files area of the ` +
@@ -1105,6 +1163,11 @@ function unpublishedLines(unpublished) {
  *   planned, with what kept each, and the local ones that were gone before it.
  * @param {Array<Array<{from: string, to: string}>>} [options.renames] - What
  *   the reorders of the run renamed (`pathsAfter`).
+ * @param {Array<{ref: string, fileId: number, itemPath: string,
+ *   pages: string[]}>} [options.opened] - The locked files that `applyPlan`
+ *   opened by publishing a file item; `options.wouldOpen` in a preview.
+ * @param {Map<string, string[]>} [options.hadLocked] - By the path of a file,
+ *   the unpublished file items that had it locked and are off it.
  * @param {string[]} [options.unlocked] - The embedded files `applyPlan`
  *   unlocked on Canvas, by path.
  * @param {Array<{ref: string, fileId: number, pages: string[],
@@ -1314,10 +1377,26 @@ function buildReport(report, options = {}) {
   );
   section(MADE_PLACE_TITLE, madePlaceLines(options.madePlace || []));
 
+  const locked = (files = []) =>
+    files.map((file) => ({
+      ...file,
+      hadLocked: options.hadLocked?.get(file.ref),
+    }));
+  section(
+    WOULD_OPEN_TITLE,
+    openedLines(options.wouldOpen || [], {
+      ahead: true,
+      verbose: options.verbose,
+    }),
+  );
+  section(
+    OPENED_TITLE,
+    openedLines(options.opened || [], { verbose: options.verbose }),
+  );
   // What students can open changed without a word about it in any file here.
   section(
     'Would unlock on Canvas (a page shows the file, and no file item would be on it)',
-    wouldUnlockLines(options.wouldUnlock || []),
+    wouldUnlockLines(locked(options.wouldUnlock)),
   );
   const lockedLate = (
     run.executed ? written : [...written, ...(report.withheld || [])]
@@ -1332,7 +1411,7 @@ function buildReport(report, options = {}) {
   }
   section(
     WOULD_LEAVE_LOCKED_TITLE,
-    wouldLeaveLockedLines(options.wouldLeaveLocked || []),
+    wouldLeaveLockedLines(locked(options.wouldLeaveLocked)),
   );
   section(
     WOULD_CLOSE_TITLE,
@@ -1346,7 +1425,10 @@ function buildReport(report, options = {}) {
     WOULD_BE_BESIDE_TITLE,
     besideRenamedLines(options.wouldBeBeside || [], { ahead: true }),
   );
-  section(UNLOCKED_TITLE, unlockedLines(options.unlocked || []));
+  section(
+    UNLOCKED_TITLE,
+    unlockedLines(locked((options.unlocked || []).map((ref) => ({ ref })))),
+  );
   section(LEFT_OPEN_TITLE, leftOpenLines(options.leftOpen || []));
   section(LEFT_RENAMED_TITLE, leftRenamedLines(options.leftRenamed || []));
   section(OTHER_FOLDER_TITLE, otherFolderLines(options.otherFolder || []));
@@ -1355,7 +1437,7 @@ function buildReport(report, options = {}) {
     besideRenamedLines(options.besideRenamed || []),
   );
   section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
-  section(LEFT_LOCKED_TITLE, leftLockedLines(options.leftLocked || []));
+  section(LEFT_LOCKED_TITLE, leftLockedLines(locked(options.leftLocked)));
 
   // --- Adopted -------------------------------------------------------------
   // An adoption is an ordinary update in the summary above, so without this

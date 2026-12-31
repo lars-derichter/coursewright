@@ -465,20 +465,39 @@ whether it is locked. No later run looks at that one.
 An unpublished file item had a file locked on Canvas, and the run took that item
 off the file: you deleted it and pruned, or its `file_ref` names another file
 now. A page students can see still shows the file, so the run unlocked it, and
-students can open it. The run says so under `--quiet` too.
+students can open it. The line ends in the file item that had it locked. The run
+says so under `--quiet` too.
 
 A run that was cut off, or that Canvas refused, before it opened such a file
 leaves that to the next `push` or `sync`, which then lists the file here. When
 somebody changed the file in Canvas in the meantime, it stays locked, and the
-report names it under "Locked on Canvas before this run, and left locked".
+report names it under "Locked on Canvas, and left locked".
 
-Under "Would unlock on Canvas" a dry run and `status` say it beforehand. That
-goes for an item that somebody deleted in Canvas, too: they ask Canvas whether
-its file is still locked, as the run does.
+A dry run says it beforehand, under "Would unlock on Canvas", when it has the
+flags of the run it stands for. `status` tells what a plain
+`npx coursewright sync` would do, and that prunes nothing. So it names the file
+when the item goes to another file, and says nothing of it when you deleted the
+item here: run `npx coursewright sync --prune-canvas --dry-run` for that. For an
+item that somebody deleted in Canvas and that is still here, the flag is
+`--prune-local`. Once the item is gone on both sides, a plain `sync` unlocks the
+file and `status` says so. For an item that is gone in Canvas they ask Canvas
+whether its file is still locked, as the run does.
 
 To keep the file from students, give it a file item that says
 `published: false`, lock it in **Files** in the Canvas course, or take the link
 to it off the page.
+
+### "Opened on Canvas for a Published File Item Here"
+
+A file was locked on Canvas, and a file item on it says `published: true` here:
+you published the item, or it came to the file in the run that took off the
+unpublished item that had the file locked. The run published the item on Canvas,
+which opens the file, for the pages that show it as well. The line ends in the
+item. A dry run and `status` say it beforehand, under "Would be opened on Canvas
+for a published file item here".
+
+To close the file again, unpublish the item with
+`npx coursewright unpublish <path>` and sync.
 
 ### "Locked on Canvas" in the Report
 
@@ -519,20 +538,20 @@ Canvas as well: then it cannot tell the two apart, and closes the new one. The
 next `sync` writes that here. To open the file, publish it in **Files** in the
 Canvas course.
 
-**"Locked on Canvas before this run, and left locked".** The run found the lock
-and did not take it off. When the line ends in a file item, the run brought an
-item that says `published: true`, or that somebody opened in Canvas, to a file
-that somebody had locked there. The file stays locked, so the item is
-unpublished on Canvas. That goes for an item you published in the same edit that
-had it name that file as well: `published: true` opens the file an item is on,
-and not one it comes to that somebody else locked. A `push` leaves what the item
-says here, and the next `sync` writes `published: false` into it; a `sync` has
-done so in the same run. The line also names the file an item is on already,
-when the run sent it new contents or a binary of the same name from another
-folder and somebody had locked it since the last sync. If students should have
-the file, publish it in **Files** in the Canvas course: the next `sync` writes
-`published: true` back where it said otherwise. A dry run and `status` name such
-a file under "Locked on Canvas, and would be left locked".
+**"Locked on Canvas, and left locked".** The run found the lock and did not take
+it off. When the line ends in a file item, the run brought an item that says
+`published: true`, or that somebody opened in Canvas, to a file that somebody
+had locked there. The file stays locked, so the item is unpublished on Canvas.
+That goes for an item you published in the same edit that had it name that file
+as well: `published: true` opens the file an item is on, and not one it comes to
+that somebody else locked. A `push` leaves what the item says here, and the next
+`sync` writes `published: false` into it; a `sync` has done so in the same run.
+The line also names the file an item is on already, when the run sent it new
+contents or a binary of the same name from another folder and somebody had
+locked it since the last sync. If students should have the file, publish it in
+**Files** in the Canvas course: the next `sync` writes `published: true` back
+where it said otherwise. A dry run and `status` name such a file under "Locked
+on Canvas, and would be left locked".
 
 It also names a new file item that says `published: true`, when somebody had
 uploaded a file by that name to that folder in Canvas and locked it. The line
@@ -543,11 +562,11 @@ yours to replace, ask whoever put the file there, and give yours another name.
 The line names a second item when an unpublished file item of the course itself
 closes the file: its own file is gone here, and no prune has taken the item off
 Canvas yet. A run that takes that item off with `--prune-canvas` in the same go
-as it brings the other item to the file opens it. A later run does not, because
-nothing in the sync state says whose lock it was by then. It names the file and
-the item that is on it once more. To open the file, publish the item again: run
-`npx coursewright sync`, which writes `published: false` into it, then
-`npx coursewright publish <path>`, and sync.
+as it brings the other item to the file opens it. A later run does not. It names
+the file once more, with the item that is on it and the one that had it locked.
+To open the file, publish the item again: run `npx coursewright sync`, which
+writes `published: false` into it, then `npx coursewright publish <path>`, and
+sync.
 
 Otherwise the run knows the file from a page. A `push` or a `sync` takes such a
 lock off only when the unpublished file item that had closed the file is gone.

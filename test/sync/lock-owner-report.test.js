@@ -1,0 +1,227 @@
+const { describe, it, mock, afterEach, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+
+const { filesCourse } = require('../helpers/files-course');
+
+/**
+ * Whose lock a line of the report is about: an unpublished file item of the
+ * course is named, as far as the sync state knew it, and a file that a run opens
+ * is named with the item that opened it (the live checks of 26 and 27 December).
+ */
+
+beforeEach(() => {
+  process.exitCode = 0;
+});
+afterEach(() => {
+  mock.restoreAll();
+  process.exitCode = 0;
+});
+
+const page = (title, body) =>
+  `---\ntitle: ${title}\npublished: true\n---\n\n${body}\n`;
+const wrapper = (title, name, published) =>
+  `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: _files/${name}\n` +
+  `published: ${published}\n---\n`;
+const moduleFile = (published) =>
+  `{ "label": "A", "position": 1, "customProps": { "published": ${published} } }\n`;
+
+const CLOSER = '01-a/01-closer.md';
+const ITEM = '01-a/02-item.md';
+const FILE = '01-a/_files/key.docx';
+const PRUNE = { pruneCanvas: true };
+const DRY = { dryRun: true };
+
+/** A file that the closer keeps from students, with a page that shows it. */
+async function closed(t, { published = true, more = {} } = {}) {
+  const course = filesCourse(t, {
+    '01-a/_category_.json': moduleFile(published),
+    [CLOSER]: wrapper('Closer', 'key.docx', false),
+    [ITEM]: wrapper('Item', 'own.docx', true),
+    '01-a/03-page.md': page('Page', '[key](_files/key.docx)'),
+    [FILE]: 'key',
+    '01-a/_files/own.docx': 'own',
+    ...more,
+  });
+  await course.run('push');
+  return course;
+}
+const isOpen = (course) =>
+  course.canvas.file(course.state().files[FILE].canvas_file_id).published;
+
+/** What stands under the heading that starts with these words, or null. */
+function under(output, heading) {
+  const lines = output.split('\n');
+  const at = lines.findIndex((line) => line.startsWith(heading));
+  if (at < 0) return null;
+  const end = lines.findIndex((line, index) => index > at && line === '');
+  return lines.slice(at + 1, end < 0 ? undefined : end).join('\n');
+}
+
+describe('a locked file that a published file item opens', () => {
+  const WOULD = 'Would be opened on Canvas for a published file item here';
+  const DID = 'Opened on Canvas for a published file item here';
+
+  it('is named with the item when the author publishes it', async (t) => {
+    const course = await closed(t);
+    course.write(CLOSER, wrapper('Closer', 'key.docx', true));
+    const line = new RegExp(
+      '^ {2}- 01-a/_files/key\\.docx \\(Canvas file \\d+\\), on ' +
+        '01-a/03-page\\.md; 01-a/01-closer\\.md opens it\\n',
+    );
+    for (const [command, options] of [
+      ['status', {}],
+      ['push', DRY],
+      ['sync', DRY],
+    ]) {
+      const output = await course.run(command, options);
+      assert.match(under(output, WOULD) ?? output, line, command);
+    }
+    const output = await course.run('push');
+    assert.match(under(output, DID) ?? output, line);
+    assert.equal(isOpen(course), true);
+    assert.equal(under(await course.run('push'), DID), null);
+  });
+
+  it('is named when it comes to it as the closer goes', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const course = await closed(t);
+      course.remove(CLOSER);
+      course.write(ITEM, wrapper('Item', 'key.docx', true));
+      const line =
+        /key\.docx \(Canvas file \d+\), on .*; 01-a\/02-item\.md opens it$/m;
+      const dry = await course.run(command, { ...PRUNE, ...DRY });
+      assert.match(under(dry, WOULD) ?? dry, line, command);
+      const output = await course.run(command, PRUNE);
+      assert.match(under(output, DID) ?? output, line, command);
+      assert.equal(isOpen(course), true);
+      mock.restoreAll();
+    }
+  });
+
+  it('is not one that was open, or that is new', async (t) => {
+    const course = await closed(t);
+    course.write('01-a/04-new.md', wrapper('New', 'new.docx', true));
+    course.write('01-a/_files/new.docx', 'new');
+    course.write('01-a/_files/own.docx', 'own, edited');
+    for (const options of [DRY, {}]) {
+      const output = await course.run('push', options);
+      assert.doesNotMatch(output, /pened on Canvas/);
+    }
+  });
+});
+
+describe('the unpublished file item that had a file locked', () => {
+  const HAD = /01-a\/01-closer\.md had it locked/;
+  const HAS = /01-a\/01-closer\.md has it locked/;
+
+  it('is named when the run opens the file', async (t) => {
+    const course = await closed(t);
+    course.remove(CLOSER);
+    const dry = await course.run('push', { ...PRUNE, ...DRY });
+    assert.match(under(dry, 'Would unlock on Canvas'), HAS);
+    const output = await course.run('push', PRUNE);
+    assert.match(under(output, 'Unlocked on Canvas'), HAD);
+    assert.equal(isOpen(course), true);
+  });
+
+  it('is named with each other one that had', async (t) => {
+    const second = '01-a/04-second.md';
+    const course = await closed(t, {
+      more: { [second]: wrapper('Second', 'key.docx', false) },
+    });
+    course.remove(CLOSER);
+    course.remove(second);
+    const output = await course.run('push', PRUNE);
+    assert.match(
+      output,
+      /key\.docx; 01-a\/01-closer\.md and 01-a\/04-second\.md had it locked$/m,
+    );
+  });
+
+  it('is named when only a hidden page shows the file', async (t) => {
+    const course = await closed(t, { published: false });
+    course.remove(CLOSER);
+    const dry = await course.run('push', { ...PRUNE, ...DRY });
+    assert.match(under(dry, 'Locked on Canvas, and would be left'), HAS);
+    const output = await course.run('push', PRUNE);
+    assert.match(under(output, 'Locked on Canvas, and left locked'), HAD);
+    assert.equal(isOpen(course), false);
+  });
+
+  it('is named in a pull, which opens nothing', async (t) => {
+    const course = await closed(t);
+    const { items } = course.state().modules['01-a'];
+    course.canvas.dropItem(items[CLOSER].module_item_id);
+    const output = await course.run('pull', { pruneLocal: true });
+    assert.match(under(output, 'Locked on Canvas, and left locked'), HAD);
+    assert.equal(isOpen(course), false);
+  });
+
+  it('is named when it leaves after the other item came, and so is the lock', async (t) => {
+    const course = await closed(t);
+    course.remove(CLOSER);
+    course.write(ITEM, wrapper('Item', 'key.docx', true));
+    await course.run('push');
+    const dry = await course.run('push', { ...PRUNE, ...DRY });
+    assert.match(under(dry, 'Locked on Canvas, and would be left'), HAS);
+    const output = await course.run('push', PRUNE);
+    assert.match(under(output, 'Locked on Canvas, and left locked'), HAD);
+    assert.match(
+      output,
+      /Unlinked 01-a\/01-closer\.md: the file stays in Canvas, still placed in "A", and is still locked there\.$/m,
+    );
+    assert.equal(isOpen(course), false);
+  });
+
+  it('is named, and nobody else, when new contents went over the file', async (t) => {
+    const course = await closed(t);
+    course.remove(CLOSER);
+    course.write(ITEM, wrapper('Item', 'key.docx', true));
+    course.write(FILE, 'key, edited');
+    for (const [options, heading, named] of [
+      [DRY, 'Locked on Canvas, and would be left', HAS],
+      [{}, 'Locked on Canvas, and left locked', HAD],
+    ]) {
+      const output = await course.run('push', { ...PRUNE, ...options });
+      assert.match(under(output, heading) ?? output, named);
+      assert.doesNotMatch(output, /somebody may have locked/);
+    }
+    // What the line says opens it.
+    await course.run('sync');
+    course.write(ITEM, wrapper('Item', 'key.docx', true));
+    await course.run('sync');
+    assert.equal(isOpen(course), true);
+  });
+});
+
+describe('the line of a file item that is unlinked', () => {
+  it('says that its file is open when the run opened it', async (t) => {
+    const course = filesCourse(t, {
+      '01-a/_category_.json': moduleFile(true),
+      [CLOSER]: wrapper('Closer', 'key.docx', false),
+      [ITEM]: wrapper('Item', 'key.docx', true),
+      [FILE]: 'key',
+    });
+    await course.run('push');
+    course.remove(CLOSER);
+    assert.match(
+      await course.run('push', PRUNE),
+      /Unlinked 01-a\/01-closer\.md: the file stays in Canvas, still placed in "A", and is open there now\.$/m,
+    );
+  });
+
+  it('says nothing of a lock where there is none', async (t) => {
+    const course = filesCourse(t, {
+      '01-a/_category_.json': moduleFile(true),
+      [CLOSER]: wrapper('Closer', 'key.docx', true),
+      [ITEM]: wrapper('Item', 'key.docx', true),
+      [FILE]: 'key',
+    });
+    await course.run('push');
+    course.remove(CLOSER);
+    assert.match(
+      await course.run('push', PRUNE),
+      /Unlinked 01-a\/01-closer\.md: the file stays in Canvas, still placed in "A"\.$/m,
+    );
+  });
+});

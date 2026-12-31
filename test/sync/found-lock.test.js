@@ -68,7 +68,7 @@ async function staysClosed(course, id, take, item = ITEM) {
   const out = await course.run('push', { pruneCanvas: true });
   assert.deepEqual(unlocks(course), []);
   assert.ok(!isOpen(course, id));
-  assert.match(out, /Locked on Canvas before this run, and left locked/);
+  assert.match(out, /Locked on Canvas, and left locked/);
   assert.match(out, new RegExp(`\\(Canvas file ${id}\\)`));
   assert.equal(process.exitCode, 0);
 }

@@ -23,7 +23,7 @@ afterEach(() => {
 
 const CLOSER = '01-start/01-closer.md';
 const ITEM = '01-start/02-item.md';
-const LOCKED = 'Locked on Canvas before this run, and left locked';
+const LOCKED = 'Locked on Canvas, and left locked';
 const WOULD = 'Locked on Canvas, and would be left locked';
 
 const wrapper = (title, ref, published) =>

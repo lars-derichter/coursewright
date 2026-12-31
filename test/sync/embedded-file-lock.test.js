@@ -191,7 +191,7 @@ describe('an embedded file this run took the unpublished file item from', () => 
 
 describe('a file that a run would unlock', () => {
   const WOULD =
-    /Would unlock on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx\n {2}An unpublished file item has it locked/;
+    /Would unlock on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx; \S+\.md (has|and \S+\.md have) it locked\n {2}An unpublished file item has it locked/;
   const other = '01-start/_files/handout.docx';
   /** What a preview says, which asks Canvas for nothing it did not gather. */
   const preview = async (course, command, options) => {
@@ -1121,7 +1121,7 @@ describe('a file somebody locked in Canvas, under a page students can see', () =
     assert.ok(!isOpen(course));
     assert.match(
       out,
-      /Unlocked on Canvas[^\n]*\n {2}- 01-start\/_files\/handout\.docx\n {2}An unpublished/,
+      /Unlocked on Canvas[^\n]*\n {2}- 01-start\/_files\/handout\.docx; 01-start\/02-word\.md had it locked\n {2}An unpublished/,
     );
     assert.match(out, LEFT);
   });
@@ -1441,7 +1441,7 @@ describe('a locked file that no page students can see shows', () => {
   // The lock was that of the item, and no later run knows: the run that
   // publishes the page reads no file. So this one says it.
   const HIDDEN =
-    /Locked on Canvas before this run, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md\n {2}No student can see that page now, so the run left it locked\. [^\n]*publish the file in the Files area of the course as well\./;
+    /Locked on Canvas, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md; \S+\.md had it locked\n {2}No student can see that page now, so the run left it locked\. [^\n]*publish the file in the Files area of the course as well\./;
 
   it('stays locked when its file item is pruned, and is named', async (t) => {
     for (const command of ['push', 'sync']) {
@@ -1648,7 +1648,7 @@ describe('a file somebody locked under a published file item since the last sync
 
 describe('an embedded file whose unpublished file item was deleted in Canvas', () => {
   const PULLED =
-    /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md\n/;
+    /Locked on Canvas[^\n]*\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md; 01-start\/02-word\.md had it locked\n/;
   /** The item is gone in Canvas, which leaves the lock, and maybe here. */
   const gone = async (t, { here = true, tree = SHARED, item = ITEM } = {}) => {
     const { course, id } = await pushed(t, tree);
@@ -1766,7 +1766,7 @@ describe('an embedded file whose unpublished file item was deleted in Canvas', (
     // The last run that knows whose lock it was: the row is gone after it.
     assert.match(
       out,
-      /Locked on Canvas before this run, and left locked\n[^\n]*\n {2}No student can see that page now/,
+      /Locked on Canvas, and left locked\n[^\n]*\n {2}No student can see that page now/,
     );
     assert.deepEqual(course.canvas.writes(), []);
   });
@@ -1829,7 +1829,7 @@ describe('a pruned file item whose binary a page outside the run links', () => {
     const out = await course.run('push');
     assert.equal(embedded(course).canvas_file_id, id);
     assert.ok(!isOpen(course));
-    assert.match(out, /Locked on Canvas before this run, and left locked/);
+    assert.match(out, /Locked on Canvas, and left locked/);
   });
 
   for (const published of [true, false]) {
@@ -1847,7 +1847,7 @@ describe('two local files that an older version put on one Canvas file', () => {
   const HERE = '01-start/_files/course.docx';
   const THERE = '02-next/_files/course.docx';
   const NAMED =
-    /Locked on Canvas before this run, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md\n/;
+    /Locked on Canvas, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md\n/;
 
   /** Both on the file of the second one, which is closed. */
   async function onOne(t, { item }) {
@@ -2157,7 +2157,7 @@ describe('new bytes for a page whose file item went to another file', () => {
 });
 
 describe('the heading over a locked file', () => {
-  const BEFORE = 'Locked on Canvas before this run, and left locked\n';
+  const BEFORE = 'Locked on Canvas, and left locked\n';
   const FOR_ITEM = 'Locked on Canvas for an unpublished file item here\n';
 
   it('says so of one the run locked for an unpublished file item', async (t) => {

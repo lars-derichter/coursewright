@@ -622,7 +622,9 @@ async function runAndCheck(
     assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
     assert.deepEqual(calledUnused(course, dry), [], 'called unused');
     asked = reads(course);
-    announced = listedUnder('Would unlock on Canvas', dry);
+    announced = listedUnder('Would unlock on Canvas', dry).map((line) =>
+      line.replace(/ (has|have) it locked/, ' had it locked'),
+    );
   }
   const {
     pending_locks: pending = {},
@@ -697,8 +699,8 @@ async function runAndCheck(
     // run that was refused the read of a file, a new item on it sent the same
     // bytes again, and an item that leaves that file reads as closed by somebody
     // in Canvas: in doubt its next file is closed, and the report names it.
-    const told = ['before', 'for'].flatMap((word) =>
-      listedUnder(`Locked on Canvas ${word}`, output),
+    const told = [', and left locked', ' for'].flatMap((title) =>
+      listedUnder(`Locked on Canvas${title}`, output),
     );
     if (
       (renaming || afterRefusal) &&
@@ -765,10 +767,10 @@ async function runAndCheck(
     if (line.includes(', if that file has')) continue;
     assert.ok(unlocked.includes(line), `${line} was announced, not unlocked`);
   }
-  for (const ref of command === 'pull' ? [] : unlocked) {
+  for (const line of command === 'pull' ? [] : unlocked) {
     assert.ok(
-      announced.some((line) => line.split(',')[0] === ref),
-      `${ref} was unlocked, unannounced`,
+      announced.some((each) => each.split(',')[0] === line),
+      `${line} was unlocked, unannounced`,
     );
   }
 

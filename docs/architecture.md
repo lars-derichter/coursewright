@@ -1201,7 +1201,7 @@ that somebody opened in Canvas: a `sync` takes that state along to a file that
 is open, and on a locked one the item stays unpublished, there and here. So the
 state from Canvas is written only at the end of the run (`takePublishState`),
 when it is known what the item ended as. Either way the file is named with the
-item under "Locked on Canvas before this run, and left locked".
+item under "Locked on Canvas, and left locked".
 
 A new published file item opens a file of the course and not one of somebody
 else (`newItemLeavesLock` in `lib/sync/apply.js`). The two are told apart by the
@@ -1285,8 +1285,8 @@ row because the run could not make it. A binary has two files on Canvas once a
 recorded id answered with another file and the file item went to a place of its
 own. A file whose last link is gone stays locked as well, and so does one that
 only an unpublished page shows, so that nobody finds it open in the Files area.
-That last one is named under "Locked on Canvas before this run, and left locked"
-by the run that took the item away (`nameHiddenLocks`, from `shownHidden` in
+That last one is named under "Locked on Canvas, and left locked" by the run that
+took the item away (`nameHiddenLocks`, from `shownHidden` in
 `lib/sync/gather.js`), because the run that publishes the page reads no file and
 would say nothing.
 
@@ -1300,15 +1300,19 @@ was cut off, whatever module it is for, reads the file with the gather, one
 request for each mark (`planPendingUnlocks` in `lib/sync/plan.js`), and judges
 it at its end by the same rules. A file with another date, or a mark without
 one, may have been locked by somebody since: it stays closed and is named under
-"Locked on Canvas before this run, and left locked". A mark goes when the file
-was judged, is open or is gone. It stays when Canvas refused the unlock and
-while a module item an earlier run left (`left_item`) is still on the file. Only
-a file that a page here shows gets one. A `pull` keeps it and says nothing.
+"Locked on Canvas, and left locked". A mark goes when the file was judged, is
+open or is gone. It stays when Canvas refused the unlock and while a module item
+an earlier run left (`left_item`) is still on the file. Only a file that a page
+here shows gets one. A `pull` keeps it and says nothing.
 
 The report lists what was unlocked under "Unlocked on Canvas". When Canvas
 refuses, or would not list a module that may hold a file item, the file is under
 "Skipped" as `file-locked`, the run exits non-zero and the next one tries again.
-A dry run and `status` announce it under "Would unlock on Canvas".
+A dry run and `status` announce it under "Would unlock on Canvas". A file that
+the publishing of a file item opens is under "Opened on Canvas for a published
+file item here" (`noteOpened`), from what the gather read of the file: one that
+was open is not named. A line about a file whose closing item is off it ends in
+that item (`nameClosers`, by its path when the run began).
 
 Every line about the lock of a file has a preview, so that a dry run, `status`
 and the run name the same files for the same plan. `foreseeLocks` in

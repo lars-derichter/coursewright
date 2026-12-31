@@ -63,7 +63,7 @@ async function withTheirs(t, bytes, published = true) {
 }
 
 const LEFT =
-  /Locked on Canvas before this run, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\); 01-start\/02-word\.md is on it now/;
+  /Locked on Canvas, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\); 01-start\/02-word\.md is on it now/;
 const WOULD_LEAVE =
   /Locked on Canvas, and would be left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\); 01-start\/02-word\.md would be on it/;
 

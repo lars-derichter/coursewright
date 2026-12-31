@@ -62,7 +62,7 @@ const LINES = {
   'a file whose closing item goes to another file': [
     { [ITEM]: wrapper('a', false) },
     (course) => course.write(ITEM, wrapper('b', false)),
-    [`unlocked ${A}`],
+    [`unlocked ${A} ${ITEM}`],
   ],
   'one whose closing item is gone on both sides': [
     { [ITEM]: wrapper('a', false) },
@@ -70,13 +70,13 @@ const LINES = {
       course.canvas.dropItem(itemRow(course).module_item_id);
       course.remove(ITEM);
     },
-    [`unlocked ${A}`],
+    [`unlocked ${A} ${ITEM}`],
     { pruneCanvas: true },
   ],
   'one that only a hidden page shows then': [
     { [ITEM]: wrapper('a', false), [PAGE]: page(['a'], { published: false }) },
     (course) => course.write(ITEM, wrapper('b', false)),
-    [`found ${A} ${PAGE}`],
+    [`found ${A} ${PAGE} ${ITEM}`],
   ],
   'one that somebody had locked before its item, which goes': [
     {},
@@ -276,7 +276,7 @@ const DIFFERED = {
       course.canvas.dropItem(itemRow(course).module_item_id);
       course.write(OTHER, wrapper('a', true, 'Other'));
     },
-    [],
+    [`opened ${A} ${PAGE} ${OTHER}`],
   ],
   'an item comes to a file that is still to be locked': [
     { [PAGE]: page(['a', 'b']), [ITEM]: wrapper('a', true) },
@@ -320,7 +320,7 @@ const DIFFERED = {
       course.write(PAGE, page(['a']));
       course.write(ITEM, wrapper('b', false));
     },
-    [`unlocked ${A}`],
+    [`unlocked ${A} ${ITEM}`],
   ],
   'a page comes to show the file of a module that goes': [
     { ...WITH_NEXT, [NEXT]: nextTo('b', false) },
@@ -328,7 +328,7 @@ const DIFFERED = {
       course.remove('02-next');
       course.write(PAGE, page(['a', 'b']));
     },
-    [`unlocked ${B}`],
+    [`unlocked ${B} ${NEXT}`],
     { pruneCanvas: true },
   ],
   'an unpublished item comes to the file of a published one': [
@@ -468,12 +468,16 @@ describe('a line that hangs on the contents of a locked file', () => {
     course.write(OTHER, wrapper('a', true, 'Other'));
     course.write(A, contents);
   };
-  const LINE = `  - ${A} (Canvas file 7002); ${OTHER} would be on it`;
+  const LINE = `  - ${A} (Canvas file 7002); ${OTHER} would be on it; ${ITEM} has it locked`;
   const HANGS = `${LINE}, if that file has other contents than here`;
   const cases = {
-    'the same contents': ['a', [], [HANGS]],
-    'other contents of the same size': ['z', [`found ${A} ${OTHER}`], [HANGS]],
-    'contents of another size': ['zz', [`found ${A} ${OTHER}`], [LINE]],
+    'the same contents': ['a', [`opened ${A} ${OTHER}`], [HANGS]],
+    'other contents of the same size': [
+      'z',
+      [`found ${A} ${OTHER} ${ITEM}`],
+      [HANGS],
+    ],
+    'contents of another size': ['zz', [`found ${A} ${OTHER} ${ITEM}`], [LINE]],
   };
   for (const [what, [contents, wanted, lines]] of Object.entries(cases)) {
     for (const command of ['push', 'sync']) {

@@ -2,11 +2,9 @@
 const TITLES = [
   ['unlocked', /^(Would unlock|Unlocked) on Canvas/],
   ['late', /^(Would lock|Locked) on Canvas after all/],
-  [
-    'found',
-    /^Locked on Canvas(, and would be left locked| before this run, and left)/,
-  ],
+  ['found', /^Locked on Canvas, and (would be left|left) locked/],
   ['closed', /^(Would be locked|Locked) on Canvas for an unpublished file/],
+  ['opened', /^(Would be opened|Opened) on Canvas for a published file/],
   ['open', /^Open on Canvas.* with an unpublished file item here/],
   ['beside', /^(Would be open|Open) on Canvas beside a file somebody renamed/],
 ];
