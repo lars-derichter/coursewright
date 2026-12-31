@@ -861,7 +861,13 @@ async function runCommand(command, options = {}) {
     linked: local.embedded.refs,
     allPagesRead: local.embedded.complete,
   };
-  let ahead = { unlocked: [], leftLocked: [], leftOpen: [], besideRenamed: [] };
+  let ahead = {
+    unlocked: [],
+    leftLocked: [],
+    leftOpen: [],
+    besideRenamed: [],
+    madePlace: [],
+  };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
     // direction, so nothing is executed for the whole run either.
@@ -923,6 +929,14 @@ async function runCommand(command, options = {}) {
     }
   }
 
+  // `-m` holds for what is written, and a file in the way of one of this run is
+  // moved whatever module it is of: the line says so.
+  const withModule = (moved) => {
+    const [folder] = moved.ref.split('/');
+    const outside = modules && folder !== '_files' && !modules.includes(folder);
+    return outside ? { ...moved, outside: folder } : moved;
+  };
+
   const lines = buildReport(report, {
     // A preview executed nothing, so it gets no applied list and the report
     // reads as the preview it is. Every other run, one the collision refused
@@ -936,10 +950,12 @@ async function runCommand(command, options = {}) {
     wouldClose: ahead.leftLocked.filter(({ closedBy }) => closedBy),
     wouldLeaveOpen: ahead.leftOpen,
     wouldBeBeside: ahead.besideRenamed,
+    wouldMakePlace: ahead.madePlace.map(withModule),
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
     leftRenamed: outcome.leftRenamed,
     otherFolder: outcome.otherFolder,
+    madePlace: (outcome.madePlace ?? []).map(withModule),
     besideRenamed: outcome.besideRenamed,
     // Who asks what this run held, in the words of the command.
     outsideNext:

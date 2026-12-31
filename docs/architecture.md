@@ -331,13 +331,13 @@ a binary of the same name in another module goes over the file it has, in the
 folder that one is in: no row says which binary a file was for, and an item that
 moved with its binary looks the same. So its links and a lock somebody set there
 stay, the run that needs that place moves the file to its own folder
-(`clearPlace`), and the report of the run that sent it names the folder it is in
-(`nameOtherFolders`), for one request at its end. With a row of a page or of
-another item on the old file, the binary goes to its own folder as above. A file
-item that comes to wrap a binary Canvas has already, for a page or for another
-file item, goes over that file (`heldFile`), so that one binary here is one file
-there, with one lock. Its old file goes the way of a renamed one: deleted unless
-a row still names it.
+(`clearPlace`), which that run and its preview report (`madePlace`), and the
+report of the run that sent it names the folder it is in (`nameOtherFolders`),
+for one request at its end. With a row of a page or of another item on the old
+file, the binary goes to its own folder as above. A file item that comes to wrap
+a binary Canvas has already, for a page or for another file item, goes over that
+file (`heldFile`), so that one binary here is one file there, with one lock. Its
+old file goes the way of a renamed one: deleted unless a row still names it.
 
 New bytes for a file that a page embeds and a file item wraps go up once in a
 run and end as one file. Whichever of the two is written first uploads them,

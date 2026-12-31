@@ -630,6 +630,19 @@ for another file moves this one to its own folder, and moving it there in Canvas
 does no harm. When a page or another file item here still uses the old file, the
 new one goes to its own folder at once.
 
+### "Moved to Another Folder on Canvas" in the Report
+
+Canvas keeps one file of each name in a folder. You moved a file here to another
+folder, and a new file with its name is in the old place. The old one was still
+in its old folder on Canvas, where the new one would have replaced it, so the
+run moved it to the folder it has here first. Links to it go on working, and a
+lock on it stays. Nothing needs doing. A dry run and `status` say it beforehand,
+under "Would be moved to another folder on Canvas".
+
+A run with `-m` moves such a file also when it is of a module the run leaves
+out, because the file of your module has nowhere else to go. The line says which
+module that is. Nothing else of it changes.
+
 ### "Closed with Another File Item on the Same File" in the Report
 
 Two file items here are for the same file, and one of them is unpublished. A

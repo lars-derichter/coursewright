@@ -3121,6 +3121,13 @@ migration, which `npx coursewright migrate` carries out and
   before. If a script of yours reads this output, it now finds these lines,
   which start with four spaces and a dash, under each count. See
   [Canvas Sync](docs/user-guide.md#canvas-sync).
+- A run that moves a file to another folder on Canvas says so, and so do its dry
+  run and `status`. That happens when you moved a file here and a new one with
+  its name is in the old place: the old one goes to the folder it has here, so
+  that the new one does not replace it. The report showed the page that was
+  created and nothing about the file. Under `-m` the line also says when the
+  file is of a module that the run leaves out. See
+  ["Moved to Another Folder on Canvas" in the Report](docs/troubleshooting.md#moved-to-another-folder-on-canvas-in-the-report).
 
 ### For Work on Coursewright Itself
 

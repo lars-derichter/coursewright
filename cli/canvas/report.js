@@ -395,6 +395,8 @@ const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 const LEFT_RENAMED_TITLE =
   'Left on Canvas (renamed there while a file item was on it)';
 const OTHER_FOLDER_TITLE = 'In another folder on Canvas than here';
+const MADE_PLACE_TITLE = 'Moved to another folder on Canvas';
+const WOULD_MAKE_PLACE_TITLE = 'Would be moved to another folder on Canvas';
 const BESIDE_RENAMED_TITLE =
   'Open on Canvas beside a file somebody renamed and locked there';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
@@ -495,6 +497,28 @@ function otherFolderLines(files) {
       'the file it has on Canvas, in the folder that one is in, with the links ' +
       'to it and a lock somebody set there. A later run moves it when that ' +
       'place is needed.',
+  ];
+}
+
+/**
+ * The files that a run moves to the folder on Canvas that their path here has,
+ * so that a file of the same name does not replace them there (`madePlace`).
+ */
+function madePlaceLines(files, { ahead = false } = {}) {
+  if (files.length === 0) return [];
+  return [
+    ...files.map(
+      ({ ref, forRef, from, to, name, outside, maybe }) =>
+        `  - ${ref}: ${ahead ? 'would go' : 'went'} from ${from} to ${to} there` +
+        `${name === undefined ? '' : `, as ${name}`}, because ${forRef} goes ` +
+        `up where it ${ahead ? 'is' : 'was'}${onlyIf(maybe)}` +
+        (outside
+          ? `. ${outside} is not in this run: nothing but the folder of this ` +
+            'file changes there'
+          : ''),
+    ),
+    '  Two files of one name do not fit in one folder on Canvas, so the file ' +
+      'goes to the folder it has here. The links to it keep working.',
   ];
 }
 
@@ -1030,6 +1054,10 @@ function unpublishedLines(unpublished) {
  *   renamedId: number, renamedName: string}>} [options.besideRenamed] - The
  *   files a page sent that are open beside the one it showed, which somebody
  *   renamed and locked in Canvas.
+ * @param {Array<{ref: string, forRef: string, from: string, to: string,
+ *   name?: string, outside?: string}>} [options.madePlace] - The files the run
+ *   moved to another folder on Canvas, `outside` naming the module of one that
+ *   `-m` left out; and `options.wouldMakePlace`, what a preview has of them.
  * @param {boolean} [options.pruneCanvas] - Whether `--prune-canvas` was given
  *   and the run still prunes: false after a prune that was not confirmed.
  * @param {boolean} [options.pruneLocal]  - The same for `--prune-local`.
@@ -1192,6 +1220,12 @@ function buildReport(report, options = {}) {
       keyMissingLines(silent, run),
     );
   }
+
+  section(
+    WOULD_MAKE_PLACE_TITLE,
+    madePlaceLines(options.wouldMakePlace || [], { ahead: true }),
+  );
+  section(MADE_PLACE_TITLE, madePlaceLines(options.madePlace || []));
 
   // What students can open changed without a word about it in any file here.
   section(
