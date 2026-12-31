@@ -243,6 +243,20 @@ describe('stripHtmlComments', () => {
     }
   });
 
+  it('takes one out that nothing closes in a footnote right under an item', () => {
+    // Marked has the line of the footnote in the item, as more of its text.
+    for (const [text, left] of [
+      ['A[^1]\n\n- b\n[^1]: <!-- c\n\nD', 'A[^1]\n\n- b\n[^1]:\n\nD'],
+      ['A[^1]\n\n- [^1]: <!-- c\n\nD', 'A[^1]\n\n- [^1]:\n\nD'],
+      [
+        'A[^1]\n\n- b\n[^1]: c <!-- d\n\nE',
+        'A[^1]\n\n- b\n[^1]: c <!-- d\n\nE',
+      ],
+    ]) {
+      assert.equal(stripHtmlComments(text), left, JSON.stringify(text));
+    }
+  });
+
   it('keeps the text after a `<!--` that opens no comment', () => {
     for (const [text, left] of [
       [

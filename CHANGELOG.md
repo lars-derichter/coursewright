@@ -978,6 +978,10 @@ migration, which `npx coursewright migrate` carries out and
 - The markdown export takes out a comment right behind the bracket of what is no
   link, `[plan](<!-- old.md --> plan.md)`, as the website hides it there. The
   export kept it, and what the comment said was in the file.
+- A comment that nothing closes at the start of a footnote right under a list
+  item, with no empty line between the two, is hidden on Canvas and in a
+  markdown export, as the website hides it. Both printed the `<!--` and what the
+  comment said.
 - The site configuration sets `markdown.mdx1Compat.comments` on, where it left
   that to Docusaurus's default. The exports and Canvas end an HTML comment where
   that setting makes the website end it, and `future: { v4: true }` in a

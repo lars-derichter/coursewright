@@ -79,6 +79,21 @@ describe('what Canvas shows of a page with a comment', () => {
       'A[^1]\n\n[^1]: <!-- b\n\n    c -->\n\nD',
       'A[^1] [^1]: D',
     ],
+    [
+      'one that nothing closes in a footnote right under an item',
+      'A[^1]\n\n- b\n[^1]: <!-- c\n\nD',
+      'A[^1] b [^1]: D',
+    ],
+    [
+      'the same in a footnote that starts an item',
+      'A[^1]\n\n- [^1]: <!-- c\n\nD',
+      'A[^1] [^1]: D',
+    ],
+    [
+      'the same right under a quote in an item',
+      'A[^1]\n\n- >    <!-- b\n[^1]: <!-- c\n\nD',
+      'A[^1] [^1]: D',
+    ],
     ['one in a <div> on a line', '<div>\n<!-- a -->\n</div>\n\nB', 'B'],
     ['one in a <div> over two lines', '<div>\n<!-- a\nb -->\n</div>\n\nB', 'B'],
     ['one that nothing closes', 'A\n\n<!-- b\n\nc', 'A'],
