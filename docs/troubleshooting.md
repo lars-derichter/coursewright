@@ -353,13 +353,20 @@ once for each such file:
 - `skip`, or anything else, leaves both as they are, and the next run asks
   again.
 
-The same goes for an assignment and a discussion. A dry run, `status`, `pull`
-and a run without a terminal never ask, and until somebody answers they make
-nothing for the new file and keep the row of the old one. A course that is only
-ever pushed from a script gets the answer one of two ways: run the push once in
-a terminal, or settle it in Canvas, where a page that is deleted leaves the new
-file to be made and one that is put back in its module turns the question into a
-possible rename.
+The line can also say that the page "is on Canvas and waits for its place in a
+module". Then nobody took it out: an earlier run made the page and could not put
+it in its module, and the file was renamed and edited since. The question and
+the three answers are the same.
+
+The same goes for an assignment and a discussion, and for a file item that waits
+for its place in a module. A dry run, `status`, `pull` and a run without a
+terminal never ask, and until somebody answers they make nothing for the new
+file and keep the row of the old one. A course that is only ever pushed from a
+script gets the answer one of two ways: run the push once in a terminal, or
+settle it in Canvas, where a page that is deleted leaves the new file to be made
+and one that is put back in its module turns the question into a possible
+rename. About a page that waits for its place only the terminal settles it,
+because no run asks Canvas for that page: the sync state says where it is.
 
 Where the line says that Canvas did not say whether the page is still there, the
 request for it failed. Nothing was made then either: run it again.

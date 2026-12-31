@@ -842,7 +842,8 @@ in a script.
 - **A possible rename goes unanswered**, and neither path is touched. An item
   that is gone from Canvas raises no such question: the new file is created. A
   page, an assignment or a discussion that is still on Canvas in no module
-  raises another one, whether the new file takes it or gets one of its own.
+  raises another one, whether the new file takes it or gets one of its own, and
+  so does an item that an earlier run made and could not put in its module.
   Nothing is made until a `sync` or a `push` in a terminal has the answer: see
   [Troubleshooting](troubleshooting.md#still-on-canvas-in-no-module-in-the-report).
   Neither question fails the run: it exits 0 and leaves the files it is about as

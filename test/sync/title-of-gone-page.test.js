@@ -181,7 +181,8 @@ describe('a new file with the title of one deleted in Canvas', () => {
     delete row.module_item_id;
     course.setState(state);
     const out = await course.run('push');
-    assert.ok(out.includes(QUESTION), out);
+    assert.match(out, /^Still on Canvas, in no module$/m);
+    assert.match(out, /is on Canvas and waits for its place in a module\./);
     assert.deepEqual(course.canvas.writes(), []);
   });
 

@@ -521,7 +521,8 @@ A file renamed and edited in one go is a question: same folder, same title, and
 other contents. Only a `sync` in a terminal asks it, and until somebody answers
 no run touches either path. It is not asked about a row whose item no module of
 the course holds (`hasNothingToCarry` in `lib/sync/plan.js`): the new file is
-made, and the row is dropped as that of any item gone on both sides.
+made, and the row is dropped as that of any item gone on both sides, unless its
+object is still on Canvas.
 
 In no module is not gone, though. Somebody may have taken a page out of its
 module in Canvas and kept it, and the new file would get a second page beside
@@ -541,6 +542,14 @@ no module", and so does a run that Canvas gave no answer. The answer is kept in
 the row: one that follows the new file loses its `module_item_id` in the same
 save, so a run cut off before the module item leaves a page to place and no
 question (`awaitsPlacement`).
+
+A row that waits for its module item already, because an earlier run made the
+object and could not place it, is the same question once its file is renamed and
+edited, and `push` puts it as well (`waitingOf`). The row itself says that the
+object is there and in no module, so Canvas is not asked, and a file item is
+asked about too. An object that was deleted since is made again by the write
+that finds it gone, as for every row that waits. Under `--prune-local`, with the
+module gone from Canvas, it stays a possible rename that `sync` asks about.
 
 A module entry can lack a Canvas id. `movetomodule-item` and a pull leave one
 when an item goes to a folder no push has made a module of, because the row has

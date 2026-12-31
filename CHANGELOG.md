@@ -3193,6 +3193,18 @@ migration, which `npx coursewright migrate` carries out and
   scripted run held the question for ever without a word. The exit code stays 0.
   See
   [Running without a Terminal](docs/user-guide.md#running-without-a-terminal).
+- `push` asks in a terminal about a file that was renamed and edited while its
+  page, assignment, discussion or file item waited for its place in a module,
+  because an earlier run had made it and could not put it there. Only `sync`
+  asked, so a course that is only pushed held both files at every run. The
+  question is the one about a page in no module: `use` it for the new file, make
+  a `new` one, or `skip`. `sync` puts it in the same words, where it asked "Is
+  that the same item, renamed?" before, and a run that cannot ask lists it under
+  "Still on Canvas, in no module".
+- The report says that the old module of a renamed folder is empty and where its
+  items went. It gave the number of items the module had before the run. The
+  module stays on Canvas until a `--prune-canvas`, as before, and the line under
+  it names that flag.
 
 ### For Work on Coursewright Itself
 

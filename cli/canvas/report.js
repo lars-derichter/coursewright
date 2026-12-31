@@ -125,6 +125,10 @@ const baseName = (itemPath) => itemPath.split('/').pop();
 const outsideName = ({ canvasType, title }) =>
   title ? `${canvasType} "${title}"` : canvasType;
 
+/** What a run makes for a file that takes no object that is there. */
+const madeName = ({ canvasType }) =>
+  canvasType === 'file' ? 'file item' : canvasType;
+
 /**
  * "Canvas: 2 items created, 1 module reordered", one line per side, and under
  * it the names (`namedChanges`). A count alone says nothing about *which* and
@@ -247,6 +251,37 @@ function appliedIndex(applied) {
     if (where != null) keys.add(`${action.type}|${where}`);
   }
   return keys;
+}
+
+/**
+ * What a module that is gone here still holds on Canvas.
+ *
+ * The plan counted its items before anything moved, and a renamed folder leaves
+ * its old module behind with nothing in it: the line says so, and where the
+ * items went, because an empty module is the one an author can delete without a
+ * second look.
+ *
+ * @param {object} orphan
+ * @param {object[]} moves - The `move-canvas-item` actions that ran, or that a
+ *   preview plans.
+ * @param {boolean} executed
+ * @returns {string}
+ */
+function moduleHolds({ canvasModuleId, itemCount = 0 }, moves, executed) {
+  const left = moves.filter(
+    (move) => String(move.fromCanvasModuleId) === String(canvasModuleId),
+  );
+  if (itemCount === 0) return 'empty';
+  if (left.length === 0) return plural(itemCount, 'item');
+  const to = [...new Set(left.map(({ toFolder }) => toFolder))].join(', ');
+  const rest = itemCount - left.length;
+  const moved = `${left.length} ${executed ? 'went' : 'would go'} to ${to}`;
+  if (rest > 0)
+    return `${plural(executed ? rest : itemCount, 'item')}; ${moved}`;
+  const items = itemCount === 1 ? 'its item' : `its ${itemCount} items`;
+  return executed
+    ? `empty now: ${items} went to ${to}`
+    : `would be empty: ${items} would go to ${to}`;
 }
 
 /**
@@ -1506,6 +1541,11 @@ function buildReport(report, options = {}) {
     (orphan) => !orphanDeleted(orphan, 'canvas', run),
   );
   if (canvasOrphans.length > 0) {
+    // A `status` stands for the sync, which it withholds whole.
+    const isStatus = !writes.canvas && !writes.local;
+    const moves = (
+      isStatus ? [...written, ...(report.withheld || [])] : written
+    ).filter(({ type }) => type === 'move-canvas-item');
     // A run writes the state it plans; a preview leaves the next run to say it.
     const isForgotten = (orphan) =>
       run.executed && (orphan.forgotten || run.forgotten.has(orphan.itemPath));
@@ -1514,7 +1554,7 @@ function buildReport(report, options = {}) {
       // embeds any more, not a module item, so it says which of the two it is.
       const what =
         orphan.kind === 'module'
-          ? `module "${orphan.title}" (${plural(orphan.itemCount || 0, 'item')})`
+          ? `module "${orphan.title}" (${moduleHolds(orphan, moves, run.executed)})`
           : orphan.kind === 'file'
             ? orphan.leftByItem
               ? `"${orphan.title}", which a file item was on and nothing uses ` +
@@ -1788,9 +1828,13 @@ function buildReport(report, options = {}) {
           'touched and nothing was made. Run it again.'
         );
       }
+      const where = entry.waits
+        ? 'is on Canvas and waits for its place in a module'
+        : 'is still on Canvas, in no module';
       return (
-        `${files}the ${outsideName(entry)} of ${old} is still on Canvas, in ` +
-        `no module. The new file takes that ${entry.canvasType} or gets one ` +
+        `${files}the ${outsideName(entry)} of ${old} ${where}. The new file ` +
+        `takes that ${entry.canvasType} or gets ` +
+        `${entry.canvasType === 'file' ? 'a file item' : 'one'} ` +
         "of its own: until that is said, neither file's row was touched and " +
         `nothing was made. ${options.outsideNext || ''}`.trimEnd()
       );
@@ -1946,6 +1990,7 @@ function quietSections(lines) {
 module.exports = {
   baseName,
   buildReport,
+  madeName,
   outsideName,
   checkModuleFilter,
   OLD_UPLOAD,

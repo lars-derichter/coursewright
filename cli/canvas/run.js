@@ -40,6 +40,7 @@ const {
   baseName,
   buildReport,
   checkModuleFilter,
+  madeName,
   outsideName,
   pathsAfter,
   quietSections,
@@ -396,7 +397,8 @@ async function askPending(report, { tag, interactive, asks }) {
 
 /**
  * Ask whether a new file takes the page of a file that is gone, where that page
- * is still on Canvas and in no module, or gets one of its own.
+ * is still on Canvas and in no module, or gets one of its own. A page that an
+ * earlier run made and could not put in its module is one of those.
  *
  * A question of its own and not one of `QUESTIONS`, because `push` puts it as
  * well, which puts none of those: either answer is a page on Canvas, the one
@@ -431,11 +433,13 @@ async function askOutside(report, { tag, asks }) {
       );
       log.info(
         `[${tag}] The ${visible(outsideName(entry))} of ${visible(baseName(entry.from))} ` +
-          'is still on Canvas, in no module.',
+          (entry.waits
+            ? 'is on Canvas and waits for its place in a module.'
+            : 'is still on Canvas, in no module.'),
       );
       const answer = await ask(
         rl,
-        `[${tag}] Use it for the new file, or make a new ${entry.canvasType}?`,
+        `[${tag}] Use it for the new file, or make a new ${madeName(entry)}?`,
         ['use', 'new', 'skip'],
         'skip',
       );
@@ -743,7 +747,7 @@ async function runCommand(command, options = {}) {
     for (;;) {
       const next = plan({ ...inputs, policy });
       const unasked = next.pending.outside.filter(
-        ({ from }) => !Object.hasOwn(canvas.outside, from),
+        ({ from, waits }) => !waits && !Object.hasOwn(canvas.outside, from),
       );
       if (unasked.length === 0) return next;
       Object.assign(canvas.outside, await findOutside(courseId, unasked));
