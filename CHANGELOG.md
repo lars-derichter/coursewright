@@ -3102,6 +3102,13 @@ migration, which `npx coursewright migrate` carries out and
   module that brought down a file somebody had replaced in Canvas. Now the other
   module has nothing left to do, as after a run of the whole course, and a page
   there is no longer sent again for a file it already shows.
+- A file item whose `file_ref` has a backslash between folders,
+  `_files\plan.pdf`, syncs on macOS and Linux as it does on Windows. A sync
+  planned it as `_files/plan.pdf` and then opened a file with the backslash in
+  its name, so a push stopped on the item with "no such file or directory" and
+  `status` said that it could not read it. A pull that rewrites such a file item
+  writes `/`, and what a push says to import for a quiz names its `quiz_ref`
+  with `/` too. A file item typed with `/` is not sent again.
 
 ### For Work on Coursewright Itself
 

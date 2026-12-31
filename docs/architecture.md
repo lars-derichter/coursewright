@@ -1674,7 +1674,9 @@ exports included: the query and the fragment off, `%20` a space, as the site
 build reads it. An escape that does not decode is left as it is, and `validate`
 reports it, because the build stops on one. `addressOf` is the way back, for the
 address a pull writes. A `file_ref` is a path and no address, so nothing in it
-is decoded.
+is decoded, and a backslash in it stands between folders on every system. Each
+reader of one in the sync goes through `lib/paths/file-ref.js`, whether it wants
+the path under `course/` or the file on this disk.
 
 The address a link goes up as depends on the kind of item it names
 (`canvasItemUrl`):

@@ -782,7 +782,9 @@ elsewhere and a few kinds of link fall outside that:
 - **A backslash between folders.** It is part of a name in an address, on every
   system, as it is to the website, so `[setup](..\02-setup\01-start.md)` leads
   nowhere and is left as it is. `npx coursewright validate` reports such a link:
-  write `/`.
+  write `/`. A `file_ref` and a `quiz_ref` are paths and no addresses: there a
+  sync reads a backslash as the `/`, and a pull that rewrites the file item
+  writes `/`.
 
 Moving an item into another module carries along the binaries only it uses
 ([Links Follow a Rename](user-guide.md#links-follow-a-rename)), and "only it" is

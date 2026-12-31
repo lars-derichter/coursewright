@@ -70,8 +70,6 @@ describe('a file_ref typed with a backslash', () => {
   const wrapper = (ref, published = true) =>
     `---\ntitle: Word\ncanvas_type: file\nfile_ref: ${ref}\npublished: ${published}\n---\n`;
   const ITEM = '01-start/02-word.md';
-  // Outside Windows the disk knows no folder under that name.
-  const skip = process.platform !== 'win32';
 
   it('names the file that a / would name, for what is planned of it', async (t) => {
     const course = filesCourse(t, {
@@ -92,7 +90,7 @@ describe('a file_ref typed with a backslash', () => {
     assert.ok(fs.existsSync(course.path('01-start/_files/course.docx')));
   });
 
-  it('goes up as that file', { skip }, async (t) => {
+  it('goes up as that file', async (t) => {
     const course = filesCourse(t, {
       ...TREE,
       [ITEM]: wrapper('_files\\course.docx'),
