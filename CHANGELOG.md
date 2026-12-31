@@ -950,6 +950,10 @@ migration, which `npx coursewright migrate` carries out and
   build of the website stops on both. An image that uses such a definition,
   which the build lets pass and no reader sees, gets a warning. The same text in
   a comment or in an indented block of code is no longer reported.
+- `npx coursewright check-links` says the same of such a link, inline or behind
+  a definition: "a comment where the address belongs", with what to write. It
+  reported `!-- todo --` as a file that is not there, and did so for a link in a
+  comment as well, where it now says nothing.
 - `npx coursewright validate` warns about a comment that ends before its `-->`
   with text below it. In a block of HTML an empty line ends a comment: of
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas

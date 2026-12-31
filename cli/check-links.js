@@ -8,6 +8,10 @@ const {
   carriedAddresses,
   htmlAddresses,
 } = require('../lib/convert/html-addresses');
+const {
+  commentAddresses,
+  isComment,
+} = require('../lib/convert/comment-addresses');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { maskCodeRegions } = require('../lib/convert/link-resolver');
 const { markdownTokens } = require('../lib/convert/markdown-tokens');
@@ -96,6 +100,28 @@ function definedTargets(content) {
     found.push({ target: href, line });
   }
   return found;
+}
+
+/**
+ * The addresses of a page that are a comment, `[plan](<!-- todo -->)`, where
+ * that is the address of a link or an image (`commentAddresses`).
+ *
+ * @param {string} content - The whole file.
+ * @param {boolean} mdx - Whether the website reads it as MDX.
+ * @returns {{links: Set<string>, others: Set<string>}} `others` has those
+ *   that stand before text that is no address, `[plan](<!-- old --> plan.md)`.
+ */
+function commentedLinks(content, mdx) {
+  const none = { links: new Set(), others: new Set() };
+  if (!content.includes('<!--')) return none;
+  let body;
+  try {
+    body = parseFrontmatter(content).content;
+  } catch {
+    return none; // `validate` says of such a page that it cannot be read.
+  }
+  const { links, others } = commentAddresses(body, mdx);
+  return { links: new Set(links.map(({ address }) => address)), others };
 }
 
 /**
@@ -210,7 +236,8 @@ function findMarkdownFiles(dir) {
  */
 function checkLinks(options = {}) {
   const root = options.root || PROJECT_ROOT;
-  const roots = options.roots || loadCourseConfig(root).checks.links.roots;
+  const config = loadCourseConfig(root);
+  const roots = options.roots || config.checks.links.roots;
 
   const names = diskNames();
   const broken = [];
@@ -224,8 +251,27 @@ function checkLinks(options = {}) {
     for (const file of findMarkdownFiles(dir)) {
       filesChecked += 1;
       const content = fs.readFileSync(file, 'utf8');
+      const mdx = config.markdown?.mdx === true || /\.mdx$/i.test(file);
+      const commented = commentedLinks(content, mdx);
       for (const { target, line } of extractLinks(content)) {
         if (classify(target) !== 'relative') continue;
+        // `[plan](<!-- todo -->)`, which the website reads as an address in
+        // angle brackets: no file is looked for, since `validate` says what it
+        // is. In a comment or in code it is no link. Before text that is no
+        // address it is none either, and is reported as the file it names, as
+        // `validate` does: the page shows its brackets.
+        if (isComment(target) && !commented.others.has(target)) {
+          if (!commented.links.has(target)) continue;
+          linksChecked += 1;
+          broken.push({
+            file: path.relative(root, file),
+            line,
+            target: `<${target}>`,
+            reason:
+              'a comment where the address belongs: write the address there, or take the brackets away',
+          });
+          continue;
+        }
         linksChecked += 1;
 
         // A query is for the website, which looks for the file without it.

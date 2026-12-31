@@ -797,9 +797,12 @@ written as HTML: an `<a href>`, an `<img>`, and the file of a player or a
 picture (the `src` of a `<video>`, an `<audio>`, a `<source>` and a `<track>`, a
 `poster` and a `srcset`). A definition is checked once, on its own line, however
 many links use it, and not at all when none does, as `validate` has it. A
-footnote is no link. Links in code blocks and inline code are ignored, and
-addresses with a scheme (`https:`, `mailto:`, `tel:`) and site-absolute paths
-are left alone. Exits non-zero when any link is broken. See
+footnote is no link. A link in markdown inside a comment is checked, as
+`validate` checks it, and a definition there is not. An address that is itself a
+comment, `[plan](<!-- todo -->)`, is reported as one, with what to write, unless
+the link stands in a comment or in code. Links in code blocks and inline code
+are ignored, and addresses with a scheme (`https:`, `mailto:`, `tel:`) and
+site-absolute paths are left alone. Exits non-zero when any link is broken. See
 [pre-ship checks](customisation.md#pre-ship-checks) for the config key.
 
 ### `hooks install`

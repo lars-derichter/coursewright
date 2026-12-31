@@ -316,6 +316,76 @@ describe('checkLinks', () => {
     }
   });
 
+  describe('an address that begins as a comment, `<!-- todo -->`', () => {
+    /** What is reported for one page, and the page beside it that is there. */
+    function brokenIn(body) {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-links-todo-'));
+      try {
+        const dir = path.join(root, 'course', '01-mod');
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, '02-plan.md'), 'ok\n');
+        fs.writeFileSync(
+          path.join(dir, '01-index.md'),
+          `---\ntitle: One\n---\n\n${body}\n`,
+        );
+        return checkLinks({ root, roots: ['course'] }).broken.map(
+          ({ line, target, reason }) => [line, target, reason],
+        );
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    }
+    const REASON =
+      'a comment where the address belongs: write the address there, or ' +
+      'take the brackets away';
+
+    for (const [what, body, line] of [
+      ['behind a link', 'See [the plan](<!-- todo -->).', 5],
+      ['behind an image', 'See ![the plan](<!-- todo -->).', 5],
+      ['in a definition a link uses', '[A][a]\n\n[a]: <!-- todo -->', 7],
+      ['in a definition an image uses', '![A][a]\n\n[a]: <!-- todo -->', 7],
+      ['with Windows line endings', 'A\r\n\r\n[b](<!-- todo -->)', 7],
+    ]) {
+      it(`is reported as one ${what}`, () => {
+        assert.deepEqual(brokenIn(body), [[line, '<!-- todo -->', REASON]]);
+      });
+    }
+
+    for (const [what, body] of [
+      ['in a comment', '<!-- [the plan](<!-- todo -->) -->\n\nText.'],
+      ['in a code span', 'Write `[the plan](<!-- todo -->)`.'],
+      ['in a fence', '```\n[the plan](<!-- todo -->)\n```'],
+      ['in a definition nothing uses', 'A\n\n[a]: <!-- todo -->'],
+    ]) {
+      it(`is nothing ${what}`, () => {
+        assert.deepEqual(brokenIn(body), []);
+      });
+    }
+
+    // No link on the website, which shows the brackets. `validate` reports
+    // the file it names, and so does this command.
+    it('is the file it names before text that is no address', () => {
+      assert.deepEqual(brokenIn('[the plan](<!-- old.md --> 02-plan.md)'), [
+        [
+          5,
+          '!-- old.md --',
+          `no such file: ${path.join('course', '01-mod', '!-- old.md --')}`,
+        ],
+      ]);
+    });
+
+    it('leaves a file that is not there what it was', () => {
+      assert.deepEqual(brokenIn('[a](gone.md) [b](<!-- todo -->)'), [
+        [
+          5,
+          'gone.md',
+          `no such file: ${path.join('course', '01-mod', 'gone.md')}`,
+        ],
+        [5, '<!-- todo -->', REASON],
+      ]);
+    });
+  });
+
   it('reports a player and a picture without their file', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'check-links-play-'));
     try {
