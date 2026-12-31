@@ -28,6 +28,7 @@ async function resetSyncState() {
     ...unlockedLines(),
     ...stillClosedLines(),
     ...leftFileLines(),
+    ...rowLines(),
   ]) {
     log.info(line);
   }
@@ -144,6 +145,112 @@ function leftFileLines() {
       `prune delete ${one ? 'it' : 'them'}, and this deletes it. Run ` +
       '`npx coursewright sync --prune-canvas` first, or delete ' +
       `${one ? 'the file' : 'them'} in the Files area of the course.`,
+  ];
+}
+
+/** A value of the state as an object, whatever a hand made of it. */
+const asObject = (value) => (value && typeof value === 'object' ? value : {});
+
+/** The types of which a push makes a second object when it knows of none. */
+const MADE_TYPES = new Set(['page', 'assignment', 'discussion']);
+
+/**
+ * And for what a row of the state knows that nothing on Canvas shows. The other
+ * marks on a row cost nothing: `docs/advanced-commands.md` says why for each.
+ */
+function rowLines() {
+  let state;
+  try {
+    state = asObject(JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8')));
+  } catch {
+    return [];
+  }
+  const rows = Object.values(asObject(state.modules)).flatMap((entry) =>
+    Object.entries(asObject(asObject(entry).items)).map(([itemPath, row]) => [
+      itemPath,
+      asObject(row),
+    ]),
+  );
+  const named = [
+    ...Object.entries(asObject(state.files)).map(([ref, row]) => [
+      ref,
+      asObject(row),
+    ]),
+    ...rows,
+  ];
+  return [
+    ...block(
+      rows
+        .filter(([, row]) => row.next_file != null || row.left_item != null)
+        .map(([itemPath]) => itemPath),
+      (one) => [
+        'An earlier run was cut off while it replaced ' +
+          `${one ? 'an item' : 'items'} on Canvas, and ${one ? 'it' : 'they'} ` +
+          'can be in the module twice:',
+        `The sync state is what makes the next push or sync finish that, and ` +
+          `this deletes it: the next push cannot tell ${one ? 'the two' : 'them'} ` +
+          'apart and can add another. Run a sync first, or take the old ' +
+          `${one ? 'one' : 'ones'} out of the module in Canvas.`,
+      ],
+    ),
+    ...block(
+      rows
+        .filter(
+          ([, row]) =>
+            MADE_TYPES.has(row.canvas_type) &&
+            row.module_item_id == null &&
+            (row.canvas_id ?? row.page_url) != null,
+        )
+        .map(
+          ([itemPath, row]) =>
+            `${itemPath}: ${row.canvas_type} "${row.title ?? row.page_url ?? row.canvas_id}"`,
+        ),
+      (one) => [
+        `An earlier run made ${one ? 'this' : 'these'} on Canvas and could not ` +
+          `put ${one ? 'it' : 'them'} in the module:`,
+        `The sync state is what knows ${one ? 'it is' : 'they are'} there, and ` +
+          `this deletes it: the next push makes ${one ? 'a second one' : 'second ones'}. ` +
+          `Run a sync first, or delete ${one ? 'it' : 'them'} in Canvas.`,
+      ],
+    ),
+    ...block(
+      rows
+        .filter(([, row]) => row.lock_found === true)
+        .map(([itemPath, row]) => `${itemPath} (Canvas file ${row.canvas_id})`),
+      (one) => [
+        `${one ? 'The file of this unpublished file item was' : 'The files of these unpublished file items were'} ` +
+          `locked in Canvas before the ${one ? 'item' : 'items'} came to ` +
+          `${one ? 'it' : 'them'}:`,
+        `The sync state is what says that the ${one ? "lock is not the item's" : "locks are not the items'"} ` +
+          'own, and this deletes it. When a later run takes such an item off ' +
+          'its file, it can open the file to students. Lock the file again in ' +
+          'the Files area of the course then, if it should stay closed.',
+      ],
+    ),
+    ...block(
+      named
+        .filter(([, row]) => row.canvas_name != null)
+        .map(([at, row]) => `${at}: "${row.canvas_name}" on Canvas`),
+      (one) => [
+        `Canvas has ${one ? 'a file' : 'files'} of the course under another ` +
+          `name, because a file of somebody else has ${one ? 'its own' : 'their own'}:`,
+        'The sync state is what says so, and this deletes it. The next push ' +
+          `sends ${one ? 'the file' : 'each file'} under its own name, over the ` +
+          'file of somebody else. Give that one another name in the Files area ' +
+          'of the course first.',
+      ],
+    ),
+  ];
+}
+
+/** The lines about some names: what is so, the names, and what to do first. */
+function block(names, sayOf) {
+  if (names.length === 0) return [];
+  const [title, advice] = sayOf(names.length === 1);
+  return [
+    `[reset] ${title}`,
+    ...names.map((name) => `  - ${visible(name)}`),
+    `  ${advice}`,
   ];
 }
 

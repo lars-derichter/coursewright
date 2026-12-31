@@ -61,6 +61,33 @@ that was to delete it did not. Such a file stands under "Orphaned on Canvas"
 until a prune, and no run lists it once the state is gone. Run
 `npx coursewright sync --prune-canvas` first, or delete it in **Files**.
 
+What a single item had recorded goes as well. The command names what the next
+push could not find out from Canvas:
+
+- An item that a run was cut off with while it replaced it, because its file
+  item went to another file or its page was gone and made again. The old and the
+  new one can both be in the module then, and the next push cannot tell which is
+  the item.
+- A page, an assignment or a discussion that a run made and could not put in its
+  module. No module shows it, so the next push makes a second one.
+- An unpublished file item on a file that was locked in Canvas before the item
+  came to it. Without the state the lock counts as the item's own, and the run
+  that later takes the item away opens the file.
+- A file that Canvas has under another name, such as `plan-1.docx`, because
+  somebody else's file has its own. The next push sends it under its own name,
+  over that other file.
+
+It does not name the following, because forgetting them costs nothing beyond the
+reset itself:
+
+- That a page has links to write again on Canvas: the push after a reset writes
+  every page it matches.
+- The ids a file had before it was replaced: that same push gives every page the
+  address the file has now.
+- That a file in a renamed folder may be an old item under another title. The
+  push matches by title and in one module, so it would not have paired the two.
+  It leaves the old item on Canvas and lists it at the end of the run.
+
 ## reset-canvas
 
 ```bash

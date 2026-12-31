@@ -3218,6 +3218,16 @@ migration, which `npx coursewright migrate` carries out and
   below the report now, as an error that the run would meet, with the run's own
   reason, and exit 1 too. The reason for a file outside `course/` no longer
   repeats the path of the item.
+- `reset-sync-state` also names what the sync state knows of a single item and
+  the next push could not find out from Canvas, before it asks: an item that a
+  run was cut off with, so that it can be in its module twice; a page, an
+  assignment or a discussion that a run made and could not put in its module; an
+  unpublished file item on a file that was locked before the item came to it;
+  and a file that Canvas has under another name. After the reset the first two
+  end up on Canvas twice, the third is opened by the run that takes the item
+  away, and the fourth goes over a file of somebody else.
+  [Advanced Commands](docs/advanced-commands.md#reset-sync-state) says which
+  marks it does not name, and why.
 
 ### For Work on Coursewright Itself
 
