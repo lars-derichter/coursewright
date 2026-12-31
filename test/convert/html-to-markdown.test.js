@@ -186,6 +186,26 @@ describe('htmlToMarkdown alerts', () => {
     assert.match(md, /\[!CHECK\]/);
   });
 
+  it('knows a kind in any case, and `attention` for `caution`', () => {
+    for (const [type, marker] of [
+      ['Note', 'NOTE'],
+      ['WARNING', 'WARNING'],
+      ['attention', 'ATTENTION'],
+    ]) {
+      const md = htmlToMarkdown(alertHtml(type, 'Title', 'Text.'));
+      assert.equal(md, `> [!${marker}]\n>\n> Text.`);
+    }
+  });
+
+  // Only HTML made by hand on Canvas has one. The first three are names that
+  // every object has a property of.
+  for (const type of ['constructor', '__proto__', 'toString', 'hint', '']) {
+    it(`writes a kind there is none of as a quote with its text: "${type}"`, () => {
+      const md = htmlToMarkdown(alertHtml(type, 'Title', 'A <b>text</b>.'));
+      assert.equal(md, '> Title\n> \n> A **text**.');
+    });
+  }
+
   it('preserves plain text nodes inside alerts', () => {
     const html = `<div class="markdown-alert markdown-alert-note" style="border-left: .25em solid #ccc; padding-left: 1em;">
       <p class="markdown-alert-title" style="font-size: 1.2em;">Info</p>
@@ -1345,7 +1365,7 @@ describe('round trip through push and pull: block structure', () => {
 });
 
 describe('round trip through push and pull: alerts', () => {
-  // Every type in ALERT_TYPE_MAP (lib/convert/html-to-markdown.js), which is
+  // Every type markerOf writes (lib/convert/html-to-markdown.js), which is
   // the set this project supports.
   const alertTypes = [
     'NOTE',
@@ -1367,7 +1387,7 @@ describe('round trip through push and pull: alerts', () => {
 
   it('keeps ATTENTION spelled ATTENTION, though Canvas holds it as caution', () => {
     // markdownToHtml rewrites [!ATTENTION] to [!CAUTION] so marked-alert knows
-    // it, which lands in Canvas as markdown-alert-caution; ALERT_TYPE_MAP maps
+    // it, which lands in Canvas as markdown-alert-caution; markerOf maps
     // that class back to ATTENTION. Both halves of the asymmetry, in one trip.
     const rt = roundTrips('> [!ATTENTION]\n>\n> Mind the gap.\n');
     assertSurvivesRoundTrip(rt);
