@@ -1838,6 +1838,16 @@ out of the sync state) is for a file that is there.
   markdown once more, which nothing here escapes for: an asterisk in a cell
   starts emphasis on the site, and the lines of a `<pre>` in a kept table lose
   their indentation there. Canvas and a page read as GFM show both as they are.
+- A footnote is on Canvas as the text it was typed as, and is written as one:
+  `lib/convert/pulled-footnotes.js` looks for the labels in the text of the page
+  before turndown escapes its brackets. A label is a footnote's when a paragraph
+  or a list item of the page has a note for it, `[^1]:` at its start or, for a
+  label with a marker elsewhere, after a space, and the text of the page leads
+  to that note. Any other keeps its backslashes, `\[^1\]`, a second note with
+  the same label included: the website hides a note nothing refers to. Turndown
+  reads a text that starts the page before it asks about any element, which is
+  where the marks are put, so `convertHtml` puts an empty element before the
+  page (`FIRST_ELEMENT`).
 - Text is escaped where the site would read it as something else: an opening `<`
   always, and every `{` and `}` in a course that reads `.md` as MDX
   (`markdown.mdx: true`), where a brace starts a JavaScript expression. Code

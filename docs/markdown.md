@@ -34,10 +34,14 @@ is a good introduction.
   its `[^1]: note` line), and so do the website and the exports. On Canvas the
   marker and the note still arrive as plain text, and in a course that uses
   Canvas `validate` says so for every page that has one. A pull of a page that
-  was edited on Canvas brings both back as that text, `\[^1\]`: take the
-  backslashes out and it is a footnote again. A label belongs to its page: two
-  pages of one export may both have a `[^1]`, or both a `[docs]: …` line for a
-  reference-style link, and each prints its own.
+  was edited on Canvas brings both back as you typed them. It reads the text of
+  the page for that, so brackets you had made text, `\[^1\]`, come back as a
+  footnote when the page also has a `[^1]:` for them, at the start of a
+  paragraph or a list item or behind a space in one; one without the other stays
+  text. A label that has to stay text through a pull goes in code, `` `[^1]` ``,
+  which a pull never reads. A label belongs to its page: two pages of one export
+  may both have a `[^1]`, or both a `[docs]: …` line for a reference-style link,
+  and each prints its own.
 
 One page with every construct above, `test/fixtures/every-gfm-construct.md` in
 the Coursewright repository, is rendered through all three outputs by a test,

@@ -938,6 +938,13 @@ migration, which `npx coursewright migrate` carries out and
   its alert when it next changes, and a pull writes the marker in capitals. A
   push also reads `[!ATTENTION]` as an alert in a list item or in another quote,
   as it did the other markers and as the website does.
+- A pull writes a footnote as it was typed. After an edit on Canvas, `Text[^1].`
+  and its `[^1]: A longer note.` came back as `Text\[^1\].` and
+  `\[^1\]: A longer note.`: the website and the exports then showed the
+  brackets, and the note as a paragraph. A marker without a note, or a note
+  nothing refers to, stays text. A page that an earlier pull brought back that
+  way is not touched; take the backslashes out, or have the next pull after an
+  edit on Canvas do it. No page is pulled or sent again for this.
 - A PDF or Word export reads `> [!NOTE]` with a line of `===` or `---` right
   under its first text as the website does: as a quote with a heading, "[!NOTE]
   Title". It was an alert in the document only. An empty `>` line after the

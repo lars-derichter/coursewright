@@ -69,9 +69,11 @@ Their short list, in full:
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are
   the largest gap: the website and the exports render them, Canvas gets the
   marker and the note as plain text, and in a course that uses Canvas
-  `npx coursewright validate` warns about each page that has one. In an export
-  the markup of an inline tag is another, for every tag but `<br>`, `<sub>`,
-  `<sup>` and `<kbd>`: a `<mark>` prints as plain text. See
+  `npx coursewright validate` warns about each page that has one. A pull writes
+  both back as a footnote, but for a second paragraph of a note: Canvas gets
+  that as a block of code, and so does the page here after an edit there. In an
+  export the markup of an inline tag is another, for every tag but `<br>`,
+  `<sub>`, `<sup>` and `<kbd>`: a `<mark>` prints as plain text. See
   [What GFM Means in Practice](markdown.md#what-gfm-means-in-practice).
 - **A link in the alt text of an image is checked as a link.** The website shows
   `![see [this](other.md)](_files/plan.png)` as the image alone, with "see this"
