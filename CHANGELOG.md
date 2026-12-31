@@ -1028,6 +1028,13 @@ migration, which `npx coursewright migrate` carries out and
   nothing closes right under the text of a quote, in a course that uses Canvas.
   The website ends the comment with the quote and shows the note, and `validate`
   took it for a part of the comment.
+- The preview and a build on your own machine show the icon of an alert in the
+  colour of your theme once you change that colour, and the link on the card of
+  a quiz once its first push has given it one. Both kept what they showed
+  before, out of the cache of the site, until `npx coursewright clear`. So did
+  every page after the engine was replaced by another of the same version, a
+  checkout or an install from a branch: a page nobody had edited stayed as the
+  engine before had made it.
 - `npx coursewright validate` says of a footnote in a quote or in a list item
   what it says of one at the margin, in a course that uses Canvas: the website
   shows the note, and Canvas gets the marker and the note as text. It said

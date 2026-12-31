@@ -1979,6 +1979,20 @@ about each image (`rewriteImagePaths`). A file under `_files/` has no publish
 state and is on the site with any page that shows it. The same hook refuses a
 frontmatter block that names a language (`---js`) before Docusaurus parses it.
 
+**What a compiled page is kept by**: the build keeps every compiled page in
+webpack's cache, under `node_modules/.cache/` of the project, and takes a page
+from there while its file and the options of the docs plugin are what they were.
+A plugin that reads anything else for a page has to say so among those options,
+or the page stays as it was until `npx coursewright clear`.
+`lib/site/page-inputs.js` holds a key of each such thing, handed over as the
+options of a plugin that does nothing else: the engine's own code (webpack knows
+an installed engine by its version alone, so one replaced at the same version
+went unnoticed), the colours the theme gives the icons of the alerts, and what
+the card of a quiz takes its link from, the course's address and the ids of its
+quizzes in `.canvas-sync.json`. A plugin that comes to read another file for a
+page gets a key there too. A change of `markdown.mdx` is not among them and
+still needs the `clear`.
+
 **What the site's JavaScript names**: Docusaurus writes the site's configuration
 into the bundle every visitor loads, plugin options included, and with it the
 ids of all drafts and the `customProps` of each `_category_.json`. Between them

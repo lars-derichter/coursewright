@@ -312,7 +312,10 @@ is the reference.
   path, because the site dir is the project. Its preset, `lib/site/preset.js`,
   is Docusaurus's classic one with what names a hidden page or a folder of the
   machine kept out of the site's JavaScript: anything else Docusaurus writes
-  there (`themeConfig`, `customFields`) is public.
+  there (`themeConfig`, `customFields`) is public. The build keeps a compiled
+  page in its cache while the page's file and the options of the docs plugin are
+  what they were, so what a plugin reads besides those has a key in
+  `lib/site/page-inputs.js`.
 - `lib/canvas/`: the Canvas REST client (`client.js`: pagination, rate limiting,
   retry), what a failed request means to the author (`problems.js`, the one
   place those sentences are written; `cli/canvas/explain.js` puts them at the
