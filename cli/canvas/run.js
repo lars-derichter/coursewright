@@ -900,6 +900,7 @@ async function runCommand(command, options = {}) {
     opened: [],
     leftRenamed: [],
     oldFiles: [],
+    refused: [],
   };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
@@ -953,6 +954,7 @@ async function runCommand(command, options = {}) {
       report[list] = report[list].filter(
         (action) =>
           !ahead.idle.includes(action) &&
+          !ahead.refused.some((each) => each.action === action) &&
           !(
             action.type === 'publish-local-item' &&
             action.published &&
@@ -1014,6 +1016,8 @@ async function runCommand(command, options = {}) {
   if (lines.length > 0) {
     if (command.heading) log.info(`[${tag}] ${command.heading}`);
     for (const line of lines) log.info(line);
+  } else if (ahead.refused.length > 0) {
+    log.info(`[${tag}] Nothing would be applied. See the errors below.`);
   } else if (outcome.errors.length > 0) {
     // A bare report is not agreement: nothing got as far as being applied, and
     // the errors below are the whole account of this run.
@@ -1044,6 +1048,8 @@ async function runCommand(command, options = {}) {
   }
 
   printErrors(outcome.errors, { tag, renames: outcome.renames });
+  // A `status` stands for the sync.
+  printErrors(ahead.refused, { tag, metBy: write.canvas ? tag : 'sync' });
 
   if (failedLists.length > 0) {
     fail(
@@ -1053,6 +1059,7 @@ async function runCommand(command, options = {}) {
   }
   if (
     outcome.errors.length > 0 ||
+    ahead.refused.length > 0 ||
     report.skipped.length > 0 ||
     report.collision ||
     unconfirmed === 'cannot-ask'

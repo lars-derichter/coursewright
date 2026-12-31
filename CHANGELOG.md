@@ -3005,10 +3005,9 @@ migration, which `npx coursewright migrate` carries out and
   a file whose upload got no answer it reads the list of the course's files. It
   does not download a locked file to compare its contents, as the run does: a
   line that depends on them ends in "if that file has other contents than here".
-  Where it cannot go through an item to the end, as for a page with a file
-  outside `course/`, which a run refuses, it names the item and says that the
-  locks of its files could not be foreseen. "May unlock on Canvas" is no longer
-  in the report.
+  An item that a run refuses, as a page with a file outside `course/`, it names
+  as an error the run would meet, and says nothing about the locks of its files.
+  "May unlock on Canvas" is no longer in the report.
 - The run after one that was cut off while it sent a page knows that page as
   sent when it has a `<picture>` in it. Canvas writes a `verifier` into the
   `srcset` of a `<source>` and drops that of an `<img>`, so the page read as
@@ -3212,6 +3211,13 @@ migration, which `npx coursewright migrate` carries out and
   keeps the file it has on Canvas, that the push moves the item, and that it may
   send the file once more, which changes nothing there while the contents are
   the same.
+- `status` and a dry run no longer count an item that the run refuses: a page,
+  an assignment or a discussion that shows a file outside `course/`, or a file
+  item whose binary is not there or cannot be read. They said "1 item updated"
+  for it, and the run then did nothing for the item and exited 1. They name it
+  below the report now, as an error that the run would meet, with the run's own
+  reason, and exit 1 too. The reason for a file outside `course/` no longer
+  repeats the path of the item.
 
 ### For Work on Coursewright Itself
 

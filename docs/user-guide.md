@@ -676,8 +676,20 @@ modules deriving one folder name, or a module Canvas would not show whole this
 run: its item list, or a page, a file, or the course's assignments or
 discussions while it holds one. So does a run that could not report in full or
 at all: a missing course id, a side that holds no module, a list Canvas would
-not give, a `-m` naming no module. A script can read a non-zero `status` as a
-course that needs a person before anything is synced.
+not give, a `-m` naming no module.
+
+And so does a course with an item the run would refuse for something on your
+side: a page that shows a file outside `course/`, or a file item whose binary is
+not there or cannot be read. `status` and a dry run leave such an item out of
+their counts and name it below the report, with the reason the run gives:
+
+```text
+[status] 1 error that a sync would meet:
+  - 01-week/01-one.md: The file ../outside.docx resolves outside course/, …
+```
+
+A script can read a non-zero `status` as a course that needs a person before
+anything is synced.
 
 ### The First Run Takes the Publish State from Canvas
 

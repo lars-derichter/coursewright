@@ -89,15 +89,13 @@ const wouldGoOver = (preview, hasSame) =>
     .sort();
 
 /**
- * A dry run or a `status`, and the items whose locks it could not foresee to
- * the end, as it says: what comes after that in such an item is missing from
- * the preview.
+ * A dry run or a `status`, and the items it says the run would refuse: what
+ * such an item does to a lock is missing from the preview.
  */
 async function previewOf(run) {
   const output = await run();
-  const inPart = output
-    .split('\n')
-    .filter((line) => line.includes('could not be foreseen to the end'));
+  const [, refused = ''] = output.split(/^\[\w+\] \d+ errors? that a .*:$/m);
+  const inPart = refused.split('\n').filter((line) => line.startsWith('  - '));
   return { output, inPart };
 }
 

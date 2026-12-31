@@ -1874,11 +1874,16 @@ function buildReport(report, options = {}) {
  * @param {object} options
  * @param {string} options.tag - The calling command's log tag.
  * @param {object[][]} [options.renames] - As `buildReport` takes them.
+ * @param {string} [options.metBy] - For a preview, the command whose run would
+ *   meet them.
  */
-function printErrors(errors, { tag, renames }) {
+function printErrors(errors, { tag, renames, metBy }) {
   if (errors.length === 0) return;
   const { at } = pathsAfter(renames);
-  log.error(`\n[${tag}] ${plural(errors.length, 'error')}:`);
+  const count = plural(errors.length, 'error');
+  log.error(
+    `\n[${tag}] ${count}${metBy ? ` that a ${metBy} would meet` : ''}:`,
+  );
   for (const failure of errors) {
     log.error(
       // A run-wide failure — the icon upload — names no path and no folder,

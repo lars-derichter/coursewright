@@ -2624,7 +2624,7 @@ describe('assets that resolve outside course/', () => {
       (err) =>
         err.name === 'RefusalError' &&
         /resolves outside course\//.test(err.message) &&
-        /Nothing was pushed/.test(err.message),
+        /Nothing is pushed/.test(err.message),
     );
     assert.deepEqual(calls, []);
     assert.deepEqual(state.files, {});
@@ -2676,7 +2676,7 @@ describe('assets that resolve outside course/', () => {
 
     assert.equal(outcome.errors.length, 1);
     assert.match(outcome.errors[0].error, /resolves outside course\//);
-    assert.match(outcome.errors[0].error, /Nothing was uploaded/);
+    assert.match(outcome.errors[0].error, /Nothing is uploaded/);
     assert.deepEqual(calls, [], 'no upload may start');
   });
 

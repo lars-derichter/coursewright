@@ -344,7 +344,7 @@ describe('a file that a run would unlock', () => {
     );
   });
 
-  it('says which item it could not look ahead at to the end', async (t) => {
+  it('names an item the run would refuse, whose locks it cannot foresee', async (t) => {
     const { course } = await pushed(t, START);
     // A file outside `course/`, which a run refuses the whole page for.
     fs.writeFileSync(course.path('../outside.docx'), 'outside');
@@ -364,10 +364,10 @@ describe('a file that a run would unlock', () => {
       const said = await preview(course, command, options);
       assert.match(
         said,
-        /The locks of the files of 01-start\/01-basics\.md could not be foreseen to the end \([^\n]*outside course\//,
+        /error that a \w+ would meet:\n {2}- 01-start\/01-basics\.md: [^\n]*outside course\//,
         command,
       );
-      assert.equal(said.match(/could not be foreseen/g).length, 1, command);
+      assert.equal(said.match(/outside course\//g).length, 1, command);
     }
     // And the run refuses the page for the reason the preview gave.
     assert.match(await course.run('push'), /outside course\//);
