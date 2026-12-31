@@ -990,6 +990,9 @@ migration, which `npx coursewright migrate` carries out and
   `<embed>`, a `ping`, a `background`, a `cite`, a `srcset` and a `style` with
   the path in a `url()`. The attribute goes, the rest of the tag stays, and the
   export names the attribute and the page.
+- A link in a link, `<a href="/Users/you/a"><a href="b.md">text</a></a>`, leaves
+  no `</a>` behind in an export that takes the tags off. HTML has no such link:
+  a browser ends the first where the second starts.
 - `npx coursewright export --var margin`, without a value, is refused in one
   line that gives the form, `key=value`. It used to end in a stack trace.
 - An image written as `<img src="_files/a.png" width="300">` is in a PDF or Word

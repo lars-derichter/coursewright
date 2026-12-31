@@ -138,6 +138,22 @@ describe('a link to a path of the machine', () => {
     assert.equal(machineLinks.length, 1);
   });
 
+  it('leaves no closing tag behind of a link with a link in it', () => {
+    const local = '<a href="/Users/someone/a">';
+    const web = '<a href="https://example.org">';
+    for (const [text, left] of [
+      [`${local}${web}two</a></a>`, `${web}two</a>`],
+      [`${local}one ${local}two</a> three</a>`, 'one two three'],
+      [`${local}${local}${web}two</a></a></a>`, `${web}two</a>`],
+      [`${web}one ${local}two</a> three</a>`, `${web}one two three</a>`],
+      [`${local}one <a>two</a></a>`, 'one <a>two</a>'],
+      // One of the author's own, which closed nothing before.
+      [`${local}one</a> two</a>`, 'one two</a>'],
+    ]) {
+      assert.equal(preprocessPlainItem(text, item, {}), left);
+    }
+  });
+
   it('leaves the address of a player out of the markdown, which keeps its tag', () => {
     const machineLinks = [];
     const out = preprocessPlainItem(
