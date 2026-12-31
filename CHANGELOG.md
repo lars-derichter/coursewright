@@ -3083,6 +3083,11 @@ migration, which `npx coursewright migrate` carries out and
   with one new file makes 7 or 8 requests where it made 36. A course of up to a
   hundred files takes the one request it took, and a run that brings files to
   many modules at once still reads the list of the course, where that is less.
+- `status` and a dry run take less time with large files. They read each changed
+  file whole two or three times to hash it, and now use the hash they made when
+  they read the course. With forty changed files of 5 MB and one of 200 MB, a
+  `status` took 8.6 seconds and takes 3.8. A run still reads a file at the
+  moment it sends it.
 
 ### For Work on Coursewright Itself
 

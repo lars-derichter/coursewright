@@ -25,7 +25,7 @@ const {
   hashLocalFile,
 } = require('../../lib/sync/fingerprint');
 const canvasFiles = require('../../lib/canvas/files');
-const { hashBinaryBytes } = require('../../lib/project/hash');
+const { hashAssetFile, hashBinaryBytes } = require('../../lib/project/hash');
 const { removedAfter, tempDir } = require('../helpers/temp-dir');
 
 /**
@@ -1637,6 +1637,7 @@ describe('rows that name a file an upload replaced', () => {
       replacedFiles: new Set(),
       closedByItems: new Map(),
       closersBefore: new Map(),
+      hashFile: hashAssetFile,
     };
   }
 

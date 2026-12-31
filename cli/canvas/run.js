@@ -881,6 +881,7 @@ async function runCommand(command, options = {}) {
     const planned = { actions: write.canvas ? actions : withheld };
     ahead = await foreseeLocks(planned, {
       ...known,
+      binaryHashes: local.binaryHashes,
       writesLocal: write.local || !write.canvas,
       log,
     });
