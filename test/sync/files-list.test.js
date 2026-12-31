@@ -4,8 +4,9 @@ const assert = require('node:assert/strict');
 const { filesCourse } = require('../helpers/files-course');
 
 /**
- * The runs that read the list of the course's files, which costs a request for
- * every hundred of them: the ones `docs/architecture.md` names, and no other.
+ * The runs that ask what is in the place an upload goes to, the ones
+ * `docs/architecture.md` names and no other: by the list of the course's files,
+ * where that is one page, and by the folder where it is longer.
  */
 
 beforeEach(() => {
@@ -194,5 +195,207 @@ describe('the list of the files of the course', () => {
     assert.equal(lists(course), 1);
     await course.run('push');
     assert.equal(lists(course), 0);
+  });
+});
+
+/** What a run asked about the files in a place, in order. */
+function asked(course) {
+  return course.canvas
+    .requests()
+    .filter(({ method }) => method === 'GET')
+    .map(({ url }) => new URL(url))
+    .filter(({ pathname }) =>
+      /\/(?:courses\/4242\/files$|folders\b)/.test(pathname),
+    )
+    .map(({ pathname, search }) =>
+      decodeURIComponent(pathname)
+        .replace('/api/v1/courses/4242/', '')
+        .replace(/^\/api\/v1\/folders\/\d+/, 'folder')
+        .concat(/[?&]page=\d/.test(search) ? ' on' : ''),
+    );
+}
+
+/** Files that are no concern of the course here, in a folder of their own. */
+const others = (count) => ({
+  files: Array.from({ length: count }, (_, n) => ({
+    id: 100000 + n,
+    folder: 'elsewhere',
+    name: `f${n}.txt`,
+    bytes: 'x',
+  })),
+});
+const PLACE = 'folders/by_path/01-start/_files';
+const NEW_ITEM = (published) => (course) =>
+  course.write(OTHER, wrapper('c', published, 'Other'));
+
+describe('the place of an upload in a course with more files than one page', () => {
+  const RUNS = [
+    ['push', {}],
+    ['sync', {}],
+    ['push', { dryRun: true }],
+    ['status', {}],
+  ];
+  for (const [what, edit, expected] of [
+    ['with nothing to do', () => {}, []],
+    [
+      'for a new unpublished file item',
+      NEW_ITEM(false),
+      ['files', PLACE, 'folder/files'],
+    ],
+    [
+      'for a new published file item',
+      NEW_ITEM(true),
+      ['files', PLACE, 'folder/files'],
+    ],
+    [
+      'for two of them in one folder',
+      (course) => {
+        NEW_ITEM(true)(course);
+        course.write('01-start/04-more.md', wrapper('d', false, 'More'));
+        course.write('01-start/_files/d.docx', 'd');
+      },
+      ['files', PLACE, 'folder/files'],
+    ],
+    [
+      'for a page that sends two files the state does not know',
+      (course) => {
+        course.write(PAGE, page('a', 'c', 'd'));
+        course.write('01-start/_files/d.docx', 'd');
+      },
+      ['files', PLACE, 'folder/files'],
+    ],
+    [
+      'for a folder that is not on Canvas yet',
+      (course) => {
+        course.write('02-next/_category_.json', '{ "label": "Next" }\n');
+        course.write('02-next/01-word.md', wrapper('n', true));
+        course.write('02-next/_files/n.docx', 'n');
+        course.write('02-next/02-more.md', wrapper('o', false, 'More'));
+        course.write('02-next/_files/o.docx', 'o');
+      },
+      ['files', 'folders/by_path/02-next/_files'],
+    ],
+  ]) {
+    it(`is asked of its folder, once ${what}`, async (t) => {
+      for (const [command, options] of RUNS) {
+        const course = filesCourse(t, TREE, others(450));
+        await course.run('push');
+        edit(course);
+        await course.run(command, options);
+        assert.equal(process.exitCode, 0);
+        assert.deepEqual(
+          asked(course),
+          expected,
+          `${command} ${JSON.stringify(options)}`,
+        );
+        mock.restoreAll();
+      }
+    });
+  }
+
+  for (const [modules, files, pages] of [
+    // Four pages more, or two requests for each of the modules.
+    [1, 450, 1],
+    [2, 450, 5],
+    [3, 450, 5],
+    [40, 3000, 31],
+    // The list says it all in one request.
+    [40, 0, 1],
+  ]) {
+    it(`is read from ${pages} pages with ${modules} new modules and ${files} files`, async (t) => {
+      const tree = Object.fromEntries(
+        Array.from({ length: modules }, (_, n) =>
+          String(n + 1).padStart(2, '0'),
+        )
+          .map((n) => [
+            [`${n}-m/_category_.json`, `{ "label": "M ${n}" }\n`],
+            [`${n}-m/01-word.md`, wrapper(`w${n}`, true)],
+            [`${n}-m/_files/w${n}.docx`, `w ${n}`],
+          ])
+          .flat(),
+      );
+      const course = filesCourse(t, tree, others(files));
+      for (const [command, options] of [
+        ['status', {}],
+        ['push', { dryRun: true }],
+        ['push', {}],
+      ]) {
+        await course.run(command, options);
+        assert.equal(lists(course), pages, command);
+        assert.equal(
+          course.canvas.count('GET', /\/folders\/by_path\//),
+          pages === 1 && files > 0 ? modules : 0,
+        );
+      }
+    });
+  }
+
+  for (const [bytes, compared] of [
+    ['c', 1],
+    ['theirs', 0],
+  ]) {
+    for (const [what, edit] of [
+      ['a new published file item', NEW_ITEM(true)],
+      ['a new unpublished file item', NEW_ITEM(false)],
+      ['a page', (course) => course.write(PAGE, page('a', 'c'))],
+      ['a published item', (course) => course.write(ITEM, wrapper('c'))],
+    ]) {
+      it(`has the locked file that ${what} meets there, with ${bytes} in it`, async (t) => {
+        const course = filesCourse(t, TREE, others(450));
+        await course.run('push');
+        const theirs = course.canvas.addFile({
+          folder: '01-start/_files',
+          name: 'c.docx',
+          bytes,
+          published: false,
+        });
+        // One of that name in another folder is not the one that is asked for.
+        course.canvas.addFile({
+          folder: 'elsewhere',
+          name: 'c.docx',
+          bytes,
+          published: false,
+        });
+        edit(course);
+        const preview = await course.run('status');
+        const out = await course.run('push');
+        assert.equal(process.exitCode, 0, out);
+        assert.equal(course.canvas.file(theirs.id).published, false);
+        assert.equal(course.canvas.file(theirs.id).bytes.toString(), 'c');
+        assert.equal(course.canvas.count('GET', /\/download\//), compared);
+        if (!what.includes('unpublished')) {
+          assert.match(preview, /and would be left locked/);
+          assert.match(out, /and left locked/);
+        }
+      });
+    }
+  }
+
+  it('leaves the file unsent when Canvas will not list the folder', async (t) => {
+    const course = filesCourse(t, TREE, others(450));
+    await course.run('push');
+    NEW_ITEM(true)(course);
+    course.canvas.failList('folder');
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 1);
+    assert.match(
+      out,
+      /01-start\/_files\/c\.docx was not uploaded: Canvas would not list the files of that folder/,
+    );
+    assert.deepEqual(course.canvas.uploads, []);
+  });
+
+  it('has the file of an upload that got no answer, which is locked', async (t) => {
+    const course = filesCourse(t, TREE, others(450));
+    await course.run('push');
+    NEW_ITEM(false)(course);
+    await course.unanswered('push', 2);
+    process.exitCode = 0;
+    await course.run('status');
+    assert.deepEqual(asked(course), ['files', PLACE, 'folder/files']);
+    const out = await course.run('push');
+    assert.match(out, /Locked on Canvas after all/);
+    assert.deepEqual(asked(course), ['files', PLACE, 'folder/files']);
+    assert.deepEqual(course.canvas.uploads, [], 'the file is there');
   });
 });

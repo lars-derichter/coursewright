@@ -700,6 +700,47 @@ describe('canvasRequest', () => {
       assert.equal(fetchMock.mock.calls.length, 3);
     });
 
+    for (const [last, pages] of [
+      ['&page=31&per_page=100>; rel="last"', 31],
+      ['&per_page=100>; rel="first"', null],
+      ['&page=bookmark:abc&per_page=100>; rel="last"', null],
+    ]) {
+      it(`gives a list up after its first page when told, of ${pages} pages`, async () => {
+        const at = 'https://canvas.example.com/api/v1/courses/42/files?a=b';
+        fetchMock = mock.method(global, 'fetch', async () =>
+          fakeResponse([{ id: 1 }], {
+            headers: {
+              link: `<${at}&page=2&per_page=100>; rel="next",<${at}${last}`,
+            },
+          }),
+        );
+        const told = [];
+        const goOn = (count) => {
+          told.push(count);
+          return false;
+        };
+        assert.equal(
+          await canvasRequest('GET', '/api/v1/courses/42/files', null, {
+            goOn,
+          }),
+          null,
+        );
+        assert.deepEqual(told, [pages]);
+        assert.equal(fetchMock.mock.calls.length, 1);
+      });
+    }
+
+    it('asks nothing about a list of one page', async () => {
+      fetchMock = mock.method(global, 'fetch', async () =>
+        fakeResponse([{ id: 1 }]),
+      );
+      const goOn = () => assert.fail('there is no other page');
+      const got = await canvasRequest('GET', '/api/v1/courses/42/files', null, {
+        goOn,
+      });
+      assert.deepEqual(got, [{ id: 1 }]);
+    });
+
     it('does not paginate when response is not an array', async () => {
       fetchMock = mock.method(global, 'fetch', async () =>
         fakeResponse(

@@ -1155,9 +1155,9 @@ on it, against the word of each of them. So under a `push` a lock set in Canvas
 closes the file it was set on and no other: the item takes the state of the file
 it goes to (`leavesChangedFile` in `lib/sync/plan.js`, `takesLock` on the
 action). A new file is open. One that is locked stays locked, by another file
-item that is unpublished or by somebody in Canvas. For the latter the run reads
-the list of the course's files, as for a page, when the state does not know the
-place of the binary (`lockedInPlace`), and names the file it leaves locked. The
+item that is unpublished or by somebody in Canvas. For the latter the run asks
+what is in the folder the binary goes to, as for a page, when the state does not
+know the file there (`lockedInPlace`), and names the file it leaves locked. The
 price is that a file item somebody unpublished in Canvas on purpose is open to
 students again once the wrapper names another file. Where nothing proves that it
 is another file the item stays closed: a binary of the same name in another
@@ -1192,8 +1192,8 @@ sync state as the run found it. A file that a row of an embedded file or of a
 file item names is the course's own, whoever locked it, and a file item made for
 it is the word of the author about that file. A locked file that no row names is
 somebody else's: it was uploaded by hand, or `reset-sync-state` forgot it, and
-the author may not know that it is there. The run finds it in the list of the
-course's files (`foundLocked`), sends the binary over it, locks it again where
+the author may not know that it is there. The run finds it in the folder the
+binary goes to (`foundLocked`), sends the binary over it, locks it again where
 the same contents opened it, and leaves the item unpublished on Canvas, with the
 row and the wrapper as for an item that went to a locked file. Its line in the
 report says that the contents here went over it. Once a sync has written
@@ -1215,8 +1215,8 @@ opens it. A lock on the file the item stays on is named in the same way when new
 bytes go over it, new contents or a binary of the same name in another folder:
 the gather read that file, so it takes no request. For an item that goes to
 another file the run asks Canvas before its upload: the file the item is on, the
-one it goes to, and the list of the course's files when the state does not know
-that one.
+one it goes to, and what is in the folder it goes to when the state does not
+know that one.
 
 The other way round, a file that somebody opened in Canvas under an unpublished
 file item, or that a published one on the same file opened, stays open when a
@@ -1307,11 +1307,11 @@ the three together for each line, and the fuzz test of the locks a dry run and
 its run on every seed, in what they say of a lock and in what they ask Canvas.
 
 A preview asks Canvas what the run asks before its writes: the file behind each
-binary that goes up, a file whose item is gone on Canvas, and the list of the
-course's files where the run reads it. What only the answer to a write shows it
-cannot say: the id of a file that is still to be made, and that Canvas refuses a
-lock. One read it leaves to the run: the download of a locked file of the same
-size, which says whether the contents here are on it already (`hasBytes`).
+binary that goes up, a file whose item is gone on Canvas, and what is in a
+folder where the run asks that. What only the answer to a write shows it cannot
+say: the id of a file that is still to be made, and that Canvas refuses a lock.
+One read it leaves to the run: the download of a locked file of the same size,
+which says whether the contents here are on it already (`hasBytes`).
 `foreseeLocks` then plays the plan through twice, once for each answer. What is
 said both times is said as it is, and what is said once ends in the condition,
 "if that file has other contents than here". When Canvas will not show it a
@@ -1366,15 +1366,15 @@ them.
 Before it sends them over a file that it knows to be locked, the run compares
 the two (`lockedWith`): a file of the same size is downloaded, and with the same
 bytes in it nothing goes up. It knows of the lock from what it asks anyway: the
-file a row names, and the list of the course's files, which it reads once for a
-page or a new file item whose place on Canvas no row knows. The download is one
-request, and only in a run that would otherwise send that file. A new file item
-that says `published: false` reads that list as a published one does (decision
-60). It closes its file whatever that was, so the list changes nothing about
-where it ends, but a colleague's locked file with the same bytes was open from
-the upload to the lock after it. An unpublished item that has a row and goes to
-a binary no row knows reads the list for the same reason (decision 72). When
-Canvas will not give it, the item is not sent and fails with that reason. So
+file a row names, and the files in the folder the upload goes to, which it asks
+for once for a page or a new file item whose place on Canvas no row knows. The
+download is one request, and only in a run that would otherwise send that file.
+A new file item that says `published: false` asks the same as a published one
+does (decision 60). It closes its file whatever that was, so the answer changes
+nothing about where it ends, but a colleague's locked file with the same bytes
+was open from the upload to the lock after it. An unpublished item that has a
+row and goes to a binary no row knows asks for the same reason (decision 72).
+When Canvas will not answer, the item is not sent and fails with that reason. So
 does an item that the author publishes in the same run: the file somebody locked
 in its new place stays locked (decision 74).
 
@@ -1420,16 +1420,16 @@ closes the binary, the state has the place the upload goes to under
 the name and the folder, which is all that Canvas knows the file by until then,
 and the hash of the bytes. When the answer is lost, or the run ends before it,
 the run says that the file may be open, and the next `push` or `sync`, whatever
-module it is for, reads the list of the course's files, looks in that folder and
-locks the file it finds there under that name (`lockUnanswered`), before it
-writes anything else. It names the file under "Locked on Canvas after all".
-Nothing there means that the upload never arrived, and the mark goes without a
-word; so it does when the file is locked, and when the run publishes a file item
-on that binary. A file somebody put there under that name in between cannot be
-told from the one the upload left, so the run locks it and says so. Bytes that
-go over a file Canvas already has get no such mark: when their answer is lost,
-that file is as open or as locked as it was. A command that renames the file,
-its item or its module carries the mark to the new path (`moveUploadMarks` in
+module it is for, asks what is in that folder (`filesInPlace`) and locks the
+file it finds there under that name (`lockUnanswered`), before it writes
+anything else. It names the file under "Locked on Canvas after all". Nothing
+there means that the upload never arrived, and the mark goes without a word; so
+it does when the file is locked, and when the run publishes a file item on that
+binary. A file somebody put there under that name in between cannot be told from
+the one the upload left, so the run locks it and says so. Bytes that go over a
+file Canvas already has get no such mark: when their answer is lost, that file
+is as open or as locked as it was. A command that renames the file, its item or
+its module carries the mark to the new path (`moveUploadMarks` in
 `lib/sync/state.js`) and leaves the place in it, which is where the upload went.
 So a published item whose file goes up to its new place does not take the mark
 away (`isSentTo`): the next run still locks the first file.
@@ -1454,20 +1454,30 @@ To lock a file again takes knowing that it was locked: from the file its row
 named, read before the upload, or from a file item Canvas listed on it. A file
 that neither names can be on Canvas all the same, uploaded and locked there by
 hand or forgotten by `reset-sync-state`. So before a page sends a file whose
-place the state does not know, the run reads the list of the course's files
-(`lockedInPlace`), once, and asks for the folder only when a locked file of that
-name is in it. That is one request for every hundred files of the course, which
-is the most Canvas puts on one page of a list, and one for the folder. When
-Canvas will not give the list, such a file is not sent and the page that embeds
-it fails, as when Canvas will not say what is in the place a file goes to: the
-upload could open a file somebody locked, and the next run asks again. A file
-item that goes to another file asks the same, whatever it says, and so does a
-new one, when no row names a file for its binary. A published one leaves a
-locked file locked. An unpublished one locks its file after the upload whether
-or not the file was locked before, and asks so as not to send a locked file the
-bytes it has.
+place the state does not know, the run asks what is in the folder it goes to
+(`lockedInPlace`). When Canvas will not say, such a file is not sent and the
+page that embeds it fails, as when Canvas will not say what is in the place a
+file goes to: the upload could open a file somebody locked, and the next run
+asks again. A file item that goes to another file asks the same, whatever it
+says, and so does a new one, when no row names a file for its binary. A
+published one leaves a locked file locked. An unpublished one locks its file
+after the upload whether or not the file was locked before, and asks so as not
+to send a locked file the bytes it has.
 
-So these are the runs that read the list, once each, and no other does
+The question is about one folder, so the folder answers it and not the course
+(decision 75, `filesInPlace`): one request to find the folder by its path, and
+its list, one request for every hundred files in it. Each folder is asked once a
+run, and one that is not on Canvas yet has no list to read. The first page of
+the course's own list goes before that. In a course of up to a hundred files it
+is the whole list, and answers for every folder in one request, with one more to
+find the folder when a file of that name is in it. In a larger one it says how
+many pages there are, and the run reads on where the rest takes no more requests
+than the folders still to ask, counted at two each (`foldersToAsk`): a first
+push that brings forty modules with a file each into a course with 3,000 files
+reads its thirty-one pages. Where Canvas does not say how many pages there are,
+the run reads on for more than ten folders.
+
+So these are the runs that ask it, and no other does
 (`test/sync/files-list.test.js`):
 
 - a `push` or a `sync` in which a page sends a file whose place the state does

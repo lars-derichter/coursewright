@@ -3075,6 +3075,14 @@ migration, which `npx coursewright migrate` carries out and
   a page of the course shows and that somebody locked. An item that stays on its
   file still opens it when you publish it, and so does one that comes to a file
   which only an unpublished file item of the course had closed.
+- `status`, a dry run and a run ask Canvas for less before a new file goes up in
+  a course with many files. To see whether somebody locked a file of that name
+  in its place, they read the list of all the files of the course, one request
+  for every hundred, on every `status` for as long as the new file waited. They
+  ask the folder the file goes to now. In a course with 3,000 files a `status`
+  with one new file makes 7 or 8 requests where it made 36. A course of up to a
+  hundred files takes the one request it took, and a run that brings files to
+  many modules at once still reads the list of the course, where that is less.
 
 ### For Work on Coursewright Itself
 

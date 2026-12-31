@@ -97,18 +97,20 @@ describe('An upload under a name other modules have as well', () => {
 
   // Requests for the files of that name by the size of the folder: the list has
   // a hundred files a page, so it is read where it takes fewer pages than there
-  // are files to ask for.
+  // are files to ask for. Where the course has more than one page of files, the
+  // pages of the folder are read once all the same, for a file somebody locked
+  // there (`filesInPlace`): the list is one for the two questions.
   for (const [count, size, asks] of [
     [1, 30, { files: 1, folders: 0 }],
-    [1, 300, { files: 1, folders: 0 }],
-    [1, 3000, { files: 1, folders: 0 }],
+    [1, 300, { files: 1, folders: 3 }],
+    [1, 3000, { files: 1, folders: 30 }],
     [2, 30, { files: 0, folders: 1 }],
-    [2, 300, { files: 2, folders: 0 }],
-    [2, 3000, { files: 2, folders: 0 }],
+    [2, 300, { files: 2, folders: 3 }],
+    [2, 3000, { files: 2, folders: 30 }],
     [40, 30, { files: 0, folders: 1 }],
     [40, 300, { files: 0, folders: 3 }],
     [40, 3000, { files: 0, folders: 30 }],
-    [40, 4000, { files: 40, folders: 0 }],
+    [40, 4000, { files: 40, folders: 40 }],
   ]) {
     it(`asks for the cheaper of ${count} files and a folder of ${size}`, async (t) => {
       const course = await withDiagrams(t, count);

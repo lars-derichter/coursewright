@@ -712,7 +712,17 @@ async function runSeed(
   const meddles = rng(seed + 300000);
   const world = firstWorld(r);
   let tree = treeOf(world);
-  const course = filesCourse(t, tree);
+  // One course in four has too many files for one page of their list, so a run
+  // asks the folder what is in the place of an upload (`filesInPlace`).
+  const crowd = seed % 4 === 1 ? 650 : 0;
+  const course = filesCourse(t, tree, {
+    files: Array.from({ length: crowd }, (_, n) => ({
+      id: 100000 + n,
+      folder: 'elsewhere',
+      name: `f${n}.txt`,
+      bytes: 'x',
+    })),
+  });
   course.seed = seed;
   const steps = [];
   try {
