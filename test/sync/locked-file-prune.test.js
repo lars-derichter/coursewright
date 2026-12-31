@@ -56,13 +56,13 @@ describe('a locked file that a prune would delete', () => {
       'the dry run of the prune',
       'push',
       { pruneCanvas: true, dryRun: true },
-      / {2}- 01-start\/_files\/plan\.docx \("plan\.docx"\); it is locked in Canvas\n/,
+      / {2}- 01-start\/_files\/plan\.docx \("plan\.docx"\); the file here stays; it is locked in Canvas\n/,
     ],
     [
       'the list above the question',
       'sync',
       { pruneCanvas: true },
-      / {2}- 01-start\/_files\/plan\.docx \("plan\.docx"\); it is locked in Canvas\n/,
+      / {2}- 01-start\/_files\/plan\.docx \("plan\.docx"\); the file here stays; it is locked in Canvas\n/,
     ],
     [
       'a `status`',

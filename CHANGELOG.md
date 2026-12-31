@@ -3147,6 +3147,12 @@ migration, which `npx coursewright migrate` carries out and
   item updated" and nothing here had changed. It now names the file under "Sync
   state", since the run does record what Canvas has, and a `push` no longer
   lists it.
+- "Orphaned on Canvas" no longer calls a file gone here that is still in
+  `_files/`. Each line now says what is true of what it names: gone here, still
+  here and no longer in a page, or left on Canvas by an earlier run that was to
+  delete it and could not. The heading is "Orphaned on Canvas (nothing in
+  course/ uses it any more)", and the list above the question of a prune says of
+  each embedded file whether it stays here.
 
 ### For Work on Coursewright Itself
 

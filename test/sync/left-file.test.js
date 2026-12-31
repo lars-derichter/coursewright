@@ -59,7 +59,8 @@ const deletes = (course) =>
 const listed = (id) =>
   new RegExp(
     `Orphaned on Canvas[^\\n]*\\n {2}- Canvas file ${id}: "first\\.docx", ` +
-      'which a file item was on and nothing uses any more, at [^\\n]*',
+      'which a file item was on and nothing uses any more; an earlier run was ' +
+      'to delete it and could not, at [^\\n]*',
   );
 
 /**

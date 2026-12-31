@@ -156,10 +156,10 @@ describe('an item of a module that a prune leaves on Canvas', () => {
     );
     course.remove('02-b');
     const output = await course.run('push', { pruneCanvas: true });
-    assert.match(lineOf(output, '02-b'), /\(left alone: .*Theirs/);
+    assert.match(lineOf(output, '02-b'), /; left alone: .*Theirs/);
     assert.match(
       lineOf(output, '02-b/01-two.md'),
-      /\(left alone with its module\)$/,
+      /; left alone with its module\)$/,
     );
   });
 });

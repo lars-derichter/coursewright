@@ -314,6 +314,8 @@ function orphanFooter(pruning, unconfirmed, flag, orphans) {
  */
 function orphanNotes(orphan, side, run) {
   const notes = [];
+  const here = side === 'canvas' && hereNote(orphan);
+  if (here) notes.push(here);
   if (orphan.reason) notes.push(orphan.reason);
   const held = run.heldBack.get(orphan.itemPath);
   if (orphan.coveredByModule && run.heldModules.has(orphan.moduleFolder)) {
@@ -347,8 +349,20 @@ const OLD_UPLOAD =
 const unusedBut = ({ onlyShownIn }) =>
   onlyShownIn
     ? `only ${onlyShownIn} shows, and neither Canvas nor the website has ` +
-      'that page; the file here stays'
+      'that page'
     : 'nothing embeds any more';
+
+/**
+ * Whether what is orphaned on Canvas is here as well. Of an embedded file the
+ * gather looked, unless it could not. A file that a file item was on and an item
+ * that something else is said of have no answer here.
+ */
+function hereNote(orphan) {
+  if (orphan.leftByItem || orphan.heldBy || orphan.sitePage) return '';
+  if (orphan.onlyShownIn || orphan.stillHere) return 'the file here stays';
+  if (orphan.kind === 'file' && orphan.stillHere !== false) return '';
+  return 'gone here';
+}
 
 /**
  * That such a file is locked in Canvas, by somebody who may have meant to keep
@@ -400,6 +414,10 @@ function leftOutFileLines(entries, at) {
       'without `-m`.',
   ];
 }
+
+/** Each line says whether its file is gone here, or what else left it there. */
+const ORPHANS_THERE_TITLE =
+  'Orphaned on Canvas (nothing in course/ uses it any more)';
 
 /** Said by one run only, so under `--quiet` as well. */
 const ORPHAN_FORGOTTEN_TITLE =
@@ -1355,7 +1373,8 @@ function buildReport(report, options = {}) {
           ? `module "${orphan.title}" (${plural(orphan.itemCount || 0, 'item')})`
           : orphan.kind === 'file'
             ? orphan.leftByItem
-              ? `"${orphan.title}", which a file item was on and nothing uses any more`
+              ? `"${orphan.title}", which a file item was on and nothing uses ` +
+                'any more; an earlier run was to delete it and could not'
               : `embedded file "${orphan.title}", which ` +
                 `${unusedBut(orphan)}${lockedNote(orphan)}`
             : `${orphan.canvasType} "${orphan.title || orphan.itemPath}"` +
@@ -1383,7 +1402,7 @@ function buildReport(report, options = {}) {
       section(title, body);
     };
     list(
-      'Orphaned on Canvas (gone locally, still there)',
+      ORPHANS_THERE_TITLE,
       canvasOrphans.filter(
         (orphan) => !orphan.sitePage && !isForgotten(orphan),
       ),
@@ -1772,6 +1791,7 @@ module.exports = {
   outsideName,
   checkModuleFilter,
   OLD_UPLOAD,
+  hereNote,
   unusedBut,
 
   lockedNote,

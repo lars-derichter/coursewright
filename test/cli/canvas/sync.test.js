@@ -1611,7 +1611,7 @@ describe('the sync report', () => {
       'Would apply',
       'A sync would apply',
       'Adopted (matched to something already in Canvas)',
-      'Orphaned on Canvas (gone locally, still there)',
+      'Orphaned on Canvas (nothing in course/ uses it any more)',
       'Orphaned locally (gone from Canvas, still here)',
       'Conflicts resolved',
       'Skipped',

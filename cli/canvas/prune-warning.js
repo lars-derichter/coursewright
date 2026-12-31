@@ -9,7 +9,13 @@ const {
   countSubmissionRisk,
   submissionWarningLines,
 } = require('./backup-warning');
-const { OLD_UPLOAD, lockedNote, plural, unusedBut } = require('./report');
+const {
+  OLD_UPLOAD,
+  hereNote,
+  lockedNote,
+  plural,
+  unusedBut,
+} = require('./report');
 const log = require('../logger');
 const { visible } = require('../../lib/visible-text');
 const { namesInModule } = require('./named-changes');
@@ -447,8 +453,10 @@ async function describeCanvasPrune(
       const why = action.onlyShownIn
         ? `, which ${visible(unusedBut(action))}`
         : '';
+      const here = hereNote({ kind: 'file', ...action });
       log.info(
         `  - ${visible(action.itemPath)} ("${visible(action.title)}")${why}` +
+          (here && `; ${here}`) +
           lockedNote(action),
       );
     }
