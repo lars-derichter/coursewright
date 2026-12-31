@@ -44,8 +44,9 @@ the Coursewright repository, is rendered through all three outputs by a test,
 one check per construct per output. Besides footnotes on Canvas, it records
 these gaps, each still to be fixed:
 
-- An alert marker in lower case (`> [!tip]`) is an alert in the exports only;
-  the website and Canvas show it as a quote. Write the marker in capitals.
+- An alert marker in lower case (`> [!tip]`) is an alert on GitHub only: the
+  website, Canvas and the exports show a quote that starts with "[!tip]". Write
+  the marker in capitals.
 - A `<script>` element, which GitHub shows as text, is in what a push sends to
   Canvas as it is, and Canvas removes it when it saves the page.
 

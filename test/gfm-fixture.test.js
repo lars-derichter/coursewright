@@ -453,6 +453,9 @@ describe(
     before(() => {
       typst = renderExport();
     });
-    declare(TYPST_CHECKS, () => typst, {});
+    declare(TYPST_CHECKS, () => typst, {
+      'an alert with a lowercase marker':
+        'C-22: the export reads only an uppercase marker, as the website does',
+    });
   },
 );

@@ -964,6 +964,10 @@ migration, which `npx coursewright migrate` carries out and
   sends each of these closed, where the website ends it. Your page keeps the
   comment as you typed it. A page that is on Canvas already gets the correction
   when it next changes.
+- A PDF or Word export reads the marker of an alert as the website and Canvas
+  do: in capitals. `> [!note]` was an alert in the document and a quote that
+  starts with "[!note]" in the other two; it is that quote in the document too
+  now. Write `> [!NOTE]` for an alert in all three.
 - A PDF or Word export shows a marker further down in a quote, `> [!NOTE]` under
   a line `> text`, as the text it is on the website and on Canvas. It started an
   alert there, in the document only.
@@ -2969,13 +2973,12 @@ migration, which `npx coursewright migrate` carries out and
   website's markdown pipeline, the Canvas converter and the export's pandoc
   call, with one assertion per construct per output. A construct an output lacks
   is a `todo` test named by its finding: footnotes on Canvas (S-14), lowercase
-  alert markers on the website and Canvas (C-22) and a `<script>` in what a push
-  sends (S-32). The export has none left. That the website serves a `<script>`
-  as the author wrote it is held as an ordinary test. The export half skips,
-  saying so, without pandoc; the `export` job in CI runs it, with
-  `test/export/page-content.test.js`, which holds what a page's own text can and
-  cannot do in an export. `docs/markdown.md` and `docs/limitations.md` list the
-  gaps.
+  alert markers in all three (C-22) and a `<script>` in what a push sends
+  (S-32). That the website serves a `<script>` as the author wrote it is held as
+  an ordinary test. The export half skips, saying so, without pandoc; the
+  `export` job in CI runs it, with `test/export/page-content.test.js`, which
+  holds what a page's own text can and cannot do in an export.
+  `docs/markdown.md` and `docs/limitations.md` list the gaps.
 - Every release commit bumps `vscode/package.json` with
   `npm --prefix vscode version` and renames `## Unreleased` in
   `vscode/CHANGELOG.md`, and `npm test` fails when the extension's version
