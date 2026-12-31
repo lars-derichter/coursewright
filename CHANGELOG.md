@@ -3246,6 +3246,10 @@ migration, which `npx coursewright migrate` carries out and
   trade their files. They left out that name and could announce that a file
   would be left locked, or opened, where the run then said something else about
   it.
+- When two file items trade their files in one run while a page shows one of
+  them, the file of that page keeps its name on Canvas. It got the name of the
+  other file, so a student who downloaded it from the page saved `plan.docx` as
+  `own-1.docx`, and the item that came to it was put on a second file.
 
 ### For Work on Coursewright Itself
 

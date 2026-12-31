@@ -76,4 +76,28 @@ describe('two file items that trade their binaries in one run', () => {
       }
     });
   }
+
+  for (const { what, ...how } of CASES) {
+    it(`leave the file of the page its name: ${what}`, async (t) => {
+      const { course, plan, id } = await traded(t, how);
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0);
+      assert.equal(course.state().files[plan].canvas_file_id, id);
+      const file = course.canvas.file(id);
+      assert.equal(`${file.folder}/${file.name}`, plan);
+      // The item that comes to it is on that file, and not on a second one.
+      const { items } = course.state().modules['02-next'];
+      assert.equal(items[TWO].canvas_id, id);
+      assert.equal(file.published, true);
+      assert.deepEqual(lockLines(out), [
+        `opened ${plan} 01-start/01-basics.md ${TWO}`,
+      ]);
+      assert.deepEqual(
+        course.canvas.fileList().filter((name) => name.endsWith('.docx')),
+        [plan, OWN].sort(),
+      );
+      await course.run('push');
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
 });
