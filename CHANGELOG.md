@@ -2909,6 +2909,15 @@ migration, which `npx coursewright migrate` carries out and
   uses Canvas the warning about a player or a frame is gone for one in a comment
   or in an indented block of code, which no output shows as a player. Nor does
   `validate` name a tag that does not exist in a comment that is never closed.
+- A line of three backticks inside a comment no longer hides the links below the
+  comment. With `<!--`, a line of backticks and `-->`, a page you had put a code
+  example aside on, every link and image under the comment counted as code down
+  to the end of the page: `validate` and `check-links` did not check them, a
+  rename did not follow them, and a push sent the page without the files they
+  name, with links that led nowhere on Canvas. A block that opens in a comment
+  now ends with it. A block that is closed inside the comment is still code. The
+  next push of such a page uploads the files it missed and sends the page once
+  more, with their addresses.
 - A command that renames, moves or deletes an item or a module reads a backslash
   in a link as part of a name on every system, as the website does. On macOS and
   Linux one file with a backslash in its name, `02-a\b.md`, stopped such a

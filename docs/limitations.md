@@ -742,7 +742,10 @@ elsewhere and a few kinds of link fall outside that:
 - **Code.** A link inside a fenced block or an inline code span is an example
   and is left alone on purpose. An indented code block, or a fence inside a
   blockquote, is not recognised as code, so links in it are rewritten like any
-  other.
+  other. A fenced block inside a comment is code where it is closed in the
+  comment; one that is left open there ends with the comment, so the links below
+  it are read. Where the website ends a comment early, at a list item that
+  follows the one it starts in, a block in the rest of it is read as text.
 - **Comments.** A link in markdown inside an HTML comment is followed, so a line
   you commented out leads to the right file when you put it back. An address in
   a tag inside a comment, `<!-- <a href="02-setup.md">…</a> -->`, is not. Code

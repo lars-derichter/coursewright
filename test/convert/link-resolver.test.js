@@ -576,6 +576,99 @@ describe('extractFileReferences', () => {
       assert.deepEqual(refs, ['01-intro/_files/after.png']);
     });
   });
+
+  describe('a fence line inside a comment', () => {
+    const refsIn = (lines) =>
+      extractFileReferences(lines.join('\n'), '01-intro/01-welcome.md');
+
+    it('ends with the comment, and the page is read on after it', () => {
+      for (const [open, fence, close] of [
+        ['<!--', '```', '-->'],
+        ['<!-- an example I took out', '```js', 'const a = 1; -->'],
+        ['<!--', '~~~', '-->'],
+        ['  <!--', '  ```', '  -->'],
+        ['<!--', '- ```', '-->'],
+        ['- <!--', '  ```', '  -->'],
+        ['1. <!-- old step', '```', '-->'],
+        ['> <!--', '```', '-->'],
+      ]) {
+        const refs = refsIn([
+          'Text.',
+          '',
+          open,
+          fence,
+          close,
+          '',
+          '![After](_files/after.png) and [a file](_files/plan.pdf)',
+        ]);
+        assert.deepEqual(
+          refs,
+          ['01-intro/_files/after.png', '01-intro/_files/plan.pdf'],
+          `${open} ${fence} ${close}`,
+        );
+      }
+    });
+
+    it('opens no fence on the last line of the comment', () => {
+      const refs = refsIn([
+        '<!--',
+        '``` -->',
+        '',
+        '![After](_files/after.png)',
+      ]);
+      assert.deepEqual(refs, ['01-intro/_files/after.png']);
+    });
+
+    it('keeps a block that is closed in the comment for code', () => {
+      const refs = refsIn([
+        '<!--',
+        '```md',
+        '![Example](_files/example.png)',
+        '```',
+        '![Put aside](_files/aside.png)',
+        '-->',
+        '',
+        '![After](_files/after.png)',
+      ]);
+      assert.deepEqual(refs, [
+        '01-intro/_files/aside.png',
+        '01-intro/_files/after.png',
+      ]);
+    });
+
+    it('leaves a comment in a block of code what it is', () => {
+      const refs = refsIn([
+        '```html',
+        '<!--',
+        '```',
+        '',
+        '![Shown](_files/shown.png)',
+        '',
+        '```',
+        '![Code](_files/code.png) -->',
+        '```',
+      ]);
+      assert.deepEqual(refs, ['01-intro/_files/shown.png']);
+    });
+
+    it('reads a comment on where the website ends it at the next item', () => {
+      // The website ends the comment with its item there, and shows a block of
+      // code: docs/limitations.md says so.
+      const refs = refsIn([
+        '- <!--',
+        '- ```',
+        '  ![Code](_files/code.png) -->',
+        '  ```',
+      ]);
+      assert.deepEqual(refs, ['01-intro/_files/code.png']);
+    });
+
+    it('leaves a block open in a comment that nothing closes', () => {
+      // The website shows nothing after such a comment either.
+      const refs = refsIn(['<!--', '```', '', '![After](_files/after.png)']);
+      assert.deepEqual(refs, []);
+    });
+  });
 });
 
 // --- replaceOutsideCode ---
