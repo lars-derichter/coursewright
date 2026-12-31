@@ -60,6 +60,24 @@ describe('an <img srcset> in a course that uses Canvas', () => {
     const body = `${picture}\n\n\`${IMAGE}\`\n\n\`\`\`html\n${IMAGE}\n\`\`\`\n\n<img src="_files/a.png" srcset="" alt="A">`;
     assert.deepEqual(warned(t, body), []);
   });
+
+  it('gets none for one in an indented block of code, or in a comment', (t) => {
+    for (const body of [
+      `Text:\n\n    ${IMAGE}`,
+      `- a\n\n      ${IMAGE}`,
+      `> \`\`\`\n> ${IMAGE}\n> \`\`\``,
+      `<!--\n${IMAGE}\n\n${IMAGE}\n-->`,
+    ]) {
+      assert.deepEqual(warned(t, body), [], body);
+    }
+  });
+
+  it('gets it with the line of the one that shows, below such an example', (t) => {
+    const body = `Text:\n\n    ${IMAGE}\n\n<div>\n    ${IMAGE}\n</div>`;
+    const found = warned(t, body);
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(found[0], /01-one\.md:11: Canvas drops/);
+  });
 });
 
 describe('an <img srcset> in a course that does not use Canvas', () => {

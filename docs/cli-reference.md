@@ -398,8 +398,8 @@ an `<img srcset>` gets one with the line of the first: Canvas shows the image in
 its `src` alone, and the warning gives the `<picture>` to write instead. So does
 a page with a footnote, and each file in `_files/` that a player or a frame in
 HTML names, or a definition (`[d]: _files/diagram.png`): a push uploads neither.
-A tag in a comment, in a fenced block or in a span of code counts for none of
-them; in an indented block of code an `<img srcset>` still does. See
+None of them counts in a comment or in code, a fenced or an indented block as
+well as a span. See
 [Push and Pull Are Not a Merge](limitations.md#push-and-pull-are-not-a-merge).
 
 ## Modules

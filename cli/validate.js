@@ -25,6 +25,7 @@ const {
   markdownTokens,
 } = require('../lib/convert/markdown-tokens');
 const { shownHtml, unknownHtmlTags } = require('../lib/convert/raw-html');
+const { maskCode, maskLiteral } = require('../lib/export/mask');
 const {
   linksIn,
   schemeLinksAmong,
@@ -133,11 +134,11 @@ function referenceDefinitions(tokens) {
 const FOOTNOTE_DEFINITION = new RegExp(`^ {0,3}${FOOTNOTE_LABEL}`, 'm');
 
 /**
- * The line of the body's first footnote definition outside code, counted from
- * the start of the body, or 0 when it has none.
+ * The line of the body's first footnote definition outside code, comments and
+ * other HTML, counted from the start of the body, or 0 when it has none.
  */
 function firstFootnoteLine(body) {
-  const masked = maskCodeRegions(body);
+  const masked = maskLiteral(body);
   const match = FOOTNOTE_DEFINITION.exec(masked);
   return match ? masked.slice(0, match.index).split('\n').length : 0;
 }
@@ -652,12 +653,14 @@ function tagWarnings(relativePath, raw, body, tokens) {
 /**
  * The warning about the versions of an image that Canvas never shows: it stores
  * an `<img>` without its `srcset`, whatever is in it (measured on 27 December
- * 2026). One for a page, with the line of the first.
+ * 2026). One for a page, with the line of the first that is no code.
  */
-function srcsetWarnings(relativePath, scannable) {
-  const [first] = htmlAddresses(scannable, { img: 'srcset' });
+function srcsetWarnings(relativePath, raw, body) {
+  const masked = maskCode(body);
+  const [first] = htmlAddresses(masked, { img: 'srcset' });
   if (!first) return [];
-  const line = scannable.slice(0, first.at).split('\n').length;
+  const line =
+    linesBefore(raw, body) + masked.slice(0, first.at).split('\n').length;
   return [
     `${relativePath}:${line}: Canvas drops the srcset of an <img>, so students there see the image in its src and none of the others. Canvas keeps the srcset of a <source> in a <picture>: write <picture><source srcset="…"><img src="…"></picture>.`,
   ];
@@ -1069,7 +1072,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       warnings.push(...found.unsure);
       warnings.push(...rootSiteWarnings(item.relativePath, found.atRoot));
       if (onCanvas) {
-        warnings.push(...srcsetWarnings(item.relativePath, scannable));
+        warnings.push(...srcsetWarnings(item.relativePath, raw, body));
       }
       if (found.onSite.length > 0) {
         warnings.push(

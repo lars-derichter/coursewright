@@ -964,6 +964,10 @@ migration, which `npx coursewright migrate` carries out and
   sends each of these closed, where the website ends it. Your page keeps the
   comment as you typed it. A page that is on Canvas already gets the correction
   when it next changes.
+- `npx coursewright validate` no longer warns about an `<img srcset>` in an
+  indented block of code, nor about a footnote in a comment or in a block of
+  HTML. No output shows either, and the line it gave could be that of the
+  example instead of the one that shows.
 - `npx coursewright validate` and the website read a `file_ref` with a
   backslash, `_files\plan.png`, as a path on every system. On macOS and Linux
   both took the backslash for a letter of a name: `validate` reported a file

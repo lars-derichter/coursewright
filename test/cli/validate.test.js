@@ -665,6 +665,27 @@ describe('validateModules — footnotes', () => {
     );
     assert.deepEqual(runOnCanvas().warnings, []);
   });
+
+  it('says nothing about one in a comment or in a block of HTML', () => {
+    for (const body of [
+      '<!--\nA claim.[^1]\n\n[^1]: The source.\n-->',
+      '<!-- A claim.[^1]\n[^1]: Source. -->',
+      '<div>\n[^1]: The source.\n</div>',
+    ]) {
+      writeItem('01-page.md', `---\ntitle: Page\n---\n\nText.\n\n${body}\n`);
+      assert.deepEqual(runOnCanvas().warnings, [], body);
+    }
+  });
+
+  it('gives the line of the first one that shows, below a comment', () => {
+    writeItem(
+      '01-page.md',
+      '---\ntitle: Page\n---\n\n<!--\n[^1]: Old.\n-->\n\nA claim.[^1]\n\n[^1]: The source.\n',
+    );
+    const { warnings } = runOnCanvas();
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /^01-module\/01-page\.md:11: footnotes show on/);
+  });
 });
 
 describe('validateModules — raw HTML file references', () => {
