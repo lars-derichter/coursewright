@@ -2476,6 +2476,12 @@ migration, which `npx coursewright migrate` carries out and
   where it was silent, and `npx coursewright validate` warns in the same words,
   for `../` as well. The line about a link to an `.mdx` page has these words
   too. What goes to Canvas is the same: the link as it is written.
+- A push that cannot find a file whose address on the page has a backslash says
+  what `validate` and the website build say: a backslash is part of a name in an
+  address, on every system, so write `/` between folders. On Windows it named
+  the file with `%5C`, which is not what the page has. For an image whose
+  address is a folder it says that an image needs a file, and calls the course
+  folder `course/` and not `./`.
 - `npx coursewright setup`, `init`, `reset-canvas` and `reset-sync-state` show a
   line break and any other control character in the title of the course or in a
   name on Canvas as its escape, `\u000a`, as the other commands do. So do the

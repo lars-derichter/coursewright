@@ -5,6 +5,7 @@ const path = require('path');
 
 const { cliProject, page } = require('../helpers/cli-project');
 const { filesCourse } = require('../helpers/files-course');
+const { backslashNote } = require('../../lib/paths/address');
 
 /**
  * A link to what only the website has a page for: a push says so and leaves the
@@ -226,12 +227,60 @@ describe('a push of a page that links to what only the website has', () => {
       said.sort(),
       [
         '[sync] Referenced file not found: 01-a/_files/b.txt',
-        '[sync] Referenced file not found: extra/',
+        '[sync] Referenced file not found: extra/ (a folder, and an image needs a file)',
         '[sync] Referenced file not found: gone/',
       ],
       output,
     );
   });
+
+  it('says nothing of an address that names no file', async (t) => {
+    // `[home](../)` once gave "Referenced file not found: ./".
+    const { output } = await pushed(
+      t,
+      '[a](./) [b](../) [c](.) [d](..) [e](#top) [f](?q) [g](../extra/)',
+    );
+    assert.doesNotMatch(output, /not found/);
+  });
+
+  it('names `course/` for an image that is that folder', async (t) => {
+    const { said, output } = await pushed(t, '![a](../)');
+    assert.ok(
+      said.includes(
+        '[sync] Referenced file not found: course/ (a folder, and an image needs a file)',
+      ),
+      output,
+    );
+  });
+
+  for (const [system, sep] of [
+    ['here', path.sep],
+    ['on Windows', path.win32.sep],
+  ]) {
+    it(`says that a backslash is part of a name, ${system}`, async (t) => {
+      const real = path.sep;
+      path.sep = sep;
+      try {
+        const { said, output } = await pushed(
+          t,
+          '![a](_files\\a.png) [b](_files%5Cb.pdf) [c](_files/c.pdf)',
+          { '01-a/_files/a.png': 'a', '01-a/_files/b.pdf': 'b' },
+        );
+        const note = backslashNote('\\');
+        assert.deepEqual(
+          said.sort(),
+          [
+            '[sync] Referenced file not found: 01-a/_files/c.pdf',
+            `[sync] Referenced file not found: 01-a/_files\\a.png${note}`,
+            `[sync] Referenced file not found: 01-a/_files\\b.pdf${note}`,
+          ],
+          output,
+        );
+      } finally {
+        path.sep = real;
+      }
+    });
+  }
 
   it('says nothing of a link to a page of the course or a part of this one', async (t) => {
     const { said, output } = await pushed(
