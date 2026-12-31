@@ -81,8 +81,10 @@ const RANGE = 6;
  * for an item that says `published: false` (1923), gave a page an open copy of a
  * locked one (2019), opened one that an unpublished item on Canvas still had
  * closed (908), or left a new one open, unknown to the state, when the answer to
- * its upload was lost (76). In one (2272) a pull renamed the file items here,
- * because the run before it had put one above the page a cut-off run had made.
+ * its upload was lost (76). One did not name a file that it opened, since the
+ * upload had given it another id (1203). In one (2272) a pull renamed the file
+ * items here, because the run before it had put one above the page a cut-off run
+ * had made.
  *
  * And two for what a preview says that no seed of the range brings up: a line
  * that hangs on what is in a locked file (138), and a file that would go up
@@ -90,8 +92,8 @@ const RANGE = 6;
  * that never played its plan through a second time passed `npm test`.
  */
 const WITNESSES = [
-  34, 76, 138, 139, 343, 431, 575, 632, 776, 908, 954, 1198, 1416, 1735, 1923,
-  2019, 2272, 2425,
+  34, 76, 138, 139, 343, 431, 575, 632, 776, 908, 954, 1198, 1203, 1416, 1735,
+  1923, 2019, 2272, 2425,
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
@@ -103,20 +105,16 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
  * upload (16, 19). And a page that comes to a locked file in the run that takes
  * an item to its binary opened it (1800), and a preview did not know that a file
  * gets another name where its own is taken (2254), or took it for the file of a
- * page that has that name (2026). An item outside a run with
- * `-m` whose old file that run replaced was in a conflict, and closed (225).
+ * page that has that name (2026), and asked what is in one that the run deletes
+ * first (892). An item outside a run with `-m` whose old file that run replaced
+ * was in a conflict, and closed (225), and one that came back with the contents
+ * it had was not sent (677). An item got a second copy of a file whose new id a
+ * lost answer had held back (1308). Two are for what a run says that Canvas
+ * refused a read (1128, 1148).
  */
 const DRAWN = [
   ...SEEDS.slice(0, RANGE),
-  8,
-  10,
-  13,
-  16,
-  19,
-  225,
-  1800,
-  2026,
-  2254,
+  ...[8, 10, 13, 16, 19, 225, 677, 892, 1128, 1148, 1308, 1800, 2026, 2254],
 ];
 
 /**
@@ -655,8 +653,13 @@ async function runAndCheck(
       ? { output: await course.run(command, options) }
       : await course.unanswered(command, unansweredAt, options);
   const failed = process.exitCode !== 0;
-  // Nothing but the read was refused, and the preview was refused it too.
-  if (dry && failed && forbidden) {
+  // Nothing but the read was refused, and the preview was refused it too. Not
+  // where it had the file from a list: it asks for no file that a list gave it,
+  // and the run asks once more before it takes the lock off.
+  const isListedOnly =
+    /would not unlock it \(Canvas API GET/.test(output) &&
+    asked.some((url) => /\/files\?/.test(url));
+  if (dry && failed && forbidden && !isListedOnly) {
     assert.match(dry, COULD_NOT_ASK, `a refused read\n${output}`);
   }
   // A run that failed got an answer to a write that a preview cannot foresee.
@@ -712,7 +715,10 @@ async function runAndCheck(
         publishedIn(course, itemPath) !== true,
     );
     // Beside a locked file that somebody renamed, the binary goes up again under
-    // its own name and is locked as that one is. The report says so. And after a
+    // its own name and is locked as that one is. The report says so. A run that
+    // Canvas refused the read of a file cannot tell that a page of its own sent
+    // new contents over it, so the row of an item outside the run keeps the old
+    // id until Canvas answers; the report names the item. And after a
     // run that was refused the read of a file, a new item on it sent the same
     // bytes again, and an item that leaves that file reads as closed by somebody
     // in Canvas: in doubt its next file is closed, and the report names it.
@@ -720,7 +726,7 @@ async function runAndCheck(
       listedUnder(`Locked on Canvas${title}`, output),
     );
     if (
-      (renaming || afterRefusal) &&
+      (renaming || forbidden || afterRefusal) &&
       told.some((line) => line.includes(`(Canvas file ${file.id})`))
     ) {
       continue;
