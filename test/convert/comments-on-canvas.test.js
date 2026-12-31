@@ -215,3 +215,23 @@ describe('what Canvas shows of a page with a comment', () => {
     assert.ok(growth(markdownToHtml, page) < 4);
   });
 });
+
+/**
+ * A line that starts with a comment is a block of HTML to CommonMark, and so
+ * to marked and to pandoc; the website's reader of comments takes the comment
+ * out first and reads the rest as markdown. No page has such a line, so it is
+ * stated in docs/limitations.md and held here.
+ */
+describe('text behind a comment that starts its line', () => {
+  it('goes to Canvas as typed, where the website formats it', () => {
+    assert.equal(
+      markdownToHtml('<!-- a --> See **this** [page](02-b.md)'),
+      '<!-- a --> See **this** [page](02-b.md)',
+    );
+    assert.equal(shown('<!-- a --> See **this**'), 'See **this**');
+  });
+
+  it('is formatted behind a comment further on in the line', () => {
+    assert.equal(shown('See <!-- a --> **this**'), 'See this');
+  });
+});

@@ -102,6 +102,12 @@ Their short list, in full:
   item, the website can also read a fenced block of code as lines of that quote,
   and a `<!--` in it as one more comment, where Canvas and an export show the
   code. Close the comment.
+- **Text behind a comment that starts its line is not formatted on Canvas or in
+  a PDF or Word export.** `<!-- note --> See **this** [page](02-setup.md)` is a
+  sentence with bold text and a link on the website. To GitHub Flavored Markdown
+  a line that starts with a comment is a block of HTML to its end, so Canvas and
+  an export print the rest as typed, asterisks and brackets included, and the
+  link leads nowhere. Write the comment behind the text or on a line of its own.
 - **A comment can leave an empty item in the markdown export.** A list item, a
   quote or a footnote that held nothing else goes with its marker, but for an
   item of a numbered list with another item under it, since that one would get
