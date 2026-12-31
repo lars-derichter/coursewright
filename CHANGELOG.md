@@ -979,6 +979,10 @@ migration, which `npx coursewright migrate` carries out and
   finds the file now, as it did on Windows, and warns on every system: write
   `_files/plan.png`, which a push from macOS and Linux needs. It reads a
   `quiz_ref` the same way.
+- `npx coursewright movetomodule-item` takes the file of a wrapper along to the
+  other module when its `file_ref` is typed with a backslash, `_files\plan.pdf`.
+  It read that as one name, found no such file and left the binary behind in the
+  module the wrapper came from.
 - A PDF or Word export reads the marker of an alert as the website and Canvas
   do: in capitals. `> [!note]` was an alert in the document and a quote that
   starts with "[!note]" in the other two; it is that quote in the document too

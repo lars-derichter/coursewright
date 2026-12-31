@@ -179,6 +179,23 @@ describe('movetomodule-item carries the item’s own assets', () => {
     assert.doesNotMatch(result.stderr, /file_ref changes/);
   });
 
+  it('moves the binary of a wrapper that names it with a backslash', () => {
+    const text = wrapper('Handout', '_files\\handout.pdf');
+    const dir = project({
+      'course/01-old/02-handout.md': text,
+      'course/01-old/_files/handout.pdf': '%PDF-1.4',
+    });
+
+    const result = move(dir, '01-old/02-handout.md');
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(exists(dir, 'course/01-old/_files/handout.pdf'), false);
+    assert.equal(read(dir, 'course/02-new/_files/handout.pdf'), '%PDF-1.4');
+    // It leads there as typed, so the wrapper is the file it was.
+    assert.equal(read(dir, 'course/02-new/02-handout.md'), text);
+    assert.doesNotMatch(result.stderr, /file_ref changes/);
+  });
+
   it('leaves an image another page uses, and repoints the moved page', () => {
     const dir = project({
       'course/01-old/02-page.md': page(

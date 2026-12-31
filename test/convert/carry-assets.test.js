@@ -119,6 +119,23 @@ describe('planAssetCarry', () => {
     );
   });
 
+  it('reads a backslash in a file_ref as the slash between two folders', () => {
+    const courseDir = course({
+      '01-a/02-w.md':
+        '---\ntitle: W\ncanvas_type: file\nfile_ref: _files\\sub\\h.pdf\n---\n',
+      '01-a/_files/sub/h.pdf': 'pdf',
+      '02-b/01-q.md': page('q'),
+    });
+    const plan = planAssetCarry(
+      path.join(courseDir, '01-a/02-w.md'),
+      path.join(courseDir, '02-b'),
+      { courseDir },
+    );
+    assert.deepEqual(plan.moves, [
+      { asset: '_files/sub/h.pdf', fileRef: true },
+    ]);
+  });
+
   it('counts another wrapper’s file_ref as a use', () => {
     const courseDir = course({
       '01-a/01-p.md': page('[pdf](_files/h.pdf)'),
