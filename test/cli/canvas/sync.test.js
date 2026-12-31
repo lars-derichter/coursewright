@@ -1645,7 +1645,7 @@ describe('the sync report', () => {
     // A skip carries its remedy.
     assert.match(text, /05-dirty\.md \(git-dirty\): Commit or stash/);
     // Ordering names the side per module, and prints both orders on a skip.
-    assert.match(text, /01-intro: took the Canvas order/);
+    assert.match(text, /01-intro: would take the Canvas order/);
     assert.match(text, /02-next\/02-b\.md → 02-next\/01-a\.md/);
     // An adoption names the object it claimed, and links to it.
     assert.match(text, /11-claimed\.md: page "Claimed"/);
@@ -2252,7 +2252,7 @@ describe('the sync report', () => {
     ]);
   });
 
-  it('reads a reorder as taken in a preview, where nothing has run', () => {
+  it('says of a reorder in a preview that the run would make it', () => {
     // No applied list means nothing was executed, so the planner's flag is all
     // there is to go on — which is what `--dry-run` and `status` both want.
     const plan = planOf(
@@ -2272,7 +2272,7 @@ describe('the sync report', () => {
 
     assert.deepEqual(buildReport(plan).slice(-2), [
       'Ordering',
-      '  - 01-intro: took the local order: policy local.',
+      '  - 01-intro: would take the local order: policy local.',
     ]);
   });
 

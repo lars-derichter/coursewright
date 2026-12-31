@@ -802,7 +802,7 @@ describe('npx coursewright push, when Canvas was reordered', () => {
     assert.equal(fs.readFileSync(file, 'utf8'), before);
     const text = printed(out);
     assert.match(text, /Would apply/);
-    assert.match(text, /01-intro: took the local order: `--reorder`/);
+    assert.match(text, /01-intro: would take the local order: `--reorder`/);
   });
 
   it('promises no answer for a contested order, and names who does ask', async () => {

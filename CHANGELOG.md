@@ -3253,6 +3253,8 @@ migration, which `npx coursewright migrate` carries out and
 - A file item in a module outside a run with `-m` is in no conflict either when
   you pointed it at another file here and the run replaces the file it was on.
   The next run said "Conflicts resolved" of it, and could lock its new file.
+- A dry run says of a module whose order differs that it "would take the local
+  order" or "would take the Canvas order", where it said "took".
 
 ### For Work on Coursewright Itself
 

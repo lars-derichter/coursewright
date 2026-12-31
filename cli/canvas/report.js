@@ -1781,7 +1781,8 @@ function buildReport(report, options = {}) {
       const from =
         entry.winner === 'local' ? 'the local order' : 'the Canvas order';
       if (reorderLanded(entry, run)) {
-        return `  - ${entry.folder}: took ${from}: ${entry.reason}.`;
+        const took = run.executed ? 'took' : 'would take';
+        return `  - ${entry.folder}: ${took} ${from}: ${entry.reason}.`;
       }
       // Decided but never carried out, which is not the same as undecided: the
       // two sides are still in different orders, and this line is the only
