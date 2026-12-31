@@ -571,6 +571,28 @@ return filters
     assert.equal(typst.match(/#strong\[|#link\(|#footnote\[|^= /gm).length, 3);
   });
 
+  it('reads a line of a table without a `|` as a row', () => {
+    // pandoc takes such a line for text and then sees no table at all, so the
+    // exporter hands each one over with a `|` at both ends.
+    const pages = [
+      ['Name\n|---|\n| Ada |\nGrace', ['Name', 'Ada', 'Grace']],
+      ['> [!NOTE]\n> |---|\n> | marked |', ['[!NOTE]', 'marked']],
+    ];
+    for (const [body, rows] of pages) {
+      const typst = render(body);
+      assert.equal(typst.match(/#table\(/g)?.length, 1, typst);
+      assert.match(typst, /columns: 1,/);
+      assert.doesNotMatch(typst, /#alert\(/);
+      assert.doesNotMatch(plain(typst), /\|-/, typst);
+      for (const row of rows) assert.ok(plain(typst).includes(`[${row}]`), row);
+
+      const xml = render(body, 'docx');
+      assert.equal(xml.match(/<w:tbl>/g)?.length, 1, body);
+      assert.equal(xml.match(/<w:tr[ >]/g)?.length, rows.length, body);
+      assert.doesNotMatch(wordText(xml), /\|-/, body);
+    }
+  });
+
   it('breaks a line at a <br>, in a table cell too', () => {
     const body = 'One<br>two <BR/>\nthree.\n\n| Cell |\n| ---- |\n| a<br />b |';
     const typst = render(body);
