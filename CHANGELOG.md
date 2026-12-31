@@ -2880,6 +2880,14 @@ migration, which `npx coursewright migrate` carries out and
   sync or with the next push. Where the file changed on Canvas as well, a pull
   takes it and names the file it wrote over, and a sync follows `--conflict`.
   See [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
+- `npx coursewright validate` says what will not sync in a course that uses
+  Canvas alone. A player or a frame written as HTML, a file behind a definition
+  (`[d]: _files/diagram.png`) and a footnote show on the website and in the
+  exports as far as those can show them, and in a course without Canvas each
+  page that had one got a warning about a push all the same. In a course that
+  uses Canvas the warning about a player or a frame is gone for one in a comment
+  or in an indented block of code, which no output shows as a player. Nor does
+  `validate` name a tag that does not exist in a comment that is never closed.
 
 ### For Work on Coursewright Itself
 

@@ -286,7 +286,8 @@ A link to a file behind a reference that starts from the page, `[plan][r]` with
 `[r]: _files/plan.pdf`, is an error as well, with the inline form that works:
 the website follows such a link to a page (`[r]: 02-setup.md`) and to nothing
 else, and its build stops on it. An image written that way is shown on the
-website and gets the warning that it does not reach Canvas.
+website, and in a course that uses Canvas it gets the warning that it does not
+get there.
 
 A link to a folder, `[next](../02-next/)`, is an error in every form, with a
 page of that folder to link to instead: the website has no page at the name of a
@@ -390,9 +391,13 @@ it, after `reset-sync-state` or in a first sync with a course that has them, a
 [claims none of them](limitations.md#push-reconciles-a-modules-item-list) and
 makes a second copy of each. Keep them if they are meant to share the title.
 
-A page with an `<img srcset>` is a warning there too, with the line of the first
-one: Canvas shows the image in its `src` alone. The warning gives the
-`<picture>` to write instead. See
+What shows on the website and not on Canvas is a warning there too. A page with
+an `<img srcset>` gets one with the line of the first: Canvas shows the image in
+its `src` alone, and the warning gives the `<picture>` to write instead. So does
+a page with a footnote, and each file in `_files/` that a player or a frame in
+HTML names, or a definition (`[d]: _files/diagram.png`): a push uploads neither.
+A tag in a comment, in a fenced block or in a span of code counts for none of
+them; in an indented block of code an `<img srcset>` still does. See
 [Push and Pull Are Not a Merge](limitations.md#push-and-pull-are-not-a-merge).
 
 ## Modules

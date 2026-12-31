@@ -21,7 +21,7 @@ const {
   silenceConfigWarnings,
 } = require('../lib/config/course-config');
 const { markdownTokens } = require('../lib/convert/markdown-tokens');
-const { unknownHtmlTags } = require('../lib/convert/raw-html');
+const { shownHtml, unknownHtmlTags } = require('../lib/convert/raw-html');
 const {
   linksIn,
   schemeLinksAmong,
@@ -661,6 +661,32 @@ function srcsetWarnings(relativePath, scannable) {
 }
 
 /**
+ * The warnings about a file reference in an HTML tag a push does not follow. It
+ * uploads and rewrites what `extractFileReferences` finds, and a player or a
+ * frame is not among that, so the tag reaches Canvas with the relative path
+ * intact and nothing behind it. An example in code does not count, and neither
+ * does a tag in a comment, which no output shows.
+ */
+function playerWarnings(relativePath, tokens) {
+  const warnings = new Set();
+  for (const html of shownHtml(tokens)) {
+    for (const match of html.matchAll(RAW_HTML_FILE_REF)) {
+      const [, tag, attr, , href] = match;
+      // An absolute or protocol URL that happens to contain "_files/" points
+      // somewhere real; only a relative path is the broken case.
+      if (!isRelativeAddress(href)) continue;
+      // Markdown has no embed syntax, so a plain link is what is suggested:
+      // that is the shape push uploads and repoints, and Canvas gives an
+      // uploaded media file a player of its own.
+      warnings.add(
+        `${relativePath}: raw HTML <${tag.toLowerCase()} ${attr.toLowerCase()}="${href}"> will not sync. Push uploads and rewrites links and images only, so this one reaches Canvas as a dead relative path. Write it as [text](${href}) instead.`,
+      );
+    }
+  }
+  return [...warnings];
+}
+
+/**
  * Why the website leaves out a page, asked of one that a link names: each file
  * is read once a run. One that is unpublished is that before it is a draft, as
  * in the build. Null for a page that is there, and for a file that is not.
@@ -783,6 +809,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
   // and its build stops by itself on a tag that is none, so the warning about
   // a tag no HTML element has would name every component and add nothing.
   const readsMdx = loadCourseConfig(projectRoot).markdown.mdx;
+  // What only a sync does wrong is no matter in a course without one.
   const onCanvas = canvasInUse({ projectRoot });
 
   // Build a set of all known relative paths for link validation
@@ -930,8 +957,9 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
 
       // Footnotes are GitHub Flavored Markdown, and the site and the exports
       // render them; the Canvas converter does not yet, so there the marker
-      // and the note arrive as plain text.
-      const footnoteLine = firstFootnoteLine(body);
+      // and the note arrive as plain text, which is nothing to a course that
+      // does not use Canvas.
+      const footnoteLine = onCanvas && firstFootnoteLine(body);
       if (footnoteLine) {
         warnings.push(
           `${item.relativePath}:${linesBefore(raw, body) + footnoteLine}: footnotes show on the website and in PDF and Word exports only. On Canvas the marker and the note arrive as plain text; write the note in the text or as a link if the page goes to Canvas.`,
@@ -1044,30 +1072,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         ),
       );
 
-      // Check for file references in an HTML tag a push does not follow. It
-      // uploads and rewrites what extractFileReferences finds, and a player or
-      // a frame is not among that, so the tag reaches Canvas with the relative
-      // path intact and nothing behind it. The same masked copy is used, so an example inside a
-      // fence or a code span does not count.
-      const seenRawRefs = new Set();
-      RAW_HTML_FILE_REF.lastIndex = 0;
-      let rawMatch;
-      while ((rawMatch = RAW_HTML_FILE_REF.exec(scannable)) !== null) {
-        const [, tag, attr, , href] = rawMatch;
-        // An absolute or protocol URL that happens to contain "_files/" points
-        // somewhere real; only a relative path is the broken case.
-        if (!isRelativeAddress(href)) continue;
-
-        const key = `${tag.toLowerCase()} ${attr.toLowerCase()} ${href}`;
-        if (seenRawRefs.has(key)) continue;
-        seenRawRefs.add(key);
-
-        // Markdown has no embed syntax, so a plain link is what is suggested:
-        // that is the shape push uploads and repoints, and Canvas gives an
-        // uploaded media file a player of its own.
-        warnings.push(
-          `${item.relativePath}: raw HTML <${tag.toLowerCase()} ${attr.toLowerCase()}="${href}"> will not sync. Push uploads and rewrites links and images only, so this one reaches Canvas as a dead relative path. Write it as [text](${href}) instead.`,
-        );
+      if (onCanvas) {
+        warnings.push(...playerWarnings(item.relativePath, tokens));
       }
 
       // Check for file references written reference-style. The same gap, one
@@ -1080,7 +1086,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       // references yet is warned about too: it is one reference away from
       // being the same broken page.
       const seenDefs = new Set();
-      for (const def of referenceDefinitions(tokens)) {
+      for (const def of onCanvas ? referenceDefinitions(tokens) : []) {
         const dest = def.href || '';
         if (!dest.includes('_files/')) continue;
         // Same skip as above: only a relative path is the broken case. One

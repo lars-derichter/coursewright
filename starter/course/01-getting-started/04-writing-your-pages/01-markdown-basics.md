@@ -159,8 +159,8 @@ handout. Two things in it can surprise you:
   backticks, as on this page. `npx coursewright validate` warns about a tag that
   does not exist, with the file and the line.
 - **Footnotes stay off Canvas.** A footnote shows on the website and in a
-  handout, but Canvas gets the marker and the note as plain text, and `validate`
-  reminds you of that:
+  handout. Canvas gets the marker and the note as plain text, and in a course
+  that uses Canvas `validate` reminds you of that:
 
   ```markdown
   A claim that needs a source.[^1]

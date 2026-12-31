@@ -68,10 +68,10 @@ Their short list, in full:
   in all three outputs (see [Markdown](markdown.md)), and a `.md` page is never
   read as MDX unless the course opts in with `markdown.mdx: true`. Footnotes are
   the largest gap: the website and the exports render them, Canvas gets the
-  marker and the note as plain text, and `npx coursewright validate` warns about
-  each page that has one. A lowercase alert marker is another, and in an export
-  so is the markup of every inline tag but `<br>`, `<sub>`, `<sup>` and `<kbd>`:
-  a `<mark>` prints as plain text. See
+  marker and the note as plain text, and in a course that uses Canvas
+  `npx coursewright validate` warns about each page that has one. A lowercase
+  alert marker is another, and in an export so is the markup of every inline tag
+  but `<br>`, `<sub>`, `<sup>` and `<kbd>`: a `<mark>` prints as plain text. See
   [What GFM Means in Practice](markdown.md#what-gfm-means-in-practice).
 - **A link in the alt text of an image is checked as a link.** The website shows
   `![see [this](other.md)](_files/plan.png)` as the image alone, with "see this"
@@ -897,16 +897,16 @@ to merge against even in principle.
   there. An `<img src="_files/diagram.png">` and an
   `<a href="_files/handout.pdf">` do go up, like an image and a link in
   markdown, and so does each file in the `srcset` of a `<source>` in a
-  `<picture>`. Write a link to what a player or a frame names instead;
-  `npx coursewright validate` warns about the attribute each of the other tags
-  names its file with: `src` on `video`, `audio`, `source`, `iframe` and
-  `embed`, and `data` on `object`. A path in the `poster` of a `<video>` or on a
-  `<track>` tag is just as dead on Canvas and is not warned about. The website
-  does show the picture of a `poster` and of a `<source srcset>`, and plays the
-  file of a `<video>`, an `<audio>`, a `<source>` and a `<track>`, so `validate`
-  and the build report one whose file is not there. A relative path in an
-  `<iframe>` is left as you typed it on the website too, and its file is not in
-  the build.
+  `<picture>`. Write a link to what a player or a frame names instead; in a
+  course that uses Canvas `npx coursewright validate` warns about the attribute
+  each of the other tags names its file with, but not in a comment or in code:
+  `src` on `video`, `audio`, `source`, `iframe` and `embed`, and `data` on
+  `object`. A path in the `poster` of a `<video>` or on a `<track>` tag is just
+  as dead on Canvas and is not warned about. The website does show the picture
+  of a `poster` and of a `<source srcset>`, and plays the file of a `<video>`,
+  an `<audio>`, a `<source>` and a `<track>`, so `validate` and the build report
+  one whose file is not there. A relative path in an `<iframe>` is left as you
+  typed it on the website too, and its file is not in the build.
 - **Canvas takes some attributes out of the HTML of a page.** The `srcset` of an
   `<img>` goes, whatever address is in it, so students get the image in its
   `src` and never one of the others. `npx coursewright validate` warns about a
@@ -926,9 +926,9 @@ to merge against even in principle.
   `![diagram][d]` with `[d]: _files/diagram.png` further down the page renders
   locally, but push reads inline destinations only, so the file is never
   uploaded and the image reaches Canvas pointing at the relative path. Write the
-  destination inline (`![diagram](_files/diagram.png)`);
-  `npx coursewright validate` warns about a definition whose destination points
-  into `_files/`. A link written that way, `[handout][h]` with
+  destination inline (`![diagram](_files/diagram.png)`); in a course that uses
+  Canvas `npx coursewright validate` warns about a definition whose destination
+  points into `_files/`. A link written that way, `[handout][h]` with
   `[h]: _files/handout.pdf`, does not reach the website either: its build stops
   on it as on a broken link, so `validate` makes it an error. A link to a page
   behind a definition (`[h]: 02-setup.md`) works everywhere. A definition that

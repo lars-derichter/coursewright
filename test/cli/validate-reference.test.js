@@ -17,6 +17,8 @@ const { _validateModules: validateModules } = require('../../cli/validate');
 
 const FILES = {
   'course.config.yml': 'title: Test\n',
+  // What will not sync is said in a course that uses Canvas alone.
+  '.canvas-sync.json': '{}',
   'course/01-intro/02-other.md': '---\ntitle: Other\n---\n\nHi\n',
   'course/01-intro/03-tabs.mdx': '---\ntitle: Tabs\n---\n\nHi\n',
   'course/01-intro/04-data.csv': 'a,b',

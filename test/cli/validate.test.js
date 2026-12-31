@@ -20,6 +20,14 @@ function run() {
 }
 
 /**
+ * The same in a course that uses Canvas, which its sync state says.
+ */
+function runOnCanvas() {
+  fs.writeFileSync(path.join(tmpDir, '.canvas-sync.json'), '{}');
+  return validateModules(scanCourse(tmpDir), tmpDir, tmpDir);
+}
+
+/**
  * Write a file inside the module folder, creating parent folders as needed.
  */
 function writeItem(relativePath, content) {
@@ -627,7 +635,7 @@ describe('validateModules — footnotes', () => {
       '01-page.md',
       '---\ntitle: Page\n---\n\nA claim.[^1]\n\n[^1]: The source.\n',
     );
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.equal(warnings.length, 1);
     assert.match(
@@ -641,7 +649,7 @@ describe('validateModules — footnotes', () => {
       '01-page.md',
       '---\ntitle: Page\n---\n\n```md\nA claim.[^1]\n\n[^1]: The source.\n```\n',
     );
-    assert.deepEqual(run().warnings, []);
+    assert.deepEqual(runOnCanvas().warnings, []);
   });
 });
 
@@ -689,7 +697,7 @@ describe('validateModules — raw HTML file references', () => {
         '<a href="_files/handout.pdf">Handout</a> <a href="00-refs.md#a">Refs</a>',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -700,7 +708,7 @@ describe('validateModules — raw HTML file references', () => {
         '<a href="09-gone.md">Gone</a> <a href="/route.md">Route</a>',
     );
 
-    const { errors } = run();
+    const { errors } = runOnCanvas();
     assert.equal(errors.length, 4, errors.join('\n'));
     assert.match(errors[0], /broken link to "\/route\.md"/);
     assert.match(errors[1], /broken link to "09-gone\.md"/);
@@ -712,7 +720,7 @@ describe('validateModules — raw HTML file references', () => {
     writePlayed('clip.mp4');
     writePage('<video src="_files/clip.mp4"></video>');
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.equal(warnings.length, 1);
     assert.match(
@@ -727,7 +735,7 @@ describe('validateModules — raw HTML file references', () => {
       '![Diagram](_files/diagram.png)\n\n[Handout](_files/handout.pdf)\n',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -738,7 +746,7 @@ describe('validateModules — raw HTML file references', () => {
         'Avoid `<a href="_files/gone.pdf">Handout</a>` in a page.\n',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -749,7 +757,7 @@ describe('validateModules — raw HTML file references', () => {
         "<object data='_files/handout.pdf'></object>\n",
     );
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 2);
     assert.match(warnings[0], /<embed src="_files\/diagram\.png">/);
     assert.match(warnings[1], /<object data="_files\/handout\.pdf">/);
@@ -758,7 +766,7 @@ describe('validateModules — raw HTML file references', () => {
   it('leaves an absolute URL that happens to contain _files/ alone', () => {
     writePage('<img src="https://example.org/_files/diagram.png">');
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -766,7 +774,7 @@ describe('validateModules — raw HTML file references', () => {
   it('does not mistake a data- attribute for src', () => {
     writePage('<div data-src="_files/diagram.png"></div>');
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.deepEqual(warnings, []);
   });
 
@@ -775,7 +783,7 @@ describe('validateModules — raw HTML file references', () => {
     // because the page still renders locally and pushes without crashing.
     writePage('<embed src="_files/diagram.png">');
 
-    const { errors } = run();
+    const { errors } = runOnCanvas();
     assert.deepEqual(errors, []);
   });
 
@@ -790,7 +798,7 @@ describe('validateModules — raw HTML file references', () => {
         '<video controls><source src="_files/clip.webm" type="video/webm"></video>\n',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(
       warnings.map((w) => w.replace(/^.*raw HTML (<[^>]+>).*$/s, '$1')),
@@ -812,7 +820,7 @@ describe('validateModules — raw HTML file references', () => {
         '<audio src="_files/clip.mp4"></audio>\n',
     );
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 2);
     assert.match(warnings[0], /<video src="_files\/clip\.mp4">/);
     assert.match(warnings[1], /<audio src="_files\/clip\.mp4">/);
@@ -821,7 +829,7 @@ describe('validateModules — raw HTML file references', () => {
   it('points a non-image embed at a markdown link', () => {
     writePage('<video src="_files/clip.mp4"></video>');
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 1);
     assert.match(
       warnings[0],
@@ -835,7 +843,7 @@ describe('validateModules — raw HTML file references', () => {
         '<object data="/_files/handout.pdf"></object>\n',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -846,7 +854,7 @@ describe('validateModules — raw HTML file references', () => {
         'Avoid `<object data="_files/handout.pdf"></object>` in a page.\n',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -854,7 +862,7 @@ describe('validateModules — raw HTML file references', () => {
   it('does not mistake a data- attribute for data', () => {
     writePage('<object data-src="_files/handout.pdf"></object>');
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.deepEqual(warnings, []);
   });
 
@@ -863,7 +871,7 @@ describe('validateModules — raw HTML file references', () => {
       '<img srcset="_files/diagram.png 1x, _files/diagram@2x.png 2x" alt="D">\n',
     );
 
-    const { errors } = run();
+    const { errors } = runOnCanvas();
     assert.equal(errors.length, 1, errors.join('\n'));
     assert.match(errors[0], /_files\/diagram@2x\.png/);
   });
@@ -875,7 +883,7 @@ describe('validateModules — raw HTML file references', () => {
         '<video poster="../../../sources/a.png"></video> <video poster="_files/100%.png"></video>\n\n' +
         '<video poster="https://example.org/a.png"></video> `<video poster="gone.png">`\n',
     );
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(warnings, []);
     assert.deepEqual(
       errors.map((line) => line.replace(/^01-module\/01-page\.md: /, '')),
@@ -895,7 +903,7 @@ describe('validateModules — raw HTML file references', () => {
         '<video src="https://example.org/clip.mp4">\n<track src="en.vtt">\n</video>\n\n' +
         '<video src="/v.mp4"></video> <iframe src="gone.html"></iframe> `<video src="gone.mp4">`\n',
     );
-    const { errors } = run();
+    const { errors } = runOnCanvas();
     assert.deepEqual(
       errors.map((line) => line.replace(/^01-module\/01-page\.md: /, '')),
       [
@@ -915,7 +923,7 @@ describe('validateModules — raw HTML file references', () => {
       '<video poster="_files/diagram.png" src="https://example.org/clip.mp4"></video>\n',
     );
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.deepEqual(warnings, []);
   });
 
@@ -923,7 +931,7 @@ describe('validateModules — raw HTML file references', () => {
     writePlayed('clip.mp4');
     writePage('<video src="_files/clip.mp4"></video>');
 
-    const { errors } = run();
+    const { errors } = runOnCanvas();
     assert.deepEqual(errors, []);
   });
 });
@@ -963,7 +971,7 @@ describe('validateModules — reference-style file references', () => {
     // C-26: the site build refuses it too (remark-course-boundary).
     writePage('See [the key][k].\n\n[k]: ../../evaluations/key.pdf');
 
-    const { errors } = run();
+    const { errors } = runOnCanvas();
     assert.equal(errors.length, 1);
     assert.match(
       errors[0],
@@ -974,7 +982,7 @@ describe('validateModules — reference-style file references', () => {
   it('warns about an image written reference-style', () => {
     writePage('![Diagram][d]\n\n[d]: _files/diagram.png');
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.equal(warnings.length, 1);
     assert.match(
@@ -991,7 +999,7 @@ describe('validateModules — reference-style file references', () => {
         'Shortcut: [d]\n\n[d]: _files/diagram.png\n[h]: _files/handout.pdf',
     );
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 2);
     assert.match(warnings[0], /\[d\]: _files\/diagram\.png/);
     assert.match(warnings[1], /\[h\]: _files\/handout\.pdf/);
@@ -1000,7 +1008,7 @@ describe('validateModules — reference-style file references', () => {
   it('quotes the label as the author spelled it', () => {
     writePage('![Diagram][Big Label]\n\n[Big Label]: _files/diagram.png');
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /definition \[Big Label\]: _files\/diagram\.png/);
   });
@@ -1008,7 +1016,7 @@ describe('validateModules — reference-style file references', () => {
   it('reads an angle-bracketed destination and a title on the next line', () => {
     writePage('![Diagram][d]\n\n[d]: <_files/diagram.png>\n   "The diagram"');
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 1);
     assert.match(
       warnings[0],
@@ -1023,7 +1031,7 @@ describe('validateModules — reference-style file references', () => {
       '> [d]: _files/diagram.png\n\n- item\n\n  [h]: _files/handout.pdf',
     );
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 2);
     assert.match(warnings[0], /\[d\]: _files\/diagram\.png/);
     assert.match(warnings[1], /\[h\]: _files\/handout\.pdf/);
@@ -1034,7 +1042,7 @@ describe('validateModules — reference-style file references', () => {
       '![Diagram](_files/diagram.png)\n\n[Handout](_files/handout.pdf)\n',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -1045,7 +1053,7 @@ describe('validateModules — reference-style file references', () => {
         '[h]: /_files/handout.pdf',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -1057,7 +1065,7 @@ describe('validateModules — reference-style file references', () => {
         '    [d]: _files/diagram.png\n',
     );
 
-    const { errors, warnings } = run();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
   });
@@ -1067,14 +1075,14 @@ describe('validateModules — reference-style file references', () => {
     // to look like one and resolves no reference at all.
     writePage('Some text\n[d]: _files/diagram.png');
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.deepEqual(warnings, []);
   });
 
   it('leaves a definition that points outside _files/ alone', () => {
     writePage('[d]: ./02-other.md\n[e]: ../01-module/notes.txt');
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.deepEqual(warnings, []);
   });
 
@@ -1083,7 +1091,7 @@ describe('validateModules — reference-style file references', () => {
     // locally and still pushes, it just loses the file on the way.
     writePage('![Diagram][d]\n\n[d]: _files/diagram.png');
 
-    const { errors } = run();
+    const { errors } = runOnCanvas();
     assert.deepEqual(errors, []);
   });
 });
@@ -1169,7 +1177,7 @@ describe('validateModules — the _files folders', () => {
       '---\ntitle: Page\n---\n\n<embed src="_files/diagram.png">\n',
     );
 
-    const { warnings } = run();
+    const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /raw HTML/);
   });
