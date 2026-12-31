@@ -102,9 +102,10 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
  * one with a condition turned round (13) and one that took a lock off at an
  * upload (16, 19). And a page that comes to a locked file in the run that takes
  * an item to its binary opened it (1800), and a preview did not know that a file
- * gets another name where its own is taken (2254).
+ * gets another name where its own is taken (2254). An item outside a run with
+ * `-m` whose old file that run replaced was in a conflict, and closed (225).
  */
-const DRAWN = [...SEEDS.slice(0, RANGE), 8, 10, 13, 16, 19, 1800, 2254];
+const DRAWN = [...SEEDS.slice(0, RANGE), 8, 10, 13, 16, 19, 225, 1800, 2254];
 
 /**
  * The seeds of the variant in which somebody opens and renames a file in Canvas

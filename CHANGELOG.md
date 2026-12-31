@@ -3250,6 +3250,9 @@ migration, which `npx coursewright migrate` carries out and
   them, the file of that page keeps its name on Canvas. It got the name of the
   other file, so a student who downloaded it from the page saved `plan.docx` as
   `own-1.docx`, and the item that came to it was put on a second file.
+- A file item in a module outside a run with `-m` is in no conflict either when
+  you pointed it at another file here and the run replaces the file it was on.
+  The next run said "Conflicts resolved" of it, and could lock its new file.
 
 ### For Work on Coursewright Itself
 

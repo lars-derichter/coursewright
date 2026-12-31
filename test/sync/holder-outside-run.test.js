@@ -124,6 +124,34 @@ describe('a holder of the same binary outside a run with -m', () => {
     await isSettled(course);
   });
 
+  for (const inside of ['a page', 'a file item']) {
+    it(`goes to another file here without a conflict, after a push for ${inside}`, async (t) => {
+      const course = await shared(t, inside, 'a file item');
+      course.write('02-next/_files/other.docx', 'other');
+      course.write(OUTSIDE, item('_files/other.docx'));
+      course.write(DOCX, 'edited');
+      await course.run('push', { module: '01-start' });
+      assert.equal(process.exitCode, 0);
+
+      const status = await course.run('status');
+      assert.equal(process.exitCode, 0, status);
+      assert.doesNotMatch(status, /[Cc]onflict/);
+      assert.match(
+        status,
+        /Canvas: 1 item updated\n {4}- 02-next\/01-there\.md/,
+      );
+
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0);
+      assert.doesNotMatch(out, /[Cc]onflict/);
+      const { canvas_id: id } =
+        course.state().modules['02-next'].items[OUTSIDE];
+      assert.equal(course.canvas.file(id).bytes.toString(), 'other');
+      assert.equal(course.canvas.file(fileId(course)).published, true);
+      await isSettled(course);
+    });
+  }
+
   for (const command of ['push', 'pull']) {
     it(`takes a title it got in Canvas in the sync after a ${command}`, async (t) => {
       const course = await shared(t, 'a file item', 'a file item');
@@ -136,6 +164,53 @@ describe('a holder of the same binary outside a run with -m', () => {
       assert.match(course.read(OUTSIDE), /title: Renamed there/);
       assert.equal(outsideOnCanvas(course).title, 'Renamed there');
       await isSettled(course);
+    });
+  }
+});
+
+/**
+ * The row of a file item says which bytes it sent, by the binary and by the date
+ * its file has, and a page takes its word that they are on Canvas
+ * (`heldByAnItem` in `lib/sync/apply.js`). Other bytes went over the file since.
+ */
+describe('the earlier contents of a file that a page and a file item share', () => {
+  const onCanvas = (course) =>
+    course.canvas.file(fileId(course)).bytes.toString();
+
+  for (const command of ['push', 'sync']) {
+    it(`go up again when the item comes back, in a ${command}`, async (t) => {
+      const course = await shared(t, 'a page', 'a file item');
+      const kept = course.read(OUTSIDE);
+      course.remove(OUTSIDE);
+      course.write(DOCX, 'edited');
+      await course.run('push');
+      assert.equal(onCanvas(course), 'edited');
+
+      course.write(OUTSIDE, kept);
+      course.write(DOCX, 'ours');
+      await course.run(command);
+      assert.equal(onCanvas(course), 'ours');
+      await course.run('sync');
+      assert.equal(course.read(DOCX), 'ours');
+      assert.equal(onCanvas(course), 'ours');
+    });
+
+    it(`go up again when the item stays after all, in a ${command}`, async (t) => {
+      const course = await shared(t, 'a page', 'a file item');
+      const kept = course.read(OUTSIDE);
+      course.write('02-next/_files/other.docx', 'other');
+      course.write(OUTSIDE, item('_files/other.docx'));
+      course.write(DOCX, 'edited');
+      await course.run('push', { module: '01-start' });
+      assert.equal(onCanvas(course), 'edited');
+
+      course.write(OUTSIDE, kept);
+      course.write(DOCX, 'ours');
+      await course.run(command);
+      assert.equal(onCanvas(course), 'ours');
+      await course.run('sync');
+      assert.equal(course.read(DOCX), 'ours');
+      assert.equal(onCanvas(course), 'ours');
     });
   }
 });
