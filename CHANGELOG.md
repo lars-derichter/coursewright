@@ -2909,6 +2909,13 @@ migration, which `npx coursewright migrate` carries out and
   uses Canvas the warning about a player or a frame is gone for one in a comment
   or in an indented block of code, which no output shows as a player. Nor does
   `validate` name a tag that does not exist in a comment that is never closed.
+- A PDF or Word export reads a line of a table that has no `|` as a row, as the
+  website does. A table of one column whose head is written without one, `Name`
+  over `|---|`, was printed as text, and a line of text right under the last row
+  of a table, which the website shows as one more row, as a paragraph below the
+  table. A table that starts right under a line of text, with no empty line
+  between the two, is still text in an export; see
+  [Limitations](docs/limitations.md#the-website-and-the-exports-have-less-small-print).
 - A line of three backticks inside a comment no longer hides the links below the
   comment. With `<!--`, a line of backticks and `-->`, a page you had put a code
   example aside on, every link and image under the comment counted as code down

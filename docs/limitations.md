@@ -151,6 +151,13 @@ Their short list, in full:
   line, `>`, after the marker and all three show an alert with a heading in it.
   In the same way a line like `> |---|` right under the marker makes a table of
   the quote, with the marker in its head.
+- **A table right under a line of text is text in a PDF or Word export.** The
+  website starts a table inside a paragraph: `| a |` and `|---|` right under a
+  line of text are a table there and on Canvas. An export needs an empty line
+  above the table, and prints its lines as text without one. `npm run format`
+  puts the empty line there. A line of a table that has no `|`, the head of a
+  table of one column or text right under the last row, is a row in an export as
+  it is on the website.
 - **An alert in a quote or behind the marker of a list item is a quote in a PDF
   or Word export.** `> > [!NOTE]` and `- > [!NOTE]` are alerts on the website
   and on Canvas. An export reads an alert only on a line that starts with the

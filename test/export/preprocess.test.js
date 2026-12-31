@@ -6,6 +6,7 @@ const path = require('path');
 const { PageImages } = require('../../lib/export/page-images');
 const {
   alertsToDivs,
+  pipeTableLines,
   shiftHeadings,
   rewriteHtmlImages,
   rewriteImagePaths,
@@ -151,6 +152,53 @@ describe('alertsToDivs', () => {
   it('leaves unknown alert kinds untouched', () => {
     const input = '> [!BOGUS]\n> x';
     assert.equal(alertsToDivs(input), input);
+  });
+});
+
+describe('pipeTableLines', () => {
+  // pandoc takes a line without a `|` for text, where the website reads a row.
+  it('gives a line of a table a `|` at both ends where it has none', () => {
+    for (const [input, output] of [
+      ['a\n|---|\n| b |', '| a |\n|---|\n| b |'],
+      ['a\n:--\nb', '| a |\n| :-- |\n| b |'],
+      [
+        '| a | b |\n|---|---|\n| 1 | 2 |\ntext right under it',
+        '| a | b |\n|---|---|\n| 1 | 2 |\n| text right under it |',
+      ],
+      [
+        'Text.\n\na\n|---|\nb\n\nMore.',
+        'Text.\n\n| a |\n|---|\n| b |\n\nMore.',
+      ],
+      ['> a\n> |---|\n> b', '> | a |\n> |---|\n> | b |'],
+      ['- a\n  |---|\n  b', '- | a |\n  |---|\n  | b |'],
+      ['1. a\n   |---|\n   b', '1. | a |\n   |---|\n   | b |'],
+      // A `|` the author escaped is a letter of the cell.
+      ['| a |\n|---|\nb \\| c', '| a |\n|---|\n| b \\| c |'],
+    ]) {
+      assert.equal(pipeTableLines(input), output);
+    }
+  });
+
+  it('leaves a line with a `|` in it, and what is no table', () => {
+    for (const input of [
+      'a | b\n--|--\n1 | 2',
+      '| a |\n|---|\n`x|y`',
+      'a\n---',
+      '```\na\n|---|\nb\n```',
+      '    a\n    |---|',
+    ]) {
+      assert.equal(pipeTableLines(input), input);
+    }
+  });
+
+  // Under the parity bound: docs/limitations.md states both.
+  it('leaves a table that starts inside a paragraph, which stays text in an export', () => {
+    // A table on the website; pandoc starts none inside a paragraph.
+    const inParagraph = 'Intro\na\n|---|\n| b |';
+    assert.equal(pipeTableLines(inParagraph), inParagraph);
+    // No table on the website: the line runs on from the quote.
+    const runsOn = '> [!NOTE]\nb\n|---|';
+    assert.equal(pipeTableLines(runsOn), runsOn);
   });
 });
 
@@ -921,6 +969,13 @@ describe('preprocessItem', () => {
         ctx,
       ),
       '> A\n> <!-- note\n\nText.',
+    );
+  });
+
+  it('hands pandoc a table of one column with a `|` in each line', () => {
+    assert.equal(
+      preprocessItem('Name\n|---|\n| Ada |\nGrace\n', item, ctx),
+      '| Name |\n|---|\n| Ada |\n| Grace |',
     );
   });
 
