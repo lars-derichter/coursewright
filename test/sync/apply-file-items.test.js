@@ -24,6 +24,7 @@ const {
   canvasFingerprint,
   hashLocalFile,
 } = require('../../lib/sync/fingerprint');
+const canvasFiles = require('../../lib/canvas/files');
 const { hashBinaryBytes } = require('../../lib/project/hash');
 const { removedAfter, tempDir } = require('../helpers/temp-dir');
 
@@ -1618,6 +1619,7 @@ describe('rows that name a file an upload replaced', () => {
   function quietCtx(state, courseDir) {
     return {
       plan: { actions: [] },
+      canvas: canvasFiles,
       save() {},
       uploading: new Set(),
       published: new Set(),
