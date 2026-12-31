@@ -408,9 +408,10 @@ The old file goes after the old module item, unless somebody renamed it in
 Canvas since: it is somebody's then, as it is to a prune, and the report names
 it once ("Left on Canvas") and leaves it. Canvas keeps the name a file went up
 under beside the one it shows, so the `GET` before the upload tells the two
-apart (`nameBeforeRename` in `lib/sync/apply.js`). A name that a pull or a sync
-took over, or that Canvas gave the file on a move of this course, is no such
-rename.
+apart (`nameBeforeRename` in `lib/sync/apply.js`). A dry run and `status` name
+it beforehand. A conflict that this side won ends in what became of the old file
+(`oldFiles` of `applyPlan`). A name that a pull or a sync took over, or that
+Canvas gave the file on a move of this course, is no such rename.
 
 By the time the old file goes no row names it. The state therefore has it under
 `left_files`, from the save that puts the new file on the row until the old one
@@ -2074,7 +2075,10 @@ hidden.
   when Canvas refused the request before running it (429 or throttled 403),
   never on a 5xx, network error, or timeout, because those leave it unknown
   whether Canvas processed the request and a duplicate page or assignment is
-  worse than a clean failure.
+  worse than a clean failure. The line about that failure says what may be there
+  all the same, and what the next run does with it (`mayBeThere` in
+  `lib/canvas/problems.js`): it finds a module or a module item, and makes a
+  page, an assignment or a discussion again.
 - **What the author reads**: a failure that ends a command, or one action of a
   run, is put into words in one place, `lib/canvas/problems.js`: what happened,
   and what to do next. `explained` in `cli/canvas/explain.js` wraps every Canvas

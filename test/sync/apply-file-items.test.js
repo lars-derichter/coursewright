@@ -1261,7 +1261,10 @@ describe('a renamed binary’s module item replaced one request at a time', () =
     });
 
     assert.equal(outcome.errors.length, 1);
-    assert.match(outcome.errors[0].error, /module item 92/);
+    assert.match(
+      outcome.errors[0].error,
+      new RegExp(`new file \\(Canvas file ${NEW_FILE_ID}\\)`),
+    );
     assert.match(
       outcome.errors[0].error,
       new RegExp(`module item ${MODULE_ITEM_ID}\\b`),

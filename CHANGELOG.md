@@ -3175,6 +3175,18 @@ migration, which `npx coursewright migrate` carries out and
   locked there, or open now. The heading "Locked on Canvas before this run, and
   left locked" is "Locked on Canvas, and left locked", since some of those locks
   are of the course itself. A dry run and `status` say the same beforehand.
+- A line about a conflict, a run that was cut off or a file that was skipped
+  says what is left behind. "Conflicts resolved" ends in what became of the
+  version that lost: a change in Canvas that was overwritten, the name a module
+  has now, or the file on Canvas that a file item went away from, deleted or
+  left there. A dry run and `status` name a file that somebody renamed in Canvas
+  and that the run would leave. A request that got no answer may have landed all
+  the same: the line says so, and that the next run finds a module or its place
+  in one, but makes a second page, assignment or discussion, to be deleted by
+  hand. A file item whose old module item could not be removed no longer speaks
+  of a renamed binary, and the next run counts that as "1 old module item
+  removed". "Add `published: false` by hand" names the file and the key. See
+  [Troubleshooting](docs/troubleshooting.md#may-have-made-the-page-all-the-same).
 
 ### For Work on Coursewright Itself
 

@@ -155,7 +155,10 @@ function summariseActions(actions, { orphans, hidesRows, ...run }) {
     // "1 item deleted" would say less than that and more.
     const kind = action.sitePage
       ? { label: 'removed', object: 'old upload' }
-      : { label: verbLabel(action, parts), object: parts.object };
+      : action.type === 'remove-canvas-item'
+        ? // Of an item that is in the module still, on another file.
+          { label: 'removed', object: 'old module item' }
+        : { label: verbLabel(action, parts), object: parts.object };
     sides.get(parts.side)?.push({ action, ...kind });
   }
 
@@ -454,6 +457,8 @@ const WOULD_OPEN_TITLE =
   'Would be opened on Canvas for a published file item here';
 const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
 
+const WOULD_LEAVE_RENAMED_TITLE =
+  'Would be left on Canvas (renamed there while a file item is on it)';
 const LEFT_RENAMED_TITLE =
   'Left on Canvas (renamed there while a file item was on it)';
 const OTHER_FOLDER_TITLE = 'In another folder on Canvas than here';
@@ -548,13 +553,13 @@ function leftOpenLines(files, { ahead = false } = {}) {
 }
 
 /** The files that file items went away from and that somebody renamed. */
-function leftRenamedLines(files) {
+function leftRenamedLines(files, { ahead = false } = {}) {
   if (files.length === 0) return [];
   return [
     ...files.map(
       ({ itemPath, fileId, name, nameBefore }) =>
-        `  - "${name}" (Canvas file ${fileId}), which ${itemPath} was on as ` +
-        `"${nameBefore}"`,
+        `  - "${name}" (Canvas file ${fileId}), which ${itemPath} ` +
+        `${ahead ? 'is on now; it was' : 'was on as'} "${nameBefore}"`,
     ),
     '  The run deletes the file an item leaves, but one that has another name ' +
       "in Canvas is taken for somebody's own. No later run lists it: delete " +
@@ -1057,6 +1062,33 @@ function adoptionLanded(entry, run) {
   return run.landed.has(`${type}|${entry.itemPath}`);
 }
 
+/**
+ * What became of the side that lost a conflict. For a file item that went to
+ * another file, of the one it was on (`old`, of `oldFiles` in `applyPlan`).
+ */
+function settledBy(conflict, { old, ahead }) {
+  const { winner } = conflict;
+  if (conflict.kind === 'module') {
+    const name = winner === 'local' ? conflict.localName : conflict.canvasName;
+    return `It ${ahead ? 'would be' : 'is'} called "${name}" on both sides${ahead ? '' : ' now'}.`;
+  }
+  if (winner === 'canvas') {
+    return ahead
+      ? 'The version that is here is in git.'
+      : 'The version that was here is in git.';
+  }
+  if (!old) {
+    return `What was changed in Canvas ${ahead ? 'would be' : 'was'} overwritten there.`;
+  }
+  const file = `"${old.name}" (Canvas file ${old.fileId})`;
+  const fate = old.deleted ? 'deleted' : 'left as it is';
+  return ahead
+    ? `It would go to another file on Canvas, and the one it is on, ${file}, ` +
+        `would be ${fate} there.`
+    : `It is on another file on Canvas now, and the one it was on, ${file}, ` +
+        `was ${fate} there.`;
+}
+
 /** Whether the write that settles a conflict actually landed. */
 function conflictLanded(conflict, run) {
   if (conflict.applied !== true) return false;
@@ -1175,7 +1207,11 @@ function unpublishedLines(unpublished) {
  *   marked?: boolean}>} [options.leftLocked] - The locked ones a page shows that it left alone.
  * @param {Array<{itemPath: string, fileId: number, name: string,
  *   nameBefore: string}>} [options.leftRenamed] - The files that file items
- *   went away from and that somebody had renamed in Canvas, left there.
+ *   went away from and that somebody had renamed in Canvas, left there;
+ *   `options.wouldLeaveRenamed` in a preview.
+ * @param {Array<{itemPath: string, fileId: number, name: string,
+ *   deleted?: boolean}>} [options.oldFiles] - Every file on Canvas that a file
+ *   item went away from, for the line of a conflict.
  * @param {Array<{ref: string, fileId: number, itemPath: string,
  *   folder: string}>} [options.otherFolder] - The files sent for a file item
  *   that are in the folder of another module on Canvas.
@@ -1430,6 +1466,10 @@ function buildReport(report, options = {}) {
     unlockedLines(locked((options.unlocked || []).map((ref) => ({ ref })))),
   );
   section(LEFT_OPEN_TITLE, leftOpenLines(options.leftOpen || []));
+  section(
+    WOULD_LEAVE_RENAMED_TITLE,
+    leftRenamedLines(options.wouldLeaveRenamed || [], { ahead: true }),
+  );
   section(LEFT_RENAMED_TITLE, leftRenamedLines(options.leftRenamed || []));
   section(OTHER_FOLDER_TITLE, otherFolderLines(options.otherFolder || []));
   section(
@@ -1604,15 +1644,17 @@ function buildReport(report, options = {}) {
     resolved.map((conflict) => {
       const where = conflict.itemPath || conflict.moduleFolder;
       const won = conflict.winner === 'local' ? 'local' : 'Canvas';
-      const tail =
-        conflict.winner === 'canvas'
-          ? ' The version that was here is in git.'
-          : '';
       const when =
         conflict.kind === 'item'
           ? ` (local ${stamp(conflict.localMtimeMs)}, Canvas ${stamp(conflict.canvasUpdatedAt)})`
           : '';
-      return `  - ${run.at(where)}: ${won} won, ${conflict.reason}.${when}${tail}`;
+      const old = (options.oldFiles || []).find(
+        ({ itemPath }) => itemPath === conflict.itemPath,
+      );
+      return (
+        `  - ${run.at(where)}: ${won} won, ${conflict.reason}.${when} ` +
+        settledBy(conflict, { old, ahead: !run.executed })
+      );
     }),
   );
 
@@ -1638,8 +1680,8 @@ function buildReport(report, options = {}) {
       // word that line is tagged with.
       const remedy =
         conflict.applied === true
-          ? 'the write failed, so both sides are as they were; see the ' +
-            'errors below, then run again.'
+          ? 'the write failed; the errors below say what came of it. Then ' +
+            'run again.'
           : conflict.refusal
             ? `the write was refused (${conflict.refusal}), so nothing ` +
               `changed. The ${conflict.refusal} line above says what to fix; ` +
@@ -1781,8 +1823,9 @@ function buildReport(report, options = {}) {
  * applied, see the errors below" rather than "everything is already in sync".
  *
  * @param {object[]} errors    - `applyPlan`'s `outcome.errors`, each `{action,
- *   error, next}`, where `next` is what to do about an error Canvas or the
- *   network caused. An empty list prints nothing at all.
+ *   error, next, maybe}`, where `next` is what to do about an error Canvas or
+ *   the network caused, and `maybe` what Canvas may have made all the same. An
+ *   empty list prints nothing at all.
  * @param {object} options
  * @param {string} options.tag - The calling command's log tag.
  * @param {object[][]} [options.renames] - As `buildReport` takes them.
@@ -1795,13 +1838,18 @@ function printErrors(errors, { tag, renames }) {
     log.error(
       // A run-wide failure — the icon upload — names no path and no folder,
       // so it falls back to its own name rather than printing "undefined".
-      `  - ${visible(failure.action.itemPath ? at(failure.action.itemPath) : failure.action.folder || failure.action.type)}: ${failure.error}`,
+      `  - ${visible(failure.action.itemPath ? at(failure.action.itemPath) : failure.action.folder || failure.action.type)}: ${failure.error}` +
+        `${failure.maybe ? `${/[.!?]$/.test(failure.error) ? '' : '.'} ${failure.maybe}` : ''}`,
     );
   }
   // What to do about it once, and not under each of forty items that met the
   // same refused token.
-  for (const next of new Set(errors.map((failure) => failure.next))) {
-    if (next) log.error(`[${tag}] ${next}`);
+  const nexts = new Set(errors.map((failure) => failure.next).filter(Boolean));
+  for (const next of nexts) log.error(`[${tag}] ${next}`);
+  if (nexts.size > 0) {
+    log.error(
+      `[${tag}] What this run did is recorded, and the next run does the rest.`,
+    );
   }
 }
 

@@ -364,6 +364,23 @@ possible rename.
 Where the line says that Canvas did not say whether the page is still there, the
 request for it failed. Nothing was made then either: run it again.
 
+### "May Have Made the Page All the Same"
+
+The connection dropped, or Canvas failed, after the request to make something
+went out and before its answer came. The run cannot know whether Canvas made it,
+and does not ask twice, because that could make two. It fails that item and goes
+on with the rest. What it did get done is recorded, so run the same command
+again.
+
+The line says what the next run does with what may be there:
+
+- A module, and the place of a page or a file in a module, it finds by itself.
+- A new page, assignment or discussion it makes, whether there is one already or
+  not. When Canvas had made it, the course has two with the same title. Open
+  **Pages**, **Assignments** or **Discussions** in Canvas after that run and
+  delete the one that is in no module. No run knows of that one, so no run names
+  or deletes it.
+
 ### Unresolved Internal Links
 
 When pushing a course for the first time, pages that reference each other can't

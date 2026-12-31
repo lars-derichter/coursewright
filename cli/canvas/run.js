@@ -894,6 +894,8 @@ async function runCommand(command, options = {}) {
     besideRenamed: [],
     madePlace: [],
     opened: [],
+    leftRenamed: [],
+    oldFiles: [],
   };
   if (report.collision && (write.canvas || write.local)) {
     // Nothing is decided about a collided module until the author picks a
@@ -983,7 +985,9 @@ async function runCommand(command, options = {}) {
     hadLocked: writes ? outcome.hadLocked : ahead.hadLocked,
     leftLocked: outcome.leftLocked,
     leftOpen: outcome.leftOpen,
+    wouldLeaveRenamed: ahead.leftRenamed,
     leftRenamed: outcome.leftRenamed,
+    oldFiles: writes ? outcome.oldFiles : ahead.oldFiles,
     otherFolder: outcome.otherFolder,
     madePlace: (outcome.madePlace ?? []).map(withModule),
     besideRenamed: outcome.besideRenamed,

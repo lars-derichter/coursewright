@@ -1641,7 +1641,7 @@ describe('the sync report', () => {
     // A conflict names the winner, both timestamps, and where the loser went.
     assert.match(text, /04-both\.md: Canvas won, newest: Canvas/);
     assert.match(text, /2026-08-19T08:00:00\.000Z.*2026-08-19T09:00:00\.000Z/);
-    assert.match(text, /The version that was here is in git\./);
+    assert.match(text, /The version that is here is in git\./);
     // A skip carries its remedy.
     assert.match(text, /05-dirty\.md \(git-dirty\): Commit or stash/);
     // Ordering names the side per module, and prints both orders on a skip.
