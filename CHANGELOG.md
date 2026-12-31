@@ -938,6 +938,11 @@ migration, which `npx coursewright migrate` carries out and
   its alert when it next changes, and a pull writes the marker in capitals. A
   push also reads `[!ATTENTION]` as an alert in a list item or in another quote,
   as it did the other markers and as the website does.
+- `npx coursewright check-links` follows a link or an image whose address is in
+  a definition, `[plan][p]` with `[p]: 02-plan.md`, and reports the line of the
+  definition when the file is not there. It looked at links with the address
+  behind them only. A course that runs it in its own checks can see a broken
+  link reported that it did not before.
 - `npx coursewright validate` warns about a comment that ends before its `-->`
   with text below it. In a block of HTML an empty line ends a comment: of
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas

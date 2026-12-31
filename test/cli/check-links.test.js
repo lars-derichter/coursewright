@@ -134,6 +134,83 @@ describe('extractLinks', () => {
   });
 });
 
+describe('extractLinks, a link with its address in a definition', () => {
+  const HEAD = '---\ntitle: One\n---\n\n';
+
+  for (const [what, md, links] of [
+    ['a full reference', '[plan][p]\n\n[p]: 02-plan.md', [['02-plan.md', 7]]],
+    ['a collapsed one', '[plan][]\n\n[plan]: 02-plan.md', [['02-plan.md', 7]]],
+    ['a shortcut one', '[plan]\n\n[plan]: 02-plan.md', [['02-plan.md', 7]]],
+    ['an image', '![A][a]\n\n[a]: _files/a.png', [['_files/a.png', 7]]],
+    [
+      'each of three with its own',
+      '[A][a], [b][] and [c]\n\n[a]: a.md\n[b]: b.md\n[c]: c.md',
+      [
+        ['a.md', 7],
+        ['b.md', 8],
+        ['c.md', 9],
+      ],
+    ],
+    [
+      'three to one definition, which has the one address',
+      '[A][p], [p][] and [p]\n\n[p]: 02-plan.md',
+      [['02-plan.md', 7]],
+    ],
+    [
+      'an address in angle brackets below its label',
+      '[A][a]\n\n[a]:\n  <my plan.md>\n  "Title"',
+      [['my plan.md', 7]],
+    ],
+    ['one in a quote', '> [A][a]\n>\n> [a]: a.md#top', [['a.md#top', 7]]],
+    [
+      'the first of two with one label, as the website',
+      '[A][a]\n\n[a]: a.md\n[A]: b.md',
+      [['a.md', 7]],
+    ],
+    [
+      'a web address',
+      '[A][a]\n\n[a]: https://e.org/x',
+      [['https://e.org/x', 7]],
+    ],
+    [
+      'beside a link with its address behind it',
+      '[A][a] [B](b.md)\n\n[a]: a.md\n\n[C](c.md)',
+      [
+        ['b.md', 5],
+        ['a.md', 7],
+        ['c.md', 9],
+      ],
+    ],
+    ['no definition that nothing uses', 'A\n\n[a]: a.md', []],
+    ['no reference without a definition', '[A][a] and [b]', []],
+    ['no footnote', 'A[^1]\n\n[^1]: a.md', []],
+    ['none in a code span', '`[A][a]`\n\n[a]: a.md', []],
+    ['none in a fence', '```\n[A][a]\n\n[a]: a.md\n```', []],
+    ['no reference in a comment', '<!-- [A][a] -->\n\n[a]: a.md', []],
+    ['none in a comment in a sentence', 'A <!-- [a] -->\n\n[a]: a.md', []],
+    ['no definition in a comment', '[A][a]\n\n<!--\n[a]: a.md\n-->', []],
+    [
+      'none in a comment that runs on below its quote',
+      '> <!-- b\n\n[A][a] -->\n\n[a]: a.md',
+      [],
+    ],
+  ]) {
+    it(`finds ${what}`, () => {
+      const expected = links.map(([target, line]) => ({ target, line }));
+      assert.deepEqual(extractLinks(`${HEAD}${md}\n`), expected);
+      assert.deepEqual(
+        extractLinks(`${HEAD}${md}\n`.replaceAll('\n', '\r\n')),
+        expected,
+      );
+    });
+  }
+
+  it('finds none in a page whose frontmatter cannot be read', () => {
+    const md = '---\ntitle: "One\n---\n\n[A][a] [b](b.md)\n\n[a]: a.md\n';
+    assert.deepEqual(extractLinks(md), [{ target: 'b.md', line: 5 }]);
+  });
+});
+
 describe('classify', () => {
   it('recognises anchors, external, protocol, absolute and relative targets', () => {
     assert.equal(classify('#section'), 'anchor');
