@@ -55,6 +55,8 @@ const PAGES = {
     'text <https://html.org/html> <html@html.org>',
   'no tag': 'text < text > text <3 text',
   'the target of a link': '[text](<html text.md>) text',
+  'the title of a link':
+    '[text](text.md "text <b> `text") text `code` [text](text.md (<!-- text)) text --> text',
   'a definition': '[text]: <text> "text"\n[text]: text\n\ntext',
   'a label without an address above a fence or a block of HTML, which is no definition':
     '[text]:\n```\ncode\n```\ntext `code`\n\n[text]:\n<div>\nhtml\n\ntext',

@@ -50,6 +50,11 @@ describe('what Canvas shows of a page with a comment', () => {
     ['one in a sentence', 'A <!-- b --> c', 'A c'],
     ['one over two lines of a sentence', 'A <!-- b\nc --> d', 'A d'],
     ['two on a line', 'A <!-- b --> c <!-- d --> e', 'A c e'],
+    [
+      'a <!-- in the titles of a link and of the image in it',
+      '[![A](a.png "<!-- b")](c.md "<!-- d") E --> F',
+      'E --> F',
+    ],
     ['one with a --!> in it', '<!-- a --!> b -->', ''],
     ['the same in a sentence', 'A <!-- b --!> c --> d', 'A d'],
     ['a --!> above an empty line', '<!-- a --!>\n\nb\n\n-->\n\nC', 'C'],

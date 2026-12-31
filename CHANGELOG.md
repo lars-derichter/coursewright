@@ -964,6 +964,10 @@ migration, which `npx coursewright migrate` carries out and
   sends each of these closed, where the website ends it. Your page keeps the
   comment as you typed it. A page that is on Canvas already gets the correction
   when it next changes.
+- A markdown export keeps the words behind a link with `<!--` in its title or
+  its address when a `-->` follows,
+  `[plan](plan.md "<!-- old") and more --> text`. It took that for a comment and
+  left the words out; on the website the title is text.
 - `npx coursewright validate` no longer warns about an `<img srcset>` in an
   indented block of code, nor about a footnote in a comment or in a block of
   HTML. No output shows either, and the line it gave could be that of the

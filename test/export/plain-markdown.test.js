@@ -328,6 +328,42 @@ describe('stripHtmlComments', () => {
     }
   });
 
+  it('leaves a `<!--` in the address or the title of a link', () => {
+    for (const link of [
+      '[A](b.md "<!-- B")',
+      "[A](b.md '<!-- B')",
+      '[A](b.md (<!-- B))',
+      '![A](b.png "<!-- B")',
+      '[A](<b c.md> "<!-- B")',
+      '[A](b(c).md "\\"<!-- B")',
+      '[A](b<!--c)',
+      '[![A](a.png "<!-- B")](b.md "<!-- C")',
+    ]) {
+      for (const text of [
+        `${link} D --> E`,
+        `- ${link} D --> E`,
+        `| ${link} D --> E |\n|---|`,
+      ]) {
+        assert.equal(stripHtmlComments(text), text);
+      }
+      const noted = `${link} D <!-- x --> E`;
+      assert.equal(stripHtmlComments(noted), `${link} D E`);
+    }
+  });
+
+  it('takes one out where the brackets are no link', () => {
+    for (const [text, left] of [
+      ['A](b.md "<!-- x") y --> E', 'A](b.md " E'],
+      ['\\[A](b.md "<!-- x") y --> E', '\\[A](b.md " E'],
+      ['([A](b.md) "<!-- x") y --> E', '([A](b.md) " E'],
+      ['[A](b.md "<!-- x) y --> E', '[A](b.md " E'],
+      // A link holds no other.
+      ['[A [B](c.md) D](b.md "<!-- x") y --> E', '[A [B](c.md) D](b.md " E'],
+    ]) {
+      assert.equal(stripHtmlComments(text), left);
+    }
+  });
+
   // docs/limitations.md states this: the website hides that one line alone.
   it('takes one that nothing closes out to the end of the page', () => {
     assert.equal(stripHtmlComments('> A\n<!-- x\nB\n\nC'), '> A');
