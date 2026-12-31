@@ -3261,6 +3261,11 @@ migration, which `npx coursewright migrate` carries out and
   `--quiet`. Canvas stores no comment, so none can come back, and the report
   said only that the page was updated. `status` and a dry run name them before
   the pull. A comment that is an example in code does not count.
+- A file item that comes to the file of a page goes onto that file, also when an
+  earlier run sent its new contents and was cut off before Canvas answered. It
+  got a second copy of the file, in the folder of the module it came from. When
+  the author published the item later, that copy opened, and the link on the
+  page stayed closed.
 
 ### For Work on Coursewright Itself
 
