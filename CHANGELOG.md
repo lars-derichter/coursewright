@@ -567,6 +567,12 @@ migration, which `npx coursewright migrate` carries out and
   an export read it, so nothing said what was wrong. Rename the file or the
   folder; a link to it follows when you use `rename-item`. See
   [The Folder Structure Is a Contract](docs/limitations.md#the-folder-structure-is-a-contract).
+- **For a course that exports to PDF or Word with an alert marker in lower
+  case:** `> [!note]`, `> [!Tip]` and any other marker that is not in capitals
+  was an alert in the document. It is a quote that starts with "[!note]" there
+  now, as it always was on the website and on Canvas: the export reads the
+  marker as those two do. Write the marker in capitals, `> [!NOTE]`, for an
+  alert in all three.
 
 ### New
 
@@ -996,10 +1002,6 @@ migration, which `npx coursewright migrate` carries out and
   other module when its `file_ref` is typed with a backslash, `_files\plan.pdf`.
   It read that as one name, found no such file and left the binary behind in the
   module the wrapper came from.
-- A PDF or Word export reads the marker of an alert as the website and Canvas
-  do: in capitals. `> [!note]` was an alert in the document and a quote that
-  starts with "[!note]" in the other two; it is that quote in the document too
-  now. Write `> [!NOTE]` for an alert in all three.
 - The website shows a marker with a backslash before a bracket, `> \[!NOTE]`, as
   the quote that starts with "[!NOTE]" which Canvas, the exports and GitHub
   show: the way to write about an alert without starting one. It started an
