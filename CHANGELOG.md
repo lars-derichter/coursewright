@@ -947,6 +947,14 @@ migration, which `npx coursewright migrate` carries out and
   than one space before `[!NOTE]`, as the alert the website shows. Canvas got a
   quote that starts with "[!NOTE]". A page that is on Canvas already gets it
   when it next changes.
+- A footnote of one word, `[^1]: Note.`, is a footnote to `validate` and to a
+  push. Both took it for the definition of a link to `Note.`: `validate`
+  reported a broken link, and Canvas got the marker as a link that leads
+  nowhere, without the note. It gets the marker and the note as plain text now,
+  as for a note of more words. A page that is on Canvas already gets the note
+  when it next changes. A definition with a space in its label,
+  `[^my note]: other.md`, is that of a link on the website too, and a rename
+  follows it.
 - A PDF or Word export shows a marker further down in a quote, `> [!NOTE]` under
   a line `> text`, as the text it is on the website and on Canvas. It started an
   alert there, in the document only.

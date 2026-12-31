@@ -33,9 +33,11 @@ is a good introduction.
 - **Footnotes are site and export only.** GitHub renders a footnote (`[^1]` and
   its `[^1]: note` line), and so do the website and the exports. On Canvas the
   marker and the note still arrive as plain text, and in a course that uses
-  Canvas `validate` says so for every page that has one. A label belongs to its
-  page: two pages of one export may both have a `[^1]`, or both a `[docs]: …`
-  line for a reference-style link, and each prints its own.
+  Canvas `validate` says so for every page that has one. A pull of a page that
+  was edited on Canvas brings both back as that text, `\[^1\]`: take the
+  backslashes out and it is a footnote again. A label belongs to its page: two
+  pages of one export may both have a `[^1]`, or both a `[docs]: …` line for a
+  reference-style link, and each prints its own.
 
 One page with every construct above, `test/fixtures/every-gfm-construct.md` in
 the Coursewright repository, is rendered through all three outputs by a test,

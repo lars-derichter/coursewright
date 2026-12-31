@@ -644,6 +644,20 @@ describe('validateModules — footnotes', () => {
     );
   });
 
+  it('says the same and no more of a footnote of one word', () => {
+    // It read as the definition of a link to `Note.`, a page that is not there.
+    for (const note of ['Note.', 'plan.pdf', '02-other.md', '_files/a.png']) {
+      writeItem(
+        '01-page.md',
+        `---\ntitle: Page\n---\n\nA claim.[^1]\n\n[^1]: ${note}\n`,
+      );
+      const { errors, warnings } = runOnCanvas();
+      assert.deepEqual(errors, [], note);
+      assert.equal(warnings.length, 1, warnings.join('\n'));
+      assert.match(warnings[0], /^01-module\/01-page\.md:7: footnotes show on/);
+    }
+  });
+
   it('says nothing about a footnote in a code example', () => {
     writeItem(
       '01-page.md',

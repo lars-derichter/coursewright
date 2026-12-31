@@ -20,7 +20,10 @@ const {
   loadCourseConfig,
   silenceConfigWarnings,
 } = require('../lib/config/course-config');
-const { markdownTokens } = require('../lib/convert/markdown-tokens');
+const {
+  FOOTNOTE_LABEL,
+  markdownTokens,
+} = require('../lib/convert/markdown-tokens');
 const { shownHtml, unknownHtmlTags } = require('../lib/convert/raw-html');
 const {
   linksIn,
@@ -127,7 +130,7 @@ function referenceDefinitions(tokens) {
 // A GFM footnote definition, `[^label]: text`, at the start of a line with at
 // most three spaces before it. The definition is what makes `[^label]` a
 // footnote at all; without one the marker is plain text in every output.
-const FOOTNOTE_DEFINITION = /^ {0,3}\[\^[^\]\s]+\]:/m;
+const FOOTNOTE_DEFINITION = new RegExp(`^ {0,3}${FOOTNOTE_LABEL}`, 'm');
 
 /**
  * The line of the body's first footnote definition outside code, counted from
