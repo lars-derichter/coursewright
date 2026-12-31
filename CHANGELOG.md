@@ -955,6 +955,15 @@ migration, which `npx coursewright migrate` carries out and
   when it next changes. A definition with a space in its label,
   `[^my note]: other.md`, is that of a link on the website too, and a rename
   follows it.
+- Canvas shows of a comment what the website shows. A `<!--` in a `<div>` whose
+  comment an empty line cuts, or one that nothing closes in a quote or a list
+  item, went to Canvas without an end, and a browser hides everything after such
+  a `<!--`: the rest of the page was gone for students. The text behind a `--!>`
+  in a comment, and the rest of a comment that ends below its quote, its list
+  item or its footnote, showed there where the website hides it. A push now
+  sends each of these closed, where the website ends it. Your page keeps the
+  comment as you typed it. A page that is on Canvas already gets the correction
+  when it next changes.
 - A PDF or Word export shows a marker further down in a quote, `> [!NOTE]` under
   a line `> text`, as the text it is on the website and on Canvas. It started an
   alert there, in the document only.
@@ -982,9 +991,7 @@ migration, which `npx coursewright migrate` carries out and
   own. A PDF, Word or markdown export ended the comment with the quote and
   printed the rest of it, the notes to yourself included. A comment that begins
   on a line that runs on from a list item without its indentation, and closes on
-  the next line, goes out of the markdown export as well. A push still ends such
-  a comment with its quote; see
-  [Limitations](docs/limitations.md#the-website-and-the-exports-have-less-small-print).
+  the next line, goes out of the markdown export as well.
 - A list item, a quote or a footnote with a comment and nothing else in it goes
   out of the markdown export with its marker. `- <!-- note -->` left a `-`,
   which made a heading of a line of text right above it. An empty item of a

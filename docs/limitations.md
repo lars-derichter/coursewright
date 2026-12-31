@@ -85,27 +85,23 @@ Their short list, in full:
   table into the next. An empty line between the two ends the brackets, as on
   the website.
 - **A blank line ends a block of HTML, a comment in it included.** That is
-  GitHub Flavored Markdown, so the website and a PDF or Word export both show
-  what follows the blank line in a comment between two tags, an image TODO
+  GitHub Flavored Markdown, so the website, Canvas and a PDF or Word export all
+  show what follows the blank line in a comment between two tags, an image TODO
   inside a `<div>` for instance. Take the blank line out of the comment, or put
   the comment above the block, where it may have as many as it likes. A `<pre>`
   between two tags is cut the same way: what comes after its blank line is a
   paragraph and no longer code. The markdown export takes the comment out up to
   the blank line and keeps what follows as well.
-- **A comment that closes below the quote or the list item it starts in is cut
-  short on Canvas.** The website reads a comment at the start of a line on to
-  its `-->`, over empty lines and over lines below the quote, the list item or
-  the footnote it starts in, and stops only at a line that starts a quote, an
-  item or a footnote of its own. The exports do the same. A push ends the
-  comment with the quote, as plain markdown does: Canvas gets the rest of it as
-  text, and the start of it without an end. Close a comment in the quote or the
-  item it starts in, or write it above them.
 - **A comment that nothing closes can hide more in an export than on the
   website.** At the start of a line, with no `-->` after it, it hides the rest
-  of the page everywhere. Right under a quote or a list item, with no empty line
-  between the two, the website hides that one line alone and shows what follows,
-  and an export leaves out everything down to the end of the page. Close the
-  comment.
+  of the page everywhere. Right under the text of a quote or a list item, with
+  no empty line between the two, the website has it in that quote or item: it
+  hides that line and every line of the quote or the item under it, and shows
+  what follows. Canvas does the same, and an export leaves out everything down
+  to the end of the page. Below one that starts a line in a quote or a list
+  item, the website can also read a fenced block of code as lines of that quote,
+  and a `<!--` in it as one more comment, where Canvas and an export show the
+  code. Close the comment.
 - **A comment can leave an empty item in the markdown export.** A list item, a
   quote or a footnote that held nothing else goes with its marker, but for an
   item of a numbered list with another item under it, since that one would get
@@ -115,12 +111,12 @@ Their short list, in full:
   it do as well; with an empty line above the list it is an empty item. An item
   with a comment above an indented block of code keeps its marker on a line of
   its own, and the code stands outside the item. Put the comment above the list.
-- **The markdown export can misread a `<!--` beside a footnote.** Where a
-  footnote has another line right above or under it, or a line of a quote lacks
-  its `>`, a `<!--` in those lines that is text or code on the website can be a
-  comment to the export, which leaves it out with what follows it there. Put an
-  empty line before and after the footnote and type every `>`, and the two
-  agree.
+- **The markdown export and Canvas can misread a `<!--` beside a footnote.**
+  Where a footnote has another line right above or under it, or a line of a
+  quote lacks its `>`, a `<!--` in those lines that is text or code on the
+  website can be a comment to the export and to a push, which leave it out with
+  what follows it there, and a comment can be text. Put an empty line before and
+  after the footnote and type every `>`, and they agree.
 - **An export reads one form of an empty list item in another way.** Right under
   a line of text, or as the first thing after an indented block of code, `- -`
   with nothing behind it is one item with a hyphen in it to the website, and a
