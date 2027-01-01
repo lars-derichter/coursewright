@@ -994,6 +994,10 @@ migration, which `npx coursewright migrate` carries out and
   it names or take the image away. A push still uploads no file for such an
   image, so Canvas shows it only when the file is there already for an inline
   one: write it inline if the page goes there.
+- `npx coursewright validate` has an error for an image without an address,
+  `![plan]()`, `![plan](<>)` or `![plan][p]` with `[p]: <>`. The build of the
+  website stops on one, "Markdown image with empty URL", and `validate` said
+  nothing of it. A link written so builds, and gets no message.
 - `npx coursewright validate` warns about a comment that ends before its `-->`
   with text below it. In a block of HTML an empty line ends a comment: of
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas
