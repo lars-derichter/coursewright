@@ -75,7 +75,10 @@ describe('a link with a comment for an address', () => {
     const both = found('![plan][r]\n\n[r]: <!-- todo -->', {
       onCanvas: false,
     });
-    assert.deepEqual(both.errors, [message('<!-- todo -->', 'an image')]);
+    // With the line of the definition, which is where the comment is.
+    assert.deepEqual(both.errors, [
+      message('<!-- todo -->', 'an image', '01-a/01-one.md:7'),
+    ]);
     assert.deepEqual(both.warnings, []);
   });
 

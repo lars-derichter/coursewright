@@ -39,8 +39,6 @@ describe('an image without an address', () => {
     ['with spaces for one', 'See ![plan](  ).', '![plan]( )'],
     ['with empty angle brackets', 'See ![plan](<>).', '![plan](<>)'],
     ['with a title alone', 'See ![plan](<> "Plan").', '![plan](<> "Plan")'],
-    ['behind a reference', 'See ![plan][p].\n\n[p]: <>', '![plan][p]'],
-    ['behind a shortcut reference', 'See ![p].\n\n[p]: <>', '![p]'],
     ['in a quote', '> See ![plan]().'],
     ['in a list item', '- One\n- ![plan]()'],
     ['in a table', '| A |\n| --- |\n| ![plan]() |'],
@@ -49,6 +47,20 @@ describe('an image without an address', () => {
   ]) {
     it(`is one error ${what}`, () => {
       assert.deepEqual(found(body).errors, [message(image)]);
+    });
+  }
+
+  // With the line of the definition, which is where the address belongs.
+  for (const [what, body, image] of [
+    ['a reference', 'See ![plan][p].\n\n[p]: <>', '![plan][p]'],
+    ['a shortcut reference', 'See ![p].\n\n[p]: <>', '![p]'],
+    ['a reference beside one inline', 'See ![p]. ![q](<>)\n\n[p]: <>', '![p]'],
+  ]) {
+    it(`is one error behind ${what}`, () => {
+      assert.ok(
+        found(body).errors.includes(message(image, '01-a/01-one.md:7')),
+        found(body).errors.join('\n'),
+      );
     });
   }
 

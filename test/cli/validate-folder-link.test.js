@@ -27,7 +27,9 @@ const validate = (t, body, file = '01-one.md') => {
     ...TREE,
     [`course/01-a/${file}`]: page('One', body),
   }).run('validate');
-  return output.split('\n').filter((line) => line.includes(`✗ 01-a/${file}: `));
+  return output
+    .split('\n')
+    .filter((line) => line.includes('✗ ') && line.includes(` 01-a/${file}:`));
 };
 
 const FORMS = {

@@ -2034,10 +2034,13 @@ the path as it was typed. `remark-reference-images.js` makes the inline image of
 each that it stands for, so everything after it, Docusaurus included, knows one
 kind of image. It runs right behind the course boundary, which reads the
 definition and would otherwise name its address twice, and ahead of the other
-two that guard a build. A link behind a reference stays as it is, and so does a
-definition. `validate` reads such an image as an inline one for the same reason
-(`addressProblems` in `cli/validate.js`); a push does not: it uploads no file
-for one, and sends the address as typed unless that file is on Canvas already.
+two that guard a build. The image takes the place of its definition along with
+the address, so that plugin and Docusaurus name the line the address is typed
+on, as the boundary and `validate` do. A link behind a reference stays as it is,
+and so does a definition. `validate` reads such an image as an inline one for
+the same reason (`addressProblems` in `cli/validate.js`); a push does not: it
+uploads no file for one, and sends the address as typed unless that file is on
+Canvas already.
 
 Three more plugins guard a build, and all run before the four above.
 

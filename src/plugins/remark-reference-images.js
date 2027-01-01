@@ -8,6 +8,10 @@
  * is an image like any other: bundled, and when its file is not
  * there the build stops on it.
  *
+ * The image gets the place of its definition with the address, because that is
+ * where the address is typed: whatever stops the build on one, the plugin behind
+ * this or Docusaurus itself, names the line its author has to change.
+ *
  * A definition stays where it is, also one that only images used. A link behind
  * a reference is left alone.
  */
@@ -29,8 +33,8 @@ function remarkReferenceImages() {
     for (const image of images) {
       const definition = definitions.get(image.identifier);
       if (!definition) continue;
-      const { url, title } = definition;
-      Object.assign(image, { type: 'image', url, title });
+      const { url, title, position } = definition;
+      Object.assign(image, { type: 'image', url, title, position });
       delete image.identifier;
       delete image.label;
       delete image.referenceType;

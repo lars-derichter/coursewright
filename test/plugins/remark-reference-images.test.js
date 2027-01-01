@@ -166,7 +166,22 @@ describe('an image behind a reference', () => {
     it(`stops the build as one inline does: ${what}`, async () => {
       const inline = await stops(`![p](${address})`);
       assert.notEqual(inline, null);
-      assert.equal(await stops(`![p][g]\n\n[g]: ${address}`), inline);
+      // With the definition on line 1, as the image inline is.
+      assert.equal(await stops(`[g]: ${address}\n\n![p][g]`), inline);
+    });
+  }
+
+  // The address is there, and not where the image is.
+  for (const [what, address, line] of [
+    ['one that does not decode', '_files/100%.png', /01-one\.md:5: malformed/],
+    ['a missing file', '_files/gone.png', /01-one\.md" \(5:1\)/],
+    ['an address that is not there', '<>', /01-one\.md" \(5:1\)/],
+  ]) {
+    it(`names the line of the definition for ${what}`, async () => {
+      const message = await stops(`![p][g]\n\n![q][g]\n\n[g]: ${address}`);
+      assert.match(message, line);
+      assert.doesNotMatch(message, /01-one\.md(?:" \(|:)[13]:/);
+      assert.equal(message.match(/01-one\.md/g).length, 1, message);
     });
   }
 

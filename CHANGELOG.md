@@ -1002,6 +1002,13 @@ migration, which `npx coursewright migrate` carries out and
   text too. Neither command said anything of it. A comment on the line below the
   definition is fine.
 
+- A message about the address of an image behind a reference names the line of
+  the definition, `[p]: _files/plan.png`, where the address is. The build of the
+  website named the line of the `![plan][p]`, for an address with a `%` that
+  does not decode and for a file that is not there, and
+  `npx coursewright validate` named the page alone. When the page also has the
+  same address in an image or a link of its own, `validate` still names the
+  page, since the one message is about both.
 - `npx coursewright validate` has an error for an image without an address,
   `![plan]()`, `![plan](<>)` or `![plan][p]` with `[p]: <>`. The build of the
   website stops on one, "Markdown image with empty URL", and `validate` said

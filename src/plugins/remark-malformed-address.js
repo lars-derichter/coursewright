@@ -29,23 +29,24 @@ function isLookedUp({ type, url }) {
  */
 function remarkMalformedAddress({ projectDir } = {}) {
   return (tree, vfile) => {
-    const problems = [];
+    // One line for two images behind one definition, where the address is.
+    const problems = new Set();
     const walk = (node) => {
       if (isLookedUp(node) && isMalformed(node.url)) {
         const line = node.position ? `:${node.position.start.line}` : '';
-        problems.push(`${line}: ${malformedMessage(node.url)}`);
+        problems.add(`${line}: ${malformedMessage(node.url)}`);
       }
       for (const child of node.children || []) walk(child);
     };
     walk(tree);
-    if (problems.length === 0) return;
+    if (problems.size === 0) return;
 
     const page = path
       .relative(projectDir ?? '', vfile.path ?? '')
       .split(path.sep)
       .join('/');
     throw new Error(
-      `A page has an address that cannot be read:\n${problems
+      `A page has an address that cannot be read:\n${[...problems]
         .map((problem) => `  ${page}${problem}`)
         .join('\n')}`,
     );

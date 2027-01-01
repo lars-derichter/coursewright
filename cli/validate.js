@@ -74,6 +74,7 @@ const {
   commentAddresses,
   isComment,
 } = require('../lib/convert/comment-addresses');
+const { definedTargets } = require('../lib/convert/defined-targets');
 const { inlineAddresses } = require('../lib/convert/link-target');
 const {
   carriedAddresses,
@@ -229,12 +230,14 @@ const typedFrom = (itemDir, onDisk) =>
  *   (`ownPages` in lib/convert/site-routes.js).
  * @param {Set<string>} where.toFolders - Takes the addresses of the links that
  *   nothing is wrong with, which work on the website alone.
+ * @param {(address: string) => string} where.at - What a message about an
+ *   address starts with: the page, and the line for one in a definition.
  * @returns {string[]}
  */
 function folderProblems(
   relativePath,
   links,
-  { courseDir, names, routes, unsure, toFolders },
+  { courseDir, names, routes, unsure, toFolders, at },
 ) {
   const itemDir = path.posix.dirname(relativePath);
   const problems = new Set();
@@ -256,12 +259,12 @@ function folderProblems(
       typed: `${typedFrom(itemDir, folder)}${written.endsWith('/') ? '/' : ''}`,
     });
     if (misspelt) {
-      problems.add(misspelt);
+      problems.add(`${at(address)}: ${misspelt}`);
       continue;
     }
     if (image) {
       problems.add(
-        `"${address}" is a folder and no image, and the website build stops on it.`,
+        `${at(address)}: "${address}" is a folder and no image, and the website build stops on it.`,
       );
       continue;
     }
@@ -284,10 +287,10 @@ function folderProblems(
       continue;
     }
     problems.add(
-      `broken link to "${address}": that is a folder, not a page of the website, and its build stops on a link to one. Link to ${instead}.`,
+      `${at(address)}: broken link to "${address}": that is a folder, not a page of the website, and its build stops on a link to one. Link to ${instead}.`,
     );
   }
-  return [...problems].map((problem) => `${relativePath}: ${problem}`);
+  return [...problems];
 }
 
 /**
@@ -339,6 +342,33 @@ function draftProblems(relativePath, links, where) {
     );
   }
   return [...problems];
+}
+
+/**
+ * The line of the definition for each address that an image behind a reference
+ * takes from one: the address is typed there and not where the image is. An
+ * address that the page also has in a link or an image of its own gets no line,
+ * because one message is given for them all.
+ *
+ * @param {Array<object>} links - From `linksIn`, with `defined` for each that
+ *   takes its address from a definition.
+ * @param {string} raw - The whole file.
+ * @returns {Map<string, number>}
+ */
+function definitionLines(links, raw) {
+  const ofImages = new Set(
+    links.filter((l) => l.defined && l.image).map(({ address }) => address),
+  );
+  for (const { address, defined } of links) {
+    // An image without an address has a message of its own, wherever it is.
+    if (!defined && address) ofImages.delete(address);
+  }
+  if (ofImages.size === 0) return new Map();
+  return new Map(
+    definedTargets(raw)
+      .filter(({ target }) => ofImages.has(target))
+      .map(({ target, line }) => [target, line]),
+  );
 }
 
 /**
@@ -395,15 +425,28 @@ function addressProblems(
   const errors = [];
   const unsure = [];
   const itemDir = path.posix.dirname(relativePath);
+  // An image behind a reference is to the website the same image written inline
+  // (src/plugins/remark-reference-images.js), so it is that here from now on.
+  const all = linksIn(raw, { mdx, tokens }).map((link) => ({
+    ...link,
+    defined: link.form === 'reference',
+    form: link.image && link.form === 'reference' ? 'inline' : link.form,
+  }));
+  const definedAt = definitionLines(all, raw);
+  /** What a message about an address starts with. */
+  const at = (address) =>
+    definedAt.has(address)
+      ? `${relativePath}:${definedAt.get(address)}`
+      : relativePath;
   const commented = commentAddresses(body, mdx);
   for (const { address, image } of commented.links) {
     errors.push(
-      `${relativePath}: the address of ${image ? 'an image' : 'a link'} is a comment, <${address}>, and the website build stops on it. Write the address where the comment stands, or take the brackets away.`,
+      `${at(address)}: the address of ${image ? 'an image' : 'a link'} is a comment, <${address}>, and the website build stops on it. Write the address where the comment stands, or take the brackets away.`,
     );
   }
   for (const image of imagesWithoutAddress(tokens)) {
     errors.push(
-      `${relativePath}: the image ${image.replace(/\s+/g, ' ')} has no address, and the website build stops on it. Write the address of its file there, or take the image away.`,
+      `${image.endsWith(']') ? at('') : relativePath}: the image ${image.replace(/\s+/g, ' ')} has no address, and the website build stops on it. Write the address of its file there, or take the image away.`,
     );
   }
   // No build stops on these, so each is a warning: the page is made, and shows
@@ -428,13 +471,6 @@ function addressProblems(
       .map(({ address }) => address),
   );
   const isDone = ({ address }) => isComment(address) || noLinks.has(address);
-  // An image behind a reference is to the website the same image written inline
-  // (src/plugins/remark-reference-images.js), so it is that here from now on.
-  const all = linksIn(raw, { mdx, tokens }).map((link) => ({
-    ...link,
-    defined: link.form === 'reference',
-    form: link.image && link.form === 'reference' ? 'inline' : link.form,
-  }));
   const links = all.filter((link) => !isDone(link));
   /** The paths no more is to be said of. */
   const done = new Set(
@@ -470,7 +506,7 @@ function addressProblems(
   });
   for (const address of definedOutside) {
     errors.push(
-      `${relativePath}: reference-style definition ${outsideMessage(address)}`,
+      `${at(address)}: reference-style definition ${outsideMessage(address)}`,
     );
   }
   for (const { address, image, defined } of links) {
@@ -546,7 +582,7 @@ function addressProblems(
         address.startsWith('/') &&
         problem !== outsideMessage(address);
       if (route && mayLeadToPage(address)) continue;
-      siteErrors.add(`${relativePath}: ${problem}`);
+      siteErrors.add(`${at(address)}: ${problem}`);
     } else if (pathOf(address) === '/') {
       if (!image) toSite.home.add(address);
     } else {
@@ -562,7 +598,7 @@ function addressProblems(
       continue;
     }
     siteErrors.add(
-      `${relativePath}: link to "${address}", a file on your own computer, which nobody else can open. Put a copy in a _files/ folder of the course and link to that.`,
+      `${at(address)}: link to "${address}", a file on your own computer, which nobody else can open. Put a copy in a _files/ folder of the course and link to that.`,
     );
   }
   errors.push(...siteErrors);
@@ -591,7 +627,7 @@ function addressProblems(
     const resolved = path.posix.normalize(path.posix.join(itemDir, pathPart));
     if (isMalformed(href)) {
       done.add(resolved);
-      errors.push(`${relativePath}: ${malformedMessage(href)}`);
+      errors.push(`${at(href)}: ${malformedMessage(href)}`);
       continue;
     }
     if (!/\.mdx?$/.test(pathPart)) continue;
@@ -606,11 +642,11 @@ function addressProblems(
       const problem =
         misspelt(resolved, { address: href }) ??
         `broken link to "${href}" (resolved: ${resolved})${backslashNote(pathPart)}`;
-      errors.push(`${relativePath}: ${problem}`);
+      errors.push(`${at(href)}: ${problem}`);
     } else if (/[^\0-\x7f]/.test(resolved)) {
       // The page is there by this name, and git may commit it under another.
       const problem = misspelt(resolved, { address: href });
-      if (problem) errors.push(`${relativePath}: ${problem}`);
+      if (problem) errors.push(`${at(href)}: ${problem}`);
     }
   }
 
@@ -621,6 +657,7 @@ function addressProblems(
       routes,
       unsure,
       toFolders: toSite.folder,
+      at,
     }),
     ...draftProblems(relativePath, links, {
       courseDir,
@@ -656,12 +693,16 @@ function addressProblems(
         continue;
       }
       if (done.has(ref)) continue;
+      const leading = linksTo(ref).map(({ address }) => address);
+      // Two spellings of an address may lead to one file, and have no one line.
+      const starts = new Set(leading.map(at));
+      const start = starts.size === 1 ? at(leading[0]) : relativePath;
       const problem = misspelt(ref, {
         opens: status !== 'missing',
-        address: linksTo(ref)[0]?.address,
+        address: leading[0],
       });
       if (problem) {
-        errors.push(`${relativePath}: ${problem}`);
+        errors.push(`${start}: ${problem}`);
       } else if (status === 'missing') {
         const to = siteOnly ? linksTo(ref) : [];
         const route = to.length > 0 && to.every(({ image }) => !image);
@@ -670,7 +711,7 @@ function addressProblems(
         // As the address has it, and not as `diskPathOf` does on Windows.
         const written = ref.replaceAll('%5C', '\\');
         errors.push(
-          `${relativePath}: referenced file not found: ${written}${backslashNote(written)}`,
+          `${start}: referenced file not found: ${written}${backslashNote(written)}`,
         );
       }
     }

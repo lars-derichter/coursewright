@@ -327,7 +327,7 @@ describe('validateModules: a site address in HTML or in a reference', () => {
     it(`is an error for ${what}`, (t) => {
       const { errors, warnings } = validate(t, body);
       assert.equal(errors.length, 1, errors.join('\n'));
-      assert.match(errors[0], /^01-intro\/01-one\.md: /);
+      assert.match(errors[0], /^01-intro\/01-one\.md(?::\d+)?: /);
       assert.match(errors[0], message);
       assert.deepEqual(warnings, []);
     });

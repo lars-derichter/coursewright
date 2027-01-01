@@ -51,16 +51,20 @@ function validate(t, body, file = '01-one.md', { onCanvas = true } = {}) {
   // What is said of the page under test: the other files of the course are
   // there to be linked to, and a file nothing links to has a warning of its own.
   const ofPage = (lines) =>
-    lines.filter((line) => line.startsWith(`01-intro/${file}: `));
+    lines.filter((line) => /^[^:]+/.exec(line)[0] === `01-intro/${file}`);
   return { errors: ofPage(found.errors), warnings: ofPage(found.warnings) };
 }
 
 /** For a course without Canvas. */
 const WEBSITE = { onCanvas: false };
 
+/** A message without the line behind the name of its page. */
+const withoutLine = (message) => message.replace(/^([^:]+):\d+: /, '$1: ');
+
 /**
  * An image written that way is the inline one to the website, so each has the
- * errors of the other: the build stops on both where it stops on one.
+ * errors of the other: the build stops on both where it stops on one. This one
+ * names the line of the definition as well, which is where the address is.
  */
 describe('validateModules: an image behind a reference', () => {
   for (const [what, address, message] of [
@@ -91,25 +95,33 @@ describe('validateModules: an image behind a reference', () => {
           });
           assert.equal(errors.length, 1, errors.join('\n'));
           assert.ok(errors[0].includes(message), errors[0]);
+          assert.ok(errors[0].startsWith(`01-intro/${file}:7: `), errors[0]);
           const inline = validate(t, `![a](${address})`, file, { onCanvas });
-          assert.deepEqual(errors, inline.errors);
+          assert.deepEqual(errors.map(withoutLine), inline.errors);
         });
       }
     }
   }
 
-  for (const [what, body] of [
-    ['in the short form', '![r]\n\n[r]: no.png'],
-    ['in the collapsed form', '![r][]\n\n[r]: no.png'],
-    ['with a title', '![a][r]\n\n[r]: no.png "Title"'],
-    ['in a quote', '> ![a][r]\n\n[r]: no.png'],
-    ['in a list item', '- ![a][r]\n\n  [r]: no.png'],
-    ['for a definition two images use', '![a][r] ![b][r]\n\n[r]: no.png'],
+  for (const [what, body, line] of [
+    ['in the short form', '![r]\n\n[r]: no.png', 7],
+    ['in the collapsed form', '![r][]\n\n[r]: no.png', 7],
+    ['with a title', '![a][r]\n\n[r]: no.png "Title"', 7],
+    ['in a quote', '> ![a][r]\n\n[r]: no.png', 7],
+    ['in a list item', '- ![a][r]\n\n  [r]: no.png', 7],
+    ['with its definition in a quote', '![a][r]\n\n> [r]: no.png', 7],
+    ['with its definition above it', '[r]: no.png\n\n![a][r]', 5],
+    ['behind the first of two', '![a][r]\n\n[r]: no.png\n[r]: on.png', 7],
+    ['with its address on the next line', '![a][r]\n\n[r]:\n  no.png', 7],
+    ['below an example in code', '`[r]: no.png`\n\n![a][r]\n\n[r]: no.png', 9],
+    ['for a definition two images use', '![a][r] ![b][r]\n\n[r]: no.png', 7],
+    // No one line for an address that is typed twice.
     ['beside the same image inline', '![a][r] ![b](no.png)\n\n[r]: no.png'],
+    ['beside another spelling', '![a][r] ![b](./no.png)\n\n[r]: no.png'],
   ]) {
     it(`is one error ${what}`, (t) => {
       assert.deepEqual(validate(t, body).errors, [
-        '01-intro/01-one.md: referenced file not found: 01-intro/no.png',
+        `01-intro/01-one.md${line ? `:${line}` : ''}: referenced file not found: 01-intro/no.png`,
       ]);
     });
   }
@@ -135,7 +147,10 @@ describe('validateModules: an image behind a reference', () => {
   it('leaves one out of course/ to the error its definition has', (t) => {
     const { errors } = validate(t, '![a][r]\n\n[r]: ../../key.png');
     assert.equal(errors.length, 1, errors.join('\n'));
-    assert.match(errors[0], /reference-style definition .* outside course\//);
+    assert.match(
+      errors[0],
+      /^01-intro\/01-one\.md:7: reference-style definition .* outside course\//,
+    );
   });
 });
 
@@ -220,9 +235,11 @@ describe('validateModules: a link behind a reference, from the page', () => {
       it(`is one error when it leads out of course/ to ${what}, in ${file}`, (t) => {
         const { errors } = validate(t, body, file);
         assert.equal(errors.length, 1, errors.join('\n'));
+        // The line is named for an image.
+        const line = body.startsWith('!') ? ':7' : '';
         assert.ok(
           errors[0].startsWith(
-            `01-intro/${file}: reference-style definition ${address} resolves ` +
+            `01-intro/${file}${line}: reference-style definition ${address} resolves ` +
               'outside course/',
           ),
           errors[0],
