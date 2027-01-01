@@ -3600,6 +3600,14 @@ carries out and
   The extension now says that the folder has to be renamed or moved, and types
   nothing. What it does without a terminal works there as before.
   `npx coursewright` typed by hand in such a folder still fails.
+- **The Course Manager types no folder name or search term into a terminal whose
+  shell it does not know.** After a window reload it reused a **Coursewright**
+  terminal that was still open, and quoted the value for the shell a new
+  terminal would have. Where the old one ran another shell, PowerShell in the
+  one and the Command Prompt in the other, a part of the value could run as a
+  command. A command with a value in its line now opens a new terminal there,
+  Preview included, and the old one is still used for Sync, Validate and the
+  others without one.
 - **Open in Canvas opens a web address only.** The address comes from
   `CANVAS_API_URL` in `.env`, a file that comes with the folder, and whatever
   stood there went to the system's handler, which opens a `file:` address as

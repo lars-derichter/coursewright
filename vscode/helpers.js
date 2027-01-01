@@ -1634,9 +1634,9 @@ function terminalNumber(name, baseName) {
 
 /**
  * Which terminal a streaming command may use, given the pool as
- * [{ name, busy }] with the most recently used entry last. A busy terminal is
- * never picked while an alternative exists: sending into one would type the
- * command line into whatever interactive prompt is open there (a sync
+ * [{ name, busy, flavour }] with the most recently used entry last. A busy
+ * terminal is never picked while an alternative exists: sending into one would
+ * type the command line into whatever interactive prompt is open there (a sync
  * conflict question, the setup wizard, init's questions) as its answer.
  * Returns { action: 'reuse', index } or { action: 'create', name }.
  *
@@ -1650,10 +1650,28 @@ function terminalNumber(name, baseName) {
  * spawn is the greater harm, and shell integration is on by default in
  * every VS Code new enough to run this extension, so the trade-off is
  * rarely reached.
+ *
+ * `recordedOnly` is for a line that has to be quoted for the shell it is typed
+ * into. An entry without a `flavour`, open since before the window reloaded, is
+ * then as good as not there: it is not picked and does not count towards the
+ * cap, and only its number stays taken. Counting it would have a window with
+ * five such terminals type into its one busy terminal instead of opening a
+ * second. So one window opens at most `cap` for such lines, beside what was
+ * left from before.
  */
-function pickTerminal(terminals, baseName, cap = 5) {
+function pickTerminal(
+  terminals,
+  baseName,
+  { cap = 5, recordedOnly = false } = {},
+) {
+  const passedOver = (entry) => recordedOnly && entry.flavour == null;
   let idle = -1;
+  let count = 0;
+  let latest = -1;
   for (let i = 0; i < terminals.length; i++) {
+    if (passedOver(terminals[i])) continue;
+    count += 1;
+    latest = i;
     if (terminals[i].busy) continue;
     if (
       idle === -1 ||
@@ -1665,9 +1683,7 @@ function pickTerminal(terminals, baseName, cap = 5) {
   }
   if (idle !== -1) return { action: 'reuse', index: idle };
 
-  if (terminals.length >= cap) {
-    return { action: 'reuse', index: terminals.length - 1 };
-  }
+  if (count >= cap) return { action: 'reuse', index: latest };
 
   const used = new Set(
     terminals.map((entry) => terminalNumber(entry.name, baseName)),
@@ -2911,27 +2927,49 @@ function createProgressGate(schedule, show) {
 }
 
 /**
- * Which terminal the preview should type into, and what is known about its
- * shell: `{ terminal, flavour }`, or null when there is none to adopt and the
- * caller has to open one.
+ * The terminal the preview should type into, with what is known about its
+ * shell: `{ terminal, flavour }`, or null when the caller has to open one.
  *
- * The same rule the terminal pool follows, and it has to be the same rule for
- * the same reason: a stamp is a fact about one terminal object, not about a
- * name. A terminal already open under that name is either the one this
- * extension opened and stamped — `known`, whose stamp still holds — or somebody
- * else's, whose shell is not knowable and whose stamp is therefore null, so
- * `quoterFor` falls back to the current profile as a guess rather than quoting
- * for a shell it was never told about.
+ * A stamp is a fact about one terminal object, not about a name, so `known`,
+ * the one this window opened and stamped, comes first, wherever it stands
+ * among the others of its name. Another terminal under the name, from before a
+ * window reload or somebody else's, has a shell nobody here knows, and its
+ * stamp is null. The rule of the terminal pool holds for it: it takes a line
+ * that needs no quoting (`unquoted`), and a line that carries a value to quote
+ * passes it over.
  *
  * Held apart from the command so it can be tested: the case that matters is one
  * where two terminals share a name, and driving that through a live editor is
  * not something a test can do.
  */
-function previewTerminalEntry(terminals, name, known) {
-  const found = (terminals || []).find((terminal) => terminal.name === name);
-  if (!found) return null;
-  if (known && known.terminal === found) return known;
-  return { terminal: found, flavour: null };
+function previewTerminalEntry(
+  terminals,
+  name,
+  known,
+  { unquoted = false } = {},
+) {
+  const open = (terminals || []).filter((terminal) => terminal.name === name);
+  const usable = (entry) => entry.flavour != null || unquoted;
+  if (known && open.includes(known.terminal) && usable(known)) return known;
+  return unquoted && open.length > 0
+    ? { terminal: open[0], flavour: null }
+    : null;
+}
+
+/**
+ * A value as the digits every shell reads as they stand, or null for anything
+ * else. The one kind of value a command line may carry without being quoted
+ * for the shell it is typed into, and the preview's port is the only one there
+ * is: `previewPort` answers a whole number, and this is asked where the line
+ * is built, so that nothing there rests on what `previewPort` happens to
+ * return.
+ *
+ * @param {unknown} value
+ * @returns {string|null}
+ */
+function bareDigits(value) {
+  const text = typeof value === 'number' ? String(value) : value;
+  return typeof text === 'string' && /^[0-9]+$/.test(text) ? text : null;
 }
 
 /** Where the preview server runs when nothing says otherwise. */
@@ -3268,6 +3306,7 @@ module.exports = {
   canvasInUse,
   isWebUrl,
   DEFAULT_PREVIEW_PORT,
+  bareDigits,
   previewPort,
   previewTerminalEntry,
   parseConfigTitle,

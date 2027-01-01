@@ -124,6 +124,10 @@ that range.
 - On Windows a terminal command is refused, with the reason, in a project whose
   folder has an `&`, a `^` or a `;` in its path. npm cannot start Coursewright
   from such a folder, and after an `&` it ran what followed as a command.
+- After a window reload a command that carries a value (Search, a command for
+  one module, an export, Preview) opens a new terminal, where it used to reuse
+  one that was still open and guess which shell ran in it. A wrong guess could
+  run a part of the value as a command. Commands without a value still reuse it.
 - **Open in Canvas** opens a web address only, as **Open External Link** does. A
   `CANVAS_API_URL` in `.env` that does not start with `http://` or `https://` is
   not opened, and a message says so.

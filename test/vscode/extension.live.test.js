@@ -2043,6 +2043,53 @@ describe('VS Code extension: activated, and run', () => {
     }
   });
 
+  it('types a value into no terminal that was open before a reload', () => {
+    const file = require.resolve('../../vscode/terminal');
+    const loaded = require.cache[file];
+    const listeners = vscodeStub.window.onDidChangeTerminalShellIntegration;
+    let integrationStarts;
+    const typed = [];
+    const left = {
+      name: 'Coursewright',
+      show() {},
+      sendText: (text) => typed.push(text),
+    };
+    delete require.cache[file];
+    try {
+      // The pool of a window that has just reloaded, and the terminal in it at
+      // its prompt.
+      vscodeStub.window.terminals = [left];
+      vscodeStub.window.onDidChangeTerminalShellIntegration = (fn) => {
+        integrationStarts = fn;
+        return disposable();
+      };
+      const terminals = require(file);
+      terminals.initTerminals({
+        context: { subscriptions: [] },
+        workspaceRoot: workspace,
+      });
+      integrationStarts({ terminal: left });
+      events = [];
+
+      terminals.runInTerminal(
+        (q) => `npx --no-install coursewright search ${q('a & b')}`,
+      );
+      assert.deepEqual(typed, []);
+      assert.deepEqual(
+        of('terminal.send').map(({ name, text }) => [name, text]),
+        [['Coursewright 2', "npx --no-install coursewright search 'a & b'"]],
+      );
+
+      terminals.runInTerminal(() => 'npx --no-install coursewright validate');
+      assert.deepEqual(typed, ['npx --no-install coursewright validate']);
+      assert.equal(of('terminal.create').length, 1);
+    } finally {
+      vscodeStub.window.terminals = [];
+      vscodeStub.window.onDidChangeTerminalShellIntegration = listeners;
+      require.cache[file] = loaded;
+    }
+  });
+
   it('keeps the queue moving when the spawn itself throws', async () => {
     // execFile validates its arguments synchronously, so a bad argv throws
     // where the run is started rather than where it ends. That rejection
@@ -2194,6 +2241,45 @@ describe('VS Code extension: activated, and run', () => {
       await of('progress')[0].done;
     } finally {
       vscodeStub.env.shell = shell;
+    }
+  });
+
+  it('starts it in the Preview terminal that was open before a reload, the port bare', async () => {
+    // Nobody here knows the shell of that terminal, and nothing in the line
+    // depends on it: the one value is the port, which is digits. So no second
+    // terminal opens under the name.
+    const shell = vscodeStub.env.shell;
+    const typed = [];
+    vscodeStub.window.terminals = [
+      {
+        name: 'Coursewright: Preview',
+        show() {},
+        sendText: (text) => typed.push(text),
+      },
+    ];
+    try {
+      for (const [profile, npx] of [
+        ['/bin/bash', 'npx'],
+        ['C:\\Windows\\System32\\cmd.exe', 'npx.cmd'],
+      ]) {
+        const { server, port } = await serverOnAFreePort();
+        await new Promise((resolve) => server.close(resolve));
+        vscodeStub.env.shell = profile;
+        settings['coursewright.previewPort'] = port;
+        events = [];
+        http.get = realHttpGet;
+        await registered['coursewright.preview']();
+        assert.deepEqual(typed.splice(0), [
+          `${npx} --no-install coursewright preview --port ${port}`,
+        ]);
+        assert.deepEqual(of('terminal.create'), []);
+        assert.deepEqual(of('terminal.send'), []);
+        answerEveryProbe();
+        await of('progress')[0].done;
+      }
+    } finally {
+      vscodeStub.env.shell = shell;
+      vscodeStub.window.terminals = [];
     }
   });
 

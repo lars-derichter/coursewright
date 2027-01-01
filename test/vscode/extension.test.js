@@ -2246,7 +2246,7 @@ describe('VS Code extension: terminal pool', () => {
   it('chooses the terminal through pickTerminal, never by bare name lookup', () => {
     // The whole pool, unfiltered: the line is quoted for whichever terminal
     // comes back, so none of them has to be held out of the running.
-    assert.match(allSource, /pickTerminal\(terminalPool, TERMINAL_BASE_NAME\)/);
+    assert.match(allSource, /pickTerminal\(terminalPool, TERMINAL_BASE_NAME,/);
     assert.ok(
       !allSource.includes('getSharedTerminal'),
       'the by-name shared-terminal lookup must be gone',
@@ -2931,10 +2931,54 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
     ]);
   });
 
-  it('guesses the current flavour for an adopted terminal', () => {
-    // Five adopted terminals: all busy, none stamped, so the cap fallback
-    // reuses the most recent one. Its shell is unknowable, so the current
-    // profile is the guess — and it must be a guess that still quotes.
+  it('opens a new terminal for a value when the free one is adopted', () => {
+    // Open since before the window reloaded, so nobody here knows its shell. A
+    // line quoted for PowerShell can run a command in cmd, and the other way.
+    const typed = [];
+    const pool = [pooled('CW', null, false, typed)];
+    const h = loadRunInTerminal({
+      terminalPool: pool,
+      currentFlavour: () => 'powershell',
+    });
+    h.run((q) => `npx --no-install coursewright search ${q('a & calc')}`);
+    assert.deepStrictEqual(typed, [], 'nothing typed into the adopted one');
+    assert.deepStrictEqual(h.created, ['CW 2']);
+    assert.deepStrictEqual(h.typed, [
+      "npx.cmd --no-install coursewright search 'a & calc'",
+    ]);
+    assert.equal(h.pool.at(-1).flavour, 'powershell');
+  });
+
+  it('reuses an adopted terminal for a line without a value', () => {
+    const typed = [];
+    const pool = [pooled('CW', null, false, typed)];
+    const h = loadRunInTerminal({ terminalPool: pool });
+    h.run(() => 'npx --no-install coursewright sync');
+    assert.deepStrictEqual(h.created, []);
+    assert.deepStrictEqual(typed, ['npx --no-install coursewright sync']);
+    assert.equal(pool[0].flavour, null, 'and it stays unknown');
+  });
+
+  it('takes a free terminal it opened itself before it opens another', () => {
+    const adopted = [];
+    const own = [];
+    const pool = [
+      pooled('CW', null, false, adopted),
+      pooled('CW 2', 'cmd', false, own),
+    ];
+    const h = loadRunInTerminal({
+      terminalPool: pool,
+      currentFlavour: () => 'powershell',
+    });
+    h.run((q) => `npx --no-install coursewright search ${q('a & calc')}`);
+    assert.deepStrictEqual(h.created, []);
+    assert.deepStrictEqual(adopted, []);
+    assert.deepStrictEqual(own, [
+      'npx.cmd --no-install coursewright search ^"a ^& calc^"',
+    ]);
+  });
+
+  it('opens one past the cap when every terminal there is adopted', () => {
     const typed = [];
     const pool = [1, 2, 3, 4, 5].map((n) =>
       pooled(n === 1 ? 'CW' : `CW ${n}`, null, true, typed),
@@ -2944,8 +2988,9 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
       currentFlavour: () => 'csh',
     });
     h.run((q) => `npx --no-install coursewright search ${q('wow!!')}`);
-    assert.deepStrictEqual(h.created, []);
-    assert.deepStrictEqual(typed, [
+    assert.deepStrictEqual(typed, []);
+    assert.deepStrictEqual(h.created, ['CW 6']);
+    assert.deepStrictEqual(h.typed, [
       "npx --no-install coursewright search 'wow\\!\\!'",
     ]);
   });
@@ -2968,9 +3013,6 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
     assert.equal(h.errors.length, 1);
     assert.match(h.errors[0], /line break/);
     assert.match(h.errors[0], /Nothing was run/);
-    // This terminal was opened here, so its shell is known and the message
-    // says csh without hedging.
-    assert.ok(!/guess/.test(h.errors[0]), h.errors[0]);
     assert.equal(
       pool[0].busy,
       false,
@@ -2978,23 +3020,37 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
     );
   });
 
-  it('does not claim to know the shell of an adopted terminal', () => {
-    // Five adopted terminals, so the cap fallback reuses one, and its flavour
-    // is the current profile standing in for a shell nobody here knows. The
-    // refusal is still right; naming that shell as fact would not be.
+  it('refuses a value for the shell of the terminal it would open', () => {
+    // The one that is free is adopted, so the line was never for it, and the
+    // shell the message names is a fact.
     const typed = [];
-    const pool = [1, 2, 3, 4, 5].map((n) =>
-      pooled(n === 1 ? 'CW' : `CW ${n}`, null, true, typed),
-    );
     const h = loadRunInTerminal({
-      terminalPool: pool,
+      terminalPool: [pooled('CW', null, false, typed)],
       currentFlavour: () => 'powershell',
     });
     h.run((q) => `npx --no-install coursewright search ${q('a\nb')}`);
     assert.deepStrictEqual(typed, []);
+    assert.deepStrictEqual(h.created, []);
     assert.equal(h.errors.length, 1);
-    assert.match(h.errors[0], /line break/);
-    assert.match(h.errors[0], /its shell is a guess/);
+    assert.match(h.errors[0], /a line break, which powershell would run/);
+    assert.ok(!/guess/.test(h.errors[0]), h.errors[0]);
+  });
+
+  it('says so, and types nothing, when a builder throws before the pick', () => {
+    // The line is built once to learn whether it carries a value. A builder
+    // that throws there must end as one that throws on the second build does.
+    const typed = [];
+    const pool = [pooled('CW', 'posix', false, typed)];
+    const h = loadRunInTerminal({ terminalPool: pool });
+    h.run(() => {
+      throw new Error('No module is picked');
+    });
+    assert.deepStrictEqual(h.errors, [
+      'Coursewright: No module is picked. Nothing was run.',
+    ]);
+    assert.deepStrictEqual(typed, []);
+    assert.deepStrictEqual(h.created, []);
+    assert.equal(pool[0].busy, false);
   });
 
   it('does not create a terminal for a refused value', () => {
@@ -3050,9 +3106,9 @@ describe('VS Code extension: the flavour the quoting is done for', () => {
     assert.equal(currentFlavourWith(undefined, 'darwin'), 'posix');
   });
 
-  it('leaves an adopted terminal unstamped, which the guess depends on', () => {
+  it('leaves an adopted terminal unstamped, or a value would be typed into it', () => {
     // Stamping these with the current profile at activation would turn a guess
-    // into a claim, and runInTerminal could no longer tell the two apart.
+    // into a claim, and a line that carries a value would be quoted by it.
     const wiring = sectionSource('Terminal pool bookkeeping');
     assert.match(wiring, /flavour: null/);
     assert.ok(

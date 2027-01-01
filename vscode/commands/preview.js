@@ -3,6 +3,7 @@ const http = require('http');
 const { validateWorkspace } = require('../workspace');
 const { cliAvailable, currentFlavour, quoterFor } = require('../terminal');
 const {
+  bareDigits,
   classifyPreviewResponse,
   commandLineFor,
   previewPort,
@@ -24,11 +25,11 @@ const PREVIEW_TERMINAL_NAME = 'Coursewright: Preview';
  *
  * The preview keeps a terminal of its own, outside the pool: it is named, it
  * holds one long-running command, and nothing else may be typed into it. It
- * still needs its shell known for the same reason the pool entries do — the
- * command line typed into it carries a value — so it carries the same kind of
- * stamp, bound to the terminal object rather than to the name. See
- * `previewTerminalEntry` for what happens when the name belongs to somebody
- * else's terminal.
+ * carries the same kind of stamp the pool entries do, bound to the terminal
+ * object rather than to the name, and the value in its line is quoted for that
+ * shell. A terminal under the name that this window did not open has no stamp
+ * (`previewTerminalEntry`); it is used all the same, because that one value is
+ * the port, which is digits and reads the same in every shell.
  */
 let previewEntry = null;
 
@@ -86,10 +87,17 @@ function registerPreviewCommands({ register, workspaceRoot }) {
       return;
     }
 
+    // The one value the line carries. `previewPort` has held it to a whole
+    // number, and digits need no quoting in any shell, so the line may go into
+    // a Preview terminal that was open before the window reloaded, whose shell
+    // nobody here knows: no second one opens under the name. Anything but
+    // digits would have to be quoted, and gets a terminal of this window's.
+    const digits = bareDigits(port);
     previewEntry = previewTerminalEntry(
       vscode.window.terminals,
       PREVIEW_TERMINAL_NAME,
       previewEntry,
+      { unquoted: digits !== null },
     );
     if (!previewEntry) {
       previewEntry = {
@@ -103,16 +111,18 @@ function registerPreviewCommands({ register, workspaceRoot }) {
     const previewTerminal = previewEntry.terminal;
     previewTerminal.show();
     // The preview terminal is not in the pool, so it carries a stamp of its
-    // own: this extension knows the shell of a terminal it created, and knows
-    // nothing about one that outlived a window reload, where the current
-    // default profile stands in as a guess (see `runInTerminal`). The port is
-    // quoted like any other value a command line carries, so that nothing here
-    // depends on what `previewPort` happens to return.
+    // own. In a terminal this window opened the port is quoted like any other
+    // value a command line carries. In one it did not open the port goes in as
+    // its digits, and the current profile decides no more than between `npx`
+    // and `npx.cmd`, as for a line without a value in the pool.
     //
     // The CLI's own `preview`, not `npm start`: every engine this extension
     // supports has it, and it does not depend on what the project's
     // package.json scripts are called.
-    const q = quoterFor(previewEntry.flavour);
+    const q =
+      previewEntry.flavour === null
+        ? () => digits
+        : quoterFor(previewEntry.flavour);
     previewTerminal.sendText(
       commandLineFor(
         `npx --no-install coursewright preview --port ${q(port)}`,

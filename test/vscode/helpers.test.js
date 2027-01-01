@@ -40,6 +40,7 @@ const {
   DEFAULT_PREVIEW_PORT,
   previewPort,
   previewTerminalEntry,
+  bareDigits,
   directoryReadError,
   newItemTypes,
   validatePoints,
@@ -2653,42 +2654,98 @@ describe('helpers: previewTerminalEntry', () => {
     assert.equal(previewTerminalEntry([ours], NAME, known), known);
   });
 
-  it('will not put its stamp on somebody else’s terminal', () => {
-    // The case that matters, and the one the pool already gets right: a
-    // terminal under that name this extension did not open. Its shell is not
-    // knowable, so the stamp is null and quoterFor falls back to a guess.
-    // Carrying the old stamp over would turn that guess into a claim, and a
-    // line quoted for the wrong shell is the whole reason any of this exists.
+  it('answers null for a terminal of that name it did not open', () => {
+    // Left from before a window reload, or somebody else's: its shell is not
+    // recorded, so a line with a value to quote is not for it, and the caller
+    // opens one.
     const ours = terminal(NAME);
     const theirs = terminal(NAME);
     const known = { terminal: ours, flavour: 'posix' };
-    assert.deepEqual(previewTerminalEntry([theirs], NAME, known), {
-      terminal: theirs,
-      flavour: null,
-    });
+    assert.equal(previewTerminalEntry([theirs], NAME, known), null);
+    assert.equal(previewTerminalEntry([theirs], NAME, null), null);
   });
 
-  it('has no stamp for one adopted across a window reload', () => {
-    // Nothing survives the reload but the terminal itself.
-    const survivor = terminal(NAME);
-    assert.deepEqual(previewTerminalEntry([survivor], NAME, null), {
-      terminal: survivor,
-      flavour: null,
-    });
-  });
-
-  it('takes the first terminal of that name, and no other', () => {
+  it('takes such a terminal for a line that needs no quoting, without a stamp', () => {
+    // The preview's line, whose one value is a port number: the terminal from
+    // before the reload is used again, and no second one opens under the name.
     const first = terminal(NAME);
-    const second = terminal(NAME);
+    const closed = { terminal: terminal(NAME), flavour: 'cmd' };
+    for (const known of [null, closed]) {
+      assert.deepEqual(
+        previewTerminalEntry(
+          [terminal('other'), first, terminal(NAME)],
+          NAME,
+          known,
+          { unquoted: true },
+        ),
+        { terminal: first, flavour: null },
+      );
+    }
+    // And again the next time, as the one it took then.
+    const taken = { terminal: first, flavour: null };
     assert.equal(
-      previewTerminalEntry([terminal('other'), first, second], NAME, null)
-        .terminal,
-      first,
+      previewTerminalEntry([first], NAME, taken, { unquoted: true }),
+      taken,
     );
+    assert.equal(previewTerminalEntry([first], NAME, taken), null);
+    assert.equal(
+      previewTerminalEntry([], NAME, null, { unquoted: true }),
+      null,
+    );
+  });
+
+  it('finds its own behind another of the same name', () => {
+    const ours = terminal(NAME);
+    const known = { terminal: ours, flavour: 'posix' };
+    for (const options of [undefined, { unquoted: true }]) {
+      assert.equal(
+        previewTerminalEntry([terminal(NAME), ours], NAME, known, options),
+        known,
+      );
+    }
   });
 
   it('survives a host that hands over no terminals at all', () => {
     assert.equal(previewTerminalEntry(undefined, NAME, null), null);
+  });
+});
+
+describe('helpers: bareDigits', () => {
+  it('answers the digits of a whole number, which no shell reads otherwise', () => {
+    assert.equal(bareDigits(3000), '3000');
+    assert.equal(bareDigits(1), '1');
+    assert.equal(bareDigits('65535'), '65535');
+    assert.equal(bareDigits(previewPort(undefined).port), '3000');
+    assert.equal(bareDigits(previewPort('3001').port), '3001');
+  });
+
+  it('answers null for anything a shell could read as more than a number', () => {
+    for (const value of [
+      '3000; touch MARK',
+      '3000 ',
+      ' 3000',
+      '$(id)',
+      '%OS:W=w%',
+      '3000\n',
+      '-1',
+      '+1',
+      '1e3',
+      '0x10',
+      '１２',
+      '',
+      3000.5,
+      -1,
+      1e21,
+      NaN,
+      Infinity,
+      null,
+      undefined,
+      true,
+      [3000],
+      { toString: () => '3000' },
+    ]) {
+      assert.equal(bareDigits(value), null, String(value));
+    }
   });
 });
 
@@ -3273,9 +3330,59 @@ describe('helpers: pickTerminal', () => {
 
   it('honours a caller-supplied cap', () => {
     const pool = [t('CM', true), t('CM 2', true)];
-    assert.deepStrictEqual(pickTerminal(pool, 'CM', 2), {
+    assert.deepStrictEqual(pickTerminal(pool, 'CM', { cap: 2 }), {
       action: 'reuse',
       index: 1,
+    });
+  });
+
+  // A terminal without a recorded shell, for a line that needs to know it.
+  const adopted = (name, busy) => ({ name, busy, flavour: null });
+  const own = (name, busy) => ({ name, busy, flavour: 'cmd' });
+  const pickRecorded = (pool) =>
+    pickTerminal(pool, 'CM', { recordedOnly: true });
+
+  it('passes over a terminal whose shell is not recorded, when asked to', () => {
+    const pool = [adopted('CM', false), own('CM 3', false), own('CM 2', true)];
+    assert.deepStrictEqual(pickTerminal(pool, 'CM'), {
+      action: 'reuse',
+      index: 0,
+    });
+    assert.deepStrictEqual(pickRecorded(pool), { action: 'reuse', index: 1 });
+  });
+
+  it('passes over an entry that says nothing of its shell at all', () => {
+    // Not known is not known, whether the stamp is null or was never set.
+    const pool = [{ name: 'CM', busy: false }, own('CM 2', false)];
+    assert.deepStrictEqual(pickRecorded(pool), { action: 'reuse', index: 1 });
+    assert.deepStrictEqual(pickRecorded([pool[0]]), {
+      action: 'create',
+      name: 'CM 2',
+    });
+  });
+
+  it('gives a new one a number no open terminal has, recorded or not', () => {
+    const pool = [adopted('CM', false), own('CM 2', true)];
+    assert.deepStrictEqual(pickRecorded(pool), {
+      action: 'create',
+      name: 'CM 3',
+    });
+  });
+
+  it('counts only the terminals it may pick towards the cap', () => {
+    // Counting the others would type into a busy terminal sooner: with five
+    // left from before a reload, the second command already.
+    const left = [1, 2, 3, 4, 5].map((n) =>
+      adopted(n === 1 ? 'CM' : `CM ${n}`, false),
+    );
+    assert.deepStrictEqual(pickRecorded([...left, own('CM 6', true)]), {
+      action: 'create',
+      name: 'CM 7',
+    });
+    const full = [6, 7, 8, 9, 10].map((n) => own(`CM ${n}`, true));
+    assert.deepStrictEqual(pickRecorded([...full, ...left]), {
+      action: 'reuse',
+      index: 4,
     });
   });
 });

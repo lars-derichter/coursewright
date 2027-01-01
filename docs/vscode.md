@@ -510,6 +510,17 @@ settings only.
   recently used one. Idle terminals are reused, lowest number first, and a
   closed terminal frees its number. Preview keeps a terminal of its own, outside
   that pool.
+- A terminal that was open before the window reloaded is reused only for a
+  command without a value in its line, such as Sync or Validate. Which shell
+  runs in it is not known, and a value is quoted differently in each shell, so a
+  command that carries one opens a new terminal: Search, the commands for one
+  module and every export. Close the old ones when you no longer need them: for
+  these commands the five above count without them. Preview goes on using its
+  own terminal from before the reload: the one value in its line is the port, a
+  number, which every shell reads the same. The extension cannot see a shell you
+  start by hand inside a Coursewright terminal (`cmd` typed into PowerShell,
+  `bash` into either), which reads the next line by its own rules, so start a
+  search or a command for one module in a terminal left as it was opened.
 - Structural commands (new/rename/move/delete, merge, split, publish/unpublish,
   and every drag and drop) run the CLI silently in the background instead, and
   report three ways. A run that succeeds puts the last line of its output in the

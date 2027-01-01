@@ -51,13 +51,13 @@ function currentFlavour() {
  * terminal that is about to receive the line.
  *
  * The single call site of `shellQuote` in this file, so that no handler can
- * quote for a shell of its own choosing. A null stamp means the terminal's
- * shell is not knowable — one adopted from before a window reload — and the
- * current default profile stands in for it, which `runInTerminal` explains and
- * says out loud when it costs anything.
+ * quote for a shell of its own choosing. The flavour is always one that was
+ * recorded when the terminal was opened: a value that has to be quoted is
+ * typed into no other (`runInTerminal`, and `previewTerminalEntry` for the
+ * preview).
  */
 function quoterFor(flavour) {
-  return (value) => shellQuote(value, flavour ?? currentFlavour());
+  return (value) => shellQuote(value, flavour);
 }
 
 /**
@@ -108,35 +108,45 @@ function cliAvailable() {
  * used when it is reused.
  *
  * A terminal adopted from before a window reload has no knowable shell, so its
- * stamp is null and the current profile is used as a guess. It is a guess: the
- * author could have changed the profile across the reload. The alternative is
- * refusing to reuse adopted terminals at all, which would strand them at the
- * cap and stack up new ones.
+ * stamp is null, and the current profile would be a guess: the author could
+ * have changed it across the reload, and a line quoted for PowerShell can run a
+ * part of a value as a command in cmd. So a line that asks for `q` passes such
+ * a terminal over (`recordedOnly` in `pickTerminal`) and takes one this window
+ * opened, or a new one. A line without a value means the same in every shell
+ * and still reuses it, with the profile for no more than the choice between
+ * `npx` and `npx.cmd`.
+ *
+ * Whether a line asks is found by building it once for nothing, before the
+ * pick: a builder only puts its line together, so building it twice gives the
+ * same line and does nothing else. The second build is the one that is typed,
+ * and it is quoted for the terminal the pick gave.
  *
  * A value the target shell cannot represent at all (see `shellQuote`) makes
  * `build` throw, and then nothing is created, shown or typed — the author gets
- * the reason instead of a mangled command line.
+ * the reason instead of a mangled command line. So does a builder that throws
+ * for a reason of its own, on either build.
  */
 function runInTerminal(build) {
   if (!cliAvailable()) return;
-  const choice = pickTerminal(terminalPool, TERMINAL_BASE_NAME);
-  const reused = choice.action === 'reuse' ? terminalPool[choice.index] : null;
-  const flavour = reused?.flavour ?? currentFlavour();
-
   let commandStr;
+  let choice;
+  let reused;
+  let flavour;
   try {
+    let carriesValue = false;
+    build(() => {
+      carriesValue = true;
+      return '';
+    });
+    choice = pickTerminal(terminalPool, TERMINAL_BASE_NAME, {
+      recordedOnly: carriesValue,
+    });
+    reused = choice.action === 'reuse' ? terminalPool[choice.index] : null;
+    flavour = reused?.flavour ?? currentFlavour();
     commandStr = commandLineFor(build(quoterFor(flavour)), flavour);
   } catch (error) {
-    // The refusal names the shell, which is only a fact for a terminal this
-    // extension opened. For an adopted one the flavour is the default profile
-    // standing in for a shell nobody here knows, and the message has to say so
-    // rather than assert it.
-    const guessed =
-      reused != null && reused.flavour == null
-        ? ' (that terminal was open before this window, so its shell is a guess)'
-        : '';
     vscode.window.showErrorMessage(
-      `Coursewright: ${error.message}${guessed}. Nothing was run.`,
+      `Coursewright: ${error.message}. Nothing was run.`,
     );
     return;
   }
@@ -179,9 +189,8 @@ function initTerminals({ context, workspaceRoot: root }) {
   // one. Their state is unknowable, and unknowable means busy: each rejoins
   // the pool when shell integration activates in it, when it reports a
   // command ending, or by closing. Which shell they run is unknowable too, so
-  // the flavour stamp stays null and a line for one of them is quoted for the
-  // current default profile — a guess, and `runInTerminal` says why it is the
-  // one taken.
+  // the flavour stamp stays null, and only a line without a value is typed into
+  // one of them: see `runInTerminal`.
   for (const terminal of vscode.window.terminals) {
     if (terminalNumber(terminal.name, TERMINAL_BASE_NAME) !== null) {
       terminalPool.push({
