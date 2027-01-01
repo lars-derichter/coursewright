@@ -70,6 +70,9 @@ push could not find out from Canvas:
   the item.
 - A page, an assignment or a discussion that a run made and could not put in its
   module. No module shows it, so the next push makes a second one.
+- A page, an assignment or a discussion whose create got no answer. It may be on
+  Canvas, in no module, and only the sync state says so, so the next push makes
+  a second one.
 - An unpublished file item on a file that was locked in Canvas before the item
   came to it. Without the state the lock counts as the item's own, and the run
   that later takes the item away opens the file.

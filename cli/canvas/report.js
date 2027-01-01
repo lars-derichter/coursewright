@@ -163,7 +163,10 @@ function summariseActions(actions, { orphans, hidesRows, ...run }) {
       : action.type === 'remove-canvas-item'
         ? // Of an item that is in the module still, on another file.
           { label: 'removed', object: 'old module item' }
-        : { label: verbLabel(action, parts), object: parts.object };
+        : action.takesUp
+          ? // The page is there, and gets what the file here says.
+            { label: 'updated', object: 'item' }
+          : { label: verbLabel(action, parts), object: parts.object };
     sides.get(parts.side)?.push({ action, ...kind });
   }
 
@@ -200,6 +203,17 @@ function canvasItemUrl({ baseUrl, courseId }, orphan) {
     return `, at ${baseUrl}/courses/${courseId}/modules/items/${orphan.moduleItemId}`;
   }
   return '';
+}
+
+/** Where the object behind an item is, for one that no module shows. */
+function objectUrl({ baseUrl, courseId }, { canvasType, canvasId, pageUrl }) {
+  if (!baseUrl || !courseId) return '';
+  const at = {
+    page: `pages/${pageUrl ?? canvasId}`,
+    assignment: `assignments/${canvasId}`,
+    discussion: `discussion_topics/${canvasId}`,
+  }[canvasType];
+  return `, at ${baseUrl}/courses/${courseId}/${at}`;
 }
 
 /** A timestamp as a report reads it, with an unparseable one left verbatim. */
@@ -515,6 +529,12 @@ const WOULD_RENAME_THERE_TITLE = 'Would be given another name on Canvas';
 const BESIDE_RENAMED_TITLE =
   'Open on Canvas beside a file somebody renamed and locked there';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
+const ADOPTED_TITLE = 'Adopted (matched to something already in Canvas)';
+const WOULD_ADOPT_TITLE =
+  'Would be adopted (matched to something already in Canvas)';
+const MADE_ANYWAY_TITLE = 'Made after an earlier run got no answer';
+const WOULD_MAKE_ANYWAY_TITLE =
+  'Would be made after an earlier run got no answer';
 // A question no run answers for the author (`askOutside` in `cli/canvas/run.js`).
 const OUTSIDE_TITLE = 'Still on Canvas, in no module';
 const RENAMES_TITLE = 'Possible renames awaiting an answer';
@@ -1145,10 +1165,68 @@ function leftLockedGroup(files, { ahead = false } = {}) {
 function adoptionLanded(entry, run) {
   if (entry.applied !== true) return false;
   if (!run.executed) return true;
-  const type =
-    entry.direction === 'local' ? 'update-canvas-item' : 'update-local-item';
+  const type = entry.takesUp
+    ? 'create-canvas-item'
+    : entry.direction === 'local'
+      ? 'update-canvas-item'
+      : 'update-local-item';
   return run.landed.has(`${type}|${entry.itemPath}`);
 }
+
+/** What the menu of a course in Canvas calls where the objects of a type are. */
+const MENU_OF = {
+  page: 'Pages',
+  assignment: 'Assignments',
+  discussion: 'Discussions',
+};
+
+/**
+ * The items that an earlier run sent the create of and got no answer for, and
+ * that this one makes whether they are there or not: with what there is under
+ * that title and in no module, and why none of it was taken for the item.
+ *
+ * @param {object[]} entries - `madeAnyway` of the plan.
+ */
+function madeAnywayLines(entries, { options, run }) {
+  const made = entries.filter(
+    ({ itemPath }) =>
+      !run.executed || run.landed.has(`create-canvas-item|${itemPath}`),
+  );
+  const lines = made.flatMap((entry) => {
+    const { canvasType, sentAs, title, candidates, before } = entry;
+    const makes = run.executed ? 'this run made' : 'the run makes';
+    const start = `  - ${run.at(entry.itemPath)}: `;
+    const another = `${makes} another`;
+    if (candidates.length === 0) {
+      return [
+        `${start}Canvas has no ${sentAs} "${title}" that the earlier run can ` +
+          `have made, so ${makes} it.`,
+      ];
+    }
+    const one = candidates.length === 1;
+    const why =
+      sentAs !== canvasType
+        ? `it was sent as ${withArticle(sentAs)} then, and the file here is ` +
+          `${withArticle(canvasType)} now, so ${makes} that`
+        : before
+          ? 'Canvas did not say then what it had under that title, so nothing ' +
+            `says whether ${one ? 'this is' : 'one of these is'} what that run ` +
+            `made, and ${another}`
+          : `nothing says which of these that run made, so ${another}`;
+    return [
+      `${start}${why}. Delete what nobody wants under ${MENU_OF[sentAs]} in ` +
+        'Canvas:',
+      ...candidates.map(
+        ({ id, pageUrl }) =>
+          `      ${sentAs} "${title}", in no module` +
+          objectUrl(options, { canvasType: sentAs, canvasId: id, pageUrl }),
+      ),
+    ];
+  });
+  return lines;
+}
+
+const withArticle = (type) => `${type === 'assignment' ? 'an' : 'a'} ${type}`;
 
 /**
  * What became of the side that lost a conflict. For a file item that went to
@@ -1589,15 +1667,18 @@ function buildReport(report, options = {}) {
   section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
   section(LEFT_LOCKED_TITLE, leftLockedLines(locked(options.leftLocked)));
 
+  // A `status` stands for the sync, which it withholds whole.
+  const isStatus = !writes.canvas && !writes.local;
+
   // --- Adopted -------------------------------------------------------------
   // An adoption is an ordinary update in the summary above, so without this
   // section the author reads "1 item updated" and never learns that the item
   // in question was an object already sitting in Canvas, now claimed by a
   // local file. That is the whole fact worth telling them.
   section(
-    'Adopted (matched to something already in Canvas)',
+    run.executed ? ADOPTED_TITLE : WOULD_ADOPT_TITLE,
     (report.adopted || []).map((entry) => {
-      const claimed = adoptionLanded(entry, run);
+      const claimed = (isStatus && !run.executed) || adoptionLanded(entry, run);
       const why = claimed
         ? ''
         : entry.applied === true
@@ -1605,9 +1686,19 @@ function buildReport(report, options = {}) {
           : ' (nothing was written, so the two are still unlinked)';
       return (
         `  - ${run.at(entry.itemPath)}: ${entry.canvasType} "${entry.title}"` +
-        `${canvasItemUrl(options, entry)}${why}`
+        (entry.takesUp
+          ? `, taken for the one an earlier run made without getting an answer` +
+            objectUrl(options, entry)
+          : canvasItemUrl(options, entry)) +
+        why
       );
     }),
+  );
+
+  // --- Made after a create without an answer -------------------------------
+  section(
+    run.executed ? MADE_ANYWAY_TITLE : WOULD_MAKE_ANYWAY_TITLE,
+    madeAnywayLines(report.madeAnyway || [], { options, run }),
   );
 
   // --- Orphaned on Canvas --------------------------------------------------
@@ -1615,8 +1706,6 @@ function buildReport(report, options = {}) {
     (orphan) => !orphanDeleted(orphan, 'canvas', run),
   );
   if (canvasOrphans.length > 0) {
-    // A `status` stands for the sync, which it withholds whole.
-    const isStatus = !writes.canvas && !writes.local;
     const moves = (
       isStatus ? [...written, ...(report.withheld || [])] : written
     ).filter(({ type }) => type === 'move-canvas-item');

@@ -1565,13 +1565,30 @@ describe('loadState and the shape of the sync state', () => {
   });
 
   it('holds the creates that got no answer to their shape', () => {
-    const marks = { '01-intro': true, '01-intro/03-link.md': true };
+    const marks = {
+      '01-intro': true,
+      '01-intro/03-link.md': true,
+      // Of a page itself, with what Canvas had under that title, if it said.
+      '01-intro/04-page.md': { type: 'page', title: 'Page', seen: ['12', 13] },
+      '01-intro/05-task.md': { type: 'assignment', title: 'Task', seen: [] },
+      '01-intro/06-talk.md': { type: 'discussion', title: 'Talk' },
+    };
     write({ unanswered_creates: marks });
     const loaded = loadState({ file, env: ENV });
     assert.deepEqual(loaded.unanswered_creates, marks);
     write({ unanswered_creates: [] });
     refused('unanswered_creates is not an object');
-    for (const wrong of [false, 'yes', {}, 1]) {
+    const page = { type: 'page', title: 'Page', seen: [] };
+    for (const wrong of [
+      false,
+      'yes',
+      {},
+      1,
+      { ...page, type: 'file' },
+      { ...page, title: undefined },
+      { ...page, seen: '12' },
+      { ...page, seen: [null] },
+    ]) {
       write({ unanswered_creates: { '01-intro/03-link.md': wrong } });
       refused('unanswered_creates["01-intro/03-link.md"]', 'not `true`');
     }

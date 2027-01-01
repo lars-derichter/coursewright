@@ -1610,7 +1610,7 @@ describe('the sync report', () => {
     assert.deepEqual(headings, [
       'Would apply',
       'A sync would apply',
-      'Adopted (matched to something already in Canvas)',
+      'Would be adopted (matched to something already in Canvas)',
       'Orphaned on Canvas (nothing in course/ uses it any more)',
       'Orphaned locally (gone from Canvas, still here)',
       'Conflicts resolved',

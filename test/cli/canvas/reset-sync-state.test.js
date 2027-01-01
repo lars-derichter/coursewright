@@ -247,6 +247,28 @@ describe('npx coursewright reset-sync-state', () => {
       assert.doesNotMatch(all, /02-hand|03-two/);
     });
 
+    it('names a page that a create without an answer may have made', async () => {
+      const out = noWrites();
+      withState({
+        schema_version: 4,
+        modules: {},
+        unanswered_creates: {
+          '01-a': true,
+          '01-a/01-one.md': { type: 'page', title: 'One', seen: [] },
+          '01-a/02-link.md': true,
+        },
+      });
+      assert.equal(await reset('n\n'), 'settled');
+      assert.equal(out.unlink.mock.callCount(), 0);
+      const all = said(out);
+      assert.match(
+        all,
+        /may be there, in no module:\n {2}- 01-a\/01-one\.md: page "One"\n/,
+      );
+      assert.match(all, /the next push makes a second one\. Run a sync first/);
+      assert.doesNotMatch(all, /02-link/);
+    });
+
     it('names an item on a file that was locked before it came', async () => {
       const all = await ofRows({
         '01-a/02-hand.md': on('file', { published: false, lock_found: true }),

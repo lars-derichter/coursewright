@@ -723,6 +723,8 @@ async function runCommand(command, options = {}) {
       base: state,
       // A run narrowed with `-m` records what it read for those modules only.
       recordHashes: writes && !options.module,
+      // A `status` stands for the sync.
+      creates: write.canvas || !write.local,
     });
   } catch (err) {
     // One Canvas or the network caused has a message of its own, for every
@@ -891,6 +893,7 @@ async function runCommand(command, options = {}) {
     namedFiles: local.embedded.canvasFiles,
     linked: local.embedded.refs,
     allPagesRead: local.embedded.complete,
+    listObjects: canvas.listObjects,
   };
   let ahead = {
     unlocked: [],

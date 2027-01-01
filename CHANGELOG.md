@@ -3310,11 +3310,10 @@ migration, which `npx coursewright migrate` carries out and
   has now, or the file on Canvas that a file item went away from, deleted or
   left there. A dry run and `status` name a file that somebody renamed in Canvas
   and that the run would leave. A request that got no answer may have landed all
-  the same: the line says so, and that the next run finds a module or its place
-  in one, but makes a second page, assignment or discussion, to be deleted by
-  hand. A file item whose old module item could not be removed no longer speaks
-  of a renamed binary, and the next run counts that as "1 old module item
-  removed". "Add `published: false` by hand" names the file and the key. See
+  the same: the line says so, and what the next run does with it. A file item
+  whose old module item could not be removed no longer speaks of a renamed
+  binary, and the next run counts that as "1 old module item removed". "Add
+  `published: false` by hand" names the file and the key. See
   [Troubleshooting](docs/troubleshooting.md#may-have-made-the-page-all-the-same).
 - A question that a run could not ask is printed under `--quiet` as well:
   whether a file was renamed, and whether a new file takes a page that is on
@@ -3430,6 +3429,24 @@ migration, which `npx coursewright migrate` carries out and
   a `pull` leaves both to them and says so. A first `push` after a module's
   create got no answer no longer asks whether to continue into a course that
   "this project has never pushed to". See
+  [Troubleshooting](docs/troubleshooting.md#may-have-made-the-page-all-the-same).
+
+- **A page, an assignment or a discussion that Canvas made while the answer got
+  lost is taken up by the next `push` or `sync`.** Until now that run made a
+  second one, and the first stayed in the course in no module, where no report
+  named it. The sync state now keeps what Canvas had under that title before the
+  request, so the run knows the one that came since: it writes the file here
+  over it, puts it in its module and lists it under "Adopted" with its address.
+  A page of a colleague with the same title is never taken. Where there is more
+  than one that it may be, the run makes another as before, and "Made after an
+  earlier run got no answer" has the address of each, to delete what nobody
+  wants. A dry run and `status` say beforehand which of the two it will be, and
+  their heading over an adoption is "Would be adopted" now. It costs one request
+  for the list of a type, in the run that makes the first of that type and in
+  the one after a lost answer, where the run had not read that list already. The
+  line of such a failure reads "could not make the page 01-start/02-loops.md" in
+  place of "create-canvas-item failed for". `reset-sync-state` names what it
+  would forget of this. See
   [Troubleshooting](docs/troubleshooting.md#may-have-made-the-page-all-the-same).
 
 - **A file that a run could not open is opened by the next one, as its line

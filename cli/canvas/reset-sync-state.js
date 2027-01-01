@@ -214,6 +214,22 @@ function rowLines() {
       ],
     ),
     ...block(
+      Object.entries(asObject(state.unanswered_creates))
+        .filter(([, mark]) => MADE_TYPES.has(mark?.type))
+        .map(
+          ([itemPath, { type, title }]) => `${itemPath}: ${type} "${title}"`,
+        ),
+      (one) => [
+        `An earlier run got no answer when it made ${one ? 'this' : 'these'} ` +
+          `on Canvas, so ${one ? 'it' : 'each'} may be there, in no module:`,
+        'The sync state is what makes the next push or sync look for ' +
+          `${one ? 'it' : 'them'}, and this deletes it: the next push makes ` +
+          `${one ? 'a second one' : 'second ones'}. Run a sync first, or delete ` +
+          `what is there under ${one ? 'that title' : 'those titles'} and in no ` +
+          'module in Canvas.',
+      ],
+    ),
+    ...block(
       rows
         .filter(([, row]) => row.lock_found === true)
         .map(([itemPath, row]) => `${itemPath} (Canvas file ${row.canvas_id})`),

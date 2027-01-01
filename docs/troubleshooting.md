@@ -410,11 +410,57 @@ The line says what the next run does with what may be there:
   has here, and no run writes `published: false` into the file for it or
   renumbers a file after it. A `pull` leaves both to the next `push` or `sync`,
   and says so under "Ordering".
-- A new page, assignment or discussion it makes, whether there is one already or
-  not. When Canvas had made it, the course has two with the same title. Open
-  **Pages**, **Assignments** or **Discussions** in Canvas after that run and
-  delete the one that is in no module. No run knows of that one, so no run names
-  or deletes it.
+- A new page, assignment or discussion the next `push` or `sync` looks for in
+  the list of its type in Canvas. The sync state keeps what had that title
+  before the request went out, so a page of a colleague with the same title is
+  never taken for yours. When exactly one has come since and it is in no module,
+  the run takes it, writes the file here over it, and puts it in its module. It
+  stands under ["Adopted"](#adopted-in-the-report), and nothing is made twice.
+- When there is none, or more than one, the run makes the page. Both are under
+  ["Made after an Earlier Run Got No Answer"](#made-after-an-earlier-run-got-no-answer-in-the-report).
+
+A dry run and `status` say beforehand which of these it will be. A `pull` leaves
+it to the next `push` or `sync`.
+
+### "Adopted" in the Report
+
+An item on Canvas that no row of the sync state named, and that the run matched
+to a file here: it is that file's item from now on, and the run made no second
+one. Each line names the file, and the type and the title in Canvas. In a dry
+run and a `status` the heading is "Would be adopted".
+
+A `push`, and a `pull`, match by type and title inside one module, which is how
+a course that lost its sync state finds its items again. A line that says "taken
+for the one an earlier run made without getting an answer" is about a page, an
+assignment or a discussion that was in no module, with its address: the only one
+of that title that came to Canvas since that run sent its request.
+
+The run writes what the file here says over the item it adopts, as it does for
+any item of that file. So look at a "Would be adopted" line before the run. The
+item is nearly always the one it is taken for, but a run cannot tell the page an
+earlier request made from one that a colleague made under the same title in the
+meantime, when that request never arrived. Where the match is wrong, give one of
+the two another title before the run; otherwise there is nothing to do.
+
+### "Made after an Earlier Run Got No Answer" in the Report
+
+An earlier run sent the request to make this page, assignment or discussion and
+never heard back, and this run made it, because it could not tell that Canvas
+had it already. The heading in a dry run and a `status` is "Would be made after
+an earlier run got no answer". The line says why:
+
+- Canvas has none of that title that the earlier run can have made, so that
+  request never arrived. There is nothing to do.
+- There is more than one that came since, one of them made by somebody else, or
+  Canvas did not say at the time what it had under that title, or the file here
+  became another type. The run takes none of them, because writing over a
+  colleague's page is worse than making one too many. The lines below it give
+  the address of each, all of them in no module: open them and delete what
+  nobody wants.
+
+Under "Skipped", `(perhaps-made)` is the same case where Canvas would not give
+the list, or would not say what is in one of the modules. The run makes nothing
+then. Run it again.
 
 ### Unresolved Internal Links
 

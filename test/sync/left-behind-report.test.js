@@ -187,19 +187,20 @@ describe('the line of an item whose request got no answer', () => {
     ['assignment', /\/assignments$/, 'Assignments'],
     ['discussion', /\/discussion_topics$/, 'Discussions'],
   ]) {
-    it(`says that the next run makes a second ${type}`, async (t) => {
+    it(`says that the next run looks for the ${type}`, async (t) => {
       const text = markdown('New', `canvas_type: ${type}\n`);
       const { course, line } = await cut(t, '01-a/03-new.md', text, path);
       assert.match(
         line,
         new RegExp(
           `\\(ECONNRESET\\)\\. Canvas may have made the ${type} all the same\\. ` +
-            'The next run cannot tell and makes another: look under ' +
-            `${menu} in Canvas then, and delete the one that is in no module\\.$`,
+            `The next push or sync looks for it under ${menu} and takes it ` +
+            'for this one, or makes another where it cannot tell which one it ' +
+            'is, and says which of the two it did\\.$',
         ),
       );
       await course.run('push');
-      assert.equal(course.canvas.count('POST', path), 1, 'it makes another');
+      assert.equal(course.canvas.count('POST', path), 0, 'it takes it up');
       assert.equal(process.exitCode, 0);
     });
   }

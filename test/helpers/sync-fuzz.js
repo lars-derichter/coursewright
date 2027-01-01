@@ -1038,6 +1038,7 @@ function widenInputs(r, inputs) {
   const canvas = structuredClone({
     ...inputs.canvas,
     content: undefined,
+    listObjects: undefined,
     warnings: undefined,
   });
   const salt = r.int(TYPES.length);

@@ -304,6 +304,18 @@ Key properties:
   has its id and a publish state, and when nothing is at its path any more. A
   rename carries it along.
 
+  Of a page, an assignment or a discussion itself the mark is an object: the
+  `type` and the `title` that were sent, and in `seen` the ids of what Canvas
+  had of that type and title just before (`createObject` in
+  `lib/sync/apply.js`). It is saved before the request and goes with the answer,
+  because no module shows such an object and a run that is cut off has nothing
+  else to know it by. The next `push` or `sync` takes the one of that type and
+  title that is in no module, that no row names and that is not in `seen`
+  (`lostObject` in `lib/sync/plan.js`), and makes it again when there is not
+  exactly one. The list is the one the run reads anyway where it has read it,
+  and one request for the type otherwise: once in a run that makes the first of
+  its type, and once in the run after a lost answer.
+
 ### Where a File Goes on Canvas
 
 Canvas keeps one file per folder and name. An upload under a name the folder
@@ -2163,9 +2175,9 @@ hidden.
   whether Canvas processed the request and a duplicate page or assignment is
   worse than a clean failure. The line about that failure says what may be there
   all the same, and what the next run does with it (`mayBeThere` in
-  `lib/canvas/problems.js`): it finds a module or a module item, by the mark
-  `unanswered_creates` in the sync state, and makes a page, an assignment or a
-  discussion again.
+  `lib/canvas/problems.js`): by the mark `unanswered_creates` in the sync state
+  it finds a module or a module item, and a page, an assignment or a discussion
+  where it can tell which one that is.
 - **What the author reads**: a failure that ends a command, or one action of a
   run, is put into words in one place, `lib/canvas/problems.js`: what happened,
   and what to do next. `explained` in `cli/canvas/explain.js` wraps every Canvas
