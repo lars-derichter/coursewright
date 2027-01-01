@@ -132,11 +132,12 @@ Their short list, in full:
   on the next line and text below that, the website hides both comments and
   shows the text. `npx coursewright validate` warns about each, and says of the
   second that it hides the rest of the page. Close each comment with `-->`.
-- **`validate` misses two comments that stop the build of a page read as MDX.**
+- **`validate` misses some comments that stop the build of a page read as MDX.**
   One starts a list item and has its `-->` in the next item, `- <!-- one` with
-  `- two -->` under it. The other starts behind text and has its `-->` in a
-  quote right below that text. Close a comment in the item or the paragraph it
-  starts in.
+  `- two -->` under it. The others start behind text and have their `-->` below
+  what ends that text without a blank line: a quote, a table, a tag or a `{…}`
+  on a line of its own, or another comment that starts its line. Close a comment
+  in the item or the paragraph it starts in.
 - **`validate` misjudges a comment in a title or a definition made of
   comments.** The title of a link or an image,
   `[plan](02-plan.md "<!-- old -->")`, is a title whatever is in it, and the
