@@ -2433,12 +2433,12 @@ Version 2.0 replaces the copy with a dependency. The tooling and the course no
 longer share a repository, and what a course author installs is four products,
 all built from this one repository and released from it:
 
-| Product   | Ships as                                                                                 | Version                        |
-| --------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
-| Engine    | The npm package `coursewright`, with the `coursewright` binary                           | Semver, and the reference line |
-| Starter   | The GitHub template repository `coursewright-starter`, generated from `starter/`         | The engine's                   |
-| Extension | A `.vsix` download from the site, and a GitHub release per version                       | Its own, with a CLI range      |
-| Skills    | Inside the package, copied into each course; also as a Claude Code plugin and a git copy | The engine's                   |
+| Product   | Ships as                                                                                 | Version                                               |
+| --------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Engine    | The npm package `coursewright`, with the `coursewright` binary                           | Semver, and the reference line                        |
+| Starter   | The GitHub template repository `coursewright-starter`, generated from `starter/`         | The engine's                                          |
+| Extension | A `.vsix` download from the site, and a GitHub release per version                       | The engine's, with the range of engines it works with |
+| Skills    | Inside the package, copied into each course; also as a Claude Code plugin and a git copy | The engine's                                          |
 
 The engine is the sync, export and preview code in `cli/`, `lib/` and `src/`,
 with the themes, export styles, templates, docs and skills it ships. The starter
