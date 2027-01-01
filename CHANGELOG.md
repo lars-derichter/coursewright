@@ -1002,6 +1002,15 @@ migration, which `npx coursewright migrate` carries out and
   text too. Neither command said anything of it. A comment on the line below the
   definition is fine.
 
+- `npx coursewright validate` has an error for a comment that stops the build of
+  a page the website reads as MDX: an `.mdx` page, or any page of a course with
+  `markdown.mdx: true`. That is a `<!--` without a `-->`, one behind text whose
+  `-->` is not in the same paragraph, an empty `<!---->`, and a comment on a
+  line that starts with a tag, `</div> <!-- end -->`. Of an `.mdx` page
+  `validate` said nothing, and of the others that the comment hides the rest of
+  the page or shows as text. A comment between two tags with a blank line in it
+  is hidden whole on such a website, and the warning says now that only Canvas
+  and an export show the rest.
 - A message about the address of an image behind a reference names the line of
   the definition, `[p]: _files/plan.png`, where the address is. The build of the
   website named the line of the `![plan][p]`, for an address with a `%` that

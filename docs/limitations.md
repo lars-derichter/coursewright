@@ -132,6 +132,11 @@ Their short list, in full:
   on the next line and text below that, the website hides both comments and
   shows the text. `npx coursewright validate` warns about each, and says of the
   second that it hides the rest of the page. Close each comment with `-->`.
+- **`validate` misses two comments that stop the build of a page read as MDX.**
+  One starts a list item and has its `-->` in the next item, `- <!-- one` with
+  `- two -->` under it. The other starts behind text and has its `-->` in a
+  quote right below that text. Close a comment in the item or the paragraph it
+  starts in.
 - **Text behind a comment that starts its line is not formatted on Canvas or in
   a PDF or Word export.** `<!-- note --> See **this** [page](02-setup.md)` is a
   sentence with bold text and a link on the website. To GitHub Flavored Markdown

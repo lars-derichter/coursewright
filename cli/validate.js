@@ -76,6 +76,7 @@ const {
 } = require('../lib/convert/comment-addresses');
 const { definedTargets } = require('../lib/convert/defined-targets');
 const { inlineAddresses } = require('../lib/convert/link-target');
+const { commentsMdxStopsOn } = require('../lib/convert/mdx-comments');
 const {
   carriedAddresses,
   htmlAddresses,
@@ -823,6 +824,56 @@ function commentWarnings(relativePath, raw, body) {
   return [...ended, ...open, ...shown];
 }
 
+/** What is wrong with a comment the build stops on, and what to do, by kind. */
+const MDX_COMMENTS = {
+  open: [
+    'nothing closes the comment that starts here',
+    'Write the `-->` where the comment ends.',
+  ],
+  inline: [
+    'the comment that starts here does not close in its paragraph, its heading or its cell',
+    'Write the `-->` there, or start the comment on a line of its own. For the characters themselves, write `\\<!--`.',
+  ],
+  tag: [
+    'a comment stands on one line with the tag or the `{…}` before it',
+    'Put the comment on a line of its own.',
+  ],
+  empty: [
+    'this comment has nothing in it',
+    'Take it out, or write something between `<!--` and `-->`.',
+  ],
+};
+
+/**
+ * What is said of the comments in a page the website reads as MDX, where none of
+ * `commentWarnings` holds: one without a `-->` hides nothing and is no text, it
+ * stops the build, and one between two tags goes on over an empty line. An error
+ * for each the build stops on (`commentsMdxStopsOn`).
+ *
+ * A page that also goes to Canvas and into an export is read there as it is in
+ * any course. Once its build passes, the one difference is a comment that ends
+ * before its `-->` there and not on the website, and that is a warning.
+ *
+ * @param {string} relativePath - Of the page, under `course/`.
+ * @param {string} raw - The whole file.
+ * @param {string} body - The same without its frontmatter.
+ * @param {{ siteOnly: boolean }} where - Whether only the website has the page.
+ * @returns {{errors: string[], warnings: string[]}}
+ */
+function mdxCommentProblems(relativePath, raw, body, { siteOnly }) {
+  const before = linesBefore(raw, body);
+  const errors = commentsMdxStopsOn(body).map(({ line, kind }) => {
+    const [problem, advice] = MDX_COMMENTS[kind];
+    return `${relativePath}:${before + line}: ${problem}, and the website build stops on it, because it reads this page as MDX. ${advice}`;
+  });
+  if (siteOnly || errors.length > 0) return { errors, warnings: [] };
+  const warnings = hideComments(body).cut.map(
+    ({ line }) =>
+      `${relativePath}:${before + line}: on Canvas and in an export the comment that starts here ends at an empty line, or with the block it is in, and what is below that is shown to students. The website reads this page as MDX and hides it up to the \`-->\`. Leave no empty line in the comment, or put it on lines of its own, outside every tag and quote.`,
+  );
+  return { errors, warnings };
+}
+
 /**
  * The warnings about a file reference in an HTML tag a push does not follow. It
  * uploads and rewrites what `extractFileReferences` finds, and a player or a
@@ -1116,10 +1167,16 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         );
       }
 
-      if (!readsMdx) {
+      if (readsMdx) {
+        const ofComments = mdxCommentProblems(item.relativePath, raw, body, {
+          siteOnly: false,
+        });
+        errors.push(...ofComments.errors);
+        warnings.push(...ofComments.warnings);
+      } else {
         warnings.push(...tagWarnings(item.relativePath, raw, body, tokens));
+        warnings.push(...commentWarnings(item.relativePath, raw, body));
       }
-      warnings.push(...commentWarnings(item.relativePath, raw, body));
 
       // Footnotes are GitHub Flavored Markdown, and the site and the exports
       // render them; the Canvas converter does not yet, so there the marker
@@ -1305,7 +1362,10 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       const { data, content } = parseFrontmatter(raw);
       body = content;
       tokens = markdownTokens(content);
-      if (!mdx) {
+      if (mdx) {
+        const where = { siteOnly: true };
+        errors.push(...mdxCommentProblems(file, raw, content, where).errors);
+      } else {
         warnings.push(...tagWarnings(file, raw, content, tokens));
         warnings.push(...commentWarnings(file, raw, content));
       }

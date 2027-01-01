@@ -325,6 +325,16 @@ table, and else the website, Canvas and an export show it as text with
 everything behind it. One written as `\<!--` or in code is meant as text and
 gets none.
 
+In a page the website reads as MDX, an `.mdx` page or any page of a course with
+[`markdown.mdx: true`](customisation.md#markdown-or-mdx), a comment that is not
+closed hides nothing: the build stops on it. So there `validate` has an error,
+with the line, for a comment without a `-->`, for one behind text whose `-->` is
+not in the same paragraph, heading or cell, for an empty one, `<!---->`, and for
+one on a line that starts with a tag or a `{…}`, `</div> <!-- end -->`, closed
+or not. A blank line between two tags does not end a comment on that website.
+Canvas and an export read a `.md` page as in any course, so what is below the
+blank line shows there, and that is a warning.
+
 A link to a folder, `[next](../02-next/)`, is an error in every form, with a
 page of that folder to link to instead: the website has no page at the name of a
 numbered folder, and its build stops on the link. One that leads to the page of

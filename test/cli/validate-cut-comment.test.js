@@ -12,7 +12,8 @@ const { tempDir } = require('../helpers/temp-dir');
  * website, Canvas and an export show what its author wrote below that line, a
  * solution for one. `validate` says so, and says of every other comment without
  * a `-->` what it hides. It says nothing of a comment that is closed and hidden
- * whole.
+ * whole. In a page read as MDX none of this holds: see
+ * test/cli/validate-mdx-comment.test.js.
  */
 
 const PAGE = '01-a/01-one.md';
@@ -109,11 +110,6 @@ describe('a comment that an empty line ends in a block of HTML', () => {
       [`${PAGE}:${ABOVE + 2}`, `${PAGE}:${ABOVE + 12}`],
     );
   });
-
-  it('is one on a page read as MDX, which goes to Canvas and in an export', () => {
-    const found = warnings(SOLUTION, { config: 'markdown:\n  mdx: true\n' });
-    assert.deepEqual(found, [`${PAGE}:${ABOVE + 2}: ${AT_EMPTY_LINE}`]);
-  });
 });
 
 it('says it of a comment that ends with its list item, before its `-->`', () => {
@@ -158,16 +154,6 @@ describe('a comment the website hides whole', () => {
       assert.deepEqual(warnings(body), []);
     });
   }
-
-  it('has none on an .mdx page, which is read as MDX and never exported', () => {
-    const found = warnings('<div>\n<!-- a\n\n42 -->\n</div>', {
-      page: '01-a/02-two.mdx',
-    });
-    assert.ok(
-      found.every((message) => !message.includes('comment')),
-      found[0],
-    );
-  });
 });
 
 /**
@@ -288,13 +274,6 @@ describe('a comment that nothing closes', () => {
     );
   });
 
-  it('is one on a page read as MDX, which goes to Canvas and in an export', () => {
-    const found = warnings('<!-- b\n\n42', {
-      config: 'markdown:\n  mdx: true\n',
-    });
-    assert.deepEqual(found, [`${PAGE}:${ABOVE + 1}: ${PAGE_REST}`]);
-  });
-
   for (const [what, body] of [
     ['a fence', '```html\n<!-- a\n\n42\n```'],
     ['an indented block', 'A\n\n    <!-- a\n\nB'],
@@ -351,13 +330,6 @@ describe('a `<!--` that starts no comment', () => {
     ]);
   });
 
-  it('is one on a page read as MDX, which goes to Canvas and in an export', () => {
-    const found = warnings('A <!-- b\n\n42 -->', {
-      config: 'markdown:\n  mdx: true\n',
-    });
-    assert.deepEqual(found, [`${PAGE}:${ABOVE + 1}: ${AS_TEXT}`]);
-  });
-
   for (const [what, body] of [
     ['written with a backslash', 'A \\<!-- b\n\n42'],
     ['in a code span', 'Write `<!--` and\n\n`-->`.'],
@@ -386,14 +358,6 @@ describe('a `<!--` that starts no comment', () => {
       assert.doesNotMatch(message, /starts no comment/);
     }
     assert.notDeepEqual(found.errors, []);
-  });
-
-  it('has none on an .mdx page, which is read as MDX and never exported', () => {
-    const found = warnings('A <!-- b\n\n42 -->', { page: '01-a/02-two.mdx' });
-    assert.ok(
-      found.every((message) => !message.includes('comment')),
-      found[0],
-    );
   });
 });
 
