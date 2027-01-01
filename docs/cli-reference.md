@@ -304,7 +304,11 @@ comment behind a definition that no link uses gets no error. A comment beside
 the address, before it in `[plan](<!-- old.md --> plan.md)` or behind it in
 `[plan](plan.md <!-- old.md -->)`, gets a warning: the build passes, and the
 website makes no link of either and shows the brackets as text, with the comment
-hidden. Take the comment out of the parentheses.
+hidden. Take the comment out of the parentheses. A comment on the line of a
+definition, `[p]: <!-- old.md --> plan.md` or `[p]: plan.md <!-- the plan -->`,
+gets a warning as well: the website reads no definition there, and shows that
+line as text and `[plan][p]` with it. A comment on the line below the definition
+is fine.
 
 A comment that ends before its `-->` gets a warning when something below it
 shows, since that may be a solution its author meant to hide: one between two
@@ -818,10 +822,12 @@ footnote is no link. A link in markdown inside a comment is checked, as
 comment, `[plan](<!-- todo -->)`, or that has one beside it in the parentheses,
 `[plan](<!-- old.md --> plan.md)` or `[plan](plan.md <!-- old.md -->)`, is
 reported as that, with what to do, unless the link stands in a comment or in
-code. Links in code blocks and inline code are ignored, and addresses with a
-scheme (`https:`, `mailto:`, `tel:`) and site-absolute paths are left alone.
-Exits non-zero when any link is broken. See
-[pre-ship checks](customisation.md#pre-ship-checks) for the config key.
+code. So is a definition with a comment on its line,
+`[p]: <!-- old.md --> plan.md`, which is none on the website. Links in code
+blocks and inline code are ignored, and addresses with a scheme (`https:`,
+`mailto:`, `tel:`) and site-absolute paths are left alone. Exits non-zero when
+any link is broken. See [pre-ship checks](customisation.md#pre-ship-checks) for
+the config key.
 
 ### `hooks install`
 

@@ -243,3 +243,77 @@ describe('a comment beside an address', () => {
     });
   }
 });
+
+/**
+ * `[r]: <!-- old.md --> 02-two.md`: to the website's parser that line is no
+ * definition, so it shows the line as text, the comment gone from it, and
+ * `[plan][r]` as text as well. Its build passes, so this is a warning too.
+ */
+describe('a comment in a definition', () => {
+  const said = (comment, label = 'r') =>
+    `${PAGE}: a comment, ${comment}, stands in the definition [${label}], so ` +
+    'the website reads no definition there: it shows the line as text, and ' +
+    `what uses [${label}] as text too. Take the comment out of that line.`;
+  const OLD = '<!-- old.md -->';
+  /** The warnings about such a comment, and that nothing is an error. */
+  const warned = (...args) => {
+    const { errors: failed, warnings } = found(...args);
+    assert.deepEqual(failed, []);
+    return warnings.filter((line) => line.includes('stands in the definition'));
+  };
+
+  for (const [what, body, comment = OLD, label = 'r'] of [
+    ['before its address', `[plan][r]\n\n[r]: ${OLD} 02-two.md`],
+    ['behind its address', `[plan][r]\n\n[r]: 02-two.md ${OLD}`],
+    ['behind its title', `[plan][r]\n\n[r]: 02-two.md "Two" ${OLD}`],
+    ['with no space beside it', `[plan][r]\n\n[r]:${OLD}02-two.md`],
+    ['that nothing uses', `Text.\n\n[r]: ${OLD} 02-two.md`],
+    ['in a quote', `[plan][r]\n\n> [r]: ${OLD} 02-two.md`],
+    ['in a list item', `[plan][r]\n\n- [r]: ${OLD} 02-two.md`],
+    ['behind three spaces', `[plan][r]\n\n   [r]: ${OLD} 02-two.md`],
+    ['over two lines', '[r]: 02-two.md <!-- a\nb -->', '<!-- a b -->'],
+    [
+      'with a second comment behind it',
+      `[r]: ${OLD} 02-two.md <!-- the plan -->`,
+    ],
+    [
+      'with a label of two words',
+      `[the plan]: ${OLD} 02-two.md`,
+      OLD,
+      'the plan',
+    ],
+  ]) {
+    it(`is one warning ${what}`, () => {
+      for (const text of [body, body.replaceAll('\n', '\r\n')]) {
+        assert.deepEqual(warned(text), [said(comment, label)]);
+        assert.deepEqual(warned(text, { onCanvas: false }), [
+          said(comment, label),
+        ]);
+      }
+    });
+  }
+
+  it('is one on a page of the website alone, and one for each line', () => {
+    const page = '01-a/03-three.mdx';
+    const both = `[r]: ${OLD} 02-two.md\n\n[s]: 02-two.md ${OLD}`;
+    assert.deepEqual(warned(both, { page }), [
+      said(OLD).replace(PAGE, page),
+      said(OLD, 's').replace(PAGE, page),
+    ]);
+  });
+
+  for (const [what, body] of [
+    ['below the definition', `[plan][r]\n\n[r]: 02-two.md\n${OLD}`],
+    ['right under text, where no definition starts', `Text\n[r]: ${OLD} x.md`],
+    ['in a code span', `\`[r]: ${OLD} 02-two.md\``],
+    ['in a fence', `\`\`\`md\n[r]: ${OLD} 02-two.md\n\`\`\``],
+    ['in an indented block of code', `Text.\n\n    [r]: ${OLD} 02-two.md`],
+    ['in a comment', `<!--\n[r]: ${OLD} 02-two.md`],
+    ['in a footnote', `Text.[^1]\n\n[^1]: ${OLD} A note.`],
+    ['behind text that is no address', `[r]: two words ${OLD}`],
+  ]) {
+    it(`is nothing ${what}`, () => {
+      assert.deepEqual(warned(body), []);
+    });
+  }
+});

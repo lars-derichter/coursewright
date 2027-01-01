@@ -111,11 +111,13 @@ function definedTargets(content) {
  * @param {string} content - The whole file.
  * @param {boolean} mdx - Whether the website reads it as MDX.
  * @returns {{links: Set<string>, others: Array<{address: string, comment:
- *   string, image: boolean, line: number, isBefore: boolean}>}} `line` is that
- *   of the file.
+ *   string, image: boolean, line: number, isBefore: boolean}>,
+ *   definitions: Array<{label: string, comment: string, line: number}>}}
+ *   `line` is that of the file. `definitions` has the lines that a comment
+ *   keeps from being a definition, `[r]: <!-- old.md --> plan.md`.
  */
 function commentedLinks(content, mdx) {
-  const none = { links: new Set(), others: [] };
+  const none = { links: new Set(), others: [], definitions: [] };
   if (!content.includes('<!--')) return none;
   let body;
   try {
@@ -123,13 +125,17 @@ function commentedLinks(content, mdx) {
   } catch {
     return none; // `validate` says of such a page that it cannot be read.
   }
-  const { links, others } = commentAddresses(body, mdx);
+  const { links, others, definitions } = commentAddresses(body, mdx);
   const above = content
     .slice(0, content.length - body.length)
     .split('\n').length;
   return {
     links: new Set(links.map(({ address }) => address)),
     others: others.map((one) => ({ ...one, line: above + one.line - 1 })),
+    definitions: definitions.map((one) => ({
+      ...one,
+      line: above + one.line - 1,
+    })),
   };
 }
 
@@ -262,6 +268,16 @@ function checkLinks(options = {}) {
       const content = fs.readFileSync(file, 'utf8');
       const mdx = config.markdown?.mdx === true || /\.mdx$/i.test(file);
       const commented = commentedLinks(content, mdx);
+      // `[r]: <!-- old.md --> plan.md`, no definition on the website.
+      for (const { comment, label, line } of commented.definitions) {
+        linksChecked += 1;
+        broken.push({
+          file: path.relative(root, file),
+          line,
+          target: comment,
+          reason: `a comment in the definition [${label}], which makes it no definition: take the comment out of the line`,
+        });
+      }
       for (const { target, line } of extractLinks(content)) {
         if (classify(target) !== 'relative') continue;
         // `[plan](<!-- old.md --> plan.md)`, no link on the website.

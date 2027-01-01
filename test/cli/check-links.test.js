@@ -408,6 +408,24 @@ describe('checkLinks', () => {
       }
     });
 
+    // No definition on the website, which shows the line as text.
+    it('is said to make no definition in one', () => {
+      const why = (label) =>
+        `a comment in the definition [${label}], which makes it no ` +
+        'definition: take the comment out of the line';
+      const body =
+        '[a][r] and [b][s]\n\n[r]: <!-- old.md --> 02-plan.md\n' +
+        '[s]: 02-plan.md <!-- x(1) -->\n\n' +
+        '`[t]: <!-- old.md --> 02-plan.md`\n\n' +
+        '[u]: 02-plan.md\n<!-- below -->';
+      for (const text of [body, body.replaceAll('\n', '\r\n')]) {
+        assert.deepEqual(brokenIn(text), [
+          [7, '<!-- old.md -->', why('r')],
+          [8, '<!-- x(1) -->', why('s')],
+        ]);
+      }
+    });
+
     it('leaves a file that is not there what it was', () => {
       assert.deepEqual(brokenIn('[a](gone.md) [b](<!-- todo -->)'), [
         [

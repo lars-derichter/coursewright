@@ -413,6 +413,11 @@ function addressProblems(
       `${relativePath}: a comment, ${comment}, stands ${isBefore ? 'before' : 'behind'} the address of ${image ? 'an image' : 'a link'}, so the website makes no ${image ? 'image' : 'link'} of it and shows the brackets as text. Take the comment out of the parentheses.`,
     );
   }
+  for (const { comment, label } of commented.definitions) {
+    unsure.push(
+      `${relativePath}: a comment, ${comment}, stands in the definition [${label}], so the website reads no definition there: it shows the line as text, and what uses [${label}] as text too. Take the comment out of that line.`,
+    );
+  }
   // Those are reported, and one in code or in a comment is no link. Behind a
   // comment the address is read as that comment, and right before one it runs
   // on into it; before one with a space between, it is the address that was

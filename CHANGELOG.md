@@ -982,6 +982,13 @@ migration, which `npx coursewright migrate` carries out and
   lists it as before, so `npm run check` still stops on it. Both say the same of
   a comment behind the address, `[plan](plan.md <!-- old.md -->)`, which neither
   reported.
+- `npx coursewright validate` warns about a comment on the line of a definition,
+  `[p]: <!-- old.md --> plan.md` or `[p]: plan.md <!-- the plan -->`, and
+  `npx coursewright check-links` lists it. The website reads no definition
+  there: it shows the line as text with the comment hidden, and `[plan][p]` as
+  text too. Neither command said anything of it. A comment on the line below the
+  definition is fine.
+
 - The website shows an image that takes its address from a definition,
   `![plan][p]` with `[p]: _files/plan.png`. It wrote the path into the page as
   typed and left the file out, so the image was broken on the published site.
