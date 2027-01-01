@@ -121,6 +121,9 @@ that range.
 - On Windows a search term of the form `%PATH:a=b%` is refused, with the reason.
   npm fills that form in from the variable when it starts Coursewright, in every
   terminal, so the search looked for something else.
+- On Windows a terminal command is refused, with the reason, in a project whose
+  folder has an `&`, a `^` or a `;` in its path. npm cannot start Coursewright
+  from such a folder, and after an `&` it ran what followed as a command.
 - **Open in Canvas** opens a web address only, as **Open External Link** does. A
   `CANVAS_API_URL` in `.env` that does not start with `http://` or `https://` is
   not opened, and a message says so.

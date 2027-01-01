@@ -2231,6 +2231,50 @@ function missingCliMessage(workspaceRoot) {
 }
 
 /**
+ * What in the path of a project's folder keeps npm on Windows from starting
+ * the project's CLI: see `unstartableFolderMessage`.
+ */
+const NPM_ON_WINDOWS_CANNOT_START_IN = {
+  '&': 'runs what follows the & as a command of its own',
+  '^': 'drops the ^ and looks for Coursewright in a folder that is not there',
+  ';': 'takes the ; for the end of a folder on its PATH and finds no Coursewright',
+};
+
+/**
+ * Why no line typed into a terminal can start the CLI of the project in
+ * `projectRoot`, without the `Coursewright: ` prefix the notification adds, or
+ * null when one can.
+ *
+ * `npx` starts `node_modules\.bin\coursewright.cmd`, a launcher npm writes at
+ * install, through a cmd of its own. The launcher reads the folder it is in
+ * with `SET dp0=%~dp0`, without quotes, so cmd acts on what that path holds.
+ * Measured on Windows 11 with npm 11.19.1, with launchers npm itself wrote,
+ * from Windows PowerShell 5.1 and from cmd: in `R&D course` the line ended in
+ * "'D' is not recognized as an internal or external command" and no CLI ran,
+ * in `x&node mark.js&y` the project's own `mark.js` ran, in `a^b` node looked
+ * for the CLI under `ab`, and in a folder with a `;` npm warned that its PATH
+ * has the delimiter in it and found no `coursewright`. A space, parentheses, a
+ * `%`, a `!`, an apostrophe and letters outside ASCII all start. Which shell
+ * the line is typed into changes nothing, Git Bash included, since npm starts
+ * that cmd itself. The background runner is not affected: it starts node with
+ * the CLI's file and no shell.
+ *
+ * Nothing typed can mend it, so nothing is typed and the author reads why.
+ * Under WSL the `npx` is Linux's and would start; that is refused too, since
+ * `bash.exe` names both.
+ *
+ * @param {string} projectRoot - The project's folder, as an absolute path.
+ * @param {string} [platform] - A `process.platform` value.
+ * @returns {string|null}
+ */
+function unstartableFolderMessage(projectRoot, platform = process.platform) {
+  if (platform !== 'win32') return null;
+  const character = /[&^;]/.exec(String(projectRoot))?.[0];
+  if (!character) return null;
+  return `This project is in ${projectRoot}, and on Windows npm cannot start a command from a folder with ${character} in its path: it ${NPM_ON_WINDOWS_CANNOT_START_IN[character]}. Rename or move the folder, then try again.`;
+}
+
+/**
  * Which open folder is the course project: the first one holding
  * `course.config.yml`, else the first one that carries a CLI (see
  * `cliEntryPoint`), else the first folder, else undefined.
@@ -3244,6 +3288,7 @@ module.exports = {
   installedEngine,
   isCourseProject,
   missingCliMessage,
+  unstartableFolderMessage,
   parseEngineRange,
   parseEngineVersion,
   installedEngineVersion,

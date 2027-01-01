@@ -557,9 +557,14 @@ settings only.
   in a search term, has a `^` before it in the line; the command gets the value
   without it. One form no line can carry: a search term such as `%PATH:a=b%`,
   which Windows fills in from the variable of that name when npm starts the
-  command, in Git Bash too. The extension says so and types nothing. Stopping a
-  command with **Ctrl+C** asks `Terminate batch job (Y/N)?`: answer `Y`. In Git
-  Bash and WSL, and on macOS and Linux, the line says `npx`.
+  command, in Git Bash too. The extension says so and types nothing. Nor can a
+  line start Coursewright in a project whose folder has an `&`, a `^` or a `;`
+  anywhere in its path, such as `R&D\loops`: npm's own launcher fails there, and
+  after an `&` it runs what follows as a command. The extension says so there
+  too and types nothing, so rename or move the folder; what the Course Manager
+  does without a terminal works in it. Stopping a command with **Ctrl+C** asks
+  `Terminate batch job (Y/N)?`: answer `Y`. In Git Bash and WSL, and on macOS
+  and Linux, the line says `npx`.
 - The background runner needs one of those two in the open folder, and says what
   to do when there is neither. A project whose `package.json` lists
   `coursewright` but has not installed it is told to run `npm install` in the

@@ -3,6 +3,7 @@ const {
   cliEntryPoint,
   commandLineFor,
   missingCliMessage,
+  unstartableFolderMessage,
   pickTerminal,
   shellFlavour,
   shellQuote,
@@ -68,12 +69,15 @@ function quoterFor(flavour) {
  * `npx coursewright` finds no local binary and offers to download a release
  * from the npm registry. The lines themselves say `npx --no-install coursewright`,
  * which refuses instead, but an author should hear what to do rather than
- * read npx's refusal, and nothing should be typed that cannot run.
+ * read npx's refusal, and nothing should be typed that cannot run. The same
+ * goes for a folder npm cannot start the CLI in on Windows
+ * (`unstartableFolderMessage`).
  */
 function cliAvailable() {
   const refusal =
     untrustedMessage() ??
-    (cliEntryPoint(workspaceRoot) ? null : missingCliMessage(workspaceRoot));
+    (cliEntryPoint(workspaceRoot) ? null : missingCliMessage(workspaceRoot)) ??
+    unstartableFolderMessage(workspaceRoot);
   if (refusal === null) return true;
   vscode.window.showErrorMessage(`Coursewright: ${refusal}`);
   return false;

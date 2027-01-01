@@ -3520,6 +3520,14 @@ migration, which `npx coursewright migrate` carries out and
   the terminal: a search for `%OS:W=w%` looked for `windows_NT`. The extension
   cannot keep npm from it, so it says that the value cannot be passed and types
   nothing. `npx coursewright search` typed by hand on Windows still has it.
+- **On Windows the Course Manager types no command in a project whose folder has
+  an `&`, a `^` or a `;` in its path.** npm starts Coursewright there through a
+  launcher of its own that reads its folder without quotes: in a folder named
+  `R&D course` every terminal command ended in "'D' is not recognized as an
+  internal or external command", and what stands after the `&` ran as a command.
+  The extension now says that the folder has to be renamed or moved, and types
+  nothing. What it does without a terminal works there as before.
+  `npx coursewright` typed by hand in such a folder still fails.
 - **Open in Canvas opens a web address only.** The address comes from
   `CANVAS_API_URL` in `.env`, a file that comes with the folder, and whatever
   stood there went to the system's handler, which opens a `file:` address as

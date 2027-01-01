@@ -5533,3 +5533,68 @@ describe('helpers: createProgressGate', () => {
     assert.equal(gate.live, 0);
   });
 });
+
+describe('helpers: unstartableFolderMessage', () => {
+  const { unstartableFolderMessage } = require('../../vscode/helpers');
+
+  // Measured, not modelled: Windows 11 with npm 11.19.1, in projects whose
+  // `node_modules\.bin\coursewright.cmd` npm itself wrote, the line the
+  // extension types handed to Windows PowerShell 5.1 and to cmd. The launcher
+  // reads its own folder with `SET dp0=%~dp0`, without quotes.
+  const STOPS_NPM = [
+    // "'D' is not recognized as an internal or external command", and node
+    // is sent to a `coursewright` beside the project, which is not there.
+    ['C:\\Users\\lars\\cwtest\\R&D course (2)', '&'],
+    // The same, and `node mark.js` ran, with the project's own `mark.js`.
+    ['C:\\Users\\lars\\cwtest\\x&node mark.js&y', '&'],
+    ['C:\\Users\\lars\\cwtest\\tail&', '&'],
+    // "Cannot find module", in a folder `ab`.
+    ['C:\\Users\\lars\\cwtest\\a^b', '^'],
+    ['C:\\Users\\lars\\cwtest\\a^b %OS% !x!', '^'],
+    // "'coursewright' is not recognized", after a warning of npm's own.
+    ['C:\\Users\\lars\\cwtest\\semi;colon, comma = eq', ';'],
+  ];
+  const STARTS = [
+    'C:\\Users\\lars\\cwtest\\plain folder (2)',
+    'C:\\Users\\lars\\cwtest\\p %OS% !x! 100% done',
+    "C:\\Users\\lars\\cwtest\\tick' `back $env {x} @y #z ~",
+    'C:\\Users\\lars\\cwtest\\café 日本 ’q‘',
+  ];
+
+  it('says why for a folder npm cannot start a command in on Windows', () => {
+    for (const [folder, character] of STOPS_NPM) {
+      const message = unstartableFolderMessage(folder, 'win32');
+      assert.equal(typeof message, 'string', folder);
+      assert.ok(message.includes(folder), 'names the folder');
+      assert.ok(
+        message.includes(`with ${character} in its path`),
+        `${folder}: ${message}`,
+      );
+      assert.match(message, /on Windows npm cannot start/);
+      assert.match(message, /Rename or move the folder/);
+    }
+    // `%~dp0` is the whole path, so a folder above the project counts.
+    assert.match(
+      unstartableFolderMessage('D:\\R&D\\courses\\loops', 'win32'),
+      /with & in its path/,
+    );
+  });
+
+  it('has nothing to say of a folder npm starts one in', () => {
+    for (const folder of STARTS) {
+      assert.equal(unstartableFolderMessage(folder, 'win32'), null, folder);
+    }
+  });
+
+  it('nor of any folder where npm has no launcher of that kind', () => {
+    for (const [folder] of STOPS_NPM) {
+      for (const platform of ['darwin', 'linux']) {
+        assert.equal(unstartableFolderMessage(folder, platform), null);
+      }
+    }
+    assert.equal(
+      unstartableFolderMessage('/home/lars/R&D/a^b;c', 'linux'),
+      null,
+    );
+  });
+});

@@ -1716,6 +1716,50 @@ describe('VS Code extension: activated, and run', () => {
     assert.deepEqual(of('error'), []);
   });
 
+  it('types nothing from a folder npm cannot start a command in on Windows', () => {
+    // A terminal line goes through npm's launcher for the project's CLI, which
+    // fails in such a folder: see `unstartableFolderMessage`.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-r&d-'));
+    fs.mkdirSync(path.join(root, 'cli'));
+    fs.writeFileSync(path.join(root, 'cli', 'index.js'), '', 'utf8');
+    const file = require.resolve('../../vscode/terminal');
+    const loaded = require.cache[file];
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+    delete require.cache[file];
+    try {
+      // A terminal pool of its own, for a window opened on that folder.
+      const terminals = require(file);
+      terminals.initTerminals({
+        context: { subscriptions: [] },
+        workspaceRoot: root,
+      });
+      events = [];
+      Object.defineProperty(process, 'platform', {
+        ...platform,
+        value: 'linux',
+      });
+      assert.equal(terminals.cliAvailable(), true);
+      assert.deepEqual(of('error'), []);
+
+      Object.defineProperty(process, 'platform', {
+        ...platform,
+        value: 'win32',
+      });
+      assert.equal(terminals.cliAvailable(), false);
+      const refusals = of('error').map((error) => error.text);
+      assert.equal(refusals.length, 1);
+      assert.match(refusals[0], /^Coursewright: This project is in /);
+      assert.ok(refusals[0].includes(root));
+      assert.match(refusals[0], /with & in its path/);
+      assert.deepEqual(of('terminal.create'), []);
+      assert.deepEqual(of('terminal.send'), []);
+    } finally {
+      Object.defineProperty(process, 'platform', platform);
+      require.cache[file] = loaded;
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('keeps the queue moving when the spawn itself throws', async () => {
     // execFile validates its arguments synchronously, so a bad argv throws
     // where the run is started rather than where it ends. That rejection
