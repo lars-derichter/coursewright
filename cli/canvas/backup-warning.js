@@ -192,8 +192,10 @@ async function confirmFirstPush({ courseId, syncData, dryRun, fetchCounts }) {
 
   // Anything already tracked means this course is ours and has been pushed to
   // before. Only the very first push to an unknown course asks.
+  // So does a create that got no answer: what is there may be its own.
   const tracked = Object.keys((syncData && syncData.modules) || {}).length;
-  if (tracked > 0) return true;
+  const sent = Object.keys((syncData && syncData.unanswered_creates) || {});
+  if (tracked > 0 || sent.length > 0) return true;
 
   let counts;
   try {

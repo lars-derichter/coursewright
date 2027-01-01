@@ -230,6 +230,69 @@ describe('recordRenames', () => {
     assert.ok(state.files['01-introduction/_files/one.png']);
   });
 
+  describe('with a create that got no answer', () => {
+    // The mark is by the folder of the module or the path of the item, and is
+    // all the state has of one that has no row.
+    const withCreates = (modules, marks) => {
+      const state = writeState(modules);
+      state.unanswered_creates = marks;
+      fs.writeFileSync(file, JSON.stringify(state));
+    };
+    const ONE = {
+      '01-intro': { id: 100, items: { '01-intro/01-a.md': pageRow(1, 'a') } },
+    };
+
+    it('carries it with an item that has no row, and with one that has', () => {
+      withCreates(ONE, {
+        '01-intro/01-a.md': true,
+        '01-intro/02-link.md': true,
+      });
+      const moved = recordRenames(
+        [
+          {
+            fromDir: at('01-intro'),
+            renames: [
+              { from: '02-link.md', to: '03-link.md' },
+              { from: '01-a.md', to: '02-a.md' },
+            ],
+          },
+        ],
+        opts(),
+      );
+      assert.ok(moved > 0);
+      assert.deepEqual(readState().unanswered_creates, {
+        '01-intro/02-a.md': true,
+        '01-intro/03-link.md': true,
+      });
+    });
+
+    it('carries it with a module that has a row, and with one that has none', () => {
+      withCreates(ONE, {
+        '01-intro/02-link.md': true,
+        '02-new': true,
+        '03-other': true,
+      });
+      recordRenames(
+        [
+          {
+            fromDir: courseDir,
+            renames: [
+              { from: '01-intro', to: '02-intro' },
+              { from: '02-new', to: '03-new' },
+              { from: '03-other', to: '01-other' },
+            ],
+          },
+        ],
+        opts(),
+      );
+      assert.deepEqual(readState().unanswered_creates, {
+        '02-intro/02-link.md': true,
+        '03-new': true,
+        '01-other': true,
+      });
+    });
+  });
+
   describe('with an upload that got no answer', () => {
     // The mark is by the path of the binary and has the place it was sent to.
     const place = (name, folder) => ({ name, folder });

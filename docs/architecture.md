@@ -291,6 +291,18 @@ Key properties:
   lock is going up: the path of the binary, with the name and the folder it was
   sent to and the hash of its bytes. It stays when the answer to the upload
   never came. See [The Lock of a File](#the-lock-of-a-file).
+- **`unanswered_creates`** is only there after the create of a module, or of the
+  place of an item in one, got no answer: the folder of the module or the path
+  of the item, with `true`. Canvas may have made it, and nothing here has its
+  id. The next run, of any command, takes the module of that name, or the item
+  of that type and title in the module, for the one here (`adoptablePairs` in
+  `lib/sync/plan.js`, which a `sync` does for nothing else). Its publish state
+  on Canvas is nobody's choice, since Canvas makes each unpublished: where the
+  file says otherwise, the file stands and Canvas follows (`planPublishState`),
+  and its place in the module is the one it has here (`planOwnCreateOrdering`),
+  which a `pull` leaves to the next `push` or `sync`. The mark goes once the row
+  has its id and a publish state, and when nothing is at its path any more. A
+  rename carries it along.
 
 ### Where a File Goes on Canvas
 
@@ -2107,8 +2119,9 @@ hidden.
   whether Canvas processed the request and a duplicate page or assignment is
   worse than a clean failure. The line about that failure says what may be there
   all the same, and what the next run does with it (`mayBeThere` in
-  `lib/canvas/problems.js`): it finds a module or a module item, and makes a
-  page, an assignment or a discussion again.
+  `lib/canvas/problems.js`): it finds a module or a module item, by the mark
+  `unanswered_creates` in the sync state, and makes a page, an assignment or a
+  discussion again.
 - **What the author reads**: a failure that ends a command, or one action of a
   run, is put into words in one place, `lib/canvas/problems.js`: what happened,
   and what to do next. `explained` in `cli/canvas/explain.js` wraps every Canvas

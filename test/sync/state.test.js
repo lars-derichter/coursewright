@@ -1564,6 +1564,19 @@ describe('loadState and the shape of the sync state', () => {
     }
   });
 
+  it('holds the creates that got no answer to their shape', () => {
+    const marks = { '01-intro': true, '01-intro/03-link.md': true };
+    write({ unanswered_creates: marks });
+    const loaded = loadState({ file, env: ENV });
+    assert.deepEqual(loaded.unanswered_creates, marks);
+    write({ unanswered_creates: [] });
+    refused('unanswered_creates is not an object');
+    for (const wrong of [false, 'yes', {}, 1]) {
+      write({ unanswered_creates: { '01-intro/03-link.md': wrong } });
+      refused('unanswered_creates["01-intro/03-link.md"]', 'not `true`');
+    }
+  });
+
   it('refuses a key that is not a POSIX path under course/', () => {
     write(oneRow('01-intro\\01-welcome.md', { canvas_type: 'page' }));
     refused('01-intro\\\\01-welcome.md', 'backslash');

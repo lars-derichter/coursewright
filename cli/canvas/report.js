@@ -112,6 +112,7 @@ const UNREPORTED_ACTIONS = new Set([
   'forget-left-item',
   'forget-next-file',
   'forget-unlock',
+  'forget-unanswered-create',
   'note-asked-rename',
   'forget-asked-rename',
   // Under "Unlocked on Canvas", where it opened a file.

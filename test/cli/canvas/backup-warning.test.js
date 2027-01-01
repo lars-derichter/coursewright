@@ -277,6 +277,17 @@ describe('confirmFirstPush', () => {
     assert.equal(ok, true);
   });
 
+  it('never asks after a create that got no answer, which tracks nothing yet', async () => {
+    // The module that is there may be the one this project sent.
+    const ok = await confirmFirstPush({
+      courseId: 1,
+      syncData: { modules: {}, unanswered_creates: { '01-intro': true } },
+      dryRun: false,
+      fetchCounts: never,
+    });
+    assert.equal(ok, true);
+  });
+
   it('proceeds when the Canvas course is empty', async () => {
     const ok = await confirmFirstPush({
       courseId: 1,

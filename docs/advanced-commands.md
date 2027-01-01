@@ -87,6 +87,9 @@ reset itself:
 - That a file in a renamed folder may be an old item under another title. The
   push matches by title and in one module, so it would not have paired the two.
   It leaves the old item on Canvas and lists it at the end of the run.
+- That the create of a module, or of the place of an item in one, got no answer
+  (`unanswered_creates`). The push after a reset matches every module and item
+  by its name anyway, and takes the publish state that Canvas has for each.
 
 ## reset-canvas
 

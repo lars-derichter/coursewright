@@ -34,6 +34,10 @@ const stateWith = (name) => ({
   unanswered_uploads: {
     [`02-${name}/_files/${name}.docx`]: { name: 'key.docx', folder: LOOSE },
   },
+  unanswered_creates: {
+    [`02-${name}`]: true,
+    [`02-${name}/03-${name}.md`]: true,
+  },
 });
 
 describe('respell', () => {

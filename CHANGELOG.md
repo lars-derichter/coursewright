@@ -3285,6 +3285,22 @@ migration, which `npx coursewright migrate` carries out and
   on Canvas for a published file item here", and a dry run and `status` say so
   beforehand without a condition. So it is for a file whose unpublished item
   somebody deleted in Canvas.
+- A module, a link, a text header or the place of a page in a module that Canvas
+  made while the answer got lost is taken up by the next run as the one it is,
+  whichever command that is. The sync state keeps that the create was sent
+  (`unanswered_creates`, which a run writes and removes by itself). Until now
+  only a `push` found such an item. A `sync` made a second one on Canvas and
+  brought the first down as a new file, and for a module or an item that a run
+  did find, a `sync` or a `pull` wrote `published: false` over the
+  `published: true` here, because Canvas makes everything unpublished and no
+  publish state was recorded. A page whose place in its module got no answer
+  ended up behind the items made after it, and the next `sync` renumbered the
+  files here after that order. Now the file stands: a `push` or a `sync`
+  publishes what says `published: true` and puts the item where it is here, and
+  a `pull` leaves both to them and says so. A first `push` after a module's
+  create got no answer no longer asks whether to continue into a course that
+  "this project has never pushed to". See
+  [Troubleshooting](docs/troubleshooting.md#may-have-made-the-page-all-the-same).
 
 ### For Work on Coursewright Itself
 

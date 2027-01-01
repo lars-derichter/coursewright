@@ -895,6 +895,9 @@ async function init() {
     if (existing.unanswered_uploads) {
       syncData.unanswered_uploads = existing.unanswered_uploads;
     }
+    if (existing.unanswered_creates) {
+      syncData.unanswered_creates = existing.unanswered_creates;
+    }
   }
 
   saveState(syncData);

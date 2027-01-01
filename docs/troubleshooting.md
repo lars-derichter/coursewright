@@ -381,7 +381,14 @@ again.
 
 The line says what the next run does with what may be there:
 
-- A module, and the place of a page or a file in a module, it finds by itself.
+- A module, and the place of a page, a link, a text header or a file in a
+  module, it finds by itself, whichever command it is: the sync state keeps that
+  the create was sent. What it finds is unpublished, as Canvas makes everything,
+  and behind the items the cut-off run made after it. A `push` or a `sync`
+  publishes it where the file says `published: true` and gives it the place it
+  has here, and no run writes `published: false` into the file for it or
+  renumbers a file after it. A `pull` leaves both to the next `push` or `sync`,
+  and says so under "Ordering".
 - A new page, assignment or discussion it makes, whether there is one already or
   not. When Canvas had made it, the course has two with the same title. Open
   **Pages**, **Assignments** or **Discussions** in Canvas after that run and
