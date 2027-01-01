@@ -1,5 +1,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const matter = require('gray-matter');
+const { growth } = require('../helpers/growth');
 const {
   dropFrontmatterKey,
   insertFrontmatterKey,
@@ -138,6 +140,73 @@ describe('parseFrontmatter on a text it has read before', () => {
     const text = '---\ntitle: Mine\n---\n\nBody\n';
     parseFrontmatter(text).data.title = 'Changed';
     assert.equal(parseFrontmatter(text).data.title, 'Mine');
+  });
+});
+
+describe('parseFrontmatter on a block of many lines', () => {
+  it('takes its time by the length of a run of blank lines', () => {
+    for (const page of [
+      (n) => `---\ntitle: a\n${'\n'.repeat(n)}b: [\n---\n`,
+      (n) => `---\ntitle: a\n${'\n'.repeat(n)}b: 1\n---\n`,
+      (n) => `---\r\ntitle: a\r\n${'\r\n'.repeat(n / 2)}b: 1\r\n---\r\n`,
+    ]) {
+      const ratio = growth((text) => {
+        try {
+          parseFrontmatter(text);
+        } catch (err) {
+          assert.equal(err.name, 'FrontmatterYamlError');
+        }
+      }, page);
+      assert.ok(
+        ratio < 5,
+        `${ratio.toFixed(1)} times the time for each character of ${page}`,
+      );
+    }
+  });
+
+  it('splits a file as gray-matter does, whose parser it hands the block', () => {
+    const answer = (read) => {
+      try {
+        const { data, content } = read();
+        return { data, content };
+      } catch (err) {
+        const { reason, mark } = err.cause ?? err;
+        return { reason, line: mark.line };
+      }
+    };
+    for (const text of [
+      '',
+      'Body\n---\na: 1\n---\n',
+      '---',
+      '---\n',
+      '---\n---',
+      '---\n---\nBody',
+      '---\n\n \t\n---\n\nBody\n',
+      '--- \na: 1\n--- \nBody\n',
+      '----\na: 1\n----\n',
+      '---\na: 1\n----\nBody\n',
+      '---\na: 1\n---Body\n',
+      '---\na: 1\n\n\n# c\n',
+      '---\n# only\n\n  # comments\n---\nBody\n',
+      '---\n#\n---\nBody\n',
+      '---\n\t# after a tab\n---\nBody\n',
+      '---\n\u00a0# after a hard space\n---\nBody\n',
+      '---\n\u00a0\n---\nBody\n',
+      '---\nnull\n---\nBody\n',
+      '---\nfalse\n---\nBody\n',
+      '---\na: |\n  one\n\n  # two\n---\n\n\nBody\n',
+      '---\r\na: 1\r\n---\r\n\r\nBody\r\n',
+      '\uFEFF---\na: 1\n---\nBody\n',
+      '\uFEFFBody\n',
+      '---\na: [1\n---\nBody\n',
+      '---\n\n\na: b: c\n',
+    ]) {
+      assert.deepEqual(
+        answer(() => parseFrontmatter(text)),
+        answer(() => matter(text, {})),
+        JSON.stringify(text),
+      );
+    }
   });
 });
 
