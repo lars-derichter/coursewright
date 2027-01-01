@@ -214,3 +214,31 @@ describe('the earlier contents of a file that a page and a file item share', () 
     });
   }
 });
+
+describe('a file item outside a pull with -m that names another binary by now', () => {
+  const OTHER = '02-next/_files/copy.docx';
+
+  // The bytes of its own binary are those that come down for the other item:
+  // with the hash of that file in its row, it would look as it was sent.
+  it('keeps the row it had, so a push takes it to the binary it names', async (t) => {
+    const course = await shared(t, 'a file item', 'a file item');
+    replaceInCanvas(course, 'theirs');
+    course.write(OTHER, 'theirs');
+    course.write(OUTSIDE, item('_files/copy.docx'));
+    const before = course.state().modules['02-next'].items[OUTSIDE];
+    await course.run('pull', { module: '01-start' });
+    assert.equal(process.exitCode, 0);
+    assert.equal(course.read(DOCX), 'theirs');
+    const row = course.state().modules['02-next'].items[OUTSIDE];
+    assert.equal(row.local_hash, before.local_hash);
+    assert.equal(row.canvas_id, before.canvas_id);
+
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0, out);
+    const file = course.canvas.file(outsideOnCanvas(course).content_id);
+    assert.equal(`${file.folder}/${file.name}`, OTHER);
+    assert.equal(file.bytes.toString(), 'theirs');
+    assert.notEqual(file.id, fileId(course));
+    await isSettled(course);
+  });
+});
