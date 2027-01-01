@@ -92,3 +92,49 @@ describe('an image without an address', () => {
     });
   }
 });
+
+/**
+ * `![plan](#top)` and `![plan](?x=1)`: the build looks for a file and finds the
+ * folder of the page, "EISDIR" or "Can't resolve './'". Read off builds, as is
+ * that an `<img>` and a link with such an address pass.
+ */
+describe('an image with only a fragment or a query for its address', () => {
+  const noFile = (address, page = '01-a/01-one.md') =>
+    `${page}: the address of an image, "${address}", names no file, and the ` +
+    'website build stops on it. Write the address of its file there, or take ' +
+    'the image away.';
+
+  for (const [what, body, address, page] of [
+    ['a fragment', 'See ![plan](#top).', '#top'],
+    ['a fragment without a name', 'See ![plan](#).', '#'],
+    ['a query', 'See ![plan](?x=1).', '?x=1'],
+    ['a query and a fragment', 'See ![plan](?x#y).', '?x#y'],
+    ['angle brackets', 'See ![plan](<#the top>).', '#the top'],
+    ['a title', 'See ![plan](#top "Plan").', '#top'],
+    ['a reference for its `#`', 'See ![plan](&num;top).', '#top'],
+    ['the same twice', '![a](#top) and ![b](#top)', '#top'],
+    ['a link around it', '[![plan](#top)](https://example.org)', '#top'],
+    ['a page of the website alone', '![plan](#top)', '#top', '01-a/02-two.mdx'],
+  ]) {
+    it(`is one error with ${what}`, () => {
+      assert.deepEqual(found(body, page).errors, [noFile(address, page)]);
+    });
+  }
+
+  it('is an error with the line of the definition behind a reference', () => {
+    assert.deepEqual(found('See ![plan][p].\n\n[p]: #top').errors, [
+      noFile('#top', '01-a/01-one.md:7'),
+    ]);
+  });
+
+  for (const [what, body] of [
+    ['for a link', '[a](#top), [b](?x=1) and [c][r]\n\n[r]: #top\n\n## Top'],
+    ['for an `<img>`', '<img src="#top" alt="a"> <img src="?x=1" alt="b">'],
+    ['in code', '`![plan](#top)`\n\n```md\n![plan](?x=1)\n```'],
+    ['in a comment', '<!-- ![plan](#top) -->'],
+  ]) {
+    it(`is nothing ${what}`, () => {
+      assert.deepEqual(found(body).errors, []);
+    });
+  }
+});

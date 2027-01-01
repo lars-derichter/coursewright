@@ -27,7 +27,7 @@ const {
 const { shownHtml, unknownHtmlTags } = require('../lib/convert/raw-html');
 const { hideComments, maskCode, maskLiteral } = require('../lib/export/mask');
 const {
-  imagesWithoutAddress,
+  imagesWithoutFile,
   linksIn,
   schemeLinksAmong,
   siteAddressAdvice,
@@ -445,9 +445,21 @@ function addressProblems(
       `${at(address)}: the address of ${image ? 'an image' : 'a link'} is a comment, <${address}>, and the website build stops on it. Write the address where the comment stands, or take the brackets away.`,
     );
   }
-  for (const image of imagesWithoutAddress(tokens)) {
+  // The build looks for the file of every image in markdown, which an address
+  // of `#top` or `?x=1` does not name. It leaves an `<img>` and a link alone.
+  const fileless = new Set();
+  for (const { image, address } of imagesWithoutFile(tokens)) {
+    if (address) {
+      fileless.add(address);
+      continue;
+    }
     errors.push(
       `${image.endsWith(']') ? at('') : relativePath}: the image ${image.replace(/\s+/g, ' ')} has no address, and the website build stops on it. Write the address of its file there, or take the image away.`,
+    );
+  }
+  for (const address of fileless) {
+    errors.push(
+      `${at(address)}: the address of an image, "${address}", names no file, and the website build stops on it. Write the address of its file there, or take the image away.`,
     );
   }
   // No build stops on these, so each is a warning: the page is made, and shows

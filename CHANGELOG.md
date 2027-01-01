@@ -1035,6 +1035,11 @@ migration, which `npx coursewright migrate` carries out and
   `![plan]()`, `![plan](<>)` or `![plan][p]` with `[p]: <>`. The build of the
   website stops on one, "Markdown image with empty URL", and `validate` said
   nothing of it. A link written so builds, and gets no message.
+- `npx coursewright validate` has an error for an image with only a fragment or
+  a query for its address, `![plan](#top)` or `![plan](?x=1)`, inline or behind
+  a definition. The build of the website looks for a file there and stops, and
+  `validate` said nothing. A link and an `<img>` with such an address build, and
+  get no message.
 - `npx coursewright validate` warns about a comment that ends before its `-->`
   with text below it. In a block of HTML an empty line ends a comment: of
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas
