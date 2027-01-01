@@ -607,15 +607,15 @@ To close the file again, unpublish the item with
 
 A file is locked on Canvas, so students cannot open it, from a page or from a
 file item. [The Lock of a File](architecture.md#the-lock-of-a-file) has the
-rules a run goes by. The report has three headings that start with these words.
-A dry run and `status` name the same files under "Locked on Canvas, and would be
-left locked", "Would lock on Canvas after all" and "Would be locked on Canvas
-for an unpublished file item here". What only an answer to the run can tell is
-in the report of the run alone: Canvas refuses a lock, or an upload gets no
-answer. A line that ends in "if that file has other contents than here" or "if
-that file has the contents of here already" is one that the run prints in that
-case alone. The run downloads the file to compare the two, and a preview does
-not.
+rules a run goes by. The report has four headings that start with these words. A
+dry run and `status` name the same files under "Locked on Canvas, and would be
+left locked", the same "with a file item on it", "Would lock on Canvas after
+all" and "Would be locked on Canvas for an unpublished file item here". What
+only an answer to the run can tell is in the report of the run alone: Canvas
+refuses a lock, or an upload gets no answer. A line that ends in "if that file
+has other contents than here" or "if that file has the contents of here already"
+is one that the run prints in that case alone. The run downloads the file to
+compare the two, and a preview does not.
 
 **"Locked on Canvas for an unpublished file item here".** The line ends in the
 name of the file item that closes the file. That item says `published: false`
@@ -642,20 +642,39 @@ Canvas as well: then it cannot tell the two apart, and closes the new one. The
 next `sync` writes that here. To open the file, publish it in **Files** in the
 Canvas course.
 
-**"Locked on Canvas, and left locked".** The run found the lock and did not take
-it off. When the line ends in a file item, the run brought an item that says
-`published: true`, or that somebody opened in Canvas, to a file that somebody
-had locked there. The file stays locked, so the item is unpublished on Canvas.
-That goes for an item you published in the same edit that had it name that file
-as well: `published: true` opens the file an item is on, and not one it comes to
-that somebody else locked. A `push` leaves what the item says here, and the next
-`sync` writes `published: false` into it; a `sync` has done so in the same run.
-The line also names the file an item is on already, when the run sent it new
-contents or a binary of the same name from another folder and somebody had
-locked it since the last sync. If students should have the file, publish it in
-**Files** in the Canvas course: the next `sync` writes `published: true` back
-where it said otherwise. A dry run and `status` name such a file under "Locked
-on Canvas, and would be left locked".
+**"Locked on Canvas, and left locked".** A page shows the file. The run found
+the lock and did not take it off. A `push` or a `sync` takes a lock off only
+when the unpublished file item that had closed the file is gone. An item that a
+`sync` unpublished here, because somebody had locked its file or unpublished it
+in Canvas, is not one of those. Any other lock may be there on purpose, such as
+one on solutions that open on the day of the deadline, so the run that uploads
+the file names it and fails nothing. New contents stay locked as well. When the
+run sends the contents Canvas already has, Canvas unlocks the file, and the run
+locks it again in the next request. If students should have the file, publish it
+in **Files** in the Canvas course.
+
+After a `pull` the report can say that an unpublished file item had the file
+locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,
+and a pull changes nothing on Canvas. A `push` or a `sync` in its place would
+have unlocked the file. After the pull no run does, because the sync state no
+longer knows of the item. `npx coursewright pull --dry-run` says so beforehand,
+under "Locked on Canvas, and would be left locked": run a `sync` in its place
+when students should have the file.
+
+**"Locked on Canvas, and left locked with a file item on it".** The line ends in
+a file item. The run brought that item, which says `published: true` or which
+somebody opened in Canvas, to a file that somebody had locked there. The file
+stays locked, so the item is unpublished on Canvas. That goes for an item you
+published in the same edit that had it name that file as well: `published: true`
+opens the file an item is on, and not one it comes to that somebody else locked.
+A `push` leaves what the item says here, and the next `sync` writes
+`published: false` into it; a `sync` has done so in the same run. The line also
+names the file an item is on already, when the run sent it new contents or a
+binary of the same name from another folder and somebody had locked it since the
+last sync. If students should have the file, publish it in **Files** in the
+Canvas course: the next `sync` writes `published: true` back where it said
+otherwise. A dry run and `status` name such a file under "Locked on Canvas, and
+would be left locked with a file item on it".
 
 It also names a new file item that says `published: true`, when somebody had
 uploaded a file by that name to that folder in Canvas and locked it. The line
@@ -672,23 +691,6 @@ or with new ones. A later run does not. It names the file once more, with the
 item that is on it and the one that had it locked. To open the file, publish the
 item again: run `npx coursewright sync`, which writes `published: false` into
 it, then `npx coursewright publish <path>`, and sync.
-
-Otherwise the run knows the file from a page. A `push` or a `sync` takes such a
-lock off only when the unpublished file item that had closed the file is gone.
-An item that a `sync` unpublished here, because somebody had locked its file or
-unpublished it in Canvas, is not one of those. Any other lock may be there on
-purpose, such as one on solutions that open on the day of the deadline, so the
-run that uploads the file names it and fails nothing. New contents stay locked
-as well. When the run sends the contents Canvas already has, Canvas unlocks the
-file, and the run locks it again in the next request.
-
-After a `pull` the report can say that an unpublished file item had the file
-locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,
-and a pull changes nothing on Canvas. A `push` or a `sync` in its place would
-have unlocked the file. After the pull no run does, because the sync state no
-longer knows of the item. `npx coursewright pull --dry-run` says so beforehand,
-under "Locked on Canvas, and would be left locked": run a `sync` in its place
-when students should have the file.
 
 **"Locked on Canvas after all".** An earlier run uploaded the file, which opens
 it on Canvas, and Canvas refused the request to lock it. That run failed and
@@ -763,7 +765,8 @@ the two are of the same size, and only the run finds out whether they differ.
 A file that was locked stays locked. When a page that students can see shows it,
 or a published file item is on it, its line is under
 ["Locked on Canvas, and left locked"](#locked-on-canvas-in-the-report) instead,
-and says there that the contents here went over it.
+or under the same "with a file item on it", and says there that the contents
+here went over it.
 
 ### "In Another Folder on Canvas than Here" in the Report
 

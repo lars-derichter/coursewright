@@ -500,8 +500,12 @@ const ORPHAN_FORGOTTEN_TITLE =
 const UNLOCKED_TITLE =
   'Unlocked on Canvas (a page shows the file, and no file item is on it)';
 // Two titles, because the run found the one lock and stands behind the other.
+const RESOLVED_TITLE = 'Conflicts resolved';
+const WOULD_RESOLVE_TITLE = 'Conflicts that would be resolved';
 const LEFT_LOCKED_TITLE = 'Locked on Canvas, and left locked';
 const WOULD_LEAVE_LOCKED_TITLE = 'Locked on Canvas, and would be left locked';
+const LEFT_LOCKED_ITEM_TITLE = `${LEFT_LOCKED_TITLE} with a file item on it`;
+const WOULD_LEAVE_LOCKED_ITEM_TITLE = `${WOULD_LEAVE_LOCKED_TITLE} with a file item on it`;
 const OPENED_TITLE = 'Opened on Canvas for a published file item here';
 const WOULD_OPEN_TITLE =
   'Would be opened on Canvas for a published file item here';
@@ -975,8 +979,8 @@ function unlockedLines(files) {
  * pages. The run may have locked one again itself, after an upload opened it.
  * No failure: somebody may have locked each on purpose. A pull names the ones
  * whose unpublished file item is gone (`itemGone`), which a push would unlock.
- * And one that a file item came to is named with the item (`closes`), and one
- * that only a page students cannot see shows (`hidden`).
+ * And one that only a page students cannot see shows (`hidden`). One that a file
+ * item came to has a list of its own (`leftLockedItemLines`).
  */
 function leftLockedLines(files) {
   return [
@@ -987,20 +991,25 @@ function leftLockedLines(files) {
       ),
     ),
     ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
-    ...[false, true].flatMap((marked) => {
-      const found = files.filter(
-        (file) => file.closes && (file.marked === true) === marked,
-      );
-      return [
-        ...foundLocked(
-          found.filter((file) => !file.closers && !file.closerOff),
-        ),
-        ...foundClosed(found.filter((file) => file.closers)),
-        ...foundClosed(found.filter((file) => file.closerOff)),
-      ];
-    }),
     ...hiddenLocked(files.filter(({ hidden }) => hidden)),
   ];
+}
+
+/**
+ * And those with a file item on them (`closes`), which is unpublished on Canvas
+ * because of it, whatever it says here.
+ */
+function leftLockedItemLines(files) {
+  return [false, true].flatMap((marked) => {
+    const found = files.filter(
+      (file) => file.closes && (file.marked === true) === marked,
+    );
+    return [
+      ...foundLocked(found.filter((file) => !file.closers && !file.closerOff)),
+      ...foundClosed(found.filter((file) => file.closers)),
+      ...foundClosed(found.filter((file) => file.closerOff)),
+    ];
+  });
 }
 
 /**
@@ -1175,7 +1184,7 @@ function foundClosed(files, { ahead = false } = {}) {
   ];
 }
 
-/** The ones a run would bring a file item to and leave locked, in a preview. */
+/** What `leftLockedLines` names, in a preview. */
 function wouldLeaveLockedLines(files) {
   return [
     ...leftLockedGroup(
@@ -1186,6 +1195,12 @@ function wouldLeaveLockedLines(files) {
       files.filter(({ hidden }) => hidden),
       { ahead: true },
     ),
+  ];
+}
+
+/** And what `leftLockedItemLines` names. */
+function wouldLeaveItemLockedLines(files) {
+  return [
     ...wouldLeaveFoundLines(
       files.filter(
         ({ closes, closers, closerOff }) => closes && !closers && !closerOff,
@@ -1408,8 +1423,13 @@ function settledBy(conflict, { old, ahead, over, isUnsaved }) {
         `was ${fate} there.`;
 }
 
-/** Whether the write that settles a conflict actually landed. */
+/**
+ * Whether the write that settles a conflict actually landed, or would in the run
+ * that this is a preview of. A `status` writes to neither side and stands for a
+ * sync, which writes to both: only a refusal keeps one from it.
+ */
 function conflictLanded(conflict, run) {
+  if (run.isStatus && !conflict.refusal) return true;
   if (conflict.applied !== true) return false;
   if (!run.executed) return true;
   const where = conflict.itemPath || conflict.moduleFolder;
@@ -1431,6 +1451,7 @@ function conflictLanded(conflict, run) {
  * enough to contradict it.
  */
 function reorderLanded(entry, run) {
+  if (run.isStatus) return true;
   if (entry.applied !== true) return false;
   if (!run.executed) return true;
   const type =
@@ -1570,8 +1591,12 @@ function buildReport(report, options = {}) {
     lines.push(...body);
   };
 
+  const writes = options.writes ?? { canvas: false, local: false };
   const run = {
     executed: Array.isArray(options.applied),
+    // It stands for the sync, which it withholds whole.
+    isStatus:
+      !Array.isArray(options.applied) && !writes.canvas && !writes.local,
     ...pathsAfter(options.renames),
     landed: appliedIndex(options.applied),
     // The folders whose module or whose own delete the plan held back, by which
@@ -1624,7 +1649,6 @@ function buildReport(report, options = {}) {
 
   // Under `status`, and under a pinned-direction run, the plan records what the
   // policy forbade rather than losing it — so it can still be named.
-  const writes = options.writes ?? { canvas: false, local: false };
   section(
     writes.canvas
       ? LEFT_HERE_TITLE
@@ -1791,6 +1815,10 @@ function buildReport(report, options = {}) {
     wouldLeaveLockedLines(locked(options.wouldLeaveLocked)),
   );
   section(
+    WOULD_LEAVE_LOCKED_ITEM_TITLE,
+    wouldLeaveItemLockedLines(locked(options.wouldLeaveLocked)),
+  );
+  section(
     WOULD_CLOSE_TITLE,
     closedForItemLines(options.wouldClose || [], { ahead: true }),
   );
@@ -1853,9 +1881,12 @@ function buildReport(report, options = {}) {
   );
   section(CLOSED_TITLE, closedForItemLines(options.leftLocked || []));
   section(LEFT_LOCKED_TITLE, leftLockedLines(locked(options.leftLocked)));
+  section(
+    LEFT_LOCKED_ITEM_TITLE,
+    leftLockedItemLines(locked(options.leftLocked)),
+  );
 
-  // A `status` stands for the sync, which it withholds whole.
-  const isStatus = !writes.canvas && !writes.local;
+  const { isStatus } = run;
 
   // --- Adopted -------------------------------------------------------------
   // An adoption is an ordinary update in the summary above, so without this
@@ -1865,7 +1896,7 @@ function buildReport(report, options = {}) {
   section(
     run.executed ? ADOPTED_TITLE : WOULD_ADOPT_TITLE,
     (report.adopted || []).map((entry) => {
-      const claimed = (isStatus && !run.executed) || adoptionLanded(entry, run);
+      const claimed = isStatus || adoptionLanded(entry, run);
       const why = claimed
         ? ''
         : entry.applied === true
@@ -1933,6 +1964,20 @@ function buildReport(report, options = {}) {
           orphans,
         ),
       );
+      // Only a prune and a `status` ask Canvas for the lock of each.
+      if (
+        options.asksOfLocks === false &&
+        orphans.some(
+          ({ kind, leftByItem, goneThere }) =>
+            kind === 'file' && !leftByItem && !goneThere,
+        )
+      ) {
+        body.push(
+          '  This run did not ask Canvas whether somebody locked one of these ' +
+            'files there. `npx coursewright status` says which, before you ' +
+            'delete any.',
+        );
+      }
       // A pull deletes nothing on Canvas, and has no flag that does.
       const pulls = options.writes?.local && !options.writes.canvas;
       if (!options.pruneCanvas && !pulls) body.push(`  ${BACKUP_HINT}`);
@@ -2005,7 +2050,7 @@ function buildReport(report, options = {}) {
         'state and push, and it is created fresh; see ' +
         `${docPath('frontmatter.md#adopting-an-item-you-made-by-hand-in-canvas')}.`,
     );
-    section('Orphaned locally (gone from Canvas, still here)', body);
+    section('Orphaned locally (in no module on Canvas now, still here)', body);
   }
   // Under a heading of its own: there is no file left to delete, and no entry
   // in the sync state to take out, so none of the advice above fits.
@@ -2031,7 +2076,7 @@ function buildReport(report, options = {}) {
   );
 
   section(
-    'Conflicts resolved',
+    run.executed ? RESOLVED_TITLE : WOULD_RESOLVE_TITLE,
     resolved.map((conflict) => {
       const where = conflict.itemPath || conflict.moduleFolder;
       const won = conflict.winner === 'local' ? 'local' : 'Canvas';
@@ -2043,7 +2088,8 @@ function buildReport(report, options = {}) {
         ({ itemPath }) => itemPath === conflict.itemPath,
       );
       return (
-        `  - ${run.at(where)}: ${won} won, ${conflict.reason}.${when} ` +
+        `  - ${run.at(where)}: ${won} ${run.executed ? 'won' : 'would win'}, ` +
+        `${conflict.reason}.${when} ` +
         settledBy(conflict, {
           old,
           ahead: !run.executed,
@@ -2323,6 +2369,7 @@ const QUIET_SECTIONS = new Set([
   LEFT_OPEN_TITLE,
   CLOSED_TITLE,
   LEFT_LOCKED_TITLE,
+  LEFT_LOCKED_ITEM_TITLE,
   ORPHAN_FORGOTTEN_TITLE,
   LEFT_RENAMED_TITLE,
   BESIDE_RENAMED_TITLE,

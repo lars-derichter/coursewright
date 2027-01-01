@@ -833,9 +833,11 @@ async function runAndCheck(
     // in Canvas: in doubt its next file is closed, and the report names it. And an
     // unpublished item that is gone on Canvas closes the file of its binary here,
     // a colleague's open one of that name included, while its row has the old one.
-    const told = [', and left locked', ' for'].flatMap((title) =>
-      listedUnder(`Locked on Canvas${title}`, output),
-    );
+    const told = [
+      ', and left locked',
+      ', and left locked with a file item on it',
+      ' for',
+    ].flatMap((title) => listedUnder(`Locked on Canvas${title}`, output));
     if (
       (renaming || leaving || forbidden || afterRefusal) &&
       told.some((line) => line.includes(`(Canvas file ${file.id})`))

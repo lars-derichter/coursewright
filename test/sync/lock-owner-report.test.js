@@ -276,7 +276,7 @@ describe('the line of a file item that is unlinked', () => {
     course.remove(CLOSER);
     assert.match(
       await course.run('push', PRUNE),
-      /Unlinked 01-a\/01-closer\.md: the file stays in Canvas, still placed in "A", and is open there now\.$/m,
+      /Unlinked 01-a\/01-closer\.md: the file stays in Canvas, still placed in "A"\. 01-a\/02-item\.md is on that file and says `published: true`, so students can open it\.$/m,
     );
   });
 

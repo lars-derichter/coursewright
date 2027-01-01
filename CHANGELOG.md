@@ -3631,6 +3631,33 @@ migration, which `npx coursewright migrate` carries out and
   [command reference](docs/cli-reference.md#push) say now as well. A scheduled
   run stood still at "Continue? (y/N)", or stopped with "Cancelled" alone.
 
+- Eight places in a report that said something else than what was so:
+  - "Locked on Canvas, and left locked" held two lists. The files with a file
+    item on them stand under a heading of their own now, "Locked on Canvas, and
+    left locked with a file item on it", and under "Locked on Canvas, and would
+    be left locked with a file item on it" in a preview. See
+    ["Locked on Canvas" in the Report](docs/troubleshooting.md#locked-on-canvas-in-the-report).
+    A script that matches the old heading finds the files without a file item
+    under it, and no longer the others.
+  - `status` listed an item that changed on both sides under "A sync would
+    apply" and again under "Skipped", as a change no sync would make. It stands
+    under "Conflicts that would be resolved" now, as in a dry run of the sync,
+    and a module in another order on both sides says what a sync would do as
+    well.
+  - "Orphaned locally" is "(in no module on Canvas now, still here)": a page
+    that somebody took out of its module is not gone from Canvas.
+  - "Unlinked …: the file stays in Canvas" names the file item that has the file
+    open. It said "and is open there now", as if the unlink had opened it.
+  - A page that links to an item which got its address on Canvas in the run "has
+    still to be sent with it". The line said that the page was not part of the
+    run, also in a run of the whole course, and a preview did not say it.
+  - A link to a file outside `course/` is named as the page has it
+    (`../../outside.pdf`), not as a path under `course/`.
+  - A run that lists files nothing uses on Canvas, and that did not ask whether
+    somebody locked one there, says so and names `status`, which does ask.
+  - `reset-sync-state` no longer says "it can be in the module twice" of a new
+    file item that an earlier run never got into the module.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

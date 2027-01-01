@@ -1612,8 +1612,8 @@ describe('the sync report', () => {
       'A sync would apply',
       'Would be adopted (matched to something already in Canvas)',
       'Orphaned on Canvas (nothing in course/ uses it any more)',
-      'Orphaned locally (gone from Canvas, still here)',
-      'Conflicts resolved',
+      'Orphaned locally (in no module on Canvas now, still here)',
+      'Conflicts that would be resolved',
       'Skipped',
       'Ordering',
       'Unrecognised Canvas items',
@@ -1639,7 +1639,7 @@ describe('the sync report', () => {
     assert.match(text, /Or put one back on Canvas/);
     assert.match(text, /docs\/frontmatter\.md/);
     // A conflict names the winner, both timestamps, and where the loser went.
-    assert.match(text, /04-both\.md: Canvas won, newest: Canvas/);
+    assert.match(text, /04-both\.md: Canvas would win, newest: Canvas/);
     assert.match(text, /2026-08-19T08:00:00\.000Z.*2026-08-19T09:00:00\.000Z/);
     assert.match(text, /The version that is here is in git\./);
     // A skip carries its remedy.

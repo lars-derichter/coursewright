@@ -227,6 +227,23 @@ describe('npx coursewright reset-sync-state', () => {
       assert.doesNotMatch(all, /01-one/);
     });
 
+    it('names a new file item that a run was cut off with apart', async () => {
+      const all = await ofRows({
+        '01-a/02-hand.md': {
+          canvas_type: 'file',
+          canvas_id: 7002,
+          next_file: 7002,
+          next_sha256: 'x',
+        },
+      });
+      assert.doesNotMatch(all, /twice/);
+      assert.match(
+        all,
+        /before it had the item in the module:\n {2}- 01-a\/02-hand\.md \(Canvas file 7002\)\n/,
+      );
+      assert.match(all, /take the item out if it is there/);
+    });
+
     it('names a page that a run could not put in its module', async () => {
       const all = await ofRows({
         '01-a/01-one.md': {

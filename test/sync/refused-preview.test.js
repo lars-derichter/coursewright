@@ -87,8 +87,25 @@ describe('an item that a run refuses', () => {
     const [line] = await previewsAndRun(course);
     assert.match(
       line,
-      /^ {2}- 01-week\/01-one\.md: The file \.\.\/outside\.docx resolves outside course\/.* Nothing is pushed for this item\.$/,
+      /^ {2}- 01-week\/01-one\.md: The file \.\.\/\.\.\/outside\.docx resolves outside course\/.* Nothing is pushed for this item\.$/,
     );
+  });
+
+  it('has the address as the page has it, in every form', async (t) => {
+    const course = await pushed(t);
+    for (const [body, typed] of [
+      ['![Out](../../out%20side.png)', '../../out%20side.png'],
+      ['![Out][o]\n\n[o]: ../../o.png', '../../o.png'],
+      ['<img src="./../../o.png">', './../../o.png'],
+      [
+        '<picture><source srcset="../../o.png"><img src="https://a.b/c.png"></picture>',
+        '../../o.png',
+      ],
+    ]) {
+      course.write(OUT, page('One', body));
+      const [line] = await previewsAndRun(course);
+      assert.ok(line.includes(`: The file ${typed} resolves outside`), line);
+    }
   });
 
   it('is no create in a preview, and what goes on is counted', async (t) => {

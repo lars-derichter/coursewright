@@ -1252,7 +1252,7 @@ that somebody opened in Canvas: a `sync` takes that state along to a file that
 is open, and on a locked one the item stays unpublished, there and here. So the
 state from Canvas is written only at the end of the run (`takePublishState`),
 when it is known what the item ended as. Either way the file is named with the
-item under "Locked on Canvas, and left locked".
+item under "Locked on Canvas, and left locked with a file item on it".
 
 A new published file item opens a file of the course and not one of somebody
 else (`newItemLeavesLock` in `lib/sync/apply.js`). The two are told apart by the

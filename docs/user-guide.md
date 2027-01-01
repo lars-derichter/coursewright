@@ -685,7 +685,7 @@ their counts and name it below the report, with the reason the run gives:
 
 ```text
 [status] 1 error that a sync would meet:
-  - 01-week/01-one.md: The file ../outside.docx resolves outside course/, …
+  - 01-week/01-one.md: The file ../../outside.docx resolves outside course/, …
 ```
 
 A script can read a non-zero `status` as a course that needs a person before

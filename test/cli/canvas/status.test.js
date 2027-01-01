@@ -462,11 +462,12 @@ describe('npx coursewright status', () => {
     await status({ courseDir, syncFile: file, gitDirty: CLEAN });
 
     const text = printed(out);
+    // In the words of the dry run of that sync, and in no list of what stays.
     assert.match(
       text,
-      /01-intro\/01-welcome\.md \(conflict-unwritten\): local would have won/,
+      /^Conflicts that would be resolved\n {2}- 01-intro\/01-welcome\.md: local would win, .* What was changed in Canvas would be overwritten there\.$/m,
     );
-    assert.match(text, /Run `npx coursewright sync` to settle it/);
+    assert.doesNotMatch(text, /Skipped|conflict-unwritten/);
     assert.equal(process.exitCode, 0, 'a course mid-edit is not a failure');
   });
 

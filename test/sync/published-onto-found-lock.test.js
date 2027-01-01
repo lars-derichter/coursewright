@@ -54,9 +54,9 @@ const opening = (course) =>
     );
 
 const LEFT =
-  /Locked on Canvas, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\)[^;\n]*; 01-start\/02-word\.md is on it now/;
+  /Locked on Canvas, and left locked with a file item on it\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\)[^;\n]*; 01-start\/02-word\.md is on it now/;
 const WOULD_LEAVE =
-  /Locked on Canvas, and would be left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\)[^;\n]*; 01-start\/02-word\.md would be on it/;
+  /Locked on Canvas, and would be left locked with a file item on it\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\)[^;\n]*; 01-start\/02-word\.md would be on it/;
 
 /** The course with the lock of somebody else in the place of the binary. */
 async function withTheirs(t, bytes) {

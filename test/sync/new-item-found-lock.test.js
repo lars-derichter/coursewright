@@ -63,9 +63,9 @@ async function withTheirs(t, bytes, published = true) {
 }
 
 const LEFT =
-  /Locked on Canvas, and left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\); 01-start\/02-word\.md is on it now/;
+  /Locked on Canvas, and left locked with a file item on it\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\); 01-start\/02-word\.md is on it now/;
 const WOULD_LEAVE =
-  /Locked on Canvas, and would be left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\); 01-start\/02-word\.md would be on it/;
+  /Locked on Canvas, and would be left locked with a file item on it\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\); 01-start\/02-word\.md would be on it/;
 
 describe('a new published file item on a file somebody locked', () => {
   for (const command of ['push', 'sync']) {

@@ -150,13 +150,14 @@ describe('a control character in an address', () => {
         'One',
         '![x](_files/pic%0A.png) ![y](/img/logo\u0007.png) [z](/plan\u001b.pdf)',
       ),
-      '01-a/02-two.md': page('Two', '![x](../../key%0A.png)'),
+      '01-a/02-two.md': page('Two', '![x](../../key\u0007%0A.png)'),
     });
     const output = await course.run('push', {}, { fails: true });
     assert.match(output, /file not found: 01-a\/_files\/pic\\u000a\.png/);
     assert.match(output, /\/img\/logo\\u0007\.png/);
     assert.match(output, /\/plan\\u001b\.pdf/);
-    assert.match(output, /key\\u000a\.png resolves outside course\//);
+    // The address as the page has it: `%0A` is typed there, not a newline.
+    assert.match(output, /key\\u0007%0A\.png resolves outside course\//);
     assert.ok(!raw(output), JSON.stringify(output));
   });
 });

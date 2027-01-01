@@ -63,7 +63,7 @@ const fileOf = (course) =>
 const lockLines = (out) =>
   [
     ...out.matchAll(
-      /^Locked on Canvas, and (?:left|would be left) locked\n((?: {2}- .*\n?)+)/gm,
+      /^Locked on Canvas, and (?:left|would be left) locked(?: with a file item on it)?\n((?: {2}- .*\n?)+)/gm,
     ),
   ].map(([, lines]) =>
     lines

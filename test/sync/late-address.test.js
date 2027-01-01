@@ -42,7 +42,10 @@ const sent = (course) =>
   course.canvas.writes().map(({ method, url }) => {
     return `${method} ${new URL(url).pathname.replace(/.*\/4242\//, '')}`;
   });
-const NOTE = /links to an item that this run gave its address on Canvas/;
+const NOTE =
+  /: links to an item that got its address on Canvas in this run, and has still to be sent with it\. The next push or sync sends it/;
+const AHEAD =
+  /: links to an item that would get its address on Canvas in this run, and would still have to be sent with it\. The next push or sync after it sends it/;
 
 /** That the page leads to the item on Canvas, and nothing is left to do. */
 async function isDone(course, to) {
@@ -73,6 +76,13 @@ describe('a page that links to an item a later run makes', () => {
   for (const command of ['push', 'sync']) {
     it(`goes up again after the ${command} that made the item`, async (t) => {
       const course = await pushedAlone(t);
+      for (const preview of [
+        await course.run('status'),
+        await course.run(command, { dryRun: true }),
+      ]) {
+        assert.match(preview, AHEAD);
+        assert.ok(preview.includes(`[sync] ${FROM}: links`), preview);
+      }
       const output = await course.run(command);
       assert.match(output, NOTE);
       assert.ok(output.includes(`${FROM}: links to an item`), output);
@@ -107,6 +117,7 @@ describe('a page that links to an item a later run makes', () => {
     course.write(FROM, page('From', 'See [there](../02-more/02-to.md).'));
     course.write(TO, page('To', 'To.'));
     course.canvas.reset();
+    assert.doesNotMatch(await course.run('push', { dryRun: true }), AHEAD);
     assert.doesNotMatch(await course.run('push'), NOTE);
     await isDone(course, TO);
   });

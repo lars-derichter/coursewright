@@ -23,8 +23,9 @@ afterEach(() => {
 
 const CLOSER = '01-start/01-closer.md';
 const ITEM = '01-start/02-item.md';
-const LOCKED = 'Locked on Canvas, and left locked';
-const WOULD = 'Locked on Canvas, and would be left locked';
+const LOCKED = 'Locked on Canvas, and left locked with a file item on it';
+const WOULD =
+  'Locked on Canvas, and would be left locked with a file item on it';
 
 const wrapper = (title, ref, published) =>
   `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: _files/${ref}.docx\n` +

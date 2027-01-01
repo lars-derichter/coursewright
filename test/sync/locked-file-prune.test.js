@@ -75,6 +75,7 @@ describe('a locked file that a prune would delete', () => {
       const { course } = await orphaned(t);
       const out = await course.run(command, options);
       assert.match(out, line);
+      assert.doesNotMatch(out, /did not ask Canvas/);
       for (const each of out.split('\n')) {
         if (/open\.docx/.test(each)) assert.ok(!each.includes(LOCKED), each);
       }
@@ -106,6 +107,10 @@ describe('a locked file that a prune would delete', () => {
       const out = await course.run('push', options);
       assert.match(out, /embedded file "plan\.docx"/);
       assert.equal(reads(course), 0);
+      assert.match(
+        out,
+        /^ {2}This run did not ask Canvas whether somebody locked one of these files there\. `npx coursewright status` says which/m,
+      );
     }
   });
 });

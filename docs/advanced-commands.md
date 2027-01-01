@@ -68,6 +68,9 @@ push could not find out from Canvas:
   item went to another file or its page was gone and made again. The old and the
   new one can both be in the module then, and the next push cannot tell which is
   the item.
+- A new file item whose file went up and that the run did not get into the
+  module. Only the sync state says which file that is, and the next push cannot
+  tell whether the item is there.
 - A page, an assignment or a discussion that a run made and could not put in its
   module. No module shows it, so the next push makes a second one.
 - A page, an assignment or a discussion whose create got no answer. It may be on

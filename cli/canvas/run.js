@@ -2,6 +2,7 @@ const { describeLosses, plan } = require('../../lib/sync/plan');
 const {
   applyPlan,
   foreseeLocks,
+  linkedLateLine,
   foreseeUnusedFiles,
   noteAlreadySent,
 } = require('../../lib/sync/apply');
@@ -968,6 +969,9 @@ async function runCommand(command, options = {}) {
       writesLocal: write.local || isStatus,
       log,
     });
+    if (ahead.linkedLate.length > 0) {
+      log.warn(linkedLateLine(ahead.linkedLate, { ahead: true }));
+    }
     // Open on Canvas now, and closed with the file it goes to: not a state the
     // run would take.
     const closed = new Set(
@@ -998,6 +1002,7 @@ async function runCommand(command, options = {}) {
   };
 
   const lines = buildReport(report, {
+    asksOfLocks: wanted.canvas || isStatus,
     // A preview executed nothing, so it gets no applied list and the report
     // reads as the preview it is. Every other run, one the collision refused
     // and one the icon upload aborted included, hands over what actually ran.

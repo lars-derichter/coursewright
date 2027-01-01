@@ -155,6 +155,13 @@ const asObject = (value) => (value && typeof value === 'object' ? value : {});
 const MADE_TYPES = new Set(['page', 'assignment', 'discussion']);
 
 /**
+ * Whether a row knows of no place in a module, now or before: its item is new,
+ * and the run that was to add it ended first.
+ */
+const isNotInModule = (row) =>
+  row.module_item_id == null && row.left_item == null;
+
+/**
  * And for what a row of the state knows that nothing on Canvas shows. The other
  * marks on a row cost nothing: `docs/advanced-commands.md` says why for each.
  */
@@ -182,6 +189,7 @@ function rowLines() {
     ...block(
       rows
         .filter(([, row]) => row.next_file != null || row.left_item != null)
+        .filter(([, row]) => !isNotInModule(row))
         .map(([itemPath]) => itemPath),
       (one) => [
         'An earlier run was cut off while it replaced ' +
@@ -191,6 +199,21 @@ function rowLines() {
           `this deletes it: the next push cannot tell ${one ? 'the two' : 'them'} ` +
           'apart and can add another. Run a sync first, or take the old ' +
           `${one ? 'one' : 'ones'} out of the module in Canvas.`,
+      ],
+    ),
+    ...block(
+      rows
+        .filter(([, row]) => row.next_file != null && isNotInModule(row))
+        .map(([itemPath, row]) => `${itemPath} (Canvas file ${row.next_file})`),
+      (one) => [
+        `An earlier run sent the file of ${one ? 'this new item' : 'these new items'} ` +
+          `to Canvas and was cut off before it had the ${one ? 'item' : 'items'} ` +
+          `in the module:`,
+        'The sync state is what makes the next push or sync finish that, and ' +
+          `this deletes it: the next push adds ${one ? 'the item' : 'each item'} ` +
+          `without knowing whether ${one ? 'it' : 'one'} is there. Run a sync ` +
+          `first, or look in the module in Canvas and take ${one ? 'the item' : 'them'} ` +
+          `out if ${one ? 'it is' : 'they are'} there.`,
       ],
     ),
     ...block(

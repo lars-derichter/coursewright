@@ -301,7 +301,7 @@ describe('a push of a file item whose file was locked in Canvas', () => {
       assert.match(
         dry,
         new RegExp(
-          'Locked on Canvas, and would be left locked\\n {2}- ' +
+          'Locked on Canvas, and would be left locked with a file item on it\\n {2}- ' +
             `${MORE} \\(Canvas file ${first}\\); ${ITEM} would be on it`,
         ),
       );
@@ -311,7 +311,7 @@ describe('a push of a file item whose file was locked in Canvas', () => {
       assert.match(
         out,
         new RegExp(
-          'Locked on Canvas, and left locked\\n {2}- ' +
+          'Locked on Canvas, and left locked with a file item on it\\n {2}- ' +
             `${MORE} \\(Canvas file ${now}\\); ${ITEM} is on it now`,
         ),
       );
@@ -346,7 +346,10 @@ describe('a push of a file item whose file was locked in Canvas', () => {
     const out = await course.run('push');
     assert.ok(!isOpen(course, rowOf(course).canvas_id));
     assert.match(out, /1 item marked unpublished/);
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(
+      out,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+    );
   });
 });
 
@@ -631,7 +634,7 @@ describe('a file item that says published, on an open file', () => {
       assert.match(
         out,
         new RegExp(
-          'Locked on Canvas, and left locked\\n {2}- ' +
+          'Locked on Canvas, and left locked with a file item on it\\n {2}- ' +
             `${SECOND} \\(Canvas file ${second}\\)${on}; ${ITEM} is on it now`,
         ),
       );
@@ -666,7 +669,10 @@ describe('a file item that says published, on an open file', () => {
     assert.deepEqual(locks(course), []);
     assert.match(course.read(ITEM), /^published: false$/m);
     assert.equal(rowOf(course).published, false);
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(
+      out,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+    );
     assert.match(out, /unpublished on Canvas, and here as well/);
     assert.match(out, /Locally: 1 item marked unpublished/);
     assert.match(await course.run('status'), /Nothing to do/);
@@ -685,7 +691,7 @@ describe('a file item that says published, on an open file', () => {
         assert.match(
           out,
           new RegExp(
-            'Locked on Canvas, and would be left locked\\n {2}- ' +
+            'Locked on Canvas, and would be left locked with a file item on it\\n {2}- ' +
               `${SECOND} \\(Canvas file ${second}\\)[^\\n]*; ${ITEM} would be`,
           ),
           name,
@@ -714,7 +720,10 @@ describe('a file item that says published, on an open file', () => {
     course.write(SECOND, 'second, changed');
     const out = await course.run('push');
     assert.ok(!isOpen(course, rowOf(course).canvas_id));
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(
+      out,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+    );
   });
 
   it('is open when the file it goes to is', async (t) => {
@@ -771,10 +780,16 @@ describe('a file item that says published, on an open file', () => {
     });
     course.remove(OTHER);
     const dry = await course.run('push', { dryRun: true });
-    assert.match(dry, /would be left locked\n[^\n]*02-word\.md would be/);
+    assert.match(
+      dry,
+      /would be left locked with a file item on it\n[^\n]*02-word\.md would be/,
+    );
     const out = await course.run('push');
     assert.ok(!isOpen(course, second));
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(
+      out,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+    );
     assert.equal(rowOf(course).published, true);
   });
 
@@ -788,7 +803,10 @@ describe('a file item that says published, on an open file', () => {
     const out = await course.run('push', { pruneCanvas: true });
     assert.equal(process.exitCode, 1);
     assert.ok(!isOpen(course, second));
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(
+      out,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+    );
   });
 
   // Decision 26 of the plan, and no wider: the lock has to be that of an
@@ -806,12 +824,19 @@ describe('a file item that says published, on an open file', () => {
       });
       course.write(OTHER, other('third'));
       const dry = await course.run(command, { dryRun: true });
-      assert.match(dry, /would be left locked\n[^\n]*02-word\.md would be/);
+      assert.match(
+        dry,
+        /would be left locked with a file item on it\n[^\n]*02-word\.md would be/,
+      );
       const out = await course.run(command);
       assert.equal(rowOf(course).canvas_id, second, command);
       assert.ok(!isOpen(course, second), command);
       assert.equal(itemOn(course).published, false, command);
-      assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/, command);
+      assert.match(
+        out,
+        /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+        command,
+      );
       assert.deepEqual(
         written(course).filter((request) => /"locked":false/.test(request)),
         [],
@@ -835,7 +860,10 @@ describe('a file item that says published, on an open file', () => {
     const out = await course.run('push', options);
     assert.equal(rowOf(course).canvas_id, second);
     assert.ok(!isOpen(course, second));
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(
+      out,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+    );
     assert.match(out, /02-next\/01-other\.md closes it/);
     assert.match(out, /`npx coursewright publish 01-start\/02-word\.md`/);
 
@@ -844,7 +872,7 @@ describe('a file item that says published, on an open file', () => {
     const later = await course.run('push', { pruneCanvas: true });
     assert.match(
       later,
-      /left locked\n[^\n]*02-word\.md is on it; 02-next\/01-other\.md had it locked\n/,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it; 02-next\/01-other\.md had it locked\n/,
     );
     assert.deepEqual(written(course), ['DELETE /modules/1001/items/5002']);
     assert.ok(!isOpen(course, second));
@@ -919,7 +947,10 @@ describe('a file item that says published, on an open file', () => {
     });
     const out = await course.run('push');
     assert.ok(!isOpen(course, second));
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(
+      out,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+    );
 
     // Said once the item is on the file, it opens it.
     await course.run('sync');
@@ -983,7 +1014,10 @@ describe('a sync of an unpublished file item that was opened in Canvas', () => {
       assert.equal(itemOn(course).published, false);
       assert.match(course.read(ITEM), /^published: false$/m);
       assert.equal(rowOf(course).published, false);
-      assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+      assert.match(
+        out,
+        /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+      );
       assert.match(out, /unpublished on Canvas, and here as well/);
       assert.doesNotMatch(out, /marked (un)?published/);
       assert.equal(process.exitCode, 0);
@@ -1007,7 +1041,10 @@ describe('a sync of an unpublished file item that was opened in Canvas', () => {
       ['status', {}],
     ]) {
       const out = await course.run(name, options);
-      assert.match(out, /would be left locked\n[^\n]*02-word\.md would be/);
+      assert.match(
+        out,
+        /would be left locked with a file item on it\n[^\n]*02-word\.md would be/,
+      );
       assert.doesNotMatch(out, /marked published/, name);
       assert.deepEqual(course.canvas.writes(), []);
     }
@@ -1043,7 +1080,10 @@ describe('a sync of an unpublished file item that was opened in Canvas', () => {
     course.write(OTHER, other('third', { published: false }));
     const out = await course.run('sync');
     assert.ok(!isOpen(course, second));
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+    assert.match(
+      out,
+      /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+    );
     assert.match(course.read(ITEM), /^published: false$/m);
     assert.match(await course.run('status'), /Nothing to do/);
   });
@@ -1058,7 +1098,10 @@ describe('a sync of an unpublished file item that was opened in Canvas', () => {
       course.setState(state);
       const out = await course.run('sync');
       assert.ok(!isOpen(course, second));
-      assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
+      assert.match(
+        out,
+        /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,
+      );
       assert.match(course.read(ITEM), /^published: false$/m);
       assert.equal(rowOf(course).published, false);
       assert.match(await course.run('status'), /Nothing to do/);
