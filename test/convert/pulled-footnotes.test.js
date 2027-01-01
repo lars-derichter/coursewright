@@ -77,6 +77,12 @@ describe('a footnote comes back from Canvas as it was typed', () => {
   });
 });
 
+// The website reads no note behind such a space; docs/limitations.md says so.
+it('leaves a note with a non-breaking space before it as it stands', async () => {
+  const html = '<p>T[^1].</p>\n<p>&nbsp;[^1]: A longer note.</p>';
+  assert.equal(await asWritten(html), 'T[^1].\n\n\u00a0[^1]: A longer note.\n');
+});
+
 describe('a page that starts with text outside any element', () => {
   // Turndown reads such a text before it asks about the first element, which is
   // where the page gets its marks. Read without them the marker kept its

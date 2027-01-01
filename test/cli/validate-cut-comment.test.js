@@ -20,6 +20,14 @@ const HEAD = '---\ntitle: One\n---\n\n';
 /** The lines of the file before its body. */
 const ABOVE = 4;
 
+/** What is said of a `<!--` that the website shows as text. */
+const AS_TEXT =
+  'the `<!--` here starts no comment, so it is shown to students with what ' +
+  'is behind it. A comment behind other text on its line has to close in ' +
+  'its paragraph, and in a table in its cell: write the `-->` before the ' +
+  'next empty line, or start the comment on a line of its own. For the ' +
+  'characters themselves, write `\\<!--`.';
+
 /** The warnings of a course with one page, by default in a course on Canvas. */
 function warnings(body, { onCanvas = true, page = PAGE, config = '' } = {}) {
   const dir = tempDir('cw-cut-comment-');
@@ -306,13 +314,6 @@ describe('a comment that nothing closes', () => {
  * Canvas and an export show the `<!--` and all that its author wrote behind it.
  */
 describe('a `<!--` that starts no comment', () => {
-  const AS_TEXT =
-    'the `<!--` here starts no comment, so it is shown to students with what ' +
-    'is behind it. A comment behind other text on its line has to close in ' +
-    'its paragraph, and in a table in its cell: write the `-->` before the ' +
-    'next empty line, or start the comment on a line of its own. For the ' +
-    'characters themselves, write `\\<!--`.';
-
   for (const onCanvas of [true, false]) {
     it(`is a warning in a course ${onCanvas ? 'with' : 'without'} Canvas`, () => {
       assert.deepEqual(warnings('A <!-- b\n\n42 --> c', { onCanvas }), [
@@ -393,5 +394,53 @@ describe('a `<!--` that starts no comment', () => {
       found.every((message) => !message.includes('comment')),
       found[0],
     );
+  });
+});
+
+/** Pages that only a fuzz wrote, which docs/limitations.md states. */
+describe('a comment that `validate` misjudges', () => {
+  for (const [what, body] of [
+    [
+      'an indented one that shows, under a comment with text behind it',
+      '<!-- a --> b\n    <!-- c\n\nD',
+    ],
+    [
+      'an indented one that shows, under an item in a quote',
+      '> - a\n    <!-- b\n\nC',
+    ],
+    [
+      'the rest of one that a `--!>` ends in a block of HTML',
+      '<div>\n<!-- a --!>\n\n42 -->\n</div>',
+    ],
+  ]) {
+    it(`says nothing of ${what}`, () => {
+      assert.deepEqual(warnings(body), []);
+    });
+  }
+
+  // The website has the second one in the quote or the item as well, for its
+  // own line, and shows the C.
+  for (const [what, body] of [
+    ['a quote', '> <!-- a\n<!-- b\n\nC'],
+    ['a list item', '- <!-- a\n<!-- b\n\nC'],
+  ]) {
+    it(`says that one hides the page, right below one that opens ${what}`, () => {
+      const found = warnings(body);
+      assert.equal(found.length, 2, found.join('\n'));
+      assert.match(
+        found[0],
+        /:5: nothing closes .* hides the rest of the (quote|list item) it is in\. /,
+      );
+      assert.match(
+        found[1],
+        /:6: nothing closes .* hides the rest of the page\. /,
+      );
+    });
+  }
+
+  it('calls one text that the website hides, in an item with a comment', () => {
+    assert.deepEqual(warnings('- <!-- a\n-->\n    <!-- b\n\nC'), [
+      `${PAGE}:${ABOVE + 3}: ${AS_TEXT}`,
+    ]);
   });
 });

@@ -71,9 +71,12 @@ Their short list, in full:
   marker and the note as plain text, and in a course that uses Canvas
   `npx coursewright validate` warns about each page that has one. A pull writes
   both back as a footnote, but for a second paragraph of a note: Canvas gets
-  that as a block of code, and so does the page here after an edit there. In an
-  export the markup of an inline tag is another, for every tag but `<br>`,
-  `<sub>`, `<sup>` and `<kbd>`: a `<mark>` prints as plain text. See
+  that as a block of code, and so does the page here after an edit there. A note
+  with a non-breaking space before its `[^1]:`, which the editor of Canvas can
+  put there, comes back as it stands: the website reads no note in that line and
+  shows it as text, the marker too. Delete the space. In an export the markup of
+  an inline tag is another, for every tag but `<br>`, `<sub>`, `<sup>` and
+  `<kbd>`: a `<mark>` prints as plain text. See
   [What GFM Means in Practice](markdown.md#what-gfm-means-in-practice).
 - **A link in the alt text of an image is checked as a link.** The website shows
   `![see [this](other.md)](_files/plan.png)` as the image alone, with "see this"
@@ -111,6 +114,24 @@ Their short list, in full:
   there is one more comment, where Canvas and an export print it. Close the
   comment: `npx coursewright validate` warns about each that is open, with its
   line.
+- **`validate` can misjudge a `<!--` that is indented four spaces.** Right under
+  a line that starts with a whole comment and has text behind it,
+  `<!-- note --> text`, the website shows such a `<!--` as text, and so it does
+  under an item of a list in a quote, on a line without its `>`.
+  `npx coursewright validate` says nothing of either. Under an item that holds a
+  comment with its `-->` at the margin, it is the other way round: the website
+  hides the `<!--` and what follows it in the item, and `validate` warns that
+  students see it, which they do on Canvas and in an export. Start a comment at
+  the margin.
+- **`validate` takes no `--!>` for the end of a comment that shows its rest.** A
+  browser ends a comment there. Between two tags, in a comment such as
+  `<!-- one --!>`, a blank line and `two -->`, students see the second line on
+  the website and on Canvas, and no warning says so. End a comment with `-->`.
+- **`validate` misjudges a second comment without a `-->` right below one that
+  opens a quote or a list item.** Of `> <!-- one`, with `<!-- two` at the margin
+  on the next line and text below that, the website hides both comments and
+  shows the text. `npx coursewright validate` warns about each, and says of the
+  second that it hides the rest of the page. Close each comment with `-->`.
 - **Text behind a comment that starts its line is not formatted on Canvas or in
   a PDF or Word export.** `<!-- note --> See **this** [page](02-setup.md)` is a
   sentence with bold text and a link on the website. To GitHub Flavored Markdown
