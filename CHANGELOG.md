@@ -1040,6 +1040,12 @@ migration, which `npx coursewright migrate` carries out and
   a definition. The build of the website looks for a file there and stops, and
   `validate` said nothing. A link and an `<img>` with such an address build, and
   get no message.
+- `npx coursewright validate` calls the address of an image an image.
+  `![logo](/img/logo.png)` without that file was a "broken link", and so was an
+  image with the address of a page that is not there, one on your own computer
+  and one with a `%` that does not decode. What it says of one from the root of
+  the website is that it would not show on Canvas and in an export, where it
+  said that the address leads nowhere.
 - `npx coursewright validate` warns about a comment that ends before its `-->`
   with text below it. In a block of HTML an empty line ends a comment: of
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas

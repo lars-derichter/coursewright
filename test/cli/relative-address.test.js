@@ -53,7 +53,7 @@ describe('an escape that does not decode', () => {
     for (const error of errors) {
       assert.match(
         error,
-        /malformed link "[^"]*50%\..*write the sign % itself/,
+        /malformed (?:link|image address) "[^"]*50%\..*write the sign % itself/,
       );
     }
   });

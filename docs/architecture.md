@@ -2067,7 +2067,9 @@ takes along, and an `import` in an MDX page are not checked.
 **Addresses that do not decode**: `![Results](_files/100%.png)` stops Docusaurus
 with "URI malformed" and no name of a page. `remark-malformed-address.js` stops
 the build before that, with the page, the line and the address, in the words of
-`validate` (`malformedMessage` in `lib/paths/address.js`).
+`validate` (`malformedMessage` in `lib/paths/address.js`), but for the address
+of an image, which `validate` calls one and the build a link: the plugins hand
+it a player in HTML as an image too.
 
 **Unpublished items**: the `markdown.parseFrontMatter` hook in
 `create-config.js` makes an unpublished page a Docusaurus draft, which a

@@ -87,7 +87,7 @@ describe('validateModules: an address from the root of the site', () => {
       file: '05-more.mdx',
     });
     assert.deepEqual(errors, [
-      '01-intro/05-more.mdx: broken link to "/img/none.png": static/ has no img/none.png',
+      '01-intro/05-more.mdx: broken image "/img/none.png": static/ has no img/none.png',
     ]);
   });
 
@@ -141,7 +141,7 @@ describe('validateModules: an address from the root of the site', () => {
     [
       'an image nothing has',
       '![l](/img/none.png)',
-      /static\/ has no img\/none\.png, and with the file there the address would still lead nowhere on Canvas and in an export$/,
+      /static\/ has no img\/none\.png, and with the file there the image would still not show on Canvas and in an export$/,
     ],
     ['a link nothing has', '[l](/none.pdf)', /static\/ has no none\.pdf/],
     [

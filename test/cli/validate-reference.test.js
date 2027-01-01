@@ -83,8 +83,8 @@ describe('validateModules: an image behind a reference', () => {
     ],
     ['a missing file without an extension', 'no', 'referenced file not found'],
     ['a file in other capitals', '_files/PIC.png', 'has other capitals'],
-    ['a % that does not decode', '_files/100%.png', 'malformed link'],
-    ['a missing page', '09-gone.md', 'broken link to "09-gone.md"'],
+    ['a % that does not decode', '_files/100%.png', 'malformed image address'],
+    ['a missing page', '09-gone.md', 'broken image "09-gone.md"'],
     ['a missing file in static/', '/img/no.png', 'static/ has no img/no.png'],
     ['a folder', '../02-next/', 'is a folder and no image'],
   ]) {
