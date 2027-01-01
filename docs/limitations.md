@@ -1187,6 +1187,23 @@ somebody renamed the old one there as well. The item is unpublished on Canvas
 then, a `sync` writes that here, and the report names the file. To open it,
 publish it in **Files** in the Canvas course.
 
+A lock that somebody sets on a file that is locked already leaves no trace on
+Canvas: neither of the two dates of the file moves. So when an unpublished file
+item here has the file closed and a colleague locks it as well, no run can see
+that the colleague wants it closed. Once that item is off the file, the run
+opens it where a page students can see shows it. Your chance to stop it is the
+preview: a dry run and `status` list the file beforehand under "Would unlock on
+Canvas". Locking it once more in **Files** before the run does not help, for the
+same reason. Leave the unpublished item where it is, or lock the file after the
+run. A colleague who opens the file and locks it again between two runs is not
+seen either. Only the run after one that was stopped before it could open a file
+compares the date of that file, and leaves it closed when it moved. One move it
+does not count: Canvas moves that date by itself in the seconds after an upload,
+so a date that moved within thirty seconds of the upload of the file is taken
+for Canvas's own. A colleague who opens the file and locks it again in that half
+minute, right after a run that was stopped in it, is not seen, and the next run
+opens the file.
+
 Whether a file is locked, a run knows from what Canvas answered earlier in that
 run. When somebody opens the file in Canvas in between, the run sends one
 request too many to open it and lists it under "Unlocked on Canvas" all the

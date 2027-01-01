@@ -1302,6 +1302,14 @@ name in another folder is no other file to Canvas. It replaces the one the item
 is on, which stays as somebody set it. A `sync` takes that state along as well,
 and writes `published: true` here, unless the file the item goes to is locked.
 
+The engine cannot heed a lock that Canvas does not show. A `PUT` of
+`locked: true` on a file that is locked moves neither `updated_at` nor
+`modified_at` (measured on two files on 1 January 2027), so a colleague who
+locks a file that an unpublished file item here has closed leaves nothing to
+read. The lock counts as that item's, and the run that takes the item off opens
+the file by the second reason of rule 2 (decision 104). The author sees it in
+the preview, under "Would unlock on Canvas".
+
 An embedded file has no `published` of its own, yet it can be locked: by hand in
 Canvas, or by an unpublished file item on the same Canvas file. The lock stays
 when that item is deleted, goes with its module, is taken out of its module or
@@ -1350,24 +1358,24 @@ Between the request that takes the item off and the one that opens the file, the
 row that said whose lock it is goes to another file or goes altogether. So the
 state has the file under `pending_unlocks` (`markUnlock`), from before the item
 is taken off until the end of the run has judged the file (`settleUnlocks`),
-with the `updated_at` the file had. Every lock and unlock moves that date, and
-the delete of a module item does not. The next `push` or `sync` after a run that
-was cut off, whatever module it is for, reads the file with the gather, one
-request for each mark (`planPendingUnlocks` in `lib/sync/plan.js`), and judges
-it at its end by the same rules. A file with another date, or a mark without
-one, may have been locked by somebody since: it stays closed and is named under
-"Locked on Canvas, and left locked". One other date is not somebody's: Canvas
-itself moves `updated_at` in the seconds after an upload and leaves
-`modified_at`. Two such moves were measured on 1 January 2027, the last one
-twelve seconds after the upload. So the date of the mark and the one of the file
-may differ when both are within thirty seconds of the `modified_at` the file has
-(`isUntouched`). What a person does to the lock in those seconds is taken for
-Canvas's own. It is the only place where a moved `updated_at` of a file is read
-as somebody's hand: whether its contents changed goes by `modified_at`. A mark
-goes when the file was judged, is open or is gone. It stays when Canvas refused
-the unlock and while a module item an earlier run left (`left_item`) is still on
-the file. Only a file that a page here shows gets one. A `pull` keeps it and
-says nothing.
+with the `updated_at` the file had. An unlock moves that date, and so does the
+lock of an open file, but the delete of a module item does not. The next `push`
+or `sync` after a run that was cut off, whatever module it is for, reads the
+file with the gather, one request for each mark (`planPendingUnlocks` in
+`lib/sync/plan.js`), and judges it at its end by the same rules. A file with
+another date, or a mark without one, may have been locked by somebody since: it
+stays closed and is named under "Locked on Canvas, and left locked". One other
+date is not somebody's: Canvas itself moves `updated_at` in the seconds after an
+upload and leaves `modified_at`. Two such moves were measured on 1 January 2027,
+the last one twelve seconds after the upload. So the date of the mark and the
+one of the file may differ when both are within thirty seconds of the
+`modified_at` the file has (`isUntouched`). What a person does to the lock in
+those seconds is taken for Canvas's own. It is the only place where a moved
+`updated_at` of a file is read as somebody's hand: whether its contents changed
+goes by `modified_at`. A mark goes when the file was judged, is open or is gone.
+It stays when Canvas refused the unlock and while a module item an earlier run
+left (`left_item`) is still on the file. Only a file that a page here shows gets
+one. A `pull` keeps it and says nothing.
 
 A mark made for a file item that was deleted in Canvas has no date at first: the
 gather reads no file that no module item names, and the run asks for this one
