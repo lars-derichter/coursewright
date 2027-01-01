@@ -115,6 +115,9 @@ that range.
   refuses to run until you allow scripts. Ctrl+C asks
   `Terminate batch job (Y/N)?` before it stops one. A curly apostrophe in a
   value no longer ends it early in PowerShell.
+- **Preview** knows its own site by a title that `course.config.yml` folds onto
+  the next line or writes with an escape between quotes. It took any Docusaurus
+  site on the port for this course's then.
 
 ## 1.10.0 (2026-12-09)
 

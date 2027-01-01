@@ -3504,6 +3504,15 @@ migration, which `npx coursewright migrate` carries out and
   Update in the Extensions view, and only a prerelease, which VS Code does not
   update, names the file to download. For a prerelease of Coursewright it names
   the file on that prerelease's release.
+- **Preview in the Course Manager knows its own site by a title written in any
+  form.** Before it opens the browser on a port that is taken, the extension
+  checks that the site there is this course's, by the `title` in
+  `course.config.yml`. It read that title on one line only: folded onto the next
+  line, or with an escape between double quotes (`"\U0001F4D8 Loops"`), it was
+  no title to the extension, and any Docusaurus site on the port passed for this
+  course's. It reads the title with the reader the tree has for frontmatter now.
+  A title that is a number (`2026`) is still checked by the site's generator
+  alone.
 
 ### For Work on Coursewright Itself
 

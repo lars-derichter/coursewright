@@ -1775,6 +1775,14 @@ describe('helpers: parseConfigTitle', () => {
     'language: nl\ntitle: Webontwikkeling\ntheme: github\n',
     'title: Webontwikkeling\r\nlanguage: nl\r\n',
     'title: Één cursus 📘\n',
+    // As gray-matter's older writer and a long line leave them.
+    'title: "\\U0001F4D8 Caf\\u00e9 \\xe9"\n',
+    'title: >-\n  Programming\n  Fundamentals\nlanguage: nl\n',
+    'title: |-\n  Programming Fundamentals\n',
+    'title:\n  Programming Fundamentals\n',
+    'title: Programming\n  Fundamentals\n',
+    '"title": Programming Fundamentals\n',
+    '\uFEFF# yaml-language-server: $schema=x.json\n\ntitle: Mine # ours\n',
   ];
 
   for (const text of SHAPES) {
@@ -1783,6 +1791,25 @@ describe('helpers: parseConfigTitle', () => {
     });
   }
 
+  it('reads a title without the space around it, as the CLI takes it', () => {
+    // `loadCourseConfig` trims what it reads, and the site is named by that.
+    const { loadCourseConfig } = require('../../lib/config/course-config');
+    for (const text of [
+      'title: "  Padded  "\n',
+      'title: >\n  Folded\n',
+      'title: |+\n  Kept\n\n',
+    ]) {
+      // A folder each: the CLI reads the settings of a folder once.
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cw-site-title-'));
+      try {
+        fs.writeFileSync(path.join(dir, 'course.config.yml'), text);
+        assert.equal(readSiteTitle(dir), loadCourseConfig(dir).title, text);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+
   it('returns null without a top-level title', () => {
     assert.equal(parseConfigTitle('language: nl\n'), null);
     assert.equal(parseConfigTitle('labels:\n  title: Nested\n'), null);
@@ -1790,12 +1817,41 @@ describe('helpers: parseConfigTitle', () => {
   });
 
   it('returns null for a shape it does not read, rather than guessing', () => {
-    assert.equal(parseConfigTitle('title: >\n  Folded\n'), null);
     assert.equal(parseConfigTitle('title: "unterminated\n'), null);
-    // An escape it cannot decode: js-yaml reads é, a pass-through would not.
-    assert.equal(parseConfigTitle('title: "caf\\u00e9"\n'), null);
-    assert.equal(parseConfigTitle('title: "\\U0001F4D8 Course"\n'), null);
+    assert.equal(parseConfigTitle('title: [a, b]\n'), null);
+    assert.equal(parseConfigTitle('title: &a Anchored\n'), null);
+    assert.equal(parseConfigTitle('title: One\ntitle: Two\n'), null);
     assert.equal(parseConfigTitle('title:\n'), null);
+    assert.equal(parseConfigTitle('title: ""\n'), null);
+  });
+
+  it('returns null for what is a number to one YAML, which the other may not read so', () => {
+    // The reader is YAML 1.1, as frontmatter is, and the CLI reads this file
+    // as YAML 1.2: `12:30` and `1_000` are numbers to the first alone, `08`,
+    // `0o17` and `+.5` to the second alone. Without a title the probe goes by
+    // the generator.
+    for (const value of [
+      '2026',
+      '010',
+      '08',
+      '1_000',
+      '12:30',
+      '0o17',
+      '0x1F',
+    ]) {
+      assert.equal(parseConfigTitle(`title: ${value}\n`), null, value);
+    }
+    for (const value of ['08', '+.5', '+.5e3', '0o17', '.inf']) {
+      assert.notEqual(yaml.load(`title: ${value}\n`).title, value, value);
+      assert.equal(parseConfigTitle(`title: ${value}\n`), null, value);
+    }
+    // Between quotes and over two lines, the space before the break stays in
+    // the one and goes in the other.
+    assert.equal(yaml.load('title: "One \n  two"\n').title, 'One two');
+    assert.equal(parseConfigTitle('title: "One \n  two"\n'), null);
+    assert.equal(parseConfigTitle('title: |\n  One\n  two\n'), null);
+    assert.equal(parseConfigTitle('title: 3D Printing\n'), '3D Printing');
+    assert.equal(parseConfigTitle('title: 2026 in Review\n'), '2026 in Review');
   });
 
   it('reads the file from the workspace, null when there is none', () => {

@@ -2908,41 +2908,30 @@ function previewPort(configured) {
  * is serving, and the title is what tells two courses apart (see
  * `classifyPreviewResponse`). The CLI reads the file with js-yaml, which the
  * extension cannot load (it ships no dependencies), so this reads the one key
- * by hand, in the shapes a title takes: plain, `"double"` with backslash
- * escapes, `'single'` with `''` for a quote, and a trailing `# comment` after a
- * plain or quoted value. A block scalar, a flow mapping or anything else odd
- * comes back null, and the probe then goes on the generator tag alone rather
- * than refusing a server whose title it misread. A test runs the shapes
- * through js-yaml as well, to keep the two in step.
+ * with the reader the tree has for frontmatter, `topLevelScalars`, and trims
+ * it as `loadCourseConfig` does. A test runs the shapes through js-yaml as
+ * well, to keep the two in step.
+ *
+ * Whatever that reader does not take for a text comes back null, and the probe
+ * then goes on the generator tag alone rather than refusing a server whose
+ * title it misread: a file it cannot read, a list, and what the two YAMLs do
+ * not read alike, because the reader is YAML 1.1 and the CLI reads this file
+ * as YAML 1.2. That is a number or a word that may be one (`2026`, `08`,
+ * `0o17`, `+.5`), and a title over more lines between quotes, which shows in
+ * a line break, a tab or two spaces in it.
  *
  * @param {string} text - The file's content.
  * @returns {string|null}
  */
 function parseConfigTitle(text) {
-  const line = String(text)
-    .split(/\r?\n/)
-    .find((l) => /^title\s*:/.test(l));
-  if (!line) return null;
-  const raw = line.replace(/^title\s*:\s*/, '');
-  if (raw.startsWith('"')) {
-    const m = raw.match(/^"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$/);
-    if (!m) return null;
-    // An escape this does not decode (`\u00e9`, `\x41`, `\U0001F4D8`) makes
-    // the whole title unread: passed through, it would never equal the page's
-    // title, and the course's own preview would be reported as a port clash.
-    const ESCAPES = { n: '\n', t: '\t', '"': '"', '\\': '\\', '/': '/' };
-    if ((m[1].match(/\\(.)/g) || []).some((e) => !(e[1] in ESCAPES))) {
-      return null;
-    }
-    return m[1].replace(/\\(.)/g, (all, ch) => ESCAPES[ch]);
-  }
-  if (raw.startsWith("'")) {
-    const m = raw.match(/^'((?:[^']|'')*)'\s*(?:#.*)?$/);
-    return m ? m[1].replace(/''/g, "'") : null;
-  }
-  if (/^[|>[{&*!%@`]/.test(raw)) return null;
-  const plain = raw.replace(/\s+#.*$/, '').trim();
-  return plain === '' ? null : plain;
+  const values = topLevelScalars(String(text).replace(/^\uFEFF/, ''));
+  const title = values?.get('title');
+  if (typeof title !== 'string') return null;
+  const name = title.trim();
+  const readsOtherwise =
+    /^[-+]?(?:\.?\d[\da-fxob_.:+-]*|\.(?:inf|nan))$/i.test(name) ||
+    /[\t\n]| {2}/.test(name);
+  return readsOtherwise ? null : name || null;
 }
 
 /**
