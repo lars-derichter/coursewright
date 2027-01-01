@@ -356,6 +356,23 @@ describe('relinkMarkdown', () => {
     }
   });
 
+  it('leaves the address of a definition as typed when it stays the same', () => {
+    const { lookup } = buildRenameMap([
+      [{ from: '01-a/02-old.md', to: '01-a/02-new.md' }],
+    ]);
+    for (const address of [
+      'a&amp;b.md',
+      '<a&amp;b.md#c&amp;d>',
+      'a&#38;b.md "T"',
+      'a\\&amp;b.md',
+      '_files/a&amp;b.png',
+    ]) {
+      const page = `[a][r] ![a][r] [o](02-old.md)\n\n[r]: ${address}\n`;
+      const { text } = relinkMarkdown(page, '01-a/x.md', '01-a/x.md', lookup);
+      assert.equal(text, page.replace('02-old', '02-new'));
+    }
+  });
+
   it('keeps a query as typed where the new name takes angle brackets', () => {
     assert.equal(
       renamed('[a](02-old.md?b&amp;c#d\\_e)', '02 new.md'),

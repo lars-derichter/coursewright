@@ -23,9 +23,11 @@ const FILES = {
   'course/01-intro/02-other.md': '---\ntitle: Other\n---\n\nHi\n',
   'course/01-intro/03-tabs.mdx': '---\ntitle: Tabs\n---\n\nHi\n',
   'course/01-intro/04-data.csv': 'a,b',
+  'course/01-intro/05-r&d.md': '---\ntitle: R&D\n---\n\nHi\n',
   'course/01-intro/_files/plan.pdf': 'pdf',
   'course/01-intro/_files/my plan.pdf': 'pdf',
   'course/01-intro/_files/pic.png': 'png',
+  'course/01-intro/_files/r&d.png': 'png',
   'course/02-next/01-three.md': '---\ntitle: Three\n---\n\nHi\n',
 };
 
@@ -52,6 +54,9 @@ function validate(t, body, file = '01-one.md', { onCanvas = true } = {}) {
     lines.filter((line) => line.startsWith(`01-intro/${file}: `));
   return { errors: ofPage(found.errors), warnings: ofPage(found.warnings) };
 }
+
+/** For a course without Canvas. */
+const WEBSITE = { onCanvas: false };
 
 /**
  * An image written that way is the inline one to the website, so each has the
@@ -253,6 +258,24 @@ describe('validateModules: a link behind a reference, from the page', () => {
     const { errors, warnings } = validate(t, body);
     assert.deepEqual(errors, []);
     assert.deepEqual(warnings, []);
+  });
+
+  it('passes with the `&` of a name typed as `&amp;`, as inline', (t) => {
+    for (const body of [
+      '[a](05-r&amp;d.md) ![b](_files/r&amp;d.png)',
+      '[a][r] ![b][s]\n\n[r]: 05-r&amp;d.md\n[s]: <_files/r&#38;d.png>',
+    ]) {
+      assert.deepEqual(validate(t, body, '01-one.md', WEBSITE), {
+        errors: [],
+        warnings: [],
+      });
+    }
+  });
+
+  it('names the page that is not there by its name', (t) => {
+    const { errors } = validate(t, '[a][r]\n\n[r]: gone&amp;d.md');
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /broken link to "gone&d\.md"/);
   });
 
   it('warns for one that leads to an .mdx page, as for an inline one', (t) => {

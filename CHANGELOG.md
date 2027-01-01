@@ -959,6 +959,11 @@ migration, which `npx coursewright migrate` carries out and
   definition when the file is not there. It looked at links with the address
   behind them only. A course that runs it in its own checks can see a broken
   link reported that it did not before.
+- The address in a definition is read with its entities, as the website reads
+  it: `[plan][p]` with `[p]: r&amp;d.md` is a link to `r&d.md`.
+  `npx coursewright validate` and `npx coursewright check-links` reported the
+  page as missing, and `--prune-local` and `--prune-canvas` deleted a file that
+  only such a definition still showed.
 - `npx coursewright validate` says of `[plan](<!-- todo -->)` that the address
   of the link is a comment, and what to do about it. It said "referenced file
   not found: !-- todo --", and nothing at all when the comment stood in a

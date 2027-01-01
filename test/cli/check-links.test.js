@@ -163,6 +163,14 @@ describe('extractLinks, a link with its address in a definition', () => {
     ],
     ['one in a quote', '> [A][a]\n>\n> [a]: a.md#top', [['a.md#top', 7]]],
     [
+      'an address with a character reference, as what it stands for',
+      '[A][a] and [b]\n\n[a]: a&amp;b.md\n[b]: <c&#38;d.md>',
+      [
+        ['a&b.md', 7],
+        ['c&d.md', 8],
+      ],
+    ],
+    [
       'the first of two with one label, as the website',
       '[A][a]\n\n[a]: a.md\n[A]: b.md',
       [['a.md', 7]],

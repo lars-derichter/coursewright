@@ -16,6 +16,29 @@ afterEach(() => {
 
 const inline = (address, image) => ({ address, image, form: 'inline' });
 
+describe('linksIn, on the address of a definition', () => {
+  // Each read off the website's own parser, which reads the address of a
+  // definition as that of an inline link.
+  for (const [written, address] of [
+    ['a&amp;b.md', 'a&b.md'],
+    ['<a&amp;b c.md>', 'a&b c.md'],
+    ['a&#38;b.md', 'a&b.md'],
+    ['a&#x26;b.md#top', 'a&b.md#top'],
+    ['a&b.md', 'a&b.md'],
+    ['a\\&amp;b.md', 'a&amp;b.md'],
+    ['a\\_b.md', 'a_b.md'],
+  ]) {
+    it(`reads ${written} as ${address}`, () => {
+      assert.deepEqual(linksIn(`[a](${written})`), [inline(address, false)]);
+      const defined = { address, form: 'reference' };
+      assert.deepEqual(linksIn(`[a][b] ![c][b]\n\n> [B]: ${written} "T"`), [
+        { ...defined, image: false },
+        { ...defined, image: true },
+      ]);
+    });
+  }
+});
+
 describe('linksIn, on an image that is a link', () => {
   it('gives the link and the image, each as what it is', () => {
     assert.deepEqual(linksIn('[![logo](/img/logo.png)](/plan.pdf)'), [
