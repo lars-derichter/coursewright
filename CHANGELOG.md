@@ -3812,8 +3812,10 @@ migration, which `npx coursewright migrate` carries out and
   prerelease's first word for a prerelease (`2.0.0-beta.1` under `beta`), and
   skips a version the registry already has. A `plan` job decides the dist-tag,
   whether the release is a prerelease and whether `v2` should follow, in
-  `scripts/release-plan.js`, and refuses a tag that is not the version in
-  `package.json` and a stable tag that is not on `main`. A prerelease is cut
+  `scripts/release-plan.js`. Only the newest stable version takes `latest` on
+  npm, the Latest mark on GitHub and the starter: 2.0.5 released after 2.1.0
+  goes out under `release-2.0.5`. The job refuses a tag that is not the version
+  in `package.json` and a stable tag that is not on `main`. A prerelease is cut
   from `develop`, its GitHub release is marked as one with `## Unreleased` as
   its notes, and it does not publish the site. `v2` is moved by hand, when the
   run's notice says to: the workflow's token cannot move a tag onto a commit

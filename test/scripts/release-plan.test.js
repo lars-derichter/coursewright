@@ -63,6 +63,33 @@ describe('the npm dist-tag', () => {
     assert.equal(distTagFor('2.3.11'), 'latest');
   });
 
+  it('is one of its own for a stable version that has been overtaken', () => {
+    for (const [version, tags, distTag] of [
+      ['2.0.5', ['v2.1.0', 'v2.0.4'], 'release-2.0.5'],
+      ['2.3.0', ['v2.3.0', 'v3.0.0'], 'release-2.3.0'],
+      ['1.10.1', ['v1.10.0', 'v2.0.0'], 'release-1.10.1'],
+      // Overtaken by nothing stable: its own tag, older ones, prereleases and
+      // tags that are no version.
+      ['2.1.0', ['v2.1.0', 'v2.0.5', 'v2.2.0-rc.1'], 'latest'],
+      ['2.1.0', ['v2', 'v9', 'extension-v3.0.0', 'v2.10'], 'latest'],
+      ['2.10.0', ['v2.9.0'], 'latest'],
+      ['2.0.0', [], 'latest'],
+    ]) {
+      assert.equal(distTagFor(version, tags), distTag, version);
+    }
+  });
+
+  it('never reads as a version or a range, which npm refuses', () => {
+    // npm asks semver, which takes `v2-old` and refuses `v2.0` and `x`. A name
+    // that opens with two letters and is no number is never a range.
+    for (const tag of [
+      distTagFor('2.0.5', ['v2.1.0']),
+      distTagFor('10.20.30', ['v11.0.0']),
+    ]) {
+      assert.match(tag, /^release-\d+\.\d+\.\d+$/);
+    }
+  });
+
   it('is the first identifier of a prerelease', () => {
     assert.equal(distTagFor('2.0.0-beta.1'), 'beta');
     assert.equal(distTagFor('2.0.0-rc.3'), 'rc');
@@ -149,24 +176,88 @@ describe('the release plan', () => {
       version: '2.0.0',
       prerelease: false,
       distTag: 'latest',
+      latest: true,
+      starter: true,
       majorTag: 'v2',
+      notice: {
+        title: 'latest goes to 2.0.0',
+        text:
+          '2.0.0 is the newest stable version, so it takes latest on npm, ' +
+          'the Latest mark on GitHub and the default branch of the starter.',
+      },
     });
   });
 
-  it('publishes a prerelease under its identifier, from any branch', () => {
-    assert.deepEqual(
-      plan({
-        tag: 'v2.0.0-beta.1',
-        packageVersion: '2.0.0-beta.1',
-        onMain: false,
-      }),
-      {
-        version: '2.0.0-beta.1',
-        prerelease: true,
-        distTag: 'beta',
-        majorTag: 'v2',
-      },
+  it('leaves latest, the Latest mark and the starter to a newer one', () => {
+    const late = plan({
+      tag: 'v2.0.5',
+      packageVersion: '2.0.5',
+      tags: ['v2.0.4', 'v2.0.5', 'v2.1.0', 'v2.2.0-rc.1'],
+    });
+    assert.equal(late.distTag, 'release-2.0.5');
+    assert.equal(late.latest, false);
+    assert.equal(late.starter, false);
+    assert.equal(late.prerelease, false);
+    assert.equal(late.majorTag, null);
+    assert.equal(late.notice.title, 'latest stays on 2.1.0');
+    assert.match(late.notice.text, /under the dist-tag release-2\.0\.5,/);
+    // Still cut from main, and still refused when it is not.
+    assert.throws(
+      () =>
+        plan({
+          tag: 'v2.0.5',
+          packageVersion: '2.0.5',
+          tags: ['v2.1.0'],
+          onMain: false,
+        }),
+      PlanError,
     );
+  });
+
+  it('asks for latest to be moved while npm has no stable version', () => {
+    const candidate = (tags, version = '2.0.0-rc.1') =>
+      plan({
+        tag: `v${version}`,
+        packageVersion: version,
+        tags,
+        onMain: false,
+      });
+    // 1.x was never on npm, so its tags are no stable version there.
+    const first = candidate(['v1.10.0', 'v2.0.0-beta.1', 'v2', 'v2.0.0-rc.1']);
+    assert.equal(first.latest, false);
+    assert.equal(first.starter, true);
+    assert.equal(first.notice.title, 'Move latest to 2.0.0-rc.1');
+    assert.match(
+      first.notice.text,
+      /run: npm dist-tag add coursewright@2\.0\.0-rc\.1 latest\. /,
+    );
+    const behind = candidate(['v2.0.0-rc.1', 'v2.0.0-rc.2']);
+    assert.equal(behind.starter, false);
+    assert.equal(behind.notice.title, 'Leave latest alone');
+    const after = candidate(['v2.0.0', 'v2.1.0-rc.1'], '2.1.0-rc.1');
+    assert.equal(after.starter, true);
+    assert.equal(after.notice.title, 'latest stays on 2.0.0');
+    assert.doesNotMatch(after.notice.text, /npm dist-tag/);
+    const patch = candidate(['v2.0.4', 'v2.1.0'], '2.0.5-rc.1');
+    assert.equal(patch.starter, false);
+    assert.equal(patch.notice.title, 'latest stays on 2.1.0');
+  });
+
+  it('publishes a prerelease under its identifier, from any branch', () => {
+    const { notice, ...beta } = plan({
+      tag: 'v2.0.0-beta.1',
+      packageVersion: '2.0.0-beta.1',
+      onMain: false,
+    });
+    assert.deepEqual(beta, {
+      version: '2.0.0-beta.1',
+      prerelease: true,
+      distTag: 'beta',
+      latest: false,
+      starter: true,
+      majorTag: 'v2',
+    });
+    assert.equal(notice.title, 'Move latest to 2.0.0-beta.1');
   });
 
   it('refuses a tag that names another version than package.json', () => {
@@ -192,7 +283,7 @@ describe('the release plan', () => {
       planRelease({
         tag: 'v2.1.0',
         packageVersion: '2.1.0',
-        tags: [],
+        tags: ['v2.1.0'],
         onMain: true,
         tagCommit,
         runCommit,
@@ -219,6 +310,34 @@ describe('the release plan', () => {
     }
   });
 
+  it('refuses, in a run, a list of tags that does not name the tag', () => {
+    // An empty or a cut-off list says that nothing is newer, which is how an
+    // old version would take `latest`, the Latest mark and the starter.
+    const a = 'a'.repeat(40);
+    const inRun = (tags) =>
+      planRelease({
+        tag: 'v2.0.5',
+        packageVersion: '2.0.5',
+        tags,
+        onMain: true,
+        tagCommit: a,
+        runCommit: a,
+      });
+    for (const tags of [[], ['v2.0.0'], ['v2.1.0', 'v2', 'extension-v2.0.5']]) {
+      assert.throws(
+        () => inRun(tags),
+        (error) =>
+          error instanceof PlanError &&
+          /the list of tags does not name v2\.0\.5/.test(error.message),
+        tags.join(' '),
+      );
+    }
+    assert.equal(inRun(['v2.0.0', 'v2.0.5']).latest, true);
+    assert.equal(inRun(['v2.0.5', 'v2.1.0']).latest, false);
+    // By hand, before the tag exists, the list cannot name it.
+    assert.equal(plan({ tag: 'v2.0.5', packageVersion: '2.0.5' }).latest, true);
+  });
+
   it('refuses what is not a release tag', () => {
     for (const tag of ['2.0.0', 'extension-v1.10.0', 'v2', '']) {
       assert.throws(() => plan({ tag }), PlanError, tag);
@@ -231,10 +350,27 @@ describe('the release plan', () => {
         version: '2.1.4',
         prerelease: false,
         distTag: 'latest',
+        latest: true,
+        starter: true,
         majorTag: null,
+        notice: { title: 'A title', text: 'And a sentence.' },
       }),
-      'version=2.1.4\nprerelease=false\ndist_tag=latest\nmajor_tag=',
+      [
+        'version=2.1.4',
+        'prerelease=false',
+        'dist_tag=latest',
+        'latest=true',
+        'starter=true',
+        'latest_notice=title=A title::And a sentence.',
+        'major_tag=',
+      ].join('\n'),
     );
+    // One line each, and nothing that ends a notice's title early.
+    for (const tags of [[], ['v2.1.0'], ['v2.0.0-rc.1']]) {
+      const lines = outputLines(plan({ tags })).split('\n');
+      assert.equal(lines.length, 7);
+      assert.match(lines[5], /^latest_notice=title=[^:,%]+::[^%]+$/);
+    }
   });
 });
 

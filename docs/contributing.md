@@ -406,19 +406,21 @@ nothing by every course still on an older skill.
 
 Pushing a version tag is the release: `.github/workflows/release.yml` turns it
 into a GitHub release, an npm package and a new commit in the starter
-repository. Everything before the tag is preparation, and the one step after it
-is moving `v2`. This section is the engine's release; the extension carries the
-same number and goes out on a tag of its own, described under
-[the extension's version](#the-extensions-version).
+repository. Everything before the tag is preparation, and what is left after it
+is what the run's notices ask for, moving `v2` above all. This section is the
+engine's release; the extension carries the same number and goes out on a tag of
+its own, described under [the extension's version](#the-extensions-version).
 
 There are two kinds. A **stable release** (`2.1.0`) is cut from `main` after
 `develop` is merged into it, and goes to everyone: npm publishes it under
 `latest`, the site is rebuilt from `main`, and the starter is rebuilt from the
-tag. A **prerelease** (`2.0.0-beta.1`) is cut from `develop` and goes only to
-whoever asks for it: npm publishes it under the dist-tag its name starts with
-(`beta`, so `npm install coursewright@beta`), the site does not move, and the
-starter goes to the branch `next` of its repository, where no new course starts.
-A prerelease name starts with a word of lowercase letters, `beta`, `rc` or
+tag. A stable version older than the newest one is the exception, and
+[What the Workflows Do](#what-the-workflows-do) says what happens to it. A
+**prerelease** (`2.0.0-beta.1`) is cut from `develop` and goes only to whoever
+asks for it: npm publishes it under the dist-tag its name starts with (`beta`,
+so `npm install coursewright@beta`), the site does not move, and the starter
+goes to the branch `next` of its repository, where no new course starts. A
+prerelease name starts with a word of lowercase letters, `beta`, `rc` or
 `alpha`, because that word becomes the dist-tag.
 
 A bug fix bumps the patch number, a new feature the minor, and a change that
@@ -598,7 +600,20 @@ tree. `main` is not touched.
    moves it only while 2.x has no stable release, so the first beta creates `v2`
    and every later one moves it, until 2.0.0.
 
-8. Check the release, as [Checking a Release](#checking-a-release) lists.
+8. Move `latest` if the run's notice says "Move latest". npm publishes a
+   prerelease under its own word and leaves `latest` where it is, so while npm
+   holds no stable version, a plain `npm install coursewright` keeps installing
+   an older prerelease. Signed in to npm as an owner of the package, once
+   `npm view coursewright@2.0.0-beta.1 version` answers:
+
+   ```bash
+   npm dist-tag add coursewright@2.0.0-beta.1 latest
+   ```
+
+   The first stable release takes `latest` by itself, and no notice asks for
+   this again.
+
+9. Check the release, as [Checking a Release](#checking-a-release) lists.
 
 ### What the Workflows Do
 
@@ -606,26 +621,26 @@ tree. `main` is not touched.
 
 - **`plan`** reads the tag and decides everything that depends on the version,
   through `scripts/release-plan.js`, which has tests of its own: the npm
-  dist-tag, whether the release is a prerelease, and whether `v2` should follow.
-  It fails when the tag names another version than `package.json` at that
-  commit, when a stable tag is not on `main`, when a prerelease name would make
-  a dist-tag npm refuses, and when a manual run was not started from the tag.
-  Then it asks GitHub how `Checks` and `Course checks` ended on the tagged
-  commit, whatever started them, and `scripts/release-checks.js` decides: a
-  green run of each lets the release go on, one that has no result yet is waited
-  for, up to thirty minutes, and a failed, cancelled or missing run refuses it,
-  naming the run.
+  dist-tag, whether the release is a prerelease, whether it is the newest stable
+  version, and whether the starter and `v2` should follow. It fails when the tag
+  names another version than `package.json` at that commit, when a stable tag is
+  not on `main`, when a prerelease name would make a dist-tag npm refuses, and
+  when a manual run was not started from the tag. Then it asks GitHub how
+  `Checks` and `Course checks` ended on the tagged commit, whatever started
+  them, and `scripts/release-checks.js` decides: a green run of each lets the
+  release go on, one that has no result yet is waited for, up to sixty minutes,
+  and a failed, cancelled or missing run refuses it, naming the run.
 - **`release`** runs [the release audit](#the-release-audit) and creates the
   GitHub release, titled with the version. A stable release's notes are its
   `CHANGELOG.md` section; a prerelease's are `## Unreleased`, and the release is
-  marked as a prerelease, which keeps the repository page's Latest on the newest
-  stable release.
+  marked as a prerelease. The repository page's Latest goes to the newest stable
+  version, and to no other.
 - **`publish`** publishes the package to npm through a
   [trusted publisher](#setting-up-the-npm-publish), with provenance, under the
   dist-tag the plan named. It holds no npm token: npm takes the job's OIDC
   identity instead. A version that is already on the registry ends the job with
-  a notice, so a re-run is safe. It closes with a notice saying whether to move
-  `v2`.
+  a notice, so a re-run is safe. It closes with two notices, one saying where
+  `latest` is and whether to move it, one saying whether to move `v2`.
 - **`starter`** waits until npm serves the version, rebuilds the starter and
   pushes it to the starter repository: to the default branch for a stable
   release, to the branch `next` for a prerelease. It fails when the key it
@@ -635,6 +650,20 @@ tree. `main` is not touched.
   attaches it to the GitHub release as `coursewright.vsix`, the one place a
   prerelease of the extension is published; the notes say so under their first
   line. A re-run replaces the attachment.
+
+A stable version with a newer one already tagged, 2.0.5 when 2.1.0 is out, moves
+none of the things a newcomer starts from. npm gets it under a dist-tag of its
+own, `release-2.0.5`, its GitHub release is not marked Latest, the `starter` job
+is skipped and `v2` stays. `npm install coursewright@2.0.5` installs it. The
+same holds for a manual run for an old tag: it refreshes that release's notes
+and takes `latest` from nobody. What counts is the version tags in the
+repository, so delete the tag of a release that never went out.
+
+The plan still wants the commit on `main`, so this is a version whose commit
+`main` already holds and whose tag came late. A fix for an older line made on a
+branch of its own, 2.0.5 cut from `v2.0.4` when `main` is at 2.1.0, is refused:
+there is no maintenance release. Such a fix goes out in the next version of the
+newest line.
 
 The workflow does not move `v2`. The token a workflow gets cannot move a tag
 onto a commit that changes a file under `.github/workflows/`, which most
@@ -648,9 +677,9 @@ for them.
 ### Checking a Release
 
 1. The dist-tags: `npm view coursewright dist-tags`. A stable release is
-   `latest`; a prerelease is under its word, `beta: '2.0.0-beta.1'`, and
-   `latest` has not moved. Until 2.0.0, `latest` is the placeholder `0.0.0` that
-   reserved the name, which has no CLI in it.
+   `latest`. A prerelease is under its word, `beta: '2.0.0-beta.1'`, and
+   `latest` has not moved, unless there was no stable version yet and you moved
+   it in step 8 of [A Prerelease](#a-prerelease).
 2. The provenance: `npm view coursewright@2.1.0 dist.attestations` names a
    provenance statement, and the package page on npmjs.com shows the workflow
    run and commit it was built from.

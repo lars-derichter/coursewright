@@ -10,15 +10,17 @@ name: Release
 #
 #   plan       reads the tag and decides everything that depends on the
 #              version, through scripts/release-plan.js: the npm dist-tag,
-#              whether this is a prerelease, and whether the moving major tag
-#              should follow. It refuses a tag that is not the version in
-#              package.json, a stable release whose commit is not on main, a
-#              manual run started from anything but the tag, and a commit
-#              without green checks.
+#              whether this is a prerelease, whether it is the newest stable
+#              version, which alone takes `latest`, and whether the starter and
+#              the moving major tag should follow. It refuses a tag that is not
+#              the version in package.json, a stable release whose commit is not
+#              on main, a manual run started from anything but the tag, and a
+#              commit without green checks.
 #   release    creates the GitHub release, after a dependency audit.
 #   publish    publishes the package to npm through trusted publishing.
 #   starter    rebuilds the starter template repository: its default branch for
-#              a stable release, its branch `next` for a prerelease.
+#              a stable release, its branch `next` for a prerelease. Skipped
+#              for a version that a newer one has overtaken.
 #   extension  attaches the VS Code extension to the GitHub release, for a
 #              prerelease.
 #
@@ -100,6 +102,9 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       prerelease: ${{ steps.plan.outputs.prerelease }}
       dist_tag: ${{ steps.plan.outputs.dist_tag }}
+      latest: ${{ steps.plan.outputs.latest }}
+      latest_notice: ${{ steps.plan.outputs.latest_notice }}
+      starter: ${{ steps.plan.outputs.starter }}
       major_tag: ${{ steps.plan.outputs.major_tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -215,24 +220,29 @@ jobs:
       # Re-running this workflow on a tag that already has its release is a
       # normal thing to do after fixing a failure above, so an existing release
       # has its notes brought up to date rather than failing the run. Which of
-      # the two happened is in the log. A prerelease is marked as one, which
-      # also keeps the repository page's Latest on the newest stable release.
+      # the two happened is in the log. A prerelease is marked as one. The
+      # repository page's Latest goes to the newest stable release, said
+      # outright for every release: left to itself GitHub goes by the date as
+      # well, and a patch to an older version is the newest by date.
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
           NOTES: ${{ steps.notes.outputs.path }}
           EXISTING: ${{ steps.existing.outputs.release }}
           PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          IS_LATEST: ${{ needs.plan.outputs.latest }}
         run: |
           VERSION="${TAG#v}"
           KIND=--prerelease
           [ "$PRERELEASE" = true ] || KIND=--prerelease=false
+          LATEST=--latest=false
+          [ "$IS_LATEST" != true ] || LATEST=--latest
           if [ "$EXISTING" = yes ]; then
             echo "Release $TAG exists; updating its notes."
-            gh release edit "$TAG" --title "$VERSION" --notes-file "$NOTES" "$KIND"
+            gh release edit "$TAG" --title "$VERSION" --notes-file "$NOTES" "$KIND" "$LATEST"
           else
             echo "Creating release $TAG."
-            gh release create "$TAG" --title "$VERSION" --notes-file "$NOTES" --verify-tag "$KIND"
+            gh release create "$TAG" --title "$VERSION" --notes-file "$NOTES" --verify-tag "$KIND" "$LATEST"
           fi
 
   # The npm package, published through a trusted publisher: npm takes the
@@ -268,6 +278,7 @@ jobs:
     env:
       VERSION: ${{ needs.plan.outputs.version }}
       DIST_TAG: ${{ needs.plan.outputs.dist_tag }}
+      LATEST_NOTICE: ${{ needs.plan.outputs.latest_notice }}
       MAJOR_TAG: ${{ needs.plan.outputs.major_tag }}
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
@@ -317,6 +328,11 @@ jobs:
         run: |
           echo "::error title=npm did not take the package::If the log above says that npm could not authenticate (ENEEDAUTH), that the package was not found or that access was refused, npm's trusted publisher does not match this run. It compares the repository, the workflow file release.yml and the environment npm, each to the letter, and its allowed actions have to include publishing directly; one that did not publish within two days of being made has expired. Set it right as docs/contributing.md#setting-up-the-npm-publish says, then re-run the failed jobs. The tag stays where it is."
 
+      # Where `latest` is after this release, and the line to run when the owner
+      # has to move it. scripts/release-plan.js wrote the sentence.
+      - name: Say what happens to latest
+        run: echo "::notice $LATEST_NOTICE"
+
       # What to do with the moving major tag, which this workflow cannot move
       # (see the top of this file). scripts/release-plan.js decided it.
       - name: Say what happens to the major tag
@@ -339,7 +355,10 @@ jobs:
   # decides which, and how long to wait for npm. Never anywhere but this
   # repository, for the reason the plan job gives.
   starter:
-    if: endsWith(github.repository, '/coursewright')
+    # Skipped only when the plan says so: an answer that went missing runs it.
+    if: >-
+      endsWith(github.repository, '/coursewright') && needs.plan.outputs.starter
+      != 'false'
     # The starter installs the package from npm, so it has to be there first.
     # The registry check below is the backstop for a publish that went out by
     # hand.

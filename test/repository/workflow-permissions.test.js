@@ -345,7 +345,14 @@ describe('the starter publish', () => {
   it('runs in the tooling repository alone, for a prerelease as well', () => {
     // A release candidate walks this whole path before the stable release
     // does; which branch each goes to is scripts/release-starter.js's.
-    assert.equal(job().if, "endsWith(github.repository, '/coursewright')");
+    assert.match(job().if, /^endsWith\(github\.repository, '\/coursewright'\)/);
+    assert.doesNotMatch(job().if, /prerelease/);
+  });
+
+  it('is skipped for a version a newer one has overtaken, and no other', () => {
+    // Anything but the plan's own no runs the job: a green release without its
+    // starter is what it exists to prevent.
+    assert.match(job().if, / && needs\.plan\.outputs\.starter != 'false'$/);
   });
 
   it('runs after the release and the npm publish', () => {
@@ -659,8 +666,11 @@ describe('the npm publish', () => {
     assert.match(plan.run, /--on-main "\$ON_MAIN" /);
     assert.deepEqual(Object.keys(jobs.plan.outputs).sort(), [
       'dist_tag',
+      'latest',
+      'latest_notice',
       'major_tag',
       'prerelease',
+      'starter',
       'version',
     ]);
     // The workflow computes no dist-tag of its own.
@@ -821,8 +831,8 @@ describe('the npm publish', () => {
       /gh release create/.test(s.run),
     );
     assert.equal(step.env.PRERELEASE, '${{ needs.plan.outputs.prerelease }}');
-    assert.match(step.run, /gh release create [^\n]*"\$KIND"/);
-    assert.match(step.run, /gh release edit [^\n]*"\$KIND"/);
+    assert.match(step.run, /gh release create [^\n]*"\$KIND" "\$LATEST"/);
+    assert.match(step.run, /gh release edit [^\n]*"\$KIND" "\$LATEST"/);
     // A prerelease unless the plan says otherwise, so a slip here marks a
     // stable release as a prerelease and never a beta as Latest.
     const lines = step.run.split('\n').map((line) => line.trim());
@@ -831,6 +841,36 @@ describe('the npm publish', () => {
       'KIND=--prerelease',
       '[ "$PRERELEASE" = true ] || KIND=--prerelease=false',
     ]);
+  });
+
+  it('marks a release as Latest on the word of the plan alone', () => {
+    const step = runs(jobs.release).find((s) =>
+      /gh release create/.test(s.run),
+    );
+    assert.equal(step.env.IS_LATEST, '${{ needs.plan.outputs.latest }}');
+    const lines = step.run.split('\n').map((line) => line.trim());
+    assert.deepEqual(
+      lines.filter((line) => /LATEST=/.test(line)),
+      ['LATEST=--latest=false', '[ "$IS_LATEST" != true ] || LATEST=--latest'],
+    );
+  });
+
+  it('ends by saying where latest is, in the words of the plan', () => {
+    const says = runs(jobs.publish).find((step) =>
+      /LATEST_NOTICE/.test(step.run),
+    );
+    assert.equal(says.run, 'echo "::notice $LATEST_NOTICE"');
+    assert.equal(says.if, undefined, 'on a re-run as well');
+    assert.equal(
+      jobs.publish.env.LATEST_NOTICE,
+      '${{ needs.plan.outputs.latest_notice }}',
+    );
+    // The workflow holds no permission to move a dist-tag, and does not try.
+    for (const job of Object.values(jobs)) {
+      for (const step of runs(job)) {
+        assert.doesNotMatch(step.run, /npm dist-tag (add|rm)/);
+      }
+    }
   });
 });
 

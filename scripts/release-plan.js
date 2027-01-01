@@ -3,8 +3,9 @@ const path = require('path');
 
 /**
  * What a release tag asks the release workflow to do: which npm dist-tag the
- * version is published under, whether its GitHub release is a prerelease, and
- * whether the moving major tag (`v2`) should follow it. Every decision of
+ * version is published under, whether its GitHub release is a prerelease or the
+ * Latest one, whether the starter follows, and whether the moving major tag
+ * (`v2`) should. Every decision of
  * `.github/workflows/release.yml` that depends on the version is made here, so
  * it is tested here rather than written as shell in the workflow.
  *
@@ -19,6 +20,17 @@ const path = require('path');
  * - A stable version (`2.1.0`) is published under `latest`, and its tag has
  *   to be on `main`: that is the branch a release is cut from, and a stable
  *   version published from `develop` would reach every `npm install`.
+ * - Which version is the newest is read from the repository's tags, so a run
+ *   whose list does not name its own tag is refused: an empty list would make
+ *   every version the newest.
+ * - A stable version with a newer one already tagged, 2.0.5 after 2.1.0, is
+ *   published under a dist-tag of its own, `release-2.0.5`: npm publishes
+ *   nothing without a dist-tag, and `latest` would send every new install back.
+ *   Its GitHub release is not the Latest one and the starter is left alone. The
+ *   whole version is in the name, so no later patch moves it. npm refuses a
+ *   dist-tag that reads as a version range, which is why it opens with a word.
+ * - The starter follows a prerelease too, on a branch of its own, but not one
+ *   with a newer version already tagged.
  * - A prerelease (`2.0.0-beta.1`) is published under its first identifier
  *   (`beta`), and is cut from `develop` or anywhere else. The identifier has
  *   to be letters, and not `latest`: npm refuses a dist-tag that reads as a
@@ -37,10 +49,12 @@ const path = require('path');
  *     git tag --list 'v*' | node scripts/release-plan.js v2.0.0 --on-main true
  *
  * It prints `key=value` lines for `$GITHUB_OUTPUT`: `version`, `prerelease`,
- * `dist_tag` and `major_tag`, which is empty when the major tag stays where
- * it is. Refusals go to stderr with exit status 1. The workflow also passes
- * `--tag-commit` and `--run-commit`, the commit the tag names and the one the
- * run was started from; without the two, as above, there is no run to check.
+ * `dist_tag`, `latest`, `starter`, `latest_notice`, which is what the run says
+ * about `latest` at its end, and `major_tag`, which is empty when the major tag
+ * stays where it is. Refusals go to stderr with exit status 1. The workflow
+ * also passes `--tag-commit` and `--run-commit`, the commit the tag names and
+ * the one the run was started from; without the two, as above, there is no run
+ * to check.
  *
  *     node scripts/release-plan.js --npm-version 11.6.0
  *
@@ -59,6 +73,9 @@ const TRUSTED_PUBLISHING_NPM = '11.5.1';
 
 /** The first major whose workflow callers run this repository's at `@vN`. */
 const FIRST_MOVING_MAJOR = 2;
+
+/** The first major that is an npm package: 1.x was a repository to copy. */
+const FIRST_PUBLISHED_MAJOR = 2;
 
 class PlanError extends Error {}
 
@@ -105,13 +122,41 @@ function compareVersions(a, b) {
 }
 
 /**
- * The dist-tag a version is published under: `latest` for a stable version,
- * the first prerelease identifier otherwise.
+ * The version tags among `tags`, oldest first, each with its version as text
+ * and taken apart. Other tags (`v2`, `extension-v1.10.0`) are left out.
+ */
+function versionsOf(tags) {
+  return tags
+    .map((tag) => ({
+      version: tag.slice(1),
+      parsed: /^v/.test(tag) ? parseVersion(tag.slice(1)) : null,
+    }))
+    .filter(({ parsed }) => parsed)
+    .sort((a, b) => compareVersions(a.parsed, b.parsed));
+}
+
+/** The newest stable version among `tags`, as text, or null. */
+function newestStable(tags) {
+  const stable = versionsOf(tags).filter(
+    ({ parsed }) => parsed.prerelease.length === 0,
+  );
+  return stable.length > 0 ? stable.at(-1).version : null;
+}
+
+/** Whether version `a` is older than `b`, both as text. */
+function isOlder(a, b) {
+  return compareVersions(parseVersion(a), parseVersion(b)) < 0;
+}
+
+/**
+ * The dist-tag a version is published under: `latest` for a stable version
+ * that no newer stable one among `tags` has overtaken, one of its own for a
+ * stable version that has been, and the first prerelease identifier otherwise.
  *
  * @throws {PlanError} for a prerelease identifier npm would refuse or that
  *   would overwrite `latest`.
  */
-function distTagFor(version) {
+function distTagFor(version, tags = []) {
   const parsed = parseVersion(version);
   if (!parsed) {
     throw new PlanError(
@@ -119,7 +164,10 @@ function distTagFor(version) {
         'prerelease, as in 2.1.0 or 2.0.0-beta.1',
     );
   }
-  if (parsed.prerelease.length === 0) return 'latest';
+  if (parsed.prerelease.length === 0) {
+    const newest = newestStable(tags);
+    return newest && isOlder(version, newest) ? `release-${version}` : 'latest';
+  }
   const [identifier] = parsed.prerelease;
   if (!/^[a-z]{2,}$/.test(identifier) || identifier === 'latest') {
     throw new PlanError(
@@ -142,9 +190,9 @@ function majorTagFor(version, tags) {
   if (!parsed) throw new PlanError(`${JSON.stringify(version)} is no version`);
   if (parsed.major < FIRST_MOVING_MAJOR) return null;
 
-  const sameMajor = tags
-    .map((tag) => (/^v/.test(tag) ? parseVersion(tag.slice(1)) : null))
-    .filter((other) => other && other.major === parsed.major)
+  const sameMajor = versionsOf(tags)
+    .map((other) => other.parsed)
+    .filter((other) => other.major === parsed.major)
     .filter((other) => compareVersions(other, parsed) !== 0);
   const stable = sameMajor.filter((other) => other.prerelease.length === 0);
 
@@ -160,18 +208,75 @@ function majorTagFor(version, tags) {
 }
 
 /**
+ * What the run says about `latest` at its end: a title and a sentence, for a
+ * `::notice`. The one case that leaves the owner something to do is a
+ * prerelease while no stable version is on npm. `npm install coursewright` then
+ * installs whatever prerelease `latest` is on, and the publish cannot move it:
+ * `npm publish` sets one dist-tag, and setting a second one from the workflow
+ * takes a permission its trusted publisher is not given.
+ */
+function latestNotice({ version, prerelease, distTag, latest, tags }) {
+  const stable = newestStable(tags);
+  if (latest) {
+    return {
+      title: `latest goes to ${version}`,
+      text:
+        `${version} is the newest stable version, so it takes latest on npm, ` +
+        'the Latest mark on GitHub and the default branch of the starter.',
+    };
+  }
+  if (!prerelease) {
+    return {
+      title: `latest stays on ${stable}`,
+      text:
+        `${version} is older than ${stable}: it goes out under the dist-tag ` +
+        `${distTag}, its GitHub release is not marked Latest, and the starter ` +
+        `is left alone. npm install coursewright@${version} installs it.`,
+    };
+  }
+  const published = tags.filter(
+    (tag) => (parseVersion(tag.slice(1)) || {}).major >= FIRST_PUBLISHED_MAJOR,
+  );
+  if (newestStable(published)) {
+    return {
+      title: `latest stays on ${stable}`,
+      text: `${version} is a prerelease, under the dist-tag ${distTag}.`,
+    };
+  }
+  const newest = versionsOf(tags).at(-1);
+  if (newest && isOlder(version, newest.version)) {
+    return {
+      title: 'Leave latest alone',
+      text: `${newest.version} is tagged, which is newer than ${version}.`,
+    };
+  }
+  return {
+    title: `Move latest to ${version}`,
+    text:
+      'No stable version is on npm yet, so latest stays on an older ' +
+      'prerelease until you move it. Once npm serves the version, run: npm ' +
+      `dist-tag add coursewright@${version} latest. See ` +
+      'docs/contributing.md#a-prerelease.',
+  };
+}
+
+/**
  * The whole plan for a release tag.
  *
  * @param {object} input
  * @param {string} input.tag - The tag being released, `v2.0.0`.
  * @param {string} input.packageVersion - `version` in `package.json` at it.
- * @param {string[]} input.tags - Every tag in the repository.
+ * @param {string[]} input.tags - Every tag in the repository, the released
+ *   one included once it exists.
  * @param {boolean} input.onMain - Whether the tag's commit is on `main`.
  * @param {string} [input.tagCommit] - The commit the tag names.
  * @param {string} [input.runCommit] - The commit the run was started from,
  *   empty when git does not know it. Both are left out outside a workflow.
  * @returns {{version: string, prerelease: boolean, distTag: string,
- *   majorTag: string|null}}
+ *   latest: boolean, starter: boolean, majorTag: string|null,
+ *   notice: {title: string, text: string}}} `latest` is whether the version
+ *   takes that dist-tag and the Latest mark, `starter` whether the starter
+ *   repository is rebuilt from it.
  * @throws {PlanError} for a release the workflow must not publish.
  */
 function planRelease({
@@ -202,6 +307,16 @@ function planRelease({
         `\`gh workflow run release.yml --ref ${tag} -f tag=${tag}\`.`,
     );
   }
+  // In a run the list is the repository's own, so it names the tag. One that
+  // does not was cut off or never read, and it would say that no version is
+  // newer: the answer that gives `latest` away.
+  if (tagCommit !== undefined && !tags.includes(tag)) {
+    throw new PlanError(
+      `the list of tags does not name ${tag} itself, so it is not the ` +
+        'whole list of this repository and cannot say which version is the ' +
+        'newest. Nothing was decided from it: re-run the job.',
+    );
+  }
   const version = tag.slice(1);
   if (version !== packageVersion) {
     throw new PlanError(
@@ -210,8 +325,9 @@ function planRelease({
         'version, or delete the tag before anything else happens to it.',
     );
   }
-  const distTag = distTagFor(version);
-  const prerelease = distTag !== 'latest';
+  const distTag = distTagFor(version, tags);
+  const prerelease = parseVersion(version).prerelease.length > 0;
+  const latest = distTag === 'latest';
   if (!prerelease && !onMain) {
     throw new PlanError(
       `${tag} is a stable release, and its commit is not on main. A stable ` +
@@ -219,11 +335,16 @@ function planRelease({
         'prerelease is cut from develop. See docs/contributing.md#releasing.',
     );
   }
+  const newest = versionsOf(tags).at(-1);
   return {
     version,
     prerelease,
     distTag,
+    latest,
+    // `next` would go back for a prerelease that a later version has passed.
+    starter: prerelease ? !newest || !isOlder(version, newest.version) : latest,
     majorTag: majorTagFor(version, tags),
+    notice: latestNotice({ version, prerelease, distTag, latest, tags }),
   };
 }
 
@@ -240,6 +361,9 @@ function outputLines(plan) {
     `version=${plan.version}`,
     `prerelease=${plan.prerelease}`,
     `dist_tag=${plan.distTag}`,
+    `latest=${plan.latest}`,
+    `starter=${plan.starter}`,
+    `latest_notice=title=${plan.notice.title}::${plan.notice.text}`,
     `major_tag=${plan.majorTag || ''}`,
   ].join('\n');
 }

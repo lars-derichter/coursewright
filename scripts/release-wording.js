@@ -131,7 +131,13 @@ const RULES = [
           `\\d+\\.\\d+\\.\\d+-(?:${Object.keys(PRERELEASES).join('|')})\\.(?:\\d+|N)`,
       ),
     says: ({ version }) => `${version}, or no number`,
-    except: [],
+    except: [
+      {
+        file: 'docs/contributing.md',
+        text: 'coursewright@2.0.0-beta.1',
+        why: 'The release procedure explains a prerelease by the example of 2.0.0-beta.1.',
+      },
+    ],
   },
   {
     name: 'the extension on no marketplace',
