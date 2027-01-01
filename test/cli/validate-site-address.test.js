@@ -149,7 +149,7 @@ describe('validateModules: an address from the root of the site', () => {
       '![l](/_files/shared.png)',
       /static\/ has no/,
     ],
-    ['a folder', '![l](/img)', /static\/ has no img/],
+    ['a folder', '![l](/img)', /"\/img" is a folder and no image/],
     [
       '@site/ nothing has',
       '[l](@site/static/none.pdf)',

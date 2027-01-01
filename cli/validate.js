@@ -53,6 +53,7 @@ const {
   isSiteAddress,
   needsRootSite,
   siteAddressProblem,
+  staticDirectoriesFor,
 } = require('../lib/paths/site-address');
 const { visible, visibleLines } = require('../lib/visible-text');
 const { envIsTracked } = require('../lib/project/env-in-git');
@@ -598,6 +599,19 @@ function addressProblems(
   const withScheme = [];
   const atRoot = new Set();
   const siteErrors = new Set();
+  /** Whether an address from the root names a folder: the root, or one there. */
+  const isSiteFolder = (address) => {
+    const target = diskPathOf(address);
+    if (target === '/') return true;
+    const inProject = target.startsWith('@site/');
+    const dirs = inProject ? [projectRoot] : staticDirectoriesFor(projectRoot);
+    const below = target.slice(inProject ? '@site/'.length : 1);
+    return dirs.some((dir) =>
+      fs
+        .statSync(path.join(dir, below), { throwIfNoEntry: false })
+        ?.isDirectory(),
+    );
+  };
   for (const { address, image, form, defined } of siteLinksAmong(links)) {
     if (defined && definedOutside.has(address)) continue;
     if (!image && leadsToPage(address)) continue;
@@ -611,6 +625,20 @@ function addressProblems(
           siteOnly,
           names,
         });
+    // To the build an image in markdown is a file, and it stops on a folder,
+    // as it does on one of the course (`folderProblems`).
+    if (
+      image &&
+      form === 'inline' &&
+      !isMalformed(address) &&
+      problem !== outsideMessage(address) &&
+      isSiteFolder(address)
+    ) {
+      siteErrors.add(
+        `${at(address)}: "${address}" is a folder and no image, and the website build stops on it.`,
+      );
+      continue;
+    }
     if (problem) {
       const route =
         !image &&

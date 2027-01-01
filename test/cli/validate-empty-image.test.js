@@ -14,11 +14,12 @@ const { tempDir } = require('../helpers/temp-dir');
  */
 
 /** What is said of a course with one page, which holds `body`. */
-function found(body, page = '01-a/01-one.md') {
+function found(body, page = '01-a/01-one.md', others = {}) {
   const dir = tempDir('cw-empty-image-');
   const files = {
     'course.config.yml': 'title: Test\n',
     [`course/${page}`]: `---\ntitle: One\n---\n\n${body}\n`,
+    ...others,
   };
   for (const [name, text] of Object.entries(files)) {
     const file = path.join(dir, name);
@@ -135,6 +136,62 @@ describe('an image with only a fragment or a query for its address', () => {
   ]) {
     it(`is nothing ${what}`, () => {
       assert.deepEqual(found(body).errors, []);
+    });
+  }
+});
+
+/**
+ * `![plan](/)` and `![plan](/img/)`: to the build an image in markdown is a
+ * file, and the root of the website or a folder of `static/` is none, "EISDIR".
+ * Read off builds, as is that an `<img>` with such an address passes.
+ */
+describe('an image whose address is a folder of the website', () => {
+  const STATIC = { 'static/img/logo.png': 'png' };
+  const folder = (address, page = '01-a/01-one.md') =>
+    `${page}: "${address}" is a folder and no image, and the website build ` +
+    'stops on it.';
+
+  for (const [what, body, address] of [
+    ['the root', 'See ![plan](/).', '/'],
+    ['the root with a fragment', 'See ![plan](/#top).', '/#top'],
+    ['a folder of static/', 'See ![plan](/img/).', '/img/'],
+    ['one without its slash', 'See ![plan](/img).', '/img'],
+    ['one through @site/', '![plan](@site/static/img/)', '@site/static/img/'],
+    ['the same twice', '![a](/img/) and ![b](/img/)', '/img/'],
+  ]) {
+    it(`is one error for ${what}`, () => {
+      assert.deepEqual(found(body, undefined, STATIC).errors, [
+        folder(address),
+      ]);
+    });
+  }
+
+  it('is an error for the root in a course without static/', () => {
+    assert.deepEqual(found('See ![plan](/).').errors, [folder('/')]);
+  });
+
+  it('is an error with the line of the definition behind a reference', () => {
+    assert.deepEqual(
+      found('See ![plan][p].\n\n[p]: /', undefined, STATIC).errors,
+      [folder('/', '01-a/01-one.md:7')],
+    );
+  });
+
+  it('is an error on a page of the website alone', () => {
+    const page = '01-a/02-two.mdx';
+    assert.deepEqual(found('![plan](/img/)', page, STATIC).errors, [
+      folder('/img/', page),
+    ]);
+  });
+
+  for (const [what, body] of [
+    ['for a link to the home page', '[home](/)'],
+    ['for an `<img>`', '<img src="/" alt="a">'],
+    ['for an image in that folder', '![logo](/img/logo.png)'],
+    ['in code', '`![plan](/)`'],
+  ]) {
+    it(`is nothing ${what}`, () => {
+      assert.deepEqual(found(body, undefined, STATIC).errors, []);
     });
   }
 });

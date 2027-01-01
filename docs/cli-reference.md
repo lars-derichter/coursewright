@@ -340,13 +340,14 @@ page of that folder to link to instead: the website has no page at the name of a
 numbered folder, and its build stops on the link. One that leads to the page of
 a folder without a number (`../extra/` with an `extra/index.md`) or to the home
 page (`../`) gets a warning: it works on the website only, and Canvas has no
-page for a folder. A markdown image that names a folder is an error too, and so
-is one without an address, `![plan]()` or `![plan][p]` with `[p]: <>`, on which
-the build stops where it passes a link written so, and one with only a fragment
-or a query for its address, `![plan](#top)` or `![plan](?x=1)`. In a project
-with a `docusaurus.config.js` of its own or a `src/pages` folder the link is a
-warning: `validate` does not read the pages those add, and one of them may have
-that address.
+page for a folder. A markdown image that names a folder is an error too, one of
+the course or of the website (`![plan](/)`, `![plan](/img/)`), and so is one
+without an address, `![plan]()` or `![plan][p]` with `[p]: <>`, on which the
+build stops where it passes a link written so, and one with only a fragment or a
+query for its address, `![plan](#top)` or `![plan](?x=1)`. In a project with a
+`docusaurus.config.js` of its own or a `src/pages` folder the link is a warning:
+`validate` does not read the pages those add, and one of them may have that
+address.
 
 A link to a page that says `draft: true` is an error. That is a key of
 Docusaurus's own: the website leaves the page out when it is built, and that

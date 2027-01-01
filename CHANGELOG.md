@@ -1040,6 +1040,12 @@ migration, which `npx coursewright migrate` carries out and
   a definition. The build of the website looks for a file there and stops, and
   `validate` said nothing. A link and an `<img>` with such an address build, and
   get no message.
+- `npx coursewright validate` has an error for an image whose address is the
+  root of the website or a folder of `static/`, `![plan](/)` or
+  `![plan](/img/)`, inline or behind a definition: it is a folder and no image,
+  as one of the course is. The build of the website stops on each. Of
+  `![plan](/)` `validate` said nothing, and of a folder of `static/` that it has
+  other capitals than the file, or that `static/` has no such file.
 - `npx coursewright validate` calls the address of an image an image.
   `![logo](/img/logo.png)` without that file was a "broken link", and so was an
   image with the address of a page that is not there, one on your own computer
