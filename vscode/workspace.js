@@ -49,10 +49,12 @@ function validateWorkspace() {
  *
  * The CLI every command runs is the workspace's own code, under `node_modules/`
  * or in `cli/`, so in a workspace the author has not trusted the extension
- * reads files for the tree and starts no process. The two places that start one
- * ask here: `execCli` in `runner.js`, before it asks a `node` for its version,
- * and `cliAvailable` in `terminal.js`, for the pool and for Preview. They ask
- * on every run, so nothing has to follow once the author gives the trust.
+ * reads files for the tree and starts no process. `refusingUntrusted` below asks
+ * here before a command does anything, and so do the two places that start a
+ * process, behind it and for a drop in the tree: `execCli` in `runner.js`,
+ * before it asks a `node` for its version, and `cliAvailable` in `terminal.js`,
+ * for the pool and for Preview. They ask on every run, so nothing has to follow
+ * once the author gives the trust.
  *
  * @returns {string|null}
  */
@@ -63,6 +65,42 @@ function untrustedMessage() {
     'Coursewright installed in it. Run "Workspaces: Manage Workspace Trust" ' +
     'from the Command Palette to trust it, then try again.'
   );
+}
+
+/**
+ * The commands that start no process, and so work in any workspace. A command
+ * that is not in here is refused in one that is not trusted, which is what a
+ * new one gets until somebody has looked at it
+ * (`test/vscode/extension.live.test.js` runs every command and holds the list
+ * to what they do).
+ */
+const STARTS_NOTHING = new Set([
+  'coursewright.mergeClearSource',
+  'coursewright.mergeSetSource',
+  'coursewright.openExternalLink',
+  'coursewright.openInCanvas',
+  'coursewright.refreshTree',
+]);
+
+/**
+ * The handler to register for a command: its own, or one that says first that
+ * the workspace is not trusted and then does nothing. An author who is going to
+ * be refused should hear it before the questions, not after the last answer.
+ *
+ * Without a folder there is no Coursewright to refuse, and the handler has the
+ * better message.
+ *
+ * @param {string} id
+ * @param {(...args: any[]) => any} handler
+ * @returns {(...args: any[]) => any}
+ */
+function refusingUntrusted(id, handler) {
+  if (STARTS_NOTHING.has(id)) return handler;
+  return (...args) => {
+    const refusal = getWorkspaceRoot() ? untrustedMessage() : null;
+    if (refusal === null) return handler(...args);
+    vscode.window.showErrorMessage(`Coursewright: ${refusal}`);
+  };
 }
 
 /** Set once the version check has run, so it warns once per session. */
@@ -102,6 +140,7 @@ function warnIfEngineOutOfRange(workspaceRoot, log) {
 
 module.exports = {
   getWorkspaceRoot,
+  refusingUntrusted,
   untrustedMessage,
   validateWorkspace,
   warnIfEngineOutOfRange,

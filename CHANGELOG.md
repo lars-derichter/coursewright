@@ -3559,8 +3559,9 @@ carries out and
   Code used to switch the extension off there. Now the tree is shown, and a
   command that would run Coursewright says that the workspace has to be trusted
   first, and how: Coursewright is installed in the project, so running it is
-  running the project's code. Once you trust the workspace the commands work,
-  without a reload.
+  running the project's code. It says so before it asks for a name, a choice or
+  a confirmation. Once you trust the workspace the commands work, without a
+  reload.
 - **The Course Manager's terminal commands work in PowerShell on a new
   Windows.** It typed `npx`, which is a script there, and Windows PowerShell
   refuses scripts until you allow them: "running scripts is disabled on this

@@ -840,6 +840,18 @@ check(
       assert.match(outcome.error, /does not trust this workspace/);
       await vscode.commands.executeCommand('coursewright.validate');
       await vscode.commands.executeCommand('coursewright.preview');
+      // One that asks for a name first: it would wait here for an answer.
+      const waiting = new Promise((resolve) =>
+        setTimeout(resolve, WATCH_TIMEOUT_MS, 'still asking').unref(),
+      );
+      assert.equal(
+        await Promise.race([
+          vscode.commands.executeCommand('coursewright.newModule'),
+          waiting,
+        ]),
+        undefined,
+        'New Module asks for a name in a workspace that is not trusted',
+      );
       assert.deepEqual(started, []);
       assert.deepEqual(
         vscode.window.terminals.map((terminal) => terminal.name),

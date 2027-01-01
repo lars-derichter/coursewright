@@ -72,10 +72,13 @@ function quoterFor(flavour) {
  * read npx's refusal, and nothing should be typed that cannot run. The same
  * goes for a folder npm cannot start the CLI in on Windows
  * (`unstartableFolderMessage`).
+ *
+ * In a window without a folder there is no workspace to trust, and what helps
+ * is the second message, which says which folder to open.
  */
 function cliAvailable() {
   const refusal =
-    untrustedMessage() ??
+    (workspaceRoot ? untrustedMessage() : null) ??
     (cliEntryPoint(workspaceRoot) ? null : missingCliMessage(workspaceRoot)) ??
     unstartableFolderMessage(workspaceRoot);
   if (refusal === null) return true;

@@ -1716,6 +1716,289 @@ describe('VS Code extension: activated, and run', () => {
     assert.deepEqual(of('error'), []);
   });
 
+  it('says that a workspace is not trusted before a command asks anything', async () => {
+    // Every registered command, from the palette and from each kind of row. A
+    // command counts as one that starts a process when it starts one here,
+    // with every question answered, so a new command is measured, not listed.
+    // What counts is a terminal that is opened or typed into and a call of
+    // anything in `child_process` that starts a program, so a command that
+    // starts one some other way than the runner does is not taken for one
+    // that starts nothing.
+    const starters = [
+      'exec',
+      'execFileSync',
+      'execSync',
+      'fork',
+      'spawn',
+      'spawnSync',
+    ];
+    const real = Object.fromEntries(starters.map((name) => [name, cp[name]]));
+    let otherStarts = 0;
+    for (const name of starters) {
+      cp[name] = () => {
+        otherStarts += 1;
+        throw new Error(`child_process.${name} is not the runner's way`);
+      };
+    }
+    const dir = path.join(workspace, 'course', '01-trust');
+    const pages = ['01-first.md', '02-second.md'].map((n) => path.join(dir, n));
+    const made = [
+      dir,
+      path.join(workspace, 'exports'),
+      path.join(workspace, 'cli', 'publish.js'),
+      path.join(workspace, '.canvas-sync.json'),
+      path.join(workspace, '.env'),
+    ];
+    fs.mkdirSync(path.join(dir, '03-sub'), { recursive: true });
+    // With an address in each page and a Canvas course in `.env`, so that the
+    // two commands that open an address get as far as opening one.
+    for (const page of pages) {
+      fs.writeFileSync(
+        page,
+        '---\ntitle: T\nexternal_url: https://example.com/\n---\n',
+      );
+    }
+    fs.mkdirSync(made[1]);
+    fs.writeFileSync(path.join(made[1], 'toc.md'), '');
+    fs.writeFileSync(made[2], '');
+    fs.writeFileSync(made[3], '{}');
+    fs.writeFileSync(
+      made[4],
+      'CANVAS_API_URL=https://canvas.example/api/v1\nCANVAS_COURSE_ID=42\n',
+    );
+
+    const unsaved = (file) => ({
+      fileName: file,
+      uri: { scheme: 'file', fsPath: file },
+      isDirty: true,
+      save() {
+        events.push({ kind: 'save', file });
+        this.isDirty = false;
+        return Promise.resolve(true);
+      },
+    });
+    const rows = [
+      undefined,
+      {
+        contextValue: 'module',
+        moduleFolderName: '01-trust',
+        folderPath: dir,
+      },
+      {
+        contextValue: 'subheader',
+        moduleFolderName: '01-trust',
+        folderPath: path.join(dir, '03-sub'),
+      },
+      {
+        contextValue: 'page',
+        moduleFolderName: '01-trust',
+        filePath: pages[1],
+      },
+    ];
+    /** What one command does, its questions answered so that it goes on. */
+    const run = async (id, row, trusted) => {
+      vscodeStub.workspace.isTrusted = true;
+      await registered['coursewright.mergeSetSource']({ filePath: pages[0] });
+      const doc = unsaved(pages[1]);
+      vscodeStub.workspace.textDocuments = [doc];
+      vscodeStub.window.activeTextEditor = {
+        document: doc,
+        selection: { active: { line: 2 } },
+      };
+      vscodeStub.workspace.isTrusted = trusted;
+      events = [];
+      spawns = [];
+      otherStarts = 0;
+      await registered[id](row);
+      return {
+        events,
+        started:
+          spawns.length +
+            otherStarts +
+            of('terminal.create').length +
+            of('terminal.send').length >
+          0,
+      };
+    };
+
+    answers = {
+      quickPick: (items) => items[0],
+      inputBox: () => 'Answered',
+      // The button a modal offers.
+      get warning() {
+        return of('warning').at(-1).items.at(-1);
+      },
+    };
+    // Nothing answers on the preview's port.
+    http.get = () => {
+      const req = {
+        on(name, fn) {
+          if (name === 'error') setImmediate(fn, new Error('refused'));
+          return req;
+        },
+        setTimeout() {},
+        destroy() {},
+      };
+      return req;
+    };
+
+    const startsNothing = [];
+    const askedFirst = [];
+    const sentences = new Set();
+    const previews = [];
+    const opened = {};
+    try {
+      for (const id of Object.keys(registered).sort()) {
+        let starts = false;
+        for (const row of rows) {
+          const { started, events: done } = await run(id, row, true);
+          previews.push(...done.filter((event) => event.kind === 'progress'));
+          starts ||= started;
+        }
+        if (!starts) startsNothing.push(id);
+        for (const row of rows) {
+          const { started, events: done } = await run(id, row, false);
+          assert.equal(started, false, `${id} started a process`);
+          for (const { uri } of done.filter(({ kind }) => kind === 'open')) {
+            opened[id] = [...new Set(opened[id]).add(uri.fsPath)];
+          }
+          if (!starts) {
+            assert.ok(
+              !done.some(({ text }) => /does not trust/.test(text)),
+              `${id} starts nothing, and is refused`,
+            );
+            continue;
+          }
+          if (done.length !== 1 || done[0].kind !== 'error') {
+            const on = row ? `a ${row.contextValue} row` : 'the palette';
+            askedFirst.push(
+              `${id} from ${on}: ${done.map((event) => event.kind).join(', ') || 'nothing'}`,
+            );
+          } else sentences.add(done[0].text);
+        }
+      }
+    } finally {
+      Object.assign(cp, real);
+      vscodeStub.workspace.isTrusted = true;
+      vscodeStub.workspace.textDocuments = [];
+      vscodeStub.window.activeTextEditor = undefined;
+      await registered['coursewright.mergeClearSource']();
+      for (const file of made) fs.rmSync(file, { recursive: true });
+      // For `afterEach`, which ends the preview's wait for its server.
+      events = previews;
+    }
+
+    assert.deepEqual(askedFirst, [], 'did something before it refused');
+    assert.equal(sentences.size, 1, 'one sentence for all of them');
+    assert.match([...sentences][0], /does not trust this workspace/);
+    // One that starts a process after all would be refused too late.
+    assert.deepEqual(startsNothing, [
+      'coursewright.mergeClearSource',
+      'coursewright.mergeSetSource',
+      'coursewright.openExternalLink',
+      'coursewright.openInCanvas',
+      'coursewright.refreshTree',
+    ]);
+    // What the two that open something hand to the editor there: a web
+    // address and nothing else, which `isWebUrl` sees to.
+    assert.deepEqual(opened, {
+      'coursewright.openExternalLink': ['https://example.com/'],
+      'coursewright.openInCanvas': [
+        'https://canvas.example/courses/42/modules',
+      ],
+    });
+  });
+
+  it('still says that no folder is open in a window without one', async () => {
+    // An empty window can be one VS Code does not trust either, and then there
+    // is no Coursewright in it to warn about.
+    const { workspaceFolders } = vscodeStub.workspace;
+    vscodeStub.workspace.workspaceFolders = undefined;
+    vscodeStub.workspace.isTrusted = false;
+    try {
+      await registered['coursewright.newModule']();
+      assert.deepEqual(
+        of('error').map(({ text }) => text),
+        ['Coursewright: No workspace folder open.'],
+      );
+      assert.deepEqual(of('inputbox'), []);
+    } finally {
+      vscodeStub.workspace.workspaceFolders = workspaceFolders;
+      vscodeStub.workspace.isTrusted = true;
+    }
+  });
+
+  it('names the folder to open there for a command that checks for none', () => {
+    // Setup, Init and the two resets go to the terminal without asking
+    // `validateWorkspace`. The trust sentence speaks of the Coursewright
+    // installed in the workspace, and a window without a folder has none.
+    const file = require.resolve('../../vscode/terminal');
+    const loaded = require.cache[file];
+    delete require.cache[file];
+    vscodeStub.workspace.isTrusted = false;
+    try {
+      const terminals = require(file);
+      terminals.initTerminals({
+        context: { subscriptions: [] },
+        workspaceRoot: undefined,
+      });
+      terminals.runInTerminal(() => 'npx --no-install coursewright setup');
+      assert.deepEqual(
+        of('error').map(({ text }) => text),
+        [
+          'Coursewright: No course CLI in this workspace: neither node_modules/coursewright nor cli/index.js is here. Open the course project folder itself, the one that holds course.config.yml.',
+        ],
+      );
+      assert.deepEqual(of('terminal.create'), []);
+
+      // With a folder the trust sentence comes first, as it did.
+      events = [];
+      terminals.initTerminals({
+        context: { subscriptions: [] },
+        workspaceRoot: workspace,
+      });
+      terminals.runInTerminal(() => 'npx --no-install coursewright setup');
+      assert.match(of('error')[0].text, /does not trust this workspace/);
+      assert.deepEqual(of('terminal.create'), []);
+    } finally {
+      vscodeStub.workspace.isTrusted = true;
+      require.cache[file] = loaded;
+    }
+  });
+
+  it('hands on what a handler answers and throws, and asks for the trust at each call', async () => {
+    const { refusingUntrusted } = require('../../vscode/workspace');
+    const calls = [];
+    const handler = refusingUntrusted(
+      'coursewright.notListed',
+      async (...args) => {
+        calls.push(args);
+        if (args[0] === 'fail') throw new Error('the handler failed');
+        return 'answered';
+      },
+    );
+    try {
+      assert.equal(await handler('a', 'b'), 'answered');
+      await assert.rejects(handler('fail'), /the handler failed/);
+      assert.deepEqual(calls, [['a', 'b'], ['fail']]);
+
+      // Refused while the workspace is not trusted, and not a call later.
+      vscodeStub.workspace.isTrusted = false;
+      assert.equal(handler('c'), undefined);
+      assert.equal(calls.length, 2);
+      assert.equal(of('error').length, 1);
+      assert.match(of('error')[0].text, /does not trust this workspace/);
+      vscodeStub.workspace.isTrusted = true;
+      assert.equal(await handler('d'), 'answered');
+
+      // One that starts nothing is registered as it is.
+      const own = () => 'mine';
+      assert.equal(refusingUntrusted('coursewright.refreshTree', own), own);
+    } finally {
+      vscodeStub.workspace.isTrusted = true;
+    }
+  });
+
   it('types nothing from a folder npm cannot start a command in on Windows', () => {
     // A terminal line goes through npm's launcher for the project's CLI, which
     // fails in such a folder: see `unstartableFolderMessage`.

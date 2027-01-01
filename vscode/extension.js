@@ -1,7 +1,11 @@
 const vscode = require('vscode');
 const path = require('path');
 const { CourseTreeProvider } = require('./CourseTreeProvider');
-const { getWorkspaceRoot, warnIfEngineOutOfRange } = require('./workspace');
+const {
+  getWorkspaceRoot,
+  refusingUntrusted,
+  warnIfEngineOutOfRange,
+} = require('./workspace');
 const { initTerminals } = require('./terminal');
 const { initRunner, runCli, runCliResult, showLog } = require('./runner');
 const { initPickers } = require('./pickers');
@@ -53,7 +57,9 @@ function activate(context) {
   initRunner({ workspaceRoot, outputChannel, courseTreeProvider });
 
   const register = (id, handler) => {
-    context.subscriptions.push(vscode.commands.registerCommand(id, handler));
+    context.subscriptions.push(
+      vscode.commands.registerCommand(id, refusingUntrusted(id, handler)),
+    );
   };
 
   register('coursewright.refreshTree', () => courseTreeProvider.refresh());

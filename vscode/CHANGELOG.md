@@ -109,7 +109,7 @@ that range.
   program there. Move it to your user settings if a project of yours sets it.
 - The extension works in a workspace that is not trusted, where VS Code used to
   switch it off. It shows the tree and starts nothing; a command says how to
-  trust the workspace, and works once you have.
+  trust the workspace, before it asks you anything, and works once you have.
 - On Windows a command typed into a PowerShell or Command Prompt terminal starts
   with `npx.cmd`. `npx` is a script in PowerShell, which Windows PowerShell
   refuses to run until you allow scripts. Ctrl+C asks

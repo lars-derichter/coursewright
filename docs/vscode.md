@@ -575,8 +575,11 @@ settings only.
 - The CLI both of them run is code in the open folder, so in a workspace VS Code
   does not trust (Restricted Mode) the extension shows the tree and starts
   nothing: no background run, no terminal command and no Preview. Each says so
-  and names **Workspaces: Manage Workspace Trust**, VS Code's own command for
-  it. Once you trust the workspace the next command runs, without a reload.
+  before it asks you anything, and names **Workspaces: Manage Workspace Trust**,
+  VS Code's own command for it. What runs no Coursewright works there as well:
+  the refresh button, **Open in Canvas**, **Open External Link**, and setting or
+  clearing a merge source. Once you trust the workspace the next command runs,
+  without a reload.
 - In a workspace with several folders, the course project is the first folder
   that holds `course.config.yml`, then the first that carries a CLI, then the
   first folder. The extension never looks above or below an open folder, so open
