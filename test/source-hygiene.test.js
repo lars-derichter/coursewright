@@ -137,6 +137,113 @@ describe('the project source', () => {
 });
 
 /**
+ * One reader of a `file_ref`, `lib/paths/file-ref.js`: a backslash in one
+ * stands between two folders on every system. When the sync read it that way
+ * and `validate` and `movetomodule-item` each in their own, a file could be
+ * planned under one path and checked or carried under another.
+ */
+describe('a `file_ref`', () => {
+  const READER = 'lib/paths/file-ref.js';
+  /** Code that takes the key from a frontmatter, not a sentence about it. */
+  const READS = /\.file_ref\b|\bfile_ref:\s*\w+\s*[,}]/;
+  const REQUIRES =
+    /require\(\s*['"](?:\.\.?\/)+(?:lib\/)?paths\/file-ref['"]\s*\)/;
+  const NAMED = /\b(?:file_ref|fileRef)\b/;
+  /** One that the reader took, whose answer is a path like any other. */
+  const THROUGH =
+    /\b(?:fileRefOnDisk|fileRefUnderCourse|refFromFolder)\([^()]*\)/g;
+  const CALL =
+    /\bpath(?:\.posix|\.win32)?\s*\.\s*(?:join|resolve|normalize|basename|dirname|relative)\(/g;
+  const SPLIT =
+    /\b(?:file_ref|fileRef)\s*\)?\s*\.(?:split|replace|replaceAll)\(/;
+  /** Whether one is joined to a folder, or taken apart, in this code. */
+  const isByHand = (text) =>
+    SPLIT.test(text) ||
+    [...text.matchAll(CALL)].some(({ index, 0: call }) => {
+      // The call, to the bracket that closes it.
+      let depth = 1;
+      let end = index + call.length;
+      for (; end < text.length && depth > 0; end++) {
+        if (text[end] === '(') depth++;
+        if (text[end] === ')') depth--;
+      }
+      return NAMED.test(text.slice(index, end).replace(THROUGH, ''));
+    });
+  const code = (file) =>
+    fs
+      .readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => !/^\s*(?:\*|\/\/|\/\*)/.test(line))
+      .join('\n');
+  const sources = () =>
+    ['lib', 'cli', 'src', 'scripts']
+      .flatMap((dir) => jsFilesIn(path.join(ROOT, dir)))
+      .map((file) => ({
+        name: path.relative(ROOT, file).split(path.sep).join('/'),
+        text: code(file),
+      }))
+      .filter(({ name }) => name !== READER);
+
+  it('is read through one module by every file that takes one', () => {
+    const own = sources()
+      .filter(({ text }) => READS.test(text) && !REQUIRES.test(text))
+      .map(({ name }) => name)
+      .sort();
+    // Each of these is to leave the list, and none is to join it. The two of
+    // the relinker spell one anew as they do a link, from the folder the
+    // wrapper was in to the one it is in. The two exports take the name of the
+    // file for a label. The plugin makes the card of a file item in the
+    // preview, and opens the file on its own.
+    assert.deepEqual(own, [
+      'lib/convert/relink-files.js',
+      'lib/convert/relink.js',
+      'lib/export/assemble.js',
+      'lib/export/plain-markdown.js',
+      'src/plugins/remark-file-item.js',
+    ]);
+  });
+
+  it('is joined to a folder in no file that reads it through that module', () => {
+    const byHand = sources()
+      .filter(({ text }) => REQUIRES.test(text) && isByHand(text))
+      .map(({ name }) => name);
+    assert.deepEqual(byHand, []);
+  });
+
+  it('would be caught where one is joined or split by hand', () => {
+    // The two above pass on a clean tree whether they work or not.
+    const caught = [
+      'path.posix.join(path.posix.dirname(rel), toPosixPath(data.file_ref))',
+      'path.posix\n  .normalize(\n    path.posix.join(\n      path.posix.dirname(page),\n      toPosixPath(data.file_ref),\n    ),\n  )',
+      'path.resolve(path.dirname(wrapper), fileRef)',
+      "fileRef.split('/').pop()",
+      "(data.file_ref).replace(/\\\\/g, '/')",
+    ];
+    const passed = [
+      'fileRefOnDisk(absolute, data.file_ref) === path.resolve(binaryPath)',
+      'fileRefUnderCourse(itemPath, fileRef)',
+      'path.join(courseDir, rel); note(data.file_ref)',
+      'path.resolve(binaryPath) === fileRefOnDisk(absolute, data.file_ref)',
+      'path.relative(ctx.courseDir, fileRefOnDisk(absolute, fileRef))',
+      '`file_ref ${visible(frontmatter.file_ref)}`',
+    ];
+    assert.deepEqual(
+      caught.filter((line) => !isByHand(line)),
+      [],
+    );
+    assert.deepEqual(
+      passed.filter((line) => isByHand(line)),
+      [],
+    );
+    assert.match('const { file_ref: ref } = data;', READS);
+    assert.match('if (!frontMatter.file_ref) return;', READS);
+    assert.doesNotMatch("'names no file_ref, so'", READS);
+    assert.match("require('../lib/paths/file-ref')", REQUIRES);
+    assert.match("require('../paths/file-ref')", REQUIRES);
+  });
+});
+
+/**
  * The Canvas seam, as `npm run lint` holds it: a core file may not require
  * `lib/canvas/`, `lib/sync/` or `cli/canvas/` (`docs/architecture.md`, "The
  * Canvas Seam"). The rule is a selector in `eslint.config.js`, which passes on

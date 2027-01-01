@@ -47,6 +47,7 @@ const {
 const { assetStatus, outsideMessage } = require('../lib/paths/contain');
 const { diskNames, spellingMessage } = require('../lib/paths/disk-names');
 const { toPosixPath } = require('../lib/paths/posix');
+const { fileRefUnderCourse, refFromFolder } = require('../lib/paths/file-ref');
 const {
   isSiteAddress,
   needsRootSite,
@@ -1309,7 +1310,7 @@ function courseEntries(courseDir) {
  * @returns {string}
  */
 function fileRefPath(folder, ref, system = path) {
-  return system.resolve(folder, toPosixPath(ref));
+  return refFromFolder(folder, ref, system);
 }
 
 /** The warning for such a path that names its file with a backslash in it. */
@@ -1412,16 +1413,7 @@ function filesFolderWarnings(courseDir) {
     try {
       const { data } = parseFrontmatter(raw);
       if (data && data.file_ref && typeof data.file_ref === 'string') {
-        referenced.add(
-          path.posix
-            .normalize(
-              path.posix.join(
-                path.posix.dirname(page),
-                toPosixPath(data.file_ref),
-              ),
-            )
-            .normalize(),
-        );
+        referenced.add(fileRefUnderCourse(page, data.file_ref).normalize());
       }
     } catch {
       // Invalid frontmatter is already an error above

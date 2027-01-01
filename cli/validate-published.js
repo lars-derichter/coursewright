@@ -4,7 +4,7 @@ const path = require('path');
 const { flattenItems } = require('../lib/convert/course-scanner');
 const { parseFrontmatter } = require('../lib/convert/frontmatter');
 const { extractFileReferences } = require('../lib/convert/link-resolver');
-const { toPosixPath } = require('../lib/paths/posix');
+const { fileRefUnderCourse } = require('../lib/paths/file-ref');
 const { pathForShell } = require('../lib/paths/shell');
 const { nameIn } = require('../lib/paths/unicode-form');
 const { canvasInUse } = require('../lib/project/canvas-in-use');
@@ -149,10 +149,7 @@ function frontmatterAt(file) {
 
 /** The file a wrapper is for, by its path under `course/`. */
 function wrappedFile(relativePath, data) {
-  return path.posix.join(
-    path.posix.dirname(relativePath),
-    toPosixPath(data.file_ref),
-  );
+  return fileRefUnderCourse(relativePath, data.file_ref);
 }
 
 /** The types whose body goes to Canvas, with the files it links to and shows. */
