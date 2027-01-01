@@ -310,11 +310,11 @@ function registerItemCommands({
       'Source item (appended under its title, then deleted)',
     );
     if (!sourcePath) return;
-    // No seed for the target: the active file is the natural source, and
-    // offering it first here would point Enter at merging it into itself.
+    // No seed for the target: the active file is the natural source, which the
+    // pick leaves out because the CLI refuses to merge an item into itself.
     const targetPath = await pickItemPath(
       'Target item (keeps frontmatter, receives content)',
-      { preselect: false },
+      { preselect: false, mergeSource: sourcePath },
     );
     if (!targetPath) return;
     if (!(await confirmMerge(sourcePath, targetPath))) return;

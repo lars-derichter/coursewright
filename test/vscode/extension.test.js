@@ -1423,17 +1423,17 @@ describe('VS Code extension: active-editor preselection', () => {
   });
 
   it('leaves the merge target unseeded, and only the merge target', () => {
-    // The active file is the natural merge source; seeding the target too
-    // would point Enter at merging the file into itself.
+    // The active file is the natural merge source, which the target pick is
+    // told of, so that it is not offered again.
     const start = allSource.indexOf("register('coursewright.mergeItems'");
     assert.ok(start !== -1);
     const next = allSource.indexOf("\n  register('", start);
     const handler = allSource.slice(start, next);
-    const optOuts = allSource.match(/\{ preselect: false \}/g) || [];
+    const optOuts = allSource.match(/\{ preselect: false\b/g) || [];
     assert.equal(optOuts.length, 1, 'exactly one pick opts out of the seed');
     assert.match(
       handler,
-      /Target item \(keeps frontmatter, receives content\)',\s*\{ preselect: false \}/,
+      /Target item \(keeps frontmatter, receives content\)',\s*\{ preselect: false, mergeSource: sourcePath \}/,
     );
   });
 

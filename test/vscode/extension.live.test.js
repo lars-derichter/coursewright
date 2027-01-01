@@ -635,6 +635,84 @@ describe('VS Code extension: activated, and run', () => {
       assert.equal(of('warning')[0].text, 'Delete "Target Page"?');
     });
 
+    /** Answer each pick of Merge Items with the next of these descriptions. */
+    const pickInTurn = (...descriptions) => {
+      answers.quickPick = (items) => {
+        const wanted = descriptions.shift();
+        return items.find((item) => item.description.startsWith(wanted));
+      };
+    };
+    const offered = () =>
+      of('quickpick').map((pick) => pick.items.map((i) => i.description));
+
+    it('offers every item but the source to merge into', async () => {
+      pickInTurn('09-merge', '01-source.md', '09-merge', '02-target.md');
+      answers.warning = 'Merge';
+      await registered['coursewright.mergeItems']();
+      const picks = offered();
+      assert.deepEqual(picks[1], ['01-source.md', '02-target.md']);
+      assert.deepEqual(picks[3], ['02-target.md']);
+      assert.deepEqual(spawns[0].args.slice(1), [
+        'merge-items',
+        '--source',
+        source(),
+        '--target',
+        target(),
+        '--yes',
+      ]);
+    });
+
+    it('offers every other item of a subsection, and the same name elsewhere', async () => {
+      const sub = path.join(dir(), '03-sub');
+      fs.mkdirSync(sub);
+      for (const name of ['01-source.md', '02-target.md']) {
+        fs.writeFileSync(path.join(sub, name), '---\ntitle: In Sub\n---\n');
+      }
+      pickInTurn('09-merge', '03-sub', '01-source.md', '09-merge', '03-sub');
+      await registered['coursewright.mergeItems']();
+      const picks = offered();
+      assert.deepEqual(picks[2], ['03-sub', '01-source.md', '02-target.md']);
+      assert.deepEqual(picks[4], [
+        '01-source.md',
+        '02-target.md',
+        '03-sub · subsection',
+      ]);
+      assert.deepEqual(picks[5], ['03-sub', '02-target.md']);
+    });
+
+    it('says so when the source is the only item there, and asks no more', async () => {
+      const sub = path.join(dir(), '03-sub');
+      fs.mkdirSync(sub);
+      fs.writeFileSync(path.join(sub, '01-only.md'), '---\ntitle: Only\n---\n');
+      const alone = path.join(workspace, 'course', '08-alone');
+      fs.mkdirSync(alone);
+      fs.writeFileSync(
+        path.join(alone, '01-only.md'),
+        '---\ntitle: Only\n---\n',
+      );
+      try {
+        for (const [count, ...picks] of [
+          [3, '08-alone', '01-only.md', '08-alone'],
+          [5, '09-merge', '03-sub', '01-only.md', '09-merge', '03-sub'],
+        ]) {
+          events = [];
+          pickInTurn(...picks);
+          await registered['coursewright.mergeItems']();
+          assert.equal(of('quickpick').length, count);
+          assert.deepEqual(
+            of('error').map(({ text }) => text),
+            [
+              'Coursewright: There is nothing to merge "Only" with there: it is the only item in that folder.',
+            ],
+          );
+          assert.deepEqual(of('warning'), [], 'no confirmation');
+        }
+        assert.deepEqual(spawns, []);
+      } finally {
+        fs.rmSync(alone, { recursive: true, force: true });
+      }
+    });
+
     it('confirms deleting an item by title and place', async () => {
       fs.writeFileSync(
         path.join(dir(), '_category_.json'),

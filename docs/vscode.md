@@ -407,7 +407,7 @@ confirm.
 | Coursewright: Move Item to Module   | Move an item to a different module                                    |
 | Coursewright: Rename Item           | Rename an item                                                        |
 | Coursewright: Delete Item           | Delete an item and renumber remaining                                 |
-| Coursewright: Merge Items           | Merge two items into one                                              |
+| Coursewright: Merge Items           | Merge two items into one (asks for the source, then for another item) |
 | Coursewright: Clear Merge Source    | Forget the item Merge: Set as Source chose                            |
 | Coursewright: Split Item at Cursor  | Split the active file at the cursor into two files                    |
 | Coursewright: Publish Everything... | Mark every module and item in the course as published                 |

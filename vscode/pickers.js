@@ -92,8 +92,25 @@ function listEntries(dir, { filesOnly = false } = {}) {
  * subsections. Returns an absolute path or null. Every step seeds from the
  * active editor: its module first, then the file itself (or the subsection
  * on its path), each marked and confirmed with a plain Enter.
+ *
+ * With `mergeSource`, the item a merge takes its content from, the pick is for
+ * the other one: the source is left out of every list, and a folder that holds
+ * nothing else is the end of it.
  */
-async function pickItemPath(placeHolder, { preselect = true } = {}) {
+async function pickItemPath(
+  placeHolder,
+  { preselect = true, mergeSource = null } = {},
+) {
+  const withoutSource = (dir, entries) => {
+    const others = entries.filter(
+      (entry) => path.join(dir, entry.name) !== mergeSource,
+    );
+    if (others.length > 0 || entries.length === 0) return others;
+    vscode.window.showErrorMessage(
+      `Coursewright: There is nothing to merge "${itemDisplayName(mergeSource)}" with there: it is the only item in that folder.`,
+    );
+    return null;
+  };
   const location = preselect ? activeCourseLocation() : null;
   const folder = await pickModuleFolder('Select module', { preselect });
   if (!folder) return null;
@@ -112,8 +129,10 @@ async function pickItemPath(placeHolder, { preselect = true } = {}) {
     vscode.window.showErrorMessage('Coursewright: No items in this module.');
     return null;
   }
+  const choices = withoutSource(moduleDir, entries);
+  if (!choices) return null;
   const items = promoteActive(
-    entries.map((e) => itemPickEntry(moduleDir, e)),
+    choices.map((e) => itemPickEntry(moduleDir, e)),
     (item) =>
       item.entry.name === segments[0] &&
       item.entry.isDirectory === activeIsNested,
@@ -127,7 +146,11 @@ async function pickItemPath(placeHolder, { preselect = true } = {}) {
 
   if (picked.entry.isDirectory) {
     const subDir = path.join(moduleDir, picked.entry.name);
-    const subEntries = listEntries(subDir, { filesOnly: true });
+    const subEntries = withoutSource(
+      subDir,
+      listEntries(subDir, { filesOnly: true }),
+    );
+    if (!subEntries) return null;
     const subItems = promoteActive(
       [
         {

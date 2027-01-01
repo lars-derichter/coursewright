@@ -3606,8 +3606,13 @@ carries out and
   terminal would have. Where the old one ran another shell, PowerShell in the
   one and the Command Prompt in the other, a part of the value could run as a
   command. A command with a value in its line now opens a new terminal there,
-  Preview included, and the old one is still used for Sync, Validate and the
-  others without one.
+  and the old one is still used for Sync, Validate and the others without one.
+  Preview keeps its own terminal: the one value in its line is the port, a
+  number, which every shell reads the same.
+- **Merge Items in the palette no longer offers the item you picked as the
+  source for the target as well.** Choosing it again ended in "Source and target
+  must be different files", after the confirmation. Where it is the only item in
+  the folder you pick, a message says that there is nothing to merge it with.
 - **Open in Canvas opens a web address only.** The address comes from
   `CANVAS_API_URL` in `.env`, a file that comes with the folder, and whatever
   stood there went to the system's handler, which opens a `file:` address as
