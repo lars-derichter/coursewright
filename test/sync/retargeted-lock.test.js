@@ -895,8 +895,9 @@ describe('a file item that says published, on an open file', () => {
     assert.match(await course.run('status'), /Nothing to do/);
   });
 
-  it('is marked when an item gone on Canvas had closed the file', async (t) => {
-    // New contents replace the file, lock and all, and nothing opens it.
+  it('is open when an item gone on Canvas had closed the file, under new contents too', async (t) => {
+    // New contents give the file another id, and the lock on it is the one that
+    // item had set: the item that is on the file now says it is open.
     const { course } = await published(t, {
       known: false,
       tree: { [OTHER]: other('second', { published: false }) },
@@ -904,10 +905,11 @@ describe('a file item that says published, on an open file', () => {
     course.canvas.dropItem(rowOf(course, OTHER).module_item_id);
     course.write(SECOND, 'second, changed');
     const out = await course.run('sync');
-    assert.ok(!isOpen(course, rowOf(course).canvas_id));
-    assert.match(out, /left locked\n[^\n]*02-word\.md is on it now/);
-    assert.match(course.read(ITEM), /^published: false$/m);
-    assert.equal(rowOf(course).published, false);
+    assert.ok(isOpen(course, rowOf(course).canvas_id));
+    assert.doesNotMatch(out, /left locked|marked unpublished/);
+    assert.match(out, /^Opened on Canvas[^\n]*\n[^\n]*02-word\.md opens it$/m);
+    assert.match(course.read(ITEM), /^published: true$/m);
+    assert.equal(rowOf(course).published, true);
   });
 
   it('leaves it locked when the author publishes the item in the same edit', async (t) => {

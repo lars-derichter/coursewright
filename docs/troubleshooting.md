@@ -586,11 +586,11 @@ yours to replace, ask whoever put the file there, and give yours another name.
 The line names a second item when an unpublished file item of the course itself
 closes the file: its own file is gone here, and no prune has taken the item off
 Canvas yet. A run that takes that item off with `--prune-canvas` in the same go
-as it brings the other item to the file opens it. A later run does not. It names
-the file once more, with the item that is on it and the one that had it locked.
-To open the file, publish the item again: run `npx coursewright sync`, which
-writes `published: false` into it, then `npx coursewright publish <path>`, and
-sync.
+as it brings the other item to the file opens it, with the contents the file had
+or with new ones. A later run does not. It names the file once more, with the
+item that is on it and the one that had it locked. To open the file, publish the
+item again: run `npx coursewright sync`, which writes `published: false` into
+it, then `npx coursewright publish <path>`, and sync.
 
 Otherwise the run knows the file from a page. A `push` or a `sync` takes such a
 lock off only when the unpublished file item that had closed the file is gone.

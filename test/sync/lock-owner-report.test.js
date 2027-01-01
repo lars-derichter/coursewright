@@ -208,24 +208,25 @@ describe('the unpublished file item that had a file locked', () => {
     assert.equal(isOpen(course), false);
   });
 
-  it('is named, and nobody else, when new contents went over the file', async (t) => {
+  it('is off the file that opens, when new contents went over it as well', async (t) => {
+    // The contents give the file another id on Canvas, and the lock on it is
+    // the closer's still: the item that is on the file now says it is open.
     const course = await closed(t);
     course.remove(CLOSER);
     course.write(ITEM, wrapper('Item', 'key.docx', true));
     course.write(FILE, 'key, edited');
-    for (const [options, heading, named] of [
-      [DRY, 'Locked on Canvas, and would be left', HAS],
-      [{}, 'Locked on Canvas, and left locked', HAD],
+    const opens =
+      /key\.docx \(Canvas file \d+\), on 01-a\/03-page\.md; 01-a\/02-item\.md opens it$/m;
+    for (const [options, heading] of [
+      [DRY, 'Would be opened on Canvas for a published file item here'],
+      [{}, 'Opened on Canvas for a published file item here'],
     ]) {
       const output = await course.run('push', { ...PRUNE, ...options });
-      assert.match(under(output, heading) ?? output, named);
-      assert.doesNotMatch(output, /somebody may have locked/);
+      assert.match(under(output, heading) ?? output, opens);
+      assert.doesNotMatch(output, /eft locked|somebody may have locked/);
     }
-    // What the line says opens it.
-    await course.run('sync');
-    course.write(ITEM, wrapper('Item', 'key.docx', true));
-    await course.run('sync');
     assert.equal(isOpen(course), true);
+    assert.match(await course.run('status'), /Nothing to do/);
   });
 
   it('hangs on no contents of a file that the run deletes first', async (t) => {
@@ -251,10 +252,14 @@ describe('the unpublished file item that had a file locked', () => {
     ];
     const out = await course.run('push', PRUNE);
     assert.equal(process.exitCode, 0);
-    assert.notDeepEqual(lockLines(out), []);
+    // The file on Canvas now is a new one, of a published item: nobody's lock
+    // is on it, so it is open and no line is about it.
+    const { canvas_id: id } = course.state().modules['01-a'].items[ITEM];
+    assert.equal(course.canvas.file(id).published, true);
+    assert.deepEqual(lockLines(out), []);
     for (const preview of previews) {
       assert.doesNotMatch(preview, /if that file has/);
-      assert.deepEqual(lockLines(preview), lockLines(out));
+      assert.deepEqual(lockLines(preview), []);
     }
   });
 });

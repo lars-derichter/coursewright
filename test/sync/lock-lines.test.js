@@ -468,33 +468,29 @@ describe('a line that hangs on the contents of a locked file', () => {
     course.write(OTHER, wrapper('a', true, 'Other'));
     course.write(A, contents);
   };
-  const LINE = `  - ${A} (Canvas file 7002); ${OTHER} would be on it; ${ITEM} has it locked`;
-  const HANGS = `${LINE}, if that file has other contents than here`;
-  const cases = {
-    'the same contents': ['a', [`opened ${A} ${OTHER}`], [HANGS]],
-    'other contents of the same size': [
-      'z',
-      [`found ${A} ${OTHER} ${ITEM}`],
-      [HANGS],
-    ],
-    'contents of another size': ['zz', [`found ${A} ${OTHER} ${ITEM}`], [LINE]],
-  };
-  for (const [what, [contents, wanted, lines]] of Object.entries(cases)) {
+  // The lock was that item's, so the file opens whatever goes over it: new
+  // contents give the file another id, and its lock is the same one still.
+  for (const [what, contents] of Object.entries({
+    'the same contents': 'a',
+    'other contents of the same size': 'z',
+    'contents of another size': 'zz',
+  })) {
     for (const command of ['push', 'sync']) {
-      it(`says so in a preview of a ${command}: ${what}`, async (t) => {
+      it(`hangs on none where the item that had it locked goes, in a ${command}: ${what}`, async (t) => {
         const course = filesCourse(t, { ...TREE, ...LEAVES });
         await course.run('push');
         leaves(contents)(course);
         const flags = { pruneCanvas: true };
         const preview = await course.run(command, { ...flags, dryRun: true });
         assert.deepEqual(course.canvas.writes(), []);
-        assert.deepEqual(
-          preview.split('\n').filter((line) => line.includes('would be on it')),
-          lines,
-          preview,
-        );
+        const wanted = [`opened ${A} ${OTHER}`];
+        assert.deepEqual(lockLines(preview), wanted, preview);
+        assert.doesNotMatch(preview, /would be on it|if that file has/);
         const out = await course.run(command, flags);
         assert.deepEqual(lockLines(out), wanted, out);
+        const { canvas_id: id } =
+          course.state().modules['01-start'].items[OTHER];
+        assert.equal(course.canvas.file(id).published, true);
       });
     }
   }

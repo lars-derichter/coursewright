@@ -3274,6 +3274,17 @@ migration, which `npx coursewright migrate` carries out and
   that touched no word, and your own line breaks with it. Where the text changed
   on Canvas as well it comes down as before, and the report names the comments
   that went.
+- A published file item that comes to a file opens it when the run also takes
+  off the unpublished file item that had it locked, with new contents for the
+  file as well. A `push --prune-canvas` that did all three in one go (the
+  unpublished item deleted here, the published one pointed at its file, the
+  binary edited) left the file locked and the item unpublished on Canvas, a
+  `sync` then wrote `published: false` over the `published: true` here, and the
+  report named the file under "Locked on Canvas, and left locked". With the
+  contents the file had, the same run opened it. Both open it now, under "Opened
+  on Canvas for a published file item here", and a dry run and `status` say so
+  beforehand without a condition. So it is for a file whose unpublished item
+  somebody deleted in Canvas.
 
 ### For Work on Coursewright Itself
 

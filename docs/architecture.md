@@ -1242,19 +1242,21 @@ lock as well, unless the author published it in the same run.
 
 A lock that an unpublished file item had set is no such lock: once that item is
 off the file (`closersGone`), the published one opens it, at the end of the run
-when the other leaves after it. While the other is still on Canvas, because its
-file here is gone and no prune deleted it or because Canvas refused the delete,
-the file stays locked, and the report names that other item with the file
-(`closersOnFile`), where a lock with no such item reads as somebody's in Canvas.
-The run that takes it off later does not open the file: the published item came
-to it as it was, and no mark in the state says so. That run names the file once
-more, with the item that is on it (`stillClosed`), and publishing the item again
-opens it. A lock on the file the item stays on is named in the same way when new
-bytes go over it, new contents or a binary of the same name in another folder:
-the gather read that file, so it takes no request. For an item that goes to
-another file the run asks Canvas before its upload: the file the item is on, the
-one it goes to, and what is in the folder it goes to when the state does not
-know that one.
+when the other leaves after it. New contents that go over the file in the same
+run change nothing in that: they give the file another id on Canvas, and the
+lock on it is the one that item had set (`closersBefore`). While the other is
+still on Canvas, because its file here is gone and no prune deleted it or
+because Canvas refused the delete, the file stays locked, and the report names
+that other item with the file (`closersOnFile`), where a lock with no such item
+reads as somebody's in Canvas. The run that takes it off later does not open the
+file: the published item came to it as it was, and no mark in the state says so.
+That run names the file once more, with the item that is on it (`stillClosed`),
+and publishing the item again opens it. A lock on the file the item stays on is
+named in the same way when new bytes go over it, new contents or a binary of the
+same name in another folder: the gather read that file, so it takes no request.
+For an item that goes to another file the run asks Canvas before its upload: the
+file the item is on, the one it goes to, and what is in the folder it goes to
+when the state does not know that one.
 
 The other way round, a file that somebody opened in Canvas under an unpublished
 file item, or that a published one on the same file opened, stays open when a
