@@ -23,11 +23,12 @@ Three programs, all free, all standard:
 - **[VS Code](https://code.visualstudio.com/)**: the editor you will write in.
 - **[Node.js](https://nodejs.org/)**: the engine the tool runs on. You will
   never use it directly.
-- **[Git](https://git-scm.com/downloads)**: keeps the history of your course and
-  syncs it with GitHub.
+- **[Git](https://git-scm.com/downloads)**: keeps the history of your course.
 
-And one account: **[GitHub](https://github.com/signup)**, where your course
-lives online.
+You need no account to write a course, preview it and export it. Putting it
+online, as a backup or as a website, takes a free
+[GitHub](https://github.com/signup) account, and step 11 is early enough for
+that.
 
 ## 1. Install VS Code
 
@@ -44,7 +45,7 @@ VS Code and do this once:
    PATH**.
 
 That step lets you install the Coursewright extension from the terminal in step
-7 as well; the route by clicking works without it.
+6 as well; the route by clicking works without it.
 
 ## 2. Install Node.js
 
@@ -86,93 +87,81 @@ along.
 > follows is clicking a labelled button instead. You type a command, press
 > Enter, and wait for the prompt to come back before typing the next one.
 
-## 4. Create Your GitHub Account
+## 4. Make Your Course
 
-If you do not have one, sign up at
-[github.com/signup](https://github.com/signup) and verify your email address.
+One command makes the course, in a folder of its own. In VS Code, choose
+**File > Open Folder...** and open the folder where you keep your work:
+`Documents`, for example. Open the terminal with **Ctrl+\`** and type this, with
+a name that says which course it is. You will thank yourself when you have four
+of them.
 
-GitHub is where your course files live online. It is your backup and your
-history, and it runs the checks and the website of your course.
+```bash
+npx coursewright@beta new course-databases
+```
 
-## 5. Create Your Course Project
+`@beta` is for now: during the 2.0 beta it picks the newest beta. From 2.0.0 on,
+type `npx coursewright@latest new course-databases`.
 
-A new course starts from the **Coursewright starter**, a template: you make your
-own copy, and your copy is yours. Changes you make never affect the original,
-and you can make one copy per course. On GitHub, each copy is a **repository**:
-one project's files together with their whole history.
+The first time, `npx` shows the name and version of what it is about to
+download, `coursewright`, and asks `Ok to proceed? (y)`. Press Enter. The
+command then:
 
-1. Open the
-   [Coursewright starter](https://github.com/lars-derichter/coursewright-starter).
-2. Click **Use this template** at the top right, then **Create a new
-   repository**.
-3. Give it a name that says which course it is: `course-web-development`,
-   `course-databases`. You will thank yourself when you have four of them.
-4. Choose **Private** or **Public**, and click **Create repository**.
+1. writes the course into the new folder `course-databases`;
+2. starts its git history, without saving a first version yet: step 10 does
+   that;
+3. runs `npm install`, which downloads Coursewright and what it needs into
+   `node_modules/`. It takes a minute or two and prints a lot of text. The last
+   lines count vulnerabilities, which is expected:
+   [Troubleshooting](troubleshooting.md#npm-install-reports-vulnerabilities)
+   says what they are and why `npm audit fix --force` is a command to leave
+   alone;
+4. asks `Set up the course now: its name, its language and its look? [Y/n]`.
+   Press Enter for yes.
 
-> [!WARNING]
->
-> If you will keep exams or tests in the `evaluations/` folder, make the
-> repository **private**. A public repository is public: students can find it.
-> You can change this later under **Settings > General > Danger Zone**, and
-> educators can get a free GitHub Pro account with unlimited private
-> repositories through
-> [GitHub Education](https://education.github.com/discount_requests/application).
-
-Check the page header now says `github.com/YOUR-USERNAME/your-project-name`
-before continuing.
-
-## 6. Download It to Your Computer
-
-**Cloning** means downloading your project so you can work on it locally.
-
-1. On your project's GitHub page, click the green **Code** button and copy the
-   HTTPS URL.
-2. In VS Code, open the command palette (**Cmd/Ctrl+Shift+P**) and run **Git:
-   Clone**.
-3. Paste the URL when asked, then choose a folder where you keep your work:
-   `Documents`, for example.
-4. VS Code clones the project and asks whether to open it. Click **Open**.
-
-> [!TIP]
->
-> **Terminal:** open a terminal (**Ctrl+\`**) in the folder where you keep your
-> work, run `git clone` with your own URL, then use **File > Open Folder** on
-> the folder it creates.
->
-> ```bash
-> git clone https://github.com/YOUR-USERNAME/your-project-name.git
-> ```
-
-From here on, every step in this guide happens with this folder open in VS Code.
+The setup wizard turns the starter, a working example, into your course. It asks
+for the language of the labels students see, the course name and a line to go
+under it, the look of the site and the exports, and the notice and licence in
+the website's footer. Where it offers to replace a file with a template, say
+yes. Pressing Enter takes the answer it shows, and every answer can be changed
+later. Two questions at the end are worth a No today, which is what Enter gives
+you: keep the tutorial module, because step 8 uses it, and leave Canvas for
+step 11.
 
 > [!NOTE]
 >
-> Five things in the project are yours: `course/` (what students see),
-> `sources/` (lesson plans and notes), `context/` (the style guide and
-> course-design facts), `evaluations/` (exams and tests), and `README.md`. The
-> rest is settings you rarely open, and the tool itself is not in the project at
-> all: the next step installs it into `node_modules/`.
+> Five things in the course are yours: `course/` (what students see), `sources/`
+> (lesson plans and notes), `context/` (the style guide and course-design
+> facts), `evaluations/` (exams and tests), and `README.md`. The rest is
+> settings you rarely open, and the tool itself stays in `node_modules/`.
 
-## 7. Install the Tooling
+If something stops halfway, the command says what was made and which command
+finishes it. [The `new` command](cli-reference.md#new) has the details.
 
-One command, typed in the terminal. It is the one everybody types; the rest of
-this guide is clicking.
+Some people would rather have the course on GitHub before they write a word:
+[Starting from the Template Repository](git-and-github.md#starting-from-the-template-repository)
+is the route for them. It gives the same course and comes back here at step 6.
 
-```bash
-npm install
-```
+## 5. Open the Course
 
-Downloads Coursewright and what it needs into `node_modules/`. It takes a minute
-or two and prints a lot of text. The last lines count vulnerabilities and
-suggest `npm audit fix --force`: leave that command alone.
-[Troubleshooting](troubleshooting.md#npm-install-reports-vulnerabilities) says
-why.
+Choose **File > Open Folder...** again and open the new folder,
+`course-databases`. Open that folder itself and not the one above it: from here
+on, every step in this guide happens with the course folder open in VS Code.
 
-Then install the **Course Manager** extension, so every command from here on is
-a click:
+> [!TIP]
+>
+> **Terminal:** with the shell command from step 1, `code course-databases`
+> opens it.
+
+## 6. Install the Course Manager
+
+The **Course Manager** extension turns every command from here on into a click:
 
 1. Download
    [coursewright.vsix](https://coursewright.md/download/coursewright.vsix).
+   During the 2.0 beta, take the one under **Assets** of the newest beta on the
+   [releases page](https://github.com/lars-derichter/coursewright/releases)
+   instead: the download on coursewright.md belongs to 1.10.0 and warns that
+   your course is newer than it supports.
 2. In VS Code, open the Extensions view (the four squares in the activity bar),
    click the **...** menu at its top and choose **Install from VSIX...**.
 3. Pick the file you downloaded.
@@ -194,7 +183,7 @@ palette.
 > `code --install-extension coursewright.vsix` in the folder you downloaded it
 > to.
 
-## 8. The Course Manager Panel
+## 7. The Course Manager Panel
 
 Click the book icon in the activity bar. The panel shows your course as a tree:
 modules, the subsections inside them, and the items inside those. Click a row to
@@ -210,36 +199,21 @@ The tree already has one module in it, **Getting Started**, so there is
 something to click straight away. [VS Code integration](vscode.md) is the full
 reference for the panel.
 
-## 9. Make It Your Course
-
-The starter ships as a working example. The setup wizard turns it into yours.
-
-Open the command palette and run **Coursewright: Setup (First-Run Wizard)**. The
-panel's welcome view carries a Setup button of its own, but it only appears when
-the tree finds no modules; a fresh clone ships the **Getting Started** module,
-so the tree is never empty and that button never shows. The palette is the route
-that always works.
-
-The wizard runs in the shared **Coursewright** terminal and asks its questions
-there: your course name, the language of the labels students see, the look of
-the site and the exports, the notice and licence in the website's footer, and
-whether to remove the built-in tutorial module. It ends by offering to connect
-Canvas; skip that for now, the Canvas route in step 12 comes back to it. Answer,
-and it writes the configuration for you.
+To change an answer you gave the setup wizard, or to run it for the first time,
+open the command palette and run **Coursewright: Setup (First-Run Wizard)**. It
+asks its questions in the shared **Coursewright** terminal.
+[Customisation](customisation.md) explains every choice. If you work with an AI
+assistant, the `/course-setup` skill walks the same ground and writes the prose
+the command cannot; see [AI assistants](ai-assistants.md).
 
 > [!TIP]
 >
-> **Terminal:** `npx coursewright setup` runs the same wizard. `npx` runs the
-> `coursewright` command that `npm install` put in `node_modules/`, nothing
-> extra to install; every command in this project starts with
+> **Terminal:** `npx coursewright setup` runs the same wizard. Inside a course,
+> `npx` runs the Coursewright that `npm install` put in `node_modules/`, so no
+> version goes behind the name. Every command in this project starts with
 > `npx coursewright`, and `npx coursewright --help` lists them all.
 
-[Customisation](customisation.md) explains every choice and how to change it
-later. If you work with an AI assistant, the `/course-setup` skill walks the
-same ground and writes the prose the command cannot; see
-[AI assistants](ai-assistants.md).
-
-## 10. Preview Your Course
+## 8. Preview Your Course
 
 Click **Coursewright: Preview** in the panel's title bar. It starts the dev
 server, if it is not already running, and opens your browser at `localhost:3000`
@@ -258,11 +232,11 @@ Read the **Getting Started** module in that preview. It is the built-in
 tutorial, a working example of every content type a course can create on its
 own, and it teaches markdown, the folder layout and the daily workflow from the
 panel you just installed. Every page in it survives the trip to each of the
-publish routes in step 12. The same module is live at
+publish routes in step 11. The same module is live at
 [coursewright.md](https://coursewright.md/), so you can compare what you see
 with the published version.
 
-## 11. Write Something
+## 9. Write Something
 
 Click **Coursewright: New Module** in the panel's title bar. It asks for a name
 and adds the module after the last one; move it afterwards if it belongs
@@ -280,18 +254,49 @@ Write in the file that appears and watch it change in the preview.
 > create the same things. Unlike the panel, `new-module` also asks where to put
 > the new module.
 
-## 12. Publish It
+## 10. Save Your Work
+
+Committing is how you keep a version you can return to.
+
+Open the Source Control panel: the branch icon in the activity bar, or
+**Ctrl+Shift+G** (Windows, Linux) / **Cmd+Shift+G** (macOS). It lists every file
+you have changed, which the first time is the whole course. Stage a file with
+the **+** next to it, or stage everything with the **+** next to **Changes**.
+Type a short message in the box and click **Commit**.
+
+> [!TIP]
+>
+> **Terminal:** the same two steps, typed:
+>
+> ```bash
+> git add .
+> git commit -m "Start the course"
+> ```
+
+`add` selects the changes and `commit` records them with a message. Do this at
+the end of every writing session. Small, frequent commits are far easier to undo
+than one big one.
+
+Those versions are on your computer and nowhere else. For a copy online,
+[put the course on GitHub](git-and-github.md#putting-the-course-on-github): you
+do it once, and after that a click on **Sync Changes** sends every commit there.
+[Git and GitHub](git-and-github.md) also explains what is actually happening
+here.
+
+## 11. Publish It
 
 The same files publish three ways. Pick the route your course needs today; the
 other two stay open.
 
 ### A Website
 
-On GitHub, go to **Settings > Pages** and set **Source** to **GitHub Actions**;
-from then on, every push to GitHub (step 13 does the first one) rebuilds the
-public site at `https://YOUR-USERNAME.github.io/your-project-name/`.
-[Hosting](hosting.md) covers the paid-plan requirement for private repositories
-(free for educators) and what the site does and does not include.
+The website is published from GitHub, so
+[put the course there](git-and-github.md#putting-the-course-on-github) first.
+Then, on GitHub, go to **Settings > Pages** and set **Source** to **GitHub
+Actions**; from then on, every push to GitHub rebuilds the public site at
+`https://YOUR-USERNAME.github.io/your-project-name/`. [Hosting](hosting.md)
+covers the paid-plan requirement for private repositories (free for educators)
+and what the site does and does not include.
 
 ### A PDF or Word Handout
 
@@ -341,32 +346,6 @@ Open the course in Canvas. Your module is there.
 
 Whichever route you took, the other two read the same files: no route locks the
 others out, and nothing you wrote belongs to just one of them.
-
-## 13. Save Your Work
-
-Committing is how you keep a version you can return to.
-
-Open the Source Control panel: the branch icon in the activity bar, or
-**Ctrl+Shift+G** (Windows, Linux) / **Cmd+Shift+G** (macOS). It lists every file
-you have changed. Stage a file with the **+** next to it, or stage everything
-with the **+** next to **Changes**. Type a short message in the box, click
-**Commit**, then click **Sync Changes** to push it to GitHub.
-
-> [!TIP]
->
-> **Terminal:** the same three steps, typed:
->
-> ```bash
-> git add .
-> git commit -m "Add the first module"
-> git push
-> ```
-
-`add` selects the changes, `commit` records them with a message, and `push`
-uploads them to GitHub. Do this at the end of every writing session. Small,
-frequent commits are far easier to undo than one big one.
-
-[Git and GitHub](git-and-github.md) explains what is actually happening here.
 
 ## Where to Go Next
 

@@ -4,12 +4,11 @@ canvas_type: page
 published: true
 ---
 
-By now you have Git installed, a GitHub account, and a local copy of your course
-project. This page shows you how to use Git as part of your daily workflow:
-saving your work, backing it up to GitHub, and getting things back when you need
-to.
+By now you have Git installed and a course on your computer. This page shows you
+how to use Git as part of your daily workflow: saving your work, backing it up
+to GitHub, and getting things back when you need to.
 
-If you still need any of those, go back to
+If you still need either of those, go back to
 [What You Need](03-setting-up/01-what-you-need.md) and
 [Your Course Project](03-setting-up/02-your-course-project.md). The
 [git and GitHub guide](https://github.com/lars-derichter/coursewright/blob/main/docs/git-and-github.md)
@@ -29,25 +28,47 @@ your last commit.
    **Staged Changes** section at the top.
 3. **Commit.** Type a short message in the box at the top, then click **Commit**
    (or press **Ctrl+Enter** / **Cmd+Enter**).
-4. **Push.** Click **Sync Changes**. The first time, VS Code asks you to sign in
-   to GitHub, and remembers you after that.
-
-**Sync Changes** pulls as well as pushes, so it is also how you pick up work you
-committed on another machine.
+4. **Push.** Once your course is on GitHub, click **Sync Changes** to send your
+   commits there. It pulls as well as pushes, so it is also how you pick up work
+   you committed on another machine.
 
 > [!TIP]
 >
 > You do not have to stage everything at once. If you changed three files but
 > only want to commit two of them right now, stage those two.
 
+## Putting Your Course on GitHub
+
+Up to here, every version you save is on your own computer and nowhere else. Put
+the course on GitHub when you want a backup online, a second computer, or the
+course website. You do this once.
+
+1. Make an account at [github.com/signup](https://github.com/signup) if you do
+   not have one.
+2. Commit your work, as above.
+3. Open the command palette with **Cmd+Shift+P** (macOS) or **Ctrl+Shift+P**
+   (Windows, Linux) and run **Publish to GitHub**. VS Code asks you to sign in,
+   and remembers you after that.
+4. Check the name, and choose a **private** or a **public** repository. A
+   **repository** is one project’s files together with their whole history.
+   [Private is the safe choice](#keep-your-repository-private).
+
+If your course started on GitHub, from the template, it is already there.
+
+> [!TIP]
+>
+> **Terminal:** the
+> [git and GitHub guide](https://github.com/lars-derichter/coursewright/blob/main/docs/git-and-github.md)
+> has the two commands that do the same.
+
 ## From the Terminal
 
-The same three steps, typed:
+Saving your work, typed:
 
 ```bash
 git add .                                          # stage your changes
 git commit -m "Add intro page to database module"  # save a snapshot
-git push                                           # upload to GitHub
+git push                                           # upload, once it is on GitHub
 ```
 
 Commit early and often. A commit after every meaningful change beats one giant
@@ -68,8 +89,9 @@ committed along with everything else.
 
 ## Viewing History and Getting Things Back
 
-Nothing is ever truly lost. Every commit is a snapshot of your whole project,
-and the easiest place to browse them is GitHub itself.
+Nothing you committed is ever truly lost. Every commit is a snapshot of your
+whole project, and once your course is on GitHub, that is the easiest place to
+browse them.
 
 1. Open your repository and click the **commits** link near the top. You get
    every commit, newest first, and clicking one shows exactly what changed.
@@ -109,11 +131,12 @@ unlimited private repositories and other benefits. You can apply at
 1. Open the Source Control panel and click a page you changed to read the diff.
 2. Stage everything with the **+** next to **Changes**, type a message, and
    click **Commit**.
-3. Click **Sync Changes**.
+3. If your course is on GitHub, click **Sync Changes**.
 
 > [!CHECK]
 >
-> Your repository’s page on GitHub shows the commit, with your message on it.
+> The **Changes** list in the Source Control panel is empty. On GitHub, your
+> repository’s page shows the commit, with your message on it.
 
 > [!NOTE]
 >

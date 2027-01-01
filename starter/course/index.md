@@ -84,8 +84,8 @@ six.
   the same path as one long page, with the per-system detail spelled out.
 - **[What It Does Not Do](https://github.com/lars-derichter/coursewright/blob/main/docs/limitations.md)**:
   read this before committing a semester to it.
-- **[The starter](https://github.com/lars-derichter/coursewright-starter)**: the
-  **Use this template** button every new course starts from.
+- **Ready to try it?** `npx coursewright@latest new my-course` makes a course of
+  your own, once Node.js and git are on your computer.
 - **[The project on GitHub](https://github.com/lars-derichter/coursewright)**:
   the code and the documentation.
 - **[The source of this site](https://github.com/lars-derichter/coursewright/tree/main/starter/course/01-getting-started)**:

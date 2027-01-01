@@ -61,12 +61,12 @@ Coursewright is four products, all built and released from this repository:
   the website, the exports and the Canvas sync, with the themes, export styles,
   templates and these docs. A course installs it as a dependency, and runs it as
   `npx coursewright`.
-- **The starter**, the template repository
-  [`lars-derichter/coursewright-starter`](https://github.com/lars-derichter/coursewright-starter):
-  what a new course starts from. **Use this template** gives you a repository
-  holding a tutorial module, the two guides your AI assistant writes from, the
-  workflows that check and publish the course, and a `package.json` that
-  installs the engine.
+- **The starter**, what a new course starts from: a tutorial module, the two
+  guides your AI assistant writes from, the workflows that check and publish the
+  course, and a `package.json` that installs the engine. It ships inside the
+  engine, and `npx coursewright new` makes a course from it. From 2.0.0 on it is
+  a template repository on GitHub as well, for an author who would rather
+  [start there](docs/git-and-github.md#starting-from-the-template-repository).
 - **The VS Code extension**, Course Manager: a sidebar and command palette for
   every command, as a download,
   [`coursewright.vsix`](https://coursewright.md/download/coursewright.vsix). It
@@ -133,23 +133,36 @@ experience with VS Code, the terminal, or git.
 
 The short version, if you have done this sort of thing before:
 
-1. Click **Use this template** on
-   [the starter repository](https://github.com/lars-derichter/coursewright-starter)
-   and create your course repository.
-2. Clone it, install Node.js 24+, and run `npm install`.
-3. Install the Coursewright extension for VS Code:
-   [download `coursewright.vsix`](https://coursewright.md/download/coursewright.vsix)
-   and choose **Install from VSIX...** in the Extensions view
-   ([how](docs/vscode.md#installation)). A book icon appears in the activity
-   bar: the Course Manager panel, which is where the rest of this happens by
-   clicking.
-4. Make it your course with `npx coursewright setup`: it asks for the language,
-   the name and the look, and puts the matching templates in place (see
-   [customisation](docs/customisation.md)). Preview the built-in tutorial module
-   with `npm start`.
+1. With Node.js 24+ and git installed, go to the folder where you keep your work
+   and make the course:
+
+   ```bash
+   npx coursewright@beta new my-course
+   ```
+
+   During the 2.0 beta that is the command; from 2.0.0 on it is
+   `npx coursewright@latest new my-course`. It writes the course into
+   `my-course/`, starts its git history, installs Coursewright in it, and offers
+   to run the setup wizard, which asks for the language, the name and the look
+   (see [customisation](docs/customisation.md)). No GitHub account needed.
+
+2. Preview it, tutorial module included, at `localhost:3000`:
+
+   ```bash
+   cd my-course
+   npm start
+   ```
+
+3. Open `my-course` in VS Code and install the Coursewright extension
+   ([where to get it and how](docs/first-course.md#6-install-the-course-manager)).
+   A book icon appears in the activity bar: the Course Manager panel, which is
+   where the rest of this happens by clicking.
+4. Commit the course, and
+   [put it on GitHub](docs/git-and-github.md#putting-the-course-on-github) when
+   you want it there.
 5. Publish, to whichever of the three targets you need:
    - **Website**: switch on [GitHub Pages](docs/hosting.md); publishing is one
-     repository setting.
+     setting of the repository on GitHub.
    - **PDF or Word**: [export](docs/exporting.md) an item, a module, or the
      whole course.
    - **Canvas**: back up the Canvas course ([how](docs/backups.md)), connect it

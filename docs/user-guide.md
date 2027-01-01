@@ -11,34 +11,20 @@ guide. If anything fails along the way, check
 ## Getting Started
 
 [Your first course, step by step](first-course.md) is the full walkthrough:
-installing VS Code, Node.js and git, creating the project from the starter
-template, cloning it, and publishing a first module. It assumes no prior
-experience.
+installing VS Code, Node.js and git, making the course with
+`npx coursewright new`, installing the extension, and publishing a first module.
+It assumes no prior experience. The [quick start](../README.md#quick-start) has
+the same route in a few lines. The rest of this guide starts from a course that
+is there, installed, and open in VS Code.
 
-The short version, for the impatient:
-
-```bash
-git clone https://github.com/YOUR-USERNAME/your-project-name.git
-cd your-project-name
-npm install              # installs Coursewright into node_modules/
-npm start                # preview at localhost:3000
-npx coursewright setup         # name, language, look, templates
-npx coursewright init          # Canvas credentials (only if you sync with Canvas)
-```
-
-For the **Course Manager** panel, download
-[coursewright.vsix](https://coursewright.md/download/coursewright.vsix) and
-choose **Install from VSIX...** from the **...** menu of the Extensions view; it
-is on no marketplace. A book icon appears in the activity bar, showing your
-modules and items as a tree.
-
-That panel is the shorter route to everything below. Each section names the
-button or menu entry first and the command second, because the panel runs the
-same CLI underneath. Node.js 24+ is the only requirement, and `npx` runs the
-`coursewright` command `npm install` put in `node_modules/`, so there is nothing
-else to install. The panel runs that same `node`, so it has to be on the PATH VS
-Code starts with; [VS Code Integration](vscode.md#installation) says what to do
-when it is not.
+The **Course Manager** panel, which the extension adds behind a book icon in the
+activity bar, shows your modules and items as a tree. It is the shorter route to
+everything below. Each section names the button or menu entry first and the
+command second, because the panel runs the same CLI underneath. Node.js 24+ is
+the only requirement, and `npx` runs the `coursewright` command `npm install`
+put in `node_modules/`, so there is nothing else to install. The panel runs that
+same `node`, so it has to be on the PATH VS Code starts with;
+[VS Code Integration](vscode.md#installation) says what to do when it is not.
 
 > [!WARNING]
 >

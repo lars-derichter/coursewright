@@ -4,72 +4,68 @@ canvas_type: page
 published: true
 ---
 
-A new course starts from the **Coursewright starter**, a **template**: you make
-your own copy, and your copy is yours. Nothing you do to it touches the
-original, and you can make one copy per course. On GitHub each copy is a
-**repository**, one project’s files together with their whole history.
+One command makes a new course. It starts from the **Coursewright starter**, the
+working example you are reading now, and everything in it is yours from the
+first minute. You can make as many courses as you like, each in its own folder.
 
-## Make Your Copy
+If you are reading this in your own copy of the course, you have done this step.
+Go on to [The Course Manager](03-course-manager.md).
 
-1. Open the Coursewright starter on GitHub:
-   [github.com/lars-derichter/coursewright-starter](https://github.com/lars-derichter/coursewright-starter).
-2. Click **Use this template** at the top right, then **Create a new
-   repository**.
-3. Give it a name that says which course it is: `course-web-development`,
-   `course-databases`. You will thank yourself once you have four of them.
-4. Choose **Private** or **Public**, then click **Create repository**.
+## Make Your Course
 
-> [!WARNING]
->
-> If you will keep exams or tests in the `evaluations/` folder, make the
-> repository **private**. A public repository is public, and students can find
-> it. You can change this later under **Settings > General > Danger Zone**, and
-> educators can get a free GitHub Pro account, with unlimited private
-> repositories, through
-> [GitHub Education](https://education.github.com/discount_requests/application).
+1. In VS Code, choose **File > Open Folder...** and open the folder where you
+   keep your work.
+2. Open the terminal with **Ctrl+\`**.
+3. Type this, with a name that says which course it is: `web-development`,
+   `databases`. You will thank yourself once you have four of them.
 
-## Download It to Your Computer
+   ```bash
+   npx coursewright@beta new my-course
+   ```
 
-**Cloning** is downloading your project so you can work on it on your own
-machine.
+4. The first time, `npx` names what it is about to download and asks
+   `Ok to proceed? (y)`. Press Enter.
 
-1. On your project’s page on GitHub, click the green **Code** button and copy
-   the HTTPS URL.
-2. In VS Code, press **Cmd+Shift+P** (macOS) or **Ctrl+Shift+P** (Windows,
-   Linux) and run **Git: Clone**.
-3. Paste the URL, then pick the folder where you keep your work.
-4. VS Code clones the project and asks whether to open it. Click **Open**.
+`@beta` is the version to type during the 2.0 beta. Once 2.0.0 is out, it is
+`@latest`.
+
+The command writes your course into a new folder and starts its git history.
+Then it downloads Coursewright itself, and what it runs on, into a folder called
+`node_modules`. That takes a minute or two and prints a lot of text along the
+way.
+
+At the end it asks whether you want to set up the course now. Say yes, and it
+asks for the name, the language and the look. Press Enter on any question to
+keep what it proposes: you can run the setup again whenever you like, with
+**Coursewright: Setup (First-Run Wizard)** in the command palette (terminal:
+`npx coursewright setup`).
 
 > [!TIP]
 >
-> **Terminal:** open a terminal in the folder where you keep your work, run
-> `git clone` with your own URL, then use **File > Open Folder** on the folder
-> it creates.
->
-> ```bash
-> git clone https://github.com/YOUR-USERNAME/your-project-name.git
-> ```
+> The setup also offers to remove this tutorial. Keep it until you have worked
+> through it.
 
-Open the project folder itself, not a folder above it. Every step from here on
+## Open It
+
+Choose **File > Open Folder...** again and open the new folder, `my-course`.
+Open that folder itself, not the folder above it. Every step from here on
 assumes it is the folder you have open in VS Code.
 
-## Install What the Project Needs
+## Or Start on GitHub
 
-One command, in VS Code’s terminal:
+Would you rather have your course online from the first minute? Then start from
+the template on GitHub instead. That route needs a GitHub account, and a few
+more steps. The
+[git and GitHub guide](https://github.com/lars-derichter/coursewright/blob/main/docs/git-and-github.md)
+has them.
 
-```bash
-npm install
-```
-
-It downloads Coursewright itself, and what it runs on, into a folder called
-`node_modules`. It takes a minute or two and prints a lot of text along the way.
-You run it once now, and again whenever you move to a new version of
-Coursewright.
+You don’t lose anything by choosing the command: you can put the course on
+GitHub at any time, and [Git Workflow](../07-git-workflow.md) shows how.
 
 ## Try It
 
-1. Clone your project and open the folder in VS Code.
-2. Open the terminal with **Ctrl+\`** and run `npm install`.
+1. Make your course and open its folder in VS Code.
+2. Open the terminal with **Ctrl+\`**.
 3. Run `npx coursewright --help`.
 
 > [!CHECK]
@@ -79,6 +75,5 @@ Coursewright.
 
 > [!NOTE]
 >
-> [Your first course, step by step](https://github.com/lars-derichter/coursewright/blob/main/docs/first-course.md#5-create-your-course-project)
-> walks the same two steps and says what to check on the GitHub page before you
-> carry on.
+> [Your first course, step by step](https://github.com/lars-derichter/coursewright/blob/main/docs/first-course.md#4-make-your-course)
+> walks the same steps and says more about what the setup asks.

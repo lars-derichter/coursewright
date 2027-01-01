@@ -9,8 +9,10 @@ takes one setting on GitHub and no command at all.
 
 ## Switching It On
 
-Open your repository on GitHub and go to **Settings > Pages**. Set **Source** to
-**GitHub Actions**. That is the whole setup.
+Your course has to be on GitHub for this;
+[Git Workflow](../07-git-workflow.md#putting-your-course-on-github) shows how to
+get it there. Open your repository and go to **Settings > Pages**. Set
+**Source** to **GitHub Actions**. That is the whole setup.
 
 From then on, every push to GitHub rebuilds and republishes the site. The
 address is `https://YOUR-USERNAME.github.io/your-project-name/`. If you own a

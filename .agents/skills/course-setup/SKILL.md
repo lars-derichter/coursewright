@@ -32,9 +32,10 @@ only what the author asks for.
      `footer.license: CC-BY-NC-SA-4.0`) is an answer the author already gave.
    - `course/LICENSE.md`: which licence the course content is under, so the
      footer's licence button can match it.
-   - `README.md`: if its H1 is still `# Coursewright`, it is the tooling's
-     README and needs replacing. Otherwise it is the author's, and the course
-     name, overview and module table in it are facts, not placeholders.
+   - `README.md`: if its H1 is still `# Coursewright Course`, the starter's, or
+     `# Coursewright`, the 1.x template's, it needs replacing. Otherwise it is
+     the author's, and the course name, overview and module table in it are
+     facts, not placeholders.
    - `context/course-context.md` and `context/writing-style.md`: whether each
      still holds shipped content or has been written in.
    - `course/`: which modules exist, and whether `01-getting-started/` is still

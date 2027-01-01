@@ -15,11 +15,11 @@ The website only contains your `course/` folder. The `evaluations/` and
 `sources/` folders are never built into the site, so your exam materials stay
 out of the public version even though they live in the same repository.
 
-This page assumes your course lives on GitHub, which
-[your first course](first-course.md) sets up and
-[git and GitHub basics](git-and-github.md) explains. One requirement carries a
-price tag: publishing from a **private** repository needs a paid GitHub plan,
-free for educators, as the next section explains.
+This page assumes your course lives on GitHub.
+[Putting the Course on GitHub](git-and-github.md#putting-the-course-on-github)
+gets it there. One requirement carries a price tag: publishing from a
+**private** repository needs a paid GitHub plan, free for educators, as the next
+section explains.
 
 ## Public Site, Private Repository
 

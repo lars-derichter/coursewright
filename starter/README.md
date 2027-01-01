@@ -7,25 +7,28 @@ Canvas LMS.
 
 ## Getting Started
 
-You need [Node.js](https://nodejs.org/) 24 or later and git. In the folder this
-repository is cloned into, install Coursewright first:
+You need [Node.js](https://nodejs.org/) 24 or later and git. If there is no
+`node_modules/` in the course folder, as in one you cloned from GitHub, install
+Coursewright first:
 
 ```bash
 npm install
 ```
 
-That puts the `coursewright` command in `node_modules/`. Every command below
-needs it: before `npm install`, `npx coursewright` finds nothing to run and
-offers to download a release from the npm registry instead of the one this
-course installs, so answer no and install first.
+That puts the `coursewright` command in `node_modules/`, as
+`npx coursewright new` does when it makes a course. Every command below needs
+it: before that, `npx coursewright` finds nothing to run and offers to download
+a release from the npm registry instead of the one this course installs, so
+answer no and install first.
 
 `npm install` ends by counting vulnerabilities. That is expected: they are in
 the tools that build the website on your own computer, not in the pages your
 students read. Do not run the `npm audit fix --force` it suggests, which breaks
 the course's tooling.
 
-Then make the course your own. The setup wizard asks for the course name, the
-language and the look, and replaces this README with one for your course:
+Then make the course your own, if you have not done so while it was made. The
+setup wizard asks for the course name, the language and the look, and replaces
+this README with one for your course:
 
 ```bash
 npx coursewright setup
@@ -47,6 +50,11 @@ npm start
 - `evaluations/` and `sources/`: tests, lesson plans and notes. Neither is
   published.
 - `course.config.yml`: the course name, language, colours and export style.
+
+The course is under git on your computer. Put it on GitHub when you want a
+backup there, or the website:
+[Git and GitHub](https://github.com/lars-derichter/coursewright/blob/main/docs/git-and-github.md)
+has the steps.
 
 The
 [Coursewright documentation](https://github.com/lars-derichter/coursewright/tree/main/docs)

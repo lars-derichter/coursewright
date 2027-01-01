@@ -249,8 +249,10 @@ which a clone made with `--no-tags` lacks; `npm run test:pack` migrates the real
 `v1.10.0` tree when the tag is there. CI fetches the 1.x tags, and there a
 missing `v1.10.0` fails both the regeneration test and the pack test's
 migration. [`docs/migrating-to-2.md`](docs/migrating-to-2.md) is the guide. It
-and the `new` and `migrate` entries in `docs/cli-reference.md` write the command
-for the 2.0 beta, `npx coursewright@beta migrate`, and all change at 2.0.0.
+and every other page that gives `new` or `migrate` write the command for the 2.0
+beta, `npx coursewright@beta migrate`, and all change at 2.0.0:
+`node scripts/release-wording.js 2.0.0` lists what is left, and `npm test` fails
+on it from that version on.
 
 A course adds commands of its own through `commands:` in `course.config.yml`:
 project-relative CommonJS files exporting `register(program, api)`, loaded by

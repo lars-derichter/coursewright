@@ -16,6 +16,9 @@ marketplace, so a search for it there finds nothing.
 
 1. Download
    [coursewright.vsix](https://coursewright.md/download/coursewright.vsix).
+   During the 2.0 beta, take the one under **Assets** of the newest beta on the
+   [releases page](https://github.com/lars-derichter/coursewright/releases)
+   instead. The one on coursewright.md belongs to version 1.10.0.
 2. In VS Code, open the Extensions view (the four squares in the activity bar),
    click the **…** menu at its top and choose **Install from VSIX...**.
 3. Pick the file you downloaded, then run **Developer: Reload Window** from the

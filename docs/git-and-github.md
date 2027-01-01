@@ -3,21 +3,24 @@
 What git and GitHub are, why this project uses them, and the handful of commands
 you need. No prior experience required.
 
-This is the background reading. For the steps in order (install, create the
-project, clone it, publish a module), follow
+This is the background reading. For the steps in order (install, make the
+course, preview it, publish a module), follow
 [Your first course, step by step](first-course.md), which installs git along the
-way.
+way and needs no GitHub account. The two steps that do, putting a course on
+GitHub and starting one from the template repository, are told here.
 
 ## What Are Git and GitHub?
 
 **Git** is a version control tool that keeps track of every change you make to
 your files. Think of it as an unlimited undo history for your entire project. If
 you make a mistake or want to go back to an earlier version, Git makes that
-easy.
+easy. It works on your own computer, without an account.
 
-**GitHub** is a website that hosts Git projects online. It lets you store a
-backup of your work in the cloud, collaborate with others, and easily get
-updates from the original Coursewright project.
+**GitHub** is a website that hosts Git projects online, each one as a
+**repository**: the files of one project together with their whole history. It
+lets you store a backup of your work in the cloud, collaborate with others, and
+publish the course as a website. A course does not need it to be written,
+previewed or exported.
 
 ## Creating a GitHub Account
 
@@ -44,7 +47,7 @@ git --version
 
 If you see a version number (e.g. `git version 2.43.0`), Git is already
 installed and you can skip ahead to
-[Template repositories](#template-repositories).
+[Putting the course on GitHub](#putting-the-course-on-github).
 
 ### Windows
 
@@ -90,17 +93,87 @@ sudo dnf install git
 > git config --global user.email "your.email@example.com"
 > ```
 
-## Template Repositories
+## Putting the Course on GitHub
 
-A course starts from the Coursewright starter, a **template repository**: you
-create your own independent copy from it. Your project won't affect the
-original, and you can create as many copies as you need, one per course. The
-tooling itself is not copied: your project installs it with `npm install`, and a
-new release reaches your course as a version bump that leaves your content
-alone; see [Updating your project](updating-your-project.md).
+`npx coursewright new` makes a course with a git history on your own computer.
+Put it on GitHub on the day you want a backup online, a second computer, a
+colleague on the course, or the website. Nothing in the course changes when you
+do.
 
-[Your first course](first-course.md#5-create-your-course-project) walks through
-making that copy.
+You need a [GitHub account](#creating-a-github-account) and at least one commit,
+which [the first course guide](first-course.md#10-save-your-work) makes in its
+step 10.
+
+1. In VS Code, with the course folder open, open the command palette
+   (**Cmd/Ctrl+Shift+P**) and run **Publish to GitHub**.
+2. Sign in to GitHub when VS Code asks.
+3. Check the name it proposes, and choose between a private and a public
+   repository. Choose **private** if you will keep exams or tests in
+   `evaluations/`; [Keeping Your Project Private](#keeping-your-project-private)
+   says why.
+
+From then on, **Sync Changes** in the Source Control panel sends every commit
+there. Open the repository on GitHub to check that your files have arrived.
+
+> [!TIP]
+>
+> **Terminal:** make an empty repository at
+> [github.com/new](https://github.com/new), without a README, a `.gitignore` or
+> a licence, since the course has its own. Then, in the course folder:
+>
+> ```bash
+> git remote add origin https://github.com/YOUR-USERNAME/your-project-name.git
+> git push -u origin main
+> ```
+
+## Starting from the Template Repository
+
+For an author who wants the course on GitHub from the first minute, there is a
+second way to start: `lars-derichter/coursewright-starter`, a **template
+repository** on GitHub. It holds the same course `npx coursewright new` makes,
+and your copy of it is a repository of your own. Changes you make never affect
+the original, and you can make one copy per course. During the 2.0 beta it is
+not there yet: the first stable release fills it, and until then the way to
+start is [the `new` command](first-course.md#4-make-your-course).
+
+You need the three programs from
+[your first course](first-course.md#what-you-will-install) and a
+[GitHub account](#creating-a-github-account).
+
+1. Sign in to GitHub, open `github.com/lars-derichter/coursewright-starter`,
+   click **Use this template** at the top right and choose **Create a new
+   repository**.
+2. Give it a name that says which course it is, such as `course-databases`.
+   Choose **Private** or **Public**, with
+   [the same warning about exams](#keeping-your-project-private), and click
+   **Create repository**.
+3. **Cloning** downloads the repository so you can work on it. On its GitHub
+   page, click the green **Code** button and copy the HTTPS URL. In VS Code,
+   open the command palette, run **Git: Clone**, paste the URL and choose the
+   folder where you keep your work. Click **Open** when VS Code asks.
+4. Open the terminal with **Ctrl+\`** and install Coursewright in the course:
+
+   ```bash
+   npm install
+   ```
+
+5. Run the setup wizard, **Coursewright: Setup (First-Run Wizard)** in the
+   command palette once the extension is installed, or now in the terminal:
+
+   ```bash
+   npx coursewright setup
+   ```
+
+[Your first course](first-course.md#6-install-the-course-manager) goes on from
+there, at step 6.
+
+> [!TIP]
+>
+> **Terminal:** for step 3, `git clone` with your own URL does the same.
+>
+> ```bash
+> git clone https://github.com/YOUR-USERNAME/your-project-name.git
+> ```
 
 ## Keeping Your Project Private
 
@@ -193,5 +266,5 @@ your own and the file still describes the original. Troubleshooting covers
 
 ## Next Steps
 
-With git and GitHub set up, continue with
-[Your first course, step by step](first-course.md).
+Back to [Your first course, step by step](first-course.md), or on to
+[Hosting](hosting.md) to publish the website from the repository you just made.

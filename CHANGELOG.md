@@ -628,6 +628,13 @@ carries out and
   made and what finishes it. `--no-install` leaves the install for later. The
   package carries the starter for it, tutorial included, which takes it from 1.4
   to 2.0 MB. See [CLI Reference](docs/cli-reference.md#new).
+- The guides and the tutorial start a first course at `npx coursewright new`:
+  the README's quick start, [Your First Course](docs/first-course.md), which
+  tells the steps in full, and the tutorial's setup pages. A GitHub account is
+  no longer one of the first steps.
+  [Git and GitHub](docs/git-and-github.md#putting-the-course-on-github) has the
+  step that puts an existing course there, and the route from the template
+  repository.
 - The starter is what a new course starts from, in the package and as the
   template repository `lars-derichter/coursewright-starter`, built from
   `starter/` by the same code at each release. It holds the tutorial module, the
@@ -635,8 +642,7 @@ carries out and
   on Coursewright, its own `README.md`, `AGENTS.md`, the two workflow callers,
   ignore files and editor settings, and the skills, already installed.
   `npx coursewright setup` offers to replace its README, as it does the 1.x
-  template's. See
-  [Your First Course](docs/first-course.md#5-create-your-course-project).
+  template's. See [Your First Course](docs/first-course.md#4-make-your-course).
 - `npx coursewright upgrade` brings the files Coursewright keeps in a course up
   to date after the course moves to a new version: the workflows in
   `.github/workflows/` that call Coursewright's, the block between the

@@ -21,6 +21,9 @@ decides which of the later templates you want.
 
 ## Run the Wizard First
 
+`npx coursewright new` offers the setup wizard as it makes the course. To run it
+later, or again:
+
 ```bash
 npx coursewright setup
 ```

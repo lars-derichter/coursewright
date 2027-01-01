@@ -4,14 +4,13 @@ canvas_type: page
 published: true
 ---
 
-Coursewright lives on GitHub, at
-[github.com/lars-derichter/coursewright](https://github.com/lars-derichter/coursewright).
-You don’t download it from there like an app: you make your own copy of a
-starter project, one per course, and the next page shows you how.
+You don’t install Coursewright like an app. One command makes a course, with
+Coursewright inside it, and the next page shows you how. You do that once per
+course.
 
-First, your computer needs four things, all free: three programs and one
-account. You install them once and then forget about them. If you already have
-them, go straight to [Your Course Project](02-your-course-project.md).
+First, your computer needs three programs, all free. You install them once and
+then forget about them. If you already have them, go straight to
+[Your Course Project](02-your-course-project.md).
 
 Take them in the order below. On macOS the git install runs from inside VS Code,
 so VS Code comes first.
@@ -44,8 +43,7 @@ it is 24 or higher, and accept the installer’s defaults.
 
 ## Git
 
-Git keeps the history of your course and syncs it with GitHub. How you install
-it depends on your system.
+Git keeps the history of your course. How you install it depends on your system.
 
 - **Windows:** download the installer from
   [git-scm.com/downloads](https://git-scm.com/downloads) and click through it.
@@ -63,10 +61,11 @@ git config --global user.email "your.email@example.com"
 
 ## A GitHub Account
 
-GitHub is where your course lives online. It is your backup, your history, and
-the way you pull in improvements to the tooling later. If you do not have an
-account, sign up at [github.com/signup](https://github.com/signup) and verify
-your email address.
+You can leave this one for later. GitHub is where your course can live online,
+as a backup and as a website. Writing, previewing and exporting work without it,
+and [Git Workflow](../07-git-workflow.md) says when you need it. If you would
+rather have the account now, sign up at
+[github.com/signup](https://github.com/signup) and verify your email address.
 
 ## Try It
 
@@ -81,6 +80,6 @@ your email address.
 > [!NOTE]
 >
 > [Your first course, step by step](https://github.com/lars-derichter/coursewright/blob/main/docs/first-course.md#1-install-vs-code)
-> covers these same four installs with the per-system detail, and
+> covers the same installs with the per-system detail, and
 > [Troubleshooting](https://github.com/lars-derichter/coursewright/blob/main/docs/troubleshooting.md)
 > has the common failures.
