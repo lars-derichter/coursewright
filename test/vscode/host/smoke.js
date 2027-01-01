@@ -21,8 +21,9 @@ const path = require('path');
  * 1. the extension is awake in a folder that holds a course before anything was
  *    clicked, and asleep in any other until a command asks for it;
  * 2. every command the packaged manifest declares is registered in the host,
- *    and no `course.` command is registered that the manifest does not
- *    declare. `extension.live.test.js` already asserts that pairing, and
+ *    and no `coursewright.` command is registered that the manifest does not
+ *    declare, the ones VS Code adds for the view aside.
+ *    `extension.live.test.js` already asserts that pairing, and
  *    catches every `register*Commands` deletion on its own — this is not
  *    the gap WP18 left. What it reads is the *source* manifest against a
  *    *stub* registry; what this reads is the manifest the host parsed out of
@@ -79,6 +80,9 @@ const THIN_MODULES = ['01-alpha', '02-beta'];
 
 /** The identifier the packaged extension installs under: publisher.name. */
 const EXTENSION_ID = 'lars-derichter.coursewright';
+
+/** What every command id of the extension starts with. */
+const ID_PREFIX = 'coursewright.';
 
 /** The module the welcome view, the README and `docs/first-course.md` point at. */
 const TUTORIAL_MODULE = '01-getting-started';
@@ -348,12 +352,33 @@ check(
         'register*Commands call is missing from activate().',
     );
 
-    // The other direction. `course.` is what every id in this extension is
-    // spelled with, so a stray registration is caught by prefix; one registered
-    // under a foreign prefix would not be, and nothing here pretends otherwise.
+    // The other direction. `coursewright.` is what every id in this extension
+    // is spelled with, so a stray registration is caught by prefix; one
+    // registered under a foreign prefix would not be, and nothing here pretends
+    // otherwise. The prefix is held to the manifest first: after the ids were
+    // renamed from `course.` this looked for the old one, found nothing and
+    // passed whatever was registered.
+    const offPrefix = declared.filter((id) => !id.startsWith(ID_PREFIX));
+    assert.deepEqual(
+      offPrefix,
+      [],
+      `${offPrefix.join(', ')} — declared without the prefix ${ID_PREFIX}, ` +
+        'which is what the check below knows a command of this extension by',
+    );
+    // VS Code registers commands of its own under the id of a contributed
+    // view (`coursewright.tree.focus` and its like). Those are the editor's,
+    // so an id below a view's is left out, a stray one of ours included.
+    const viewPrefixes = Object.values(ext.packageJSON.contributes.views)
+      .flat()
+      .map((view) => `${view.id}.`);
     const declaredSet = new Set(declared);
     const undeclared = [...registered]
-      .filter((id) => id.startsWith('course.') && !declaredSet.has(id))
+      .filter(
+        (id) =>
+          id.startsWith(ID_PREFIX) &&
+          !declaredSet.has(id) &&
+          !viewPrefixes.some((prefix) => id.startsWith(prefix)),
+      )
       .sort();
     assert.deepEqual(
       undeclared,

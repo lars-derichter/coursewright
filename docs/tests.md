@@ -524,15 +524,16 @@ and the host disagree, the stub wins and nobody finds out. This one boots a real
 VS Code, installs the extension, and asserts six things inside it: the extension
 is awake in a folder that holds a course before anything was clicked, with the
 context key that shows the Canvas commands set, every command the manifest
-declares is registered in the host and no `course.` command is registered that
-it does not declare, the tree returns the tutorial module, the provider
-`activate()` built is bound to a tree view and the contributed
-`coursewright.tree` sidebar is the view it is bound to, the twelve
-context-menu-only commands are gated out of the palette, and the background
-runner starts the real CLI. That last one runs `coursewright --version` through
-the installed extension's own `runCli` and requires a clean exit, so it needs a
-Node.js 24 or later on the PATH the test window inherits. It reads and writes
-nothing, which is why it is the one CLI command the smoke test runs.
+declares is registered in the host and no `coursewright.` command is registered
+that it does not declare (the ones VS Code adds under the view's id aside), the
+tree returns the tutorial module, the provider `activate()` built is bound to a
+tree view and the contributed `coursewright.tree` sidebar is the view it is
+bound to, the twelve context-menu-only commands are gated out of the palette,
+and the background runner starts the real CLI. That last one runs
+`coursewright --version` through the installed extension's own `runCli` and
+requires a clean exit, so it needs a Node.js 24 or later on the PATH the test
+window inherits. It reads and writes nothing, which is why it is the one CLI
+command the smoke test runs.
 
 It boots the editor four times. The first run opens a copy of the 1.x layout the
 launcher builds in the system temp directory, with the CLI in `cli/index.js`
