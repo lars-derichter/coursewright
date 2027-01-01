@@ -373,6 +373,13 @@ jobs:
     # hand.
     needs: [plan, release, publish]
     runs-on: ubuntu-latest
+    # Where the deploy key is kept. A repository secret is there for a run of
+    # any workflow on any branch; one of an environment only for a job that
+    # names it, and `starter` lets in a run of a `v*.*.*` tag alone, once the
+    # owner has made that rule; docs/contributing.md says how, under "The
+    # Publishing Environments". A key stored as a repository secret is found
+    # too.
+    environment: starter
     # Fifteen minutes of it are the longest wait for npm.
     timeout-minutes: 30
     # Read-only: the push goes out with a deploy key of the starter repository,

@@ -821,10 +821,13 @@ npm compares the two before it accepts a provenance statement.
 
 A registry recognises a release by the repository and the name of the workflow
 file, and a copy of that file on any branch has the same name. So each of the
-two jobs that publish runs in a GitHub environment, which only a run of a
-release tag can enter, and each registry is told the environment's name. There
-is one per workflow, because one for both would let an extension tag into the
-npm publish.
+two jobs that publish to a registry runs in a GitHub environment, which only a
+run of a release tag can enter, and each registry is told the environment's
+name. There is one per workflow, because one for both would let an extension tag
+into the npm publish. The `starter` job has a third, for the same reason in
+another form: it pushes with a deploy key, and a secret of the repository is
+there for a run of any workflow on any branch, while a secret of an environment
+is there only for a job that the environment lets in.
 
 Once, under **Settings**, **Environments**, **New environment**:
 
@@ -835,10 +838,14 @@ Once, under **Settings**, **Environments**, **New environment**:
 2. Make a second one, `extension`, in the same way, with the tag pattern
    `extension-v*`. Under **Environment secrets**, add `OVSX_PAT`, which
    [Releasing the Extension](#releasing-the-extension) describes.
-3. Give each name to its registry: `npm` in
+3. Make a third, `starter`, with the tag pattern `v*.*.*` as for `npm`. Under
+   **Environment secrets**, add `STARTER_DEPLOY_KEY`, which
+   [Publishing the Starter](#publishing-the-starter) describes.
+4. Give each name to its registry: `npm` in
    [npm's trusted publisher](#setting-up-the-npm-publish), `extension` in
    [the Marketplace's policy](#releasing-the-extension). Open VSX takes a token
-   and compares no environment.
+   and compares no environment, and the starter repository knows the key and
+   nothing else.
 
 GitHub makes an environment that a workflow names and nobody has created,
 without any rule. So a release before this setup is not held up by GitHub, and
@@ -945,8 +952,11 @@ finishes the release once this is set up. Once:
 2. Make a key pair for it, `ssh-keygen -t ed25519 -f starter-key -N ""`, and add
    the public half, `starter-key.pub`, as a deploy key of the starter repository
    with **Allow write access**.
-3. Store the private half, `starter-key`, as the repository secret
-   `STARTER_DEPLOY_KEY` of this repository, then delete both files.
+3. Store the private half, `starter-key`, as the secret `STARTER_DEPLOY_KEY` of
+   the environment `starter` of this repository, which
+   [The Publishing Environments](#the-publishing-environments) sets up, then
+   delete both files. The job finds a repository secret of that name as well,
+   but so does a run of any workflow on any branch.
 
 A release whose run is too old to re-run, which GitHub allows for thirty days,
 gets its starter from a manual run of the release workflow, started from its tag

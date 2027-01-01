@@ -487,6 +487,29 @@ describe('the credentials of a release', () => {
     ]);
   });
 
+  it('are stored in an environment wherever a job reads a secret', () => {
+    // A repository secret is there for a run of any workflow on any branch;
+    // one of an environment only for a job that names it, and the
+    // environment's rule on tags says which runs those are.
+    const reading = [];
+    for (const name of workflowNames(WORKFLOWS)) {
+      for (const [jobName, job] of Object.entries(workflow(name).jobs)) {
+        const names = new Set(
+          [...JSON.stringify(job).matchAll(/\bsecrets\.(\w+)/g)]
+            .map(([, secret]) => secret)
+            .filter((secret) => secret !== 'GITHUB_TOKEN'),
+        );
+        assert.notEqual(job.secrets, 'inherit', `${name}: ${jobName}`);
+        if (names.size === 0) continue;
+        reading.push([name, jobName, [...names].join(' '), job.environment]);
+      }
+    }
+    assert.deepEqual(reading.sort(), [
+      ['release-extension.yml', 'release', 'OVSX_PAT', 'extension'],
+      ['release.yml', 'starter', 'STARTER_DEPLOY_KEY', 'starter'],
+    ]);
+  });
+
   it('are used on the tree of the tag, under its full name', () => {
     for (const step of [
       ...checkouts(extension.release),

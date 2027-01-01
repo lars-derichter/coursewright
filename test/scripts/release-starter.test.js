@@ -104,6 +104,9 @@ describe('where a release of the starter goes', () => {
         (error) =>
           error instanceof StarterError &&
           /STARTER_DEPLOY_KEY is not set/.test(error.message) &&
+          // Where it goes, which is true of a repository secret as well.
+          /in the environment "starter"/.test(error.message) &&
+          !/repository secret/.test(error.message) &&
           /The package is on npm/.test(error.message) &&
           /docs\/contributing\.md#publishing-the-starter/.test(error.message) &&
           /re-run this job .*finishes the release/.test(error.message),

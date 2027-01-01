@@ -116,10 +116,11 @@ function starterBranch({ tag, prerelease, hasKey, refs }) {
   if (!hasKey) {
     throw new StarterError(
       'Starter not published',
-      `The repository secret STARTER_DEPLOY_KEY is not set, so ${REPOSITORY} ` +
-        `was not updated for ${tag}. The package is on npm. Set the ` +
-        `repository and its key up as ${SETUP} says, then re-run this job ` +
-        '("Re-run failed jobs"): that finishes the release.',
+      `The secret STARTER_DEPLOY_KEY is not set, so ${REPOSITORY} was not ` +
+        `updated for ${tag}. The package is on npm. Set the repository and ` +
+        `its key up as ${SETUP} says, with the key in the environment ` +
+        '"starter", then re-run this job ("Re-run failed jobs"): that ' +
+        'finishes the release.',
     );
   }
   if (!refs) {

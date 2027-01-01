@@ -3908,6 +3908,10 @@ migration, which `npx coursewright migrate` carries out and
   as the engine's release does and with the same scripts. Both questions are
   asked in a `plan` job that holds no secret and no publishing identity. See
   [Releasing the Extension](docs/contributing.md#releasing-the-extension).
+- The release workflow's `starter` job runs in an environment of its own,
+  `starter`, which the owner limits to release tags and stores the deploy key
+  in, so a run of an edited workflow from a branch cannot read the key. See
+  [The Publishing Environments](docs/contributing.md#the-publishing-environments).
 - A re-run of the release workflow's `publish` job minutes after a publish no
   longer fails on a version npm already has. npm serves a version some minutes
   after it took it, so a re-run inside that time found nothing on the registry,
