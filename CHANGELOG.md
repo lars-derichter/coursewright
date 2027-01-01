@@ -1065,6 +1065,12 @@ migration, which `npx coursewright migrate` carries out and
   one. With another class before it, `markdown-alert-icon markdown-alert-tip`,
   which only HTML edited by hand on Canvas has, the alert came back as a quote
   that starts with `[!ICON]`.
+- A pull keeps a table of one cell, a text in a box for instance, as HTML, with
+  the links and images in it. It asked whether to write the page without the
+  table, and skipped the page in a run without a terminal; after a yes the cell
+  was a paragraph here, and the next push of the page took the box off Canvas. A
+  caption of such a table went without a word. A table that is one heading cell
+  comes back as the `| A |` and `| --- |` it was written as.
 - A pull writes a footnote as it was typed. After an edit on Canvas, `Text[^1].`
   and its `[^1]: A longer note.` came back as `Text\[^1\].` and
   `\[^1\]: A longer note.`: the website and the exports then showed the

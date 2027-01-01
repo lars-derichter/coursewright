@@ -968,14 +968,15 @@ to merge against even in principle.
 - **The round trip is lossy.** Canvas HTML becomes markdown through a converter.
   Embedded frames, videos and audio players, `<details>` blocks, `<sub>`,
   `<sup>`, `<kbd>`, `<mark>` and `<abbr>` are kept as HTML, and so is a table
-  with a list, a heading, a code block or a quotation in a cell. A PDF or Word
-  export has no use for the block tags of HTML and keeps the text: such a table
-  comes out as one paragraph per cell, the summary line of a `<details>` block
-  as a paragraph above its content, and a `<pre>` block as code. Other elements
-  markdown has no form for, such as a definition list, a preformatted block
-  without code in it, a merged table cell or a table of one cell, lose their tag
-  and keep their text. `sync` and `pull` name them and ask before they write
-  over a file, page by page, and a run without a terminal skips the page
+  with a list, a heading, a code block or a quotation in a cell, or of one cell
+  that is no heading. A PDF or Word export has no use for the block tags of HTML
+  and keeps the text: such a table comes out as one paragraph per cell, the
+  summary line of a `<details>` block as a paragraph above its content, and a
+  `<pre>` block as code. Other elements markdown has no form for, such as a
+  definition list, a preformatted block without code in it, or a merged table
+  cell, lose their tag and keep their text. `sync` and `pull` name them and ask
+  before they write over a file, page by page, and a run without a terminal
+  skips the page
   ([Running without a Terminal](user-guide.md#running-without-a-terminal)). A
   page that is new here is written without asking, and the report names what was
   left out of it. How something looks goes without a word: colours, widths, the

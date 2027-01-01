@@ -54,9 +54,15 @@ describe('what the conversion to markdown loses', () => {
       losses(`<table><tr><td colspan="2">a</td></tr>${row}${row}</table>`),
       [{ what: 'merged table cell', count: 1 }],
     );
-    assert.deepEqual(losses('<table><tr><td>a box</td></tr></table>'), [
-      { what: '<table> of one cell', count: 1 },
-    ]);
+    assert.deepEqual(
+      losses(`<table><tr><td><table>${row}</table></td></tr></table>`),
+      [{ what: '<table>', count: 1 }],
+    );
+    // Kept as HTML (`kept-table.test.js`), with all that is in it.
+    assert.deepEqual(
+      losses('<table><tr><td>a <cite>box</cite></td></tr></table>'),
+      [],
+    );
     assert.deepEqual(losses(`<table>${row}${row}</table>`), []);
   });
 

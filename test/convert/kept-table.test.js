@@ -121,6 +121,97 @@ describe('a table a pull keeps as HTML', () => {
   });
 });
 
+describe('a table of one cell in a pull', () => {
+  const ORIGIN = 'https://canvas.example.com';
+  const options = {
+    linkResolver: () => null,
+    fileResolver: (address) =>
+      /files\/7/.test(address) ? './_files/wide.png' : './_files/b.png',
+    rootResolver: (address) => address.replace(ORIGIN, '') || '/',
+  };
+
+  // What Canvas stored on 1 January 2027: the cell came back as a paragraph.
+  it('keeps the box, with the addresses in it as the page has them', () => {
+    const markdown = settles(
+      `<p>Before.</p>\n${table(
+        `<td><a href="../">a</a> <a href="#top">d</a> <a href="?q=1">e</a> <a href="${ORIGIN}/plan.pdf">i</a></td>`,
+      )}<p>After.</p>`,
+      options,
+    );
+    assert.equal(
+      markdown,
+      [
+        'Before.\n',
+        '<table>',
+        '<tbody>',
+        '<tr><td><a href="../">a</a> <a href="#top">d</a> <a href="?q=1">e</a> <a href="/plan.pdf">i</a></td></tr>',
+        '</tbody>',
+        '</table>\n',
+        'After.',
+      ].join('\n'),
+    );
+  });
+
+  it('keeps a picture in it, with its other version', () => {
+    const at = (id) => `${ORIGIN}/courses/1/files/${id}/preview`;
+    assert.match(
+      htmlToMarkdown(
+        table(
+          `<td><picture><source srcset="${at(7)} 2x"><img src="${at(8)}" alt="b"></picture></td>`,
+        ),
+        options,
+      ),
+      /<td><picture><source srcset="\.\/_files\/wide\.png 2x" \/><img src="\.\/_files\/b\.png" alt="b" \/><\/picture><\/td>/,
+    );
+  });
+
+  for (const [what, cell] of [
+    ['paragraphs', '<p>One <b>two</b></p><p>Three</p>'],
+    ['a line break', 'One<br />two'],
+    ['nothing', ''],
+    ['an image alone', '<img src="a.png" alt="a" />'],
+  ]) {
+    it(`keeps it with ${what} in it`, () => {
+      assert.equal(
+        settles(table(`<td>${cell}</td>`)),
+        `<table>\n<tbody>\n<tr><td>${cell}</td></tr>\n</tbody>\n</table>`,
+      );
+    });
+  }
+
+  it('keeps its caption and its looks', () => {
+    const markdown = settles(
+      '<table border="1" style="width: 50%"><caption>Plan</caption><tbody><tr><th>a</th></tr></tbody></table>',
+    );
+    assert.match(markdown, /^<table style="width: 50%" border="1">\n<caption>/);
+  });
+
+  // A pipe table can have a head alone, and that is what was pushed.
+  for (const written of [
+    '| A |\n| --- |',
+    '| **A** \\| `b` |\n| :---: |',
+    '| A |\n| ---: |',
+  ]) {
+    it(`writes ${JSON.stringify(written)} as it was`, () => {
+      assert.equal(htmlToMarkdown(markdownToHtml(written)), written);
+    });
+  }
+
+  it('keeps its place in an alert and in a list', () => {
+    const box = table('<td>a</td>');
+    assert.match(
+      settles(
+        `<div class="markdown-alert markdown-alert-tip"><p class="markdown-alert-title">Tip</p>${box}</div>`,
+      ),
+      /^> \[!TIP\]\n>\n> <table>\n> <tbody>\n> <tr><td>a<\/td><\/tr>/,
+    );
+    assert.match(
+      settles(`<ul><li><p>One</p>${box}</li></ul>`),
+      /^ {4}<table>\n {4}<tbody>/m,
+    );
+  });
+});
+
 describe('a table a pull keeps as HTML, in a course on MDX', () => {
   it('compiles, renders and runs nothing', async () => {
     const { pathToFileURL } = require('url');
