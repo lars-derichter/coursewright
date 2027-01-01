@@ -31,6 +31,21 @@ the tree alone, so a folder is all it will take. The item and module commands
 never read Canvas either. All of them exit non-zero rather than reporting a
 clean course. Run `ls course/` for the names.
 
+### "running scripts is disabled on this system"
+
+PowerShell on Windows said this about `npx.ps1`, and no command ran. Windows
+PowerShell does not run scripts until you allow it, and there `npx` is one. Any
+of these gets you going:
+
+- Type `npx.cmd` instead of `npx`: `npx.cmd coursewright validate`. It is the
+  same program without the script, and it is what the Course Manager types.
+- Use a Command Prompt or a Git Bash terminal, where `npx` works as it is.
+- Allow scripts for your own account, once, in PowerShell:
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. On a computer your
+  school manages this may not be yours to change.
+
+`npm` has the same problem and the same answers: `npm.cmd install`.
+
 ### "got no answer"
 
 An interactive command asked a question and the input stream ended before an

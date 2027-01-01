@@ -1822,6 +1822,25 @@ describe('VS Code extension: activated, and run', () => {
     }
   });
 
+  it('names npx.cmd in the Preview terminal when its shell is a Windows one', async () => {
+    const shell = vscodeStub.env.shell;
+    vscodeStub.env.shell = 'C:\\Windows\\System32\\cmd.exe';
+    try {
+      const { server, port } = await serverOnAFreePort();
+      await new Promise((resolve) => server.close(resolve));
+      settings['coursewright.previewPort'] = port;
+      await registered['coursewright.preview']();
+      assert.deepEqual(
+        of('terminal.send').map((event) => event.text),
+        [`npx.cmd --no-install coursewright preview --port ^"${port}^"`],
+      );
+      answerEveryProbe();
+      await of('progress')[0].done;
+    } finally {
+      vscodeStub.env.shell = shell;
+    }
+  });
+
   it('starts the dev server on the configured port', async () => {
     const { server, port } = await serverOnAFreePort();
     // Free again, so the command finds nothing there and starts one.

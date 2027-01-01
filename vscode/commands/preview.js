@@ -4,6 +4,7 @@ const { validateWorkspace } = require('../workspace');
 const { cliAvailable, currentFlavour, quoterFor } = require('../terminal');
 const {
   classifyPreviewResponse,
+  commandLineFor,
   previewPort,
   previewTerminalEntry,
   readSiteTitle,
@@ -113,7 +114,10 @@ function registerPreviewCommands({ register, workspaceRoot }) {
     // package.json scripts are called.
     const q = quoterFor(previewEntry.flavour);
     previewTerminal.sendText(
-      `npx --no-install coursewright preview --port ${q(port)}`,
+      commandLineFor(
+        `npx --no-install coursewright preview --port ${q(port)}`,
+        previewEntry.flavour ?? currentFlavour(),
+      ),
     );
 
     // Polling stops when the terminal running the server is closed: nothing

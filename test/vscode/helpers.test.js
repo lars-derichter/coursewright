@@ -48,6 +48,7 @@ const {
   pickTerminal,
   shellFlavour,
   shellQuote,
+  commandLineFor,
   UnquotableValue,
   cliEntryPoint,
   courseWorkspaceRoot,
@@ -3293,26 +3294,32 @@ function crtArgv(line) {
 
 /**
  * cmd.exe percent expansion, command-line rules: an undefined `%VAR%` and a
- * lone `%` are left exactly as typed, and substituted text is not rescanned.
+ * lone `%` are left exactly as typed, and substituted text is not rescanned. A
+ * name ends at a `%` or at the `:` of `%VAR:old=new%` and `%VAR:~0,3%`.
  */
 function cmdPercent(line, env) {
   let out = '';
   let i = 0;
   while (i < line.length) {
-    if (line[i] !== '%') {
-      out += line[i++];
-      continue;
-    }
-    const close = line.indexOf('%', i + 1);
-    if (close === -1) {
-      out += line[i++];
-      continue;
-    }
+    const [, typed, end] = /^%([^%:]+)([%:])/.exec(line.slice(i)) ?? [];
     const name = Object.keys(env).find(
-      (k) => k.toLowerCase() === line.slice(i + 1, close).toLowerCase(),
+      (key) => key.toLowerCase() === typed?.toLowerCase(),
     );
-    out += name === undefined ? line.slice(i, close + 1) : env[name];
-    i = close + 1;
+    const after = i + 2 + (typed?.length ?? 0);
+    if (name !== undefined && end === '%') {
+      out += env[name];
+      i = after;
+      continue;
+    }
+    const change = /^(?:~[^%]*|([^%=]+)=([^%]*))%/.exec(line.slice(after));
+    if (name !== undefined && change) {
+      const [whole, from, to] = change;
+      // Which part of the value `~` takes does not matter here.
+      out += from === undefined ? env[name] : env[name].split(from).join(to);
+      i = after + whole.length;
+      continue;
+    }
+    out += line[i++];
   }
   return out;
 }
@@ -3340,16 +3347,22 @@ function cmdSpecial(line) {
   return { text, live, quoted };
 }
 
-/** A PowerShell single-quoted string literal: `''` is one quote, nothing else escapes. */
+/** What PowerShell takes for a single quote, the curly ones included. */
+const PS_QUOTE = /['\u2018-\u201B]/;
+
+/**
+ * A PowerShell single-quoted string literal: of two quotes in a row, whichever
+ * they are, the second is the value's, and nothing else escapes.
+ */
 function psSingleQuoted(token) {
   assert.equal(token[0], "'", 'not a single-quoted token');
   let value = '';
   let i = 1;
   for (;;) {
     if (i >= token.length) throw new Error('unterminated single-quoted string');
-    if (token[i] === "'") {
-      if (token[i + 1] === "'") {
-        value += "'";
+    if (PS_QUOTE.test(token[i])) {
+      if (PS_QUOTE.test(token[i + 1] ?? '')) {
+        value += token[i + 1];
         i += 2;
         continue;
       }
@@ -3360,6 +3373,35 @@ function psSingleQuoted(token) {
   }
   assert.equal(i, token.length, 'trailing text after the closing quote');
   return value;
+}
+
+/**
+ * What PowerShell appends to the command line of a `.cmd` for one argument:
+ * `AppendOneNativeArgument` and `NeedQuotes` in PowerShell's
+ * `NativeCommandParameterBinder.cs`, the passing its documentation calls
+ * Legacy. Windows PowerShell 5.1 differs in one thing: it does not double the
+ * backslashes at the end of an argument it puts quotes around.
+ */
+function psNativeArgument(value, version) {
+  if (value === '') return '';
+  let quotes = 0;
+  let needsQuotes = false;
+  for (let i = 0; i < value.length; i++) {
+    if (value[i] === '"' && value[i - 1] !== '\\') quotes++;
+    else if (/\s/.test(value[i]) && quotes % 2 === 0) needsQuotes = true;
+  }
+  if (!needsQuotes) return value;
+  const tail = version === '5.1' ? '' : /\\*$/.exec(value)[0];
+  return `"${value}${tail}"`;
+}
+
+/**
+ * The same under `$PSNativeCommandArgumentPassing = 'Standard'`, where .NET
+ * builds the command line (`PasteArguments`).
+ */
+function psStandardArgument(value) {
+  if (value !== '' && !/[\s"]/.test(value)) return value;
+  return `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
 }
 
 /** PowerShell argument tokens, honouring both quote forms. */
@@ -3451,6 +3493,13 @@ const HOSTILE = [
   'x^y(z)|w<v>u',
   'café — 日本語',
   '$(id)`id`"x"\'y\'!;&|><*~%A% \\ end',
+  'Lina’s R&D ‘page’',
+  '“50%” & more',
+  '%PATH:a=b%',
+  '%PATH:~0,3% & calc',
+  'two words\\',
+  'a\\"b c',
+  'a\u00a0b&c',
 ];
 
 describe('helpers: the parser models these tests judge by', () => {
@@ -3494,8 +3543,14 @@ describe('helpers: the parser models these tests judge by', () => {
     assert.equal(cmdPercent('%PATH', env), '%PATH');
     // Substituted text is not rescanned, which is why %A% stops at %B%.
     assert.equal(cmdPercent('%A%', env), '%B%');
-    // The caret trick this module relies on: the name no longer matches.
+    // The caret trick this module relies on: the name no longer matches. With
+    // a colon in it the name ends there, so that is where the caret has to be.
     assert.equal(cmdPercent('^%PATH^%', env), '^%PATH^%');
+    assert.equal(cmdPercent('%PATH:C=D%', env), 'D:\\Windows');
+    assert.equal(cmdPercent('^%PATH:C=D^%', env), '^D^:\\Windows');
+    assert.equal(cmdPercent('^%PATH^:C=D^%', env), '^%PATH^:C=D^%');
+    // An undefined name gives up its first `%` only.
+    assert.equal(cmdPercent('%NOPE%PATH%', env), '%NOPEC:\\Windows');
   });
 
   it('psSingleQuoted: doubled quotes are one quote, nothing else escapes', () => {
@@ -3503,6 +3558,8 @@ describe('helpers: the parser models these tests judge by', () => {
     assert.equal(psSingleQuoted("'a'"), 'a');
     assert.equal(psSingleQuoted("'it''s'"), "it's");
     assert.equal(psSingleQuoted("'$HOME`n\\'"), '$HOME`n\\');
+    assert.equal(psSingleQuoted("'a’’b'"), 'a’b');
+    assert.throws(() => psSingleQuoted("'a’b'"), 'a curly quote closes it too');
     assert.throws(() => psSingleQuoted("'unterminated"));
     assert.throws(() => psSingleQuoted("'a' trailing"));
   });
@@ -3516,6 +3573,23 @@ describe('helpers: the parser models these tests judge by', () => {
     assert.deepStrictEqual(psTokens("a 'b c' d"), ['a', "'b c'", 'd']);
     assert.deepStrictEqual(psTokens("'it''s here'"), ["'it''s here'"]);
     assert.deepStrictEqual(psTokens(`'a "b" c'`), [`'a "b" c'`]);
+  });
+
+  it('psNativeArgument: quotes around whitespace, and nothing else', () => {
+    for (const version of ['5.1', '7']) {
+      const q = (value) => psNativeArgument(value, version);
+      assert.equal(q(''), '', 'an empty argument is dropped');
+      assert.equal(q('a&b'), 'a&b');
+      assert.equal(q('two words'), '"two words"');
+      assert.equal(q('"two words"'), '"two words"');
+      assert.equal(
+        q('a "b" c'),
+        '"a "b" c"',
+        'an embedded quote is not escaped',
+      );
+    }
+    assert.equal(psNativeArgument('a b\\', '5.1'), '"a b\\"');
+    assert.equal(psNativeArgument('a b\\', '7'), '"a b\\\\"');
   });
 
   it("fishSingleQuoted: only \\\\ and \\' escape", () => {
@@ -3532,7 +3606,7 @@ describe('helpers: shellQuote refuses what it cannot represent', () => {
   // Refusing is the whole mechanism: there is no string that means "a value
   // with a line break in it" to csh or cmd, so returning anything at all would
   // be returning something that runs a second command.
-  for (const flavour of ['csh', 'cmd', 'powershell']) {
+  for (const flavour of ['csh', 'cmd', 'powershell', 'pwsh']) {
     it(`refuses a line break for ${flavour}`, () => {
       for (const value of ['a\nb', 'a\r\nb', 'a\rb', '\n', 'x\ntouch /tmp/p']) {
         assert.throws(
@@ -3557,7 +3631,14 @@ describe('helpers: shellQuote refuses what it cannot represent', () => {
   }
 
   it('refuses a null byte everywhere, since no argv entry can hold one', () => {
-    for (const flavour of ['posix', 'fish', 'csh', 'cmd', 'powershell']) {
+    for (const flavour of [
+      'posix',
+      'fish',
+      'csh',
+      'cmd',
+      'powershell',
+      'pwsh',
+    ]) {
       assert.throws(() => shellQuote('a\0b', flavour), UnquotableValue);
     }
   });
@@ -3618,6 +3699,11 @@ describe('helpers: shellFlavour', () => {
       ),
       'powershell',
     );
+  });
+
+  it('tells PowerShell on Windows from PowerShell elsewhere', () => {
+    assert.equal(shellFlavour('/usr/local/bin/pwsh', 'darwin'), 'pwsh');
+    assert.equal(shellFlavour('/usr/bin/pwsh', 'linux'), 'pwsh');
   });
 
   it('keeps the POSIX shells that ship on Windows POSIX', () => {
@@ -3779,35 +3865,124 @@ describe('helpers: shellQuote (fish)', () => {
   });
 });
 
-describe('helpers: shellQuote (powershell)', () => {
-  const q = (value) => shellQuote(value, 'powershell');
+/**
+ * What node gets for `quoted`, a value as it stands in a line cmd reads: cmd's
+ * percent pass, cmd's caret and quote pass, the npx.cmd shim forwarding %* into
+ * a line cmd parses again, and finally the CRT. `live` holds every
+ * metacharacter that would have split a line on the way.
+ */
+function throughNpxCmd(quoted, env) {
+  const head = 'npx.cmd --no-install coursewright search ';
+  const prompt = cmdSpecial(cmdPercent(head + quoted, env));
+  // The shim forwards its arguments verbatim through %*; substituted text is
+  // not percent-expanded a second time, so only the caret pass runs again.
+  const shim = cmdSpecial(
+    `node "npx-cli.js" ${prompt.text.slice(head.length)}`,
+  );
+  return { live: [...prompt.live, ...shim.live], argv: crtArgv(shim.text) };
+}
 
-  it('single-quotes, doubling an embedded quote', () => {
+/** An environment with something to expand, and something to break out with. */
+const WINDOWS_ENV = { PATH: 'C:\\a & calc', A: 'boom', FOO: 'x & calc' };
+
+describe('helpers: shellQuote (pwsh)', () => {
+  const q = (value) => shellQuote(value, 'pwsh');
+
+  it('single-quotes, doubling an embedded quote, a curly one included', () => {
     assert.equal(q(''), "''");
     assert.equal(q('two words'), "'two words'");
     assert.equal(q("it's"), "'it''s'");
-    assert.equal(q("''"), "''''''");
+    assert.equal(q('it’s'), "'it’’s'");
+    assert.equal(q("''"), `''''''`);
     assert.equal(q('$HOME'), "'$HOME'");
     assert.equal(q('C:\\dir\\'), "'C:\\dir\\'");
   });
 
-  it('survives both parses on the way to node', () => {
-    // npx resolves to npm's npx.ps1 shim under PowerShell, and its interactive
-    // branch rebuilds the call from each argument's AST extent — the token's
-    // own source text — and runs Invoke-Expression on it. So the token is
-    // parsed once as typed and once more inside the shim.
+  it('is one literal that reads back as the value', () => {
+    for (const value of HOSTILE) {
+      assert.equal(psSingleQuoted(q(value)), value, JSON.stringify(value));
+    }
+  });
+});
+
+describe('helpers: shellQuote (powershell)', () => {
+  const q = (value) => shellQuote(value, 'powershell');
+
+  it('leaves an ordinary value a plain literal', () => {
+    assert.equal(q('01-intro'), "'01-intro'");
+    assert.equal(q('two words'), "'two words'");
+    assert.equal(q("it's"), "'it''s'");
+    assert.equal(q('it’s'), "'it’’s'");
+    assert.equal(q('this & that'), "'this & that'");
+    assert.equal(q('$HOME'), "'$HOME'");
+  });
+
+  it('quotes for cmd what PowerShell hands on as it is', () => {
+    assert.equal(q(''), `'^"^"'`);
+    assert.equal(q('r&d'), `'^"r^&d^"'`);
+    assert.equal(q('100% done'), `'^"100^% done^"'`);
+    assert.equal(q('say "hi"'), `'^"say ^"^"hi^"^"^"'`);
+    assert.equal(q('two words\\'), `'^"two words\\\\^"'`);
+  });
+
+  for (const version of ['5.1', '7']) {
+    it(`delivers every hostile value to node as one argument, from PowerShell ${version}`, () => {
+      for (const value of HOSTILE) {
+        const token = q(value);
+        assert.deepStrictEqual(psTokens(token), [token], 'one token');
+        const passed = psNativeArgument(psSingleQuoted(token), version);
+        const { live, argv } = throughNpxCmd(passed, WINDOWS_ENV);
+        const shown = JSON.stringify(value);
+        assert.deepStrictEqual(live, [], `live metacharacter for ${shown}`);
+        assert.deepStrictEqual(argv, ['node', 'npx-cli.js', value], shown);
+      }
+    });
+  }
+
+  it('needs more than the literal that was enough for npx.ps1', () => {
+    // The rule this one replaced. `npx.ps1` read the literal a second time;
+    // cmd reads what PowerShell made of it.
+    const through = (value) =>
+      throughNpxCmd(
+        psNativeArgument(psSingleQuoted(shellQuote(value, 'pwsh')), '5.1'),
+        WINDOWS_ENV,
+      );
+    assert.deepStrictEqual(through('r&d').live[0], '&', 'd runs as a command');
+    assert.notEqual(through('%A% b').argv[2], '%A% b');
+    assert.notEqual(through('say "hi" now').argv[2], 'say "hi" now');
+    assert.equal(through('').argv.length, 2, 'an empty value is gone');
+  });
+
+  it('keeps the plain literal right under the Standard passing too', () => {
+    // The preference an author of 7.3 or later can set for every program.
     for (const value of HOSTILE) {
       const token = q(value);
-      assert.equal(psSingleQuoted(token), value, JSON.stringify(value));
-
-      const rebuilt = `& "node" "npx-cli.js" ${token}`;
-      const tokens = psTokens(rebuilt);
-      assert.equal(
-        tokens.length,
-        4,
-        `token split for ${JSON.stringify(value)}`,
+      if (token.startsWith(`'^"`)) continue;
+      const { live, argv } = throughNpxCmd(
+        psStandardArgument(psSingleQuoted(token)),
+        WINDOWS_ENV,
       );
-      assert.equal(psSingleQuoted(tokens[3]), value);
+      assert.deepStrictEqual(live, [], JSON.stringify(value));
+      assert.equal(argv[2], value);
+    }
+  });
+});
+
+describe('helpers: commandLineFor', () => {
+  const line = 'npx --no-install coursewright search npx';
+
+  it('names npx.cmd for the two Windows shells, and only as the program', () => {
+    for (const flavour of ['powershell', 'cmd']) {
+      assert.equal(
+        commandLineFor(line, flavour),
+        'npx.cmd --no-install coursewright search npx',
+      );
+    }
+  });
+
+  it('leaves every other shell its npx', () => {
+    for (const flavour of ['posix', 'pwsh', 'csh', 'fish']) {
+      assert.equal(commandLineFor(line, flavour), line);
     }
   });
 });
@@ -3852,30 +4027,13 @@ describe('helpers: shellQuote (cmd)', () => {
 
   it('writes an embedded double quote as "" and doubles the backslashes before it', () => {
     assert.equal(q('he said "hi"'), '^"he said ^"^"hi^"^"^"');
-    assert.equal(q('C:\\dir\\'), '^"C:\\dir\\\\^"');
+    assert.equal(q('C:\\dir\\'), '^"C^:\\dir\\\\^"');
     assert.equal(q('a\\"b'), '^"a\\\\^"^"b^"');
   });
 
-  // The oracle. Every hop a value takes between the terminal and node's argv:
-  // cmd's percent pass, cmd's caret and quote pass, the npx.cmd shim
-  // forwarding %* into a line cmd parses again, and finally the CRT.
-  function throughWindows(quoted, env) {
-    const typed = `npx coursewright search ${quoted}`;
-    const prompt = cmdSpecial(cmdPercent(typed, env));
-    // The shim forwards its arguments verbatim through %*; substituted text is
-    // not percent-expanded a second time, so only the caret pass runs again.
-    const forwarded = prompt.text.slice('npx coursewright search '.length);
-    const shim = cmdSpecial(`node "npx-cli.js" ${forwarded}`);
-    return {
-      live: [...prompt.live, ...shim.live],
-      argv: crtArgv(shim.text),
-    };
-  }
-
   it('delivers every hostile value to node as exactly one argument', () => {
-    const env = { PATH: 'C:\\Windows', A: 'boom', FOO: 'x & calc' };
     for (const value of HOSTILE) {
-      const { live, argv } = throughWindows(q(value), env);
+      const { live, argv } = throughNpxCmd(q(value), WINDOWS_ENV);
       assert.deepStrictEqual(
         live,
         [],
@@ -3897,9 +4055,9 @@ describe('helpers: shellQuote (cmd)', () => {
       const crt = `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
       return crt.replace(/[()%!^"<>&|]/g, '^$&');
     };
-    const { live } = throughWindows(naive('a" & calc & "b'), {});
+    const { live } = throughNpxCmd(naive('a" & calc & "b'), {});
     assert.ok(live.length > 0, 'the naive form should break out, and does');
-    assert.deepStrictEqual(throughWindows(q('a" & calc & "b'), {}).live, []);
+    assert.deepStrictEqual(throughNpxCmd(q('a" & calc & "b'), {}).live, []);
   });
 });
 

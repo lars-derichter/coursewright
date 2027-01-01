@@ -547,6 +547,16 @@ settings only.
   CLI printed a line. Terminal commands were never affected: they run in your
   shell, typed as `npx --no-install coursewright`, the form that refuses instead
   of offering to download a package from the registry when the project has none.
+- On Windows the line says `npx.cmd` in a PowerShell or Command Prompt terminal.
+  In PowerShell `npx` is a script, and Windows PowerShell on a new Windows
+  refuses to run one (see
+  [Troubleshooting](troubleshooting.md#running-scripts-is-disabled-on-this-system)).
+  `npx.cmd` is the same program and runs whatever the policy. A value with a
+  character that means something to the Command Prompt, such as a `%` or a `&`
+  in a search term, has a `^` before it in the line; the command gets the value
+  without it. Stopping a command with **Ctrl+C** asks
+  `Terminate batch job (Y/N)?`: answer `Y`. In Git Bash and WSL, and on macOS
+  and Linux, the line says `npx`.
 - The background runner needs one of those two in the open folder, and says what
   to do when there is neither. A project whose `package.json` lists
   `coursewright` but has not installed it is told to run `npm install` in the

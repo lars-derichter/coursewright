@@ -2323,6 +2323,7 @@ describe('VS Code extension: terminal pool', () => {
 // picks.
 
 const {
+  commandLineFor,
   pickTerminal,
   shellFlavour,
   shellQuote,
@@ -2787,7 +2788,8 @@ describe('VS Code extension: terminal argument quoting', () => {
     for (const source of scannedSources) {
       for (const argument of source.sent) {
         const namesACommandLine =
-          /^[`'"]/.test(argument) && COMMAND_LINE.test(argument);
+          /^(?:commandLineFor\(\s*)?[`'"]/.test(argument) &&
+          COMMAND_LINE.test(argument);
         assert.ok(
           namesACommandLine || argument === 'commandStr',
           `${argument} is typed into a terminal in ${source.name}, and it ` +
@@ -2835,6 +2837,7 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
       vscode,
       pickTerminal,
       shellQuote,
+      commandLineFor,
       TERMINAL_BASE_NAME: 'CW',
       workspaceRoot: '/ws',
       currentFlavour: () => 'posix',
@@ -2887,7 +2890,7 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
     assert.deepStrictEqual(h.created, ['CW']);
     assert.equal(h.pool[0].flavour, 'powershell');
     assert.deepStrictEqual(h.typed, [
-      "npx --no-install coursewright search 'it''s'",
+      "npx.cmd --no-install coursewright search 'it''s'",
     ]);
   });
 
@@ -2904,7 +2907,7 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
     h.run((q) => `npx --no-install coursewright search ${q('a & calc')}`);
     assert.deepStrictEqual(h.created, [], 'the idle terminal is reused');
     assert.deepStrictEqual(typed, [
-      'npx --no-install coursewright search ^"a ^& calc^"',
+      'npx.cmd --no-install coursewright search ^"a ^& calc^"',
     ]);
   });
 
@@ -2924,7 +2927,7 @@ describe('VS Code extension: runInTerminal quotes for the terminal it picks', ()
     h.run((q) => `npx --no-install coursewright search ${q('a & calc')}`);
     assert.deepStrictEqual(h.created, []);
     assert.deepStrictEqual(typed, [
-      'npx --no-install coursewright search ^"a ^& calc^"',
+      'npx.cmd --no-install coursewright search ^"a ^& calc^"',
     ]);
   });
 

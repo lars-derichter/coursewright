@@ -108,6 +108,11 @@ that range.
 - The extension works in a workspace that is not trusted, where VS Code used to
   switch it off. It shows the tree and starts nothing; a command says how to
   trust the workspace, and works once you have.
+- On Windows a command typed into a PowerShell or Command Prompt terminal starts
+  with `npx.cmd`. `npx` is a script in PowerShell, which Windows PowerShell
+  refuses to run until you allow scripts. Ctrl+C asks
+  `Terminate batch job (Y/N)?` before it stops one. A curly apostrophe in a
+  value no longer ends it early in PowerShell.
 
 ## 1.10.0 (2026-12-09)
 

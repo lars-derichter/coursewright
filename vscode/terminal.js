@@ -1,6 +1,7 @@
 const vscode = require('vscode');
 const {
   cliEntryPoint,
+  commandLineFor,
   missingCliMessage,
   pickTerminal,
   shellFlavour,
@@ -117,7 +118,7 @@ function runInTerminal(build) {
 
   let commandStr;
   try {
-    commandStr = build(quoterFor(flavour));
+    commandStr = commandLineFor(build(quoterFor(flavour)), flavour);
   } catch (error) {
     // The refusal names the shell, which is only a fact for a terminal this
     // extension opened. For an adopted one the flavour is the default profile

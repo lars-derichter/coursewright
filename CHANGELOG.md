@@ -3490,6 +3490,14 @@ migration, which `npx coursewright migrate` carries out and
   first, and how: Coursewright is installed in the project, so running it is
   running the project's code. Once you trust the workspace the commands work,
   without a reload.
+- **The Course Manager's terminal commands work in PowerShell on a new
+  Windows.** It typed `npx`, which is a script there, and Windows PowerShell
+  refuses scripts until you allow them: "running scripts is disabled on this
+  system", and no command ran. In a PowerShell or Command Prompt terminal it
+  types `npx.cmd` now, which runs under every policy. Stopping one with Ctrl+C,
+  the preview for example, asks `Terminate batch job (Y/N)?` first. A folder
+  name or a search term with a curly apostrophe (`Lina’s page`) also broke the
+  line in PowerShell, and no longer does.
 
 ### For Work on Coursewright Itself
 

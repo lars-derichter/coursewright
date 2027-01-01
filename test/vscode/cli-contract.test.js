@@ -910,7 +910,14 @@ function scanSource(
   // out at the `sendText` call, so it is read and checked like a builder's.
   for (const call of calls) {
     if (calleeName(call) !== 'sendText' || !call.arguments[0]) continue;
-    for (const { line, node } of foldLines(call.arguments[0])) {
+    // `commandLineFor` names the program for the shell and leaves the rest.
+    const [argument] = call.arguments;
+    const typed =
+      argument.type === 'CallExpression' &&
+      calleeName(argument) === 'commandLineFor'
+        ? argument.arguments[0]
+        : argument;
+    for (const { line, node } of foldLines(typed)) {
       if (!isCommandLine(line)) continue;
       terminalLines.add(line);
       invocations.push({

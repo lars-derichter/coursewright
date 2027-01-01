@@ -1761,12 +1761,14 @@ function shellExecutable(shellPath) {
  *
  * @param {string|undefined} shellPath
  * @param {string} platform - A `process.platform` value.
- * @returns {'posix'|'powershell'|'cmd'|'csh'|'fish'}
+ * @returns {'posix'|'powershell'|'pwsh'|'cmd'|'csh'|'fish'}
  */
 function shellFlavour(shellPath, platform) {
   const name = shellExecutable(shellPath);
   for (const [flavour, names] of Object.entries(SHELL_NAMES)) {
-    if (names.includes(name)) return flavour;
+    if (!names.includes(name)) continue;
+    // The same language with another `npx` behind it: see `shellQuote`.
+    return flavour === 'powershell' && platform !== 'win32' ? 'pwsh' : flavour;
   }
   return platform === 'win32' ? 'powershell' : 'posix';
 }
@@ -1814,6 +1816,7 @@ const UNREPRESENTABLE = {
   csh: /[\0\r\n]/,
   cmd: /[\0\r\n]/,
   powershell: /[\0\r\n]/,
+  pwsh: /[\0\r\n]/,
 };
 
 /**
@@ -1863,19 +1866,41 @@ const UNREPRESENTABLE = {
  * carried correctly (verified under `-c`; fish would not start interactively
  * in this sandbox, so that path is untested).
  *
- * **powershell** — single quotes, doubling an embedded quote. PowerShell does
- * no interpolation inside them. The token is then parsed a *second* time before
- * it reaches node, so that is the parse this rule is really chosen for. Under
- * PowerShell `npx` resolves to npm's `npx.ps1` shim, not to `npx.cmd` (the
- * everyday "npx.ps1 cannot be loaded because running scripts is disabled" error
- * is that shim), and the branch it takes for a command typed at a prompt
- * re-parses the original line with
- * `[Management.Automation.Language.Parser]::ParseInput`, takes each argument's
- * `Extent.Text` — the token's own source text, quotes included — joins them
- * with spaces and runs `Invoke-Expression "& \`"$NODE_EXE\`" \`"$NPX_CLI_JS\`"
- * $NPX_ARGS"`. A single-quoted token re-parses to itself; a double-quoted one
- * would survive PowerShell's first parse and then interpolate `$…` on the
- * second. Read from the `npx.ps1` npm ships, and modelled in the tests, but not
+ * **pwsh** (PowerShell on macOS and Linux) — single quotes, doubling an
+ * embedded quote. PowerShell does no interpolation inside them, and its four
+ * curly single quotes (U+2018 to U+201B) open and close a string as the
+ * straight one does, so those are doubled as well: `Lina’s page` in plain
+ * single quotes would end at the apostrophe and leave the rest live. `npx` is
+ * npm's own script there, run by node, so there is no second parse.
+ *
+ * **powershell** (Windows PowerShell 5.1 and PowerShell 7 on Windows) — the
+ * line names `npx.cmd` (see `commandLineFor`), so a value is read four times:
+ *   1. By PowerShell, as the literal above.
+ *   2. By PowerShell again, when it builds the one string Windows hands a
+ *      program. For a `.cmd` both versions do that in the way the documentation
+ *      calls Legacy; 7.3 and later do because `$PSNativeCommandArgumentPassing`
+ *      is `Windows` there, which makes the exception for a `.cmd`. An empty
+ *      argument is dropped. One with whitespace outside double quotes gets a
+ *      `"` around it, and 7 doubles a backslash at its end where 5.1 does not.
+ *      Nothing else is touched, a `"` inside it included.
+ *   3. By `cmd`, which Windows starts for a batch file with that string as its
+ *      command line, and
+ *   4. by `cmd` again, for the `%*` with which `npx.cmd` starts node, whose C
+ *      runtime then splits it.
+ * The last three are the cmd rule below, so that is the general form: the value
+ * quoted for cmd, as a PowerShell literal. Its first `"` comes before any
+ * whitespace and its quotes are even in number, so step 2 adds nothing. A value
+ * that needs none of that keeps the plain literal, because the author reads
+ * these lines: step 2 puts the quotes around `'two words'` itself, and inside
+ * them cmd leaves everything but a `%` and a `"` alone. Without whitespace
+ * there are no quotes, so there a metacharacter asks for the general form too.
+ *
+ * What this cannot cover is an author who set that preference to `Standard` in
+ * 7.3 or later. Under it PowerShell escapes for a program and not for cmd, and
+ * the general form arrives changed, a `&` in it live; PowerShell's own
+ * documentation warns about batch files for that reason. The plain literal is
+ * right under it too. Read from PowerShell's documentation and its source
+ * (`NativeCommandParameterBinder.cs`) and modelled in the tests, but not
  * executed: there is no Windows in this repo's toolchain.
  *
  * **cmd** — two layers, because cmd hands the raw line to the program and the
@@ -1894,12 +1919,13 @@ const UNREPRESENTABLE = {
  *      quoted section early and leave a following `&` live, while a doubled
  *      quote keeps cmd's quote parity balanced and still reads as one literal
  *      quote to the CRT. A `"` in the value therefore survives both hops.
- *   2. cmd's own layer: prefix every one of `( ) % ! ^ " < > & |` with `^`,
+ *   2. cmd's own layer: prefix every one of `( ) % ! ^ " < > & | :` with `^`,
  *      the quotes from step 1 included, so cmd never enters a quoted section at
  *      all. This is the only way to cover `%`: cmd expands `%VAR%` inside
  *      double quotes, but percent expansion runs before caret removal, so
  *      `^%VAR^%` looks up a variable named `VAR^`, misses, and survives as the
- *      literal text.
+ *      literal text. The `:` is there for `%VAR:a=b%`, where the name ends at
+ *      the colon and a caret before the last `%` comes too late.
  * A newline is refused rather than quoted, for the reason given on
  * `UNREPRESENTABLE`. What remains uncovered is `!` under `cmd /v:on`, where
  * delayed expansion re-reads it inside quotes; that stays unreachable in
@@ -1908,7 +1934,7 @@ const UNREPRESENTABLE = {
  * documented parsers, not executed: there is no Windows in this toolchain.
  *
  * @param {string} value
- * @param {'posix'|'powershell'|'cmd'|'csh'|'fish'} flavour
+ * @param {'posix'|'powershell'|'pwsh'|'cmd'|'csh'|'fish'} flavour
  * @throws {UnquotableValue} when the flavour cannot represent the value.
  */
 function shellQuote(value, flavour) {
@@ -1922,16 +1948,50 @@ function shellQuote(value, flavour) {
   const found = text.match(unrepresentable);
   if (found) throw new UnquotableValue(text, flavour, found[0]);
 
-  if (flavour === 'powershell') return `'${text.replace(/'/g, "''")}'`;
+  if (flavour === 'pwsh') return powershellLiteral(text);
+  if (flavour === 'powershell') {
+    const plain =
+      /^[^"%]*[^"%\\]$/.test(text) &&
+      (text.includes(' ') || !/[()!^<>&|]/.test(text));
+    return powershellLiteral(plain ? text : cmdQuoted(text));
+  }
   if (flavour === 'fish') return `'${text.replace(/[\\']/g, '\\$&')}'`;
   if (flavour === 'csh') {
     return `'${text.replace(/'/g, "'\\''").replace(/!/g, '\\!')}'`;
   }
-  if (flavour === 'cmd') {
-    const quoted = `"${text.replace(/(\\*)"/g, '$1$1""').replace(/(\\+)$/, '$1$1')}"`;
-    return quoted.replace(/[()%!^"<>&|]/g, '^$&');
-  }
+  if (flavour === 'cmd') return cmdQuoted(text);
   return `'${text.replace(/'/g, "'\\''")}'`;
+}
+
+/** `text` as one argument of a line cmd reads: see **cmd** above `shellQuote`. */
+function cmdQuoted(text) {
+  const quoted = `"${text.replace(/(\\*)"/g, '$1$1""').replace(/(\\+)$/, '$1$1')}"`;
+  return quoted.replace(/[()%!^"<>&|:]/g, '^$&');
+}
+
+/** `text` as a PowerShell string literal: see **pwsh** above `shellQuote`. */
+function powershellLiteral(text) {
+  return `'${text.replace(/['\u2018-\u201B]/g, '$&$&')}'`;
+}
+
+/**
+ * `line`, which starts with `npx`, as the shell it is typed into has to read it.
+ *
+ * PowerShell takes `npx` for npm's `npx.ps1`, and the execution policy a fresh
+ * Windows has for Windows PowerShell refuses to run a script: the author gets
+ * "running scripts is disabled on this system" and no command. `npx.cmd`, which
+ * npm installs beside it, runs under every policy, and is what `npx` means to
+ * cmd as it is. A POSIX shell on Windows has npm's `npx` shell script, and
+ * everywhere else there is one `npx`.
+ *
+ * @param {string} line
+ * @param {string} flavour - As `shellFlavour` gives it.
+ * @returns {string}
+ */
+function commandLineFor(line, flavour) {
+  return flavour === 'powershell' || flavour === 'cmd'
+    ? line.replace(/^npx /, 'npx.cmd ')
+    : line;
 }
 
 /** The engine's npm package name, and the folder it installs under. */
@@ -3116,6 +3176,7 @@ module.exports = {
   pickTerminal,
   shellFlavour,
   shellQuote,
+  commandLineFor,
   UnquotableValue,
   cliEntryPoint,
   courseWorkspaceRoot,
