@@ -778,8 +778,9 @@ migration, which `npx coursewright migrate` carries out and
   export left the picture out, a push sent the page with a dead address, and a
   prune deleted the file, on Canvas or here, since no page seemed to show it. In
   an `<img src>` or an `<a href>` such an address stopped the build as well. A
-  page that shows or links a file of the course that way is sent once by the
-  next sync, with the file. No other page is sent again.
+  page that went to Canvas with such an address stays as it is there, and no
+  file goes up for it, until you change that page: the push after that sends
+  both. A prune keeps the file in the meantime.
 - A command that renames or moves an item keeps the backslashes of a `file_ref`
   typed with them: `_files\plan.pdf` follows a renamed file as
   `_files\plan-b.pdf`, where it became `_files/plan-b.pdf`. An export no longer
