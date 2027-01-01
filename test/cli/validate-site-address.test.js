@@ -199,6 +199,55 @@ describe('validateModules: an address from the root of the site', () => {
 });
 
 /**
+ * A folder of `static/`, with its slash or without. An inline image that names
+ * one has an error of its own (`test/cli/validate-empty-image.test.js`); of a
+ * link and of an `<img>` it was said that the address has other capitals than
+ * the file, or that `static/` has no such file.
+ */
+describe('validateModules: a site address that names a folder', () => {
+  const said = (address, folder, what = 'link to') =>
+    `01-intro/01-one.md: broken ${what} "${address}": ${folder} is a folder and ` +
+    'no file; write the address of a file in it';
+
+  for (const [what, body, message] of [
+    ['a link', '[l](/img/)', said('/img/', 'static/img')],
+    ['a link without the slash', '[l](/img)', said('/img', 'static/img')],
+    ['a link in a tag', '<a href="/img/">l</a>', said('/img/', 'static/img')],
+    [
+      'an image in a tag',
+      '<img src="/img/" alt="l">',
+      said('/img/', 'static/img', 'image'),
+    ],
+    [
+      'a link through @site/',
+      '[l](@site/static/img/)',
+      said('@site/static/img/', 'static/img in the project'),
+    ],
+    [
+      'a link and an image in a tag',
+      '[l](/img/) <img src="/img/" alt="l">',
+      said('/img/', 'static/img'),
+    ],
+  ]) {
+    it(`is one error for ${what}`, (t) => {
+      const { errors, warnings } = validate(t, body);
+      assert.deepEqual(errors, [message]);
+      assert.deepEqual(warnings, []);
+    });
+  }
+
+  it('still names the capitals of a folder written in others', (t) => {
+    const { errors } = validate(t, '[l](/IMG/)');
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /"\/IMG\/" has other capitals than the file/);
+  });
+
+  it('says nothing of a file in the folder', (t) => {
+    assert.deepEqual(validate(t, '[l](/img/logo.png)').errors, []);
+  });
+});
+
+/**
  * The same address in an HTML tag and behind a reference (defect g of the
  * review of phase 6). Docusaurus bundles neither: it stops the build on such a
  * link to a file, and writes an image in a tag as it is. An image behind a

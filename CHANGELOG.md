@@ -3639,6 +3639,11 @@ migration, which `npx coursewright migrate` carries out and
   printed the path from `course/` (`../outside.pdf`), which stands nowhere on
   the page.
 
+- `npx coursewright validate` says of a link or an `<img>` whose address is a
+  folder of `static/`, `[photos](/img/)` or `<img src="/img/">`, that it is a
+  folder and no file. It said that the address "has other capitals than the
+  file", which it has not, or that `static/` has no such file.
+
 - A second `push` or `sync` right after the first sends nothing, where it sent
   one page once more. That page had a link to a file that is an item of its
   module (`[plan](03-plan.pdf)`), or a definition of a later page that nothing
