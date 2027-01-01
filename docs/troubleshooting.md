@@ -113,12 +113,11 @@ local build and in the deploy alike. Check that all relative `.md` links point
 to existing files. `npm run build` shows the exact error location and catches
 before a push what would otherwise stop the deploy.
 
-A build on your own machine can stop on a link that has been put right since. It
-keeps every compiled page in a cache and takes a page from there while that
-page's own file is unchanged, so a page that linked to a file that was not there
-still has the broken link after you add the file, and a page that links to one
-whose `slug` you changed still has the old address. Run `npx coursewright clear`
-and build again. The deploy starts from an empty cache and does not have this.
+A link that you put right builds the next time: add the file it leads to, or
+correct the address, and run `npm run build` again. An open preview reads which
+files are there when it starts, so a page that links to a file you added since,
+or to a page whose `slug` you changed, can show the old address until you
+restart the preview or edit that page.
 
 ### Alerts Not Rendering
 

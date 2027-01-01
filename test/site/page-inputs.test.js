@@ -21,8 +21,9 @@ const {
  * while the file and the options of the docs plugin are what they were, so
  * these are among the options: without them a page kept the alert an older
  * engine made of it, the icon of a colour the theme no longer has, a quiz card
- * without the link its first push gave it, and the reading as MDX that
- * `markdown.mdx` had turned off, until the cache was cleared.
+ * without the link its first push gave it, the reading as MDX that
+ * `markdown.mdx` had turned off, and a broken link that had been put right,
+ * until the cache was cleared.
  */
 
 const REPO = path.resolve(__dirname, '../..');
@@ -180,6 +181,80 @@ describe('what a page is made from', () => {
     assert.deepEqual(keys('markdown:\n  mdx: false\n'), off);
   });
 
+  describe('has what the links of a page lead to', () => {
+    const PAGE = '---\ntitle: B\n---\n\nB.\n';
+    const setUp = () => {
+      write('course.config.yml', 'title: Small\n');
+      write('course/01-a/01-a.md', '---\ntitle: A\n---\n\n[b](02-b.md)\n');
+      write('course/01-a/02-b.md', PAGE);
+      write('course/01-a/_files/plan.pdf', 'pdf');
+      return pageInputs(dir);
+    };
+
+    for (const [what, change] of [
+      [
+        'a file that was not there',
+        () => write('course/01-a/_files/late.pdf', ''),
+      ],
+      ['a file added to static/', () => write('static/late.pdf', '')],
+      ['a page that was not there', () => write('course/01-a/03-c.md', PAGE)],
+      [
+        'the slug of a page',
+        () =>
+          write('course/01-a/02-b.md', PAGE.replace('---\n\n', 'slug: /b\n$&')),
+      ],
+      [
+        'the id of a page',
+        () =>
+          write('course/01-a/02-b.md', PAGE.replace('---\n\n', 'id: bee\n$&')),
+      ],
+      [
+        'the name of a page',
+        () =>
+          fs.renameSync(
+            path.join(dir, 'course/01-a/02-b.md'),
+            path.join(dir, 'course/01-a/02-c.md'),
+          ),
+      ],
+    ]) {
+      it(`another with ${what}`, () => {
+        const before = setUp();
+        change();
+        const after = pageInputs(dir);
+        assert.notEqual(after.links, before.links);
+        assert.deepEqual({ ...after, links: before.links }, before);
+      });
+    }
+
+    for (const [what, change] of [
+      [
+        'the text and the title of a page',
+        () => write('course/01-a/02-b.md', '---\ntitle: Other\n---\n\nMore.\n'),
+      ],
+      [
+        'what is in a file',
+        () => write('course/01-a/_files/plan.pdf', 'other'),
+      ],
+      [
+        'a file the system writes',
+        () => write('course/01-a/.DS_Store', 'finder'),
+      ],
+      ['a file outside both', () => write('sources/notes.md', PAGE)],
+    ]) {
+      it(`the same with ${what} changed`, () => {
+        const before = setUp();
+        change();
+        assert.deepEqual(pageInputs(dir), before);
+      });
+    }
+
+    it('also with a page whose frontmatter cannot be read', () => {
+      setUp();
+      write('course/01-a/02-b.md', '---\ntitle: [\n---\n\nB.\n');
+      assert.match(pageInputs(dir).links, /^[0-9a-f]{64}$/);
+    });
+  });
+
   it('is the same after a change that no page is compiled with', () => {
     write('course.config.yml', 'title: Small\n');
     const before = pageInputs(dir);
@@ -204,6 +279,7 @@ describe('what a page is made from', () => {
       'theme',
       'canvas',
       'markdown',
+      'links',
     ]);
     for (const key of Object.values(inputs))
       assert.match(key, /^[0-9a-f]{64}$/);

@@ -1112,6 +1112,13 @@ migration, which `npx coursewright migrate` carries out and
   `.canvas-sync.json` once, and the link stayed away until the next start. An
   open preview still does not watch that file, so to see the link without an
   edit, restart the preview.
+- A link you have put right builds the next time. After you added the file a
+  page links to, or changed the `slug` or the `id` of a page that others link
+  to, a build on your own machine went on to stop on the broken link until
+  `npx coursewright clear`, because it kept the pages it had compiled before.
+  The first build or start of the preview after you add, rename or delete a page
+  or a file now compiles every page again, so it takes longer than one after an
+  edit.
 - The website reads every page again after a change of `markdown.mdx` in
   `course.config.yml`, at the next build or the next start of the preview. Your
   own machine kept the pages it had read the other way until
