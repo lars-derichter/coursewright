@@ -232,9 +232,9 @@ is modified, untracked or ignored. Commit before you use it; see
 [Backups](backups.md). It asks first, and no flag answers that question: in a
 script, `echo y | npx coursewright pull --force` does.
 
-A page that holds an element markdown cannot, a merged table cell say, is
-written over your file only after you say so. Without a terminal it is skipped
-and the run fails; see
+A page that holds an element no pull writes into a file, a merged table cell or
+a `<picture>` say, is written over your file only after you say so. Without a
+terminal it is skipped and the run fails; see
 [Running without a Terminal](user-guide.md#running-without-a-terminal). `sync`
 asks the same.
 

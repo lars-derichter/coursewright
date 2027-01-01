@@ -1,6 +1,6 @@
 const { firstNames, namedChanges } = require('./named-changes');
 const { buildRenameMap } = require('../../lib/convert/relink');
-const { describeLosses } = require('../../lib/sync/plan');
+const { describeLosses } = require('../../lib/sync/losses');
 const { BACKUP_HINT } = require('./backup-warning');
 const log = require('../logger');
 const { pathForShell } = require('../../lib/paths/shell');

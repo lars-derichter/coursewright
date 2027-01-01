@@ -1626,11 +1626,13 @@ not an exception to that. A conflict it may not settle on its own lands in
 `pending.conflicts` and produces no action; the command asks the author and then
 calls `plan()` a second time with the answer in `policy.resolved`. The same goes
 for a contested order, keyed by module folder, for a probable rename, keyed by
-the path it came from, and for a file whose Canvas version holds an element
-markdown cannot (`guardLosses`), keyed by its path. That last one can follow
-from a conflict given to Canvas, so the runner goes round twice. Each command
-names the questions it puts (`asks` in `cli/canvas/run.js`): `sync` all four,
-`pull` the last.
+the path it came from, and for a file whose Canvas version holds an element no
+pull writes (`guardLosses`), keyed by its path. The words of that question and
+of the skip are `lossesSaid` in `lib/sync/losses.js`, which also says whether
+the file here has the element (`markupIn`). That last one can follow from a
+conflict given to Canvas, so the runner goes round twice. Each command names the
+questions it puts (`asks` in `cli/canvas/run.js`): `sync` all four, `pull` the
+last.
 
 A fifth question is put by `sync` and by `push`, which puts none of those four:
 whether a new file takes a page that is still on Canvas in no module

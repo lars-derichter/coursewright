@@ -983,6 +983,17 @@ to merge against even in principle.
   page that is new here is written without asking, and the report names what was
   left out of it. How something looks goes without a word: colours, widths, the
   wrappers and classes the Canvas editor adds.
+- **A `<picture>` goes to Canvas and does not come back.** A push sends it, and
+  no `pull` or `sync` writes one into a file, also when the page on Canvas has
+  it from that same file. So a page with a `<picture>` is as you wrote it until
+  a colleague changes a word of it on Canvas: then a `pull` or a `sync` asks
+  before it writes that version over your file, and without a terminal it skips
+  the page and exits non-zero. On yes the file keeps the image in the `<img>`
+  and loses the `<picture>` around it with every `<source>`. To keep it, answer
+  no, make your colleague's change in the file by hand, and run
+  `npx coursewright push`, which writes your file over the page on Canvas. A
+  table of one cell, a text in a box say, is no such thing: a pull keeps it as
+  the HTML it is and asks nothing.
 - **A pull brings no comment back.** Canvas stores a page without its HTML
   comments, so a `<!-- … -->` is in your file and nowhere else. When a colleague
   edits the page on Canvas and a `pull` or a `sync` writes that version over the
@@ -1037,12 +1048,12 @@ to merge against even in principle.
   "Orphaned on Canvas", also while the file is still in `_files/`. Write
   `<picture><source srcset="_files/large.png 2x"><img src="_files/small.png"></picture>`
   instead: Canvas keeps a `<picture>`, and the `srcset` of a `<source>` in it
-  when the address is a full one, which is what a push writes there. A pull that
-  writes over such a page does ask first, since markdown has no `<picture>`. The
-  `ping` of a link goes as well. An `<iframe>` with an address from the root of
-  the website (`/frame.html`) gets the host of Canvas in front of it, so it
-  frames a page of Canvas and not one of the website; the same address in a
-  `<video>` or an `<audio>` stays as you typed it.
+  when the address is a full one, which is what a push writes there. A pull
+  writes no `<picture>` into a file, so it asks before it writes over such a
+  page: see above. The `ping` of a link goes as well. An `<iframe>` with an
+  address from the root of the website (`/frame.html`) gets the host of Canvas
+  in front of it, so it frames a page of Canvas and not one of the website; the
+  same address in a `<video>` or an `<audio>` stays as you typed it.
 - **A link to a file through a definition is not followed, and an older image
   through one waits for an edit.** `[handout][h]` with `[h]: _files/handout.pdf`
   further down the page uploads nothing and reaches Canvas as the relative path,

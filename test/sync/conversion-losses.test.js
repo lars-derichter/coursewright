@@ -105,6 +105,107 @@ describe('a page that would lose something in the conversion', () => {
     assert.match(course.read(PAGE), /Press Ctrl and C\./);
   });
 
+  describe('with the same in the file here', () => {
+    const PICTURE =
+      '<picture><source srcset="https://a.b/l.png 2x"><img src="https://a.b/s.png" alt="s"></picture>';
+    const HAS =
+      /01-page\.md \(would-lose-html\): the page on Canvas holds <picture>, which no pull or sync writes into a file\. The file here has <picture> as well and would lose it, so nothing is written over it\. Make the change that somebody made on Canvas in the file by hand and push it, or run this again in a terminal and answer yes to write the file without\.$/m;
+
+    /** Pushed from this text, and a word of it changed on Canvas since. */
+    async function withHere(t, text) {
+      const course = filesCourse(t, {
+        [PAGE]: `---\ntitle: Page\n---\n\nWord.\n\n${text}\n`,
+      });
+      await course.run('push');
+      const { body } = course.canvas.page('page');
+      course.canvas.editPage('page', { body: body.replace('Word', 'Words') });
+      return course;
+    }
+
+    for (const [command, options] of [
+      ['pull', {}],
+      ['pull', { dryRun: true }],
+      ['sync', {}],
+    ]) {
+      it(`says so in a ${command}${options.dryRun ? ' --dry-run' : ''}`, async (t) => {
+        const course = await withHere(t, PICTURE);
+        const before = course.read(PAGE);
+        assert.match(await course.run(command, options), HAS);
+        assert.equal(course.read(PAGE), before);
+      });
+    }
+
+    it('says so before the question, with what to do to keep it', async (t) => {
+      const course = await withHere(t, PICTURE);
+      answers(t, ['n']);
+      const output = await course.run('pull', {
+        interactive: true,
+        yes: false,
+      });
+      assert.match(
+        output,
+        /\[pull\] 01-intro\/01-page\.md: the page on Canvas holds <picture>, which no pull or sync writes into a file\.\n\[pull\] {3}The file here has <picture> as well and would lose it\. To keep it, answer no, make the change/,
+      );
+      assert.match(course.read(PAGE), /<picture>/);
+
+      // What it says to do leaves nothing to ask.
+      course.write(PAGE, course.read(PAGE).replace('Word', 'Words'));
+      await course.run('push');
+      assert.equal(process.exitCode, 1, 'of the pull');
+      process.exitCode = 0;
+      assert.doesNotMatch(await course.run('pull'), /Skipped/);
+      assert.equal(process.exitCode, 0);
+      assert.match(course.read(PAGE), /Words[^]*<picture>/);
+    });
+
+    it('asks nothing about a table of one cell, which a pull keeps', async (t) => {
+      const course = await withHere(
+        t,
+        '<table><tbody><tr><td>one</td></tr></tbody></table>',
+      );
+      const output = await course.run('pull');
+      assert.doesNotMatch(output, /Skipped|would-lose-html|<table>/);
+      assert.equal(process.exitCode, 0);
+      assert.match(course.read(PAGE), /Words[^]*<td>one<\/td>/);
+    });
+
+    const NESTED =
+      '<table><tbody><tr><td><table><tbody><tr><td>a</td><td>b</td></tr>' +
+      '</tbody></table></td><td>two</td></tr></tbody></table>';
+
+    it('says so of a table around another table', async (t) => {
+      const course = await withHere(t, NESTED);
+      assert.match(
+        await course.run('pull'),
+        /holds <table>, which no pull or sync writes into a file\. The file here has <table> as well/,
+      );
+    });
+
+    it('does not say so where the table here is one that a pull keeps', async (t) => {
+      const course = await withHere(
+        t,
+        '<table><tbody><tr><td><ul><li>one</li></ul></td><td>two</td></tr></tbody></table>',
+      );
+      const { body } = course.canvas.page('page');
+      course.canvas.editPage('page', { body: `${body}${NESTED}` });
+      const output = await course.run('pull');
+      assert.match(output, /holds <table>, which/);
+      assert.doesNotMatch(output, /as well/);
+    });
+
+    it('does not say so of a tag in code or in a comment', async (t) => {
+      const course = await withHere(t, '`<cite>` <!-- <cite>x</cite> -->');
+      const { body } = course.canvas.page('page');
+      course.canvas.editPage('page', { body: `${body}<p><cite>x</cite></p>` });
+      const output = await course.run('pull');
+      assert.match(
+        output,
+        /holds <cite>, which no pull or sync writes into a file, so nothing is written over the file\. Run it again/,
+      );
+      assert.doesNotMatch(output, /as well/);
+    });
+  });
+
   it('is no question to a push, which writes no file', async (t) => {
     const course = await edited(t);
     const asked = answers(t, []);

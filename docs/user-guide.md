@@ -866,10 +866,13 @@ in a script.
   `--quiet` prints those two sections as well, under "Possible renames awaiting
   an answer" and "Still on Canvas, in no module".
 - **A page that would lose something is skipped.** When the Canvas version holds
-  an element markdown cannot, `sync` and `pull` ask before they write it over
-  your file. Without an answer the file stays as it is, the report names the
-  page and the elements, and the run exits non-zero, at every run until somebody
-  answers in a terminal or takes the element out on Canvas. See
+  an element that no pull writes into a file, such as a merged table cell or a
+  `<picture>`, `sync` and `pull` ask before they write it over your file.
+  Without an answer the file stays as it is, the report names the page and the
+  elements, and the run exits non-zero, at every run until somebody answers in a
+  terminal or takes the element out on Canvas. When your file has the element as
+  well, the report says so: make the change of your colleague in the file by
+  hand and push it, and nothing is lost. See
   [The round trip is lossy](limitations.md#push-and-pull-are-not-a-merge).
 - **Two questions take no flag, and a piped `y` is the only way past them.** The
   first push to a Canvas course that already holds content is one.

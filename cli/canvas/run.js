@@ -1,4 +1,5 @@
-const { describeLosses, plan } = require('../../lib/sync/plan');
+const { plan } = require('../../lib/sync/plan');
+const { lossesSaid } = require('../../lib/sync/losses');
 const {
   applyPlan,
   foreseeLocks,
@@ -374,10 +375,14 @@ async function askPending(report, { tag, interactive, asks }) {
     }
 
     for (const entry of pending.losses) {
-      log.info(
-        `\n[${tag}] ${visible(entry.itemPath)}: the page on Canvas holds ` +
-          `${describeLosses(entry.losses)}, which markdown cannot.`,
-      );
+      const { holds, here } = lossesSaid(entry.losses, entry.markup);
+      log.info(`\n[${tag}] ${visible(entry.itemPath)}: ${holds}.`);
+      if (here) {
+        log.info(
+          `[${tag}]   ${here}. To keep it, answer no, make the change that ` +
+            'somebody made on Canvas in the file by hand, and push it.',
+        );
+      }
       log.info(
         `[${tag}]   Written here, the file goes without, and the next push of ` +
           'it takes that off Canvas too.',

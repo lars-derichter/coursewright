@@ -3673,6 +3673,15 @@ migration, which `npx coursewright migrate` carries out and
   with the tag, and says what can be done about it there. It named images and
   links alone.
 
+- **A page with a `<picture>` is skipped with a reason that is true.** When a
+  colleague changed a word of such a page on Canvas, `pull` and `sync` said that
+  it holds something "which markdown cannot", although the file here held the
+  same `<picture>`. The report and the question now say that no pull or sync
+  writes it into a file, that the file here has it as well and would lose it,
+  and how to keep it: make the change by hand in the file and push it. What a
+  pull does has not changed. See
+  [The round trip is lossy](docs/limitations.md#push-and-pull-are-not-a-merge).
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

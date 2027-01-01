@@ -909,11 +909,11 @@ there were. The text is in your file; what was around it is not, and the next
 push of that page takes it off Canvas as well.
 
 A page that is new here is written without a question, so this line is the only
-word about it. For a page you already had, the run asked first. To keep such a
-thing, look at the page in Canvas before you push it, and write that part in
-your file as HTML or in another form.
-[Limitations](limitations.md#push-and-pull-are-not-a-merge) lists what a pull
-keeps.
+word about it. For a page you already had, the run asked first, and said so when
+your file had the same thing in it. To keep such a thing, look at the page in
+Canvas before you push it, and write that part in your file as HTML or in
+another form. [Limitations](limitations.md#push-and-pull-are-not-a-merge) lists
+what a pull keeps.
 
 ### "Unrecognised Canvas Items" in the Report
 
