@@ -48,7 +48,7 @@ replaced exactly the files those checks read, so they had to stay out of the
 `npm test` a course ran. A course made from the starter has no `test/` folder
 and runs none of the tests here, which left the split nothing to protect.
 
-Eleven files are in there. `setup-integrity.test.js` holds the wizard's
+Twelve files are in there. `setup-integrity.test.js` holds the wizard's
 pristine-detection checks: it is what catches `starter/context/writing-style.md`
 drifting from `templates/writing-style-en.md`, which would make
 `npx coursewright setup` refuse to install a template into a fresh project.
@@ -84,7 +84,11 @@ the `export` job of `test.yml` to a leg on the oldest pandoc an export accepts,
 and to running every test file that skips without pandoc.
 `starter-published.test.js` holds every module, subsection and item of
 `starter/course/` to a `published: true`, because the tutorial would otherwise
-reach Canvas hidden.
+reach Canvas hidden. `release-wording.test.js` holds the wording of every
+tracked file to the version in `package.json`, by the rules in
+`scripts/release-wording.js`: what is true of one prerelease alone passes until
+the commit that ends it. [Releasing](contributing.md#a-stable-release) says how
+that list is worked through.
 
 A new test that reads one of those files, rather than exercising code, goes
 here.

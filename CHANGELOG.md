@@ -3877,6 +3877,14 @@ migration, which `npx coursewright migrate` carries out and
   one of them. `test/source-hygiene.test.js` fails a file that takes the key
   from a frontmatter without that module, and names the five that still do: the
   relinker, the two exports and the plugin of the file card.
+- `npm test` fails a release on wording that is no longer true of its version: a
+  command that installs another prerelease, a passage on that one, and, in a
+  stable release, a sentence that says no marketplace has the extension or what
+  holds until the stable release. It reads every tracked file and names the line
+  and what the passage has to say instead. The rules are in
+  `scripts/release-wording.js`, which prints the same list for a version that is
+  not set yet. It replaces a check that read `docs/` and the README for a stable
+  version only. See [A Stable Release](docs/contributing.md#a-stable-release).
 
 ## 1.10.0 (2026-12-09)
 

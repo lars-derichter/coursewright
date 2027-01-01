@@ -71,6 +71,10 @@ there. [Commands](#commands) says how to run one against `starter/`.
   backticked `npx coursewright …` names out of named passages in
   `docs/troubleshooting.md`, `docs/new-academic-year.md` and
   `docs/advanced-commands.md`; keep those names in backticks.
+- A sentence that is true only until a release, such as a command that installs
+  the newest prerelease, stays as it is until the release commit, where
+  `npm test` names it. `scripts/release-wording.js` holds the rules for such
+  wording; a new kind of it gets a rule there.
 - `npm run lint:links` after any markdown change
   ([lychee](https://lychee.cli.rs/), `brew install lychee`). It resolves every
   relative link and heading anchor in `README.md`, `AGENTS.md`, `CHANGELOG.md`,

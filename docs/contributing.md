@@ -438,12 +438,6 @@ The example releases 2.1.0. Start on an up-to-date `develop` with a clean tree.
    changes to the extension." under the heading when its `## Unreleased` is
    empty.
 
-   A stable release that follows prereleases also takes them out of the guides.
-   For 2.0.0 those are the passages on the beta in
-   [Migrating a 1.x Course to Coursewright 2](migrating-to-2.md) and the
-   `migrate` entry in the [CLI Reference](cli-reference.md#migrate). `npm test`
-   lists every line that still speaks of the beta once the version is stable.
-
 2. Bump the version. `npm version` also updates `package-lock.json`, which is
    why the number is not edited by hand:
 
@@ -457,6 +451,18 @@ The example releases 2.1.0. Start on an up-to-date `develop` with a clean tree.
    the plugin on the version they have until that string changes. If the version
    crosses the extension's upper bound, widen it now, as
    [the extension's version](#the-extensions-version) says.
+
+   Then change the wording that was true until now. Some passages hold only
+   until a release: a command that names the dist-tag of a prerelease, a section
+   on what to do during one, a sentence that says no marketplace has the
+   extension. With the new version set, `npm test` fails on each of them, and
+   says the file, the line and what the passage has to say instead, so this is a
+   walk down that list. The same list comes from
+   `node scripts/release-wording.js 2.1.0`, also before the version is set. The
+   rules, each with its reason, are in that script; a passage that is right as
+   it stands is an exception there, with the reason too. A passage on the
+   extension has to be true with a marketplace listing and without one, because
+   nothing here can vouch that a listing is open on the day it is read.
 
 3. Run every check, and the two that only a release runs:
 
@@ -543,6 +549,11 @@ tree. `main` is not touched.
    `coursewright.engine` in `vscode/package.json` to the next major
    (`>=1.10.0 <3.0.0`) once the extension has been checked against the engine;
    `npm test` fails until it is.
+
+   A prerelease under another word than the one before it, the first `rc` after
+   a `beta`, also changes the wording: a guide that still says
+   `npx coursewright@beta` installs the last beta. `npm test` fails on each such
+   passage, as [A Stable Release](#a-stable-release) describes in the same step.
 
 3. Run the checks in step 3 of [A Stable Release](#a-stable-release).
 
