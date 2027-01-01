@@ -435,7 +435,11 @@ under beside the one it shows, so the `GET` before the upload tells the two
 apart (`nameBeforeRename` in `lib/sync/apply.js`). A dry run and `status` name
 it beforehand. A conflict that this side won ends in what became of the old file
 (`oldFiles` of `applyPlan`). A name that a pull or a sync took over, or that
-Canvas gave the file on a move of this course, is no such rename.
+Canvas gave the file on a move of this course, is no such rename. A file that
+made place in the same run, as when two file items trade their binaries, is
+asked after by the name and the folder it has by then (`asItIsNow`): by the ones
+it was read with, the file of the other item would be taken for it, and it would
+stay.
 
 By the time the old file goes no row names it. The state therefore has it under
 `left_files`, from the save that puts the new file on the row until the old one

@@ -3566,6 +3566,16 @@ migration, which `npx coursewright migrate` carries out and
   folder in which such a file may be, and none in a course without one. See
   [Troubleshooting](docs/troubleshooting.md#a-file-of-that-name-was-on-canvas-already-in-the-report).
 
+- Two file items that trade their binaries leave no third file on Canvas. Each
+  of them has the file that the other one comes to, so the run gives the first a
+  name with a number there (`plan-1.docx`) until its new file is up, and then
+  deletes it. It took the file of the other item for that one, which has come to
+  its old name by then, and left it in the Files area: on no item, and named by
+  no later run. Where Canvas refuses the delete, the run and the next ones name
+  the file by the name it has, and `--prune-canvas` deletes it. A file that an
+  earlier release left this way is not known to any run: look for a name with a
+  number that no file here has, and delete it in the Files area.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

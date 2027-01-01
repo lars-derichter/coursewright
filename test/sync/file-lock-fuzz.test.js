@@ -48,6 +48,9 @@ const { hashText } = require('../../lib/project/hash');
  *   no answer to one. Only that answer says so, and a preview sends no write.
  * - A `status` writes nothing either, and has the lines about a lock of the dry
  *   run of a sync that prunes nothing.
+ * - The file that a file item here goes away from, in a run that works and with
+ *   nothing else of the course on that file, is gone from Canvas after it, or
+ *   still in the state, or named in the report.
  * - After a sync of the whole course, the file items on one file have one
  *   publish state, which is that of the file.
  * - What the report calls locked is locked after the run, and what it calls open
@@ -257,6 +260,24 @@ const fileRows = (course) =>
   Object.values(course.state().modules)
     .flatMap(({ items }) => Object.entries(items || {}))
     .filter(([, row]) => row.canvas_type === 'file');
+
+/** The ids of the files on Canvas that the sync state knows, in any part of it. */
+function idsInState(course) {
+  const ids = new Set();
+  const collect = (value, key) => {
+    if (value && typeof value === 'object') {
+      for (const [each, inner] of Object.entries(value)) {
+        if (/^7\d{3}$/.test(each)) ids.add(Number(each));
+        collect(inner, each);
+      }
+    } else if (/file|canvas_id|^\d+$/.test(key) && /^7\d{3}$/.test(value)) {
+      ids.add(Number(value));
+    }
+  };
+  const { modules, files, left_files: left } = course.state();
+  collect({ modules, files, left_files: left }, '');
+  return ids;
+}
 
 /** The files of the course on Canvas, by their place there. */
 function filesOnCanvas(course) {
@@ -478,10 +499,29 @@ function meddle(r, world, course) {
 /**
  * A colleague's open file in the place of a binary that is not there yet, with
  * the contents of here or others, and a page or a file item that comes to send
- * the binary over it. Says what it did.
+ * the binary over it. Or two file items that trade their binaries, each of which
+ * has the file that the other comes to. Says what it did.
  */
 function leaveOpen(r, world, course) {
   const holds = (itemPath) => world.hasNext || !itemPath.startsWith('02-next');
+  if (r.chance(0.3)) {
+    const [one, two] = r.shuffle(WRAPPERS.filter((w) => world.wrappers[w]));
+    // Not where somebody locked the file of a published one: the other item goes
+    // up as a new file there, which is open.
+    const rows = new Map(fileRows(course));
+    const isTheirs = (each) =>
+      rows.get(each)?.published !== false &&
+      course.canvas.file(rows.get(each)?.canvas_id)?.published === false;
+    if (
+      two &&
+      ![one, two].some(isTheirs) &&
+      world.wrappers[one].ref !== world.wrappers[two].ref
+    ) {
+      const [first, second] = [one, two].map((each) => world.wrappers[each]);
+      [first.ref, second.ref] = [second.ref, first.ref];
+      return `${one} and ${two} trade their binaries`;
+    }
+  }
   const there = filesOnCanvas(course);
   const free = BINARIES.filter((ref) => !there.has(ref) && holds(ref));
   if (free.length === 0) return undefined;
@@ -661,6 +701,19 @@ async function runAndCheck(
   );
 
   if (die) await course.die(command, die.at, options, die);
+  // The files that one file item alone is on, with no page's row on it either.
+  const { files: ofPages } = course.state();
+  const holders = [
+    ...Object.values(ofPages).map((row) => row.canvas_file_id),
+    ...fileRows(course).map(([, row]) => row.canvas_id),
+  ].map(String);
+  const knownBefore = new Map(
+    fileRows(course)
+      .map(([itemPath, row]) => [itemPath, row.canvas_id])
+      .filter(
+        ([, id]) => holders.filter((each) => each === String(id)).length === 1,
+      ),
+  );
   const hasSame = sameAsHere(course);
   // A `status` says what a sync would do, which a pull is not. Its dry run is
   // held to it like any other: it names the file that the pull leaves locked.
@@ -722,6 +775,20 @@ async function runAndCheck(
     assert.ok(course.canvas.file(row.canvas_id), `the file of ${itemPath}`);
   }
   assert.deepEqual(wronglyNamed(course, output), [], 'named');
+  const known = idsInState(course);
+  const lostSight = fileRows(course)
+    .filter(([itemPath, row]) => {
+      const id = knownBefore.get(itemPath);
+      if (id === undefined || id === row.canvas_id || known.has(id))
+        return false;
+      // The old id of one that was replaced answers with the new file.
+      return (
+        String(course.canvas.file(id)?.id) === String(id) &&
+        !new RegExp(`(Canvas file |/files/)${id}\\b`).test(output)
+      );
+    })
+    .map(([itemPath]) => itemPath);
+  if (!failed) assert.deepEqual(lostSight, [], 'left a file');
   assert.deepEqual(
     closedLate(course, { unanswered: upload, failed }),
     [],
