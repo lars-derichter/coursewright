@@ -566,8 +566,11 @@ function listedUnder(title, output) {
   const lines = output.split('\n');
   const start = lines.findIndex((line) => line.startsWith(title));
   const rest = start < 0 ? [] : lines.slice(start + 1);
-  const end = rest.findIndex((line) => !line.startsWith('  - '));
-  return rest.slice(0, end < 0 ? undefined : end).map((line) => line.slice(4));
+  const end = rest.findIndex((line) => !line.startsWith('  '));
+  return rest
+    .slice(0, end < 0 ? undefined : end)
+    .filter((line) => line.startsWith('  - '))
+    .map((line) => line.slice(4));
 }
 
 /**
@@ -856,6 +859,10 @@ async function runAndCheck(
     // Moved out of the way, still locked, for the one that is there now.
     const moved = course.canvas.file(closedId);
     if (moved && moved !== file && !isOpen(moved)) continue;
+    // Two published items traded their binaries: the locked file went with the
+    // one that left it, and was deleted, and the other is on a new file here. A
+    // `push` leaves the lock of a colleague on the file it was set on.
+    if (leaving && !moved) continue;
     // Canvas refused the lock, which the next run sets.
     if (failed && course.state().pending_locks?.[file.id]) continue;
     const says = fileRows(course).some(
