@@ -1080,6 +1080,10 @@ unchanged, and so does the environment, which is how the deploy workflow passes
 the site address in through `CW_SITE_URL` and `CW_BASE_URL`. A broken internal
 link fails it, so run it before you push.
 
+Once the site is built, the command searches it for what the course hides and
+for the folders of your machine, and exits 1 when it finds one; see
+[Troubleshooting](troubleshooting.md#gives-away-what-should-not-be-on-it).
+
 ### `serve`
 
 Serve the site `build` made, at `localhost:3000` unless you pick another port,

@@ -37,6 +37,13 @@ Their short list, in full:
   readable wherever the repository is, and a file a published page also links to
   is published through that page. See
   [What the Site Publishes](hosting.md#what-the-site-publishes).
+- **The search of a built site finds names and whole files, not copied text.**
+  `npx coursewright build` stops when the site names an unpublished page, file
+  or module by its path, holds one unchanged, or has a page at the address of an
+  unpublished one. It does not notice a paragraph of it that you pasted into a
+  published page, a title, or a file that was converted on the way, and it says
+  nothing about a name your published pages have in their own words. The preview
+  and `npx coursewright serve --build` do not search.
 - **An unpublished subsection hides only itself.** On Canvas its heading goes
   and its items stay visible, so on the website and in an export they stay too.
   The heading stays there with them: the sidebar and the document have no other

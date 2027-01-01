@@ -271,6 +271,47 @@ files are there when it starts, so a page that links to a file you added since,
 or to a page whose `slug` you changed, can show the old address until you
 restart the preview or edit that page.
 
+### "Gives Away What Should Not Be on It"
+
+`npx coursewright build` searches the website it built, and stops when it finds
+something there that no visitor should see:
+
+```text
+[build] Error: the website was built, but it gives away what should not be on it. Do not publish /Users/sam/course-databases/build:
+  index.html holds the contents of the unpublished page 02-joins/04-answers.md
+  assets/js/main.ca05f1cf.js names the unpublished page 02-joins/04-answers.md
+  assets/js/main.ca05f1cf.js names the folder of this machine /Users/sam/course-databases
+```
+
+The site is still in `build/`, so you can open the file it names, but do not put
+it online. A deploy that stops here leaves the site that is online as it was.
+What to do depends on your course:
+
+- **It has a `docusaurus.config.js`.** The configuration is the likely cause.
+  Start it from `createConfig`, as
+  [Customisation](customisation.md#the-packages-api) shows, which keeps the
+  unpublished pages and the folders out. If it does already, look at what you
+  added: everything under `themeConfig` and `customFields` is public, so a path
+  or a folder has to go from there.
+- **It has components or plugins of its own.** One of them may write the path of
+  a page or a folder into the site. Take that out.
+- **It has neither.** Then Docusaurus writes its files in a way this version of
+  Coursewright does not know, most likely since an update. Go back to the
+  `package-lock.json` of your last good build (`git restore package-lock.json`
+  when you have not committed the new one, then `npm ci`), and
+  [report it](https://github.com/lars-derichter/coursewright/issues) with the
+  lines above.
+- **The page may be seen.** Publish it, and the build goes through.
+
+A build with `--dev` always stops here: Docusaurus puts the folder of your
+project in such a build, and the drafts. It is made to find a fault in, not to
+publish.
+
+The warning "A navbar item leads to the unpublished page" does not stop the
+build. The navbar needs the name of the page it leads to, so the name is in the
+site although the page is not. Take the item out of your `docusaurus.config.js`
+until you publish the page.
+
 ### Alerts Not Rendering
 
 Coursewright's alert plugin requires the exact syntax `> [!TYPE]` on a new line

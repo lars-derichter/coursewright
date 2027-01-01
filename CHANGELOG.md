@@ -330,6 +330,19 @@ carries out and
   and the folders of the machine that built it. A component that read one of
   them reads what it needs from `customFields` instead, which is public. See
   [What the Site Publishes](docs/hosting.md#what-the-site-publishes).
+- **For a course with a `docusaurus.config.js`, a component or a plugin of its
+  own:** `npx coursewright build` searches the website it built, and exits 1
+  when a file in it names an unpublished page, file or module, holds the
+  contents of one, or names the folder of the project, of the package or your
+  home folder. The deploy then publishes nothing. A configuration that does not
+  start from `createConfig` builds a page that says `published: false` like any
+  other, so a course with one that builds today can stop. Start the
+  configuration from `createConfig`, or take out what the message names. A build
+  with `--dev`, which has the drafts and the project's folder in it, now exits 1
+  in any course. Otherwise a course without any of the three gets the same
+  search and it finds nothing today: it is there for a later version of
+  Docusaurus that writes its files another way. See
+  [Troubleshooting](docs/troubleshooting.md#gives-away-what-should-not-be-on-it).
 
 - **For a course that exports to PDF or Word:** a page is read as GitHub
   Flavored Markdown there too, where pandoc's own markdown used to apply. What

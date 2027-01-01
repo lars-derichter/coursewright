@@ -343,7 +343,10 @@ is the reference.
   there (`themeConfig`, `customFields`) is public. The build keeps a compiled
   page in its cache while the page's file and the options of the docs plugin are
   what they were, so what a plugin reads besides those has a key in
-  `lib/site/page-inputs.js`.
+  `lib/site/page-inputs.js`. `npx coursewright build` searches every site it
+  built for what the course hides and for folders of the machine
+  (`lib/site/output-search.js`), and exits 1 on a find, whatever configuration
+  built it.
 - `lib/canvas/`: the Canvas REST client (`client.js`: pagination, rate limiting,
   retry), what a failed request means to the author (`problems.js`, the one
   place those sentences are written; `cli/canvas/explain.js` puts them at the

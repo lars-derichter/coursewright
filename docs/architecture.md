@@ -2213,6 +2213,28 @@ and searches all of `build/`. A plugin option that must stay private is
 therefore safe in a config built on `createConfig`; `themeConfig` and
 `customFields` are public.
 
+All of that goes by how Docusaurus 3.10 writes its files, and a project may have
+a configuration that does not use it. So `buildCommand` in `cli/site.js`
+searches the output of every build that succeeds (`searchOutput` in
+`lib/site/output-search.js`) and exits 1 on a leak. It looks for the path and
+the id of each hidden page, the path and the listed name of each hidden file,
+the folder of each hidden module, and the project, package and home folders,
+each in the forms a built file writes them in (escaped, percent-encoded, with
+the slashes of Windows), for the bytes of each hidden page and file, as a file
+of their own or in a base64 `data:` address, and for a built page at the address
+a hidden page would have (`routeOf` in `lib/convert/site-routes.js`), which
+needs no name in any file. A name does not count when a published page or a
+module label says it in words, which takes in a title, the title of a code block
+and an address that leads off the site, when the built file is a copy of the
+author's own, when a published page has the same id or address, or when it is
+the end of the longer path of a published file (a hidden `01-a/02-c.md` beside a
+shown `03-b/01-a/02-c.md`, whose path an "edit this page" link carries); a
+folder directly under the root (`/app`) does not count either. The search does
+not look for the address of a hidden page inside the files (a route, a sitemap
+entry), nor for the bare file name of a hidden page, as a link in its own folder
+has it: a link that kept one stops the build as a broken link first. An id that
+a navbar item names is a warning.
+
 What is unpublished is one rule for the site and the exports, `createVisibility`
 in `lib/project/visibility.js`. It reads the publish state from the files: the
 item's key, the `_category_.json` of its module, and the list of unpublished

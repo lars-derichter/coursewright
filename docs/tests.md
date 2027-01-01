@@ -210,10 +210,14 @@ test that needs a git repository makes it with `gitInit` from
 repository. A file that requires that helper runs git without the configuration
 of the machine, so no test signs its commits because you sign yours.
 
-`test/site/bundle-secrets.test.js` is the one test in `npm test` that builds a
-site with Docusaurus, which takes it about 20 seconds: a small project with an
+Two files in `npm test` build a site with Docusaurus, at about 20 seconds a
+build. `test/site/bundle-secrets.test.js` builds a small project with an
 unpublished page, file and module, after which it searches every file under
 `build/` for their names and for the folders of the machine.
+`test/site/output-search.test.js` builds two: one with the guards of the site
+configuration switched off on purpose, which the search after the build has to
+stop, and one with a navbar item that leads to an unpublished page, which it has
+to warn about.
 
 Coverage spans the config layer (`lib/config/`), the conversion layer
 (`lib/convert/`), the export layer (`lib/export/`), the reconcile engine

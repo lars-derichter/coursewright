@@ -119,6 +119,14 @@ unpublished page names that page to every visitor. A configuration that does not
 start from `createConfig` gets none of this: every plugin option, the folders
 they name and the list of unpublished pages are then in the site.
 
+Whatever the configuration, `npx coursewright build` searches what it built, and
+`npm run build` and the deploy with it. It stops when a file in there names an
+unpublished page, file or module, holds the contents of one, or names a folder
+of the machine that built it, so the deploy publishes nothing. A navbar item
+that leads to an unpublished page is a warning.
+[Troubleshooting](troubleshooting.md#gives-away-what-should-not-be-on-it) says
+what to do.
+
 What counts as unpublished depends on whether the course uses Canvas:
 
 - **Without Canvas** it is what your files mark as unpublished, and nothing

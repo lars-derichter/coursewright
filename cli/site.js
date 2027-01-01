@@ -1,12 +1,16 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const { PACKAGE_ROOT, PROJECT_ROOT } = require('./project-root');
+const { PACKAGE_ROOT, PROJECT_ROOT, docPath } = require('./project-root');
 const { environmentWithoutProjectEnv } = require('./project-env');
+const log = require('./logger');
 const { loadTheme } = require('../lib/config/theme');
 const { findUnreadable } = require('../lib/convert/course-scanner');
 const { unreadableRefusal } = require('../lib/convert/frontmatter');
+const { RefusalError } = require('../lib/errors');
+const { visible } = require('../lib/visible-text');
 
 /**
  * `npx coursewright preview`, `build`, `serve` and `clear`: the Docusaurus binary,
@@ -181,7 +185,65 @@ async function buildCommand(...actionArgs) {
   const extra = passThrough(actionArgs[actionArgs.length - 1]);
   refuseMissingTheme('build', extra);
   refuseUnreadable();
-  await runDocusaurus('build', extra);
+  const status = await runDocusaurus('build', extra);
+  const isHelp = extra.some((arg) => arg === '--help' || arg === '-h');
+  if (status === 0 && !isHelp) refuseGivenAway(extra);
+}
+
+/** The folder a build writes, which Docusaurus resolves against the project. */
+function outputFolder(extra) {
+  let name = 'build';
+  extra.forEach((arg, at) => {
+    if (arg === '--out-dir') name = extra[at + 1] ?? name;
+    else if (arg.startsWith('--out-dir='))
+      name = arg.slice(arg.indexOf('=') + 1);
+  });
+  return path.resolve(PROJECT_ROOT, name);
+}
+
+/** How many finds the refusal lists. */
+const LISTED = 10;
+
+const GIVEN_AWAY_HELP = docPath(
+  'troubleshooting.md#gives-away-what-should-not-be-on-it',
+);
+
+/**
+ * Refuse a finished build that names what the course hides, or a folder of this
+ * machine. Here and not in a plugin of the packaged config, so a project with a
+ * config of its own is searched as well. The output stays, for the author to
+ * look into; the exit status is what keeps a workflow from publishing it.
+ */
+function refuseGivenAway(extra) {
+  // Here and not above: it loads part of Docusaurus, which would make every
+  // command of the CLI start twice as slowly.
+  const { searchOutput } = require('../lib/site/output-search');
+  const outDir = outputFolder(extra);
+  const { leaks, navbar } = searchOutput({
+    projectDir: PROJECT_ROOT,
+    outDir,
+    folders: [PROJECT_ROOT, PACKAGE_ROOT, os.homedir()],
+  });
+  for (const { item } of navbar) {
+    log.warn(
+      `[build] A navbar item leads to the unpublished page ${visible(item)}. ` +
+        "The page is not on the website, but its name is in the website's " +
+        'JavaScript. Take the item out of the navbar to keep the name off.',
+    );
+  }
+  if (leaks.length === 0) return;
+  const lines = leaks.slice(0, LISTED).map(({ file, kind, item, whole }) => {
+    const what =
+      kind === 'folder' ? 'folder of this machine' : `unpublished ${kind}`;
+    const verb = whole ? 'holds the contents of' : 'names';
+    return `  ${visible(file)} ${verb} the ${what} ${visible(item)}`;
+  });
+  if (leaks.length > LISTED) lines.push(`  and ${leaks.length - LISTED} more`);
+  throw new RefusalError(
+    '[build] Error: the website was built, but it gives away what should not ' +
+      `be on it. Do not publish ${visible(outDir)}:\n${lines.join('\n')}\n` +
+      `What to do: ${GIVEN_AWAY_HELP}`,
+  );
 }
 
 /**
