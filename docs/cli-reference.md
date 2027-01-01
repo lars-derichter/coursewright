@@ -1,6 +1,6 @@
 # CLI Reference
 
-Every `npx coursewright` subcommand but ten is also a command in the
+Every `npx coursewright` subcommand but eleven is also a command in the
 [VS Code extension](vscode.md): the palette, the sidebar tree, or both. What the
 extension does not reach is the flags. This page lists every flag each
 subcommand declares, the npm scripts, and the handful of capabilities (listed at
@@ -17,10 +17,10 @@ terminal; [`preview`](#preview) and [`serve`](#serve) take `--help` only.
 
 Every command on this page is written as `npx coursewright <command>`, and that
 is the form to type. `npx` finds the `coursewright` command that `npm install`
-put in the course's `node_modules/`. Run it from inside the course project:
-before `npm install`, or in a folder that is not a course, npx finds nothing
-installed and offers to download a release from the registry, so answer no and
-install first.
+put in the course's `node_modules/`. Run it from inside the course project, all
+but [`new`](#new), which makes one: before `npm install`, or in a folder that is
+not a course, npx finds nothing installed and offers to download a release from
+the registry, so answer no and install first.
 
 The package also installs the same command under the shorter name `course`,
 which the scripts in an existing course's `package.json` may call. Use it in
@@ -44,6 +44,57 @@ function cw { npx coursewright @args }
 Then `cw sync` runs `npx coursewright sync`. Coursewright does not ship `cw` as
 a command of its own, because the npm name `cw` is another package too, and a
 `cw` command would bring back the problem `course` has.
+
+## A New Course
+
+### `new`
+
+Make a new course in a folder that is new or empty, and install Coursewright in
+it. Run it from the folder you keep your courses in, where no project is. During
+the 2.0 beta:
+
+```bash
+npx coursewright@beta new <folder> [options]
+```
+
+From 2.0.0 on, `npx coursewright@latest new <folder>`.
+
+| Flag           | Description                                       |
+| -------------- | ------------------------------------------------- |
+| `--no-install` | Leave `npm install`, and with it setup, for later |
+
+In order, it:
+
+1. writes the course: the starter this version ships, the same files a release
+   puts in the template repository, with the tutorial module, the skills and the
+   records [`upgrade`](#upgrade) and [`skills install`](#skills-install) keep.
+   The `package.json` names Coursewright at the version that ran, or a later one
+   of the same major line;
+2. runs `git init`, on a branch `main`, unless the folder is inside a git
+   repository already. It makes no commit: the first one is yours, under your
+   name;
+3. runs `npm install`, which needs the network;
+4. asks, on a terminal, whether to run [`setup`](#setup) now;
+5. lists what comes next.
+
+It refuses a folder that holds anything, hidden files included, and names what
+is in it; a file; and a folder inside a course, also when the command is run in
+one. Nothing is written then. Two things may be in the folder, because the
+course has nothing by their name and so writes over nothing: the `.git` of a
+`git init` or of a repository you just cloned, which stays as it is, and a file
+the system left there unasked (`.DS_Store`, `Thumbs.db`, `desktop.ini`). For a
+repository that was there, the command says so when its branch is not `main`,
+the one the course's website is published from. On Windows it also refuses a
+folder with an `&`, a `^` or a `;` anywhere in its path, where
+[npm could start no command](troubleshooting.md#a-command-in-a-folder-with--in-its-name-does-not-start)
+once the course was made. It reads no `.env` and loads no custom command.
+
+A step that fails later leaves what the ones before it made. Without git, or
+with a git that does not work, the course is made without a repository, and the
+command says what to run once git is there. When `npm install` fails or you stop
+it, the command exits non-zero and names what is done, what is not, and the one
+command that finishes it: `npm install`, in the course folder. A second run into
+that folder is refused, because it is not empty.
 
 ## Setup
 
@@ -1261,7 +1312,7 @@ project lock and does not check the sync state.
 ### `migrate`
 
 Turn a course made from the 1.x template, a full copy of the tooling, into a
-project that installs Coursewright as a package. It is the one command for a
+project that installs Coursewright as a package. Like [`new`](#new) it is for a
 folder that is not a project yet, so it runs from the package, before the course
 has installed it. During the 2.0 beta:
 
@@ -1382,8 +1433,8 @@ throughout, and works whatever the scripts hold.
 
 The extension reaches every `npx coursewright` subcommand but `check-links`,
 which **Coursewright: Check** runs as one of its checks, `build`, `serve`,
-`clear`, `paths`, `hooks install`, the `skills` commands, `upgrade` and
-`migrate`, and not every flag. These have no route through the sidebar or the
+`clear`, `paths`, `hooks install`, the `skills` commands, `upgrade`, `migrate`
+and `new`, and not every flag. These have no route through the sidebar or the
 palette:
 
 | Capability                                                                                                        | Terminal only |
@@ -1400,6 +1451,7 @@ palette:
 | `paths` and its `--json`                                                                                          | yes           |
 | `skills status`, `skills install` and `skills update`                                                             | yes           |
 | `upgrade`, its `--dry-run` and `--force`                                                                          | yes           |
+| `new`, which makes a course before there is one to open                                                           | yes           |
 | `reset-canvas --dry-run` and `--confirm-course`                                                                   | yes           |
 | `new-item --position` and `new-module --position` (the panel appends; reorder afterwards with move or drag)       | yes           |
 | Multi-module `-m` on `sync`, `push`, `pull` or `status` (the panel only ever passes one module)                   | yes           |

@@ -5,12 +5,14 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 
+const publish = require('../../scripts/publish-starter');
 const { gitInit } = require('../helpers/git-init');
 
 /**
- * Packs this repository as the npm package, installs the tarball into a copy
- * of `starter/`, and drives the result the way a course does: through the
- * binaries npm links, the starter's own npm scripts, and `require`.
+ * Packs this repository as the npm package, makes a course with
+ * `npx coursewright new` from the tarball, and drives that course the way its
+ * author does: through the binaries npm links, its own npm scripts, and
+ * `require`.
  *
  * `npm run test:pack`, and deliberately not `npm test`: the install fetches
  * Docusaurus and React from the registry, so it needs the network and takes
@@ -21,15 +23,15 @@ const { gitInit } = require('../helpers/git-init');
  * dependency only a hoisted copy satisfied, or a path that assumes the
  * package and the project are one folder fails here.
  *
- * The copy of `starter/` is taken from the working tree, uncommitted edits
- * included, as git lists it: tracked and untracked files, nothing ignored, so
- * no `node_modules/`, build or `.env` comes along. Its `coursewright`
- * dependency is pointed at the tarball, which sits beside it.
+ * The tarball is installed into a folder of its own first, which stands in for
+ * the one `npx coursewright new` runs from, and `new` takes the engine of the
+ * course from the same tarball through `CW_NEW_ENGINE`, since this version
+ * need not be on the registry.
  *
  * Then it builds the starter the template repository will hold, with
  * scripts/publish-starter.js in tarball mode, and checks that tree: what it
- * holds and what it must not, that git would commit all of it, and that it
- * installs, passes `check` and is current.
+ * holds and what it must not, that git would commit all of it, and that it is
+ * file for file the course `new` made, which the steps before have driven.
  *
  * Last, `test/pack/migrate.js` migrates the tree of the tag `v1.10.0` with
  * the same tarball, when the tag is in this clone, and skips otherwise.
@@ -39,9 +41,9 @@ const { gitInit } = require('../helpers/git-init');
  * through the shell.
  *
  * Usage: `node test/pack/run.js [--nested] [--keep <dir>]`. `--nested`
- * installs with `--install-strategy=nested`, which gives the package a
- * `node_modules/` of its own and so finds a dependency it resolves only
- * through hoisting. `--keep <dir>` works in that folder and leaves it there
+ * makes the course with `--no-install` and installs it with
+ * `--install-strategy=nested`, which gives the package a `node_modules/` of
+ * its own and so finds a dependency it resolves only through hoisting. `--keep <dir>` works in that folder and leaves it there
  * to look at; without it everything goes to a temporary folder that is
  * removed afterwards, also when a step fails.
  */
@@ -60,6 +62,7 @@ const KEEP = argv.includes('--keep')
 
 /** One test run's folders. */
 const WORK = KEEP || fs.mkdtempSync(path.join(os.tmpdir(), 'cw-pack-'));
+const LAUNCHER = path.join(WORK, 'launcher');
 const PROJECT = path.join(WORK, 'project');
 const OUTSIDE = path.join(WORK, 'outside');
 const ENGINE = path.join(PROJECT, 'node_modules', 'coursewright');
@@ -147,9 +150,9 @@ const npmCommand = WINDOWS ? 'npm.cmd' : 'npm';
 const npm = (args, options) => run(npmCommand, args, options);
 
 /** A binary npm linked into the project, by its absolute path. */
-function binPath(name) {
+function binPath(name, folder = PROJECT) {
   return path.join(
-    PROJECT,
+    folder,
     'node_modules',
     '.bin',
     WINDOWS ? `${name}.cmd` : name,
@@ -365,6 +368,23 @@ function isWithin(outer, inner) {
   return !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
+/** Every file of a course as made, by path, and where a link leads. */
+const contentsOf = (dir) =>
+  new Map(
+    publish
+      .listTree(dir)
+      .filter((file) => !file.startsWith('node_modules/'))
+      .map((file) => {
+        const full = path.join(dir, file);
+        return [
+          file,
+          fs.lstatSync(full).isSymbolicLink()
+            ? `-> ${fs.readlinkSync(full)}`
+            : fs.readFileSync(full, 'latin1'),
+        ];
+      }),
+  );
+
 // --- The run -----------------------------------------------------------------
 
 async function main() {
@@ -389,54 +409,83 @@ async function main() {
   });
   if (!tarball) return;
 
-  await step('copy starter/ from the working tree', () => {
-    const listed = cp.execFileSync(
-      'git',
-      [
-        'ls-files',
-        '-z',
-        '--cached',
-        '--others',
-        '--exclude-standard',
-        'starter',
-      ],
-      { cwd: REPO, encoding: 'utf8' },
+  const engine = path.join(WORK, tarball);
+  await step('install the package where npx would', () => {
+    write(path.join(LAUNCHER, 'package.json'), '{ "private": true }\n');
+    succeeds(
+      npm(['install', '--no-audit', '--no-fund', engine], {
+        cwd: LAUNCHER,
+        timeout: 1200000,
+      }),
+      'npm install',
     );
-    let copied = 0;
-    for (const file of listed.split('\0').filter(Boolean)) {
-      const from = path.join(REPO, file);
-      // Tracked but deleted in the working tree: not part of it.
-      if (!fs.existsSync(from)) continue;
-      const to = path.join(PROJECT, path.relative('starter', file));
-      fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.copyFileSync(from, to);
-      copied += 1;
-    }
-    const manifestFile = path.join(PROJECT, 'package.json');
-    const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
-    expect(manifest.dependencies.coursewright, 'no coursewright dependency');
-    manifest.dependencies.coursewright = `file:../${tarball}`;
-    fs.writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
-    return `${copied} files`;
   });
 
-  let installed = false;
-  await step(`npm install${NESTED ? ' --install-strategy=nested' : ''}`, () => {
-    const args = ['install', '--no-audit', '--no-fund'];
-    if (NESTED) args.push('--install-strategy=nested');
-    succeeds(npm(args, { timeout: 1200000 }), 'npm install');
-    installed = true;
-    const own = path.join(ENGINE, 'node_modules');
-    return fs.existsSync(own)
-      ? `the package has ${fs.readdirSync(own).length} entries in its own node_modules`
-      : 'all dependencies hoisted';
-  });
-  if (!installed) return;
+  let made = null;
+  await step(
+    `coursewright new${NESTED ? ' --no-install, then a nested install' : ''}`,
+    () => {
+      const result = succeeds(
+        run(
+          binPath('coursewright', LAUNCHER),
+          ['new', 'project', ...(NESTED ? ['--no-install'] : [])],
+          {
+            cwd: WORK,
+            env: childEnv({ CW_NEW_ENGINE: engine }),
+            timeout: 1200000,
+          },
+        ),
+        'coursewright new',
+      );
+      expect(
+        /\[new\] The course is in project\. Next:/.test(result.stdout),
+        'new does not end with what comes next',
+        result,
+      );
+      if (NESTED) {
+        expect(!fs.existsSync(ENGINE), 'it installed all the same', result);
+        succeeds(
+          npm(
+            [
+              'install',
+              '--no-save',
+              '--no-audit',
+              '--no-fund',
+              '--install-strategy=nested',
+              engine,
+            ],
+            { timeout: 1200000 },
+          ),
+          'npm install',
+        );
+      }
+      expect(fs.existsSync(ENGINE), 'no engine installed', result);
+      expect(
+        fs.existsSync(path.join(PROJECT, '.git')),
+        'no git repository',
+        result,
+      );
+      made = contentsOf(PROJECT);
+      const own = path.join(ENGINE, 'node_modules');
+      return `${made.size} files; ${
+        fs.existsSync(own)
+          ? `the package has ${fs.readdirSync(own).length} entries in its own node_modules`
+          : 'all dependencies hoisted'
+      }`;
+    },
+  );
+  if (!made) return;
 
   await step('the installed package is no project', () => {
     // Before the `files` whitelist the package shipped course.config.yml and
-    // course/, and so passed for a project wherever it was installed.
-    for (const name of ['course.config.yml', 'course', 'starter/course']) {
+    // course/ at its root, and so passed for a project wherever it was
+    // installed. What only the demo site shows stays behind as well.
+    for (const name of [
+      'course.config.yml',
+      'course',
+      'starter/course/index.md',
+      'starter/course/_files',
+    ]) {
       expect(
         !fs.existsSync(path.join(ENGINE, name)),
         `node_modules/coursewright/${name} exists`,
@@ -675,7 +724,29 @@ async function main() {
     return keys.join(', ');
   });
 
+  await step('the course is current as it was made', () => {
+    const checked = succeeds(course(['check']), 'course check');
+    expect(
+      /are current/.test(checked.stdout) && !/not current/.test(checked.stderr),
+      'check does not find the managed files current',
+      checked,
+    );
+    const dry = succeeds(course(['upgrade', '--dry-run']), 'upgrade --dry-run');
+    expect(
+      /already up to date/.test(dry.stdout) &&
+        !/^\s+would /m.test(dry.stdout) &&
+        !/(Kept|Left) /.test(dry.stderr),
+      'upgrade --dry-run would change something',
+      dry,
+    );
+  });
+
   await step('skills status, before an install', () => {
+    // A course that has neither the skills nor the records: one that was not
+    // made from the starter.
+    for (const name of ['.agents', '.claude', '.coursewright-managed.json']) {
+      fs.rmSync(path.join(PROJECT, name), { recursive: true, force: true });
+    }
     const result = succeeds(course(['skills', 'status']), 'skills status');
     expect(/not installed/.test(result.stdout), 'no skill listed', result);
   });
@@ -737,7 +808,7 @@ async function main() {
       );
       expect(
         /already up to date/.test(run.stdout) && !/Kept|Left/.test(run.stderr),
-        'the starter copy did not read as current',
+        'the files of the starter did not read as current',
         run,
       );
       const after = succeeds(course(['check']), 'course check');
@@ -1031,7 +1102,17 @@ async function main() {
   });
 
   if (built) {
-    const publish = require(path.join(REPO, 'scripts', 'publish-starter.js'));
+    await step('the built starter is the course new makes', () => {
+      // By design they differ in nothing: a release adds a package-lock.json,
+      // which neither this mode nor an install with --no-save writes.
+      const starterFiles = contentsOf(starter);
+      const names = new Set([...made.keys(), ...starterFiles.keys()]);
+      const different = [...names].filter(
+        (name) => made.get(name) !== starterFiles.get(name),
+      );
+      expect(different.length === 0, `different: ${different.join(', ')}`);
+      return `${names.size} files`;
+    });
 
     await step(
       'the built starter holds what a course needs, and nothing denied',
@@ -1086,49 +1167,6 @@ async function main() {
       const files = publish.listTree(starter).length;
       expect(tracked === files, `git tracks ${tracked} of ${files} files`);
     });
-
-    await step(
-      'the built starter installs, passes check and is current',
-      () => {
-        const at = { cwd: starter };
-        // --no-save: the tarball stands in for the registry without becoming
-        // the dependency, so package.json stays as published.
-        succeeds(
-          npm(
-            [
-              'install',
-              '--no-save',
-              '--no-audit',
-              '--no-fund',
-              path.join(WORK, tarball),
-            ],
-            { ...at, timeout: 1200000 },
-          ),
-          'npm install',
-        );
-        const cli = path.join(
-          starter,
-          'node_modules',
-          '.bin',
-          WINDOWS ? 'course.cmd' : 'course',
-        );
-        succeeds(run(cli, ['check'], at), 'course check');
-        const dry = succeeds(
-          run(cli, ['upgrade', '--dry-run'], at),
-          'upgrade --dry-run',
-        );
-        expect(
-          /already up to date/.test(dry.stdout),
-          'nothing up to date',
-          dry,
-        );
-        expect(
-          !/^\s+would /m.test(dry.stdout) && !/(Kept|Left) /.test(dry.stderr),
-          'upgrade --dry-run would change something',
-          dry,
-        );
-      },
-    );
   }
 
   // The migration of a real 1.10.0 course by the package just packed, once

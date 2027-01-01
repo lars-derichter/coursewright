@@ -3,15 +3,15 @@
 /**
  * The command this run was given: the first argument that is not a flag, as
  * `unknownCommandRefusal` below reads it, since the two global flags take no
- * value. Read before anything else because of one command: `migrate` turns a
- * course made from the 1.x template into a project, and runs in a folder
- * where the project logic below does not apply yet. It reads no `.env`, which
- * holds Canvas credentials it has no use for, and loads no custom command
- * file, which in a 1.x course may require tooling files it is about to
- * remove.
+ * value. Read before anything else because of two commands that run where no
+ * project is. `migrate` turns a course made from the 1.x template into a
+ * project, and `new` makes one in a folder of its own. Neither reads `.env`,
+ * which holds Canvas credentials it has no use for, nor loads a custom command
+ * file: in a 1.x course that file may require tooling `migrate` is about to
+ * remove, and a project `new` is run in is one it refuses.
  */
 const INVOKED = process.argv.slice(2).find((arg) => !arg.startsWith('-'));
-const MIGRATING = INVOKED === 'migrate';
+const MAKES_PROJECT = ['migrate', 'new'].includes(INVOKED);
 
 const {
   PROJECT_FOUND,
@@ -21,7 +21,7 @@ const {
 // Outside a project, PROJECT_ROOT is only a placeholder (see
 // `cli/project-root.js`), and a stray `.env` in whatever folder the terminal is
 // in has no business setting Canvas credentials.
-if (PROJECT_FOUND && !MIGRATING) {
+if (PROJECT_FOUND && !MAKES_PROJECT) {
   require('./project-env').loadProjectEnv(PROJECT_ROOT);
 }
 
@@ -49,7 +49,7 @@ const BUILTIN_MODULES = require('./builtin-modules');
  * `commandKey` (`cli/command-name.js`), never by `name()`: a nested command
  * such as `skills status` would otherwise be classified as `status`.
  */
-const RUNS_WITHOUT_PROJECT = new Set(['paths', 'migrate']);
+const RUNS_WITHOUT_PROJECT = new Set(['paths', 'migrate', 'new']);
 
 /** The release for the lock this run took, if it took one. */
 let releaseProjectLock = null;
@@ -137,6 +137,15 @@ program
     if (releaseProjectLock) releaseProjectLock();
     releaseProjectLock = null;
   });
+
+// The command that makes a project, and so the one a new author starts with.
+program
+  .command('new <folder>')
+  .description(
+    'Make a new course in a folder that is new or empty, and install Coursewright in it',
+  )
+  .option('--no-install', 'Leave npm install, and with it setup, for later')
+  .action(require('./new').newCommand);
 
 program
   .command('setup')
@@ -550,8 +559,8 @@ program
   )
   .action(require('./upgrade').upgradeCommand);
 
-// The one command for a course that is not a project yet: a course made from
-// the 1.x template, which holds a copy of the tooling. See the top of this
+// The command for a course that is not a project yet: a course made from the
+// 1.x template, which holds a copy of the tooling. See the top of this
 // file for what it is spared.
 program
   .command('migrate')
@@ -573,10 +582,10 @@ for (const builtin of BUILTIN_MODULES) builtin.register(program, api);
 
 // Commands the course adds itself, listed under `commands:` in
 // course.config.yml, after the built-ins so a clash with one is caught.
-// Outside a project there is no config to list them, and `migrate` loads none
-// (top of this file). A file that cannot be loaded is skipped and reported as
+// Outside a project there is no config to list them, and `migrate` and `new`
+// load none (top of this file). A file that cannot be loaded is skipped and reported as
 // a problem; the run goes on without it.
-if (PROJECT_FOUND && !MIGRATING) {
+if (PROJECT_FOUND && !MAKES_PROJECT) {
   customCommandProblems = loadCustomCommands(program, {
     projectRoot: PROJECT_ROOT,
     api,

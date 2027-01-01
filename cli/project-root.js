@@ -40,8 +40,9 @@ const { RefusalError } = require('../lib/errors');
  * `course.config.yml` or `course/`, for the 1.x layout, where the repository
  * was the tooling and the course at once and a command run from outside it
  * still served it. No package folder holds a course any more (the course moved
- * to `starter/`, and the published package ships neither), so it could only
- * ever have answered with the wrong folder. A 1.x course runs its own copy of
+ * to `starter/`, in the published package as well, which
+ * `npx coursewright new` makes a course from), so it could only ever have
+ * answered with the wrong folder. A 1.x course runs its own copy of
  * this file, which still has it.
  */
 const PACKAGE_ROOT = path.resolve(__dirname, '..');

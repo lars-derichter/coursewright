@@ -257,6 +257,8 @@ describe('the CLI outside a project', () => {
     // yet, and refuses an empty folder for a reason of its own.
     const ownRefusal = {
       migrate: /not a course made from the Coursewright 1\.x template/,
+      // And `new` makes one, in a folder it has to be given.
+      new: /missing required argument 'folder'/,
     };
     const pending = commandsIn(run('--help').stdout).map((name) => [name]);
     const refused = [];

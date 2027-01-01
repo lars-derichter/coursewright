@@ -2433,26 +2433,30 @@ Version 2.0 replaces the copy with a dependency. The tooling and the course no
 longer share a repository, and what a course author installs is four products,
 all built from this one repository and released from it:
 
-| Product   | Ships as                                                                                 | Version                                               |
-| --------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Engine    | The npm package `coursewright`, with the `coursewright` binary                           | Semver, and the reference line                        |
-| Starter   | The GitHub template repository `coursewright-starter`, generated from `starter/`         | The engine's                                          |
-| Extension | A `.vsix` download from the site, and a GitHub release per version                       | The engine's, with the range of engines it works with |
-| Skills    | Inside the package, copied into each course; also as a Claude Code plugin and a git copy | The engine's                                          |
+| Product   | Ships as                                                                                                      | Version                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Engine    | The npm package `coursewright`, with the `coursewright` binary                                                | Semver, and the reference line                        |
+| Starter   | Inside the package, for `npx coursewright new`; also as the GitHub template repository `coursewright-starter` | The engine's                                          |
+| Extension | A `.vsix` download from the site, and a GitHub release per version                                            | The engine's, with the range of engines it works with |
+| Skills    | Inside the package, copied into each course; also as a Claude Code plugin and a git copy                      | The engine's                                          |
 
 The engine is the sync, export and preview code in `cli/`, `lib/` and `src/`,
 with the themes, export styles, templates, docs and skills it ships. The starter
 is a thin course project: `course/`, `context/`, `course.config.yml`, two
-workflow callers and a `package.json` that depends on the engine.
-`scripts/publish-starter.js` builds it from `starter/` at each release, with the
-dependency pinned to that release's major line and the skills and upgrade
-records already written, and the `starter` job in `release.yml` pushes it to the
-template repository. Updating a course is a new version of the dependency
-followed by `npx coursewright upgrade`, which brings the files Coursewright
-keeps in the project (the workflow callers, the marked blocks of `.gitignore`
-and `AGENTS.md`, and the skills) up to that version, and leaves alone any of
-them the author edited. The starter's npm scripts are given once and are the
-author's from then on.
+workflow callers and a `package.json` that depends on the engine. A course is
+made from it in one of two ways. `npx coursewright new` writes it into a folder
+from the copy inside the package, and `scripts/publish-starter.js` builds it
+from `starter/` at each release, for the `starter` job in `release.yml` to push
+to the template repository. Both call `lib/project/starter.js`, which decides
+which files a course gets, and both name the dependency at that release's major
+line and have the skills and the upgrade records written by the engine's own
+commands, so the two courses are the same file for file; `npm run test:pack`
+compares them. Updating a course is a new version of the dependency followed by
+`npx coursewright upgrade`, which brings the files Coursewright keeps in the
+project (the workflow callers, the marked blocks of `.gitignore` and
+`AGENTS.md`, and the skills) up to that version, and leaves alone any of them
+the author edited. The starter's npm scripts are given once and are the author's
+from then on.
 
 Two contracts hold the four together, and each is guarded by a test instead of
 by convention:

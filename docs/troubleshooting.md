@@ -46,6 +46,24 @@ of these gets you going:
 
 `npm` has the same problem and the same answers: `npm.cmd install`.
 
+### A Command in a Folder with `&` in Its Name Does Not Start
+
+On Windows, in a course whose folder has an `&`, a `^` or a `;` anywhere in its
+path, such as `C:\Users\you\R&D\course-databases`, no `npx coursewright` command
+and no `npm start` begins. With an `&` the answer is a line like this one, for
+what follows the `&`:
+
+```text
+'D' is not recognized as an internal or external command,
+```
+
+npm starts Coursewright through a small launcher of its own that reads its
+folder without quotes, so Windows takes the `&` for the end of one command and
+the start of the next. Nothing in the course is wrong. Rename the folder or move
+the course to one without those three characters; `npx coursewright new` refuses
+to make a course in such a folder for that reason. The Course Manager panel says
+the same when it would have to type a command there.
+
 ### "got no answer"
 
 An interactive command asked a question and the input stream ended before an
@@ -1074,10 +1092,10 @@ it, `export`, which only wants the ids to footnote cross-links, `preview` and
 that never opens the file is not stopped at all: `setup`, `validate`, `search`,
 `build-glossary`, `check`, `check-links`, `export-toc`, `paths`, `serve`,
 `clear`, `skills status`, `skills install` (and its alias `update`),
-`hooks install`, `upgrade`, `migrate`, `reset-sync-state` and `reset-canvas`.
-That last one is the one to watch. It deletes everything in the course `.env`
-names, and a mismatch is the situation in which `.env` may not be naming the
-course you think it is.
+`hooks install`, `upgrade`, `migrate`, `new`, `reset-sync-state` and
+`reset-canvas`. That last one is the one to watch. It deletes everything in the
+course `.env` names, and a mismatch is the situation in which `.env` may not be
+naming the course you think it is.
 
 ### "Another Command Is Running in This Project"
 

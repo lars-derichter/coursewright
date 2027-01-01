@@ -239,11 +239,11 @@ const RUNS = {
 /**
  * The commands that name no file of the course, or hand over to Docusaurus,
  * which prints what `preview`, `build` and `serve` show. `migrate` needs a 1.x
- * course (`migrate.test.js`), and those that talk to Canvas a fake of it
- * (`canvas/line-break-names.test.js`).
+ * course (`migrate.test.js`), `new` refuses a project, and those that talk to
+ * Canvas a fake of it (`canvas/line-break-names.test.js`).
  */
 const ELSEWHERE = [
-  ...['help', 'paths', 'skills', 'hooks', 'upgrade', 'migrate'],
+  ...['help', 'paths', 'skills', 'hooks', 'upgrade', 'migrate', 'new'],
   ...['preview', 'build', 'serve', 'clear'],
 ];
 

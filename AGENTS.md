@@ -52,10 +52,10 @@ there. [Commands](#commands) says how to run one against `starter/`.
   touching `lib/export/` or `export-styles/`.
 - `npm run test:pack` after touching `package.json` (its `files`, `exports`,
   `bin` or dependencies), `cli/project-root.js`, anything that resolves a path
-  into the package, or `starter/`. It packs the repository, installs the tarball
-  into a copy of `starter/` from the registry and drives the CLI and the
-  starter's scripts through the installed binaries, so it needs the network and
-  about three minutes; CI runs it on Ubuntu and Windows.
+  into the package, or `starter/`. It packs the repository, makes a course with
+  the packed `npx coursewright new` and drives the CLI and the course's scripts
+  through the installed binaries, so it needs the network and about three
+  minutes; CI runs it on Ubuntu and Windows.
   [`docs/tests.md`](docs/tests.md#the-pack-test) says what it covers.
 - **`test/repository/` holds the checks on this repository's own files**: the
   docs, the skills, the workflows, the templates and the starter's guides, the
@@ -205,12 +205,30 @@ the custom-command warnings, the refusal outside a project, the before-command
 hooks (Canvas's refusal of a command it hides in a course that does not use it,
 then its sync-state guard), the project lock.
 
+`npx coursewright new <folder>` (`cli/new.js`) makes a course from the starter
+in the package, in a folder that is new or empty, where what a system drops into
+a folder (`.DS_Store`) and the `.git` of a repository without files do not
+count: the files, the skills and both records, a git repository on `main`
+without a commit unless the folder is in one already, `npm install` unless
+`--no-install`, and on a terminal the offer to run `setup` with the engine it
+just installed. Every refusal comes before the first write; a step that fails
+later leaves what was made and names what finishes it. What a course gets is
+`lib/project/starter.js`, which `scripts/publish-starter.js` calls as well, so
+the template repository and `new` give the same course, and the release job runs
+that script before any `npm ci`: keep that module and `lib/project/npm.js` to
+Node built-ins. A file added to `starter/` outside `course/`, `context/` and
+`.github/`, which `files` in the root `package.json` names as folders, also goes
+on that list, where the starter's entries name what `new` copies;
+`test/release-hygiene.test.js` fails naming one that is missing. In the tables
+it is in `RUNS_WITHOUT_PROJECT`, `NEVER_OPENS` and `NO_LOCK`. `CW_NEW_ENGINE`
+names a tarball to install the engine from, for the pack test and a checkout.
+
 `npx coursewright migrate` (`cli/migrate.js`) turns a course made from the 1.x
 template, a full copy of the tooling, into a thin project; dry run by default,
 `--apply` to write, in a clean git tree only, and never a commit, a push, a git
-ref, Canvas or `.env`. It is the one command for a folder that is not a project
-yet, so `cli/index.js` reads the invoked command from `argv` before anything
-else and, for `migrate`, loads neither `.env` nor the custom commands; it is in
+ref, Canvas or `.env`. Like `new` it is for a folder that is not a project yet,
+so `cli/index.js` reads the invoked command from `argv` before anything else
+and, for these two, loads neither `.env` nor the custom commands; it is in
 `RUNS_WITHOUT_PROJECT`, `NEVER_OPENS` in the guard table and `LOCKS_WITH_APPLY`
 in the lock table, because a 1.x sync holds the same lock file while it runs the
 `cli/` and `lib/` being removed. It knows a 1.x course by `cli/index.js`,
@@ -231,8 +249,8 @@ which a clone made with `--no-tags` lacks; `npm run test:pack` migrates the real
 `v1.10.0` tree when the tag is there. CI fetches the 1.x tags, and there a
 missing `v1.10.0` fails both the regeneration test and the pack test's
 migration. [`docs/migrating-to-2.md`](docs/migrating-to-2.md) is the guide. It
-and the `migrate` entry in `docs/cli-reference.md` write the command for the 2.0
-beta, `npx coursewright@beta migrate`, and both change at 2.0.0.
+and the `new` and `migrate` entries in `docs/cli-reference.md` write the command
+for the 2.0 beta, `npx coursewright@beta migrate`, and all change at 2.0.0.
 
 A course adds commands of its own through `commands:` in `course.config.yml`:
 project-relative CommonJS files exporting `register(program, api)`, loaded by
@@ -411,8 +429,8 @@ styles, templates, icons, the CLI entry itself) resolves from `PACKAGE_ROOT` or
 `__dirname`; anything the author owns resolves from `PROJECT_ROOT`. A bare theme
 or export-style name is a built-in in the package, a path is in the project.
 Loading the module never throws: outside a project a `preAction` hook in
-`cli/index.js` refuses every command but `paths`. `npx coursewright paths`
-prints the package folders, so skills never guess one.
+`cli/index.js` refuses every command but `paths`, `migrate` and `new`.
+`npx coursewright paths` prints the package folders, so skills never guess one.
 
 What the published package carries is the `files` whitelist in `package.json`,
 so a new folder the CLI reads from `PACKAGE_ROOT` has to go on it.

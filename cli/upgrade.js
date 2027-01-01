@@ -20,6 +20,7 @@ const {
   readManagedState,
   writeManifest,
 } = require('../lib/project/managed-files');
+const { shippedPath } = require('../lib/project/starter');
 const record = require('../lib/project/upgrade-record');
 const {
   applyBlock,
@@ -108,20 +109,6 @@ function upgradeLocations({
       isPackageOwnProject(projectRoot) ||
       path.resolve(starterDir) === path.resolve(projectRoot),
   };
-}
-
-/**
- * The shipped copy of a file. npm renames every `.gitignore` in a package to
- * `.npmignore` when it installs one, for reasons of its own history, so an
- * installed starter has its `.gitignore` under that name; a checkout of this
- * repository, and an install by a package manager that does not rename it,
- * keep the real one.
- */
-function shippedPath(starterDir, key) {
-  const file = path.join(starterDir, ...key.split('/'));
-  if (path.basename(file) !== '.gitignore' || fs.existsSync(file)) return file;
-  const renamed = path.join(path.dirname(file), '.npmignore');
-  return fs.existsSync(renamed) ? renamed : file;
 }
 
 function isFolder(dir) {

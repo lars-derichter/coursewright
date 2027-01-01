@@ -497,9 +497,9 @@ The example releases 2.1.0. Start on an up-to-date `develop` with a clean tree.
    ```
 
    Add `npm run test:export` when the release touches `lib/export/` or
-   `export-styles/`. `npm run test:pack` packs the package, installs it into a
-   copy of the starter and migrates a 1.x course with it, which is the nearest
-   thing to the published package before it exists; it needs the network.
+   `export-styles/`. `npm run test:pack` packs the package, makes a course with
+   its `new` and migrates a 1.x course with it, which is the nearest thing to
+   the published package before it exists; it needs the network.
    `node scripts/audit-gate.js` is [the release audit](#the-release-audit),
    which the workflow runs again.
 
@@ -872,9 +872,12 @@ The workflow needs no bypass: it creates no tag and moves none.
 
 ### Publishing the Starter
 
-A new course starts from the template repository
-`lars-derichter/coursewright-starter`, and this repository is where that
-repository's content comes from: `starter/`, rebuilt for each release by
+A new course starts from the package, with `npx coursewright new`, or from the
+template repository `lars-derichter/coursewright-starter`. Both get the same
+files, which `lib/project/starter.js` writes, and the package carries its copy
+in `starter/` through `files` in `package.json`, where a new file of the starter
+has to be added. This repository is where the template repository's content
+comes from as well: `starter/`, rebuilt for each release by
 `scripts/publish-starter.js` and pushed there by the `starter` job in
 `.github/workflows/release.yml`. Nobody edits the starter repository by hand: a
 change made there is replaced by the next release, so make it in `starter/`.
@@ -908,8 +911,18 @@ would be packed into the tarball it installs from.
 
 The two trees differ in one file: tarball mode leaves out `package-lock.json`,
 because the lockfile npm writes there names the tarball's path on your machine.
-`npm run test:pack` builds a tree this way and checks it; see
-[the pack test](tests.md#the-pack-test).
+`npm run test:pack` builds a tree this way and compares it with a course made by
+`npx coursewright new`; see [the pack test](tests.md#the-pack-test).
+
+To try `new` from a checkout whose version is not on npm, pack it and name the
+tarball in `CW_NEW_ENGINE`. The course then installs the engine from that file,
+with `--no-save`, so its `package.json` names the release all the same:
+
+```bash
+npm pack --pack-destination ..
+cd ..
+CW_NEW_ENGINE="$PWD/coursewright-2.0.0-beta.1.tgz" node coursewright/cli/index.js new try-out
+```
 
 The job runs after the `release` and `publish` jobs, and only in this
 repository. `scripts/release-starter.js` decides where the tree goes:

@@ -105,7 +105,8 @@ describe('the record of what 1.10.0 shipped', () => {
 
   it('knows as given and managed exactly the files the starter ships', () => {
     // What the package ships of starter/, from the `files` whitelist, is the
-    // managed files and the given ones and nothing else.
+    // managed files, the given ones, and the author's own, which only
+    // `npx coursewright new` lays out: a migration keeps those of the course.
     const pkg = JSON.parse(
       fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'),
     );
@@ -124,6 +125,7 @@ describe('the record of what 1.10.0 shipped', () => {
             );
         return walk(rel);
       })
+      .filter((rel) => classify(rel) !== 'content')
       .sort();
     assert.deepEqual(shipped, [...GIVEN, ...MANAGED].sort());
   });

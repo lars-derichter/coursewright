@@ -136,6 +136,8 @@ const COMMAND_SYNC_STATE_POLICY = {
   // Runs in a course made from the 1.x template, before it is a project, and
   // leaves `.canvas-sync.json` as it is.
   migrate: NEVER_OPENS,
+  // Makes a project, which has no sync state yet.
+  new: NEVER_OPENS,
   'reset-sync-state': NEVER_OPENS,
   'reset-canvas': NEVER_OPENS,
 };

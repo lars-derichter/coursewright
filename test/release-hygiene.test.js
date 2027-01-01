@@ -5,6 +5,7 @@ const fs = require('fs');
 const { builtinModules } = require('module');
 const path = require('path');
 
+const { DEMO_ONLY, HOME } = require('../lib/project/starter.js');
 const { sectionFor, releaseFor } = require('../scripts/changelog-section.js');
 const {
   engineCompatibility,
@@ -223,23 +224,17 @@ const PACKAGE_ONLY_FOLDERS = [
 
 /**
  * The starter's files the package ships: every file git tracks in `starter/`
- * but the course itself (`course/`, `context/`, `evaluations/`, `sources/`)
- * and what makes it a particular course (`README.md`, which setup replaces,
- * and `course.config.yml`). `npx coursewright upgrade` copies from these, and so
- * will the migration of a 1.x course; the tutorial and the guides' text have
- * no business in every course's `node_modules/`.
+ * but the two a new course does not get, the landing page of coursewright.md
+ * and its picture. `npx coursewright new` makes a course of them, and
+ * `upgrade` and `migrate` copy from the same ones.
  */
-const STARTER_TOOLING = execSync('git ls-files starter', {
+const STARTER_FILES = execSync('git ls-files starter', {
   cwd: ROOT,
   encoding: 'utf8',
 })
   .split('\n')
   .filter(Boolean)
-  .filter(
-    (file) =>
-      !/^starter\/(course|context|evaluations|sources)\//.test(file) &&
-      !/^starter\/(README\.md|course\.config\.yml)$/.test(file),
-  );
+  .filter((file) => ![HOME, ...DEMO_ONLY].includes(file.slice(8)));
 
 /** The npm package a `require` specifier names: its scope and name. */
 function packageOf(specifier) {
@@ -280,7 +275,7 @@ describe('the npm package', () => {
       (file) =>
         !rootFiles.includes(file) &&
         !scripts.includes(file) &&
-        !STARTER_TOOLING.includes(file) &&
+        !STARTER_FILES.includes(file) &&
         !folders.some((folder) => file.startsWith(folder)),
     );
     assert.deepEqual(stray, [], 'files outside the package whitelist');
@@ -291,9 +286,9 @@ describe('the npm package', () => {
     // failure says which of them a change to `files` let through.
     const forbidden = [
       /^test\//,
-      // The starter's tooling files ship; its course and its identity do not.
-      /^starter\/(course|context|evaluations|sources)\//,
-      /^starter\/(README\.md|course\.config\.yml)$/,
+      // What only the demo site shows.
+      /^starter\/course\/index\.md$/,
+      /^starter\/course\/_files\//,
       /^vscode\//,
       /^\.github\//,
       /^\.claude-plugin\//,
@@ -352,18 +347,22 @@ describe('the npm package', () => {
     }
   });
 
-  it("ships the starter's tooling files, every one of them", () => {
-    // A file git tracks in the starter and npm leaves out is one `upgrade`
-    // cannot find. npm drops a `.gitignore` unless `files` names it, and
-    // renames it to `.npmignore` on install, which `cli/upgrade.js` allows for.
+  it('ships the starter as `new` makes a course of it, every file', () => {
+    // A file git tracks in the starter and npm leaves out is missing from
+    // every new course, or one `upgrade` cannot find. npm drops a `.gitignore`
+    // unless `files` names it, and renames it to `.npmignore` on install,
+    // which `lib/project/starter.js` allows for. And an entry of `files` for a
+    // folder of the starter would pack a `.canvas-sync.json` in it.
     assert.deepEqual(
       files.filter((file) => file.startsWith('starter/')).sort(),
-      [...STARTER_TOOLING].sort(),
+      [...STARTER_FILES].sort(),
     );
     for (const file of [
       'starter/package.json',
       'starter/.gitignore',
       'starter/AGENTS.md',
+      'starter/course.config.yml',
+      'starter/evaluations/.gitkeep',
       'starter/.github/workflows/course-checks.yml',
       'starter/.github/workflows/deploy.yml',
     ]) {

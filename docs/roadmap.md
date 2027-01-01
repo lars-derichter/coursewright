@@ -236,11 +236,10 @@ update path, so the maintenance moves rather than goes away.
 ### An `npm create` Initialiser
 
 A package called `create-coursewright` would let `npm create coursewright` start
-a course in one command: copy the starter into a new folder, install it and run
-`npx coursewright setup`. It is not in 2.0, because "Use this template" on the
-starter repository already makes a course in one step, together with the GitHub
-repository its workflows and Pages need, and a second route to the same files is
-a second thing to keep in step with every release.
+a course in one command. `npx coursewright new` does that, from the package a
+course installs anyway: it writes the starter into a new folder, installs it and
+offers `setup`. A second package would add a name to publish and keep in step
+with every release, for a command no shorter than the one there is.
 
 ### Canvas as a Package of Its Own
 

@@ -3,6 +3,18 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { childEnv, npmInvocation } = require('../lib/project/npm');
+const {
+  DEMO_ONLY,
+  DENIED,
+  HOME,
+  dependencyRange,
+  deniedPaths,
+  layOutCourse,
+  listTree,
+  setEngine,
+} = require('../lib/project/starter');
+
 /**
  * Builds the tree the template repository `lars-derichter/coursewright-starter`
  * holds for a release, from `starter/`, into a folder named on the command
@@ -23,8 +35,10 @@ const path = require('path');
  *   one; and the `.claude/skills` link `skills install` makes;
  * - a `package-lock.json`, in release mode.
  *
- * One thing goes: the landing page of coursewright.md, which `DEMO_ONLY`
- * below describes.
+ * One thing goes: the landing page of coursewright.md, which `DEMO_ONLY` in
+ * `lib/project/starter.js` describes. That module writes the files, for this
+ * script and for `npx coursewright new` alike, so a course made either way is
+ * the same; `npm run test:pack` compares the two.
  *
  * Two modes, which differ in where the engine comes from and nothing else the
  * course would see:
@@ -41,34 +55,12 @@ const path = require('path');
  *   it is left out of the tree, and a major-line mismatch is a warning.
  *
  * Usage: `node scripts/publish-starter.js --out <dir> [--tarball]`. `<dir>`
- * must be new or empty, and outside this repository. Node built-ins only.
+ * must be new or empty, and outside this repository. Node built-ins only, in
+ * the two modules it requires as well: the release job runs it uninstalled.
  */
 
 const REPO = path.resolve(__dirname, '..');
 const STARTER = path.join(REPO, 'starter');
-const WINDOWS = process.platform === 'win32';
-
-/** No path in a published starter may have one of these as a segment. */
-const DENIED = [
-  'node_modules',
-  '.env',
-  '.canvas-sync.json',
-  '.canvas-sync.lock',
-  'build',
-  '.docusaurus',
-  'exports',
-];
-
-/**
- * What only coursewright.md needs. `starter/course/index.md` is that site's
- * landing page: it sells the tooling and carries its author's Buy Me a Coffee
- * link, with the cup logo beside it. A course starts from the course-home
- * template in the course's language instead, which `npx coursewright setup` reads as
- * untouched and offers to replace, like the landing page.
- */
-const DEMO_ONLY = ['course/_files/buymeacoffee.svg'];
-const HOME = 'course/index.md';
-
 /** The files a built starter has to hold besides `starter/`'s own. */
 const REQUIRED = [
   'package.json',
@@ -76,17 +68,6 @@ const REQUIRED = [
   '.coursewright-managed.json',
   '.agents/skills/.coursewright-skills.json',
 ];
-
-/** `MAJOR.MINOR.PATCH`, with an optional prerelease. */
-const VERSION = /^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$/;
-
-/** The range the starter's `package.json` names the engine at. */
-function dependencyRange(version) {
-  if (!VERSION.test(version)) {
-    throw new Error(`${JSON.stringify(version)} is not MAJOR.MINOR.PATCH`);
-  }
-  return `^${version}`;
-}
 
 /**
  * The major version a version or a caret range names, or null. The workflow
@@ -115,74 +96,20 @@ function lockfileProblems(lock) {
   return problems;
 }
 
-/** The paths in `files` (posix, relative) that the deny list refuses. */
-function deniedPaths(files) {
-  return files.filter((file) =>
-    file.split('/').some((segment) => DENIED.includes(segment)),
-  );
-}
-
-/**
- * Every file under `dir`, as posix paths relative to it, a link listed as a
- * file and never followed. `.git/` is not part of the tree.
- */
-function listTree(dir, prefix = '') {
-  const files = [];
-  for (const entry of fs.readdirSync(path.join(dir, prefix), {
-    withFileTypes: true,
-  })) {
-    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (relative === '.git') continue;
-    if (entry.isDirectory()) files.push(...listTree(dir, relative));
-    else files.push(relative);
-  }
-  return files.sort();
-}
-
 // --- Running things ----------------------------------------------------------
 
-/**
- * This process's environment without what would point a child somewhere
- * else: the `npm_*` variables of an `npm run` around this script, which
- * would aim a nested `npm install` at this repository, and
- * `CW_PROJECT_ROOT`, which would override the project the CLI finds.
- */
-function childEnv() {
-  const env = {};
-  for (const [name, value] of Object.entries(process.env)) {
-    if (/^npm_/i.test(name) && !/^npm_config_(cache|registry)$/i.test(name)) {
-      continue;
-    }
-    if (['INIT_CWD', 'CW_PROJECT_ROOT'].includes(name)) continue;
-    env[name] = value;
-  }
-  return env;
-}
-
-/** An argument for cmd.exe, quoted when it has to be. */
-function quoted(arg) {
-  return /^[\w@%+=:,./\\-]+$/.test(arg) ? arg : `"${arg.replace(/"/g, '""')}"`;
-}
-
-/**
- * Run a command to completion. npm is a `.cmd` file on Windows, which Node
- * will not spawn directly, so there it goes through the shell as one quoted
- * command line, as test/pack/run.js does.
- */
+/** Run a command to completion; npm as its platform starts it. */
 function run(command, args, cwd) {
-  const viaShell = WINDOWS && command === 'npm';
-  const result = cp.spawnSync(
-    viaShell ? ['npm.cmd', ...args].map(quoted).join(' ') : command,
-    viaShell ? [] : args,
-    {
-      cwd,
-      env: childEnv(),
-      shell: viaShell,
-      encoding: 'utf8',
-      input: '',
-      maxBuffer: 64 * 1024 * 1024,
-    },
-  );
+  const how =
+    command === 'npm' ? npmInvocation(args) : { command, args, shell: false };
+  const result = cp.spawnSync(how.command, how.args, {
+    cwd,
+    env: childEnv(),
+    shell: how.shell,
+    encoding: 'utf8',
+    input: '',
+    maxBuffer: 64 * 1024 * 1024,
+  });
   return {
     status: result.status,
     stdout: result.stdout || '',
@@ -206,10 +133,6 @@ const warn = (line) => process.stderr.write(`publish-starter: ${line}\n`);
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
-}
-
-function writeJson(file, value) {
-  fs.writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 // --- The build ---------------------------------------------------------------
@@ -325,38 +248,20 @@ function build({ out, tarball }) {
   }
 
   // The starter, as git has it.
-  let copied = 0;
-  for (const file of starterFiles(tarball)) {
-    const to = path.join(out, path.relative('starter', file));
-    fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(path.join(REPO, file), to);
-    copied += 1;
-  }
-  say(`copied ${copied} files from starter/`);
-
-  // Not the demo site's landing page.
-  for (const file of DEMO_ONLY) {
-    fs.rmSync(path.join(out, file), { force: true });
-  }
-  const language = /^language:\s*(\S+)/m.exec(
-    fs.readFileSync(path.join(out, 'course.config.yml'), 'utf8'),
+  const files = starterFiles(tarball).map((file) =>
+    file.slice('starter/'.length),
   );
-  const home = path.join(
-    REPO,
-    'templates',
-    `course-index-${language ? language[1] : 'en'}.md`,
-  );
-  fs.copyFileSync(home, path.join(out, HOME));
-  // A folder the removal emptied, which git would not record either.
-  const assets = path.join(out, 'course', '_files');
-  if (fs.existsSync(assets) && fs.readdirSync(assets).length === 0) {
-    fs.rmdirSync(assets);
-  }
+  const { home } = layOutCourse({
+    starterDir: STARTER,
+    files,
+    templatesDir: path.join(REPO, 'templates'),
+    out,
+    version,
+  });
+  say(`copied ${files.length} files from starter/`);
   say(`replaced ${HOME} with ${path.relative(REPO, home)}`);
 
   // The engine.
-  const manifestFile = path.join(out, 'package.json');
-  const manifest = readJson(manifestFile);
   let work = null;
   try {
     if (tarball) {
@@ -370,11 +275,8 @@ function build({ out, tarball }) {
         'npm pack',
       );
       const file = path.join(work, JSON.parse(packed.stdout)[0].filename);
-      manifest.dependencies.coursewright = `file:${file}`;
-    } else {
-      manifest.dependencies.coursewright = range;
+      setEngine(out, `file:${file}`);
     }
-    writeJson(manifestFile, manifest);
     // No install scripts: nothing here runs the site, and the lockfile is the
     // same either way.
     must(
@@ -418,9 +320,7 @@ function build({ out, tarball }) {
   }
 
   // The range a course starts with, whatever npm wrote.
-  const final = readJson(manifestFile);
-  final.dependencies.coursewright = range;
-  writeJson(manifestFile, final);
+  setEngine(out, range);
 
   const lockFile = path.join(out, 'package-lock.json');
   if (tarball) {
@@ -444,17 +344,17 @@ function build({ out, tarball }) {
 
   fs.rmSync(path.join(out, 'node_modules'), { recursive: true, force: true });
 
-  const files = listTree(out);
-  const denied = deniedPaths(files);
+  const written = listTree(out);
+  const denied = deniedPaths(written);
   if (denied.length > 0) {
     throw new BuildError(`the tree holds denied paths: ${denied.join(', ')}`);
   }
-  const missing = REQUIRED.filter((file) => !files.includes(file));
+  const missing = REQUIRED.filter((file) => !written.includes(file));
   if (missing.length > 0) {
     throw new BuildError(`the tree lacks ${missing.join(', ')}`);
   }
   say(
-    `wrote ${files.length} files: coursewright ${range}, ` +
+    `wrote ${written.length} files: coursewright ${range}, ` +
       `${tarball ? 'no lockfile' : 'package-lock.json'}, ` +
       `${fs.existsSync(path.join(out, '.claude', 'skills')) ? 'the .claude/skills link' : 'no .claude/skills link'}`,
   );

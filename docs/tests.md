@@ -796,25 +796,32 @@ the leg fails over something an export cannot do without, the floor moves, and
 ## The Pack Test
 
 `npm run test:pack` runs `test/pack/run.js`: it packs this repository as the npm
-package, installs the tarball into a copy of `starter/`, and drives the result
-the way a course does. Every other test runs the CLI from this checkout, where
-the whole dev tree is installed and every file is in reach. This one runs what
+package, makes a course with that package's `new`, and drives the course the way
+its author does. Every other test runs the CLI from this checkout, where the
+whole dev tree is installed and every file is in reach. This one runs what
 `npm publish` would ship, with nothing but the published files and their
 declared dependencies, so a file the `files` whitelist leaves out, a dependency
 only a hoisted copy satisfied, or a path that takes the package and the project
 for one folder fails here and nowhere else.
 
-The copy of `starter/` comes from the working tree, uncommitted edits included,
-as git lists it: tracked and untracked files, nothing ignored. Its
-`coursewright` dependency is pointed at the tarball, and `npm install` fetches
-the rest from the registry, which is why the test needs the network and is not
-part of `npm test`. Then, through the binaries npm linked:
+The tarball holds the working tree, uncommitted edits included. It is installed
+into a folder of its own, where `npx coursewright new` would run it from, and
+that copy's `new` makes the course. The version need not be on the registry, so
+`CW_NEW_ENGINE` gives `new` the tarball to install the engine from, with
+`--no-save`: the course's `package.json` names the released range, as any
+course's does. npm fetches the rest from the registry, which is why the test
+needs the network and is not part of `npm test`. Then, through the binaries npm
+linked in the course:
 
 - `course --version` and `coursewright --version` print the package version, and
   `npx --no-install coursewright` finds the linked binary.
 - `validate`, `check` and `build` pass, and the build writes `index.html`.
 - `paths --json` names folders that exist, hold something and sit inside
   `node_modules/coursewright`.
+- As it was made, the course is current: `check` says so, and
+  `upgrade --dry-run` would change nothing. The steps on the skills and the
+  upgrade below then take the skills and both records out of it first, for a
+  course that was not made from the starter.
 - `skills status` lists the skills as not installed; `skills install` writes
   them, their manifest and the `.claude/skills` link (or warns that it cannot,
   as on Windows without Developer Mode); `skills status` then finds them up to
@@ -835,8 +842,9 @@ part of `npm test`. Then, through the binaries npm linked:
   not: a preload reports what the CLI's own environment held when it exited.
 - Outside any project, `validate` refuses and names `course.config.yml`,
   `--version` and `paths` work, and nothing is written there. The installed
-  package holds no `course.config.yml` or `course/`, so it is never taken for a
-  project.
+  package holds no `course.config.yml` or `course/` at its root, so it is never
+  taken for a project; its `starter/` holds both, without the landing page of
+  coursewright.md.
 - PDF and DOCX exports, when pandoc and Typst are both on the PATH, and a line
   saying they were skipped when not.
 - The starter's five npm scripts as far as they run unattended: `check`,
@@ -849,9 +857,12 @@ part of `npm test`. Then, through the binaries npm linked:
   built by `scripts/publish-starter.js --tarball`: it holds the dependency at
   `^<version>`, both records at that version, the skills and no lockfile, and no
   path from the script's deny list (`node_modules`, `.env`, the sync state,
-  `build`, `.docusaurus`, `exports`); `git add --all` in it ignores no file;
-  installed from the tarball, it passes `check`, and `upgrade --dry-run` finds
-  everything current.
+  `build`, `.docusaurus`, `exports`); `git add --all` in it ignores no file; and
+  it is, file for file, the course `new` made, which is why it is not installed
+  and driven a second time. In `npm test`, `test/project/starter.test.js`
+  compares what the two write before the skills and the records, and
+  `test/cli/new.test.js` covers the command with an npm of its own, which
+  installs nothing (`test/helpers/fake-npm.js`).
 - `npx coursewright migrate` on a real course made from the 1.x template, run by
   `test/pack/migrate.js` with the same tarball: the tree of the tag `v1.10.0`,
   with a renamed module, a module and a component of the author's own that
@@ -877,14 +888,15 @@ npm run test:pack -- --keep ../pack-run
 npm run test:pack -- --nested
 ```
 
-`--nested` installs with `--install-strategy=nested`, which gives the package a
-`node_modules/` of its own. That is the layout in which a dependency the package
-uses but does not declare stops resolving, where the default, hoisted install
-finds it anyway at the project's root. A run takes about three minutes on a warm
-npm cache, most of it the install and the four builds. Nested takes about five,
-and its `node_modules/` is about eight times the size (2.2 GB against 280 MB),
-since every package that would be shared at the root is installed again below
-each one that uses it.
+`--nested` makes the course with `new --no-install` and installs it with
+`--install-strategy=nested`, which gives the package a `node_modules/` of its
+own. That is the layout in which a dependency the package uses but does not
+declare stops resolving, where the default, hoisted install finds it anyway at
+the project's root. A run takes about three minutes on a warm npm cache, most of
+it the install and the four builds. Nested takes about five, and its
+`node_modules/` is about eight times the size (2.2 GB against 280 MB), since
+every package that would be shared at the root is installed again below each one
+that uses it.
 
 In CI it is the `pack` job in `test.yml`, on Ubuntu and Windows like the `test`
 job, and once more on Ubuntu with `--nested`. It needs no `npm ci` at the root,

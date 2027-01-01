@@ -3,15 +3,16 @@
 ## Unreleased
 
 Coursewright 2.0 is a package a course installs rather than a template it
-copies. A new course starts from the starter, the template repository
-`lars-derichter/coursewright-starter`, which holds the course, its two guides in
-`context/`, two workflows a few lines long and a `package.json` that depends on
-the npm package `coursewright`. The CLI, the site configuration, the themes,
-export styles, templates, documentation and skills all live in that package, in
-`node_modules/coursewright/`, and an update is `npm install` followed by
-`npx coursewright upgrade`. The VS Code extension stays a download of its own. A
-course made from the 1.x template keeps working as it is; moving it to 2.0 is a
-migration, which `npx coursewright migrate` carries out and
+copies. `npx coursewright new` makes a new course from the starter, which holds
+the course, its two guides in `context/`, two workflows a few lines long and a
+`package.json` that depends on the npm package `coursewright`; the template
+repository `lars-derichter/coursewright-starter` gives the same course. The CLI,
+the site configuration, the themes, export styles, templates, documentation and
+skills all live in that package, in `node_modules/coursewright/`, and an update
+is `npm install` followed by `npx coursewright upgrade`. The VS Code extension
+stays a download of its own. A course made from the 1.x template keeps working
+as it is; moving it to 2.0 is a migration, which `npx coursewright migrate`
+carries out and
 [Migrating a 1.x Course to Coursewright 2](docs/migrating-to-2.md) describes.
 
 ### Breaking Changes
@@ -176,6 +177,13 @@ migration, which `npx coursewright migrate` carries out and
   yours. Give yours another name in its own file, one that `commands:` in
   `course.config.yml` lists, and in whatever script calls it. See
   [The Publish State](docs/cli-reference.md#the-publish-state).
+- **For a course with a custom command named `new`:** the name is Coursewright's
+  own now, for the command that makes a course. The file that registers yours is
+  no longer loaded, with a warning on every run, so a second command in that
+  file is gone with it, and typing `npx coursewright new` in the course is
+  refused, because a course is not made inside another one. Give yours another
+  name in its own file, and in whatever script calls it. See
+  [CLI Reference](docs/cli-reference.md#new).
 - **For the VS Code extension:** its command ids, settings, view and context
   keys start with `coursewright.` instead of `course.` and `courseManager.`. A
   keybinding you made names the old command id, `course.sync` for instance, and
@@ -605,23 +613,29 @@ migration, which `npx coursewright migrate` carries out and
 
 - Coursewright is an npm package. The package carries the CLI, the site
   configuration and plugins, the themes, export styles, templates, documentation
-  and skills, and none of this repository's tests, tutorial or extension. It
-  installs the command `coursewright`, and `course` as a shorter name for it.
-  `require('coursewright')` gives `createConfig`, `loadCourseConfig` and
-  `scanCourse`, and `require('coursewright/docusaurus')` the site configuration
-  alone; nothing else in the package can be required. See
+  and skills, the starter with its tutorial, and none of this repository's tests
+  or the extension. It installs the command `coursewright`, and `course` as a
+  shorter name for it. `require('coursewright')` gives `createConfig`,
+  `loadCourseConfig` and `scanCourse`, and `require('coursewright/docusaurus')`
+  the site configuration alone; nothing else in the package can be required. See
   [Custom Commands](docs/customisation.md#custom-commands).
-- The starter is what a new course starts from: the template repository
-  `lars-derichter/coursewright-starter`, built from `starter/` at each release.
-  It holds the tutorial module, the two guides in `context/`,
-  `course.config.yml`, a `package.json` that depends on Coursewright, its own
-  `README.md`, `AGENTS.md`, the two workflow callers, ignore files and editor
-  settings, and the skills, already installed. `npx coursewright setup` offers
-  to replace its README, as it does the 1.x template's. The npm package carries
-  the starter files `npx coursewright upgrade` copies from (the workflows,
-  ignore files, editor settings, `AGENTS.md`, `CLAUDE.md` and `package.json`);
-  the tutorial, the context guides and the starter's `README.md` and
-  `course.config.yml` stay out. See
+- `npx coursewright new <folder>` makes a new course in one command, without a
+  GitHub account: it writes the starter into a folder that is new or empty, with
+  the skills and the records `npx coursewright upgrade` keeps, runs `git init`
+  and `npm install`, offers on a terminal to run `npx coursewright setup`, and
+  lists what comes next. It makes no commit. It refuses a folder that holds
+  anything and a folder inside a course, and when a step fails it says what was
+  made and what finishes it. `--no-install` leaves the install for later. The
+  package carries the starter for it, tutorial included, which takes it from 1.4
+  to 2.0 MB. See [CLI Reference](docs/cli-reference.md#new).
+- The starter is what a new course starts from, in the package and as the
+  template repository `lars-derichter/coursewright-starter`, built from
+  `starter/` by the same code at each release. It holds the tutorial module, the
+  two guides in `context/`, `course.config.yml`, a `package.json` that depends
+  on Coursewright, its own `README.md`, `AGENTS.md`, the two workflow callers,
+  ignore files and editor settings, and the skills, already installed.
+  `npx coursewright setup` offers to replace its README, as it does the 1.x
+  template's. See
   [Your First Course](docs/first-course.md#5-create-your-course-project).
 - `npx coursewright upgrade` brings the files Coursewright keeps in a course up
   to date after the course moves to a new version: the workflows in

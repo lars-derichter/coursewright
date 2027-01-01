@@ -109,11 +109,11 @@ describe('git as the tests run it', () => {
           !/helpers\/(?:git-init|legacy-course)'|'\.\/git-init'/.test(source)
         );
       });
-    // This one lists the files of this repository, which git may refuse to
-    // read without the `safe.directory` of the machine.
+    // These list the files of this repository, which git may refuse to read
+    // without the `safe.directory` of the machine.
     assert.deepEqual(
       runGit.filter((name) => name !== 'helpers/git-init.js'),
-      ['repository/docs-labels.test.js'],
+      ['project/starter.test.js', 'repository/docs-labels.test.js'],
     );
   });
 });

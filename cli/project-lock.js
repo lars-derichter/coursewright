@@ -94,6 +94,9 @@ const COMMAND_LOCK_POLICY = {
   // The 1.x CLI holds this same lock file while it writes, so taking it makes
   // the migration wait for none and refuse while one runs. Its dry run reads.
   migrate: LOCKS_WITH_APPLY,
+  // Writes a folder that is no project yet, so there is no sync to wait for and
+  // nowhere to keep the lock.
+  new: NO_LOCK,
 };
 
 /**

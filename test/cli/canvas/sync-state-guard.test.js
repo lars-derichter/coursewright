@@ -358,6 +358,7 @@ describe('the command-to-policy table', () => {
       'export-toc',
       'hooks install',
       'migrate',
+      'new',
       'paths',
       'reset-canvas',
       'reset-sync-state',
