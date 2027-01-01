@@ -27,6 +27,7 @@ const play = (lists = {}) => ({
   wentOver: [],
   madePlace: [],
   keptBeside: [],
+  writtenOver: [],
   otherFolder: [],
   opened: [],
   hadLocked: new Map(),

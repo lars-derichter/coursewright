@@ -3597,6 +3597,14 @@ migration, which `npx coursewright migrate` carries out and
   No command sends a request more for it. See
   [Troubleshooting](docs/troubleshooting.md#kept-here-beside-another-file-of-that-name-in-the-report).
 
+- A pull or a sync that takes the version on Canvas of a file item's file names
+  the file here that it wrote over, and says that the last commit has the
+  version that was there. The report named the file item alone (`04-notes.md`),
+  often with nothing changed in it, and never `_files/notes.docx`, which had
+  other contents since. A dry run and `status` say it beforehand, and
+  `pull --force` says for which files git has no copy. See
+  ["Written over Here with the File on Canvas"](docs/troubleshooting.md#written-over-here-with-the-file-on-canvas-in-the-report).
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

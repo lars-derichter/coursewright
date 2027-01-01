@@ -94,7 +94,7 @@ const wouldGoOver = (preview, hasSame) =>
 
 /** The titles of the sections about where a file is on Canvas and its name. */
 const PLACES =
-  /^(Would be moved|Moved) to another folder on Canvas|^(Would be given|Given) another name on Canvas|^(Would be in|In) another folder on Canvas than here|^(Would be kept|Kept) here beside another file/;
+  /^(Would be moved|Moved) to another folder on Canvas|^(Would be given|Given) another name on Canvas|^(Would be in|In) another folder on Canvas than here|^(Would be kept|Kept) here beside another file|^(Would be written|Written) over here with/;
 
 /**
  * The lines of those sections in the tense of a run, each with whether it hangs
@@ -110,7 +110,9 @@ function placeLines(output) {
       here = [];
     } else if (isPlace && line.startsWith('  - ')) {
       const [, said, hangs] =
-        /^(.*?)((?:, if that file has|, unless that is).*)?$/.exec(line);
+        /^(.*?)((?:, if that file has|, unless that is).*)?$/.exec(
+          line.replace(/; git has no copy of .*$/, '; not in git'),
+        );
       const plain = said
         .replace('would go from', 'went from')
         .replace(/ goes up where it (is|was)$/, ' goes up there')

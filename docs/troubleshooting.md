@@ -820,6 +820,25 @@ Compare the two. To keep one, take the page link or the file item that names the
 other out of the course, and the file with it. A dry run and `status` say it
 beforehand, under "Would be kept here beside another file of that name".
 
+### "Written over Here with the File on Canvas" in the Report
+
+The file of a file item changed in Canvas, and the run took that version: a
+`pull` always does, and a `sync` does where nothing changed here or Canvas won.
+The list of changes names the item (`04-notes.md`), which can be as it was; this
+section names the file behind it that has other contents now
+(`_files/notes.docx`). The last commit has the version that was here:
+
+```bash
+git log --oneline -- course/01-start/_files/notes.docx
+git checkout <commit> -- course/01-start/_files/notes.docx
+```
+
+A dry run and `status` say it beforehand, under "Would be written over here with
+the file on Canvas". A preview downloads nothing, so for a version in Canvas of
+the same size as yours the line has a condition: "if that file has other
+contents than here". Only `pull --force` writes over a file with changes you did
+not commit, and the line then says that git has no copy of it.
+
 ### "Closed with Another File Item on the Same File" in the Report
 
 Two file items here are for the same file, and one of them is unpublished. A

@@ -515,6 +515,9 @@ const OTHER_FOLDER_TITLE = 'In another folder on Canvas than here';
 const WOULD_BE_IN_OTHER_TITLE =
   'Would be in another folder on Canvas than here';
 const KEPT_BESIDE_TITLE = 'Kept here beside another file of that name';
+const WRITTEN_OVER_TITLE = 'Written over here with the file on Canvas';
+const WOULD_WRITE_OVER_TITLE =
+  'Would be written over here with the file on Canvas';
 const WOULD_KEEP_BESIDE_TITLE =
   'Would be kept here beside another file of that name';
 // What the command holds back: a push, a pull, and `status`, which writes to
@@ -746,6 +749,36 @@ function keptBesideLines(files, { ahead = false, whereIsItem }) {
       'written over another one of its name. Compare the two. To be rid of one, ' +
       'take out the page link or the file item that names it, and the file ' +
       'with it.',
+  ];
+}
+
+/**
+ * The files of file items here that got the contents of the one on Canvas. The
+ * list of changes above names a file item by its wrapper, which nothing was
+ * written to then.
+ */
+function writtenOverLines(files, { ahead = false, whereIsItem, isUnsaved }) {
+  if (files.length === 0) return [];
+  const isLost = ({ ref }) => isUnsaved?.(ref) === true;
+  const saved = files.filter((file) => !isLost(file));
+  const version = `the version that ${ahead ? 'is here now' : 'was here'}`;
+  return [
+    ...files.map((file) => {
+      const { ref, itemPath, fileId, name, maybe } = file;
+      const own = ref === itemPath;
+      return (
+        `  - ${own ? whereIsItem(ref) : ref}` +
+        `${own ? '' : `, for ${whereIsItem(itemPath)}`}: with "${name}" ` +
+        `(Canvas file ${fileId})${onlyIf(maybe)}` +
+        (isLost(file) ? `; git has no copy of ${version}` : '')
+      );
+    }),
+    ...(saved.length > 0
+      ? [
+          `  The last commit has ${version}` +
+            `${saved.length < files.length ? ' of the others' : ''}.`,
+        ]
+      : []),
   ];
 }
 
@@ -1350,16 +1383,18 @@ const withArticle = (type) => `${type === 'assignment' ? 'an' : 'a'} ${type}`;
  * What became of the side that lost a conflict. For a file item that went to
  * another file, of the one it was on (`old`, of `oldFiles` in `applyPlan`).
  */
-function settledBy(conflict, { old, ahead }) {
+function settledBy(conflict, { old, ahead, over, isUnsaved }) {
   const { winner } = conflict;
   if (conflict.kind === 'module') {
     const name = winner === 'local' ? conflict.localName : conflict.canvasName;
     return `It ${ahead ? 'would be' : 'is'} called "${name}" on both sides${ahead ? '' : ' now'}.`;
   }
   if (winner === 'canvas') {
-    return ahead
-      ? 'The version that is here is in git.'
-      : 'The version that was here is in git.';
+    const where = over?.ref ?? conflict.itemPath;
+    const version = `version ${over ? `of ${over.ref} ` : ''}that ${ahead ? 'is' : 'was'} here`;
+    return isUnsaved?.(where)
+      ? `Git has no copy of the ${version}.`
+      : `The ${version} is in git.`;
   }
   if (!old) {
     return `What was changed in Canvas ${ahead ? 'would be' : 'was'} overwritten there.`;
@@ -1783,6 +1818,14 @@ function buildReport(report, options = {}) {
   );
   section(OTHER_FOLDER_TITLE, otherFolderLines(options.otherFolder || []));
   section(
+    run.executed ? WRITTEN_OVER_TITLE : WOULD_WRITE_OVER_TITLE,
+    writtenOverLines(options.writtenOver || [], {
+      ahead: !run.executed,
+      whereIsItem: run.executed ? run.lookup : (itemPath) => itemPath,
+      isUnsaved: options.isUnsaved,
+    }),
+  );
+  section(
     WOULD_KEEP_BESIDE_TITLE,
     keptBesideLines(options.wouldKeepBeside || [], {
       ahead: true,
@@ -2001,7 +2044,15 @@ function buildReport(report, options = {}) {
       );
       return (
         `  - ${run.at(where)}: ${won} won, ${conflict.reason}.${when} ` +
-        settledBy(conflict, { old, ahead: !run.executed })
+        settledBy(conflict, {
+          old,
+          ahead: !run.executed,
+          over: (options.writtenOver || []).find(
+            ({ itemPath, maybe }) =>
+              itemPath === conflict.itemPath && maybe === undefined,
+          ),
+          isUnsaved: options.isUnsaved,
+        })
       );
     }),
   );

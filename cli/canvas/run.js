@@ -654,6 +654,12 @@ async function runCommand(command, options = {}) {
   // from, and a command that told the planner the tree was clean would be
   // asserting something it has not checked.
   let gitDirty = options.gitDirty || gitDirtyPaths({ courseDir });
+  // As git says it, also where `--force` has the run write over it.
+  const isUnsaved = (
+    ({ available, paths }) =>
+    (relative) =>
+      !available || paths.has(relative)
+  )(gitDirty);
   if (!gitDirty.available && command.withoutGit) {
     // `refusal` and not `warn`: this is the reason the run does less than it
     // was asked to, or has no undo behind it, and `--quiet` must not take the
@@ -903,6 +909,7 @@ async function runCommand(command, options = {}) {
     wentOver: [],
     madePlace: [],
     keptBeside: [],
+    writtenOver: [],
     otherFolder: [],
     opened: [],
     leftRenamed: [],
@@ -955,6 +962,7 @@ async function runCommand(command, options = {}) {
     const planned = { actions: isStatus ? withheld : actions };
     ahead = await foreseeLocks(planned, {
       ...known,
+      gitDirty,
       binaryHashes: local.binaryHashes,
       writesCanvas: write.canvas || isStatus,
       writesLocal: write.local || isStatus,
@@ -1005,6 +1013,8 @@ async function runCommand(command, options = {}) {
     wouldMakePlace: ahead.madePlace.map(withModule),
     wouldKeepBeside: ahead.keptBeside,
     keptBeside: outcome.keptBeside,
+    writtenOver: writes ? outcome.writtenOver : ahead.writtenOver,
+    isUnsaved,
     wouldBeInOther: ahead.otherFolder,
     wouldOpen: ahead.opened,
     opened: outcome.opened,
