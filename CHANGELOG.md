@@ -3835,12 +3835,12 @@ migration, which `npx coursewright migrate` carries out and
   `lib/sync/` or `cli/canvas/`. See
   [The Canvas Seam](docs/architecture.md#the-canvas-seam).
 - The extension's release workflow publishes to the Visual Studio Marketplace
-  through trusted publishing, with no stored token: Azure DevOps retired the
-  global personal access token it used on 1 December 2026. The Marketplace
-  publisher holds a policy naming the workflow and its environment; Open VSX
-  still takes the `OVSX_PAT` secret. The job installs without running install
-  scripts, since any step in it could ask for the publishing credential. See
-  [Releasing the Extension](docs/contributing.md#releasing-the-extension).
+  through trusted publishing, with no stored token: Azure DevOps set 27 January
+  2027 as the last day of the global personal access token it used. The
+  Marketplace publisher holds a policy naming the workflow and its environment;
+  Open VSX still takes the `OVSX_PAT` secret. The job installs without running
+  install scripts, since any step in it could ask for the publishing credential.
+  See [Releasing the Extension](docs/contributing.md#releasing-the-extension).
 - The two jobs that publish run in an environment each, `npm` and `extension`,
   which the owner limits to release tags and names at each registry, so a run of
   an edited workflow from a branch cannot publish. A release checks out

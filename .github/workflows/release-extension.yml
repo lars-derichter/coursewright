@@ -23,8 +23,8 @@ name: Release Extension
 # this job's GitHub OIDC identity for a short-lived credential, through a
 # trusted publishing policy on the `lars-derichter` publisher that names this
 # repository and this file (docs/contributing.md#releasing-the-extension).
-# Azure DevOps retired the global personal access tokens a Marketplace publish
-# needed on 1 December 2026.
+# Azure DevOps set 27 January 2027 as the last day of the global personal
+# access tokens a Marketplace publish used to need.
 #
 # The job runs in the environment `extension`, which lets in a run of an
 # `extension-v*` tag alone: without it, a run of an edited copy of this file

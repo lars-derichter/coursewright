@@ -568,8 +568,9 @@ describe('the Marketplace publish', () => {
   const runs = job.steps.filter((step) => typeof step.run === 'string');
 
   it('publishes through trusted publishing, with no Marketplace secret', () => {
-    // Azure DevOps retired the global token a Marketplace publish needed on
-    // 1 December 2026; the policy on the publisher names this file.
+    // Azure DevOps set 27 January 2027 as the last day of the global token a
+    // Marketplace publish used to need; the policy on the publisher names this
+    // file.
     const text = JSON.stringify(job);
     assert.doesNotMatch(text, /VSCE_PAT/);
     const publish = runs.filter((step) => /vsce publish/.test(step.run));

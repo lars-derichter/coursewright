@@ -1012,8 +1012,9 @@ Before the first one, the owner sets up the two ways the workflow publishes:
   a policy with the repository owner `lars-derichter`, the repository
   `coursewright`, the workflow `release-extension.yml` and the environment
   `extension`. The publish step exchanges the job's GitHub identity for a
-  credential that lasts fifteen minutes. Azure DevOps retired the global
-  personal access tokens a Marketplace publish used to need on 1 December 2026.
+  credential that lasts fifteen minutes. Azure DevOps set 27 January 2027 as the
+  last day of the global personal access tokens a Marketplace publish used to
+  need.
 - **Open VSX takes a token**: the secret `OVSX_PAT` of the environment
   `extension`, an access token for the `lars-derichter` namespace.
   [The Publishing Environments](#the-publishing-environments) says where it
