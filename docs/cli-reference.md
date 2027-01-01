@@ -247,6 +247,12 @@ npx coursewright status [options]
 it lists every module and item that is
 [unpublished](frontmatter.md#published-or-not).
 
+It exits 1 for a course that a sync would refuse, and for one with an item that
+the run would refuse, which it names below the report; a course with changes
+waiting exits 0. A dry run of `sync`, `push` or `pull` follows the same rule.
+[One Engine, Four Commands](user-guide.md#one-engine-four-commands) lists the
+cases.
+
 ### `validate`
 
 Check course content for errors before pushing.

@@ -257,6 +257,16 @@ migration, which `npx coursewright migrate` carries out and
   under `--quiet` too, and so does what a run lists under Skipped, which a quiet
   run used to fail on without a word. See
   [Running without a Terminal](docs/user-guide.md#running-without-a-terminal).
+- `status` and a dry run exit 1 for a course with an item that the run refuses,
+  where they used to exit 0: a page, an assignment or a discussion that shows a
+  file outside `course/`, or a file item whose binary is not there or cannot be
+  read. So does a dry run with `--prune-local` that would leave a subfolder for
+  a file in it that no sync reads. The run exits 1 in both cases, as it did. A
+  script that runs `status` before something else, or a course with it under
+  `checks.extra`, fails on such a course from now on. The item or the file is
+  named below the report with the reason: put it right, and the exit code is 0
+  again. See
+  [One Engine, Four Commands](docs/user-guide.md#one-engine-four-commands).
 - **For the VS Code extension:** its next release needs Coursewright 1.10.0 or
   later in the project, and warns in an older one that the project needs
   updating. See
@@ -3126,12 +3136,12 @@ migration, which `npx coursewright migrate` carries out and
   ["Moved to Another Folder on Canvas" in the Report](docs/troubleshooting.md#moved-to-another-folder-on-canvas-in-the-report).
 - A dry run of a prune holds back what the run holds back. `--prune-local`
   leaves a subfolder that holds a file no sync reads, such as a
-  `_draft-notes.md`; its dry run announced the delete and exited 0, and now
-  names the files and exits 1, as the run does. Every folder, file and item that
-  a prune leaves says why on its own line, one in a module that stays included;
-  a folder left for files that other pages use has all of those files named,
-  where the report had "and 1 more such file"; and a report without the flag no
-  longer promises that `--prune-local` deletes a subfolder it would leave.
+  `_draft-notes.md`; its dry run announced the delete, and now names the files,
+  as the run does. Every folder, file and item that a prune leaves says why on
+  its own line, one in a module that stays included; a folder left for files
+  that other pages use has all of those files named, where the report had "and 1
+  more such file"; and a report without the flag no longer promises that
+  `--prune-local` deletes a subfolder it would leave.
 - The heading over what a command holds back says what is true of that command.
   "Left alone (this command does not write to that side)" is now "Left alone in
   course/ (this command writes to Canvas only)" under a `push`, "Left alone on
@@ -3216,8 +3226,8 @@ migration, which `npx coursewright migrate` carries out and
   item whose binary is not there or cannot be read. They said "1 item updated"
   for it, and the run then did nothing for the item and exited 1. They name it
   below the report now, as an error that the run would meet, with the run's own
-  reason, and exit 1 too. The reason for a file outside `course/` no longer
-  repeats the path of the item.
+  reason. The reason for a file outside `course/` no longer repeats the path of
+  the item.
 - `reset-sync-state` also names what the sync state knows of a single item and
   the next push could not find out from Canvas, before it asks: an item that a
   run was cut off with, so that it can be in its module twice; a page, an
