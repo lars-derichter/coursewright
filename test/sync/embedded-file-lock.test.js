@@ -213,9 +213,19 @@ describe('a file that a run would unlock', () => {
       const { course, id } = await pushed(t, SHARED);
       course.remove(ITEM);
       const said = await holds(course, command, { pruneCanvas: true }, true);
+      // The file is locked as it is, so a lock set before the run does nothing.
+      assert.match(
+        said,
+        /says `published: false`, or lock it in the Files area of the course after the run: the lock it has now is the one the run would take off\./,
+      );
       assert.match(said, /would unlock the file, and students could open it/);
       assert.doesNotMatch(said, /Unlocked on Canvas/);
       assert.ok(isOpen(course, id));
+      // A lock set after the run is somebody's, and the next run leaves it.
+      course.canvas.file(id).published = false;
+      await course.run(command, { pruneCanvas: true });
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.ok(!isOpen(course, id));
     }
   });
 

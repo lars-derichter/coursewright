@@ -588,8 +588,10 @@ file and `status` says so. For an item that is gone in Canvas they ask Canvas
 whether its file is still locked, as the run does.
 
 To keep the file from students, give it a file item that says
-`published: false`, lock it in **Files** in the Canvas course, or take the link
-to it off the page.
+`published: false`, or take the link to it off the page. Locking it in **Files**
+in the Canvas course works after the run that unlocked it, and not before: until
+then the file has the lock of the item that is gone, which is the one the run
+takes off.
 
 ### "Opened on Canvas for a Published File Item Here"
 

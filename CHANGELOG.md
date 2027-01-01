@@ -3665,6 +3665,12 @@ migration, which `npx coursewright migrate` carries out and
     left as it is: 01-start holds 1 module item(s) of a type …"). It reads
     "01-start: left as it is: it holds 1 module item of a type this version does
     not understand, so its order stays exactly as it is on both sides."
+  - "Would unlock on Canvas" advised to lock the file in the Files area, in a
+    preview as after the run. Before the run the file is locked already, and
+    that lock is the one the run takes off, so the preview says to lock it after
+    the run, as
+    [Troubleshooting](docs/troubleshooting.md#unlocked-on-canvas-in-the-report)
+    does now.
 
 - The report's last three sections without an explanation have one in
   Troubleshooting:

@@ -937,6 +937,16 @@ const KEEP_CLOSED =
   'To keep a file from students, give it a file item that says ' +
   '`published: false`, or lock it in the Files area of the course.';
 
+/**
+ * The same ahead of the run. The file is locked then, by the item that is off
+ * it, so a lock set in the Files area before the run changes nothing: it is the
+ * one the run takes off.
+ */
+const KEEP_CLOSED_AHEAD =
+  'To keep a file from students, give it a file item that says ' +
+  '`published: false`, or lock it in the Files area of the course after the ' +
+  'run: the lock it has now is the one the run would take off.';
+
 /** The files a run would unlock, in a preview of it. */
 function wouldUnlockLines(files) {
   if (files.length === 0) return [];
@@ -953,7 +963,7 @@ function wouldUnlockLines(files) {
       (file) =>
         `  - ${file.ref}${lockedBy(file, { ahead: true })}${onlyIf(file.maybe)}`,
     ),
-    `  ${why} ${KEEP_CLOSED}`,
+    `  ${why} ${KEEP_CLOSED_AHEAD}`,
   ];
 }
 
