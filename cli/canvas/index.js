@@ -181,6 +181,12 @@ function register(program, api) {
     // Registered only so the old spelling gets a pointer at the new one; push
     // refuses it. Commander suggests nothing for it on its own.
     .option('--prune', 'Renamed to --prune-canvas')
+    .addHelpText(
+      'after',
+      '\nThe first push to a Canvas course that already holds content asks ' +
+        'whether to\ncontinue. No flag answers that; a script does with ' +
+        '`echo y | npx coursewright push`.',
+    )
     .action(explained('push', require('./push')));
 
   program
@@ -197,6 +203,12 @@ function register(program, api) {
       'Delete local files and folders that no longer exist in Canvas',
     )
     .option('-f, --force', 'Write over local files git holds no copy of')
+    .addHelpText(
+      'after',
+      '\nWith --force, the pull asks before it writes over files git holds no ' +
+        'copy of.\nNo flag answers that; a script does with ' +
+        '`echo y | npx coursewright pull --force`.',
+    )
     .action(explained('pull', require('./pull')));
 
   program

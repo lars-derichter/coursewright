@@ -44,6 +44,24 @@ async function confirm(question) {
 }
 
 /**
+ * Say what a question waits for when no terminal is there to answer it. For the
+ * two that no flag answers: `push` and `pull` have no `--yes`, which would let a
+ * script prune as well. A run whose input stays open would otherwise stand still
+ * at a question nobody sees, and one whose input ends stops with "Cancelled"
+ * alone. Said under `--quiet` too, as the reason a run did nothing is.
+ *
+ * @param {string} tag - The command, `push` say.
+ */
+function sayWhatItWaitsFor(tag) {
+  if (process.stdin.isTTY) return;
+  log.refusal(
+    `[${tag}] There is no terminal to ask in, and no flag answers this ` +
+      'question. It waits for a "y" on the input, and without one nothing is ' +
+      'done. A script gives it with `echo y |` in front of the command.',
+  );
+}
+
+/**
  * Summarise what a Canvas course already holds, as "3 modules, 12 pages".
  * Zero counts are dropped so the line stays readable.
  */
@@ -220,6 +238,7 @@ async function confirmFirstPush({ courseId, syncData, dryRun, fetchCounts }) {
       'match is left exactly as it is, and listed at the end of the run.',
   );
   log.info(`[push] ${BACKUP_HINT}`);
+  sayWhatItWaitsFor('push');
 
   const ok = await confirm('[push] Continue? (y/N)');
   if (!ok) log.info('[push] Cancelled.');
@@ -295,6 +314,7 @@ async function confirmForcedPull({
           `${one ? 'it' : 'them'}.`,
   );
 
+  sayWhatItWaitsFor('pull');
   const ok = await confirm('[pull] Overwrite local course files? (y/N)');
   if (!ok) log.info('[pull] Cancelled.');
   return ok;

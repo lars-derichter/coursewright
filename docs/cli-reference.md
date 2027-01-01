@@ -197,6 +197,12 @@ npx coursewright push [options]
 name no longer says which. `push` has no `-y`: it cannot run a prune unattended,
 so a scripted `push --prune-canvas` skips the deletion and exits non-zero.
 
+The first push to a Canvas course that already holds content asks whether to
+continue, and no flag answers that either. Without a terminal the run says that
+it waits for a `y` on its input, and it stops with nothing done when none comes:
+`echo y | npx coursewright push` gives it one. See
+[Running without a Terminal](user-guide.md#running-without-a-terminal).
+
 A plain push takes a module's order to Canvas only when the files are the side
 that was reordered. A module reordered in Canvas, or on both sides, it leaves as
 it is and names in the report. `--reorder` puts the local order on Canvas for
@@ -223,7 +229,8 @@ npx coursewright pull [options]
 
 `--force` switches off the git guard that otherwise protects a local file that
 is modified, untracked or ignored. Commit before you use it; see
-[Backups](backups.md).
+[Backups](backups.md). It asks first, and no flag answers that question: in a
+script, `echo y | npx coursewright pull --force` does.
 
 A page that holds an element markdown cannot, a merged table cell say, is
 written over your file only after you say so. Without a terminal it is skipped

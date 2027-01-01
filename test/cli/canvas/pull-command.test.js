@@ -1635,7 +1635,8 @@ describe('npx coursewright pull --prune-local', () => {
     const { courseDir, file, routes } = orphanedModule();
     mockCanvas(routes);
 
-    await withStdin(['y\n', 'y\n'], () =>
+    // And one stream before those, for the look whether there is a terminal.
+    await withStdin(['', 'y\n', 'y\n'], () =>
       pull({
         courseDir,
         syncFile: file,

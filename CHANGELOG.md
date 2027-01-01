@@ -3624,6 +3624,13 @@ migration, which `npx coursewright migrate` carries out and
   it open for a moment and had the next `status` report a change that nobody
   made.
 
+- The question of a first `push` to a Canvas course that already holds content,
+  and that of `pull --force`, say what they wait for when there is no terminal:
+  a `y` on the input, `echo y | npx coursewright push` in a script. No flag
+  answers them, which `push --help` and the
+  [command reference](docs/cli-reference.md#push) say now as well. A scheduled
+  run stood still at "Continue? (y/N)", or stopped with "Cancelled" alone.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

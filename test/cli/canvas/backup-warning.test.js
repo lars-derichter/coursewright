@@ -1,6 +1,9 @@
 const { describe, it, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 
+const log = require('../../../cli/logger');
 const {
   BACKUP_DOC,
   confirm,
@@ -359,9 +362,60 @@ describe('confirmFirstPush', () => {
       'everything after the question used to be unreachable, this line first',
     );
   });
+
+  it('says what it waits for where there is no terminal, and only there', async () => {
+    const ask = () =>
+      confirmFirstPush({
+        courseId: 1,
+        syncData: { modules: {} },
+        dryRun: false,
+        fetchCounts: async () => counts,
+      });
+    const spy = mock.method(console, 'warn', () => {});
+    log.configure({ quiet: true });
+    try {
+      await withStdin('', () => within(ask()));
+      assert.match(
+        said(spy),
+        /^\[push\] There is no terminal .* `echo y \|` in front of the command\.$/,
+      );
+      spy.mock.resetCalls();
+      await withStdin('y\n', () => within(ask()), { isTTY: true });
+      assert.equal(said(spy), '');
+    } finally {
+      log.configure({});
+    }
+  });
+});
+
+describe('the help of the two commands that ask it', () => {
+  const ENTRY = path.join(__dirname, '../../../cli/index.js');
+  for (const typed of ['push', 'pull --force']) {
+    it(`says that no flag answers \`${typed}\``, () => {
+      const [command] = typed.split(' ');
+      const run = spawnSync(process.execPath, [ENTRY, command, '--help'], {
+        encoding: 'utf8',
+      });
+      assert.equal(run.status, 0, run.stderr);
+      assert.match(
+        run.stdout.replace(/\s+/g, ' '),
+        new RegExp(
+          `No flag answers that.*echo y \\| npx coursewright ${typed}`,
+        ),
+      );
+    });
+  }
 });
 
 describe('confirmForcedPull', () => {
+  it('says what it waits for where there is no terminal', async () => {
+    const spy = mock.method(console, 'warn', () => {});
+    await withStdin('n\n', () =>
+      confirmForcedPull({ force: true, guarded: 1 }),
+    );
+    assert.match(said(spy), /\[pull\] There is no terminal .* `echo y \|`/);
+  });
+
   // A prompt with no stdin behind it would hang, so any test that reaches one
   // without withStdin() would time out rather than pass by accident.
   it('does not ask on an ordinary pull', async () => {
@@ -527,11 +581,11 @@ function within(promise, ms = 2000) {
  * that ends without ever producing a line — what `< /dev/null`, a CI runner or
  * a piped command with nothing left to say hands a prompt.
  */
-async function withStdin(input, fn) {
+async function withStdin(input, fn, { isTTY = false } = {}) {
   const { Readable } = require('stream');
   const original = Object.getOwnPropertyDescriptor(process, 'stdin');
   const fake = Readable.from(input ? [input] : []);
-  fake.isTTY = false;
+  fake.isTTY = isTTY;
   Object.defineProperty(process, 'stdin', {
     value: fake,
     configurable: true,

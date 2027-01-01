@@ -875,8 +875,9 @@ in a script.
   first push to a Canvas course that already holds content is one.
   `pull --force` while the git guard is holding at least one file is the other,
   which includes every run outside a git checkout, where the guard covers the
-  whole tree. Neither writes anything when nothing answers, and both exit 1
-  rather than report the run they did not make as a success.
+  whole tree. Both say what they wait for, and a script answers with `echo y |`
+  in front of the command. Neither writes anything when nothing answers, and
+  both exit 1 rather than report the run they did not make as a success.
 
 `sync -y` behaves the same way in a terminal: it confirms the prune and skips
 the other questions rather than putting them to you.
