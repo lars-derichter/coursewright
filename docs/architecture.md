@@ -1980,7 +1980,10 @@ the page a card naming the type and a notice saying where the item is edited. A
 quiz card links to its Canvas page when `.canvas-sync.json` holds the course's
 address and the file's id, an external tool to the launch URL in its
 frontmatter; a fresh clone has neither, and the card renders unlinked rather
-than guessing.
+than guessing. The plugin reads the sync file each time it compiles such a page
+and keeps nothing of it. Nothing compiles the page again when that file alone
+changes: a running preview does so once the quiz's own file is saved, and the
+next start does by the key in `lib/site/page-inputs.js`.
 
 **File items**: a binary synced from Canvas is stored as a markdown wrapper with
 `canvas_type: file` and a `file_ref` pointing at the binary in `_files/`.

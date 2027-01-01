@@ -1095,6 +1095,11 @@ migration, which `npx coursewright migrate` carries out and
   every page after the engine was replaced by another of the same version, a
   checkout or an install from a branch: a page nobody had edited stayed as the
   engine before had made it.
+- A preview that stayed open over the first push of a quiz gives the card of
+  that quiz its link the next time you save the quiz's file. It had read
+  `.canvas-sync.json` once, and the link stayed away until the next start. An
+  open preview still does not watch that file, so to see the link without an
+  edit, restart the preview.
 - The website reads every page again after a change of `markdown.mdx` in
   `course.config.yml`, at the next build or the next start of the preview. Your
   own machine kept the pages it had read the other way until

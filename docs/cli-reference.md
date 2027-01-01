@@ -973,6 +973,10 @@ npx coursewright preview -h 0.0.0.0      # -h is the host here, as in docusaurus
 npx coursewright preview -- --help       # the docusaurus start options
 ```
 
+The page of a quiz links to the quiz on Canvas once a push has recorded which
+one it is, in `.canvas-sync.json`. A preview that is open does not watch that
+file: restart the preview after the first push of a quiz to see the link.
+
 `preview` prints its own help for `--help` alone, because `-h` belongs to
 Docusaurus.
 

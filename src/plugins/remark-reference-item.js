@@ -13,12 +13,6 @@ const {
  *  the key of its label in the `cards` label group. */
 const REFERENCE_TYPES = new Set(['quiz', 'external_tool']);
 
-/** Cache per project dir: the sync state is read once per process. */
-const locationCache = new Map();
-
-/** Cache per project dir: the item rows of the same sync state. */
-const itemCache = new Map();
-
 /**
  * A Canvas address as this plugin's sources hand one over, trimmed down to the
  * site root so a `/api/v1` suffix (which `CANVAS_API_URL` is sometimes written
@@ -42,15 +36,13 @@ function cleanBaseUrl(url) {
  * without holding a token. Both are best-effort: a preview built on a fresh
  * clone has neither, and the card then renders unlinked.
  */
-function readCanvasLocation(projectDir) {
+function readCanvasLocation(syncFile) {
   const envBaseUrl = cleanBaseUrl(process.env.CANVAS_API_URL);
   const envCourseId = String(process.env.CANVAS_COURSE_ID || '').trim();
   if (envBaseUrl && envCourseId) {
     return { baseUrl: envBaseUrl, courseId: envCourseId };
   }
 
-  // Missing, unreadable or corrupt sync state: no Canvas link, no crash.
-  const syncFile = readSyncFile(syncFilePath(projectDir));
   if (syncFile) {
     const baseUrl = syncFile.canvasBaseUrl;
     const courseId = String(syncFile.courseId ?? '').trim();
@@ -73,32 +65,25 @@ function readCanvasLocation(projectDir) {
  * and the sync key is what remains once the course directory is taken off the
  * front of it.
  */
-function rowForFile(projectDir, vfile) {
+function rowForFile(projectDir, syncFile, vfile) {
   const filePath = vfile && (vfile.path || (vfile.history || [])[0]);
   if (!filePath) return null;
   const relative = path.relative(path.join(projectDir, 'course'), filePath);
   if (!relative || relative.startsWith('..')) return null;
-  if (!itemCache.has(projectDir)) {
-    // Missing, unreadable or corrupt sync state: no ids, no crash.
-    const syncFile = readSyncFile(syncFilePath(projectDir));
-    itemCache.set(projectDir, syncFile ? syncFile.items : new Map());
-  }
-  return itemCache.get(projectDir).get(relative.split(path.sep).join('/'));
+  return syncFile?.items.get(relative.split(path.sep).join('/')) ?? null;
 }
 
 /**
- * Resolve the Canvas location for one plugin instance. Explicit options win
- * (that is how the tests stay hermetic); otherwise the project is inspected
- * once and the answer cached.
+ * Resolve the Canvas location for one page. Explicit options win (that is how
+ * the tests stay hermetic); otherwise the environment and the sync state say.
  */
-function resolveCanvasLocation(options, dir) {
+function resolveCanvasLocation(options, syncFile) {
   if (options.canvasBaseUrl || options.courseId) {
     const baseUrl = cleanBaseUrl(options.canvasBaseUrl);
     const courseId = String(options.courseId || '').trim();
     return baseUrl && courseId ? { baseUrl, courseId } : null;
   }
-  if (!locationCache.has(dir)) locationCache.set(dir, readCanvasLocation(dir));
-  return locationCache.get(dir);
+  return readCanvasLocation(syncFile);
 }
 
 /** A non-empty trimmed string, or null. */
@@ -182,7 +167,6 @@ function remarkReferenceItem(options = {}) {
   }
   const cards = { ...LABEL_SETS.en.cards, ...options.cards };
   const reference = { ...LABEL_SETS.en.reference, ...options.reference };
-  const canvas = resolveCanvasLocation(options, projectDir);
 
   return (tree, vfile) => {
     const frontMatter = vfile.data.frontMatter;
@@ -200,11 +184,16 @@ function remarkReferenceItem(options = {}) {
       ]),
     ];
 
+    // Read for each such page, and never kept: a preview stays open over a push
+    // that gives a quiz its id, and compiles the page again once its file
+    // changes. Null for a sync state that is missing, unreadable or corrupt: no
+    // link, no crash.
+    const syncFile = readSyncFile(syncFilePath(projectDir));
     const link = resolveLink(
       frontMatter,
-      canvas,
+      resolveCanvasLocation(options, syncFile),
       reference,
-      rowForFile(projectDir, vfile),
+      rowForFile(projectDir, syncFile, vfile),
     );
     if (link) {
       // A JSX <a> rather than an mdast link: these addresses are absolute and
@@ -251,11 +240,4 @@ function remarkReferenceItem(options = {}) {
   };
 }
 
-/** Test hook: forget the cached Canvas location and item rows per project dir. */
-function _clearCache() {
-  itemCache.clear();
-  locationCache.clear();
-}
-
 module.exports = remarkReferenceItem;
-module.exports._clearCache = _clearCache;

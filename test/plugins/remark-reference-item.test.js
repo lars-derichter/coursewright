@@ -59,7 +59,6 @@ function writeSyncItem(projectDir, itemPath, row) {
   state.modules[folder].items = state.modules[folder].items || {};
   state.modules[folder].items[itemPath] = row;
   fs.writeFileSync(file, JSON.stringify(state, null, 2), 'utf8');
-  remarkReferenceItem._clearCache();
 }
 
 /** Helper: the value of a JSX attribute on a node. */
@@ -83,7 +82,6 @@ describe('remarkReferenceItem', () => {
       delete process.env[key];
     }
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'reference-item-test-'));
-    remarkReferenceItem._clearCache();
   });
 
   afterEach(() => {
@@ -92,7 +90,6 @@ describe('remarkReferenceItem', () => {
       else process.env[key] = value;
     }
     fs.rmSync(tmpDir, { recursive: true, force: true });
-    remarkReferenceItem._clearCache();
   });
 
   it('replaces the body of a quiz page with a card and a notice', () => {
@@ -309,6 +306,51 @@ describe('remarkReferenceItem', () => {
       attr(link, 'href'),
       'https://canvas.example.com/courses/42/quizzes/12',
     );
+  });
+
+  // A preview stays open over a push, and compiles a page again once its file
+  // changes.
+  it('reads the sync state as it is when the page is compiled', () => {
+    const plugin = remarkReferenceItem({ projectDir: tmpDir });
+    const hrefNow = () => {
+      const tree = makeTree([]);
+      plugin(tree, {
+        path: path.join(tmpDir, 'course', '01-a', '01-quiz.md'),
+        data: { frontMatter: { canvas_type: 'quiz' } },
+      });
+      const link = tree.children[0].children[1]?.children[0];
+      return link && attr(link, 'href');
+    };
+    const write = (courseId, items) =>
+      fs.writeFileSync(
+        path.join(tmpDir, '.canvas-sync.json'),
+        JSON.stringify({
+          schema_version: 4,
+          canvas_base_url: 'https://canvas.example.com',
+          course_id: courseId,
+          modules: { '01-a': { items } },
+        }),
+      );
+    const quiz = (id) => ({
+      '01-a/01-quiz.md': { canvas_type: 'quiz', canvas_id: id },
+    });
+
+    assert.equal(hrefNow(), undefined);
+    write(42, {});
+    assert.equal(hrefNow(), undefined);
+    for (const [courseId, id] of [
+      [42, 12],
+      [42, 13],
+      [43, 13],
+    ]) {
+      write(courseId, quiz(id));
+      assert.equal(
+        hrefNow(),
+        `https://canvas.example.com/courses/${courseId}/quizzes/${id}`,
+      );
+    }
+    fs.rmSync(path.join(tmpDir, '.canvas-sync.json'));
+    assert.equal(hrefNow(), undefined);
   });
 
   // Without Canvas credentials the preview still has to build, so an
