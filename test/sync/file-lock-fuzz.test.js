@@ -90,10 +90,13 @@ const RANGE = 6;
  * that hangs on what is in a locked file (138), and a file that would go up
  * beside one somebody renamed and locked (34). Without the first, a preview
  * that never played its plan through a second time passed `npm test`.
+ *
+ * And one for the dry run of a pull (30): it names the file that the pull
+ * leaves locked once the unpublished file item on it is gone in Canvas.
  */
 const WITNESSES = [
-  34, 76, 138, 139, 343, 431, 575, 632, 776, 908, 954, 1198, 1203, 1416, 1735,
-  1923, 2019, 2272, 2425,
+  30, 34, 76, 138, 139, 343, 431, 575, 632, 776, 908, 954, 1198, 1203, 1416,
+  1735, 1923, 2019, 2272, 2425,
 ];
 
 const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
@@ -624,23 +627,19 @@ async function runAndCheck(
 
   if (die) await course.die(command, die.at, options, die);
   const hasSame = sameAsHere(course);
-  let dry = null;
-  let asked = [];
-  let announced = [];
-  if (command !== 'pull') {
-    await checkStatus(course, options);
-    const { output: preview, inPart } = await previewOf(() =>
-      course.run(command, { ...options, dryRun: true }),
-    );
-    dry = preview;
-    assert.deepEqual(inPart, [], 'a dry run gave up on an item');
-    assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
-    assert.deepEqual(calledUnused(course, dry), [], 'called unused');
-    asked = reads(course);
-    announced = listedUnder('Would unlock on Canvas', dry).map((line) =>
-      line.replace(/ (has|have) it locked/, ' had it locked'),
-    );
-  }
+  // A `status` says what a sync would do, which a pull is not. Its dry run is
+  // held to it like any other: it names the file that the pull leaves locked.
+  if (command !== 'pull') await checkStatus(course, options);
+  const { output: dry, inPart } = await previewOf(() =>
+    course.run(command, { ...options, dryRun: true }),
+  );
+  assert.deepEqual(inPart, [], 'a dry run gave up on an item');
+  assert.deepEqual(course.canvas.writes(), [], 'a dry run wrote to Canvas');
+  assert.deepEqual(calledUnused(course, dry), [], 'called unused');
+  const asked = reads(course);
+  const announced = listedUnder('Would unlock on Canvas', dry).map((line) =>
+    line.replace(/ (has|have) it locked/, ' had it locked'),
+  );
   const {
     pending_locks: pending = {},
     // Files an earlier run took such an item from and did not get to open.

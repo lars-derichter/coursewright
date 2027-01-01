@@ -1108,9 +1108,14 @@ function leftLockedGroup(files, { ahead = false } = {}) {
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
   const why = files[0].itemGone
-    ? `An unpublished file item had ${it} locked. That item is gone, Canvas ` +
-      'keeps the lock, and a pull changes nothing on Canvas. No later run ' +
-      'knows that the lock was that of the item. '
+    ? ahead
+      ? `An unpublished file item has ${it} locked. That item is gone, Canvas ` +
+        'keeps the lock, and a pull changes nothing on Canvas. No run after ' +
+        'the pull knows that the lock was that of the item. A `push` or a ' +
+        `\`sync\` in its place would unlock the ${one ? 'file' : 'files'}. `
+      : `An unpublished file item had ${it} locked. That item is gone, Canvas ` +
+        'keeps the lock, and a pull changes nothing on Canvas. No later run ' +
+        'knows that the lock was that of the item. '
     : ahead
       ? `The run would leave ${it} locked: somebody may have locked ${it} in ` +
         'Canvas on purpose. '

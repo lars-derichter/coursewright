@@ -1754,6 +1754,36 @@ describe('an embedded file whose unpublished file item was deleted in Canvas', (
     }
   });
 
+  it('is named before a pull, which is the last run that knows whose lock it is', async (t) => {
+    for (const here of [true, false]) {
+      const { course, id } = await gone(t, { here });
+      course.canvas.reset();
+      const ahead = await course.run('pull', {
+        pruneLocal: !here,
+        dryRun: true,
+      });
+      assert.match(
+        ahead,
+        /Locked on Canvas, and would be left locked\n {2}- 01-start\/_files\/course\.docx \(Canvas file \d+\), on 01-start\/01-basics\.md; 01-start\/02-word\.md has it locked\n/,
+      );
+      assert.match(ahead, /a pull changes nothing on Canvas/);
+      assert.match(
+        ahead,
+        /A `push` or a `sync` in its place would unlock the file\./,
+      );
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.deepEqual(
+        course.canvas
+          .requests()
+          .filter(({ url }) => new URL(url).pathname.endsWith(`/files/${id}`))
+          .map(({ method }) => method),
+        ['GET'],
+      );
+      assert.notEqual(rowOf(course), undefined);
+      assert.equal(process.exitCode, 0);
+    }
+  });
+
   it('costs a pull one request when only a page students cannot see shows it', async (t) => {
     const { course, id } = await gone(t, {
       tree: {

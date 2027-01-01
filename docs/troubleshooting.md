@@ -618,7 +618,9 @@ After a `pull` the report can say that an unpublished file item had the file
 locked and is gone. Somebody deleted that item in Canvas, which leaves the lock,
 and a pull changes nothing on Canvas. A `push` or a `sync` in its place would
 have unlocked the file. After the pull no run does, because the sync state no
-longer knows of the item.
+longer knows of the item. `npx coursewright pull --dry-run` says so beforehand,
+under "Locked on Canvas, and would be left locked": run a `sync` in its place
+when students should have the file.
 
 **"Locked on Canvas after all".** An earlier run uploaded the file, which opens
 it on Canvas, and Canvas refused the request to lock it. That run failed and

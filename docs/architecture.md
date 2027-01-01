@@ -1307,23 +1307,26 @@ file is only named when it is locked.
 
 A `pull` drops such rows too and changes nothing on Canvas, so it names the file
 under "Locked on Canvas" and leaves it to be published by hand: once the row is
-gone, no later run can tell whose lock it was. In a `push` or a `sync`, at the
-end of the run, `unlockEmbeddedFiles` in `lib/sync/apply.js` unlocks those, with
-a `PUT` of `locked: false`. Which pages students can see is `shownToStudents` in
-`lib/sync/gather.js`, which asks `hidesItem` in `lib/project/visibility.js` of
-each page, assignment and discussion: one that is published, in a module that
-is. A file item keeps the lock wherever it is: in the sync state, or in Canvas
-without a row, made by a colleague or not adopted yet, and also in a module `-m`
-left out. So does an unpublished file item here that stands for the same binary
-(`closedHere`) while its row names another file on Canvas, or while it has no
-row because the run could not make it. A binary has two files on Canvas once a
-recorded id answered with another file and the file item went to a place of its
-own. A file whose last link is gone stays locked as well, and so does one that
-only an unpublished page shows, so that nobody finds it open in the Files area.
-That last one is named under "Locked on Canvas, and left locked" by the run that
-took the item away (`nameHiddenLocks`, from `shownHidden` in
-`lib/sync/gather.js`), because the run that publishes the page reads no file and
-would say nothing.
+gone, no later run can tell whose lock it was. Its dry run names the file as
+well, under "Locked on Canvas, and would be left locked", and says that a `push`
+or a `sync` in its place would unlock it: the preview of a pull is played
+through like the others, with nothing to write to Canvas. In a `push` or a
+`sync`, at the end of the run, `unlockEmbeddedFiles` in `lib/sync/apply.js`
+unlocks those, with a `PUT` of `locked: false`. Which pages students can see is
+`shownToStudents` in `lib/sync/gather.js`, which asks `hidesItem` in
+`lib/project/visibility.js` of each page, assignment and discussion: one that is
+published, in a module that is. A file item keeps the lock wherever it is: in
+the sync state, or in Canvas without a row, made by a colleague or not adopted
+yet, and also in a module `-m` left out. So does an unpublished file item here
+that stands for the same binary (`closedHere`) while its row names another file
+on Canvas, or while it has no row because the run could not make it. A binary
+has two files on Canvas once a recorded id answered with another file and the
+file item went to a place of its own. A file whose last link is gone stays
+locked as well, and so does one that only an unpublished page shows, so that
+nobody finds it open in the Files area. That last one is named under "Locked on
+Canvas, and left locked" by the run that took the item away (`nameHiddenLocks`,
+from `shownHidden` in `lib/sync/gather.js`), because the run that publishes the
+page reads no file and would say nothing.
 
 Between the request that takes the item off and the one that opens the file, the
 row that said whose lock it is goes to another file or goes altogether. So the

@@ -3322,6 +3322,15 @@ migration, which `npx coursewright migrate` carries out and
   Canvas" or "Given another name on Canvas", with a name such as `c-1.docx` that
   was nowhere in the course afterwards, and so did the preview.
 
+- **The dry run of a `pull` names the file that the pull would leave locked.** A
+  `pull` after somebody deleted an unpublished file item in Canvas drops the row
+  of that item, and is then the last run that knows whose lock its file has: it
+  says so under "Locked on Canvas, and left locked", and no later run opens the
+  file. Its dry run said nothing of it, with or without `--prune-local`. It
+  names the file under "Locked on Canvas, and would be left locked" now, and
+  says that a `push` or a `sync` in its place would unlock it. That costs the
+  dry run the one request for the file that the pull itself makes.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

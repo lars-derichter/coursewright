@@ -940,14 +940,18 @@ async function runCommand(command, options = {}) {
   }
 
   // A `status` withholds every write, and what it holds back is what a sync
-  // would do. A pull sends nothing to Canvas, and neither does its preview.
-  if (!writes && !report.collision && (write.canvas || !write.local)) {
+  // would do. A pull sends nothing to Canvas, and its preview is played through
+  // all the same: the run takes rows away, and is the last one that knows whose
+  // lock a file has that it leaves locked.
+  if (!writes && !report.collision) {
     const { actions, withheld } = report;
-    const planned = { actions: write.canvas ? actions : withheld };
+    const isStatus = !write.canvas && !write.local;
+    const planned = { actions: isStatus ? withheld : actions };
     ahead = await foreseeLocks(planned, {
       ...known,
       binaryHashes: local.binaryHashes,
-      writesLocal: write.local || !write.canvas,
+      writesCanvas: write.canvas || isStatus,
+      writesLocal: write.local || isStatus,
       log,
     });
     // Open on Canvas now, and closed with the file it goes to: not a state the
