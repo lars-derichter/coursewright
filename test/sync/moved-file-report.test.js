@@ -111,6 +111,53 @@ describe('a file a run moves to another folder on Canvas', () => {
   });
 });
 
+describe('a file a run moves and then deletes', () => {
+  const item = (title, ref, published) =>
+    `---\ntitle: ${title}\ncanvas_type: file\nfile_ref: ${ref}\npublished: ${published}\n---\n`;
+  const category = (position) =>
+    JSON.stringify({
+      label: `M${position}`,
+      position,
+      customProps: { published: true },
+    });
+
+  /** Two file items swap their binaries, and the one that made place is over. */
+  async function swapped(t) {
+    const course = filesCourse(t, {
+      '01-start/_category_.json': category(1),
+      '02-next/_category_.json': category(2),
+      '01-start/01-basics.md':
+        '---\ntitle: Basics\npublished: true\n---\n\n[c](../02-next/_files/c.docx)\n',
+      '01-start/02-word.md': item('Word', '../02-next/_files/c.docx', false),
+      '02-next/_files/c.docx': 'c',
+      '01-start/_files/own.docx': 'own',
+      '02-next/02-word.md': item('Next', '../01-start/_files/own.docx', false),
+    });
+    await course.run('push');
+    course.write('01-start/02-word.md', item('Word', '_files/own.docx', false));
+    course.write('02-next/02-word.md', item('Next', '_files/c.docx', true));
+    return course;
+  }
+
+  it('is not named as moved, by the run nor before it', async (t) => {
+    const course = await swapped(t);
+    const ahead = await course.run('push', { dryRun: true });
+    assert.deepEqual(under(AHEAD, ahead), [], ahead);
+    assert.deepEqual(course.canvas.writes(), []);
+
+    const done = await course.run('push');
+    const deleted = course.canvas
+      .writes()
+      .filter(({ method }) => method === 'DELETE')
+      .map(({ url }) => new URL(url).pathname)
+      .filter((each) => /\/files\/\d+$/.test(each));
+    assert.equal(deleted.length, 1, done);
+    assert.deepEqual(under(DONE, done), [], done);
+    assert.doesNotMatch(done, /c-1\.docx/);
+    assert.equal(process.exitCode, 0);
+  });
+});
+
 describe('a file a run gives another name in the folder it is in', () => {
   // Two file items in two modules change places between two binaries of one
   // folder, so neither file goes to another one.

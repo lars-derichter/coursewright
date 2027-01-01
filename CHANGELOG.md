@@ -3315,6 +3315,13 @@ migration, which `npx coursewright migrate` carries out and
   because none can tell whose lock it would find. See
   [Troubleshooting](docs/troubleshooting.md#file-locked-under-skipped).
 
+- **A run no longer says where a file went that it then deletes.** Where two
+  file items swap their binaries, the file of the one makes place for the upload
+  of the other and is of no use once both items are on their new files, so the
+  run deletes it. The report still listed it under "Moved to another folder on
+  Canvas" or "Given another name on Canvas", with a name such as `c-1.docx` that
+  was nowhere in the course afterwards, and so did the preview.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

@@ -138,10 +138,16 @@ describe('a file that is moved beside the file of a page', () => {
       assert.equal(items[TWO].canvas_id, id);
       // The file of the page was open, so nothing is opened for the item.
       assert.deepEqual(lockLines(out), []);
-      assert.match(out, /from the name own\.docx to plan-1\.docx there/);
+      // It made place under the name plan-1.docx, and the run deleted it once
+      // no item was on it: no line says where a file went that is not there.
+      assert.deepEqual(
+        course.canvas.fileList().filter((name) => name.endsWith('.docx')),
+        [PLAN, OWN].sort(),
+      );
+      assert.doesNotMatch(out, /plan-1\.docx/);
       for (const preview of previews) {
         assert.deepEqual(lockLines(preview), []);
-        assert.match(preview, /from the name own\.docx to plan-1\.docx there/);
+        assert.doesNotMatch(preview, /plan-1\.docx/);
       }
     });
   }
