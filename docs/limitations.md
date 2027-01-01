@@ -407,6 +407,22 @@ only what differs is written.
   asks you to retitle one, or to link them by hand in `.canvas-sync.json`.
   `npx coursewright validate` warns about two files of one type and title in a
   module before a sync meets them.
+- **A request that got no answer is followed up by title, and by the path of the
+  file.** When a run is cut off, or Canvas does not answer, after the request to
+  make a page, an assignment or a discussion went out, the next `push` or `sync`
+  takes the only one of that title that came to Canvas since and is in no
+  module, and writes the file here over it
+  (["Adopted"](troubleshooting.md#adopted-in-the-report)). It cannot tell the
+  one its request made from one that a colleague made under that title in the
+  meantime when the request never arrived: that one is taken just the same, and
+  its text is written over. A dry run names it under "Would be adopted" first.
+  What the state keeps of the request goes by the path of the file. Rename the
+  file or delete it by hand before that next run, and the run knows nothing of
+  the request any more: what it made stays on Canvas in no module, no report
+  names it, and a renamed file is made once more. The commands of Coursewright
+  that rename or move an item carry it along. An item that a run makes again
+  because its object is gone from Canvas is not followed up this way either:
+  when that request gets no answer, the next run makes another.
 - **Module item ids survive a push**, so a direct link of the form
   `/courses/123/modules/items/456` keeps working. An item whose local file moved
   to another module folder is moved on Canvas rather than recreated, and
@@ -584,6 +600,14 @@ next run no longer knows what happened to the file in between, and lists it.
 When somebody renamed or locked it in Canvas, one run says so and leaves it, and
 after that no run lists or deletes it: delete it in the Files area if nobody
 wants it.
+
+A run can take a name of its own for somebody's. Where two file items trade
+their binaries, it first moves one of the two files on Canvas aside under a
+numbered name (`notes-1.docx`) and deletes it at the end. Cut off before the
+upload that follows is in the sync state, it has no record of the move, so the
+next run reads the numbered file as one that was renamed in Canvas: it names it
+once under ["Left on Canvas"](troubleshooting.md#left-on-canvas-in-the-report)
+and leaves it. That file is yours to delete.
 
 A prune leaves an embedded file that somebody renamed in Canvas, or uploaded
 other bytes over in the Files area. Those bytes are nowhere in your course, so
@@ -1130,14 +1154,17 @@ to merge against even in principle.
   Canvas gives their version a new id, both files are kept, and the report names
   both
   (["Kept here beside another file of that name"](troubleshooting.md#kept-here-beside-another-file-of-that-name-in-the-report)).
-  A file at that path that nothing in the state explains, an image of your own,
-  say, is never written over: when its bytes are Canvas's it is reused, and
-  otherwise the Canvas file goes beside it the same way. One Canvas file that a
-  page embeds and a file item names keeps one path. New contents give a file a
-  new id on Canvas, and the old id answers with it: when the state still has the
-  old one, the run asks Canvas for that, and the file is not another one as long
-  as its bytes are those here. Every download lands in a hidden temporary file
-  in the same folder and is renamed into place only once it is whole.
+  That line is about the file of a file item only. A file that a page shows and
+  that lands beside another one is named by the link in the page, and by no line
+  of the report or of a preview. A file at that path that nothing in the state
+  explains, an image of your own, say, is never written over: when its bytes are
+  Canvas's it is reused, and otherwise the Canvas file goes beside it the same
+  way. One Canvas file that a page embeds and a file item names keeps one path.
+  New contents give a file a new id on Canvas, and the old id answers with it:
+  when the state still has the old one, the run asks Canvas for that, and the
+  file is not another one as long as its bytes are those here. Every download
+  lands in a hidden temporary file in the same folder and is renamed into place
+  only once it is whole.
 - **Pull does not rename your files.** A Canvas title lands in the file's
   frontmatter as `title:` and a Canvas module name lands in the folder's
   `_category_.json`, while the filename stays as you wrote it, because that path

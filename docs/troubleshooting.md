@@ -942,6 +942,13 @@ wants it. "Orphaned on Canvas (left there, as somebody renamed, replaced or
 locked it)" says the same of an old file that waited for a prune: it changed in
 Canvas since, so the run names it once more and then forgets it.
 
+The name can be one that a run of your own gave the file. Where two file items
+trade their files, the run moves one of the two aside under a numbered name
+(`notes-1.docx`) and deletes it at the end; a run that was cut off right after
+the move leaves it, and the next run cannot tell it from a file a colleague
+renamed. [Limitations](limitations.md#destructive-operations-and-student-work)
+has the case.
+
 ### "Once after an Update of Coursewright" in the Report
 
 The first run after an update from 2.0.0-beta.1 or older reads every page on
