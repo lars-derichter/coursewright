@@ -259,6 +259,7 @@ const vscodeStub = {
       return Promise.resolve();
     },
   },
+  extensions: { getExtension: () => undefined },
   env: {
     shell: '/bin/bash',
     openExternal: (uri) => {

@@ -96,6 +96,11 @@ that range.
 - The extension starts when you open a folder that holds a course, where it used
   to wait for a first click. In a course that uses Canvas the palette has the
   Canvas commands from the start. In a folder without a course it stays asleep.
+- An extension from Coursewright 1.9.3 or before is still installed under
+  another id, `local.coursewright`, and shows a second Course Manager with
+  commands of its own. This one offers to uninstall it, once per version, and
+  **Do Not Ask Again** ends the offer. Reloading the window finishes the
+  uninstall. The offer goes in 2.2.
 
 ## 1.10.0 (2026-12-09)
 

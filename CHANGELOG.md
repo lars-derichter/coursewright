@@ -3470,6 +3470,12 @@ migration, which `npx coursewright migrate` carries out and
   template. The warning that a project's Coursewright is too old or too new for
   the extension comes at that moment too. In any other folder it stays asleep
   until you ask for it.
+- **The Course Manager extension offers to uninstall the one from 1.9.3 or
+  before.** Up to then it had another id, so a new install came beside it and
+  not in its place: two Course Manager icons, and two sets of commands that act
+  on the same course. The extension names the older one and asks, once per
+  version. It removes nothing unless you choose **Uninstall**, and **Do Not Ask
+  Again** ends the question.
 
 ### For Work on Coursewright Itself
 

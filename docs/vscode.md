@@ -103,15 +103,21 @@ MacPorts port `librsvg`, or your package manager's librsvg).
 Up to Coursewright 1.9.3 the extension was installed only with
 `npm run vscode:install`, under the id `local.coursewright`. VS Code treats that
 and `lars-derichter.coursewright` as two extensions, so an editor holding both
-shows every command twice. Remove the old one once:
+shows two Course Manager icons, and the palette has the old commands, which
+start with "Course:", beside the new ones. The extension notices and offers to
+uninstall the older one. Choose **Uninstall**, then **Reload Window**. **Not
+Now** leaves it until the next version of the extension asks, and **Do Not Ask
+Again** for good; the 2.0 and 2.1 extensions make the offer, 2.2 does not.
+
+By hand it is
 
 ```bash
 code --uninstall-extension local.coursewright
 ```
 
-or uninstall the Coursewright entry whose publisher is `local` in the Extensions
-view, then reload the window. `npm run vscode:install` removes it for you before
-it installs, and says so when there is nothing to remove.
+or uninstalling the Coursewright entry whose publisher is `local` in the
+Extensions view, then reloading the window. `npm run vscode:install` removes it
+for you before it installs, and says so when there is nothing to remove.
 
 ### Node.js Requirement
 

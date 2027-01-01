@@ -548,6 +548,8 @@ in `extension.js` and required nowhere else
 (`test/vscode/legacy-settings.test.js`). `legacy-publish-fallback.js` is the
 same for the publish state, a copy of the engine's file of that name
 (`test/project/legacy-publish-fallback.test.js`); the two go together.
+`legacy-installs.js`, the offer to uninstall an extension from before it had its
+present id, goes with them.
 
 The extension's version in `vscode/package.json` is the engine's, bumped in
 every release commit, and `test/release-hygiene.test.js` fails when the two

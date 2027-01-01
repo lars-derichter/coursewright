@@ -27,6 +27,8 @@ function activate(context) {
   require('./helpers').registerPublishFallback(
     require('./legacy-publish-fallback'),
   );
+  // And an install from before the extension had its present id.
+  require('./legacy-installs')(context);
   const workspaceRoot = getWorkspaceRoot();
   const outputChannel = vscode.window.createOutputChannel('Coursewright');
   context.subscriptions.push(outputChannel);
