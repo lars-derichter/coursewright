@@ -554,9 +554,11 @@ settings only.
   `npx.cmd` is the same program and runs whatever the policy. A value with a
   character that means something to the Command Prompt, such as a `%` or a `&`
   in a search term, has a `^` before it in the line; the command gets the value
-  without it. Stopping a command with **Ctrl+C** asks
-  `Terminate batch job (Y/N)?`: answer `Y`. In Git Bash and WSL, and on macOS
-  and Linux, the line says `npx`.
+  without it. One form no line can carry: a search term such as `%PATH:a=b%`,
+  which Windows fills in from the variable of that name when npm starts the
+  command, in Git Bash too. The extension says so and types nothing. Stopping a
+  command with **Ctrl+C** asks `Terminate batch job (Y/N)?`: answer `Y`. In Git
+  Bash and WSL, and on macOS and Linux, the line says `npx`.
 - The background runner needs one of those two in the open folder, and says what
   to do when there is neither. A project whose `package.json` lists
   `coursewright` but has not installed it is told to run `npm install` in the

@@ -1784,7 +1784,10 @@ class UnquotableValue extends Error {
     const problem =
       character === '\0'
         ? 'a null byte, which cannot be part of any command-line argument'
-        : `a line break, which ${flavour} would run as a second command`;
+        : character === '%'
+          ? // One literal: a test reads a `+` beside the word as a line built by hand.
+            'the form %NAME:a=b%, which Windows fills in from the variable of that name when npm starts the command'
+          : `a line break, which ${flavour} would run as a second command`;
     super(`${JSON.stringify(shown)} contains ${problem}`);
     this.name = 'UnquotableValue';
     this.value = value;
@@ -1820,12 +1823,33 @@ const UNREPRESENTABLE = {
 };
 
 /**
+ * What no line can carry to the CLI on Windows, whichever shell it is typed
+ * into: `%NAME:a=b%`, cmd's form for a variable with one text replaced by
+ * another.
+ *
+ * The value reaches npm as it is. `npx` then starts the project's
+ * `coursewright.cmd` through a cmd of its own, with an escape of its own that
+ * puts a caret before a `%` and none before a `:`, and cmd reads
+ * `%NAME:a=b^%` as that form. Measured on Windows 11 with npm 11.19.1, from
+ * Windows PowerShell 5.1 and from cmd: `%OS:W=w%` arrived as `windows_NT`,
+ * `%CD:a=a%` as the project's folder, `%OS:=%` broke the line. What goes in
+ * is the variable as it is, so a `&` in it is one cmd acts on. A name that is
+ * no variable stays, and so does every form without the `=` (`%OS:~0,2%`,
+ * `%OS:x%`, `50%: then 60%`), but which names are variables is the machine's
+ * to say, so the form is refused whatever the name. No file or folder has
+ * such a name on Windows, where a `:` is not allowed in one: it is a search
+ * term somebody typed.
+ */
+const NPM_ON_WINDOWS_FILLS_IN = /%[^%:]+:[^%]*=[^%]*%/;
+
+/**
  * `value` as one argument of a command line for a `shellFlavour` shell.
  *
  * Throws `UnquotableValue` for a value the flavour cannot represent (see
- * `UNREPRESENTABLE`), and a plain Error for a flavour it does not know. Both
- * are refusals, not fallbacks: quoting for the wrong shell is the injection
- * this module exists to prevent, so there is nothing safe to return.
+ * `UNREPRESENTABLE`) or that npm changes after it (see
+ * `NPM_ON_WINDOWS_FILLS_IN`), and a plain Error for a flavour it does not
+ * know. All are refusals, not fallbacks: quoting for the wrong shell is the
+ * injection this module exists to prevent, so there is nothing safe to return.
  *
  * What each flavour guarantees, and what it cannot:
  *
@@ -1935,9 +1959,11 @@ const UNREPRESENTABLE = {
  *
  * @param {string} value
  * @param {'posix'|'powershell'|'pwsh'|'cmd'|'csh'|'fish'} flavour
+ * @param {string} [platform] - Where the shell runs. `cmd` and `powershell`
+ *   are flavours of Windows alone, whatever this says.
  * @throws {UnquotableValue} when the flavour cannot represent the value.
  */
-function shellQuote(value, flavour) {
+function shellQuote(value, flavour, platform = process.platform) {
   const text = String(value);
   const unrepresentable = UNREPRESENTABLE[flavour];
   if (!unrepresentable) {
@@ -1947,6 +1973,11 @@ function shellQuote(value, flavour) {
   }
   const found = text.match(unrepresentable);
   if (found) throw new UnquotableValue(text, flavour, found[0]);
+  const onWindows =
+    platform === 'win32' || flavour === 'cmd' || flavour === 'powershell';
+  if (onWindows && flavour !== 'pwsh' && NPM_ON_WINDOWS_FILLS_IN.test(text)) {
+    throw new UnquotableValue(text, flavour, '%');
+  }
 
   if (flavour === 'pwsh') return powershellLiteral(text);
   if (flavour === 'powershell') {

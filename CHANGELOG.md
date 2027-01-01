@@ -3514,6 +3514,12 @@ migration, which `npx coursewright migrate` carries out and
   course's. It reads the title with the reader the tree has for frontmatter now.
   A title that is a number (`2026`) is still checked by the site's generator
   alone.
+- **On Windows the Course Manager refuses a search term of the form
+  `%PATH:a=b%`.** It is how the Command Prompt writes a variable with one text
+  replaced by another, and npm fills it in when it starts Coursewright, whatever
+  the terminal: a search for `%OS:W=w%` looked for `windows_NT`. The extension
+  cannot keep npm from it, so it says that the value cannot be passed and types
+  nothing. `npx coursewright search` typed by hand on Windows still has it.
 
 ### For Work on Coursewright Itself
 

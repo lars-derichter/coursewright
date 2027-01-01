@@ -118,6 +118,9 @@ that range.
 - **Preview** knows its own site by a title that `course.config.yml` folds onto
   the next line or writes with an escape between quotes. It took any Docusaurus
   site on the port for this course's then.
+- On Windows a search term of the form `%PATH:a=b%` is refused, with the reason.
+  npm fills that form in from the variable when it starts Coursewright, in every
+  terminal, so the search looked for something else.
 
 ## 1.10.0 (2026-12-09)
 

@@ -3551,7 +3551,9 @@ const HOSTILE = [
   '$(id)`id`"x"\'y\'!;&|><*~%A% \\ end',
   'Lina’s R&D ‘page’',
   '“50%” & more',
-  '%PATH:a=b%',
+  // `%PATH:a=b%` is not here: the rules below carry it to npm, which was the
+  // point of the caret before the colon, and npm does not carry it further, so
+  // it is refused (see NPM_FILLS_IN).
   '%PATH:~0,3% & calc',
   'two words\\',
   'a\\"b c',
@@ -3696,6 +3698,91 @@ describe('helpers: shellQuote refuses what it cannot represent', () => {
       'pwsh',
     ]) {
       assert.throws(() => shellQuote('a\0b', flavour), UnquotableValue);
+    }
+  });
+
+  // Measured, not modelled: Windows 11 with npm 11.19.1, the line typed into
+  // Windows PowerShell 5.1 and into cmd, and what the project's CLI was handed.
+  // The value reaches npm as it is. npm then starts the project's
+  // `coursewright.cmd` through a cmd of its own, with an escape of its own
+  // that puts a caret before a `%` and none before a `:`, and cmd takes
+  // `%NAME:a=b^%` for a substitution in the variable NAME. No quoting of the
+  // line the extension types reaches that far.
+  const NPM_FILLS_IN = [
+    ['%OS:W=w%', 'windows_NT'],
+    ['%os:w=W%', 'WindoWs_NT'],
+    ['%OS:W=%', '^indos_NT'],
+    ['%OS:*i=%', '^ndows_NT'],
+    ['%OS:W==%', '=indo=s_NT'],
+    ['%OS:W=w%OS:n=N%', 'windows_NTOS:n=N%'],
+    ['%CD:a=a%', 'the folder of the project'],
+    ['%RANDOM:1=1%', 'a number'],
+    ['x %PATH:a=b% y', 'the PATH npm runs a script with, in several arguments'],
+    ['%OS:=%', 'nothing: the line broke, and no CLI ran'],
+  ];
+  const NPM_LEAVES_ALONE = [
+    '%OS%',
+    '%PATH%',
+    '100% done',
+    '%OS:~0%',
+    '%OS:~1%',
+    '%OS:~-2%',
+    '%OS:~0,2%',
+    '%OS:~1,2%',
+    '%OS:x%',
+    '%OS: %',
+    '%OS:%',
+    '50%: then 60%',
+    '%OS%:a=b%',
+    'a%OS:W=w',
+  ];
+
+  it('refuses a value npm would fill in from a variable on Windows', () => {
+    for (const [value] of NPM_FILLS_IN) {
+      for (const [flavour, platform] of [
+        ['cmd', 'win32'],
+        ['powershell', 'win32'],
+        // Git Bash runs the same npm, which starts the same cmd.
+        ['posix', 'win32'],
+        ['fish', 'win32'],
+        ['csh', 'win32'],
+      ]) {
+        assert.throws(
+          () => shellQuote(value, flavour, platform),
+          (error) => {
+            assert.ok(error instanceof UnquotableValue);
+            assert.match(error.message, /%NAME:a=b%/);
+            assert.match(error.message, /when npm starts the command/);
+            return true;
+          },
+          `${value} for ${flavour}`,
+        );
+      }
+      // A cmd or a Windows PowerShell is on Windows, whatever asks.
+      assert.throws(() => shellQuote(value, 'cmd', 'linux'), UnquotableValue);
+      assert.throws(() => shellQuote(value, 'powershell'), UnquotableValue);
+    }
+  });
+
+  it('carries that form where no cmd comes after npm', () => {
+    for (const [value] of NPM_FILLS_IN) {
+      for (const platform of ['darwin', 'linux']) {
+        for (const flavour of ['posix', 'fish', 'csh', 'pwsh']) {
+          assert.equal(typeof shellQuote(value, flavour, platform), 'string');
+        }
+      }
+    }
+  });
+
+  it('carries the forms with a percent sign that npm leaves alone', () => {
+    for (const value of NPM_LEAVES_ALONE) {
+      for (const flavour of ['cmd', 'powershell', 'posix']) {
+        assert.equal(
+          typeof shellQuote(value, flavour, 'win32'),
+          'string',
+          `${value} for ${flavour}`,
+        );
+      }
     }
   });
 
