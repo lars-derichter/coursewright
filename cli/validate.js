@@ -411,7 +411,7 @@ function aboutImage(message) {
  * @returns {{errors: string[], unsure: string[], onSite: string[],
  *   atRoot: string[],
  *   toSite: Object<string, Set<string>>,
- *   behindReference: Set<string>}} The addresses that
+ *   behindReference: Set<string>, linkedBehind: Set<string>}} The addresses that
  *   work on the website alone: those that start from its root or say
  *   `pathname:`, those of them that only work while the website is at the root
  *   of its address, and by kind those of what only the website has a page for
@@ -535,6 +535,8 @@ function addressProblems(
   // being there or not. An image that takes its address from one is shown, and
   // the build stops when its file is not there, as on any other image.
   const behindReference = new Set();
+  // Every address a link takes from a definition, a file or not.
+  const linkedBehind = new Set();
   const shown = new Set();
   const definedOutside = definitionsOutside(tokens, itemDir, {
     courseDir,
@@ -553,6 +555,7 @@ function addressProblems(
       continue;
     }
     if (isMalformed(address)) continue;
+    linkedBehind.add(address);
     const pathPart = pathOf(address);
     if (/\.mdx?$/.test(pathPart)) {
       hrefs.push(address);
@@ -807,7 +810,8 @@ function addressProblems(
     onSiteAdvice: siteAddressAdvice(fromRoot, withScheme),
     atRoot: [...atRoot],
     toSite,
-    behindReference: new Set([...behindReference].filter((a) => !shown.has(a))),
+    behindReference,
+    linkedBehind,
     definedOutside,
   };
 }
@@ -1386,16 +1390,15 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         warnings.push(...playerWarnings(item.relativePath, tokens));
       }
 
-      // Check for file references written reference-style. The same gap, one
-      // syntax over: `![diagram][d]` with `[d]: _files/diagram.png` at the
-      // bottom renders fine locally, but the extractor only ever sees inline
-      // `(...)` destinations, so the file is never uploaded and the `<img>`
-      // marked renders keeps the relative path, unless the file is in the sync
-      // state already for an inline one. The definition is what is
-      // warned about rather than each reference to it, because it is the one
-      // line to fix however many times it is used. A definition nothing
-      // references yet is warned about too: it is one reference away from
-      // being the same broken page.
+      // Check for links to a file written reference-style. The same gap, one
+      // syntax over: `[handout][h]` with `[h]: _files/handout` at the bottom
+      // is a link on the page, but a push uploads the file of an inline link
+      // only, so the `<a>` it renders keeps the relative path, unless the file
+      // is in the sync state already for an inline one. An image that takes its
+      // address from a definition is sent as an inline one is, and a definition
+      // that nothing uses sends nothing, so neither is warned about. The
+      // definition is what is named rather than each link to it, because it is
+      // the one line to fix however many times it is used.
       const seenDefs = new Set();
       for (const def of onCanvas ? referenceDefinitions(tokens) : []) {
         const dest = def.href || '';
@@ -1410,8 +1413,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
           .replace(/\s+/g, ' ')
           .trim();
 
-        // Said as an error already, with the same way out. An image that
-        // shares the definition is shown by the site, so it keeps the warning.
+        if (!found.linkedBehind.has(dest)) continue;
+        // Said as an error already, with the same way out.
         if (found.behindReference.has(dest)) continue;
 
         const key = `${label} ${dest}`;
@@ -1419,7 +1422,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         seenDefs.add(key);
 
         warnings.push(
-          `${item.relativePath}: reference-style definition [${label}]: ${dest} will not sync. Push uploads the file of an inline image or link only, so this one reaches Canvas as a dead relative path, unless its file is there already for another one. Write the reference inline as ![alt](${dest}) or [text](${dest}) instead.`,
+          `${item.relativePath}: reference-style definition [${label}]: ${dest} will not sync. Push uploads the file of a link that is written inline, so the link that takes its address from this one reaches Canvas as a dead relative path, unless its file is there already for another one. Write the link inline as [text](${dest}) instead.`,
         );
       }
     }

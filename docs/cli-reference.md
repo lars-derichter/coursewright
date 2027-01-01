@@ -300,8 +300,10 @@ A link to a file behind a reference that starts from the page, `[plan][r]` with
 the website follows such a link to a page (`[r]: 02-setup.md`) and to nothing
 else, and its build stops on it. An image written that way is to the website the
 same image written inline, so it is shown, and one whose file is not there is an
-error, because the build stops on it. In a course that uses Canvas it gets the
-warning that it does not get there.
+error, because the build stops on it. A push sends it to Canvas as it sends an
+inline image. In a course that uses Canvas, the one link behind a reference that
+is no error, to a file without an extension (`[l]: _files/LICENCE`), gets a
+warning that it will not sync: a push uploads the file of an inline link only.
 
 A link or an image with a comment for an address, `[plan](<!-- todo -->)` or
 `[plan][p]` with `[p]: <!-- todo -->`, is an error: the website reads the

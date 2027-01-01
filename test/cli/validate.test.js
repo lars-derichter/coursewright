@@ -1053,9 +1053,14 @@ describe('validateModules — reference-style file references', () => {
       path.join(moduleDir, '_files', 'handout.pdf'),
       'pdf bytes',
     );
+    // Two files without an extension: a link behind a reference to one is no
+    // error, as it is to a file with one.
+    fs.writeFileSync(path.join(moduleDir, '_files', 'LICENCE'), 'licence');
+    fs.writeFileSync(path.join(moduleDir, '_files', 'Makefile'), 'all:');
     writeItem(
       '00-refs.md',
-      '---\ntitle: Refs\n---\n\n![D](./_files/diagram.png)\n\n[H](./_files/handout.pdf)\n',
+      '---\ntitle: Refs\n---\n\n![D](./_files/diagram.png)\n\n[H](./_files/handout.pdf)\n\n' +
+        '[L](./_files/LICENCE)\n\n[M](./_files/Makefile)\n',
     );
   });
 
@@ -1080,68 +1085,95 @@ describe('validateModules — reference-style file references', () => {
     );
   });
 
-  it('warns about an image written reference-style', () => {
-    writePage('![Diagram][d]\n\n[d]: _files/diagram.png');
+  it('says nothing about an image written reference-style, which a push sends', () => {
+    // Read off a push to the fake Canvas: the file goes up and the image gets
+    // its address there, as for an inline one.
+    writePage('![Diagram][d]\n\nCollapsed: ![d][]\n\n[d]: _files/diagram.png');
+
+    const { errors, warnings } = runOnCanvas();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(warnings, []);
+  });
+
+  it('says nothing about a definition that nothing uses', () => {
+    // Nothing of it reaches Canvas, so nothing is dead there.
+    writePage('Text.\n\n[d]: _files/diagram.png\n[h]: _files/handout.pdf');
+
+    const { errors, warnings } = runOnCanvas();
+    assert.deepEqual(errors, []);
+    assert.deepEqual(warnings, []);
+  });
+
+  it('leaves a link to a file with an extension to the error it has', () => {
+    writePage('See [the handout][h].\n\n[h]: _files/handout.pdf');
+
+    const { errors, warnings } = runOnCanvas();
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /broken link to "_files\/handout\.pdf"/);
+    assert.deepEqual(warnings, []);
+  });
+
+  it('warns about a link written reference-style that is no error', () => {
+    writePage('See [the licence][l].\n\n[l]: _files/LICENCE');
 
     const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
     assert.equal(warnings.length, 1);
     assert.match(
       warnings[0],
-      /^01-module\/01-page\.md: reference-style definition \[d\]: _files\/diagram\.png will not sync\./,
+      /^01-module\/01-page\.md: reference-style definition \[l\]: _files\/LICENCE will not sync\./,
     );
-    assert.match(warnings[0], /!\[alt\]\(_files\/diagram\.png\)/);
-    assert.match(warnings[0], /\[text\]\(_files\/diagram\.png\)/);
-    // Read off a push to the fake Canvas: nothing is uploaded for it, and it
-    // gets the address of a file that is there for an inline one.
+    assert.match(warnings[0], /\[text\]\(_files\/LICENCE\)/);
+    assert.doesNotMatch(warnings[0], /!\[alt\]/);
+    // Read off a push to the fake Canvas: nothing is uploaded for the link, and
+    // it gets the address of a file that is there for an inline one.
     assert.match(
       warnings[0],
-      /Push uploads the file of an inline image or link only, so this one reaches Canvas as a dead relative path, unless its file is there already for another one\./,
+      /Push uploads the file of a link that is written inline, so the link that takes its address from this one reaches Canvas as a dead relative path, unless its file is there already for another one\./,
     );
   });
 
   it('warns once per definition, not once per reference to it', () => {
     writePage(
-      '![Diagram][d]\n\nAnd again: ![Diagram][d]\n\nCollapsed: ![d][]\n\n' +
-        'Shortcut: [d]\n\n[d]: _files/diagram.png\n[h]: _files/handout.pdf',
+      '[Licence][l]\n\nAnd again: [Licence][l]\n\nCollapsed: [l][]\n\n' +
+        'Shortcut: [l]\n\nAnd [the makefile][m].\n\n' +
+        '[l]: _files/LICENCE\n[m]: _files/Makefile',
     );
 
     const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 2);
-    assert.match(warnings[0], /\[d\]: _files\/diagram\.png/);
-    assert.match(warnings[1], /\[h\]: _files\/handout\.pdf/);
+    assert.match(warnings[0], /\[l\]: _files\/LICENCE/);
+    assert.match(warnings[1], /\[m\]: _files\/Makefile/);
   });
 
   it('quotes the label as the author spelled it', () => {
-    writePage('![Diagram][Big Label]\n\n[Big Label]: _files/diagram.png');
+    writePage('[Licence][Big Label]\n\n[Big Label]: _files/LICENCE');
 
     const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 1);
-    assert.match(warnings[0], /definition \[Big Label\]: _files\/diagram\.png/);
+    assert.match(warnings[0], /definition \[Big Label\]: _files\/LICENCE/);
   });
 
   it('reads an angle-bracketed destination and a title on the next line', () => {
-    writePage('![Diagram][d]\n\n[d]: <_files/diagram.png>\n   "The diagram"');
+    writePage('[Licence][l]\n\n[l]: <_files/LICENCE>\n   "The licence"');
 
     const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 1);
-    assert.match(
-      warnings[0],
-      /definition \[d\]: _files\/diagram\.png will not/,
-    );
+    assert.match(warnings[0], /definition \[l\]: _files\/LICENCE will not/);
   });
 
   it('finds a definition nested in a blockquote or a list item', () => {
     // CommonMark resolves a reference through either of these, so a push turns
     // them into the same dead relative path a top-level definition would.
     writePage(
-      '> [d]: _files/diagram.png\n\n- item\n\n  [h]: _files/handout.pdf',
+      '[Licence][l] and [the makefile][m].\n\n' +
+        '> [l]: _files/LICENCE\n\n- item\n\n  [m]: _files/Makefile',
     );
 
     const { warnings } = runOnCanvas();
     assert.equal(warnings.length, 2);
-    assert.match(warnings[0], /\[d\]: _files\/diagram\.png/);
-    assert.match(warnings[1], /\[h\]: _files\/handout\.pdf/);
+    assert.match(warnings[0], /\[l\]: _files\/LICENCE/);
+    assert.match(warnings[1], /\[m\]: _files\/Makefile/);
   });
 
   it('says nothing about the same reference in inline syntax', () => {
@@ -1196,10 +1228,11 @@ describe('validateModules — reference-style file references', () => {
   it('keeps the reference-style warning out of the exit-code path', () => {
     // Warnings never fail validate; only errors do. The page still renders
     // locally and still pushes, it just loses the file on the way.
-    writePage('![Diagram][d]\n\n[d]: _files/diagram.png');
+    writePage('[Licence][l]\n\n[l]: _files/LICENCE');
 
-    const { errors } = runOnCanvas();
+    const { errors, warnings } = runOnCanvas();
     assert.deepEqual(errors, []);
+    assert.equal(warnings.length, 1);
   });
 });
 

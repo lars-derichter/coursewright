@@ -447,10 +447,10 @@ migration, which `npx coursewright migrate` carries out and
   stopped on this one as on a broken link while `validate` only warned that the
   file would not reach Canvas. A link behind a reference to a page that is not
   there, `[r]: 09-gone.md`, is an error too, where `validate` said nothing and
-  the build stopped. An image written that way is shown by the website and keeps
-  its warning. A reference to a file on your own computer, `[r]: file:///…`, is
-  an error as it is in an inline link: put a copy in a `_files/` folder and link
-  to that.
+  the build stopped. An image written that way is shown by the website, and a
+  push sends it as it sends an inline one. A reference to a file on your own
+  computer, `[r]: file:///…`, is an error as it is in an inline link: put a copy
+  in a `_files/` folder and link to that.
 - **For a course with an image behind a reference:** the website shows an image
   that takes its address from a definition, `![plan][p]` with
   `[p]: _files/plan.png`. It wrote the path into the page as typed and left the
@@ -3159,9 +3159,9 @@ migration, which `npx coursewright migrate` carries out and
   decides between the two. See
   [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
 - `npx coursewright validate` says what will not sync in a course that uses
-  Canvas alone. A player or a frame written as HTML, a file behind a definition
-  (`[d]: _files/diagram.png`) and a footnote show on the website and in the
-  exports as far as those can show them, and in a course without Canvas each
+  Canvas alone. A player or a frame written as HTML, a link to a file behind a
+  definition (`[l]: _files/LICENCE`) and a footnote show on the website and in
+  the exports as far as those can show them, and in a course without Canvas each
   page that had one got a warning about a push all the same. In a course that
   uses Canvas the warning about a player or a frame is gone for one in a comment
   or in an indented block of code, which no output shows as a player. Nor does
@@ -3613,6 +3613,14 @@ migration, which `npx coursewright migrate` carries out and
   `]: _files/`, edit each page with such an image and push. A link to a file
   behind a reference is still no link the website or Canvas follows. See
   [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
+
+- `npx coursewright validate` no longer warns that an image behind a reference
+  "will not sync", now that a push sends it, nor that a definition which nothing
+  uses will not: nothing of that one goes to Canvas. The warning stays for a
+  link behind a reference that is no error already, which is one to a file
+  without an extension (`[licence][l]` with `[l]: _files/LICENCE`), and says to
+  write the link inline. Sending the file of such a link as well would take more
+  than a push: the website does not follow it either.
 
 - A second `push` or `sync` right after the first sends nothing, where it sent
   one page once more. That page had a link to a file that is an item of its

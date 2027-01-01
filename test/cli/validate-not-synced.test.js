@@ -23,11 +23,13 @@ function warnings(body, { onCanvas }) {
     'course/01-a/01-one.md': `---\ntitle: One\n---\n\n${body}\n`,
     'course/01-a/_files/clip.mp4': 'clip',
     'course/01-a/_files/a.png': 'a',
+    'course/01-a/_files/LICENCE': 'text',
   };
   if (onCanvas) files['.canvas-sync.json'] = '{}';
   // Named on a page beside the one under test, so that neither is a stray.
   files['course/01-a/02-two.md'] =
-    '---\ntitle: Two\n---\n\n![A](_files/a.png) [Clip](_files/clip.mp4)\n';
+    '---\ntitle: Two\n---\n\n![A](_files/a.png) [Clip](_files/clip.mp4) ' +
+    '[Licence](_files/LICENCE)\n';
   for (const [name, text] of Object.entries(files)) {
     const file = path.join(dir, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -42,7 +44,11 @@ function warnings(body, { onCanvas }) {
 describe('what a push sends otherwise than the website shows it', () => {
   for (const [what, body, said] of [
     ['a player in HTML', PLAYER, /raw HTML <video src=/],
-    ['a file behind a definition', '![A][r]\n\n[r]: _files/a.png', /\[r\]: /],
+    [
+      'a link to a file behind a definition',
+      '[Licence][r]\n\n[r]: _files/LICENCE',
+      /\[r\]: /,
+    ],
     ['a footnote', 'A claim.[^1]\n\n[^1]: The source.', /footnotes show on/],
   ]) {
     it(`is a warning for ${what} in a course that uses Canvas alone`, () => {
@@ -52,6 +58,14 @@ describe('what a push sends otherwise than the website shows it', () => {
       assert.deepEqual(warnings(body, { onCanvas: false }), []);
     });
   }
+});
+
+// A push sends an image behind a reference as it sends an inline one.
+describe('an image behind a definition in a course that uses Canvas', () => {
+  it('has no warning', () => {
+    const body = '![A][r]\n\n[r]: _files/a.png';
+    assert.deepEqual(warnings(body, { onCanvas: true }), []);
+  });
 });
 
 describe('a player in HTML in a course that uses Canvas', () => {

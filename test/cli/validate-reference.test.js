@@ -200,15 +200,15 @@ describe('validateModules: a link behind a reference, from the page', () => {
     );
   });
 
-  it('keeps that warning for an image that shares the definition', (t) => {
+  it('has no warning for an image that shares the definition', (t) => {
+    // A push sends the image as an inline one, and the error is about the link.
     const body = '[a][r] and ![b][r]\n\n[r]: _files/pic.png';
     const { errors, warnings } = validate(t, body);
     assert.equal(errors.length, 1, errors.join('\n'));
     assert.match(errors[0], /broken link to "_files\/pic\.png": the website/);
-    assert.equal(
-      warnings.filter((line) => /will not sync/.test(line)).length,
-      1,
-      warnings.join('\n'),
+    assert.deepEqual(
+      warnings.filter((line) => /will not sync/.test(line)),
+      [],
     );
   });
 
@@ -335,13 +335,14 @@ describe('validateModules: a link behind a reference, from the page', () => {
     ['an image, which the website shows', '![a][r]\n\n[r]: _files/pic.png'],
     ['a definition nothing uses', 'Text\n\n[r]: _files/plan.pdf'],
   ]) {
-    it(`keeps the warning that it will not sync for ${what}`, (t) => {
+    // A push sends the image as it sends an inline one, and nothing of a
+    // definition that no link and no image uses.
+    it(`has no warning that it will not sync for ${what}`, (t) => {
       const { errors, warnings } = validate(t, body);
       assert.deepEqual(errors, []);
-      assert.equal(
-        warnings.filter((line) => /will not sync/.test(line)).length,
-        1,
-        warnings.join('\n'),
+      assert.deepEqual(
+        warnings.filter((line) => /will not sync/.test(line)),
+        [],
       );
     });
   }
