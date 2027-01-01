@@ -451,6 +451,19 @@ migration, which `npx coursewright migrate` carries out and
   its warning. A reference to a file on your own computer, `[r]: file:///…`, is
   an error as it is in an inline link: put a copy in a `_files/` folder and link
   to that.
+- **For a course with an image behind a reference:** the website shows an image
+  that takes its address from a definition, `![plan][p]` with
+  `[p]: _files/plan.png`. It wrote the path into the page as typed and left the
+  file out, so the image was broken on the published site. Such an image is now
+  what the same image written inline is, in an `.mdx` page too, and that goes
+  for one that is wrong as well: where the file is not there, is a folder, or
+  has an address that does not decode, the build of the website stops and
+  `npx coursewright validate` has an error, so `npm run check` and a deploy stop
+  too. All of them passed with a broken image before. Run `npm run check` after
+  the update, and correct the address in each definition it names or take the
+  image away. A push still uploads no file for such an image, so Canvas shows it
+  only when the file is there already for an inline one: write it inline if the
+  page goes there.
 - **For a course written on macOS with accented letters in a file name:** an
   address with the letter in the other Unicode form than the file, such as
   `_files/café.pdf` with a loose accent copied from the Finder, is an error in
@@ -989,18 +1002,6 @@ migration, which `npx coursewright migrate` carries out and
   text too. Neither command said anything of it. A comment on the line below the
   definition is fine.
 
-- The website shows an image that takes its address from a definition,
-  `![plan][p]` with `[p]: _files/plan.png`. It wrote the path into the page as
-  typed and left the file out, so the image was broken on the published site.
-  Such an image is now what the same image written inline is, in an `.mdx` page
-  too, and that goes for one that is wrong as well: where the file is not there,
-  is a folder, or has an address that does not decode, the build of the website
-  stops and `npx coursewright validate` has an error, so `npm run check` and a
-  deploy stop too. All of them passed with a broken image before. Run
-  `npm run check` after the update, and correct the address in each definition
-  it names or take the image away. A push still uploads no file for such an
-  image, so Canvas shows it only when the file is there already for an inline
-  one: write it inline if the page goes there.
 - `npx coursewright validate` has an error for an image without an address,
   `![plan]()`, `![plan](<>)` or `![plan][p]` with `[p]: <>`. The build of the
   website stops on one, "Markdown image with empty URL", and `validate` said
