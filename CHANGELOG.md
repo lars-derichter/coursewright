@@ -3683,6 +3683,14 @@ migration, which `npx coursewright migrate` carries out and
   pull does has not changed. See
   [The round trip is lossy](docs/limitations.md#push-and-pull-are-not-a-merge).
 
+- A `pull` or a `sync` takes another title or another setting from Canvas for a
+  page that holds something no pull writes into a file, a `<picture>` or a
+  merged table cell say, without a question. When a colleague corrected the
+  title alone, the run asked whether to write the file without the `<picture>`,
+  skipped the page where there was no terminal and exited non-zero, and after a
+  yes listed the `<picture>` under "Left out of the files here", although the
+  text here stayed as it was. A changed word on Canvas still asks.
+
 - **A file is opened by the run after one that was stopped, also right after an
   upload.** When a run took an unpublished file item off a file that a page
   shows and could not open the file, because it was cut off or Canvas refused,

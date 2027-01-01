@@ -135,6 +135,31 @@ describe('a page that would lose something in the conversion', () => {
       });
     }
 
+    for (const command of ['pull', 'sync']) {
+      it(`takes another title with a ${command} and asks nothing, since the text here stays`, async (t) => {
+        const course = await withHere(t, PICTURE);
+        const { body } = course.canvas.page('page');
+        // The word is as it was: a colleague corrected the title alone.
+        course.canvas.editPage('page', {
+          title: 'Another title',
+          body: body.replace('Words', 'Word'),
+        });
+        const text = course.read(PAGE).replace(/^---[^]*?---\n/, '');
+        for (const preview of [
+          await course.run('status'),
+          await course.run(command, { dryRun: true }),
+        ]) {
+          assert.doesNotMatch(preview, /would-lose-html|Left out|<picture>/);
+        }
+        const output = await course.run(command);
+        assert.doesNotMatch(output, /Skipped|would-lose-html|Left out/);
+        assert.equal(process.exitCode, 0, output);
+        assert.match(course.read(PAGE), /^title: Another title$/m);
+        assert.equal(course.read(PAGE).replace(/^---[^]*?---\n/, ''), text);
+        assert.doesNotMatch(await course.run('status'), /Locally: /);
+      });
+    }
+
     it('says so before the question, with what to do to keep it', async (t) => {
       const course = await withHere(t, PICTURE);
       answers(t, ['n']);

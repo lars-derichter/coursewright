@@ -991,9 +991,11 @@ to merge against even in principle.
   the page and exits non-zero. On yes the file keeps the image in the `<img>`
   and loses the `<picture>` around it with every `<source>`. To keep it, answer
   no, make your colleague's change in the file by hand, and run
-  `npx coursewright push`, which writes your file over the page on Canvas. A
-  table of one cell, a text in a box say, is no such thing: a pull keeps it as
-  the HTML it is and asks nothing.
+  `npx coursewright push`, which writes your file over the page on Canvas.
+  Another title or another setting for the page on Canvas, with its text as it
+  is here, asks nothing: that comes down and your text stays, `<picture>` and
+  all. A table of one cell, a text in a box say, is no such thing either: a pull
+  keeps it as the HTML it is.
 - **A pull brings no comment back.** Canvas stores a page without its HTML
   comments, so a `<!-- … -->` is in your file and nowhere else. When a colleague
   edits the page on Canvas and a `pull` or a `sync` writes that version over the
