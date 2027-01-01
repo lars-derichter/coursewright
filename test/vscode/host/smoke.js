@@ -18,8 +18,8 @@ const path = require('path');
  *
  * Seven things, and deliberately no more:
  *
- * 1. the extension activates, and activates lazily, the way the host would
- *    activate it for a course author who clicks something;
+ * 1. the extension is awake in a folder that holds a course before anything was
+ *    clicked, and asleep in any other until a command asks for it;
  * 2. every command the packaged manifest declares is registered in the host,
  *    and no `course.` command is registered that the manifest does not
  *    declare. `extension.live.test.js` already asserts that pairing, and
@@ -49,15 +49,16 @@ const path = require('path');
  *    use Canvas, turns true when `.canvas-sync.json` appears and false again
  *    when it goes, through the watcher in the host rather than a stub's.
  *
- * `test/vscode/host/run.js` boots it twice, and `CW_SMOKE_LAYOUT` says which
- * run this is. `legacy` opens a copy of the 1.x layout, and runs
+ * `test/vscode/host/run.js` boots it three times, and `CW_SMOKE_LAYOUT` says
+ * which run this is. `legacy` opens a copy of the 1.x layout, and runs
  * every case above. `thin` opens a project that depends on the engine
  * instead of carrying it, with the CLI under `node_modules/coursewright` and
  * no `cli/` of its own, and runs the cases that hold for any project (1, 2,
  * 6, 7 and 8) plus three of its own: the extension picks that folder, its tree
  * shows that project's modules, and the background runner starts the engine
  * the project installed and serves that project rather than the package's
- * own folder.
+ * own folder. `plain` opens a folder without a course, for the second half of
+ * case 1 alone.
  *
  * What it is not: an end-to-end test of the commands. Nothing here writes to
  * Canvas or to `course/`; case 8 writes an empty `.canvas-sync.json` into the
@@ -70,7 +71,7 @@ const path = require('path');
  */
 
 /** Which workspace this run opened: see the comment at the top. */
-const LAYOUT = process.env.CW_SMOKE_LAYOUT === 'thin' ? 'thin' : 'legacy';
+const LAYOUT = process.env.CW_SMOKE_LAYOUT || 'legacy';
 
 /** The modules `run.js` writes into the thin project, in folder order. */
 const THIN_MODULES = ['01-alpha', '02-beta'];
@@ -125,6 +126,10 @@ const PALETTE_CANVAS = [
   'coursewright.syncDryRun',
 ];
 
+/** How long the host gets to wake the extension, or to leave it asleep. */
+const WAKE_TIMEOUT_MS = 15000;
+const ASLEEP_MS = 2000;
+
 /** How long the file watcher gets to bring the Canvas context key along. */
 const WATCH_TIMEOUT_MS = 15000;
 
@@ -160,7 +165,7 @@ function check(name, fn, layouts = ['legacy']) {
   if (layouts.includes(LAYOUT)) cases.push({ name, fn });
 }
 
-/** Both layouts, for a case that holds in any project. */
+/** The two layouts of a course, for a case that holds in any project. */
 const ANY_LAYOUT = ['legacy', 'thin'];
 
 /**
@@ -262,7 +267,7 @@ check(
     );
     assert.equal(extensionUnderTest.packageJSON.main, './extension.js');
   },
-  ANY_LAYOUT,
+  [...ANY_LAYOUT, 'plain'],
 );
 
 check('opens the 1.x-layout course, so the tree has a course to read', () => {
@@ -276,17 +281,41 @@ check('opens the 1.x-layout course, so the tree has a course to read', () => {
 });
 
 check(
-  'activates when a command asks for it, and not before',
+  'is awake in a course before anything was clicked, its Canvas key set',
   async () => {
     const ext = extension();
-    // The manifest lists no `activationEvents`. That is not "always active": VS
-    // Code generates one per contributed command and one per contributed view,
-    // and this is where that generation is either true or a course author's
-    // first click does nothing. Nothing has been clicked yet, so it is asleep.
+    // Nothing here opens the view or runs a command, so what an author finds in
+    // the palette on opening the folder is what this finds. Until the key is
+    // set the palette has no Canvas command in any course.
+    await waitFor(() => ext.isActive, WAKE_TIMEOUT_MS);
+    assert.equal(
+      ext.isActive,
+      true,
+      'the folder holds a course and the extension is still asleep, so ' +
+        'coursewright.canvasInUse is unset and the palette hides the Canvas ' +
+        'commands whether the course uses Canvas or not',
+    );
+    const { canvasInUse } = extensionModule('helpers.js');
+    const { currentCanvasInUse } = extensionModule('canvas.js');
+    const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    await waitFor(() => currentCanvasInUse() !== null, WAKE_TIMEOUT_MS);
+    assert.equal(currentCanvasInUse(), canvasInUse(root));
+  },
+  ANY_LAYOUT,
+);
+
+check(
+  'stays asleep in a folder without a course until a command asks for it',
+  async () => {
+    const ext = extension();
+    // VS Code makes an activation event of each contributed command and view,
+    // beside the ones the manifest lists, and this is where that is either
+    // true or a first click does nothing.
+    await waitFor(() => ext.isActive, ASLEEP_MS);
     assert.equal(
       ext.isActive,
       false,
-      'something activated the extension before any command was invoked',
+      'something activated the extension in a folder that holds no course',
     );
     await vscode.commands.executeCommand('coursewright.refreshTree');
     assert.equal(
@@ -295,7 +324,7 @@ check(
       'invoking a contributed command did not activate the extension',
     );
   },
-  ANY_LAYOUT,
+  ['plain'],
 );
 
 check(
@@ -787,7 +816,7 @@ exports.run = async function run() {
   // still prints, ending in `# fail 0` and exit 0. So the case list has a
   // floor too, and it is asserted before the first case rather than after the
   // last, because a run that registered nothing has nothing to report.
-  const floor = LAYOUT === 'thin' ? 9 : 12;
+  const floor = { legacy: 12, thin: 9, plain: 2 }[LAYOUT];
   assert.ok(
     cases.length >= floor,
     `only ${cases.length} smoke cases registered for the ${LAYOUT} layout, ` +

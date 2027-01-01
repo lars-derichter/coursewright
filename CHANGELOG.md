@@ -3463,6 +3463,13 @@ migration, which `npx coursewright migrate` carries out and
   or a title with a colon and no quotes (`title: Loops: part 1`), goes by its
   file name in the tree until `npx coursewright validate` has nothing left to
   say of it.
+- **The Course Manager extension starts when you open a course.** It used to
+  wait until you opened its view or ran one of its commands, and until then the
+  palette offered no Canvas command in a course that uses Canvas. It starts in a
+  folder with `course.config.yml` at its root, and in a course made from the 1.x
+  template. The warning that a project's Coursewright is too old or too new for
+  the extension comes at that moment too. In any other folder it stays asleep
+  until you ask for it.
 
 ### For Work on Coursewright Itself
 

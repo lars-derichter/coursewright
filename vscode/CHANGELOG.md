@@ -93,6 +93,9 @@ that range.
   and **Open External Link** opens an address that stands on the line under
   `external_url: >-`. A page whose frontmatter Coursewright refuses is shown by
   its file name.
+- The extension starts when you open a folder that holds a course, where it used
+  to wait for a first click. In a course that uses Canvas the palette has the
+  Canvas commands from the start. In a folder without a course it stays asleep.
 
 ## 1.10.0 (2026-12-09)
 

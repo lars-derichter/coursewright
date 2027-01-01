@@ -39,7 +39,7 @@ const { killTree } = require('../../helpers/process-tree');
  *   system temp directory for this run and removed when it ends, the `.vsix`
  *   included. Two runs at once would otherwise install from, open and delete
  *   each other's.
- * - **It runs twice, against two layouts, both built in that folder.** First
+ * - **It runs three times, against folders built in that one.** First
  *   the 1.x layout, where the CLI sits beside `course/` in `cli/index.js`:
  *   copies of `cli/`, `lib/`, `src/` and `package.json` with
  *   `starter/course/` and `starter/course.config.yml` beside them, which is
@@ -52,12 +52,13 @@ const { killTree } = require('../../helpers/process-tree');
  *   `CW_SMOKE_LAYOUT` to know which one it is in. A copy rather than a link
  *   of the engine's own folders, because Node follows links to their real
  *   path, and a CLI whose real path is this checkout would find a course
- *   here and could pass for serving the thin project without doing it.
+ *   here and could pass for serving the thin project without doing it. Last
+ *   a folder that holds no course, where the extension has to stay asleep.
  * - **The run is bounded.** A wedged extension host is a CI job that never
  *   finishes rather than one that fails, and neither `runTests()` nor Electron
  *   has a timeout of its own. This spawns the host itself so it can kill the
  *   process tree when the bound is reached. Packaging, the install and each of
- *   the two host runs are stages with the whole bound each, and the message
+ *   the three host runs are stages with the whole bound each, and the message
  *   names the one that ran out of it.
  *
  * Environment:
@@ -123,14 +124,18 @@ const EXTENSIONS_DIR = path.join(RUN_DIR, 'ext');
 /**
  * The thin project the second run opens, and that run's own window state.
  * Outside the repository for the reasons `USER_DATA_DIR` gives, and with a
- * user-data directory of its own so the first run's remembered views cannot
- * wake the extension before the lazy-activation case.
+ * user-data directory of its own, so no view the first run opened is
+ * remembered: the extension has to wake without one.
  */
 const THIN_PROJECT_DIR = path.join(RUN_DIR, 'thin');
 
 /** The 1.x-layout course the first run opens. */
 const LEGACY_PROJECT_DIR = path.join(RUN_DIR, 'legacy');
 const THIN_USER_DATA_DIR = path.join(RUN_DIR, 'user2');
+
+/** The folder without a course the third run opens, and its window state. */
+const PLAIN_DIR = path.join(RUN_DIR, 'plain');
+const PLAIN_USER_DATA_DIR = path.join(RUN_DIR, 'user3');
 
 /** What of this checkout the thin project's engine is made of. */
 const ENGINE_COPIES = ['cli', 'lib', 'schemas', 'src', 'package.json'];
@@ -324,6 +329,17 @@ function buildThinProject() {
 }
 
 /**
+ * Build a folder that is somebody's project and no course. It has a CLI of its
+ * own where a course made from the 1.x template has one, which makes it no
+ * course either.
+ */
+function buildPlainFolder() {
+  fs.mkdirSync(path.join(PLAIN_DIR, 'cli'), { recursive: true });
+  fs.writeFileSync(path.join(PLAIN_DIR, 'cli', 'index.js'), '');
+  fs.writeFileSync(path.join(PLAIN_DIR, 'package.json'), '{"name": "plain"}\n');
+}
+
+/**
  * Remove this run's folder, however the run ended. `rmSync` removes the links
  * to this checkout's `node_modules`, not what they lead to. An editor that is
  * still closing can hold a file on Windows, hence the retries, and a folder
@@ -462,6 +478,12 @@ async function main() {
       folder: THIN_PROJECT_DIR,
       userDataDir: THIN_USER_DATA_DIR,
       build: buildThinProject,
+    },
+    {
+      layout: 'plain',
+      folder: PLAIN_DIR,
+      userDataDir: PLAIN_USER_DATA_DIR,
+      build: buildPlainFolder,
     },
   ];
   for (const run of runs) {

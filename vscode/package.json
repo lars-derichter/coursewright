@@ -40,7 +40,10 @@
     "teaching",
     "docusaurus"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "workspaceContains:course.config.yml",
+    "workspaceContains:update-from-upstream.sh"
+  ],
   "main": "./extension.js",
   "contributes": {
     "configuration": {

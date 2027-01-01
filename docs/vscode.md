@@ -47,6 +47,13 @@ confirmations leave out their sentence about Canvas. **Coursewright: Init
 (Canvas Setup)** is in the palette throughout. The extension watches both files,
 so the commands appear as soon as Init has written them, without a reload.
 
+The extension starts when you open a folder that holds a course, so the Canvas
+commands of a course that uses Canvas are in the palette before you have opened
+the Course Manager. A course is recognised by a file at the root of an open
+folder: `course.config.yml`, or `update-from-upstream.sh` in a course made from
+the 1.x template. In any other folder nothing of the extension runs until you
+open its view or choose one of its commands.
+
 ## Installation
 
 The extension drives the Coursewright CLI installed in the course project you
