@@ -200,9 +200,9 @@ never drink coffee, so it'll go to tea, mostly ginger.
 - **Tooling** (CLI, libraries, site, VS Code extension): [MIT](LICENSE). Free to
   use, change and redistribute, as long as the copyright notice travels with it.
 - **Course content** (the tutorial and the starter's `course/`):
-  [CC BY-NC-SA 4.0](https://github.com/lars-derichter/coursewright/blob/main/starter/course/LICENSE.md)
-  by default. Content you write in your own course is yours to license as you
-  wish.
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) by
+  default, as `starter/course/LICENSE.md` in the repository declares. Content
+  you write in your own course is yours to license as you wish.
 - **Borrowed assets** (the alert icons, the extension's icon and a logo on the
   home page): each under its own licence, see [THIRD-PARTY.md](THIRD-PARTY.md).
 

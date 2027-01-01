@@ -57,6 +57,73 @@ describe('version precedence', () => {
   });
 });
 
+describe('the forms of a version the specification names', () => {
+  it('takes every identifier it allows', () => {
+    for (const [version, prerelease] of [
+      ['2.0.0-beta.0', ['beta', '0']],
+      ['2.0.0-beta.10', ['beta', '10']],
+      // Not a number, so a leading zero is a character like any other.
+      ['2.0.0-beta.01a', ['beta', '01a']],
+      ['2.0.0-beta-1.x-y-z.--', ['beta-1', 'x-y-z', '--']],
+      ['2.0.0--1', ['-1']],
+      ['2.0.0-0a.-', ['0a', '-']],
+      ['2.0.0-beta.99999999999999999999', ['beta', '99999999999999999999']],
+    ]) {
+      assert.deepEqual(parseVersion(version)?.prerelease, prerelease, version);
+    }
+    assert.equal(parseVersion('9007199254740991.0.0').major, 9007199254740991);
+  });
+
+  it('refuses what it forbids, and what npm would change or refuse', () => {
+    for (const version of [
+      // A number with a leading zero: npm publishes 2.0.0-beta.1 for it.
+      '2.0.0-beta.01',
+      '2.0.0-beta.00',
+      '2.0.0-01',
+      '2.0.0-beta.1.007',
+      // An empty identifier.
+      '2.0.0-',
+      '2.0.0-.beta',
+      '2.0.0-beta.',
+      '2.0.0-beta..1',
+      // A build part, which the specification allows and npm drops.
+      '2.0.0+5',
+      '2.0.0-beta.1+5',
+      // Other characters, and white space npm trims.
+      '2.0.0-beta_1',
+      '2.0.0-béta.1',
+      '2.0.0-beta.1\n',
+      ' 2.0.0',
+      // npm refuses these numbers; the specification sets no bound.
+      '9007199254740992.0.0',
+      '2.0.99999999999999999999',
+    ]) {
+      assert.equal(parseVersion(version), null, JSON.stringify(version));
+      assert.throws(() => distTagFor(version), PlanError, version);
+    }
+  });
+
+  it('orders numbers past the safe range, and words with hyphens', () => {
+    const ascending = [
+      '2.0.0-beta.9',
+      '2.0.0-beta.10',
+      '2.0.0-beta.9007199254740992',
+      '2.0.0-beta.9007199254740993',
+      '2.0.0-beta.99999999999999999999',
+      '2.0.0-beta.-1',
+      '2.0.0-beta.01a',
+      '2.0.0-beta.a',
+      '2.0.0-beta-1',
+      '2.0.0-rc.1',
+      '2.0.0',
+    ];
+    for (let i = 0; i < ascending.length - 1; i++) {
+      assert.equal(order(ascending[i], ascending[i + 1]), -1, ascending[i]);
+      assert.equal(order(ascending[i + 1], ascending[i]), 1, ascending[i]);
+    }
+  });
+});
+
 describe('the npm dist-tag', () => {
   it('is latest for a stable version', () => {
     assert.equal(distTagFor('2.0.0'), 'latest');

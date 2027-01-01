@@ -64,9 +64,22 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 
-/** `MAJOR.MINOR.PATCH`, with an optional prerelease and no build metadata. */
-const VERSION =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$/;
+/**
+ * One identifier of a prerelease, by the semver specification: a number
+ * without leading zeros, or anything of letters, digits and hyphens that is
+ * not a number (`beta`, `01a`, `x-1`).
+ */
+const IDENTIFIER = '(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)';
+
+/**
+ * `MAJOR.MINOR.PATCH`, with an optional prerelease. The specification also
+ * allows build metadata (`2.0.0+5`), which is refused: npm drops it, and
+ * publishes 2.0.0.
+ */
+const VERSION = new RegExp(
+  '^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)' +
+    `(?:-(${IDENTIFIER}(?:\\.${IDENTIFIER})*))?$`,
+);
 
 /** The npm release that first publishes through an OIDC trusted publisher. */
 const TRUSTED_PUBLISHING_NPM = '11.5.1';
@@ -82,14 +95,22 @@ class PlanError extends Error {}
 /**
  * A version taken apart, or null when it is not one: `prerelease` is the
  * list of dot-separated identifiers, empty for a stable version.
+ *
+ * Strict, because npm is not. `npm version 2.0.0-beta.01` and a publish of
+ * that version both make it 2.0.0-beta.1, so the tag would name a version that
+ * never exists. npm also refuses a major, minor or patch number past
+ * 9007199254740991, the last whole number JavaScript counts to, which the
+ * specification does not; it is refused here too.
  */
 function parseVersion(text) {
   const match = VERSION.exec(typeof text === 'string' ? text : '');
   if (!match) return null;
+  const [major, minor, patch] = match.slice(1, 4).map(Number);
+  if (![major, minor, patch].every(Number.isSafeInteger)) return null;
   return {
-    major: Number(match[1]),
-    minor: Number(match[2]),
-    patch: Number(match[3]),
+    major,
+    minor,
+    patch,
     prerelease: match[4] ? match[4].split('.') : [],
   };
 }
@@ -99,7 +120,9 @@ function parseVersion(text) {
  * when `a` is older, positive when it is newer, zero when they are equal. A
  * prerelease is older than its own stable version; identifiers compare one by
  * one, numbers numerically and below any word, words in ASCII order, and a
- * shorter list that agrees so far is the older.
+ * shorter list that agrees so far is the older. A number in a prerelease has
+ * no bound, so two of them compare as text: without leading zeros the longer
+ * one is the larger.
  *
  * Written out rather than required from `semver`, which is in the tree only
  * as some other package's dependency, and the workflow installs nothing
@@ -114,7 +137,9 @@ function compareVersions(a, b) {
   for (let i = 0; i < Math.min(x.length, y.length); i++) {
     if (x[i] === y[i]) continue;
     const [xn, yn] = [/^\d+$/.test(x[i]), /^\d+$/.test(y[i])];
-    if (xn && yn) return Number(x[i]) - Number(y[i]);
+    if (xn && yn && x[i].length !== y[i].length) {
+      return x[i].length - y[i].length;
+    }
     if (xn !== yn) return xn ? -1 : 1;
     return x[i] < y[i] ? -1 : 1;
   }

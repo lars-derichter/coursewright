@@ -3815,11 +3815,12 @@ migration, which `npx coursewright migrate` carries out and
   `scripts/release-plan.js`. Only the newest stable version takes `latest` on
   npm, the Latest mark on GitHub and the starter: 2.0.5 released after 2.1.0
   goes out under `release-2.0.5`. The job refuses a tag that is not the version
-  in `package.json` and a stable tag that is not on `main`. A prerelease is cut
-  from `develop`, its GitHub release is marked as one with `## Unreleased` as
-  its notes, and it does not publish the site. `v2` is moved by hand, when the
-  run's notice says to: the workflow's token cannot move a tag onto a commit
-  that changes a workflow. See [Releasing](docs/contributing.md#releasing).
+  in `package.json`, a version npm would rewrite, such as `2.0.0-beta.01`, and a
+  stable tag that is not on `main`. A prerelease is cut from `develop`, its
+  GitHub release is marked as one with `## Unreleased` as its notes, and it does
+  not publish the site. `v2` is moved by hand, when the run's notice says to:
+  the workflow's token cannot move a tag onto a commit that changes a workflow.
+  See [Releasing](docs/contributing.md#releasing).
 - The Canvas code has a boundary inside the package. Its seven commands and
   their helpers moved to `cli/canvas/`, which registers them through
   `register(program, api)` like a custom command file, listed in the one

@@ -48,7 +48,7 @@ replaced exactly the files those checks read, so they had to stay out of the
 `npm test` a course ran. A course made from the starter has no `test/` folder
 and runs none of the tests here, which left the split nothing to protect.
 
-Twelve files are in there. `setup-integrity.test.js` holds the wizard's
+Thirteen files are in there. `setup-integrity.test.js` holds the wizard's
 pristine-detection checks: it is what catches `starter/context/writing-style.md`
 drifting from `templates/writing-style-en.md`, which would make
 `npx coursewright setup` refuse to install a template into a fresh project.
@@ -88,7 +88,10 @@ reach Canvas hidden. `release-wording.test.js` holds the wording of every
 tracked file to the version in `package.json`, by the rules in
 `scripts/release-wording.js`: what is true of one prerelease alone passes until
 the commit that ends it. [Releasing](contributing.md#a-stable-release) says how
-that list is worked through.
+that list is worked through. `github-links.test.js` holds every link to a file
+of this repository on GitHub, `…/blob/main/docs/first-course.md`, to a file in
+the tree: such a link is for a page that is read elsewhere, and lychee runs
+offline and passes it unread.
 
 A new test that reads one of those files, rather than exercising code, goes
 here.
