@@ -1356,10 +1356,18 @@ was cut off, whatever module it is for, reads the file with the gather, one
 request for each mark (`planPendingUnlocks` in `lib/sync/plan.js`), and judges
 it at its end by the same rules. A file with another date, or a mark without
 one, may have been locked by somebody since: it stays closed and is named under
-"Locked on Canvas, and left locked". A mark goes when the file was judged, is
-open or is gone. It stays when Canvas refused the unlock and while a module item
-an earlier run left (`left_item`) is still on the file. Only a file that a page
-here shows gets one. A `pull` keeps it and says nothing.
+"Locked on Canvas, and left locked". One other date is not somebody's: Canvas
+itself moves `updated_at` in the seconds after an upload and leaves
+`modified_at`. Two such moves were measured on 1 January 2027, the last one
+twelve seconds after the upload. So the date of the mark and the one of the file
+may differ when both are within thirty seconds of the `modified_at` the file has
+(`isUntouched`). What a person does to the lock in those seconds is taken for
+Canvas's own. It is the only place where a moved `updated_at` of a file is read
+as somebody's hand: whether its contents changed goes by `modified_at`. A mark
+goes when the file was judged, is open or is gone. It stays when Canvas refused
+the unlock and while a module item an earlier run left (`left_item`) is still on
+the file. Only a file that a page here shows gets one. A `pull` keeps it and
+says nothing.
 
 A mark made for a file item that was deleted in Canvas has no date at first: the
 gather reads no file that no module item names, and the run asks for this one

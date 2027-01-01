@@ -3682,6 +3682,15 @@ migration, which `npx coursewright migrate` carries out and
   pull does has not changed. See
   [The round trip is lossy](docs/limitations.md#push-and-pull-are-not-a-merge).
 
+- **A file is opened by the run after one that was stopped, also right after an
+  upload.** When a run took an unpublished file item off a file that a page
+  shows and could not open the file, because it was cut off or Canvas refused,
+  the next `push` or `sync` opens it, unless the file has another date by then.
+  Canvas moves that date by itself in the seconds after an upload, so a file
+  that had just been sent was listed under "Locked on Canvas, and left locked"
+  as if somebody had locked it, and no later run opened it. A date that moved
+  within thirty seconds of the upload no longer counts.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,
