@@ -86,10 +86,14 @@ const RANGE = 6;
  * items here, because the run before it had put one above the page a cut-off run
  * had made.
  *
- * And two for what a preview says that no seed of the range brings up: a line
- * that hangs on what is in a locked file (138), and a file that would go up
- * beside one somebody renamed and locked (34). Without the first, a preview
- * that never played its plan through a second time passed `npm test`.
+ * And two for what a preview says that no seed of the range brings up: a file
+ * that opens for its published item once the unpublished one that had it closed
+ * is gone, with the contents it had or with new ones (138), and a file that
+ * would go up beside one somebody renamed and locked (34). The first was a line
+ * that hung on what is in the file, until it opened in both cases. What fails a
+ * preview that never plays its plan through a second time is the line about
+ * contents that go over a locked file "if it has others" now (8 and 632, and
+ * `test/sync/lock-lines.test.js`).
  *
  * And one for the dry run of a pull (30): it names the file that the pull
  * leaves locked once the unpublished file item on it is gone in Canvas.
@@ -104,8 +108,10 @@ const SEEDS = [...Array.from({ length: RANGE }, (_, i) => i + 1), ...WITNESSES];
 /**
  * The seeds of the variants that draw `openOrShow`. Outside the range: a preview
  * without the section for a file left open passed the others (8, 10), and so did
- * one with a condition turned round (13) and one that took a lock off at an
- * upload (16, 19). And a page that comes to a locked file in the run that takes
+ * one that took a lock off at an upload (16, 19). One with a condition turned
+ * round passed them too (13), until the file of that seed opened for its
+ * published item under either contents: no seed up to 620 has a line since that
+ * is said for one of the two alone, and nothing fails that preview now. And a page that comes to a locked file in the run that takes
  * an item to its binary opened it (1800), and a preview did not know that a file
  * gets another name where its own is taken (2254), or took it for the file of a
  * page that has that name (2026), and asked what is in one that the run deletes
