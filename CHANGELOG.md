@@ -461,9 +461,7 @@ migration, which `npx coursewright migrate` carries out and
   `npx coursewright validate` has an error, so `npm run check` and a deploy stop
   too. All of them passed with a broken image before. Run `npm run check` after
   the update, and correct the address in each definition it names or take the
-  image away. A push still uploads no file for such an image, so Canvas shows it
-  only when the file is there already for an inline one: write it inline if the
-  page goes there.
+  image away.
 - **For a course written on macOS with accented letters in a file name:** an
   address with the letter in the other Unicode form than the file, such as
   `_files/café.pdf` with a loose accent copied from the Finder, is an error in
@@ -3604,6 +3602,16 @@ migration, which `npx coursewright migrate` carries out and
   other contents since. A dry run and `status` say it beforehand, and
   `pull --force` says for which files git has no copy. See
   ["Written over Here with the File on Canvas"](docs/troubleshooting.md#written-over-here-with-the-file-on-canvas-in-the-report).
+
+- A push sends an image behind a reference, `![plan][p]` with
+  `[p]: _files/plan.png`, as it sends the same image written inline: the file is
+  uploaded, locked or open by the same rules, and sent again when you redraw it.
+  Only its path went to Canvas, which showed nothing there, unless the file was
+  up already for an inline image. A page that you pushed before stays as it is,
+  and no file goes up for it, until you change that page: search your course for
+  `]: _files/`, edit each page with such an image and push. A link to a file
+  behind a reference is still no link the website or Canvas follows. See
+  [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
 
 ### For Work on Coursewright Itself
 

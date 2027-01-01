@@ -1042,21 +1042,21 @@ to merge against even in principle.
   the website (`/frame.html`) gets the host of Canvas in front of it, so it
   frames a page of Canvas and not one of the website; the same address in a
   `<video>` or an `<audio>` stays as you typed it.
-- **A file referenced through a link definition is not uploaded either.**
-  `![diagram][d]` with `[d]: _files/diagram.png` further down the page shows on
-  the website and in the exports, but push reads inline destinations only when
-  it looks for the files of a page. Such an image uploads nothing, and reaches
-  Canvas pointing at the relative path, which shows nothing there. It does show
-  when its file is on Canvas already for another reason, an image or a link
-  written inline on the same page or on one pushed before it, and that is
-  nothing to count on. Write the destination inline
-  (`![diagram](_files/diagram.png)`); in a course that uses Canvas
-  `npx coursewright validate` warns about a definition whose destination points
-  into `_files/`. A link written that way, `[handout][h]` with
-  `[h]: _files/handout.pdf`, does not reach the website either: its build stops
-  on it as on a broken link, so `validate` makes it an error. A link to a page
-  behind a definition (`[h]: 02-setup.md`) works everywhere. A definition that
-  leads out of `course/` is an error, used or not, because the build refuses it.
+- **A link to a file through a definition is not followed, and an older image
+  through one waits for an edit.** `[handout][h]` with `[h]: _files/handout.pdf`
+  further down the page uploads nothing and reaches Canvas as the relative path,
+  which leads nowhere there, unless the file is on Canvas already for another
+  reason. The website does not follow it either: its build stops on it as on a
+  broken link, so `npx coursewright validate` makes it an error. Write the
+  address inline (`[handout](_files/handout.pdf)`). A link to a page behind a
+  definition (`[h]: 02-setup.md`) works everywhere, and an image
+  (`![diagram][d]` with `[d]: _files/diagram.png`) goes to Canvas as an inline
+  one does. Up to 2.0.0-beta.1 such an image went there as the path you typed,
+  which shows nothing, and a page that was sent so is not sent again by itself:
+  change something on the page, or write the image inline, and push. The same
+  goes for a page you pushed before the file of such an image was there. A
+  definition that leads out of `course/` is an error, used or not, because the
+  build refuses it.
 - **A file embedded from another course becomes this course's.** Content copied
   over from another Canvas course can keep file URLs that point at the source
   course, links students of this course cannot always open. Pull downloads such

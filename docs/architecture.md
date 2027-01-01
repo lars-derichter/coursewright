@@ -648,7 +648,7 @@ the item that stays would lose it: a file a page embeds (`embeds` of every local
 item) or the one a wrapper names in its `file_ref` (`binaryPath`). Those two are
 also all a run uploads, so no folder goes that holds a file the same run sends,
 or failed to send. What a page shows in another form counts too (`filesShownOn`
-in `lib/convert/shown-files.js`: an image behind a reference definition, an
+in `lib/convert/shown-files.js`: a link behind a reference definition, an
 address through `@site/course/`, a player or its `poster`, a `<source srcset>`,
 an `<object>`, an `<embed>`), and so does what a markdown file shows, or names
 in `file_ref`, that is no item (`pagesBesideItems` in
@@ -2074,9 +2074,13 @@ two that guard a build. The image takes the place of its definition along with
 the address, so that plugin and Docusaurus name the line the address is typed
 on, as the boundary and `validate` do. A link behind a reference stays as it is,
 and so does a definition. `validate` reads such an image as an inline one for
-the same reason (`addressProblems` in `cli/validate.js`); a push does not: it
-uploads no file for one, and sends the address as typed unless that file is on
-Canvas already.
+the same reason (`addressProblems` in `cli/validate.js`), and so does a push: it
+uploads the file and sends its Canvas address (`references` of
+`extractFileReferences`). Up to 2.0.0-beta.1 it sent the address as typed. A
+page that was sent so is not sent again for it: the gather leaves the file out
+of what the page embeds while the page is as it was at the last sync and no row
+is for the file (`behindReferences` in `lib/sync/gather.js`), and a prune keeps
+the file all the same, as one the page shows (`filesShownOn`).
 
 Three more plugins guard a build, and all run before the four above.
 
