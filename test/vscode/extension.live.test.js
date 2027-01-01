@@ -986,6 +986,22 @@ describe('VS Code extension: activated, and run', () => {
       assert.deepEqual(of('warning'), []);
     });
 
+    it('opens an address the engine folded onto the next line', async () => {
+      fs.writeFileSync(
+        link(),
+        '---\ntitle: Docs\ncanvas_type: "external_url"\nexternal_url: >-\n  https://example.org/docs\n---\n',
+      );
+      await registered['coursewright.openExternalLink']({
+        contextValue: 'external_url',
+        filePath: link(),
+      });
+      assert.deepEqual(
+        of('open').map((e) => e.uri.fsPath),
+        ['https://example.org/docs'],
+      );
+      assert.deepEqual(of('warning'), []);
+    });
+
     it('opens no external_url that is no web address, and says why', async () => {
       for (const url of [
         'javascript:alert(1)',

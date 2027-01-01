@@ -314,9 +314,9 @@ describe('helpers: readFrontmatter', () => {
     });
   });
 
-  it('defaults when the frontmatter block is never closed', () => {
+  it('reads a block that is never closed to its end, as the CLI does', () => {
     const fm = readFrontmatter(write('---\ncanvas_type: assignment\n'));
-    assert.equal(fm.canvasType, 'page');
+    assert.equal(fm.canvasType, 'assignment');
   });
 
   it('defaults for a file that is not there to read', () => {

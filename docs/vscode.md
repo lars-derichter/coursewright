@@ -137,8 +137,10 @@ repository.
   links, and files. Each of the seven has an icon of its own, chosen by the
   frontmatter `canvas_type`; a file declaring a type outside that set falls back
   to the page icon. Labels come from the frontmatter `title` (the same name
-  Canvas and Docusaurus show); the filename is shown in the tooltip. Clicking an
-  item opens the file in the editor.
+  Canvas and Docusaurus show); the filename is shown in the tooltip. An item
+  without a title goes by its file name, and so does one whose frontmatter the
+  CLI cannot read; `npx coursewright validate` names the line to put right.
+  Clicking an item opens the file in the editor.
 
 The view title bar carries VS Code's **Collapse All** button, and the tree takes
 a multiple selection: Ctrl/Cmd-click or Shift-click several rows and
@@ -580,4 +582,11 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   instead of calling `dotenv`, which the CLI uses for the same file. A test
   keeps the two in step: it runs the shapes a hand-edited `.env` takes through
   both readers and pins the handful where they still differ, so CI reports it if
-  either side moves.
+  either side moves. The frontmatter of a page is read by hand as well, for the
+  keys the tree shows, and held to the CLI's own reader the same way: a list, a
+  mapping or a date under one of those keys reads as a key that is not there. A
+  block written in a form the tree does not read is not read at all, and its
+  page goes by its file name though the CLI reads it: a value with an anchor, an
+  alias or a tag, a key behind a `?`, a `<<`, a block between braces, a tab in
+  front of a key, a text between quotes in a list or a mapping that runs on at
+  the margin of the block.

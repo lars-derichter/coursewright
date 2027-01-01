@@ -64,7 +64,8 @@ function readCategoryLabel(folderPath) {
 }
 
 /**
- * The YAML between the fences of a markdown file's frontmatter.
+ * The YAML of a markdown file's frontmatter: what stands between the fences,
+ * or all of the rest when the closing one is missing, as gray-matter has it.
  *
  * @param {string} filePath
  * @returns {string|null|undefined} Null for a file without frontmatter;
@@ -85,7 +86,374 @@ function frontmatterBlock(filePath) {
   const firstLine = content.slice(3, content.search(/\r?\n|$/));
   if (firstLine.trim() !== '') return undefined;
   const endIndex = content.indexOf('\n---', 3);
-  return endIndex === -1 ? undefined : content.substring(3, endIndex);
+  return content.slice(3, endIndex === -1 ? undefined : endIndex);
+}
+
+/** What a backslash and one character stand for between double quotes. */
+const YAML_ESCAPES = {
+  0: '\0',
+  a: '\x07',
+  b: '\b',
+  t: '\t',
+  '\t': '\t',
+  n: '\n',
+  v: '\v',
+  f: '\f',
+  r: '\r',
+  e: '\x1B',
+  ' ': ' ',
+  '"': '"',
+  '/': '/',
+  '\\': '\\',
+  N: '\x85',
+  _: '\xA0',
+  L: '\u2028',
+  P: '\u2029',
+};
+
+/** The shapes `topLevelScalars` tells apart, each tried at one position. */
+const YAML = {
+  // Blank lines and lines with a comment alone.
+  gap: /(?:[ \t]*(?:#.*)?\n)*/y,
+  indent: / */y,
+  space: /[ \t]*/y,
+  key: /(?:"((?:[^"\\\n]|\\.)*)"|'((?:[^'\n]|'')*)'|((?:[^ \t\n,[\]{}#&*!|>'"%@`?:-]|[?:-](?=[^ \t\n]))(?:[^\n:#]|:(?=[^ \t\n])|(?<=[^ \t\n])#)*?))[ \t]*:(?=[ \t\n])[ \t]*/y,
+  dash: /-(?=[ \t\n])/y,
+  // The start of a list, or of a key written with a `?`.
+  entry: /[-?](?=[ \t\n])/y,
+  // The start of a line that is YAML in a form not read here, or no YAML.
+  other: /\?(?=[ \t\n])|[{&*!%]/y,
+  lineEnd: /[ \t]*(?:#.*)?\n/y,
+  double: /"((?:[^"\\]|\\[^])*)"/y,
+  single: /'((?:[^']|'')*)'/y,
+  header: /([|>])(?:([+-])([1-9])?|([1-9])([+-])?)?(?:[ \t]+(?:#.*)?)?\n/y,
+  plain: /(?:[^\n:#]|:(?=[^ \t\n])|(?<=[^ \t\n])#)*/y,
+  // A day, or a moment on one: the two shapes YAML 1.1 makes a date of, and
+  // `2026-9-8` is neither.
+  date: /^\d{4}-(?:\d\d-\d\d|\d\d?-\d\d?(?:[Tt]|[ \t]+)\d\d?:\d\d:\d\d(?:\.\d*)?(?:[ \t]*(?:Z|[-+]\d\d?(?::\d\d)?))?)$/,
+  end: /\.\.\.(?=[ \t\n])/y,
+  // What the CLI's parser refuses in a text: a control character.
+  // eslint-disable-next-line no-control-regex
+  unprintable: /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x84\x86-\x9F\uFFFE\uFFFF]/,
+  // A line inside a value that is not read, as far as the quote or the `|` or
+  // `>` its own value starts with: the indentation, dashes and a key.
+  nested:
+    /( *)(?:-[ \t]+)*(?:(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\n]|'')*'|[^\s"'#-][^\n]*?)[ \t]*:[ \t]+)?(?:(["'])|([|>]))?/y,
+  // What a flow collection is made of: a quoted text, a plain one, a comment,
+  // a bracket, or the space and the commas between them.
+  flow: /"(?:[^"\\]|\\[^])*"|'(?:[^']|'')*'|[^ \t\n,[\]{}"'#][^\n,[\]{}]*|#.*|([[{])|([\]}])|[^]/y,
+};
+
+/**
+ * A text without the spaces and tabs behind it. Those two are all YAML takes
+ * for white space: a no-break space is a character of the text.
+ */
+const trimmed = (text) => text.replace(/[ \t]+$/, '');
+
+/**
+ * Nothing in the block has a value: the CLI refuses it, or it is written in a
+ * form that is not read here.
+ */
+class RefusedYaml extends Error {}
+
+/** A line break and what follows it in a text that runs on: a space, or one break fewer. */
+function foldBreaks(whitespace) {
+  const breaks = whitespace.split('\n').length - 1;
+  return breaks === 1 ? ' ' : '\n'.repeat(breaks - 1);
+}
+
+/** The text between two double quotes, its escapes decoded and its lines folded. */
+function unescapeDouble(raw) {
+  return raw.replace(
+    /\\(?:\n[ \t\n]*|x([\da-fA-F]{2})|u([\da-fA-F]{4})|U((?:0010|000[\da-fA-F])[\da-fA-F]{4})|([^]))|\n[ \t\n]*/g,
+    (all, x, u, U, char) => {
+      const hex = x ?? u ?? U;
+      if (hex) return String.fromCodePoint(parseInt(hex, 16));
+      if (char === undefined) return all[0] === '\\' ? '' : foldBreaks(all);
+      if (!Object.hasOwn(YAML_ESCAPES, char)) throw new RefusedYaml();
+      return YAML_ESCAPES[char];
+    },
+  );
+}
+
+/** The text between two single quotes: `''` is one, and its lines are folded. */
+function unescapeSingle(raw) {
+  return raw.replace(/''|\n[ \t\n]*/g, (all) =>
+    all === "''" ? "'" : foldBreaks(all),
+  );
+}
+
+/**
+ * What a text without quotes is: null, a boolean, a number, or the text. By
+ * the rules of YAML 1.1, which the CLI reads frontmatter with: `010` is 8 and
+ * `12:30` is 750. Undefined for a date, which has no text to show.
+ */
+function plainValue(text) {
+  if (/^(?:~|null|Null|NULL|)$/.test(text)) return null;
+  if (/^(?:true|True|TRUE)$/.test(text)) return true;
+  if (/^(?:false|False|FALSE)$/.test(text)) return false;
+  if (YAML.date.test(text)) return undefined;
+  const number = text.replace(/_/g, '').replace(/^[-+]/, '').toLowerCase();
+  const signed = (value) => (text[0] === '-' ? -value : value);
+  if (/^[-+]?0[0-7_]*[0-7]$/.test(text)) return signed(parseInt(number, 8));
+  const isNumber =
+    /^[-+]?(?:0b[01_]*[01]|0x[\da-fA-F_]*[\da-fA-F])$/.test(text) ||
+    (/^(?:[-+]?(?:0|[1-9][\d_]*)(?:\.[\d_]*)?|\.[\d_]+)(?:[eE][-+]?\d+)?$/.test(
+      text,
+    ) &&
+      !text.endsWith('_'));
+  if (isNumber) return signed(Number(number));
+  if (
+    /^[-+]?(?:[1-9][\d_]*(?::[0-5]?\d)+|\d[\d_]*(?::[0-5]?\d)+\.[\d_]*)$/.test(
+      text,
+    ) &&
+    !text.endsWith('_')
+  ) {
+    return signed(number.split(':').reduce((sum, n) => sum * 60 + +n, 0));
+  }
+  if (/^[-+]?\.(?:inf|Inf|INF)$/.test(text)) return signed(Infinity);
+  if (/^\.(?:nan|NaN|NAN)$/.test(text)) return NaN;
+  return text;
+}
+
+/**
+ * The top-level keys of a frontmatter block that hold one value: a text in any
+ * of YAML's five styles (plain, `'single'`, `"double"`, folded `>`, literal
+ * `|`), a number, a boolean or null. The one reader of frontmatter here, and
+ * what `parseFrontmatter` in lib/convert/frontmatter.js answers for those
+ * keys, which frontmatter.test.js holds it to: the extension is installed
+ * without dependencies, and loads no YAML parser from the folder it opens.
+ *
+ * A key with any other value is left out, and so reads as one that is not
+ * there: a list, a mapping, a date. A block the CLI refuses answers undefined.
+ * Of two keys with one name neither wins: that is such a block, and so is a
+ * plain text with a `: ` in it. A mistake inside a value that is left out goes
+ * unseen.
+ *
+ * A block in a form that is not read here answers undefined as well, though
+ * the CLI may read it: one flow mapping (`{ title: Intro }`), a key written
+ * with a `?`, merged in with `<<` or with a tab in front of it, and a value
+ * with an anchor, an alias or a tag. At the start of a line such a character
+ * is as often the text of a page whose block was never closed
+ * (`![A picture](…)`, `* a list`, `**Mind this.**`), which the CLI refuses,
+ * and nothing here can tell the two apart. The same goes for a block in which
+ * a text between quotes, inside a value that is left out, runs on behind the
+ * lines of that value: a line of it at the margin would pass for a key.
+ *
+ * White space is the space and the tab, as in YAML: a no-break space is a
+ * character of the text it stands in, and behind a colon it makes no key.
+ *
+ * @param {string} block - As `frontmatterBlock` returns it.
+ * @returns {Map<string, string|number|boolean|null>|undefined}
+ */
+function topLevelScalars(block) {
+  if (YAML.unprintable.test(block)) return undefined;
+  const text = block.replace(/\r\n?/g, '\n').replace(/[^\n]$/, '$&\n');
+  let pos = 0;
+  /** What `shape` matches here, or null. Moves past it. */
+  const take = (shape) => {
+    shape.lastIndex = pos;
+    const match = shape.exec(text);
+    if (match) pos = shape.lastIndex;
+    return match;
+  };
+  /** The same, for a shape without which the block is no YAML. */
+  const need = (shape) => {
+    const match = take(shape);
+    if (!match) throw new RefusedYaml();
+    return match;
+  };
+  const isAt = (shape) => {
+    shape.lastIndex = pos;
+    return shape.test(text);
+  };
+  const indentHere = () => {
+    YAML.indent.lastIndex = pos;
+    return YAML.indent.exec(text)[0].length;
+  };
+
+  /**
+   * Whether a text between quotes that starts in the lines from `from` to `to`
+   * ends behind them. It runs on at any indentation, so a line of it at the
+   * margin was taken for the key after the value.
+   */
+  const quoteRunsPast = (from, to) => {
+    let at = from;
+    // The indentation of a `|` or a `>`, whose lines are text and no YAML.
+    let under = -1;
+    while (at < to) {
+      const end = text.indexOf('\n', at);
+      YAML.nested.lastIndex = at;
+      const [lead, indent, quote, header] = YAML.nested.exec(text);
+      const quoteAt = at + lead.length - 1;
+      const isBlank = at + lead.length === end;
+      const isText = under >= 0 && (isBlank || indent.length > under);
+      if (!isText) under = header ? indent.length : -1;
+      at = end + 1;
+      if (isText || !quote) continue;
+      const shape = quote === '"' ? YAML.double : YAML.single;
+      shape.lastIndex = quoteAt;
+      if (!shape.test(text)) continue;
+      if (shape.lastIndex > to) return true;
+      at = text.indexOf('\n', shape.lastIndex) + 1;
+    }
+    return false;
+  };
+
+  /** Past the lines of a value that is not read: those further in than `base`. */
+  const skipLines = (base) => {
+    const from = pos;
+    for (;;) {
+      take(YAML.gap);
+      const start = pos;
+      const indent = take(YAML.indent)[0].length;
+      const inside = indent > base || (indent === base && isAt(YAML.dash));
+      if (pos === text.length || !inside) {
+        pos = start;
+        if (quoteRunsPast(from, start)) throw new RefusedYaml();
+        return;
+      }
+      pos = text.indexOf('\n', pos) + 1;
+    }
+  };
+
+  /** Past a `[…]` or a `{…}`, which may run over lines at any indentation. */
+  const skipFlow = () => {
+    let depth = 0;
+    do {
+      const [, opens, closes] = need(YAML.flow);
+      depth += opens ? 1 : closes ? -1 : 0;
+    } while (depth > 0);
+    need(YAML.lineEnd);
+  };
+
+  /** A `>` or a `|` and the lines under it. */
+  const blockText = (base) => {
+    const [, style, chompA, widthA, widthB, chompB] = need(YAML.header);
+    const chomp = chompA ?? chompB;
+    const width = Number(widthA ?? widthB ?? 0);
+    let margin = base + (width || 1);
+    let known = width > 0;
+    let value = '';
+    let blanks = 0;
+    let started = false;
+    let wasIndented = false;
+    while (pos < text.length) {
+      const indent = indentHere();
+      if (!known && indent > margin) margin = indent;
+      const from = pos + Math.min(indent, margin);
+      const end = text.indexOf('\n', pos);
+      if (from === end) {
+        blanks += 1;
+      } else if (indent < margin) {
+        break;
+      } else {
+        const line = text.slice(from, end);
+        const isIndented = style === '>' && /^[ \t]/.test(line);
+        const folds = style === '>' && !isIndented && !wasIndented;
+        if (!folds) value += '\n'.repeat(blanks + (started ? 1 : 0));
+        else if (blanks > 0) value += '\n'.repeat(blanks);
+        else if (started) value += ' ';
+        value += line;
+        wasIndented = isIndented;
+        known = true;
+        started = true;
+        blanks = 0;
+      }
+      pos = end + 1;
+    }
+    if (chomp === '+') return value + '\n'.repeat(blanks + (started ? 1 : 0));
+    return chomp === '-' || !started ? value : `${value}\n`;
+  };
+
+  /** A text without quotes, and the lines further in that it runs on over. */
+  const plainText = (base) => {
+    let value = trimmed(take(YAML.plain)[0]);
+    while (isAt(/\n/y)) {
+      const start = pos;
+      const gap = take(/(?:[ \t]*\n)+/y)[0];
+      if (indentHere() <= base || isAt(/[ \t]*(?:#|$)/y)) {
+        pos = start;
+        break;
+      }
+      take(YAML.space);
+      value += foldBreaks(gap) + trimmed(take(YAML.plain)[0]);
+    }
+    need(YAML.lineEnd);
+    return plainValue(value);
+  };
+
+  /** The value that starts here; undefined for one that is not read. */
+  const valueHere = (base) => {
+    const first = text[pos];
+    if (first === '"' || first === "'") {
+      const [, raw] = need(first === '"' ? YAML.double : YAML.single);
+      need(YAML.lineEnd);
+      return first === '"' ? unescapeDouble(raw) : unescapeSingle(raw);
+    }
+    if (first === '|' || first === '>') return blockText(base);
+    if (first === '[' || first === '{') return skipFlow();
+    // An anchor, an alias and a tag are not read here, and a list on the line
+    // of its key is a mistake, as the other characters are.
+    if (/[&*!,\]}%@`]/.test(first) || isAt(YAML.entry)) throw new RefusedYaml();
+    return plainText(base);
+  };
+
+  /** The value of the key before this, on its line or on the ones under it. */
+  const valueOf = (base) => {
+    if (!take(YAML.lineEnd)) return valueHere(base);
+    const start = pos;
+    take(YAML.gap);
+    const indent = take(YAML.indent)[0].length;
+    take(YAML.space);
+    const isDeeper = pos < text.length && indent > base;
+    if (isDeeper && !isAt(YAML.key) && !isAt(YAML.entry)) {
+      return valueHere(base);
+    }
+    const isList = indent === base && isAt(YAML.dash);
+    const isEmpty = !isDeeper && !isList;
+    pos = start;
+    return isEmpty ? null : skipLines(base);
+  };
+
+  const values = new Map();
+  const names = new Set();
+  let base = null;
+  try {
+    for (;;) {
+      take(YAML.gap);
+      if (pos === text.length) return values;
+      const indent = take(YAML.indent)[0].length;
+      if (take(YAML.space)[0]) return undefined;
+      base ??= indent;
+      if (indent === 0 && take(YAML.end)) {
+        // The end of the document, which only comments may follow. The CLI
+        // writes one below a last value that ends in blank lines.
+        need(YAML.lineEnd);
+        take(YAML.gap);
+        return pos === text.length ? values : undefined;
+      }
+      if (isAt(YAML.other)) return undefined;
+      if (indent !== base) return undefined;
+      const [, double, single, plain] = need(YAML.key);
+      const name =
+        plain ??
+        (single === undefined
+          ? unescapeDouble(double)
+          : unescapeSingle(single));
+      if (names.has(name) || plain === '<<') return undefined;
+      names.add(name);
+      const value = valueOf(base);
+      if (value !== undefined) values.set(name, value);
+    }
+  } catch (error) {
+    // A RangeError is the regular expression engine out of stack, megabytes
+    // into a quote that is never closed.
+    if (error instanceof RefusedYaml || error instanceof RangeError) {
+      return undefined;
+    }
+    throw error;
+  }
 }
 
 /**
@@ -94,29 +462,23 @@ function frontmatterBlock(filePath) {
  * not among them: identity lives in `.canvas-sync.json`, keyed by path, and a
  * `canvas_id` left behind in an older file is the stale copy that made the two
  * disagree. `getCanvasId` reads the state instead.
+ *
+ * As `buildFileItem` in lib/convert/course-scanner.js has it, a value that is
+ * empty, zero or false is no title and no type, and any other counts: a
+ * `title: 2026` is the title 2026.
  */
 function readFrontmatter(filePath) {
-  const result = {
-    canvasType: 'page',
-    title: null,
-    externalUrl: null,
+  const block = frontmatterBlock(filePath);
+  const values = block ? topLevelScalars(block) : null;
+  const text = (key) => {
+    const value = values?.get(key);
+    return value ? String(value) : null;
   };
-  const frontmatter = frontmatterBlock(filePath);
-  if (!frontmatter) return result;
-
-  const typeMatch = frontmatter.match(/^canvas_type:\s*(.+)$/m);
-  if (typeMatch) result.canvasType = typeMatch[1].trim();
-
-  const titleMatch = frontmatter.match(/^title:\s*(.+)$/m);
-  if (titleMatch) {
-    // Strip surrounding quotes gray-matter may have added
-    result.title = titleMatch[1].trim().replace(/^["'](.*)["']$/, '$1');
-  }
-
-  const urlMatch = frontmatter.match(/^external_url:\s*(.+)$/m);
-  if (urlMatch)
-    result.externalUrl = urlMatch[1].trim().replace(/^["'](.*)["']$/, '$1');
-  return result;
+  return {
+    canvasType: text('canvas_type') ?? 'page',
+    title: text('title'),
+    externalUrl: text('external_url'),
+  };
 }
 
 /**
@@ -162,8 +524,9 @@ function readFolderPublishState(folder) {
  * What the files say about whether something is published: true or false, null
  * for a key that is not there, undefined when the file that would hold it
  * cannot be read. A copy of `publishedKey` in lib/project/publishables.js,
- * which helpers.test.js holds it to, short of frontmatter that is no YAML:
- * there the CLI says undefined, and this may still find the key.
+ * which publish-state.test.js holds it to, short of a mistake
+ * `topLevelScalars` does not see: there the CLI says undefined, and this may
+ * still find the key.
  *
  * @param {string} absPath
  * @param {'folder'|'markdown'|'file'} kind - A module or a subsection, an item
@@ -178,12 +541,12 @@ function publishedKey(absPath, kind) {
       ? !folder.unpublishedFiles.includes(path.basename(absPath))
       : undefined;
   }
-  const frontmatter = frontmatterBlock(absPath);
-  if (!frontmatter) return frontmatter === undefined ? undefined : null;
-  const match = frontmatter.match(
-    /^(["']?)published\1[ \t]*:[ \t]+(?:(true|True|TRUE)|false|False|FALSE)[ \t]*(?:[ \t]#.*)?$/m,
-  );
-  return match ? Boolean(match[2]) : null;
+  const block = frontmatterBlock(absPath);
+  if (!block) return block === undefined ? undefined : null;
+  const values = topLevelScalars(block);
+  if (!values) return undefined;
+  const value = values.get('published');
+  return typeof value === 'boolean' ? value : null;
 }
 
 /**

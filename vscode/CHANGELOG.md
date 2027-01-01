@@ -87,6 +87,12 @@ that range.
   is not opened, and a message says so; any value used to go to the system's
   handler, a `file:` or `vscode:` address included. **New Item** asks for the
   same when the item is an external URL.
+- The tree reads frontmatter as Coursewright does: a value between quotes, one
+  that runs over more lines, an escaped emoji, a comment behind a value, a
+  number. A glossary page Coursewright wrote has its menu and its buttons again,
+  and **Open External Link** opens an address that stands on the line under
+  `external_url: >-`. A page whose frontmatter Coursewright refuses is shown by
+  its file name.
 
 ## 1.10.0 (2026-12-09)
 

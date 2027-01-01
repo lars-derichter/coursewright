@@ -3452,6 +3452,17 @@ migration, which `npx coursewright migrate` carries out and
   names the file under "Locked on Canvas, and would be left locked" now, and
   says that a `push` or a `sync` in its place would unlock it. That costs the
   dry run the one request for the file that the pull itself makes.
+- **The Course Manager reads the frontmatter of a page as the CLI does.** A page
+  `npx coursewright build-glossary` wrote, which has its values between quotes,
+  kept the quotes in its type, and its row had no menu and no buttons. **Open
+  External Link** refused the address of a link item whose `external_url` starts
+  with `>-` on its own line, the way a pull used to write a long address. And a
+  title showed `\U0001F4D8` for an emoji and `O''Reilly` for an apostrophe where
+  the file writes them so. Each reads as it does on Canvas and on the website
+  now. A page whose frontmatter the CLI refuses, for a key that is there twice
+  or a title with a colon and no quotes (`title: Loops: part 1`), goes by its
+  file name in the tree until `npx coursewright validate` has nothing left to
+  say of it.
 
 ### For Work on Coursewright Itself
 
