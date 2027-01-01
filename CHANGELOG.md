@@ -36,19 +36,19 @@ migration, which `npx coursewright migrate` carries out and
   Markdown, as Canvas and the exports always did, and compiles only a file named
   `.mdx` as MDX. Braces are text now, so `{1+1}` shows as written rather than as
   `2`, and `<br>`, an HTML comment and an autolink such as
-  `<https://example.org>` no longer stop the build. Run `npx coursewright clear`
-  once after the update, because the site's cache keeps pages compiled as MDX. A
-  `.md` page that uses MDX (an `import` or `export` line, a React component, a
-  `{…}` expression meant to run) now shows that code as text: rename the page to
-  `.mdx`, or set `markdown.mdx: true` in `course.config.yml` to read every `.md`
-  page as MDX again. Set the key if the page also goes to Canvas or into an
-  export: an `.mdx` file is a page of the website and nothing else.
-  `npx coursewright validate` now warns about a tag no HTML element has, such as
-  `<String>` in `List<String>` outside backticks, which GitHub Flavored Markdown
-  reads as a tag that hides the word (not in a course with `markdown.mdx: true`,
-  where a tag can be a component); and about a footnote, which shows on the
-  website and in exports but reaches Canvas as plain text. See
-  [Markdown](docs/markdown.md) and
+  `<https://example.org>` no longer stop the build. The first build or preview
+  after the update compiles every page again, so the site's cache needs no
+  `npx coursewright clear` for this. A `.md` page that uses MDX (an `import` or
+  `export` line, a React component, a `{…}` expression meant to run) now shows
+  that code as text: rename the page to `.mdx`, or set `markdown.mdx: true` in
+  `course.config.yml` to read every `.md` page as MDX again. Set the key if the
+  page also goes to Canvas or into an export: an `.mdx` file is a page of the
+  website and nothing else. `npx coursewright validate` now warns about a tag no
+  HTML element has, such as `<String>` in `List<String>` outside backticks,
+  which GitHub Flavored Markdown reads as a tag that hides the word (not in a
+  course with `markdown.mdx: true`, where a tag can be a component); and about a
+  footnote, which shows on the website and in exports but reaches Canvas as
+  plain text. See [Markdown](docs/markdown.md) and
   [Markdown or MDX](docs/customisation.md#markdown-or-mdx).
 - **For every course:** the website build fails on a link, an image or a
   reference definition in a page whose target resolves outside `course/`, naming
