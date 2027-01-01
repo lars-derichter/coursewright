@@ -2,9 +2,9 @@ name: Release
 
 # Publish a release for a tag that has just been pushed: the GitHub release,
 # with the tag's changelog section as the notes, and the npm package, then the
-# starter template repository for a stable release. Pushing the tag is the
-# whole of the release; docs/contributing.md#releasing is the procedure this is
-# the last step of, and says what the owner sets up once.
+# starter template repository. Pushing the tag is the whole of the release;
+# docs/contributing.md#releasing is the procedure this is the last step of, and
+# says what the owner sets up once.
 #
 # Five jobs, in this order:
 #
@@ -15,7 +15,8 @@ name: Release
 #              package.json, and a stable release whose commit is not on main.
 #   release    creates the GitHub release, after a dependency audit.
 #   publish    publishes the package to npm through trusted publishing.
-#   starter    rebuilds the starter template repository, for a stable release.
+#   starter    rebuilds the starter template repository: its default branch for
+#              a stable release, its branch `next` for a prerelease.
 #   extension  attaches the VS Code extension to the GitHub release, for a
 #              prerelease.
 #
@@ -271,23 +272,24 @@ jobs:
 
   # The starter: what the template repository lars-derichter/coursewright-
   # starter holds, rebuilt for each release by scripts/publish-starter.js and
-  # pushed there as one commit on its default branch. docs/contributing.md#
-  # publishing-the-starter says what the owner sets up and what this does.
+  # pushed there as one commit. docs/contributing.md#publishing-the-starter
+  # says what the owner sets up and what this does.
   #
-  # Never for a prerelease (`v2.0.0-rc.1`; the plan job says which a tag is):
-  # "Use this template" copies the default branch, and a new course should
-  # start from a release. Never anywhere but this repository, for the reason
-  # the plan job gives.
+  # A stable release goes to the default branch, which "Use this template"
+  # copies. A prerelease (`v2.0.0-rc.1`; the plan job says which a tag is) goes
+  # to the branch `next`, so that it walks this whole path before the stable
+  # release does, and no new course starts from it. scripts/release-starter.js
+  # decides which, and how long to wait for npm. Never anywhere but this
+  # repository, for the reason the plan job gives.
   starter:
-    if: >-
-      endsWith(github.repository, '/coursewright') &&
-      needs.plan.outputs.prerelease == 'false'
+    if: endsWith(github.repository, '/coursewright')
     # The starter installs the package from npm, so it has to be there first.
     # The registry check below is the backstop for a publish that went out by
     # hand.
     needs: [plan, release, publish]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Fifteen minutes of it are the longest wait for npm.
+    timeout-minutes: 30
     # Read-only: the push goes out with a deploy key of the starter repository,
     # not with this repository's token, which cannot write there anyway.
     permissions:
@@ -295,83 +297,89 @@ jobs:
     env:
       STARTER_REPOSITORY: lars-derichter/coursewright-starter
       TAG: ${{ inputs.tag || github.ref_name }}
+      VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      # Inert until the owner has created the starter repository and stored a
-      # deploy key for it: the run then carries a notice naming what is
-      # missing and pushes nothing. The test reads whether the secret is set,
-      # never its value.
-      - id: setup
-        env:
-          HAS_KEY: ${{ secrets.STARTER_DEPLOY_KEY != '' }}
-        run: |
-          if [ "$HAS_KEY" = true ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice title=Starter not published::The repository secret STARTER_DEPLOY_KEY is not set, so $STARTER_REPOSITORY was not updated for $TAG. See docs/contributing.md#publishing-the-starter."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - if: steps.setup.outputs.ready == 'true'
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
-      - if: steps.setup.outputs.ready == 'true'
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 26
 
-      - name: Check that the package is on npm
-        if: steps.setup.outputs.ready == 'true'
+      # Fails, for a prerelease as well, until the owner has created the
+      # starter repository and stored a deploy key for it: every document sends
+      # a newcomer there, and a green release would say that it is there. The
+      # package is on npm by now, so a re-run of this job alone finishes the
+      # release. The step reads whether the secret is set, never its value.
+      - id: target
+        name: Decide where the starter goes
+        env:
+          HAS_KEY: ${{ secrets.STARTER_DEPLOY_KEY != '' }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          GIT_TERMINAL_PROMPT: "0"
         run: |
-          VERSION="${TAG#v}"
-          if ! PUBLISHED="$(npm view "coursewright@$VERSION" version 2> /dev/null)" || [ "$PUBLISHED" != "$VERSION" ]; then
-            echo "::error title=Package not on npm::coursewright@$VERSION is not on the npm registry, and the starter installs it from there. Publish the package first, then re-run this job."
+          REFS="$RUNNER_TEMP/starter-refs.txt"
+          TARGET="$RUNNER_TEMP/starter-target.txt"
+          ASKED=true
+          git ls-remote --symref "https://github.com/$STARTER_REPOSITORY.git" > "$REFS" || ASKED=false
+          if ! node scripts/release-starter.js target --tag "$TAG" --prerelease "$PRERELEASE" --has-key "$HAS_KEY" --asked "$ASKED" < "$REFS" > "$TARGET"; then
+            cat "$TARGET"
             exit 1
           fi
+          cat "$TARGET"
+          cat "$TARGET" >> "$GITHUB_OUTPUT"
+
+      # npm serves a version some minutes after it took it. The script says
+      # whether to go on (0), to ask again (75) or to give up.
+      - name: Wait for the package on npm
+        run: |
+          while :; do
+            FOUND="$(npm view "coursewright@$VERSION" version 2> /dev/null || true)"
+            STATUS=0
+            node scripts/release-starter.js registry --version "$VERSION" --found "$FOUND" --waited "$SECONDS" || STATUS=$?
+            [ "$STATUS" -eq 75 ] || exit "$STATUS"
+            sleep 20
+          done
 
       - name: Build the starter
-        if: steps.setup.outputs.ready == 'true'
         run: node scripts/publish-starter.js --out "$RUNNER_TEMP/starter"
 
       # The repository is public, so cloning needs no key. Everything the
-      # starter repository holds is replaced by the tree just built; a change
-      # made there by hand is undone by the next release, so make it in
-      # starter/ here.
+      # branch holds is replaced by the tree just built; a change made there by
+      # hand is undone by the next release, so make it in starter/ here. A
+      # branch that is not there yet starts with this commit.
       - id: commit
         name: Commit the starter
-        if: steps.setup.outputs.ready == 'true'
         env:
+          BRANCH: ${{ steps.target.outputs.branch }}
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          VERSION="${TAG#v}"
           TARGET="$RUNNER_TEMP/target"
-          git clone --quiet "https://github.com/$STARTER_REPOSITORY.git" "$TARGET"
+          git clone --quiet --no-checkout "https://github.com/$STARTER_REPOSITORY.git" "$TARGET"
           cd "$TARGET"
-          if git rev-parse --verify --quiet HEAD > /dev/null; then
-            BRANCH="$(git symbolic-ref --short HEAD)"
+          if git rev-parse --verify --quiet "refs/remotes/origin/$BRANCH" > /dev/null; then
+            git checkout --quiet -B "$BRANCH" "refs/remotes/origin/$BRANCH"
             if [ "$(git log -1 --format=%s)" = "Coursewright $VERSION" ]; then
-              echo "::notice title=Starter already published::$STARTER_REPOSITORY already holds Coursewright $VERSION."
+              echo "::notice title=Starter already published::The branch $BRANCH of $STARTER_REPOSITORY already holds Coursewright $VERSION."
               echo "push=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           else
-            BRANCH=main
-            git checkout --quiet -b "$BRANCH"
+            git symbolic-ref HEAD "refs/heads/$BRANCH"
           fi
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -a "$RUNNER_TEMP/starter/." .
           git add --all
-          if git diff --cached --quiet; then
-            echo "::notice title=Starter unchanged::The starter for $VERSION is identical to what $STARTER_REPOSITORY holds."
+          if git rev-parse --verify --quiet HEAD > /dev/null && git diff --cached --quiet; then
+            echo "::notice title=Starter unchanged::The starter for $VERSION is identical to what the branch $BRANCH of $STARTER_REPOSITORY holds."
             echo "push=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git commit --quiet -m "Coursewright $VERSION" -m "Built from $GITHUB_REPOSITORY at $TAG ($GITHUB_SHA) by scripts/publish-starter.js."
-          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "push=true" >> "$GITHUB_OUTPUT"
 
       # The one step that holds the key. A plain push: a starter repository
@@ -380,7 +388,7 @@ jobs:
         if: steps.commit.outputs.push == 'true'
         env:
           DEPLOY_KEY: ${{ secrets.STARTER_DEPLOY_KEY }}
-          BRANCH: ${{ steps.commit.outputs.branch }}
+          BRANCH: ${{ steps.target.outputs.branch }}
         run: |
           KEY="$RUNNER_TEMP/starter-key"
           HOSTS="$RUNNER_TEMP/known_hosts"
@@ -392,6 +400,7 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOSTS -o StrictHostKeyChecking=yes"
           cd "$RUNNER_TEMP/target"
           git push "git@github.com:$STARTER_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
+          echo "::notice title=Starter published::Coursewright $VERSION is on the branch $BRANCH of $STARTER_REPOSITORY."
 
   # The VS Code extension of a prerelease, attached to its GitHub release as
   # `coursewright.vsix`. The extension carries the engine's version, and the

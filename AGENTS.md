@@ -101,10 +101,11 @@ states only. It is the branch `.github/workflows/site.yml` publishes to
 [coursewright.md](https://coursewright.md/), so a commit on `main` is one every
 visitor sees, and the branch a stable release is tagged on: the version tag that
 `release.yml` turns into a GitHub release, an npm package under `latest` and the
-published starter. A prerelease (`v2.0.0-beta.1`) is tagged on `develop` and
-publishes neither the site nor the starter. The moving `v2` tag every course's
-workflow callers run this repository's reusable workflows at is moved by hand
-after a release, when the workflow's notice says to.
+published starter. A prerelease (`v2.0.0-beta.1`) is tagged on `develop`; it
+does not publish the site, and its starter goes to the branch `next` of the
+starter repository. The moving `v2` tag every course's workflow callers run this
+repository's reusable workflows at is moved by hand after a release, when the
+workflow's notice says to.
 
 So never commit to `main` outside a release, and never merge `develop` into it
 except as the release itself. That overrides any general "commit on main"

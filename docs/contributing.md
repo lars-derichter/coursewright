@@ -333,8 +333,8 @@ Two branches, and the split is not a formality.
 
 - **`develop`** is where the work goes. Everything since the last release lives
   here, and a prerelease (`2.0.0-beta.1`) is tagged here: it is published to npm
-  under its own dist-tag, so nobody gets it without asking for it, and it
-  publishes neither the site nor the starter.
+  under its own dist-tag, so nobody gets it without asking for it, it does not
+  publish the site, and its starter goes to a branch no new course is made from.
 - **`main`** holds released states only. It is the branch
   `.github/workflows/site.yml` publishes to
   [coursewright.md](https://coursewright.md/), so every commit on it is one
@@ -386,20 +386,21 @@ nothing by every course still on an older skill.
 ## Releasing
 
 Pushing a version tag is the release: `.github/workflows/release.yml` turns it
-into a GitHub release, an npm package and, for a stable release, a new commit in
-the starter repository. Everything before the tag is preparation, and the one
-step after it is moving `v2`. This section is the engine's release; the
-extension carries the same number and goes out on a tag of its own, described
-under [the extension's version](#the-extensions-version).
+into a GitHub release, an npm package and a new commit in the starter
+repository. Everything before the tag is preparation, and the one step after it
+is moving `v2`. This section is the engine's release; the extension carries the
+same number and goes out on a tag of its own, described under
+[the extension's version](#the-extensions-version).
 
 There are two kinds. A **stable release** (`2.1.0`) is cut from `main` after
 `develop` is merged into it, and goes to everyone: npm publishes it under
 `latest`, the site is rebuilt from `main`, and the starter is rebuilt from the
 tag. A **prerelease** (`2.0.0-beta.1`) is cut from `develop` and goes only to
 whoever asks for it: npm publishes it under the dist-tag its name starts with
-(`beta`, so `npm install coursewright@beta`), and neither the site nor the
-starter moves. A prerelease name starts with a word of lowercase letters,
-`beta`, `rc` or `alpha`, because that word becomes the dist-tag.
+(`beta`, so `npm install coursewright@beta`), the site does not move, and the
+starter goes to the branch `next` of its repository, where no new course starts.
+A prerelease name starts with a word of lowercase letters, `beta`, `rc` or
+`alpha`, because that word becomes the dist-tag.
 
 A bug fix bumps the patch number, a new feature the minor, and a change that
 breaks an existing project (a renamed command, a `schema_version` bump in
@@ -567,8 +568,9 @@ tree. `main` is not touched.
    git push origin v2.0.0-beta.1
    ```
 
-6. Watch the Release workflow. The `starter` job is skipped, and nothing
-   publishes the site.
+6. Watch the Release workflow. It is the same run a stable release gets, with
+   the starter pushed to the branch `next`, so a release candidate is the
+   rehearsal of the release. Nothing publishes the site.
 
 7. Move `v2` if the notice says to, with the commands in step 7 of
    [A Stable Release](#a-stable-release) and the prerelease's tag. A prerelease
@@ -598,7 +600,10 @@ tree. `main` is not touched.
   identity instead. A version that is already on the registry ends the job with
   a notice, so a re-run is safe. It closes with a notice saying whether to move
   `v2`.
-- **`starter`**, for a stable release only, rebuilds the starter repository; see
+- **`starter`** waits until npm serves the version, rebuilds the starter and
+  pushes it to the starter repository: to the default branch for a stable
+  release, to the branch `next` for a prerelease. It fails when the key it
+  pushes with is not set up; see
   [Publishing the Starter](#publishing-the-starter).
 - **`extension`**, for a prerelease only, packages the VS Code extension and
   attaches it to the GitHub release as `coursewright.vsix`, the one place a
@@ -626,9 +631,9 @@ tagged commit and holds nothing up.
    and **Latest** on a stable release or **Pre-release** on a prerelease.
 4. `v2`: `git ls-remote --tags origin v2` gives the same commit as
    `git rev-parse 'v2.1.0^{}'`, when the notice said to move it.
-5. For a stable release, the starter repository
-   `lars-derichter/coursewright-starter`: its last commit is
-   `Coursewright 2.1.0`, and its `package.json` depends on `^2.1.0`.
+5. The starter repository `lars-derichter/coursewright-starter`: the last commit
+   on its default branch, or on `next` for a prerelease, is
+   `Coursewright 2.1.0`, and the `package.json` there depends on `^2.1.0`.
 6. A scratch install, in an empty folder outside this repository:
 
    ```bash
@@ -674,8 +679,13 @@ tagged commit and holds nothing up.
   that one has no `publish` job. A cause in the repository is handled as in the
   point above. Once the registry has the version, the tag stays where it is, for
   good.
-- **`publish` passed and something after it failed** (the starter job): re-run
-  the failed job. `publish` finds the version on the registry and skips it.
+- **`publish` passed and the `starter` job failed**: the package is out and
+  stays out, and the run is red because the starter is not. The job's error says
+  what is missing: the deploy key, the starter repository, a first commit in it,
+  or a registry that did not serve the version in time. Set that up as
+  [Publishing the Starter](#publishing-the-starter) says, then **Re-run failed
+  jobs** on the same run finishes the release. Nothing else has to be done
+  again.
 - **`v2` was moved to the wrong commit**: move it again with step 7's commands
   and the right tag. Courses run whatever it points at on their next push, so do
   it at once.
@@ -763,32 +773,53 @@ because the lockfile npm writes there names the tarball's path on your machine.
 `npm run test:pack` builds a tree this way and checks it; see
 [the pack test](tests.md#the-pack-test).
 
-The job runs after the `release` and `publish` jobs for a release tag, never for
-a prerelease such as `v2.0.0-rc.1`, and only in this repository. It checks that
-the version is on npm and fails, saying so, when it is not: the starter installs
-the published package, so the package has to be there first, and the check is
-the backstop for a publish that went out by hand. It builds the tree in release
-mode, clones the starter repository, replaces everything in it with the tree,
-and commits as `github-actions[bot]` with the message `Coursewright <version>`.
-A plain push sends that one commit to the default branch; nothing forces, so a
-repository that moved since the clone refuses it. A starter repository whose
-last commit already names the version, or whose content is already the same, is
-left alone with a notice. The job's token is read-only, and the deploy key is in
-the one step that pushes.
+The job runs after the `release` and `publish` jobs, and only in this
+repository. `scripts/release-starter.js` decides where the tree goes:
 
-The job does nothing until the owner has set it up, and says so on every run
-until then, in a notice naming the missing secret. Once:
+- **A stable release** goes to the default branch, which is what **Use this
+  template** copies. The first one, 2.0.0, replaces the first commit's content
+  with the starter; until then the default branch holds nothing a course can be
+  made from.
+- **A prerelease** goes to the branch `next`, and never to the default branch.
+  `next` is there for the rehearsal: a prerelease walks the whole path before
+  the stable release does, and the tree it leaves can be read and tried. Nobody
+  makes a course from it otherwise. A course made from `next` installs that
+  prerelease, through a range (`^2.0.0-rc.1`) that later candidates and the
+  stable release satisfy, and its workflow callers run at `v2` like any other's.
+  **Use this template** copies it only when **Include all branches** is ticked.
+  To rehearse, clone it:
+  `git clone --branch next https://github.com/lars-derichter/coursewright-starter`.
 
-1. Create `lars-derichter/coursewright-starter` as a public repository, empty or
-   with a first commit, and tick **Template repository** in its settings.
+The starter installs the published package, so the job first asks npm for the
+version. npm accepts a package some minutes before it serves it (2.0.0-beta.1
+took under three), so the job asks again for up to fifteen minutes, and then
+fails. It builds the tree in release mode, clones the starter repository,
+replaces everything on the branch with the tree, and commits as
+`github-actions[bot]` with the message `Coursewright <version>`. A plain push
+sends that one commit; nothing forces, so a branch that moved since the clone
+refuses it. A branch whose last commit already names the version, or whose
+content is already the same, is left alone with a notice. The job's token is
+read-only, and the deploy key is in the one step that pushes.
+
+Without the deploy key the job fails, for a prerelease as well: every document
+sends a newcomer to the starter repository, and a green release would say that
+it is there. The package is on npm by then, so a re-run of the failed job
+finishes the release once this is set up. Once:
+
+1. Create `lars-derichter/coursewright-starter` as a public repository **with a
+   first commit** on `main`, a README saying that the starter arrives with
+   2.0.0, and tick **Template repository** in its settings. The first branch
+   pushed to an empty repository becomes its default branch, so the job refuses
+   to push a prerelease to one.
 2. Make a key pair for it, `ssh-keygen -t ed25519 -f starter-key -N ""`, and add
    the public half, `starter-key.pub`, as a deploy key of the starter repository
    with **Allow write access**.
 3. Store the private half, `starter-key`, as the repository secret
    `STARTER_DEPLOY_KEY` of this repository, then delete both files.
 
-A release that went out before this setup gets its starter from a manual run of
-the release workflow on its tag, from the Actions tab.
+A release whose run is too old to re-run, which GitHub allows for thirty days,
+gets its starter from a manual run of the release workflow on its tag, from the
+Actions tab.
 
 ### The Extension's Version
 

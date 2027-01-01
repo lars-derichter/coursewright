@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 
+const { REGISTRY_MINUTES } = require('../../scripts/release-starter.js');
+
 const ROOT = path.join(__dirname, '..', '..');
 const WORKFLOWS = path.join(ROOT, '.github', 'workflows');
 /** The callers a course gets from the starter, which run this repository's. */
@@ -329,10 +331,10 @@ describe('the starter publish', () => {
   const KEY = /\${{\s*secrets\.STARTER_DEPLOY_KEY\s*}}/;
   const envValues = (step) => Object.values(step.env || {}).map(String);
 
-  it('runs in the tooling repository alone, and never for a prerelease', () => {
-    const condition = job().if.replace(/\s+/g, ' ');
-    assert.match(condition, /endsWith\(github\.repository, '\/coursewright'\)/);
-    assert.match(condition, /needs\.plan\.outputs\.prerelease == 'false'/);
+  it('runs in the tooling repository alone, for a prerelease as well', () => {
+    // A release candidate walks this whole path before the stable release
+    // does; which branch each goes to is scripts/release-starter.js's.
+    assert.equal(job().if, "endsWith(github.repository, '/coursewright')");
   });
 
   it('runs after the release and the npm publish', () => {
@@ -340,38 +342,53 @@ describe('the starter publish', () => {
     assert.deepEqual([].concat(job().needs), ['plan', 'release', 'publish']);
   });
 
-  it('is inert, with a notice, until the deploy key is set', () => {
-    const [first, ...rest] = job().steps;
-    assert.equal(first.id, 'setup');
+  it('asks the script where to go, and fails where it refuses', () => {
+    const { steps } = job();
+    const target = steps.find((step) => step.id === 'target');
     // Whether the secret is set, never its value.
-    assert.deepEqual(envValues(first), [
-      "${{ secrets.STARTER_DEPLOY_KEY != '' }}",
-    ]);
-    assert.match(first.run, /::notice /);
-    assert.match(first.run, /STARTER_DEPLOY_KEY/);
-    for (const step of rest) {
-      assert.match(
-        step.if || '',
-        /steps\.(setup\.outputs\.ready|commit\.outputs\.push) == 'true'/,
-        step.name || step.uses || step.id,
+    assert.equal(target.env.HAS_KEY, "${{ secrets.STARTER_DEPLOY_KEY != '' }}");
+    assert.equal(target.env.PRERELEASE, '${{ needs.plan.outputs.prerelease }}');
+    assert.match(
+      target.run,
+      /node scripts\/release-starter\.js target --tag "\$TAG" --prerelease "\$PRERELEASE" --has-key "\$HAS_KEY" --asked "\$ASKED"/,
+    );
+    assert.match(target.run, /exit 1/);
+    // Every step runs, or an earlier one has failed the job: a step that could
+    // be skipped over a missing key would end it green.
+    for (const step of steps) {
+      assert.equal(
+        step.if,
+        step.name === 'Push the starter'
+          ? "steps.commit.outputs.push == 'true'"
+          : undefined,
+        step.name || step.uses,
       );
+      assert.equal(step['continue-on-error'], undefined);
+    }
+    for (const name of ['commit', 'push']) {
+      const step = steps.find((s) =>
+        (s.name || '').toLowerCase().startsWith(name),
+      );
+      assert.equal(step.env.BRANCH, '${{ steps.target.outputs.branch }}');
     }
   });
 
-  it('checks the package is on npm before it builds', () => {
+  it('waits for the package on npm before it builds', () => {
     const { steps } = job();
-    const check = steps.findIndex(
-      (step) => typeof step.run === 'string' && /npm view/.test(step.run),
+    const at = (pattern) =>
+      steps.findIndex(
+        (step) => typeof step.run === 'string' && pattern.test(step.run),
+      );
+    const wait = at(/npm view "coursewright@\$VERSION" version/);
+    const build = at(/scripts\/publish-starter\.js/);
+    assert.ok(wait >= 0, 'a step asks the registry for the version');
+    assert.match(
+      steps[wait].run,
+      /release-starter\.js registry --version "\$VERSION" --found "\$FOUND" --waited "\$SECONDS"/,
     );
-    const build = steps.findIndex(
-      (step) =>
-        typeof step.run === 'string' &&
-        /scripts\/publish-starter\.js/.test(step.run),
-    );
-    assert.ok(check >= 0, 'a step asks the registry for the version');
-    assert.match(steps[check].run, /::error /);
-    assert.match(steps[check].run, /exit 1/);
-    assert.ok(build > check, 'the build comes after the registry check');
+    assert.ok(build > wait, 'the build comes after the registry check');
+    // Room for the whole wait, and for the build after it.
+    assert.ok(job()['timeout-minutes'] >= REGISTRY_MINUTES + 10);
     // Release mode: no --tarball, whose lockfile names a local path.
     assert.doesNotMatch(steps[build].run, /--tarball/);
   });

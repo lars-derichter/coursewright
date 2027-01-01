@@ -3801,9 +3801,10 @@ migration, which `npx coursewright migrate` carries out and
   coursewright.md landing page. `--tarball` builds the same tree from a packed
   checkout, without the lockfile, before the version is on npm, and
   `npm run test:pack` checks a tree built that way. A `starter` job in the
-  release workflow pushes the tree as one commit per release; it does nothing,
-  and says so on the run, until the starter repository and its deploy key are
-  set up. See
+  release workflow pushes the tree as one commit per release, to the default
+  branch for a stable release and to the branch `next` for a prerelease. It
+  waits until npm serves the version, and fails until the starter repository and
+  its deploy key are set up. See
   [Publishing the Starter](docs/contributing.md#publishing-the-starter).
 - A pushed release tag now publishes the npm package too. A `publish` job in the
   release workflow publishes through an npm trusted publisher, with provenance
@@ -3814,10 +3815,9 @@ migration, which `npx coursewright migrate` carries out and
   `scripts/release-plan.js`, and refuses a tag that is not the version in
   `package.json` and a stable tag that is not on `main`. A prerelease is cut
   from `develop`, its GitHub release is marked as one with `## Unreleased` as
-  its notes, and it publishes neither the site nor the starter. `v2` is moved by
-  hand, when the run's notice says to: the workflow's token cannot move a tag
-  onto a commit that changes a workflow. See
-  [Releasing](docs/contributing.md#releasing).
+  its notes, and it does not publish the site. `v2` is moved by hand, when the
+  run's notice says to: the workflow's token cannot move a tag onto a commit
+  that changes a workflow. See [Releasing](docs/contributing.md#releasing).
 - The Canvas code has a boundary inside the package. Its seven commands and
   their helpers moved to `cli/canvas/`, which registers them through
   `register(program, api)` like a custom command file, listed in the one
