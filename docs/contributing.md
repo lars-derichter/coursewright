@@ -1021,17 +1021,24 @@ Before the first one, the owner sets up the two ways the workflow publishes:
 
 - **The Visual Studio Marketplace takes no token.** On
   [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage),
-  open the `lars-derichter` publisher, choose **Trusted Publishing** and create
-  a policy with the repository owner `lars-derichter`, the repository
-  `coursewright`, the workflow `release-extension.yml` and the environment
-  `extension`. The publish step exchanges the job's GitHub identity for a
-  credential that lasts fifteen minutes. Azure DevOps set 27 January 2027 as the
-  last day of the global personal access tokens a Marketplace publish used to
-  need.
+  open the `lars-derichter` publisher, or make it with **Create publisher** and
+  that ID, which is the `publisher` of `vscode/package.json`. Choose **Trusted
+  Publishing** and create a policy with the repository owner `lars-derichter`,
+  the repository `coursewright`, the workflow `release-extension.yml` and the
+  environment `extension`. The publish step exchanges the job's GitHub identity
+  for a credential that lasts fifteen minutes. Azure DevOps set 27 January 2027
+  as the last day of the global personal access tokens a Marketplace publish
+  used to need.
 - **Open VSX takes a token**: the secret `OVSX_PAT` of the environment
-  `extension`, an access token for the `lars-derichter` namespace.
-  [The Publishing Environments](#the-publishing-environments) says where it
-  goes.
+  `extension`, an access token for the `lars-derichter` namespace. The namespace
+  has to exist first. Open VSX's
+  [guide to publishing](https://github.com/eclipse/openvsx/wiki/Publishing-Extensions)
+  asks for an Eclipse account that names your GitHub user, its publisher
+  agreement signed on [open-vsx.org](https://open-vsx.org/), a token made under
+  **Settings**, **Access Tokens**, and once
+  `npx ovsx create-namespace lars-derichter -p <token>`.
+  [The Publishing Environments](#the-publishing-environments) says where the
+  secret goes.
 
 Until both exist, push no `extension-v` tag: the `release` job fails in its
 first step when the secret is missing, and in its publish step when the policy
