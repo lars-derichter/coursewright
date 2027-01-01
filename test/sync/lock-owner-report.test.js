@@ -294,4 +294,41 @@ describe('the line of a file item that is unlinked', () => {
       /Unlinked 01-a\/01-closer\.md: the file stays in Canvas, still placed in "A"\.$/m,
     );
   });
+
+  // The other item on the file is what keeps it on Canvas, and it can leave the
+  // file in the same run: for another binary, or unlinked as well.
+  for (const published of [true, false]) {
+    it(`says that no module has the file once the other item left it too: published ${published}`, async (t) => {
+      const course = filesCourse(t, {
+        '01-a/_category_.json': moduleFile(true),
+        [CLOSER]: wrapper('Closer', 'key.docx', published),
+        [ITEM]: wrapper('Item', 'key.docx', published),
+        [FILE]: 'key',
+        '01-a/_files/own.docx': 'own',
+      });
+      await course.run('push');
+      const { canvas_id: id } = course.state().modules['01-a'].items[ITEM];
+      course.remove(CLOSER);
+      course.write(ITEM, wrapper('Item', 'own.docx', published));
+      const out = await course.run('push', PRUNE);
+      assert.equal(process.exitCode, 0);
+      // It is on Canvas, and on no module item.
+      assert.ok(course.canvas.file(id));
+      const items = course.canvas.items(
+        course.state().modules['01-a'].canvas_module_id,
+      );
+      assert.ok(items.every((item) => item.content_id !== id));
+      // The announcement before the run says "still placed", which it is then.
+      assert.doesNotMatch(out, /Unlinked [^\n]*still placed in/);
+      assert.match(
+        out,
+        new RegExp(
+          'Unlinked 01-a/01-closer\\.md: the file stays in Canvas, in no ' +
+            'module now: this run took it out of "A" as well' +
+            (published ? '\\.$' : ', and is still locked there\\.$'),
+          'm',
+        ),
+      );
+    });
+  }
 });

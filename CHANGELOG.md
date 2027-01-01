@@ -3671,6 +3671,12 @@ migration, which `npx coursewright migrate` carries out and
     the run, as
     [Troubleshooting](docs/troubleshooting.md#unlocked-on-canvas-in-the-report)
     does now.
+  - "Unlinked …: the file stays in Canvas, still placed in "Start"" was said of
+    a file that no module had any more: the other file item on it went to
+    another file in the same run, or was unlinked with it. The line is written
+    at the end of the run and says "in no module now: this run took it out of
+    "Start" as well" then. The file stays in the Files area of the course;
+    delete it there when nothing else uses it.
 
 - The report's last three sections without an explanation have one in
   Troubleshooting:
