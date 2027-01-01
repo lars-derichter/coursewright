@@ -736,6 +736,33 @@ and writes `published: false` into the items of the module that were open
 before. A `sync` without `-m` writes the same into them, and into those of the
 other modules as well.
 
+### "Comments Not Brought Back" in the Report
+
+A `pull` or a `sync` wrote the text a page has on Canvas over the file here, and
+the file had comments (`<!-- … -->`). Canvas stores none, so none came back. The
+line has the number for each page, assignment and discussion, and a dry run and
+`status` say it beforehand under "Comments that would not come back". `git diff`
+shows each comment until you commit: copy it back from there.
+[Limitations](limitations.md#push-and-pull-are-not-a-merge) says what keeps a
+comment safe.
+
+### "Left on Canvas" in the Report
+
+A file item went to another file, and the file it left was given another name in
+Canvas while the item was on it. A run deletes the file an item leaves, but a
+file somebody renamed is taken for theirs: the run names it once and leaves it,
+and no later run lists it. Delete it in **Files** in the Canvas course if nobody
+wants it. "Orphaned on Canvas (left there, as somebody renamed, replaced or
+locked it)" says the same of an old file that waited for a prune: it changed in
+Canvas since, so the run names it once more and then forgets it.
+
+### "Once after an Update of Coursewright" in the Report
+
+The first run after an update from 2.0.0-beta.1 or older reads every page on
+Canvas once and can bring some down that nobody changed.
+[The First Sync after an Update](updating-your-project.md#the-first-sync-after-an-update)
+says why and what to look at before you commit.
+
 ### Missing Content After Pull
 
 - Every module item type comes down: pages, assignments, discussions, files,
