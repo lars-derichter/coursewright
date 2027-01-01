@@ -54,6 +54,16 @@ const ENGINE_VARIABLE = 'CW_NEW_ENGINE';
 /** How many names a refusal lists of a folder that is not empty. */
 const NAMED = 5;
 
+/**
+ * npm ends a first install with a count of vulnerabilities, and mostly with the
+ * advice to run `npm audit fix --force`, which may replace the engine itself.
+ * See docs/troubleshooting.md#npm-install-reports-vulnerabilities.
+ */
+const BANNER =
+  'The count of vulnerabilities npm gives above is expected: they are in the ' +
+  'tools that build the website on this computer, not in the pages your ' +
+  'students read. Never run `npm audit fix --force`: it can break the course.';
+
 /** What `git init` is called with: the branch the course's workflows run on. */
 const GIT_INIT = ['init', '--initial-branch=main'];
 
@@ -396,6 +406,7 @@ async function newCommand(folder, options = {}) {
         ].join('\n  '),
       );
     }
+    log.info(`[new] ${BANNER}`);
   }
 
   const setup =

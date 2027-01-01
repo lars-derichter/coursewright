@@ -73,10 +73,12 @@ In order, it:
    records [`upgrade`](#upgrade) and [`skills install`](#skills-install) keep.
    The `package.json` names Coursewright at the version that ran, or a later one
    of the same major line;
-2. runs `git init`, on a branch `main`, unless the folder is inside a git
-   repository already. It makes no commit: the first one is yours, under your
-   name;
-3. runs `npm install`, which needs the network;
+2. makes a git repository with `main` as its branch, unless the folder is one
+   already or is inside one. Any version of git does. It makes no commit: the
+   first one is yours, under your name;
+3. runs `npm install`, which needs the network, and says what the count of
+   vulnerabilities npm ends it with
+   [means](troubleshooting.md#npm-install-reports-vulnerabilities);
 4. asks, on a terminal, whether to run [`setup`](#setup) now;
 5. lists what comes next.
 

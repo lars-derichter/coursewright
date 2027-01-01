@@ -452,6 +452,30 @@ describe('coursewright new', () => {
     },
   );
 
+  it('says what the count of vulnerabilities is, once npm has given it', () => {
+    const banner = /vulnerabilities/;
+    const dir = parent();
+    const installed = runNew(dir, ['web']);
+    assert.equal(installed.status, 0, installed.output);
+    const lines = installed.stdout.split('\n').filter((l) => banner.test(l));
+    assert.equal(lines.length, 1, installed.stdout);
+    assert.match(
+      lines[0],
+      /^\[new\] .*expected.*never run.*audit fix --force/i,
+    );
+    assert.ok(
+      installed.stdout.indexOf(lines[0]) >
+        installed.stdout.indexOf('Running npm install'),
+    );
+
+    // Nothing was counted in either of these.
+    const without = runNew(dir, ['later', '--no-install']);
+    assert.doesNotMatch(without.output, banner);
+    const failed = runNew(dir, ['failed'], { npm: fakeNpm({ status: 1 }) });
+    assert.equal(failed.status, 1);
+    assert.doesNotMatch(failed.output, banner);
+  });
+
   it('installs nothing with --no-install, and puts it first in what is next', () => {
     const dir = parent();
     const run = runNew(dir, ['web', '--no-install'], { typed: 'y\n' });

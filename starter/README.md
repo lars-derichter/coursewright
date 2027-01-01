@@ -23,8 +23,9 @@ answer no and install first.
 
 `npm install` ends by counting vulnerabilities. That is expected: they are in
 the tools that build the website on your own computer, not in the pages your
-students read. Do not run the `npm audit fix --force` it suggests, which breaks
-the course's tooling.
+students read. Never run the `npm audit fix --force` it may suggest, which can
+break the course's tooling. The lines that start with `npm warn` need nothing
+from you either.
 
 Then make the course your own, if you have not done so while it was made. The
 setup wizard asks for the course name, the language and the look, and replaces

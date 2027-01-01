@@ -114,25 +114,51 @@ Code's settings.
 ### `npm install` Reports Vulnerabilities
 
 `npm install` ends with a count of vulnerabilities, some of them marked
-critical, and suggests `npm audit fix --force`. The count is expected. Do not
-run that command.
+critical, and mostly with this advice:
 
-The advisories are in the tools that build the website and run the live preview
-on your own computer: Docusaurus and what it depends on. The site your students
-read is static files and runs none of that code. Every Coursewright release
-checks the list, and
-[Known Dependency Advisories](contributing.md#known-dependency-advisories) says
-what each entry reaches.
+```text
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+```
 
-`npm audit fix --force` cannot fix them without replacing or downgrading the
-packages the course runs on, and that leaves the course without a working
-`coursewright` command or website build. If it has already run, put
-`package.json` back and install again:
+The count is expected, on a first install and on every later one. Never run that
+command.
+
+What npm counts are published reports of weak spots in packages, whether or not
+your course uses the weak spot. These are in the tools that build the website
+and run the live preview on your own computer: Docusaurus and what it depends
+on. The site your students read is static files and runs none of that code. The
+count goes up and down as reports are published, without anything changing in
+your course. Every Coursewright release checks the list, and
+[Known Dependency Advisories](contributing.md#known-dependency-advisories)
+records the ones a release accepts and what each reaches.
+
+`npm audit fix --force` can only get rid of them by replacing or downgrading
+packages the course runs on, Coursewright itself among them, and that can leave
+the course without a working `coursewright` command or website build. If it has
+already run, put both files it changes back and install again:
 
 ```bash
-git restore package.json
+git restore package.json package-lock.json
 npm install
 ```
+
+A course you have not committed yet has nothing to restore: make it again with
+`npx coursewright new`.
+
+### `npm install` Warns About Install Scripts
+
+```text
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+```
+
+Some packages run a script of their own while they are installed. npm 11 names
+the ones you have not approved, one or two of them by the system you are on, and
+runs them; npm 12 says they "had install scripts blocked" and does not. A course
+needs none of what it names, `core-js` and, on some Macs, `fsevents`: the
+commands, the preview and the website work without them. There is nothing to
+approve. The same goes for a line that starts with `npm warn deprecated`, which
+is for the makers of a package and not for you.
 
 ## Running the Commands
 

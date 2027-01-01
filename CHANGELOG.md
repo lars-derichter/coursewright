@@ -624,10 +624,17 @@ carries out and
   the skills and the records `npx coursewright upgrade` keeps, runs `git init`
   and `npm install`, offers on a terminal to run `npx coursewright setup`, and
   lists what comes next. It makes no commit. It refuses a folder that holds
-  anything and a folder inside a course, and when a step fails it says what was
-  made and what finishes it. `--no-install` leaves the install for later. The
-  package carries the starter for it, tutorial included, which takes it from 1.4
-  to 2.0 MB. See [CLI Reference](docs/cli-reference.md#new).
+  anything but the `.git` of a repository without files or a file the system
+  left there, a folder inside a course, and on Windows a folder with an `&`, a
+  `^` or a `;` in its path, where npm starts no command. When a step fails it
+  says what was made and what finishes it. After the install it says what npm's
+  count of vulnerabilities means, and never to run the `npm audit fix --force`
+  npm suggests;
+  [Troubleshooting](docs/troubleshooting.md#npm-install-reports-vulnerabilities)
+  has the whole of it, and what npm's warning about install scripts is.
+  `--no-install` leaves the install for later. The package carries the starter
+  for it, tutorial included, which takes it from 1.5 to 2.1 MB. See
+  [CLI Reference](docs/cli-reference.md#new).
 - The guides and the tutorial start a first course at `npx coursewright new`:
   the README's quick start, [Your First Course](docs/first-course.md), which
   tells the steps in full, and the tutorial's setup pages. A GitHub account is
