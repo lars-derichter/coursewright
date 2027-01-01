@@ -765,6 +765,12 @@ carries out and
 
 ### Changed
 
+- A command run by a Node.js older than 24 says which version it needs and which
+  one ran it, and stops with exit code 1, before it reads or writes anything. It
+  used to end in a stack trace that named no version (`ERR_REQUIRE_ESM` on Node
+  18), and on the Node 22 of today it ran, where nobody tests it. npm itself
+  still only warns (`EBADENGINE`) and installs all the same. See
+  [The Wrong Version of Node.js](docs/troubleshooting.md#the-wrong-version-of-nodejs).
 - An `.mdx` file is a page of the website and nothing else. A push used to
   upload it to Canvas as a download and an export to list it as an attachment,
   while the item commands renumbered it like a page. Now no sync, export,

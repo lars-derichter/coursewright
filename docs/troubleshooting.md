@@ -20,10 +20,14 @@ npm warn EBADENGINE   current: { node: 'v22.24.0', npm: '10.9.11' }
 npm warn EBADENGINE }
 ```
 
-What happens after that depends on how old it is. On Node 18 every command stops
-before it starts, with a stack trace that says
-`Error [ERR_REQUIRE_ESM]: require() of ES Module` and nothing about the version.
-On Node 22 commands run, but nobody tests them there.
+Every command then says which version it needs and stops, before it does
+anything:
+
+```text
+Coursewright needs Node.js 24 or later, and this is Node.js 22.24.0.
+Install the LTS version from https://nodejs.org/, open a new terminal and
+run the command again. `node --version` says which one answers there.
+```
 
 Install the LTS version from [nodejs.org](https://nodejs.org/), open a new
 terminal, and check `node --version` again. When it still names the old one, two

@@ -1,14 +1,24 @@
 #!/usr/bin/env node
 
+// First of all, and in syntax a Node.js of any age reads: an older one than
+// package.json asks for is told so, before a `require` it cannot load ends the
+// command in a stack trace. See `cli/node-version.js` for what this file may
+// be written in because of it.
+const olderNode = require('./node-version').olderNodeMessage();
+if (olderNode) {
+  console.error(olderNode);
+  process.exit(1);
+}
+
 /**
  * The command this run was given: the first argument that is not a flag, as
  * `unknownCommandRefusal` below reads it, since the two global flags take no
- * value. Read before anything else because of two commands that run where no
- * project is. `migrate` turns a course made from the 1.x template into a
- * project, and `new` makes one in a folder of its own. Neither reads `.env`,
- * which holds Canvas credentials it has no use for, nor loads a custom command
- * file: in a 1.x course that file may require tooling `migrate` is about to
- * remove, and a project `new` is run in is one it refuses.
+ * value. Read before anything of a project is, because of two commands that
+ * run where no project is. `migrate` turns a course made from the 1.x template
+ * into a project, and `new` makes one in a folder of its own. Neither reads
+ * `.env`, which holds Canvas credentials it has no use for, nor loads a custom
+ * command file: in a 1.x course that file may require tooling `migrate` is
+ * about to remove, and a project `new` is run in is one it refuses.
  */
 const INVOKED = process.argv.slice(2).find((arg) => !arg.startsWith('-'));
 const MAKES_PROJECT = ['migrate', 'new'].includes(INVOKED);

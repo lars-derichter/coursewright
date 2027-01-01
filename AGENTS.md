@@ -229,15 +229,15 @@ names a tarball to install the engine from, for the pack test and a checkout.
 template, a full copy of the tooling, into a thin project; dry run by default,
 `--apply` to write, in a clean git tree only, and never a commit, a push, a git
 ref, Canvas or `.env`. Like `new` it is for a folder that is not a project yet,
-so `cli/index.js` reads the invoked command from `argv` before anything else
-and, for these two, loads neither `.env` nor the custom commands; it is in
-`RUNS_WITHOUT_PROJECT`, `NEVER_OPENS` in the guard table and `LOCKS_WITH_APPLY`
-in the lock table, because a 1.x sync holds the same lock file while it runs the
-`cli/` and `lib/` being removed. It knows a 1.x course by `cli/index.js`,
-`update-from-upstream.sh` and no `coursewright` dependency, and requires 1.10.0.
-An interrupted `--apply` leaves a note in the git folder, which lets the next
-run go on in the dirty tree only while every uncommitted change is the
-migration's own (`foreignChanges`), and carries the list of what to port by
+so `cli/index.js` reads the invoked command from `argv` before it loads anything
+of a project and, for these two, loads neither `.env` nor the custom commands;
+it is in `RUNS_WITHOUT_PROJECT`, `NEVER_OPENS` in the guard table and
+`LOCKS_WITH_APPLY` in the lock table, because a 1.x sync holds the same lock
+file while it runs the `cli/` and `lib/` being removed. It knows a 1.x course by
+`cli/index.js`, `update-from-upstream.sh` and no `coursewright` dependency, and
+requires 1.10.0. An interrupted `--apply` leaves a note in the git folder, which
+lets the next run go on in the dirty tree only while every uncommitted change is
+the migration's own (`foreignChanges`), and carries the list of what to port by
 hand. What 1.10.0 shipped is `lib/migrate/legacy-1.10.0.json`, generated from
 the tag by `scripts/legacy-manifest.js` and never edited by hand, and read when
 `migrate` asks for it (`legacyManifest`), never when the module loads, so no
@@ -398,7 +398,12 @@ is the reference.
   `unpublished-files.js` (carries its list of unpublished files through a
   rename); `lib/paths/posix.js` holds `toPosixPath`.
 - `cli/`: the `commander` entry point (`index.js`, with global `--verbose` and
-  `--quiet`) and one file per core command. `builtin-modules.js` lists the
+  `--quiet`) and one file per core command. The first thing `index.js` does is
+  ask `node-version.js` whether this Node.js is older than `engines` in
+  `package.json` asks, and stop with a sentence that says so; Node.js parses a
+  whole file before it runs a line of it, so those two files keep to ECMAScript
+  2017 (no `?.`, no `??`, no object spread), which
+  `test/cli/node-version.test.js` holds them to. `builtin-modules.js` lists the
   built-in modules, which `index.js` registers with `register(program, api)`
   after the core commands and before the custom ones; it is the one core file
   that names one. The item and module commands never write the sync state: each
