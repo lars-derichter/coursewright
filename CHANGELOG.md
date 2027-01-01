@@ -986,6 +986,13 @@ migration, which `npx coursewright migrate` carries out and
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas
   and an export all show students the 42. The warning names the line the comment
   starts on, in a course with or without Canvas.
+- `npx coursewright validate` warns about every other comment without a `-->` as
+  well, in a course with or without Canvas, with its line and what it hides. At
+  the start of a line such a comment hides the rest of the page in every output,
+  which a typing error, `->`, is enough for. In a quote, a list item or a
+  footnote it hides the rest of that, and what is below shows: of
+  `> <!-- solution:` with `42 is the answer` on the next line, students see the
+  second line.
 - `npx coursewright validate` warns about a `<!--` that starts no comment.
   Behind other text on its line, a comment has to close in its paragraph, and in
   a table in its cell: of `Text. <!-- to do`, an empty line and

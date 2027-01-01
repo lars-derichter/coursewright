@@ -10,8 +10,9 @@ const { tempDir } = require('../helpers/temp-dir');
 /**
  * A comment in a block of HTML ends where an empty line ends the block, and the
  * website, Canvas and an export show what its author wrote below that line, a
- * solution for one. `validate` says so, and says nothing of a comment that every
- * output hides whole.
+ * solution for one. `validate` says so, and says of every other comment without
+ * a `-->` what it hides. It says nothing of a comment that is closed and hidden
+ * whole.
  */
 
 const PAGE = '01-a/01-one.md';
@@ -136,9 +137,6 @@ describe('a comment the website hides whole', () => {
     ['one that closes below its quote', '> <!-- b\n\n42 -->\n\nC'],
     ['one in a cell', '| A |\n| --- |\n| b <!-- c --> |'],
     ['one with a --!> in it', 'A\n\n<!-- b --!> c\n\n42 -->\n\nD'],
-    ['one that nothing closes', 'A\n\n<!-- b\n\n42'],
-    ['one that nothing closes in a quote', '> A\n>\n> <!-- b\n\nC'],
-    ['one in a tag with nothing below it', 'A\n\n<div>\n<!-- b\n\n</div>'],
   ]) {
     it(`has no warning: ${what}`, () => assert.deepEqual(warnings(body), []));
   }
@@ -162,6 +160,144 @@ describe('a comment the website hides whole', () => {
       found[0],
     );
   });
+});
+
+/**
+ * A comment without a `-->` hides the rest of the page, or of the quote, the
+ * list item or the footnote it is in, in every output. The website's parser says
+ * which (Docusaurus 3.10).
+ */
+describe('a comment that nothing closes', () => {
+  const PAGE_REST =
+    'nothing closes the comment that starts here, so it hides the rest of the ' +
+    'page. Write the `-->` where the comment ends.';
+  const rest = (holder, { isMoreBelow = true } = {}) =>
+    'nothing closes the comment that starts here, so it hides the rest of ' +
+    `the ${holder} it is in${isMoreBelow ? ', and what is below that is shown to students' : ''}. ` +
+    'Write the `-->` where the comment ends.';
+
+  for (const onCanvas of [true, false]) {
+    it(`is a warning in a course ${onCanvas ? 'with' : 'without'} Canvas`, () => {
+      assert.deepEqual(warnings('A\n\n<!-- b ->\n\n42', { onCanvas }), [
+        `${PAGE}:${ABOVE + 3}: ${PAGE_REST}`,
+      ]);
+    });
+  }
+
+  for (const [what, line, body, message] of [
+    ['as the first thing of the page', 1, '<!-- b\n\n42', PAGE_REST],
+    ['right under text', 2, 'A\n<!-- b\n\n42', PAGE_REST],
+    [
+      'behind one that is closed on its line',
+      1,
+      '<!-- a --> <!-- b\n\n42',
+      PAGE_REST,
+    ],
+    ['with another `<!--` in it', 1, '<!-- a\n\n<!-- b\n\n42', PAGE_REST],
+    ['above a list and a quote', 1, '<!-- a\n\n- b\n\n> c', PAGE_REST],
+    ['with Windows line endings', 3, 'A\r\n\r\n<!-- b\r\n\r\n42', PAGE_REST],
+    [
+      'in a quote, above a line without its `>`',
+      1,
+      '> <!-- solution:\n42 is the answer',
+      rest('quote'),
+    ],
+    [
+      'in a quote of more lines',
+      3,
+      '> A\n>\n> <!-- b\n> c\n\nD',
+      rest('quote'),
+    ],
+    ['right under the text of a quote', 2, '> A\n> <!-- b\n\nC', rest('quote')],
+    [
+      'in a quote that ends the page',
+      1,
+      '> <!-- b\n> c',
+      rest('quote', { isMoreBelow: false }),
+    ],
+    ['in a list item', 3, '- A\n\n  <!-- b\n\n  c\n\n- D', rest('list item')],
+    [
+      'right under the text of an item',
+      2,
+      '- A\n  <!-- b\n- C',
+      rest('list item'),
+    ],
+    ['in a list in a quote', 1, '> - <!-- b\n\nC', rest('list item')],
+    ['in a quote in a list', 1, '- > <!-- b\n\nC', rest('quote')],
+    [
+      'in a tag with nothing below it',
+      4,
+      'A\n\n<div>\n<!-- b\n\n</div>',
+      rest('block of HTML', { isMoreBelow: false }),
+    ],
+  ]) {
+    it(`is one ${what}`, () => {
+      assert.deepEqual(warnings(body), [`${PAGE}:${ABOVE + line}: ${message}`]);
+    });
+  }
+
+  it('is one in a footnote', () => {
+    const body = 'A[^1]\n\n[^1]: N\n\n    <!-- b\n\nC';
+    assert.deepEqual(warnings(body, { onCanvas: false }), [
+      `${PAGE}:${ABOVE + 5}: ${rest('footnote')}`,
+    ]);
+  });
+
+  it('is one for each', () => {
+    assert.deepEqual(warnings('> <!-- a\n\nB\n\n<!-- c\n\nD'), [
+      `${PAGE}:${ABOVE + 1}: ${rest('quote')}`,
+      `${PAGE}:${ABOVE + 5}: ${PAGE_REST}`,
+    ]);
+  });
+
+  // A line under a quote or an item without its `>` or its indent is in there
+  // all the same, and so is the next: two such comments in a row are two in
+  // the quote, and neither hides the page.
+  it('is one for each of two in a row under a quote or an item', () => {
+    assert.deepEqual(warnings('> A\n<!-- b\n<!-- c\n\nD'), [
+      `${PAGE}:${ABOVE + 2}: ${rest('quote')}`,
+      `${PAGE}:${ABOVE + 3}: ${rest('quote')}`,
+    ]);
+    assert.deepEqual(warnings('- A\n<!-- b ->\n<!-- c ->\n\n  D\n\nE'), [
+      `${PAGE}:${ABOVE + 2}: ${rest('list item')}`,
+      `${PAGE}:${ABOVE + 3}: ${rest('list item')}`,
+    ]);
+  });
+
+  it('leaves one between two tags with text below to the line about that', () => {
+    assert.deepEqual(warnings('<div>\n<!-- a\n\n42\n\n</div>'), [
+      `${PAGE}:${ABOVE + 2}: ${AT_EMPTY_LINE}`,
+    ]);
+  });
+
+  it('stands beside what is said of the footnote below it', () => {
+    const found = warnings('> A[^1]\n> <!-- b\n\n[^1]: Note of more words');
+    assert.equal(found.length, 2, found.join('\n'));
+    assert.equal(found[0], `${PAGE}:${ABOVE + 2}: ${rest('quote')}`);
+    assert.match(
+      found[1],
+      /^01-a\/01-one\.md:8: footnotes show on the website/,
+    );
+  });
+
+  it('is one on a page read as MDX, which goes to Canvas and in an export', () => {
+    const found = warnings('<!-- b\n\n42', {
+      config: 'markdown:\n  mdx: true\n',
+    });
+    assert.deepEqual(found, [`${PAGE}:${ABOVE + 1}: ${PAGE_REST}`]);
+  });
+
+  for (const [what, body] of [
+    ['a fence', '```html\n<!-- a\n\n42\n```'],
+    ['an indented block', 'A\n\n    <!-- a\n\nB'],
+    ['a code span', 'Write `<!--` to start one.'],
+    ['a <script>', '<script>\n<!-- a\n</script>\n\nA'],
+    ['a comment that is closed', '<!-- a <!-- b\n\n42 -->\n\nC'],
+  ]) {
+    it(`has no warning in ${what}`, () => {
+      assert.deepEqual(warnings(body), []);
+    });
+  }
 });
 
 /**

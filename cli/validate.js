@@ -720,13 +720,17 @@ function srcsetWarnings(relativePath, raw, body) {
  * its line outside a tag runs over an empty line; one in a block of HTML ends
  * there with the block.
  *
+ * About one without a `-->` that is not among those: it hides the rest of the
+ * page, or of the quote, the list item or the footnote it is in. Of one that is
+ * cut the line above says more, so that one stands alone.
+ *
  * And about a `<!--` that starts none, behind other text on its line and with
  * its `-->` outside its paragraph or its cell: every output shows that one as
  * the text it is, with all that its author wrote behind it.
  */
-function cutCommentWarnings(relativePath, raw, body) {
+function commentWarnings(relativePath, raw, body) {
   const before = linesBefore(raw, body);
-  const { cut, asText } = hideComments(body);
+  const { cut, unclosed, asText } = hideComments(body);
   const shown = asText.map(
     (line) =>
       `${relativePath}:${before + line}: the \`<!--\` here starts no comment, so it is shown to students with what is behind it. A comment behind other text on its line has to close in its paragraph, and in a table in its cell: write the \`-->\` before the next empty line, or start the comment on a line of its own. For the characters themselves, write \`\\<!--\`.`,
@@ -743,7 +747,14 @@ function cutCommentWarnings(relativePath, raw, body) {
         ];
     return `${relativePath}:${before + line}: the comment that starts here ends ${end} is shown to students. ${advice}`;
   });
-  return [...ended, ...shown];
+  const open = unclosed.map(({ line, holder, isMoreBelow }) => {
+    const rest = holder === 'page' ? 'page' : `${holder} it is in`;
+    const below = isMoreBelow
+      ? ', and what is below that is shown to students'
+      : '';
+    return `${relativePath}:${before + line}: nothing closes the comment that starts here, so it hides the rest of the ${rest}${below}. Write the \`-->\` where the comment ends.`;
+  });
+  return [...ended, ...open, ...shown];
 }
 
 /**
@@ -1042,7 +1053,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       if (!readsMdx) {
         warnings.push(...tagWarnings(item.relativePath, raw, body, tokens));
       }
-      warnings.push(...cutCommentWarnings(item.relativePath, raw, body));
+      warnings.push(...commentWarnings(item.relativePath, raw, body));
 
       // Footnotes are GitHub Flavored Markdown, and the site and the exports
       // render them; the Canvas converter does not yet, so there the marker
@@ -1230,7 +1241,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       tokens = markdownTokens(content);
       if (!mdx) {
         warnings.push(...tagWarnings(file, raw, content, tokens));
-        warnings.push(...cutCommentWarnings(file, raw, content));
+        warnings.push(...commentWarnings(file, raw, content));
       }
       // The website makes a card of it here too. Without a `file_ref` it is a
       // page like any other.

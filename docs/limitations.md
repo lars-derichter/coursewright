@@ -109,7 +109,8 @@ Their short list, in full:
   item that holds such a comment, with a line of text below it, the website has
   a further line that is indented four spaces in the item too, and a `<!--`
   there is one more comment, where Canvas and an export print it. Close the
-  comment.
+  comment: `npx coursewright validate` warns about each that is open, with its
+  line.
 - **Text behind a comment that starts its line is not formatted on Canvas or in
   a PDF or Word export.** `<!-- note --> See **this** [page](02-setup.md)` is a
   sentence with bold text and a link on the website. To GitHub Flavored Markdown

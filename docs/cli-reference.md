@@ -306,12 +306,16 @@ A comment that ends before its `-->` gets a warning when something below it
 shows, since that may be a solution its author meant to hide: one between two
 tags, which
 [a blank line ends](limitations.md#the-website-and-the-exports-have-less-small-print),
-and one in a quote or a list item that the next quote or item ends. A comment
-that is hidden whole gets none, blank lines in it or not. A `<!--` that starts
-no comment gets a warning too: behind other text on its line it starts one only
-when its `-->` is in the same paragraph, or the same cell of a table, and else
-the website, Canvas and an export show it as text with everything behind it. One
-written as `\<!--` or in code is meant as text and gets none.
+and one in a quote or a list item that the next quote or item ends. Any other
+comment without a `-->` gets a warning that says what it hides: the rest of the
+page, or the rest of the quote, the list item or the footnote it is in, below
+which the text shows again. A typing error, `->`, is enough for that. A comment
+that is closed and hidden whole gets none, blank lines in it or not. A `<!--`
+that starts no comment gets a warning too: behind other text on its line it
+starts one only when its `-->` is in the same paragraph, or the same cell of a
+table, and else the website, Canvas and an export show it as text with
+everything behind it. One written as `\<!--` or in code is meant as text and
+gets none.
 
 A link to a folder, `[next](../02-next/)`, is an error in every form, with a
 page of that folder to link to instead: the website has no page at the name of a

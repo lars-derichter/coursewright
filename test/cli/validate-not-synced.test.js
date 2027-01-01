@@ -60,7 +60,6 @@ describe('a player in HTML in a course that uses Canvas', () => {
     ['a comment over more lines', `A\n\n<!--\n${PLAYER}\n\nB\n-->\n\nC`],
     ['a comment in a sentence', `Watch <!-- ${PLAYER} --> this.`],
     ['a comment in a block of HTML', `<div>\n<!-- ${PLAYER} -->\n</div>`],
-    ['a comment nothing closes', `A\n\n<!-- later\n\n${PLAYER}`],
     ['a code span', `Avoid \`${PLAYER}\`.`],
     ['a code block', `\`\`\`html\n${PLAYER}\n\`\`\`\n\n    ${PLAYER}`],
   ]) {
@@ -68,6 +67,12 @@ describe('a player in HTML in a course that uses Canvas', () => {
       assert.deepEqual(warnings(body, { onCanvas: true }), []);
     });
   }
+
+  it('has none in a comment nothing closes, which has its own', () => {
+    const found = warnings(`A\n\n<!-- later\n\n${PLAYER}`, { onCanvas: true });
+    assert.equal(found.length, 1, found.join('\n'));
+    assert.match(found[0], /nothing closes the comment that starts here/);
+  });
 
   for (const [what, body, also] of [
     ['after a comment', `<!-- a --> ${PLAYER}\n\n<!-- b -->`],

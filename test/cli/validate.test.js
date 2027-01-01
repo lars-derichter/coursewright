@@ -719,10 +719,12 @@ describe('validateModules — footnotes', () => {
     ]) {
       writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
       const { warnings } = runOnCanvas();
-      assert.equal(warnings.length, 1, body);
+      // The comment has a line of its own, about what it hides.
+      assert.equal(warnings.length, 2, body);
+      assert.match(warnings[0], /nothing closes the comment that starts here/);
       assert.ok(
-        warnings[0].startsWith(`01-module/01-page.md:${line}: footnotes show`),
-        warnings[0],
+        warnings[1].startsWith(`01-module/01-page.md:${line}: footnotes show`),
+        warnings[1],
       );
     }
   });
@@ -735,7 +737,9 @@ describe('validateModules — footnotes', () => {
       '- A claim.[^1]\n\n  <!-- later\n\n  [^1]: The source.',
     ]) {
       writeItem('01-page.md', `---\ntitle: Page\n---\n\n${body}\n`);
-      assert.deepEqual(runOnCanvas().warnings, [], body);
+      const { warnings } = runOnCanvas();
+      assert.equal(warnings.length, 1, body);
+      assert.match(warnings[0], /nothing closes the comment that starts here/);
     }
   });
 
