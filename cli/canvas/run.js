@@ -900,6 +900,7 @@ async function runCommand(command, options = {}) {
     leftLocked: [],
     leftOpen: [],
     besideRenamed: [],
+    wentOver: [],
     madePlace: [],
     opened: [],
     leftRenamed: [],
@@ -1011,6 +1012,8 @@ async function runCommand(command, options = {}) {
     otherFolder: outcome.otherFolder,
     madePlace: (outcome.madePlace ?? []).map(withModule),
     besideRenamed: outcome.besideRenamed,
+    wouldGoOver: ahead.wentOver,
+    wentOver: outcome.wentOver,
     lostComments,
     // Who asks what this run held, in the words of the command.
     outsideNext:

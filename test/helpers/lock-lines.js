@@ -7,6 +7,8 @@ const TITLES = [
   ['opened', /^(Would be opened|Opened) on Canvas for a published file/],
   ['open', /^Open on Canvas.* with an unpublished file item here/],
   ['beside', /^(Would be open|Open) on Canvas beside a file somebody renamed/],
+  // Not about a lock alone, but held to the run in the same way.
+  ['namesake', /^A file of that name (is|was) on Canvas already/],
 ];
 
 /**
@@ -32,10 +34,11 @@ function linesOf(output) {
         id: /\(Canvas file (\d+)\)/.exec(line)?.[1] ?? null,
         hangsOn: said && (said.startsWith('other') ? 'others' : 'same'),
         // The other line with a condition: it stands, and half of it hangs.
-        goesOver: /contents here would go over it( if it has others)?/.exec(
-          line,
-        ),
-        wentOver: line.includes('the contents here went over it'),
+        goesOver:
+          /contents here would go over it( if it has others)?|would take the place of/.exec(
+            line,
+          ),
+        wentOver: /the contents here went over it|took the place of/.test(line),
       });
     }
   }
@@ -83,7 +86,8 @@ const wentOver = (output) =>
 const wouldGoOver = (preview, hasSame) =>
   linesOf(preview)
     .filter(
-      ({ goesOver, ...line }) => goesOver && !(goesOver[1] && hasSame(line)),
+      ({ goesOver, ...line }) =>
+        goesOver && !((goesOver[1] || line.hangsOn) && hasSame(line)),
     )
     .map(({ ref }) => ref)
     .sort();

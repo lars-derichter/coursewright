@@ -24,6 +24,7 @@ const play = (lists = {}) => ({
   leftLocked: [],
   leftOpen: [],
   besideRenamed: [],
+  wentOver: [],
   madePlace: [],
   opened: [],
   hadLocked: new Map(),

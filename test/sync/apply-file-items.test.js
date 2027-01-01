@@ -1636,6 +1636,7 @@ describe('rows that name a file an upload replaced', () => {
       canvasContent: new Map(),
       goneItems: new Set(),
       foundLocked: new Set(),
+      inTheWay: new Map(),
       earlierUploads: new Map(),
       replacedFiles: new Set(),
       closedByItems: new Map(),

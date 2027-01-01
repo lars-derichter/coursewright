@@ -529,6 +529,8 @@ const WOULD_RENAME_THERE_TITLE = 'Would be given another name on Canvas';
 const BESIDE_RENAMED_TITLE =
   'Open on Canvas beside a file somebody renamed and locked there';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
+const NAMESAKE_TITLE = 'A file of that name was on Canvas already';
+const IS_NAMESAKE_TITLE = 'A file of that name is on Canvas already';
 const ADOPTED_TITLE = 'Adopted (matched to something already in Canvas)';
 const WOULD_ADOPT_TITLE =
   'Would be adopted (matched to something already in Canvas)';
@@ -647,6 +649,75 @@ function besideRenamedLines(files, { ahead = false } = {}) {
         : 'Lock the new one in the Files area of the course if students ' +
           'should not have it.'),
   );
+}
+
+/**
+ * That the contents here went over those of a file nobody here knew of, in the
+ * line of a file that was locked. In a preview the id in the line is the one that
+ * file has now.
+ */
+const goesOverIt = ({ wentOver, was }, { ahead = false } = {}) => {
+  if (!wentOver) return '';
+  if (!ahead) {
+    return (
+      ', and the contents here went over it' +
+      (was == null ? '' : ` (it was Canvas file ${was})`)
+    );
+  }
+  const others = wentOver === 'maybe' ? ' if it has others' : '';
+  return `, and the contents here would go over it${others}`;
+};
+
+/**
+ * The files that were on Canvas in the place of one here and that no row here
+ * named, each with the id it had and with what sent the upload: one that the
+ * contents here went over, and a locked one that had them already.
+ */
+function namesakeLines(files, { ahead = false, verbose } = {}) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  const names = files.map(
+    ({ ref, fileId, was, itemPath, closed, wentOver, maybe }) => {
+      const start = `  - ${ref}${ahead ? '' : idOf(fileId)}, for ${itemPath}; `;
+      const there = `Canvas file ${was}`;
+      const locks = { now: 'be locked', stays: 'stay locked' }[closed];
+      if (ahead && locks && wentOver !== true) {
+        return (
+          `${start}${there} would ${locks}` +
+          (wentOver
+            ? goesOverIt({ wentOver }, { ahead })
+            : ', and has the contents of here already') +
+          onlyIf(maybe)
+        );
+      }
+      const isLocked = closed === 'now' ? 'is locked now' : 'stays locked';
+      if (!wentOver) {
+        return `${start}it had the contents of here already, and ${isLocked}`;
+      }
+      return (
+        `${start}it ${ahead ? 'would take' : 'took'} the place of ${there}` +
+        (locks ? `, and ${ahead ? `would ${locks}` : isLocked}` : '') +
+        onlyIf(wentOver === 'maybe' ? 'others' : maybe)
+      );
+    },
+  );
+  const over = files.some(({ wentOver }) => wentOver);
+  const loses =
+    `Canvas keeps one file of a name in a folder: the links to ${it} ` +
+    (ahead
+      ? `would lead to the contents here, and what ` +
+        `${one ? 'it holds' : 'they hold'} would be gone from Canvas. To keep ` +
+        `${it}, give ${it} another name in the Files area of the course before ` +
+        'the run.'
+      : `lead to the contents here now, and what ${one ? 'it' : 'they'} held ` +
+        'is gone from Canvas. If somebody needs that, upload it there again ' +
+        'under another name.');
+  return [
+    ...firstNames(names, { verbose }),
+    `  Nothing here ${ahead ? 'has' : 'had'} a record of ${it}, so somebody ` +
+      `else may have put ${it} there.${over ? ` ${loses}` : ''}`,
+  ];
 }
 
 /** The files of file items that are in the folder of another module there. */
@@ -894,6 +965,7 @@ function closedForItemLines(files, { ahead = false } = {}) {
   return [
     ...closedUploads(
       files.filter(({ closedBy, movedLock }) => closedBy && !movedLock),
+      { ahead },
     ),
     ...movedLocks(
       files.filter(({ movedLock, kept }) => movedLock && !kept),
@@ -954,9 +1026,9 @@ function foundLocked(files) {
   const it = one ? 'it' : 'them';
   return [
     ...files.map(
-      ({ ref, fileId, pages, closes, wentOver }) =>
+      ({ ref, fileId, pages, closes, ...over }) =>
         `  - ${ref} (Canvas file ${fileId})${onPages(pages)}; ${closes} is ` +
-        `on it now${wentOver ? ', and the contents here went over it' : ''}`,
+        `on it now${goesOverIt(over)}`,
     ),
     `  ${one ? 'It was' : 'They were'} locked before this run, which left ` +
       `${it} locked: somebody may have locked ${it} in Canvas on purpose. ` +
@@ -989,6 +1061,7 @@ function foundClosed(files, { ahead = false } = {}) {
     maybe,
     hadLocked,
     wentOver,
+    was,
   }) =>
     `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closes} ` +
     (closers
@@ -997,10 +1070,7 @@ function foundClosed(files, { ahead = false } = {}) {
       : closerOff !== 'came'
         ? 'is on it'
         : (ahead ? 'would be on it' : 'is on it now') +
-          (wentOver
-            ? `, and the contents here ${ahead ? 'would go' : 'went'} over it` +
-              (wentOver === 'maybe' ? ' if it has others' : '')
-            : '')) +
+          goesOverIt({ wentOver, was }, { ahead })) +
     (closers ? '' : lockedBy({ hadLocked }, { ahead })) +
     onlyIf(maybe);
   const why = closerOff
@@ -1063,8 +1133,8 @@ function wouldLeaveFoundLines(files) {
     ...files.map(
       ({ ref, fileId, pages, closes, wentOver, maybe }) =>
         `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closes} would be on it` +
-        (wentOver ? ', and the contents here would go over it' : '') +
-        (wentOver === 'maybe' ? ' if it has others' : onlyIf(maybe)),
+        goesOverIt({ wentOver }, { ahead: true }) +
+        (wentOver === 'maybe' ? '' : onlyIf(maybe)),
     ),
     `  The run would leave ${it} locked: somebody may have locked ${it} in ` +
       'Canvas on purpose. So the file item would be unpublished on Canvas, ' +
@@ -1084,14 +1154,16 @@ const thosePages = (files) =>
  * opens nothing, because no run writes into it before the author has said what
  * becomes of it.
  */
-function closedUploads(files) {
-  return [
-    ...closedUploadGroup(files.filter(({ closerGone }) => !closerGone)),
-    ...closedUploadGroup(files.filter(({ closerGone }) => closerGone)),
-  ];
+function closedUploads(files, { ahead = false } = {}) {
+  return [false, true].flatMap((isGone) =>
+    closedUploadGroup(
+      files.filter(({ closerGone }) => (closerGone === true) === isGone),
+      { ahead },
+    ),
+  );
 }
 
-function closedUploadGroup(files) {
+function closedUploadGroup(files, { ahead }) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
@@ -1112,10 +1184,11 @@ function closedUploadGroup(files) {
       ', then sync. If not, take the link off the page.';
   return [
     ...files.map(
-      ({ ref, fileId, pages, closedBy, maybe }) =>
+      ({ ref, fileId, pages, closedBy, maybe, ...over }) =>
         `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}; ` +
         `${[...closedBy].sort().join(' and ')} ` +
-        `${closedBy.length === 1 ? 'closes' : 'close'} it${onlyIf(maybe)}`,
+        `${closedBy.length === 1 ? 'closes' : 'close'} it` +
+        `${goesOverIt(over, { ahead })}${onlyIf(maybe)}`,
     ),
     `  Students cannot open ${it} from ${thosePages(files)}, new contents and ` +
       'all. A file item that says `published: false` closes its file wherever ' +
@@ -1143,9 +1216,10 @@ function leftLockedGroup(files, { ahead = false } = {}) {
         `${it} locked: somebody may have locked ${it} in Canvas on purpose. `;
   return [
     ...files.map(
-      ({ ref, fileId, pages, maybe, hadLocked }) =>
+      ({ ref, fileId, pages, maybe, hadLocked, ...over }) =>
         `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}` +
         (files[0].itemGone ? lockedBy({ hadLocked }, { ahead }) : '') +
+        goesOverIt(over, { ahead }) +
         onlyIf(maybe),
     ),
     `  Students cannot open ${it} from ${thosePages(files)}. ${why}` +
@@ -1661,6 +1735,17 @@ function buildReport(report, options = {}) {
   section(LEFT_RENAMED_TITLE, leftRenamedLines(options.leftRenamed || []));
   section(OTHER_FOLDER_TITLE, otherFolderLines(options.otherFolder || []));
   section(
+    IS_NAMESAKE_TITLE,
+    namesakeLines(options.wouldGoOver || [], {
+      ahead: true,
+      verbose: options.verbose,
+    }),
+  );
+  section(
+    NAMESAKE_TITLE,
+    namesakeLines(options.wentOver || [], { verbose: options.verbose }),
+  );
+  section(
     BESIDE_RENAMED_TITLE,
     besideRenamedLines(options.besideRenamed || []),
   );
@@ -2131,6 +2216,7 @@ const QUIET_SECTIONS = new Set([
   ORPHAN_FORGOTTEN_TITLE,
   LEFT_RENAMED_TITLE,
   BESIDE_RENAMED_TITLE,
+  NAMESAKE_TITLE,
   LOST_COMMENTS_TITLE,
   OUTSIDE_TITLE,
   RENAMES_TITLE,

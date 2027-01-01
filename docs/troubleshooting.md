@@ -659,9 +659,10 @@ on Canvas, and would be left locked".
 
 It also names a new file item that says `published: true`, when somebody had
 uploaded a file by that name to that folder in Canvas and locked it. The line
-then says that the contents here went over it: the file in Canvas has the
-contents of the course now, and the lock it had. If those contents were not
-yours to replace, ask whoever put the file there, and give yours another name.
+then says that the contents here went over it, with the id the file had: the
+file in Canvas has the contents of the course now, and the lock it had. If those
+contents were not yours to replace, ask whoever put the file there, and give
+yours another name.
 
 The line names a second item when an unpublished file item of the course itself
 closes the file: its own file is gone here, and no prune has taken the item off
@@ -743,6 +744,26 @@ either. A dry run and `status` announce it before anything is sent, under "Would
 be open on Canvas beside a file somebody renamed and locked there". To keep the
 lock, give the file in Canvas its old name back before you push: your contents
 then go over it, and it stays locked.
+
+### "A File of That Name Was on Canvas Already" in the Report
+
+A page or a file item here sends a new file, and Canvas had a file of that name
+in that folder which nothing here has a record of. Somebody else may have
+uploaded it in **Files**, or the sync state was reset since a run of yours put
+it there. Canvas keeps one file of each name in a folder, so your file takes its
+place: the links to the old one lead to yours from then on, and what the old one
+held is gone from Canvas. The line gives the id the old file had.
+
+A dry run and `status` say it beforehand, under "A file of that name is on
+Canvas already", and that is the moment to act. Look at the file in **Files**:
+when it is somebody's own, give it another name there, or give yours another
+name here. Where the line ends in "if that file has other contents than here",
+the two are of the same size, and only the run finds out whether they differ.
+
+A file that was locked stays locked. When a page that students can see shows it,
+or a published file item is on it, its line is under
+["Locked on Canvas, and left locked"](#locked-on-canvas-in-the-report) instead,
+and says there that the contents here went over it.
 
 ### "In Another Folder on Canvas than Here" in the Report
 

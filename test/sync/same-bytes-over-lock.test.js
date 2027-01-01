@@ -204,9 +204,10 @@ describe('the bytes of a file that somebody locked on Canvas', () => {
     );
     course.write(PAGE, LINKING);
     const line = `  - ${DOCX} (Canvas file ${id}), on ${PAGE}; ${ITEM} `;
+    const over = ', and the contents here would go over it if it has others';
     for (const [command, flags, words] of [
-      ['push', { dryRun: true }, 'closes it'],
-      ['status', {}, 'closes it'],
+      ['push', { dryRun: true }, `closes it${over}`],
+      ['status', {}, `closes it${over}`],
       ['push', {}, 'closes it'],
     ]) {
       course.canvas.reset();

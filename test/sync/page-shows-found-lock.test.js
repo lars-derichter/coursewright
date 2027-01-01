@@ -55,7 +55,11 @@ async function withTheirs(t, { bytes, shown }) {
 const fileOf = (course) =>
   course.canvas.file(course.state().modules['01-start'].items[ITEM].canvas_id);
 
-/** The lines about a lock, without the ids and in one tense. */
+/**
+ * The lines about a lock, without the ids and in one tense. Whether the contents
+ * here go over the file is left out: a preview does not know it of a file of the
+ * same size.
+ */
 const lockLines = (out) =>
   [
     ...out.matchAll(
@@ -64,6 +68,10 @@ const lockLines = (out) =>
   ].map(([, lines]) =>
     lines
       .replaceAll('would be on it', 'is on it now')
+      .replaceAll(
+        /, and the contents here (?:would go|went) over it(?: if it has others| \(it was Canvas file \d+\))?/g,
+        '',
+      )
       .replaceAll(/ \(Canvas file \d+\)/g, ''),
   );
 

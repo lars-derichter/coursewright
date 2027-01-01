@@ -1544,18 +1544,27 @@ published one leaves a locked file locked. An unpublished one locks its file
 after the upload whether or not the file was locked before, and asks so as not
 to send a locked file the bytes it has.
 
+The same list says that an open file is in that place which no row names: a
+colleague's own, that the upload is to replace (`openInPlace`, decision 105). No
+lock is at stake, so the upload goes ahead. The report names the file with the
+id it had (`nameNamesakes`), as it names a locked one: in the line about its
+lock where it has one, and under "A file of that name was on Canvas already"
+otherwise. A preview knows the size of an open file and not its bytes, so at the
+same size its line hangs on that.
+
 The question is about one folder, so the folder answers it and not the course
 (decision 75, `filesInPlace`): one request to find the folder by its path, and
 its list, one request for every hundred files in it. Each folder is asked once a
 run, and one that is not on Canvas yet has no list to read. The first page of
 the course's own list goes before that. In a course of up to a hundred files it
 is the whole list, and answers for every folder in one request, with one more to
-find the folder when a file of that name is in it. In a larger one it says how
-many pages there are, and the run reads on where the rest takes no more requests
-than the folders still to ask, counted at two each (`foldersToAsk`): a first
-push that brings forty modules with a file each into a course with 3,000 files
-reads its thirty-one pages. Where Canvas does not say how many pages there are,
-the run reads on for more than ten folders.
+find the folder when a locked file of that name is in it, or an open one that no
+row names. In a larger one it says how many pages there are, and the run reads
+on where the rest takes no more requests than the folders still to ask, counted
+at two each (`foldersToAsk`): a first push that brings forty modules with a file
+each into a course with 3,000 files reads its thirty-one pages. Where Canvas
+does not say how many pages there are, the run reads on for more than ten
+folders.
 
 So these are the runs that ask it, and no other does
 (`test/sync/files-list.test.js`):

@@ -3552,6 +3552,20 @@ migration, which `npx coursewright migrate` carries out and
   is not opened now, and a message says so, as it does for **Open External
   Link**.
 
+- **A run names the file on Canvas that an upload takes the place of.** Canvas
+  keeps one file of each name in a folder. When a colleague had put their own
+  `plan.png` in the folder of a module, and a page here came to show a new
+  `_files/plan.png`, the upload replaced theirs, and no line of the run or of
+  its previews said so. Each now names it with the id it had, under "A file of
+  that name was on Canvas already", and a dry run and `status` say it
+  beforehand, while there is still time to give that file another name. So does
+  a file that was locked and that an unpublished file item here comes to. Where
+  a page shows a locked one, or a published file item is on it, the line about
+  its lock says that the contents here went over it, and which file it was. What
+  is uploaded and what is locked does not change. It takes one request for each
+  folder in which such a file may be, and none in a course without one. See
+  [Troubleshooting](docs/troubleshooting.md#a-file-of-that-name-was-on-canvas-already-in-the-report).
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

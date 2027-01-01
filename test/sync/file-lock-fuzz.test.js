@@ -65,7 +65,7 @@ const { hashText } = require('../../lib/project/hash');
  *
  * Every seed runs in each variant: as it is, with a lock Canvas refuses, with a
  * colleague who locks a file of their own under a name from here or throws a page
- * away, with a run that dies, and with a write or an answer that is lost. Three
+ * away, with one who leaves such a file open, with a run that dies, and with a write or an answer that is lost. Three
  * more draw edits that bring one line of a preview each (`openOrShow`): as they
  * are, with a run cut between an upload and its answer, and with a read that
  * Canvas refuses. So the range here is small, and `npm test` takes about as long
@@ -475,6 +475,34 @@ function meddle(r, world, course) {
   return said;
 }
 
+/**
+ * A colleague's open file in the place of a binary that is not there yet, with
+ * the contents of here or others, and a page or a file item that comes to send
+ * the binary over it. Says what it did.
+ */
+function leaveOpen(r, world, course) {
+  const holds = (itemPath) => world.hasNext || !itemPath.startsWith('02-next');
+  const there = filesOnCanvas(course);
+  const free = BINARIES.filter((ref) => !there.has(ref) && holds(ref));
+  if (free.length === 0) return undefined;
+  const ref = r.pick(free);
+  const bytes = r.pick([world.bytes[ref], 'zz', 'theirs']);
+  course.canvas.addFile({
+    folder: path.posix.dirname(ref),
+    name: path.posix.basename(ref),
+    bytes,
+    published: true,
+  });
+  const from = r.pick([...PAGES, ...WRAPPERS].filter(holds));
+  if (PAGES.includes(from)) {
+    const { refs } = world.pages[from];
+    world.pages[from].refs = [...new Set([...refs, ref])];
+  } else {
+    world.wrappers[from] = { published: r.chance(0.5), ref };
+  }
+  return `${ref} with "${bytes}" open in Canvas, for ${from}`;
+}
+
 function isListed(course, row) {
   return Object.values(course.state().modules).some(
     ({ canvas_module_id: moduleId }) => {
@@ -597,6 +625,7 @@ async function runAndCheck(
     die = null,
     unansweredAt = null,
     renaming = false,
+    leaving = false,
     forbidden = false,
     afterRefusal = false,
   } = {},
@@ -726,12 +755,14 @@ async function runAndCheck(
     // id until Canvas answers; the report names the item. And after a
     // run that was refused the read of a file, a new item on it sent the same
     // bytes again, and an item that leaves that file reads as closed by somebody
-    // in Canvas: in doubt its next file is closed, and the report names it.
+    // in Canvas: in doubt its next file is closed, and the report names it. And an
+    // unpublished item that is gone on Canvas closes the file of its binary here,
+    // a colleague's open one of that name included, while its row has the old one.
     const told = [', and left locked', ' for'].flatMap((title) =>
       listedUnder(`Locked on Canvas${title}`, output),
     );
     if (
-      (renaming || forbidden || afterRefusal) &&
+      (renaming || leaving || forbidden || afterRefusal) &&
       told.some((line) => line.includes(`(Canvas file ${file.id})`))
     ) {
       continue;
@@ -909,6 +940,7 @@ async function runSeed(
     losing = false,
     renaming = false,
     meddling = false,
+    leaving = false,
     showing = false,
     cutting = false,
     forbidding = false,
@@ -920,6 +952,7 @@ async function runSeed(
   const renames = rng(seed + 200000);
   const meddles = rng(seed + 300000);
   const shows = rng(seed + 400000);
+  const opens = rng(seed + 500000);
   const world = firstWorld(r);
   if (showing || cutting || forbidding) world.bytes[OWN] = 'v1';
   let tree = treeOf(world);
@@ -954,6 +987,10 @@ async function runSeed(
         if (renamed) steps.push(renamed);
       }
       if (meddling) steps.push(...meddle(meddles, world, course));
+      if (leaving) {
+        const said = leaveOpen(opens, world, course);
+        if (said) steps.push(said);
+      }
       let leaves = false;
       if (showing || cutting || forbidding) {
         const said = openOrShow(shows, world, course);
@@ -998,7 +1035,7 @@ async function runSeed(
             ? await runAndCheck(course, command, options, { unansweredAt: at })
             : null;
         const die = breaks && how !== 'unanswered' && { at, [how]: true };
-        await runAndCheck(course, command, options, { die, renaming });
+        await runAndCheck(course, command, options, { die, renaming, leaving });
         // The run after it closed the file, so the first one was to: it had to
         // leave word, since no run may be the last for a while.
         assert.notEqual(
@@ -1054,6 +1091,13 @@ describe('the locks of the files of a random course', () => {
   it('hold when a colleague locks a file of that name or drops a page', async (t) => {
     for (const seed of SEEDS) {
       await runSeed(t, seed, { meddling: true });
+      mock.reset();
+    }
+  });
+
+  it('hold when a colleague has an open file of that name', async (t) => {
+    for (const seed of SEEDS) {
+      await runSeed(t, seed, { leaving: true });
       mock.reset();
     }
   });

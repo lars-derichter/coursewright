@@ -89,7 +89,10 @@ describe('a new published file item on a file somebody locked', () => {
         assert.deepEqual(publishing(course), []);
         assert.equal(fileOf(course).bytes.toString(), 'ours');
         assert.equal(rowOf(course).canvas_id === id, bytes === 'ours');
-        const says = / is on it now, and the contents here went over it\n/;
+        const says = new RegExp(
+          ' is on it now, and the contents here went over it ' +
+            `\\(it was Canvas file ${id}\\)\\n`,
+        );
         if (bytes === 'ours') assert.doesNotMatch(out, says);
         else assert.match(out, says);
 
