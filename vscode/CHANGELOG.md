@@ -101,6 +101,13 @@ that range.
   commands of its own. This one offers to uninstall it, once per version, and
   **Do Not Ask Again** ends the offer. Reloading the window finishes the
   uninstall. The offer goes in 2.2.
+- **Breaking:** `coursewright.nodePath` is read from your user settings only. In
+  a project's `.vscode/settings.json` it is ignored, under its old name
+  `courseManager.nodePath` too, because a project you cloned could name any
+  program there. Move it to your user settings if a project of yours sets it.
+- The extension works in a workspace that is not trusted, where VS Code used to
+  switch it off. It shows the tree and starts nothing; a command says how to
+  trust the workspace, and works once you have.
 
 ## 1.10.0 (2026-12-09)
 

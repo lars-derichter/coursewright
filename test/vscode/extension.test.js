@@ -2075,7 +2075,7 @@ describe('VS Code extension: CLI runner', () => {
     );
     assert.match(
       runner,
-      /const message = missingCliMessage\(workspaceRoot\);[\s\S]*?showErrorMessage\(`Coursewright: \$\{message\}`\)/,
+      /missingCliMessage\(workspaceRoot\)[\s\S]*?showErrorMessage\(`Coursewright: \$\{message\}`\)/,
       'the refusal has to say what is missing and what to do about it ' +
         '(`missingCliMessage`, pinned in helpers.test.js)',
     );

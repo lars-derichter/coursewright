@@ -12,10 +12,17 @@ const vscode = require('vscode');
  * new one is not set. VS Code no longer declares the old names, so `get`
  * returns only a value the author wrote in a settings file.
  *
+ * `nodePath` names a program, and a workspace does not get to choose one. The
+ * manifest keeps it out of the new name; no manifest declares the old one, so
+ * here it is taken from the user settings alone.
+ *
  * @param {string} key - The key below `coursewright.`.
  * @returns {unknown} The old setting's value, or undefined.
  */
 module.exports = function legacySettingName(key) {
   if (key !== 'previewPort' && key !== 'nodePath') return undefined;
-  return vscode.workspace.getConfiguration('courseManager').get(key);
+  const config = vscode.workspace.getConfiguration('courseManager');
+  return key === 'nodePath'
+    ? config.inspect(key)?.globalValue
+    : config.get(key);
 };

@@ -44,6 +44,12 @@
     "workspaceContains:course.config.yml",
     "workspaceContains:update-from-upstream.sh"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "The Course Manager shows the course. Its commands wait until you trust the workspace, because they run the Coursewright installed in the workspace itself."
+    }
+  },
   "main": "./extension.js",
   "contributes": {
     "configuration": {
@@ -58,8 +64,9 @@
         },
         "coursewright.nodePath": {
           "type": "string",
+          "scope": "machine",
           "default": "",
-          "markdownDescription": "The `node` executable Course Manager runs the course CLI with in the background. Leave it empty to use the first `node` on the PATH VS Code started with, the same one `npx coursewright` uses in a terminal. Set it when VS Code does not see that PATH; it must be Node.js 24 or later."
+          "markdownDescription": "The `node` executable Course Manager runs the course CLI with in the background. Leave it empty to use the first `node` on the PATH VS Code started with, the same one `npx coursewright` uses in a terminal. Set it when VS Code does not see that PATH; it must be Node.js 24 or later. It belongs in your user settings: VS Code ignores it in a workspace's."
         }
       }
     },

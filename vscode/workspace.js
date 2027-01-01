@@ -44,6 +44,27 @@ function validateWorkspace() {
   return root;
 }
 
+/**
+ * Why nothing may be started in this workspace, or null when it may.
+ *
+ * The CLI every command runs is the workspace's own code, under `node_modules/`
+ * or in `cli/`, so in a workspace the author has not trusted the extension
+ * reads files for the tree and starts no process. The two places that start one
+ * ask here: `execCli` in `runner.js`, before it asks a `node` for its version,
+ * and `cliAvailable` in `terminal.js`, for the pool and for Preview. They ask
+ * on every run, so nothing has to follow once the author gives the trust.
+ *
+ * @returns {string|null}
+ */
+function untrustedMessage() {
+  if (vscode.workspace.isTrusted) return null;
+  return (
+    'VS Code does not trust this workspace, and a command would run the ' +
+    'Coursewright installed in it. Run "Workspaces: Manage Workspace Trust" ' +
+    'from the Command Palette to trust it, then try again.'
+  );
+}
+
 /** Set once the version check has run, so it warns once per session. */
 let engineChecked = false;
 
@@ -80,6 +101,7 @@ function warnIfEngineOutOfRange(workspaceRoot, log) {
 
 module.exports = {
   getWorkspaceRoot,
+  untrustedMessage,
   validateWorkspace,
   warnIfEngineOutOfRange,
 };

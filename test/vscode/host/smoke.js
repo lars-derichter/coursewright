@@ -49,7 +49,7 @@ const path = require('path');
  *    use Canvas, turns true when `.canvas-sync.json` appears and false again
  *    when it goes, through the watcher in the host rather than a stub's.
  *
- * `test/vscode/host/run.js` boots it three times, and `CW_SMOKE_LAYOUT` says
+ * `test/vscode/host/run.js` boots it four times, and `CW_SMOKE_LAYOUT` says
  * which run this is. `legacy` opens a copy of the 1.x layout, and runs
  * every case above. `thin` opens a project that depends on the engine
  * instead of carrying it, with the CLI under `node_modules/coursewright` and
@@ -57,7 +57,8 @@ const path = require('path');
  * 6, 7 and 8) plus three of its own: the extension picks that folder, its tree
  * shows that project's modules, and the background runner starts the engine
  * the project installed and serves that project rather than the package's
- * own folder. `plain` opens a folder without a course, for the second half of
+ * own folder. `untrusted` opens that project as a workspace VS Code does not
+ * trust, where the tree is shown and nothing is started. `plain` opens a folder without a course, for the second half of
  * case 1 alone.
  *
  * What it is not: an end-to-end test of the commands. Nothing here writes to
@@ -267,7 +268,7 @@ check(
     );
     assert.equal(extensionUnderTest.packageJSON.main, './extension.js');
   },
-  [...ANY_LAYOUT, 'plain'],
+  [...ANY_LAYOUT, 'untrusted', 'plain'],
 );
 
 check('opens the 1.x-layout course, so the tree has a course to read', () => {
@@ -751,6 +752,81 @@ check(
   ['thin'],
 );
 
+check(
+  'takes no node executable from the settings of the workspace',
+  () => {
+    const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
+    const written = fs.readFileSync(
+      path.join(root, '.vscode', 'settings.json'),
+      'utf8',
+    );
+    assert.match(
+      written,
+      /"coursewright\.nodePath".*"courseManager\.nodePath"/,
+    );
+    const { setting } = extensionModule('settings.js');
+    assert.equal(setting('nodePath') || '', '');
+  },
+  ['thin', 'untrusted'],
+);
+
+// --- The thin layout, in a workspace that is not trusted ---
+
+check(
+  'shows the tree of a course in a workspace that is not trusted',
+  async () => {
+    assert.equal(
+      vscode.workspace.isTrusted,
+      false,
+      'the window trusts the folder, so this run shows nothing',
+    );
+    const ext = extension();
+    await waitFor(() => ext.isActive, WAKE_TIMEOUT_MS);
+    assert.equal(
+      ext.isActive,
+      true,
+      'VS Code does not run the extension in a workspace that is not trusted',
+    );
+    const { instance } = await liveTreeProvider();
+    assert.deepEqual(
+      (await instance.getChildren()).map((m) => m.moduleFolderName),
+      THIN_MODULES,
+    );
+  },
+  ['untrusted'],
+);
+
+check(
+  'starts no process in a workspace that is not trusted',
+  async () => {
+    // The module the runner spawns with, which every extension in this host
+    // shares.
+    const cp = require('child_process');
+    const original = cp.execFile;
+    const started = [];
+    cp.execFile = (...args) => {
+      started.push(args[0]);
+      return original(...args);
+    };
+    try {
+      const { runCliResult } = extensionModule('runner.js');
+      const outcome = await runCliResult(['--version']);
+      assert.equal(outcome.ok, false);
+      assert.match(outcome.error, /does not trust this workspace/);
+      await vscode.commands.executeCommand('coursewright.validate');
+      await vscode.commands.executeCommand('coursewright.preview');
+      assert.deepEqual(started, []);
+      assert.deepEqual(
+        vscode.window.terminals.map((terminal) => terminal.name),
+        [],
+      );
+    } finally {
+      cp.execFile = original;
+    }
+  },
+  ['untrusted'],
+);
+
 // --- Any layout, last, because it writes into the workspace ---
 
 check(
@@ -816,7 +892,7 @@ exports.run = async function run() {
   // still prints, ending in `# fail 0` and exit 0. So the case list has a
   // floor too, and it is asserted before the first case rather than after the
   // last, because a run that registered nothing has nothing to report.
-  const floor = { legacy: 12, thin: 9, plain: 2 }[LAYOUT];
+  const floor = { legacy: 12, thin: 10, untrusted: 4, plain: 2 }[LAYOUT];
   assert.ok(
     cases.length >= floor,
     `only ${cases.length} smoke cases registered for the ${LAYOUT} layout, ` +

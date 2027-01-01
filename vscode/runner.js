@@ -10,6 +10,7 @@ const {
   splitCliResult,
 } = require('./helpers');
 const { setting } = require('./settings');
+const { untrustedMessage } = require('./workspace');
 
 /**
  * The silent CLI runner, for the structural commands (new/rename/move/delete).
@@ -189,8 +190,9 @@ async function ensureCliNode(env) {
  */
 async function execCli(args, outcome) {
   const cliPath = cliEntryPoint(workspaceRoot);
-  if (!cliPath) {
-    const message = missingCliMessage(workspaceRoot);
+  const message =
+    untrustedMessage() ?? (cliPath ? null : missingCliMessage(workspaceRoot));
+  if (message !== null) {
     outcome.error = message;
     if (outcome.reportFailure) {
       vscode.window.showErrorMessage(`Coursewright: ${message}`);

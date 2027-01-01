@@ -238,7 +238,9 @@ const vscodeStub = {
         const value = settings[`${section}.${key}`];
         return value === undefined ? fallback : value;
       },
+      inspect: (key) => ({ globalValue: settings[`${section}.${key}`] }),
     }),
+    isTrusted: true,
     createFileSystemWatcher: () => ({
       onDidCreate: () => disposable(),
       onDidDelete: () => disposable(),
@@ -1654,6 +1656,35 @@ describe('VS Code extension: activated, and run', () => {
       fs.mkdirSync(path.join(workspace, 'cli'));
       fs.writeFileSync(path.join(workspace, 'cli', 'index.js'), '', 'utf8');
     }
+  });
+
+  it('starts nothing in a workspace that is not trusted, until it is', async () => {
+    // The CLI these run is the workspace's own code.
+    runner._forgetCliNode();
+    vscodeStub.workspace.isTrusted = false;
+    try {
+      assert.equal(await runCli(['validate']), false);
+      await registered['coursewright.validate']();
+      await registered['coursewright.preview']();
+      assert.deepEqual(spawns, [], 'no CLI in the background');
+      assert.deepEqual(versionChecks, [], 'no node asked for its version');
+      assert.deepEqual(of('terminal.create'), [], 'no terminal');
+      assert.deepEqual(of('terminal.send'), [], 'nothing typed');
+      const refusals = of('error').map((error) => error.text);
+      assert.equal(refusals.length, 3);
+      assert.equal(new Set(refusals).size, 1, 'and one sentence for all three');
+      assert.match(refusals[0], /does not trust this workspace/);
+      assert.match(refusals[0], /Workspaces: Manage Workspace Trust/);
+    } finally {
+      vscodeStub.workspace.isTrusted = true;
+    }
+
+    // Trust given in this window: no reload, no second activation.
+    events = [];
+    assert.equal(await runCli(['validate']), true);
+    await registered['coursewright.validate']();
+    assert.equal(of('terminal.send').length, 1);
+    assert.deepEqual(of('error'), []);
   });
 
   it('keeps the queue moving when the spawn itself throws', async () => {

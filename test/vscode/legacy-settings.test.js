@@ -43,11 +43,13 @@ describe('the old extension setting names', () => {
   describe('read through the settings', () => {
     let realResolve;
     let values;
+    /** The scope the values are set at, as `inspect` names it. */
+    let scope = 'globalValue';
     const vscodeStub = {
       workspace: {
         getConfiguration: (section) => ({
           get: (key) => values[`${section}.${key}`],
-          inspect: (key) => ({ globalValue: values[`${section}.${key}`] }),
+          inspect: (key) => ({ [scope]: values[`${section}.${key}`] }),
         }),
       },
     };
@@ -89,6 +91,24 @@ describe('the old extension setting names', () => {
       const { setting } = fresh();
       assert.equal(setting('previewPort'), 3100);
       assert.equal(setting('nodePath'), '/opt/node/bin/node');
+    });
+
+    it('takes the path of a program from the user settings only', () => {
+      // VS Code keeps a workspace out of the new name, which the manifest
+      // declares for the machine. Nothing declares the old one.
+      values = {
+        'courseManager.previewPort': 3100,
+        'courseManager.nodePath': './node_modules/.bin/node',
+      };
+      for (const at of ['workspaceValue', 'workspaceFolderValue']) {
+        scope = at;
+        try {
+          assert.equal(require(MODULE)('nodePath'), undefined, at);
+          assert.equal(require(MODULE)('previewPort'), 3100, at);
+        } finally {
+          scope = 'globalValue';
+        }
+      }
     });
 
     it('leaves the new name in charge once it is set', () => {

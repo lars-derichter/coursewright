@@ -39,7 +39,7 @@ const { killTree } = require('../../helpers/process-tree');
  *   system temp directory for this run and removed when it ends, the `.vsix`
  *   included. Two runs at once would otherwise install from, open and delete
  *   each other's.
- * - **It runs three times, against folders built in that one.** First
+ * - **It runs four times, against folders built in that one.** First
  *   the 1.x layout, where the CLI sits beside `course/` in `cli/index.js`:
  *   copies of `cli/`, `lib/`, `src/` and `package.json` with
  *   `starter/course/` and `starter/course.config.yml` beside them, which is
@@ -52,13 +52,14 @@ const { killTree } = require('../../helpers/process-tree');
  *   `CW_SMOKE_LAYOUT` to know which one it is in. A copy rather than a link
  *   of the engine's own folders, because Node follows links to their real
  *   path, and a CLI whose real path is this checkout would find a course
- *   here and could pass for serving the thin project without doing it. Last
- *   a folder that holds no course, where the extension has to stay asleep.
+ *   here and could pass for serving the thin project without doing it. Then
+ *   the thin project once more, as a workspace VS Code does not trust, and
+ *   last a folder that holds no course, where the extension stays asleep.
  * - **The run is bounded.** A wedged extension host is a CI job that never
  *   finishes rather than one that fails, and neither `runTests()` nor Electron
  *   has a timeout of its own. This spawns the host itself so it can kill the
  *   process tree when the bound is reached. Packaging, the install and each of
- *   the three host runs are stages with the whole bound each, and the message
+ *   the four host runs are stages with the whole bound each, and the message
  *   names the one that ran out of it.
  *
  * Environment:
@@ -133,7 +134,10 @@ const THIN_PROJECT_DIR = path.join(RUN_DIR, 'thin');
 const LEGACY_PROJECT_DIR = path.join(RUN_DIR, 'legacy');
 const THIN_USER_DATA_DIR = path.join(RUN_DIR, 'user2');
 
-/** The folder without a course the third run opens, and its window state. */
+/** The window state of the run that opens the thin project untrusted. */
+const UNTRUSTED_USER_DATA_DIR = path.join(RUN_DIR, 'user4');
+
+/** The folder without a course the last run opens, and its window state. */
 const PLAIN_DIR = path.join(RUN_DIR, 'plain');
 const PLAIN_USER_DATA_DIR = path.join(RUN_DIR, 'user3');
 
@@ -329,6 +333,33 @@ function buildThinProject() {
 }
 
 /**
+ * Settings a repository could bring along: a `node` of its own choosing, under
+ * the present name and the old one. Neither run of the thin project may use it.
+ */
+function nameNodeInWorkspace() {
+  const dir = path.join(THIN_PROJECT_DIR, '.vscode');
+  fs.mkdirSync(dir);
+  const planted = path.join(THIN_PROJECT_DIR, 'planted-node');
+  fs.writeFileSync(
+    path.join(dir, 'settings.json'),
+    JSON.stringify({
+      'coursewright.nodePath': planted,
+      'courseManager.nodePath': planted,
+    }),
+  );
+}
+
+/** Keep the question whether to trust the folder from covering the window. */
+function askNoTrust() {
+  const dir = path.join(UNTRUSTED_USER_DATA_DIR, 'User');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'settings.json'),
+    JSON.stringify({ 'security.workspace.trust.startupPrompt': 'never' }),
+  );
+}
+
+/**
  * Build a folder that is somebody's project and no course. It has a CLI of its
  * own where a course made from the 1.x template has one, which makes it no
  * course either.
@@ -379,7 +410,7 @@ function requirePassed(stage, { code, signal, timedOut }, timeoutMs, advice) {
 const MORE_TIME = 'Set CW_VSCODE_TIMEOUT_MS to give each stage longer.';
 
 /** The extension host's command line, for one folder and its window state. */
-function hostArgs(folder, userDataDir) {
+function hostArgs(folder, userDataDir, trusted) {
   return [
     folder,
     // The first two are what `@vscode/test-electron` passes on every
@@ -390,11 +421,9 @@ function hostArgs(folder, userDataDir) {
     '--disable-updates',
     '--skip-welcome',
     '--skip-release-notes',
-    // An untrusted folder opens in Restricted Mode, where an extension that
-    // has not declared itself safe for one — this one has not — is not
-    // activated at all, and every case below would fail for that reason
-    // rather than any real one.
-    '--disable-workspace-trust',
+    // A new folder opens in Restricted Mode, where the extension starts no
+    // process. That is what one of the runs is for, and the others are not.
+    ...(trusted ? ['--disable-workspace-trust'] : []),
     // Without it the editor starts a `chrome_crashpad_handler`, which Electron
     // puts in a session of its own: no kill of the host's process group or
     // tree reaches it, and now and then one outlived the host for good. There
@@ -477,7 +506,16 @@ async function main() {
       layout: 'thin',
       folder: THIN_PROJECT_DIR,
       userDataDir: THIN_USER_DATA_DIR,
-      build: buildThinProject,
+      build: () => {
+        buildThinProject();
+        nameNodeInWorkspace();
+      },
+    },
+    {
+      layout: 'untrusted',
+      folder: THIN_PROJECT_DIR,
+      userDataDir: UNTRUSTED_USER_DATA_DIR,
+      build: askNoTrust,
     },
     {
       layout: 'plain',
@@ -493,7 +531,7 @@ async function main() {
     const host = await spawnBounded(
       hosting,
       executable,
-      hostArgs(run.folder, run.userDataDir),
+      hostArgs(run.folder, run.userDataDir, run.layout !== 'untrusted'),
       timeoutMs,
       { CW_SMOKE_LAYOUT: run.layout },
     );

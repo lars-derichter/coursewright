@@ -7,6 +7,7 @@ const {
   shellQuote,
   terminalNumber,
 } = require('./helpers');
+const { untrustedMessage } = require('./workspace');
 
 /**
  * The shared terminals the streaming commands type into, and the quoting that
@@ -59,7 +60,7 @@ function quoterFor(flavour) {
 
 /**
  * Whether the workspace has a CLI for a typed command line to run, saying why
- * not when it has none.
+ * not when it has none or when VS Code does not trust the workspace it is in.
  *
  * Checked before anything is typed, for the case the guard exists for: a
  * project that depends on the engine and has not run `npm install`. There
@@ -69,10 +70,11 @@ function quoterFor(flavour) {
  * read npx's refusal, and nothing should be typed that cannot run.
  */
 function cliAvailable() {
-  if (cliEntryPoint(workspaceRoot)) return true;
-  vscode.window.showErrorMessage(
-    `Coursewright: ${missingCliMessage(workspaceRoot)}`,
-  );
+  const refusal =
+    untrustedMessage() ??
+    (cliEntryPoint(workspaceRoot) ? null : missingCliMessage(workspaceRoot));
+  if (refusal === null) return true;
+  vscode.window.showErrorMessage(`Coursewright: ${refusal}`);
   return false;
 }
 

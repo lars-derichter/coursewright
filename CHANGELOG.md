@@ -594,6 +594,14 @@ migration, which `npx coursewright migrate` carries out and
   refused ("the key uses a backslash"): rename the file, take the row the
   message names out of `.canvas-sync.json`, and push. See
   [The Folder Structure Is a Contract](docs/limitations.md#the-folder-structure-is-a-contract).
+- **For the VS Code extension:** `coursewright.nodePath`, the `node` the Course
+  Manager runs Coursewright with, is read from your user settings only. In a
+  project's `.vscode/settings.json` or in a workspace file it is ignored from
+  now on, and so is its old name `courseManager.nodePath`: a project you cloned
+  could name any program there, and the extension started it. If your project
+  sets it, move the line to your user settings (**Preferences: Open User
+  Settings (JSON)** in the Command Palette). Without it the extension uses the
+  first `node` on your PATH.
 
 ### New
 
@@ -3476,6 +3484,12 @@ migration, which `npx coursewright migrate` carries out and
   on the same course. The extension names the older one and asks, once per
   version. It removes nothing unless you choose **Uninstall**, and **Do Not Ask
   Again** ends the question.
+- **The Course Manager shows a course in a workspace you have not trusted.** VS
+  Code used to switch the extension off there. Now the tree is shown, and a
+  command that would run Coursewright says that the workspace has to be trusted
+  first, and how: Coursewright is installed in the project, so running it is
+  running the project's code. Once you trust the workspace the commands work,
+  without a reload.
 
 ### For Work on Coursewright Itself
 

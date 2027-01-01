@@ -534,8 +534,8 @@ the installed extension's own `runCli` and requires a clean exit, so it needs a
 Node.js 24 or later on the PATH the test window inherits. It reads and writes
 nothing, which is why it is the one CLI command the smoke test runs.
 
-It boots the editor three times. The first run opens a copy of the 1.x layout
-the launcher builds in the system temp directory, with the CLI in `cli/index.js`
+It boots the editor four times. The first run opens a copy of the 1.x layout the
+launcher builds in the system temp directory, with the CLI in `cli/index.js`
 beside the tutorial's `course/`, and runs all of the above, plus a seventh
 check: the engine version the extension reads from the project is inside the
 range its manifest declares. The second opens a thin project the launcher builds
@@ -550,14 +550,20 @@ checks two modules, which a CLI serving the tutorial's one module would not
 report. The engine there is a copy of `cli/`, `lib/`, `src/` and `package.json`
 with this checkout's `node_modules` linked in: a copy and not a link, because
 Node follows a link to its real path, and a CLI whose real path is this checkout
-would find a course here. The third opens a folder that holds no course, with a
-`cli/index.js` of its own that makes it none either, and asserts that the
-extension stays asleep there until one of its commands is run. `smoke.js` learns
-which run it is in from `CW_SMOKE_LAYOUT`.
+would find a course here. The thin project also brings a `.vscode/settings.json`
+that names a `node` of its own choosing, which the extension must not use. The
+third run opens the same project as a workspace VS Code does not trust, and
+asserts that the tree is there while the background runner, a terminal command
+and Preview start nothing. What happens once the workspace is trusted is checked
+against the stub alone, because in the editor only a click gives that trust. The
+last opens a folder that holds no course, with a `cli/index.js` of its own that
+makes it none either, and asserts that the extension stays asleep there until
+one of its commands is run. `smoke.js` learns which run it is in from
+`CW_SMOKE_LAYOUT`.
 
 It is not part of `npm test`. The first run downloads about 130MB of VS Code
 into `.vscode-test/` (gitignored, and cached in CI); after that a run is about
-half a minute for the three. The launcher makes one folder in the system temp
+half a minute for the four. The launcher makes one folder in the system temp
 directory for each run and removes it at the end, so two runs can go at once.
 
 Five things about how it is put together are load-bearing, and all five are easy
@@ -629,7 +635,7 @@ the editor's version says nothing about which Node the CLI needs. Running it
 against `stable` now and then is how you find out that the newest editor broke
 something. `CW_VSCODE_TIMEOUT_MS` moves the bound, which defaults to three
 minutes. Each stage has the whole of it: packaging the extension, installing it,
-and each of the three host runs. A stage that runs out of it is killed, and the
+and each of the four host runs. A stage that runs out of it is killed, and the
 message names it; packaging, which fetches `vsce` through `npx`, can take longer
 than the bound on a slow machine. The download of VS Code before it has no
 bound.

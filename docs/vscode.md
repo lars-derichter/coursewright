@@ -484,6 +484,11 @@ manager's shim answers for the version the project pins, and refuses to start
 the CLI when that is older than `engines.node` in `package.json`. The error
 names the `node` it found, its version and the version needed. A change to the
 setting takes effect on the next run; a change to PATH needs VS Code restarted.
+It is read from your user settings only, or from the remote settings in a remote
+window. A project's `.vscode/settings.json` cannot set it, nor its old name,
+because a project somebody else made must not choose the program that runs on
+your machine; VS Code says beside the line that the setting applies in user
+settings only.
 
 ## How It Works
 
@@ -549,6 +554,11 @@ setting takes effect on the next run; a change to PATH needs VS Code restarted.
   itself, the one that holds `course.config.yml`. Nothing is spawned in either
   case, and the terminal commands and Preview give the same message and type
   nothing.
+- The CLI both of them run is code in the open folder, so in a workspace VS Code
+  does not trust (Restricted Mode) the extension shows the tree and starts
+  nothing: no background run, no terminal command and no Preview. Each says so
+  and names **Workspaces: Manage Workspace Trust**, VS Code's own command for
+  it. Once you trust the workspace the next command runs, without a reload.
 - In a workspace with several folders, the course project is the first folder
   that holds `course.config.yml`, then the first that carries a CLI, then the
   first folder. The extension never looks above or below an open folder, so open
