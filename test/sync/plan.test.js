@@ -1763,7 +1763,12 @@ describe('plan: ordering', () => {
     );
     assert.equal(result.ordering.length, 1);
     assert.equal(result.ordering[0].skipped, true);
-    assert.match(result.ordering[0].reason, /does not understand/);
+    // After "<folder>: left as it is: " and before the full stop of the report.
+    assert.equal(
+      result.ordering[0].reason,
+      'it holds 1 module item of a type this version does not understand, ' +
+        'so its order stays exactly as it is on both sides',
+    );
     assert.deepEqual(result.ordering[0].unrecognised, ['AssessmentQuestion']);
 
     assert.deepEqual(result.unrecognised, [

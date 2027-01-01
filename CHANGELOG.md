@@ -3659,6 +3659,13 @@ migration, which `npx coursewright migrate` carries out and
   - `reset-sync-state` no longer says "it can be in the module twice" of a new
     file item that an earlier run never got into the module.
 
+- More lines of a report that said something else than what was so:
+  - "Ordering", for a module with an item of a type this version does not
+    understand, named the module twice and ended in two full stops ("01-start:
+    left as it is: 01-start holds 1 module item(s) of a type …"). It reads
+    "01-start: left as it is: it holds 1 module item of a type this version does
+    not understand, so its order stays exactly as it is on both sides."
+
 - The report's last three sections without an explanation have one in
   Troubleshooting:
   ["Conflicts resolved"](docs/troubleshooting.md#conflicts-resolved-in-the-report),
