@@ -974,6 +974,14 @@ migration, which `npx coursewright migrate` carries out and
   a definition: "a comment where the address belongs", with what to write. It
   reported `!-- todo --` as a file that is not there, and did so for a link in a
   comment as well, where it now says nothing.
+- `npx coursewright validate` and `npx coursewright check-links` say of
+  `[plan](<!-- old.md --> plan.md)` that the comment before the address is in
+  the way: the website makes no link of it and shows `[plan]( plan.md)`. Both
+  reported `!-- old.md --` as a file that is not there, and `validate` had that
+  as an error: it is a warning now, because the build passes, and `check-links`
+  lists it as before, so `npm run check` still stops on it. Both say the same of
+  a comment behind the address, `[plan](plan.md <!-- old.md -->)`, which neither
+  reported.
 - The website shows an image that takes its address from a definition,
   `![plan][p]` with `[p]: _files/plan.png`. It wrote the path into the page as
   typed and left the file out, so the image was broken on the published site.

@@ -104,15 +104,18 @@ function definedTargets(content) {
 
 /**
  * The addresses of a page that are a comment, `[plan](<!-- todo -->)`, where
- * that is the address of a link or an image (`commentAddresses`).
+ * that is the address of a link or an image, and the comments that stand
+ * beside one in its parentheses, `[plan](<!-- old --> plan.md)`
+ * (`commentAddresses`).
  *
  * @param {string} content - The whole file.
  * @param {boolean} mdx - Whether the website reads it as MDX.
- * @returns {{links: Set<string>, others: Set<string>}} `others` has those
- *   that stand before text that is no address, `[plan](<!-- old --> plan.md)`.
+ * @returns {{links: Set<string>, others: Array<{address: string, comment:
+ *   string, image: boolean, line: number, isBefore: boolean}>}} `line` is that
+ *   of the file.
  */
 function commentedLinks(content, mdx) {
-  const none = { links: new Set(), others: new Set() };
+  const none = { links: new Set(), others: [] };
   if (!content.includes('<!--')) return none;
   let body;
   try {
@@ -121,7 +124,13 @@ function commentedLinks(content, mdx) {
     return none; // `validate` says of such a page that it cannot be read.
   }
   const { links, others } = commentAddresses(body, mdx);
-  return { links: new Set(links.map(({ address }) => address)), others };
+  const above = content
+    .slice(0, content.length - body.length)
+    .split('\n').length;
+  return {
+    links: new Set(links.map(({ address }) => address)),
+    others: others.map((one) => ({ ...one, line: above + one.line - 1 })),
+  };
 }
 
 /**
@@ -255,12 +264,30 @@ function checkLinks(options = {}) {
       const commented = commentedLinks(content, mdx);
       for (const { target, line } of extractLinks(content)) {
         if (classify(target) !== 'relative') continue;
+        // `[plan](<!-- old.md --> plan.md)`, no link on the website.
+        const beside = commented.others.findIndex(
+          (one) =>
+            one.line === line &&
+            one.address === target.replaceAll('\r\n', '\n'),
+        );
+        if (beside !== -1) {
+          const [{ comment, image, isBefore }] = commented.others.splice(
+            beside,
+            1,
+          );
+          linksChecked += 1;
+          broken.push({
+            file: path.relative(root, file),
+            line,
+            target: comment,
+            reason: `a comment ${isBefore ? 'before' : 'behind'} the address, which makes this no ${image ? 'image' : 'link'}: take the comment out of the parentheses`,
+          });
+          continue;
+        }
         // `[plan](<!-- todo -->)`, which the website reads as an address in
         // angle brackets: no file is looked for, since `validate` says what it
-        // is. In a comment or in code it is no link. Before text that is no
-        // address it is none either, and is reported as the file it names, as
-        // `validate` does: the page shows its brackets.
-        if (isComment(target) && !commented.others.has(target)) {
+        // is. In a comment or in code it is no link.
+        if (isComment(target)) {
           if (!commented.links.has(target)) continue;
           linksChecked += 1;
           broken.push({

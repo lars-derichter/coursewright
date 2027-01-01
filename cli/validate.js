@@ -400,9 +400,23 @@ function addressProblems(
       `${relativePath}: the address of ${image ? 'an image' : 'a link'} is a comment, <${address}>, and the website build stops on it. Write the address where the comment stands, or take the brackets away.`,
     );
   }
-  // One of those is reported, and one in code or in a comment is no link.
-  const isDone = ({ address }) =>
-    isComment(address) && !commented.others.has(address);
+  // No build stops on these, so each is a warning: the page is made, and shows
+  // its students something else than its author meant.
+  for (const { comment, image, isBefore } of commented.others) {
+    unsure.push(
+      `${relativePath}: a comment, ${comment}, stands ${isBefore ? 'before' : 'behind'} the address of ${image ? 'an image' : 'a link'}, so the website makes no ${image ? 'image' : 'link'} of it and shows the brackets as text. Take the comment out of the parentheses.`,
+    );
+  }
+  // Those are reported, and one in code or in a comment is no link. Behind a
+  // comment the address is read as that comment, and right before one it runs
+  // on into it; before one with a space between, it is the address that was
+  // typed, and its file is looked for like any other.
+  const noLinks = new Set(
+    commented.others
+      .filter(({ address, isBefore }) => isBefore || address.includes('<!--'))
+      .map(({ address }) => address),
+  );
+  const isDone = ({ address }) => isComment(address) || noLinks.has(address);
   // An image behind a reference is to the website the same image written inline
   // (src/plugins/remark-reference-images.js), so it is that here from now on.
   const all = linksIn(raw, { mdx, tokens }).map((link) => ({

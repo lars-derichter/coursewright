@@ -300,7 +300,11 @@ A link or an image with a comment for an address, `[plan](<!-- todo -->)` or
 `[plan][p]` with `[p]: <!-- todo -->`, is an error: the website reads the
 comment's angle brackets as those around an address, and its build stops on the
 file it does not find. Write the address there, or take the brackets away. A
-comment behind a definition that no link uses gets no error.
+comment behind a definition that no link uses gets no error. A comment beside
+the address, before it in `[plan](<!-- old.md --> plan.md)` or behind it in
+`[plan](plan.md <!-- old.md -->)`, gets a warning: the build passes, and the
+website makes no link of either and shows the brackets as text, with the comment
+hidden. Take the comment out of the parentheses.
 
 A comment that ends before its `-->` gets a warning when something below it
 shows, since that may be a solution its author meant to hide: one between two
@@ -809,10 +813,12 @@ picture (the `src` of a `<video>`, an `<audio>`, a `<source>` and a `<track>`, a
 many links use it, and not at all when none does, as `validate` has it. A
 footnote is no link. A link in markdown inside a comment is checked, as
 `validate` checks it, and a definition there is not. An address that is itself a
-comment, `[plan](<!-- todo -->)`, is reported as one, with what to write, unless
-the link stands in a comment or in code. Links in code blocks and inline code
-are ignored, and addresses with a scheme (`https:`, `mailto:`, `tel:`) and
-site-absolute paths are left alone. Exits non-zero when any link is broken. See
+comment, `[plan](<!-- todo -->)`, or that has one beside it in the parentheses,
+`[plan](<!-- old.md --> plan.md)` or `[plan](plan.md <!-- old.md -->)`, is
+reported as that, with what to do, unless the link stands in a comment or in
+code. Links in code blocks and inline code are ignored, and addresses with a
+scheme (`https:`, `mailto:`, `tel:`) and site-absolute paths are left alone.
+Exits non-zero when any link is broken. See
 [pre-ship checks](customisation.md#pre-ship-checks) for the config key.
 
 ### `hooks install`

@@ -370,16 +370,42 @@ describe('checkLinks', () => {
       });
     }
 
-    // No link on the website, which shows the brackets. `validate` reports
-    // the file it names, and so does this command.
-    it('is the file it names before text that is no address', () => {
-      assert.deepEqual(brokenIn('[the plan](<!-- old.md --> 02-plan.md)'), [
-        [
-          5,
-          '!-- old.md --',
-          `no such file: ${path.join('course', '01-mod', '!-- old.md --')}`,
-        ],
-      ]);
+    // No link on the website, which shows the brackets as text.
+    it('is said to make no link before an address', () => {
+      const why = (what) =>
+        `a comment before the address, which makes this no ${what}: take the ` +
+        'comment out of the parentheses';
+      const body =
+        '[a](<!-- old.md --> 02-plan.md) ![b](<!-- x(1) --> b.png)\n\n' +
+        '`[c](<!-- old.md --> c.md)` <!-- [d](<!-- gone --> d.md)\n\n' +
+        '[e](<!-- old.md --> 02-plan.md) [f](<!-- old.md -->)';
+      for (const text of [body, body.replaceAll('\n', '\r\n')]) {
+        assert.deepEqual(brokenIn(text), [
+          [5, '<!-- old.md -->', why('link')],
+          [5, '<!-- x(1) -->', why('image')],
+          [9, '<!-- old.md -->', why('link')],
+          [9, '<!-- old.md -->', REASON],
+        ]);
+      }
+    });
+
+    // The same behind an address, which the website shows as text as well.
+    it('is said to make no link behind an address', () => {
+      const why = (what) =>
+        `a comment behind the address, which makes this no ${what}: take the ` +
+        'comment out of the parentheses';
+      const body =
+        '[a](02-plan.md <!-- old.md -->) ![b](b.png <!-- x(1) -->)\n\n' +
+        '`[c](c.md <!-- old.md -->)` <!-- [d](d.md <!-- gone -->\n\n' +
+        '[e](02-plan.md<!-- a\nb -->) [f](02-plan.md "Plan" <!-- old.md -->)';
+      for (const text of [body, body.replaceAll('\n', '\r\n')]) {
+        assert.deepEqual(brokenIn(text), [
+          [5, '<!-- old.md -->', why('link')],
+          [5, '<!-- x(1) -->', why('image')],
+          [9, '<!-- a b -->', why('link')],
+          [10, '<!-- old.md -->', why('link')],
+        ]);
+      }
     });
 
     it('leaves a file that is not there what it was', () => {
