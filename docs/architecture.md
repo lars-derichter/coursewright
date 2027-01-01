@@ -1385,12 +1385,20 @@ and what puts one on a file or takes one off. It does so on a copy of the sync
 state and on a stand-in for Canvas (`lib/sync/rehearsal.js`), which reads the
 real course and keeps every write to itself, and the end of the run then judges
 what is left. It answers a write as Canvas was measured to, down to the name
-with a number that a file gets when it moves to where its own is taken. So a
-rule about a lock is written once, and a function that a preview goes through
-makes its requests about files by `ctx.canvas`, never by the functions of
-`lib/canvas/` themselves. `test/sync/lock-lines.test.js` holds the three
-together for each line, and the fuzz test of the locks a dry run and its run on
-every seed, in what they say of a lock and in what they ask Canvas.
+with a number that a file gets when it moves to where its own is taken, also
+when the list that says so is read after the move (`nameNow`). A file item that
+is new from Canvas is played through as well (`rehearseFromCanvas`): where its
+file would go beside another one of its name, the uploads after it find it in
+their way, as in the run. Nothing is written here either, so what it would write
+is kept in `ctx.rehearses.written`, where `textOf` looks first. One thing that
+the run asks at its end a preview does not: which folder a file is in that an
+item took from another module (`nameOtherFolders`). `foreseeOtherFolders` says
+it by another file of the course in that folder. So a rule about a lock is
+written once, and a function that a preview goes through makes its requests
+about files by `ctx.canvas`, never by the functions of `lib/canvas/` themselves.
+`test/sync/lock-lines.test.js` holds the three together for each line, and the
+fuzz test of the locks a dry run and its run on every seed, in what they say of
+a lock and in what they ask Canvas.
 
 A preview asks Canvas what the run asks before its writes: the file behind each
 binary that goes up, a file whose item is gone on Canvas, and what is in a

@@ -3154,9 +3154,11 @@ migration, which `npx coursewright migrate` carries out and
   was gone, nothing was sent, and the report said "1 item updated, 1 item
   created". An edit that was not committed was spared by the git check. Such a
   binary now stays as it is, the run says so, and it goes to Canvas in the same
-  sync or with the next push. Where the file changed on Canvas as well, a pull
-  takes it and names the file it wrote over, and a sync follows `--conflict`.
-  See [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
+  sync or with the next push. Where somebody uploaded another version over that
+  file in Canvas as well, both are kept: theirs comes down beside yours with a
+  number in its name (`notes-4711.docx`), and no date and no `--conflict`
+  decides between the two. See
+  [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
 - `npx coursewright validate` says what will not sync in a course that uses
   Canvas alone. A player or a frame written as HTML, a file behind a definition
   (`[d]: _files/diagram.png`) and a footnote show on the website and in the
@@ -3575,6 +3577,25 @@ migration, which `npx coursewright migrate` carries out and
   the file by the name it has, and `--prune-canvas` deletes it. A file that an
   earlier release left this way is not known to any run: look for a name with a
   number that no file here has, and delete it in the Files area.
+
+- A dry run and `status` say of three more things what the run says: which names
+  files get, and where they are.
+  - A file that is new from Canvas and goes beside another file of its name here
+    is named, with both paths, under "Would be kept here beside another file of
+    that name", and by the run under "Kept here beside another file of that
+    name". Neither said so: the report named the file item and not its file. The
+    name that such a file then gets on Canvas is in the preview as well, under
+    "Would be given another name on Canvas".
+  - A file that moves to a folder on Canvas where its name is taken has the name
+    that Canvas will give it (`map-1.png`) in the preview. Where no list that
+    the run reads says what is in that folder, the preview says that it gets a
+    number if so.
+  - "Would be in another folder on Canvas than here" names a file that would
+    stay in the folder of another module. It does not ask Canvas which folder
+    that is, which the run does, and names a file of yours that is in it.
+
+  No command sends a request more for it. See
+  [Troubleshooting](docs/troubleshooting.md#kept-here-beside-another-file-of-that-name-in-the-report).
 
 ### For Work on Coursewright Itself
 

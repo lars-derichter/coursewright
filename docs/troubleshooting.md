@@ -776,6 +776,12 @@ for another file moves this one to its own folder, and moving it there in Canvas
 does no harm. When a page or another file item here still uses the old file, the
 new one goes to its own folder at once.
 
+A dry run and `status` say it beforehand, under "Would be in another folder on
+Canvas than here". They do not ask Canvas for the name of the folder, so the
+line names another file of yours that is in it, where there is one. Where there
+is none it ends in "unless that is …": the run asks, and has no line when the
+file is in the right folder after all.
+
 ### "Moved to Another Folder on Canvas" in the Report
 
 Canvas keeps one file of each name in a folder. You moved a file here to another
@@ -783,7 +789,10 @@ folder, and a new file with its name is in the old place. The old one was still
 in its old folder on Canvas, where the new one would have replaced it, so the
 run moved it to the folder it has here first. Links to it go on working, and a
 lock on it stays. Nothing needs doing. A dry run and `status` say it beforehand,
-under "Would be moved to another folder on Canvas".
+under "Would be moved to another folder on Canvas". Where a file of that name is
+in the new folder too, Canvas puts a number behind the name of the one that
+moves, and the line has that name (`map-1.png`). A preview that has not read
+what is in that folder says that it can happen.
 
 A file that is in the right folder already and only has the wrong name there is
 under "Given another name on Canvas" instead, and "Would be given another name
@@ -794,6 +803,22 @@ does no harm: the links, and the name of the file here, stay what they are.
 A run with `-m` moves such a file also when it is of a module the run leaves
 out, because the file of your module has nowhere else to go. The line says which
 module that is. Nothing else of it changes.
+
+### "Kept Here beside Another File of That Name" in the Report
+
+Somebody made a file item in Canvas, and the file it is for has the name of a
+file you have here that is another one: theirs, or the version of yours that
+they uploaded over it in Canvas while you changed yours. A file that is new from
+Canvas is not written over one that is here, and no date decides between the
+two. So theirs is here with its Canvas number in its name (`notes-4711.docx`),
+with the new file item on it, and yours is as it was. The line gives both paths.
+A sync sends yours under its own name, and theirs gets the name it has here on
+Canvas too: that line is under
+["Given another name on Canvas"](#moved-to-another-folder-on-canvas-in-the-report).
+
+Compare the two. To keep one, take the page link or the file item that names the
+other out of the course, and the file with it. A dry run and `status` say it
+beforehand, under "Would be kept here beside another file of that name".
 
 ### "Closed with Another File Item on the Same File" in the Report
 

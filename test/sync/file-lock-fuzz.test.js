@@ -6,6 +6,7 @@ const { filesCourse } = require('../helpers/files-course');
 const {
   foreseen,
   lockLines,
+  placesApart,
   previewOf,
   wentOver,
   wouldGoOver,
@@ -46,6 +47,8 @@ const { hashText } = require('../../lib/project/hash');
  *   Nor does it give up on an item halfway, which it says in a line of its own.
  *   One case is left out by name: a run in which Canvas refuses a write or gives
  *   no answer to one. Only that answer says so, and a preview sends no write.
+ *   So it is for what the two say of the folder and the name a file gets on
+ *   Canvas, apart from a line that hangs on what a preview does not ask.
  * - A `status` writes nothing either, and has the lines about a lock of the dry
  *   run of a sync that prunes nothing.
  * - The file that a file item here goes away from, in a run that works and with
@@ -760,6 +763,11 @@ async function runAndCheck(
       wouldGoOver(dry, hasSame),
       wentOver(output),
       `contents over a locked file\n${dry}\n${output}`,
+    );
+    assert.deepEqual(
+      placesApart(dry, output),
+      [],
+      `where a file is\n${dry}\n${output}`,
     );
     const answered = new Set(reads(course));
     assert.deepEqual(

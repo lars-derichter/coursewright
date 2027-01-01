@@ -512,6 +512,11 @@ const WOULD_LEAVE_RENAMED_TITLE =
 const LEFT_RENAMED_TITLE =
   'Left on Canvas (renamed there while a file item was on it)';
 const OTHER_FOLDER_TITLE = 'In another folder on Canvas than here';
+const WOULD_BE_IN_OTHER_TITLE =
+  'Would be in another folder on Canvas than here';
+const KEPT_BESIDE_TITLE = 'Kept here beside another file of that name';
+const WOULD_KEEP_BESIDE_TITLE =
+  'Would be kept here beside another file of that name';
 // What the command holds back: a push, a pull, and `status`, which writes to
 // neither side and says what a sync would do.
 const LEFT_HERE_TITLE =
@@ -720,14 +725,49 @@ function namesakeLines(files, { ahead = false, verbose } = {}) {
   ];
 }
 
-/** The files of file items that are in the folder of another module there. */
-function otherFolderLines(files) {
+/**
+ * The files from Canvas that came down for a new file item where another file of
+ * their name is, each under the name it got for that. Neither side won: both
+ * files are here, and both are on Canvas once a run has sent the one that was
+ * here.
+ */
+function keptBesideLines(files, { ahead = false, whereIsItem }) {
   if (files.length === 0) return [];
+  const one = files.length === 1;
   return [
     ...files.map(
-      ({ ref, fileId, itemPath, folder }) =>
-        `  - ${ref} (Canvas file ${fileId}): in ` +
-        `${folder === '' ? 'the top folder' : folder}, for ${itemPath}`,
+      ({ ref, beside, itemPath, fileId, name, maybe }) =>
+        `  - ${ref}, for ${whereIsItem(itemPath)}: ` +
+        `${ahead ? 'would be ' : ''}"${name}" from Canvas (Canvas file ` +
+        `${fileId}), beside ${beside}${onlyIf(maybe)}`,
+    ),
+    `  The ${one ? 'file' : 'files'} here ${ahead ? 'would stay' : 'stayed'} as ` +
+      `${one ? 'it is' : 'they are'}: a file that is new from Canvas is not ` +
+      'written over another one of its name. Compare the two. To be rid of one, ' +
+      'take out the page link or the file item that names it, and the file ' +
+      'with it.',
+  ];
+}
+
+/** The files of file items that are in the folder of another module there. */
+function otherFolderLines(files, { ahead = false } = {}) {
+  if (files.length === 0) return [];
+  // A preview does not ask for the folder, and can know only what else is in it.
+  const where = ({ folder, beside }) => {
+    if (folder !== undefined) return folder === '' ? 'the top folder' : folder;
+    return beside === undefined
+      ? 'the folder it is in now'
+      : `the folder that ${beside} is in`;
+  };
+  return [
+    ...files.map(
+      (file) =>
+        `  - ${file.ref}${idOf(file.fileId)}: ${ahead ? 'would stay ' : ''}in ` +
+        `${where(file)}, for ${file.itemPath}` +
+        (file.folder === undefined && file.beside === undefined
+          ? `, unless that is ${file.own}`
+          : '') +
+        onlyIf(file.maybe),
     ),
     '  A file item that goes to a file of the same name in another module keeps ' +
       'the file it has on Canvas, in the folder that one is in, with the links ' +
@@ -795,6 +835,10 @@ function madePlaceLines(files, { ahead = false, renamed = false } = {}) {
     ),
     '  Two files of one name do not fit in one folder on Canvas, so the file ' +
       (renamed ? 'gets another there. ' : 'goes to the folder it has here. ') +
+      (!renamed && listed.some(({ isUnseen }) => isUnseen)
+        ? 'Where a file of its name is in that folder already, it gets a ' +
+          'number behind its name. '
+        : '') +
       'The links to it keep working.',
   ];
 }
@@ -1733,7 +1777,22 @@ function buildReport(report, options = {}) {
     leftRenamedLines(options.wouldLeaveRenamed || [], { ahead: true }),
   );
   section(LEFT_RENAMED_TITLE, leftRenamedLines(options.leftRenamed || []));
+  section(
+    WOULD_BE_IN_OTHER_TITLE,
+    otherFolderLines(options.wouldBeInOther || [], { ahead: true }),
+  );
   section(OTHER_FOLDER_TITLE, otherFolderLines(options.otherFolder || []));
+  section(
+    WOULD_KEEP_BESIDE_TITLE,
+    keptBesideLines(options.wouldKeepBeside || [], {
+      ahead: true,
+      whereIsItem: (itemPath) => itemPath,
+    }),
+  );
+  section(
+    KEPT_BESIDE_TITLE,
+    keptBesideLines(options.keptBeside || [], { whereIsItem: run.lookup }),
+  );
   section(
     IS_NAMESAKE_TITLE,
     namesakeLines(options.wouldGoOver || [], {

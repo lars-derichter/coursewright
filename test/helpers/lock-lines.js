@@ -92,6 +92,66 @@ const wouldGoOver = (preview, hasSame) =>
     .map(({ ref }) => ref)
     .sort();
 
+/** The titles of the sections about where a file is on Canvas and its name. */
+const PLACES =
+  /^(Would be moved|Moved) to another folder on Canvas|^(Would be given|Given) another name on Canvas|^(Would be in|In) another folder on Canvas than here|^(Would be kept|Kept) here beside another file/;
+
+/**
+ * The lines of those sections in the tense of a run, each with whether it hangs
+ * on something, and whether the preview could not tell the name the file gets.
+ */
+function placeLines(output) {
+  const found = [];
+  let isPlace = false;
+  let here = [];
+  for (const line of output.split('\n')) {
+    if (line && !line.startsWith(' ')) {
+      isPlace = PLACES.test(line);
+      here = [];
+    } else if (isPlace && line.startsWith('  - ')) {
+      const [, said, hangs] =
+        /^(.*?)((?:, if that file has|, unless that is).*)?$/.exec(line);
+      const plain = said
+        .replace('would go from', 'went from')
+        .replace(/ goes up where it (is|was)$/, ' goes up there')
+        // The run has the id of the upload, and asks where the file is.
+        .replace(
+          /(?: \(Canvas file \d+\))?: (?:would stay )?in .*, for /,
+          ', for ',
+        )
+        .replace(': would be "', ': "');
+      here.push({ said: plain.slice(4), hangs: hangs !== undefined });
+      found.push(here.at(-1));
+    } else if (isPlace && /number behind its name/.test(line)) {
+      for (const each of here) each.isUnnamed = true;
+    }
+  }
+  return found;
+}
+
+/**
+ * Where a preview and the run after it do not say the same of the place and the
+ * name of a file: a line that is in one of the two alone. One of the preview that
+ * hangs on something may be missing in the run.
+ */
+function placesApart(preview, output) {
+  const ahead = placeLines(preview);
+  const done = placeLines(output).map(({ said }) => said);
+  const unnamed = (said) => said.replace(/, as [^,]+(?=, because)/, '');
+  const isOne =
+    ({ said, isUnnamed }) =>
+    (each) =>
+      each === said || (isUnnamed && unnamed(each) === said);
+  return [
+    ...ahead
+      .filter((line) => !line.hangs && !done.some(isOne(line)))
+      .map(({ said }) => `preview: ${said}`),
+    ...done
+      .filter((each) => !ahead.some((line) => isOne(line)(each)))
+      .map((said) => `run: ${said}`),
+  ];
+}
+
 /**
  * A dry run or a `status`, and the items it says the run would refuse: what
  * such an item does to a lock is missing from the preview.
@@ -103,4 +163,11 @@ async function previewOf(run) {
   return { output, inPart };
 }
 
-module.exports = { foreseen, lockLines, previewOf, wentOver, wouldGoOver };
+module.exports = {
+  foreseen,
+  lockLines,
+  placesApart,
+  previewOf,
+  wentOver,
+  wouldGoOver,
+};

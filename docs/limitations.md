@@ -1111,15 +1111,19 @@ to merge against even in principle.
   path belongs to the file that has it already, by a row in `.canvas-sync.json`,
   a file item that names it, or an earlier download in the same run, and the
   other file goes beside it as `study-guide-<id>.pdf`, with the page or wrapper
-  pointing there. A file at that path that nothing in the state explains, an
-  image of your own, say, is never written over: when its bytes are Canvas's it
-  is reused, and otherwise the Canvas file goes beside it the same way. One
-  Canvas file that a page embeds and a file item names keeps one path. New
-  contents give a file a new id on Canvas, and the old id answers with it: when
-  the state still has the old one, the run asks Canvas for that, and the file is
-  not another one as long as its bytes are those here. Every download lands in a
-  hidden temporary file in the same folder and is renamed into place only once
-  it is whole.
+  pointing there. So is a file of a page that you edited here while somebody
+  uploaded another version over it in Canvas and made a file item on that:
+  Canvas gives their version a new id, both files are kept, and the report names
+  both
+  (["Kept here beside another file of that name"](troubleshooting.md#kept-here-beside-another-file-of-that-name-in-the-report)).
+  A file at that path that nothing in the state explains, an image of your own,
+  say, is never written over: when its bytes are Canvas's it is reused, and
+  otherwise the Canvas file goes beside it the same way. One Canvas file that a
+  page embeds and a file item names keeps one path. New contents give a file a
+  new id on Canvas, and the old id answers with it: when the state still has the
+  old one, the run asks Canvas for that, and the file is not another one as long
+  as its bytes are those here. Every download lands in a hidden temporary file
+  in the same folder and is renamed into place only once it is whole.
 - **Pull does not rename your files.** A Canvas title lands in the file's
   frontmatter as `title:` and a Canvas module name lands in the folder's
   `_category_.json`, while the filename stays as you wrote it, because that path
