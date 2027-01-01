@@ -71,6 +71,57 @@ describe('a site address in a page that is pushed', () => {
     });
   }
 
+  for (const [what, body, said] of [
+    [
+      'a frame',
+      '<iframe src="/demo.html"></iframe>',
+      'on Canvas this page has an address in `<iframe>` that leads nowhere: ' +
+        '/demo.html. An address from the root of the website works there ' +
+        'alone: a push sends the files of course/ only. The file of ' +
+        '`<iframe>` is not sent from a _files/ folder either: give its full ' +
+        'address (https://…), or link to the file.',
+    ],
+    [
+      'a player and its still',
+      '<video src="/film.mp4" poster="@site/static/still.png"></video>',
+      'on Canvas this page has addresses in `<video>` that lead nowhere: ' +
+        '@site/static/still.png, /film.mp4. An address from the root of the ' +
+        'website works there alone: a push sends the files of course/ only. ' +
+        'The file of `<video>` is not sent from a _files/ folder either: give ' +
+        'its full address (https://…), or link to the file.',
+    ],
+    [
+      'a version of a picture',
+      '<picture><source srcset="/wide.png 2x"><img src="https://a.b/c.png"></picture>',
+      'on Canvas this page has an address in `<source>` that leads nowhere: ' +
+        '/wide.png. An address from the root of the website works there ' +
+        'alone: a push sends the files of course/ only. Put the file in a ' +
+        '_files/ folder of the course and name it from this page.',
+    ],
+  ]) {
+    it(`is named with the tag of ${what}`, async (t) => {
+      const course = filesCourse(t, { [PAGE]: page('One', body) });
+      for (const [command, options] of [
+        ['push', {}],
+        ['sync', {}],
+      ]) {
+        course.write(PAGE, page('One', `${body}\n\n${command}`));
+        const output = await course.run(command, options);
+        assert.deepEqual(warnings(output), [`  [${command}] ${PAGE}: ${said}`]);
+      }
+    });
+  }
+
+  it('is not named for a tag in code, or for an address of Canvas', async (t) => {
+    const course = filesCourse(t, {
+      [PAGE]: page(
+        'One',
+        '`<video src="/film.mp4">`\n\n<iframe src="/courses/4242/x"></iframe>',
+      ),
+    });
+    assert.deepEqual(warnings(await course.run('push')), []);
+  });
+
   for (const [what, body, advice] of [
     [
       'a file',

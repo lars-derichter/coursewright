@@ -56,7 +56,7 @@ const pushed = async (t, body, more = {}, prepare = () => {}) => {
   const output = await course.run('push');
   const said = output
     .split('\n')
-    .filter((line) => /^ *\[sync\] |not found/.test(line))
+    .filter((line) => /^ +\[push\] |not found/.test(line))
     .map((line) => line.trim());
   return { course, output, said };
 };
@@ -115,7 +115,7 @@ describe('a push of a page that links to what only the website has', () => {
     it(`says so in one line, as validate does: ${what}`, async (t) => {
       const { course, output, said } = await pushed(t, body);
       assert.equal(said.length, 1, output);
-      assert.ok(said[0].startsWith(`[sync] ${PAGE}: links to ${kind}, `));
+      assert.ok(said[0].startsWith(`[push] ${PAGE}: links to ${kind}, `));
       assert.ok(said[0].includes(` (${address}). `), said[0]);
       assert.match(
         said[0],
@@ -123,7 +123,7 @@ describe('a push of a page that links to what only the website has', () => {
           ? /left as written and leads to the front page of Canvas/
           : /left as written and leads nowhere/,
       );
-      assert.deepEqual(validated(t, body), [said[0].replace('[sync] ', '')]);
+      assert.deepEqual(validated(t, body), [said[0].replace('[push] ', '')]);
       const { body: sent } = course.canvas.page('one');
       // Canvas puts its own host before an address from the root.
       const kept = address.startsWith('/')
@@ -143,13 +143,13 @@ describe('a push of a page that links to what only the website has', () => {
     assert.equal(said.length, 1, output);
     assert.ok(
       said[0].startsWith(
-        `[sync] ${PAGE}: links to a page behind a symbolic link, `,
+        `[push] ${PAGE}: links to a page behind a symbolic link, `,
       ),
       output,
     );
     assert.ok(said[0].includes(' (04-link.md#x). '), said[0]);
     assert.deepEqual(validated(t, body, prepare), [
-      said[0].replace('[sync] ', ''),
+      said[0].replace('[push] ', ''),
     ]);
     assert.ok(course.canvas.page('one').body.includes('href="04-link.md#x"'));
     // Nor is it waited for, as a page this run still has to make is.
@@ -226,9 +226,9 @@ describe('a push of a page that links to what only the website has', () => {
     assert.deepEqual(
       said.sort(),
       [
-        '[sync] Referenced file not found: 01-a/_files/b.txt',
-        '[sync] Referenced file not found: extra/ (a folder, and an image needs a file)',
-        '[sync] Referenced file not found: gone/',
+        '[push] Referenced file not found: 01-a/_files/b.txt',
+        '[push] Referenced file not found: extra/ (a folder, and an image needs a file)',
+        '[push] Referenced file not found: gone/',
       ],
       output,
     );
@@ -247,7 +247,7 @@ describe('a push of a page that links to what only the website has', () => {
     const { said, output } = await pushed(t, '![a](../)');
     assert.ok(
       said.includes(
-        '[sync] Referenced file not found: course/ (a folder, and an image needs a file)',
+        '[push] Referenced file not found: course/ (a folder, and an image needs a file)',
       ),
       output,
     );
@@ -270,9 +270,9 @@ describe('a push of a page that links to what only the website has', () => {
         assert.deepEqual(
           said.sort(),
           [
-            '[sync] Referenced file not found: 01-a/_files/c.pdf',
-            `[sync] Referenced file not found: 01-a/_files\\a.png${note}`,
-            `[sync] Referenced file not found: 01-a/_files\\b.pdf${note}`,
+            '[push] Referenced file not found: 01-a/_files/c.pdf',
+            `[push] Referenced file not found: 01-a/_files\\a.png${note}`,
+            `[push] Referenced file not found: 01-a/_files\\b.pdf${note}`,
           ],
           output,
         );

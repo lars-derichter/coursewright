@@ -829,6 +829,7 @@ async function runCommand(command, options = {}) {
   const isStatus = !write.canvas && !write.local;
   if ((policy.pruneCanvas === true || isStatus) && !report.collision) {
     const { kept, locked, gone } = await foreseeUnusedFiles(report, {
+      tag,
       courseId,
       courseDir,
       state,
@@ -890,6 +891,7 @@ async function runCommand(command, options = {}) {
   };
   // What the run and its preview both judge the lock of a file by.
   const known = {
+    tag,
     courseId,
     courseDir,
     state,
@@ -970,7 +972,7 @@ async function runCommand(command, options = {}) {
       log,
     });
     if (ahead.linkedLate.length > 0) {
-      log.warn(linkedLateLine(ahead.linkedLate, { ahead: true }));
+      log.warn(linkedLateLine(ahead.linkedLate, { tag, ahead: true }));
     }
     // Open on Canvas now, and closed with the file it goes to: not a state the
     // run would take.

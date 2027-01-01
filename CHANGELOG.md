@@ -3658,6 +3658,21 @@ migration, which `npx coursewright migrate` carries out and
   - `reset-sync-state` no longer says "it can be in the module twice" of a new
     file item that an earlier run never got into the module.
 
+- The report's last three sections without an explanation have one in
+  Troubleshooting:
+  ["Conflicts resolved"](docs/troubleshooting.md#conflicts-resolved-in-the-report),
+  ["Left out of the files here"](docs/troubleshooting.md#left-out-of-the-files-here-in-the-report)
+  and
+  ["Unrecognised Canvas items"](docs/troubleshooting.md#unrecognised-canvas-items-in-the-report).
+- A line that `push`, `pull` or `status` prints during its work starts with its
+  own name. "Unlinked …" in a push, and every other such line, started with
+  `[sync]`. A script that matches `[sync]` in the output of one of the three has
+  to follow.
+- A push that warns about an address from the root of the website names one in
+  an `<iframe>`, a `<video>`, an `<audio>`, a `<track>` or a `<source>` too,
+  with the tag, and says what can be done about it there. It named images and
+  links alone.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

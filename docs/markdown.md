@@ -159,8 +159,11 @@ An address from the root of the website (`/img/logo.png`, for a file in the
 project's `static/` folder) or through `@site/` works on the website alone. A
 push never sends the file: the page goes to Canvas with the address as you wrote
 it, which shows no image there and opens nothing, and the push names the page
-and the addresses. For a page that goes to Canvas, put the file in a `_files/`
-folder. The same goes for `pathname:///demo.html`, which has the website give
+and the addresses, with the tag for one in an `<iframe>`, a `<video>`, an
+`<audio>`, a `<track>` or a `<source>`. For a page that goes to Canvas, put the
+file in a `_files/` folder. For a player or a frame that is not enough, because
+a push sends no file for those: give a full address (`https://…`), or link to
+the file. The same goes for `pathname:///demo.html`, which has the website give
 out a file of `static/` without looking for it first. An address that starts
 with `file:` is on your own computer and opens for nobody else: `validate`
 reports it as an error, and a push names it too.

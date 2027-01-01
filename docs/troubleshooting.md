@@ -881,6 +881,50 @@ shows each comment until you commit: copy it back from there.
 [Limitations](limitations.md#push-and-pull-are-not-a-merge) says what keeps a
 comment safe.
 
+### "Conflicts Resolved" in the Report
+
+An item changed here and in Canvas since the last sync, and the run chose one
+side. The line says who won and by what rule: `newest` with the time of each
+side, or the side you pinned with `--conflict`. It ends in what became of the
+other version. One of Canvas is overwritten there: when a colleague wrote it,
+tell them, or put their change into your file and sync once more. One of yours
+is in git when you had committed it, and the line says so or says that git has
+no copy. A module that was given another name on both sides is listed as well,
+with the name it ended with.
+
+A dry run and `status` list the same items beforehand, under "Conflicts that
+would be resolved". That is the moment to choose: run
+`npx coursewright sync --conflict ask`, which asks for each item, or see
+[Who Wins When Both Sides Moved](user-guide.md#who-wins-when-both-sides-moved).
+A conflict whose write was refused or failed is under "Skipped" instead, as
+`(conflict-unwritten)`, and both sides are as they were.
+
+### "Left out of the Files Here" in the Report
+
+A `pull` or a `sync` wrote a page here whose version on Canvas holds something
+markdown has no form for: a merged table cell, a definition list, a `<picture>`.
+The heading reads "Left out of the files here (markdown has no form for it)",
+and the line names the page and each thing that was left out, with how many
+there were. The text is in your file; what was around it is not, and the next
+push of that page takes it off Canvas as well.
+
+A page that is new here is written without a question, so this line is the only
+word about it. For a page you already had, the run asked first. To keep such a
+thing, look at the page in Canvas before you push it, and write that part in
+your file as HTML or in another form.
+[Limitations](limitations.md#push-and-pull-are-not-a-merge) lists what a pull
+keeps.
+
+### "Unrecognised Canvas Items" in the Report
+
+A module on Canvas holds an item of a type this version of Coursewright does not
+know, which happens when Canvas adds a new one. The line has the module, the
+title and the name Canvas gives the type. The item stays on Canvas as it is, no
+file is made for it here, and no run puts that module in another order, since
+that would move an item it does not understand. Nothing has to be done. See
+whether [a newer version](updating-your-project.md) knows the type, or take the
+item out of the module in Canvas.
+
 ### "Left on Canvas" in the Report
 
 A file item went to another file, and the file it left was given another name in

@@ -81,7 +81,12 @@ describe('a page that links to an item a later run makes', () => {
         await course.run(command, { dryRun: true }),
       ]) {
         assert.match(preview, AHEAD);
-        assert.ok(preview.includes(`[sync] ${FROM}: links`), preview);
+        assert.ok(
+          preview.includes(
+            `[${preview.includes('[status]') ? 'status' : command}] ${FROM}: links`,
+          ),
+          preview,
+        );
       }
       const output = await course.run(command);
       assert.match(output, NOTE);
