@@ -407,4 +407,27 @@ describe('a comment that `validate` misjudges', () => {
       `${PAGE}:${ABOVE + 3}: ${AS_TEXT}`,
     ]);
   });
+
+  // A title is a title, whatever is in it: the website shows it as one.
+  for (const [what, body] of [
+    ['a link', '[a](https://example.org "<!-- b -->")'],
+    ['a link, without its `-->`', '[a](https://example.org "see <!-- b")'],
+    ['an image', '![a](https://example.org/a.png "<!-- b -->")'],
+  ]) {
+    it(`calls one text that is in the title of ${what}`, () => {
+      assert.deepEqual(warnings(body, { onCanvas: false }), [
+        `${PAGE}:${ABOVE + 1}: ${AS_TEXT}`,
+      ]);
+    });
+  }
+
+  // The website shows both lines as text.
+  it('says nothing of a definition that is two comments', () => {
+    assert.deepEqual(
+      warnings('See [a][r].\n\n[r]: <!-- b --> <!-- c -->', {
+        onCanvas: false,
+      }),
+      [],
+    );
+  });
 });

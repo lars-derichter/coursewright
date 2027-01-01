@@ -370,6 +370,16 @@ describe('checkLinks', () => {
       });
     }
 
+    // Which docs/limitations.md states: in a comment it is no link, and is
+    // named only beside the same one outside it.
+    it('is reported in a comment as well, beside the same link', () => {
+      const body = '<!-- [a](<!-- todo -->) -->\n\n[b](<!-- todo -->)';
+      assert.deepEqual(brokenIn(body), [
+        [5, '<!-- todo -->', REASON],
+        [7, '<!-- todo -->', REASON],
+      ]);
+    });
+
     // No link on the website, which shows the brackets as text.
     it('is said to make no link before an address', () => {
       const why = (what) =>

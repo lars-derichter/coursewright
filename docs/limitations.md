@@ -137,6 +137,19 @@ Their short list, in full:
   `- two -->` under it. The other starts behind text and has its `-->` in a
   quote right below that text. Close a comment in the item or the paragraph it
   starts in.
+- **`validate` misjudges a comment in a title or a definition made of
+  comments.** The title of a link or an image,
+  `[plan](02-plan.md "<!-- old -->")`, is a title whatever is in it, and the
+  website shows it when the pointer is over the link.
+  `npx coursewright validate` warns that its `<!--` starts no comment. Of
+  `[p]: <!-- old --> <!-- new -->`, two comments with no address, the website
+  makes no definition and shows the line as text, and there `validate` says
+  nothing. Write no comment in either.
+- **`check-links` can name a link in a comment.** When a link on the page has a
+  comment for its address, `[plan](<!-- todo -->)`, and the same link also
+  stands in a comment, `npx coursewright check-links` lists both, though the
+  website has no link at the second. Write the address of the first and both
+  lines go.
 - **Text behind a comment that starts its line is not formatted on Canvas or in
   a PDF or Word export.** `<!-- note --> See **this** [page](02-setup.md)` is a
   sentence with bold text and a link on the website. To GitHub Flavored Markdown
