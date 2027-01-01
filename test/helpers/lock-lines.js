@@ -31,7 +31,7 @@ function linesOf(output) {
       found.push({
         said: [section, ...paths].join(' '),
         ref: paths[0],
-        id: /\(Canvas file (\d+)\)/.exec(line)?.[1] ?? null,
+        id: /\bCanvas file (\d+)\b/.exec(line)?.[1] ?? null,
         hangsOn: said && (said.startsWith('other') ? 'others' : 'same'),
         // The other line with a condition: it stands, and half of it hangs.
         goesOver:

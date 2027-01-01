@@ -84,6 +84,36 @@ async function lost(t, tree = TREE) {
 }
 
 describe('a new file whose upload got no answer', () => {
+  it('is no file of somebody else in the run that finds it', async (t) => {
+    const { course } = await lost(t);
+    const SOMEBODY = /A file of that name (is|was) on Canvas already/;
+    // The previews cannot tell its contents, and say what hangs on them.
+    for (const preview of [
+      await course.run('status'),
+      await course.run('push', { dryRun: true }),
+    ]) {
+      assert.match(preview, WOULD);
+      assert.match(
+        preview,
+        /already[^\n]*\n[^\n]*, if that file has other contents than here\n/,
+      );
+    }
+    const out = await course.run('push');
+    assert.match(out, LATE);
+    assert.doesNotMatch(out, SOMEBODY);
+  });
+
+  it('is named as one when other contents were there', async (t) => {
+    const { course } = await lost(t);
+    course.write(DOCX, 'v2, and longer');
+    const out = await course.run('push');
+    assert.match(out, LATE);
+    assert.match(
+      out,
+      /A file of that name was on Canvas already[^\n]*\n[^\n]*took the place of Canvas file 7000/,
+    );
+  });
+
   it('is in the sync state by its place, and the run says so', async (t) => {
     const { course, output } = await lost(t);
     assert.deepEqual(course.state().unanswered_uploads, { [DOCX]: MARK });
