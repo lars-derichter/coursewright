@@ -896,11 +896,12 @@ npm run test:pack -- --nested
 `--install-strategy=nested`, which gives the package a `node_modules/` of its
 own. That is the layout in which a dependency the package uses but does not
 declare stops resolving, where the default, hoisted install finds it anyway at
-the project's root. A run takes about three minutes on a warm npm cache, most of
-it the install and the four builds. Nested takes about five, and its
-`node_modules/` is about eight times the size (2.2 GB against 280 MB), since
-every package that would be shared at the root is installed again below each one
-that uses it.
+the project's root. A run takes five to seven minutes on a quiet machine with a
+warm npm cache and up to twenty on a busy one, most of it the two installs (one
+for the packed command, one in the course) and the four builds. Nested takes
+longer, and its `node_modules/` is about eight times the size (2.2 GB against
+280 MB), since every package that would be shared at the root is installed again
+below each one that uses it.
 
 In CI it is the `pack` job in `test.yml`, on Ubuntu and Windows like the `test`
 job, and once more on Ubuntu with `--nested`. It needs no `npm ci` at the root,

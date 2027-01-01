@@ -54,9 +54,10 @@ there. [Commands](#commands) says how to run one against `starter/`.
   `bin` or dependencies), `cli/project-root.js`, anything that resolves a path
   into the package, or `starter/`. It packs the repository, makes a course with
   the packed `npx coursewright new` and drives the CLI and the course's scripts
-  through the installed binaries, so it needs the network and about three
-  minutes; CI runs it on Ubuntu and Windows.
-  [`docs/tests.md`](docs/tests.md#the-pack-test) says what it covers.
+  through the installed binaries, so it needs the network and between five and
+  twenty minutes, by how busy the machine is: it installs everything twice, once
+  for the packed command and once in the course. CI runs it on Ubuntu and
+  Windows. [`docs/tests.md`](docs/tests.md#the-pack-test) says what it covers.
 - **`test/repository/` holds the checks on this repository's own files**: the
   docs, the skills, the workflows, the templates and the starter's guides, the
   files a course author replaces. They are part of `npm test` like every other
