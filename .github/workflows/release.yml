@@ -12,8 +12,9 @@ name: Release
 #              version, through scripts/release-plan.js: the npm dist-tag,
 #              whether this is a prerelease, and whether the moving major tag
 #              should follow. It refuses a tag that is not the version in
-#              package.json, a stable release whose commit is not on main, and
-#              a manual run started from anything but the tag.
+#              package.json, a stable release whose commit is not on main, a
+#              manual run started from anything but the tag, and a commit
+#              without green checks.
 #   release    creates the GitHub release, after a dependency audit.
 #   publish    publishes the package to npm through trusted publishing.
 #   starter    rebuilds the starter template repository: its default branch for
@@ -26,13 +27,20 @@ name: Release
 # `main`, which a stable release makes anyway and a prerelease never does.
 #
 # It runs one check of its own, the dependency audit below, and no tests. The
-# tag is cut from a commit that already passed the full suite, on CI and on the
-# releaser's machine. The tag push also starts `test.yml`, which lists release
-# tags among its triggers; that runs in parallel with this and reports on the
-# tagged commit, but does not hold it up, and a manual re-run of this workflow
-# does not start it. Gating the release on it would trade a release that is
-# published a minute early for one that needs a `workflow_run` chain to publish
-# at all, and an unpublished release is the failure this file exists to fix.
+# tests of the commit run in `test.yml` and `course-checks.yml`, and the plan
+# job asks GitHub how they ended before anything is published. It did not
+# always: the tag was trusted to be cut from a commit that had passed, and
+# nothing held that, while npm takes no version back. A commit that passed on
+# `develop`, as the procedure asks, costs this one request. One whose checks
+# still run is waited for, and one whose checks failed or never ran is refused,
+# with the run named. That is a question to GitHub's API and no `workflow_run`
+# chain: this workflow starts on the tag as before and publishes by itself, and
+# an unpublished release is the failure this file exists to fix. So a refusal
+# says the way on, which is a manual run for the same tag once the checks are
+# green. scripts/release-checks.js decides, and says what counts as green.
+#
+# The tag push also starts both workflows once more, on a commit that usually
+# has a green run already. Those runs hold nothing up.
 #
 # The audit is different: its answer changes with the advisory database, not
 # with the commit, so a commit that passed yesterday can fail it today, and it
@@ -81,8 +89,12 @@ jobs:
     # needs this one, so it is skipped with it.
     if: endsWith(github.repository, '/coursewright')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Sixty minutes of it are the longest wait for the checks.
+    timeout-minutes: 70
+    # `actions: read` is for the list of workflow runs, and nothing else here
+    # needs more than the checkout.
     permissions:
+      actions: read
       contents: read
     outputs:
       version: ${{ steps.plan.outputs.version }}
@@ -116,6 +128,26 @@ jobs:
           node scripts/release-plan.js "$TAG" --on-main "$ON_MAIN" --tag-commit "$TAG_COMMIT" --run-commit "$RUN_COMMIT" < "$RUNNER_TEMP/tags.txt" > "$RUNNER_TEMP/plan.txt"
           cat "$RUNNER_TEMP/plan.txt"
           cat "$RUNNER_TEMP/plan.txt" >> "$GITHUB_OUTPUT"
+
+      # After the plan, so a tag that is wrong anyway says so at once. The
+      # script says whether to go on (0), to ask again (75) or to refuse. An
+      # answer GitHub did not give reaches it empty, and is asked for again.
+      # Every page of the list: it is newest first, so one page of a commit
+      # with more runs than that would leave out the oldest, the branch's own.
+      - name: Wait for the checks of the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          COMMIT="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          RUNS="$RUNNER_TEMP/runs.json"
+          while :; do
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$COMMIT&per_page=100" > "$RUNS" || : > "$RUNS"
+            STATUS=0
+            node scripts/release-checks.js --tag "$TAG" --commit "$COMMIT" --waited "$SECONDS" < "$RUNS" || STATUS=$?
+            [ "$STATUS" -eq 75 ] || exit "$STATUS"
+            sleep 30
+          done
 
   release:
     if: endsWith(github.repository, '/coursewright')

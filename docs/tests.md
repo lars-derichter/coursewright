@@ -112,7 +112,9 @@ versions is the language and the standard library rather than the platform, so a
 Windows leg on 24 would double the slowest job for nothing. `test.yml` also runs
 on a pushed release tag (`v1.10.0`, never the moving `v2` that courses call the
 reusable workflows at), which gives the commit `release.yml` publishes a result
-of its own; the release does not wait for it.
+of its own. The release asks how the checks of its commit ended and refuses one
+without a green run, as
+[What the Workflows Do](contributing.md#what-the-workflows-do) says.
 
 The glob in that script is double-quoted (`"test/**/*.test.js"`), and it has to
 stay that way. npm runs scripts through `cmd.exe` on Windows, and cmd does not

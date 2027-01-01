@@ -3844,6 +3844,11 @@ migration, which `npx coursewright migrate` carries out and
   `refs/tags/<tag>`, which no branch can stand in for, and refuses a manual run
   that was not started from the tag. See
   [The Publishing Environments](docs/contributing.md#the-publishing-environments).
+- A release publishes nothing until the checks of its commit are green. The
+  release workflow asks GitHub how `Checks` and `Course checks` ended on the
+  tagged commit, waits up to sixty minutes for a run that is still going, and
+  refuses a commit whose checks failed or never ran, naming the run. See
+  [What the Workflows Do](docs/contributing.md#what-the-workflows-do).
 - Every action in this repository's workflows is pinned to a commit, the two
   workflows every course calls included, and Dependabot proposes updates of the
   actions and the npm packages once a month. See

@@ -501,9 +501,11 @@ The example releases 2.1.0. Start on an up-to-date `develop` with a clean tree.
    `node scripts/audit-gate.js` is [the release audit](#the-release-audit),
    which the workflow runs again.
 
-4. Commit as `Release 2.1.0`, push `develop`, and wait for the `Tests` workflow
-   on that commit to pass on every leg, Windows included. None of the checks in
-   step 3 ran on Windows, and the npm publish cannot be taken back.
+4. Commit as `Release 2.1.0`, push `develop`, and wait for `Checks` and
+   `Course checks` to pass on that commit, on every leg, Windows included. None
+   of the checks in step 3 ran on Windows, and the npm publish cannot be taken
+   back. The release workflow holds the tag to this: it publishes nothing for a
+   commit without a green run of both.
 
    ```bash
    git commit -am "Release 2.1.0"
@@ -577,8 +579,8 @@ tree. `main` is not touched.
 
 3. Run the checks in step 3 of [A Stable Release](#a-stable-release).
 
-4. Commit as `Release 2.0.0-beta.1`, push `develop`, and wait for the `Tests`
-   workflow on that commit to pass on every leg, Windows included.
+4. Commit as `Release 2.0.0-beta.1`, push `develop`, and wait for `Checks` and
+   `Course checks` to pass on that commit, as for a stable release.
 
 5. Tag that commit on `develop` and push the tag alone:
 
@@ -608,6 +610,11 @@ tree. `main` is not touched.
   It fails when the tag names another version than `package.json` at that
   commit, when a stable tag is not on `main`, when a prerelease name would make
   a dist-tag npm refuses, and when a manual run was not started from the tag.
+  Then it asks GitHub how `Checks` and `Course checks` ended on the tagged
+  commit, whatever started them, and `scripts/release-checks.js` decides: a
+  green run of each lets the release go on, one that has no result yet is waited
+  for, up to thirty minutes, and a failed, cancelled or missing run refuses it,
+  naming the run.
 - **`release`** runs [the release audit](#the-release-audit) and creates the
   GitHub release, titled with the version. A stable release's notes are its
   `CHANGELOG.md` section; a prerelease's are `## Unreleased`, and the release is
@@ -634,8 +641,9 @@ onto a commit that changes a file under `.github/workflows/`, which most
 releases do, so step 7 is yours.
 
 Pushing `main` for a stable release also starts `site.yml`, which publishes
-coursewright.md from `main`. A tag starts `test.yml` too, which reports on the
-tagged commit and holds nothing up.
+coursewright.md from `main`. A tag starts `Checks` and `Course checks` once more
+on the tagged commit. A commit that already passed on `develop` does not wait
+for them.
 
 ### Checking a Release
 
@@ -687,6 +695,12 @@ tagged commit and holds nothing up.
   git tag -d v2.1.0
   ```
 
+- **The plan refused the checks of the commit**: nothing was published. The
+  error names the run. Checks that failed on something other than the commit, a
+  runner or the network, are re-run from that run's page (**Re-run failed
+  jobs**), and checks that were still running need only time. Once they are
+  green, release the same tag with a manual run, which the next point shows. A
+  commit that is to blame is the point above: fix it on `develop` and tag again.
 - **`publish` failed after the tag was pushed**: check the registry first,
   `npm view coursewright@2.1.0 version`. Empty means nothing went out. A cause
   outside the repository (the trusted publisher not set up, a registry outage)

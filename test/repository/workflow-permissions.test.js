@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 
+const { BOUND_MINUTES } = require('../../scripts/release-checks.js');
 const { REGISTRY_MINUTES } = require('../../scripts/release-starter.js');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -249,9 +250,13 @@ describe('the two release workflows', () => {
       },
     );
     const { jobs } = workflow('release.yml');
-    for (const name of ['plan', 'starter']) {
-      assert.deepEqual(jobs[name].permissions, { contents: 'read' }, name);
-    }
+    assert.deepEqual(jobs.starter.permissions, { contents: 'read' });
+    // It asks GitHub for the runs of the checks: "publishes nothing before the
+    // checks of the commit are green" below.
+    assert.deepEqual(jobs.plan.permissions, {
+      actions: 'read',
+      contents: 'read',
+    });
     assert.deepEqual(jobs.publish.permissions, {
       contents: 'read',
       'id-token': 'write',
@@ -677,6 +682,30 @@ describe('the npm publish', () => {
         // `github.ref_name` is the tag's own name on a push.
         assert.equal(step.with.ref, TAG_REF, name);
       }
+    }
+  });
+
+  it('publishes nothing before the checks of the commit are green', () => {
+    // Every other job needs the plan job, so a refusal there stops them all.
+    const at = jobs.plan.steps.findIndex((step) =>
+      /node scripts\/release-checks\.js/.test(step.run || ''),
+    );
+    const step = jobs.plan.steps[at];
+    assert.ok(at > jobs.plan.steps.findIndex((s) => s.id === 'plan'));
+    assert.equal(step.if, undefined);
+    assert.equal(step['continue-on-error'], undefined);
+    assert.match(
+      step.run,
+      /COMMIT="\$\(git rev-parse --verify "refs\/tags\/\$TAG\^\{commit\}"\)"/,
+    );
+    assert.match(
+      step.run,
+      /--tag "\$TAG" --commit "\$COMMIT" --waited "\$SECONDS" < "\$RUNS"/,
+    );
+    // Room for the longest wait.
+    assert.ok(jobs.plan['timeout-minutes'] >= BOUND_MINUTES + 5);
+    for (const [name, job] of Object.entries(jobs)) {
+      if (name !== 'plan') assert.ok([job.needs].flat().includes('plan'), name);
     }
   });
 
