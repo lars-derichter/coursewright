@@ -189,6 +189,54 @@ describe('a file Canvas would not open', () => {
     assert.match(await course.run('push'), UNLOCKED);
     assert.ok(isOpen(course));
   });
+
+  it('is said to be one Canvas would not show, where the read was refused', async (t) => {
+    const course = filesCourse(t, TREE);
+    await course.run('push');
+    const id = fileId(course);
+    const row = course.state().modules['02-more'].items[ITEM];
+    course.canvas.dropItem(row.module_item_id);
+    course.remove(ITEM);
+    course.canvas.failFile('GET', id);
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 1);
+    assert.match(out, /Canvas would not say whether it is still locked \(/);
+    assert.doesNotMatch(out, /would not unlock it/);
+    // Nothing says from when the lock is to be untouched, so no run opens it.
+    assert.match(out, /of the course if it is; no later run does\./);
+    assert.deepEqual(sent(course), []);
+    assert.equal(marks(course), undefined);
+    process.exitCode = 0;
+
+    course.canvas.failFile('GET', id, { after: Infinity });
+    course.canvas.reset();
+    assert.doesNotMatch(await course.run('push'), /nlocked on Canvas/);
+    assert.deepEqual(
+      course.canvas
+        .requests()
+        .filter(({ url }) => url.endsWith(`/files/${id}`)),
+      [],
+    );
+    assert.ok(course.canvas.file(id).published === false);
+  });
+
+  it('is opened by the next run when its item was deleted in Canvas too', async (t) => {
+    const course = filesCourse(t, TREE);
+    await course.run('push');
+    const id = fileId(course);
+    const row = course.state().modules['02-more'].items[ITEM];
+    course.canvas.dropItem(row.module_item_id);
+    course.remove(ITEM);
+    course.canvas.failNext('PUT', new RegExp(`/files/${id}$`));
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 1);
+    assert.match(out, /Canvas would not unlock it/);
+    assert.match(out, /the next `push` or `sync` tries again/);
+    process.exitCode = 0;
+
+    assert.match(await course.run('push'), UNLOCKED);
+    assert.ok(course.canvas.file(id).published !== false);
+  });
 });
 
 describe('a run that reached its end', () => {

@@ -488,6 +488,12 @@ The next `push` or `sync` tries again. To open the file before that, open
 **Files** in the Canvas course, find the file and publish it there. When
 students should not have the file, take the link to it off the page.
 
+One line says "Canvas would not say whether it is still locked" and ends in "no
+later run does". The file item was deleted in Canvas, so the run had not read
+its file before, and Canvas refused the one request for it. The next run would
+find a lock and could not tell whose it is. Look the file up in **Files** and
+publish it there when it is locked.
+
 The report of a `pull` can list a file here as well, when Canvas would not say
 whether it is locked. No later run looks at that one.
 

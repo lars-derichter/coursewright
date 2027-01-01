@@ -1340,14 +1340,23 @@ open or is gone. It stays when Canvas refused the unlock and while a module item
 an earlier run left (`left_item`) is still on the file. Only a file that a page
 here shows gets one. A `pull` keeps it and says nothing.
 
+A mark made for a file item that was deleted in Canvas has no date at first: the
+gather reads no file that no module item names, and the run asks for this one
+only at its end. When the unlock is refused then, the mark takes the date the
+file had in that answer (`redate`), so the next run opens it. When the read
+itself is refused there is no date to go by: the mark goes, and the line under
+"Skipped" says that Canvas would not say whether the file is still locked and
+that no later run opens it.
+
 The report lists what was unlocked under "Unlocked on Canvas". When Canvas
 refuses, or would not list a module that may hold a file item, the file is under
-"Skipped" as `file-locked`, the run exits non-zero and the next one tries again.
-A dry run and `status` announce it under "Would unlock on Canvas". A file that
-the publishing of a file item opens is under "Opened on Canvas for a published
-file item here" (`noteOpened`), from what the gather read of the file: one that
-was open is not named. A line about a file whose closing item is off it ends in
-that item (`nameClosers`, by its path when the run began).
+"Skipped" as `file-locked`, the run exits non-zero and the next one tries again,
+but for the one case above. A dry run and `status` announce it under "Would
+unlock on Canvas". A file that the publishing of a file item opens is under
+"Opened on Canvas for a published file item here" (`noteOpened`), from what the
+gather read of the file: one that was open is not named. A line about a file
+whose closing item is off it ends in that item (`nameClosers`, by its path when
+the run began).
 
 Every line about the lock of a file has a preview, so that a dry run, `status`
 and the run name the same files for the same plan. `foreseeLocks` in

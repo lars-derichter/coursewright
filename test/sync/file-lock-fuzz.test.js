@@ -657,7 +657,7 @@ async function runAndCheck(
   // where it had the file from a list: it asks for no file that a list gave it,
   // and the run asks once more before it takes the lock off.
   const isListedOnly =
-    /would not unlock it \(Canvas API GET/.test(output) &&
+    /would not say whether it is still locked \(Canvas API GET/.test(output) &&
     asked.some((url) => /\/files\?/.test(url));
   if (dry && failed && forbidden && !isListedOnly) {
     assert.match(dry, COULD_NOT_ASK, `a refused read\n${output}`);

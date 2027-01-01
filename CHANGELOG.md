@@ -3302,6 +3302,19 @@ migration, which `npx coursewright migrate` carries out and
   "this project has never pushed to". See
   [Troubleshooting](docs/troubleshooting.md#may-have-made-the-page-all-the-same).
 
+- **A file that a run could not open is opened by the next one, as its line
+  says, and the line says what Canvas refused.** Two sentences under "Skipped"
+  were untrue for a file whose unpublished file item had been deleted in Canvas.
+  When Canvas refused the request to unlock it, the line ended in "the next
+  `push` or `sync` tries again", and the next run named the file under "Locked
+  on Canvas, and left locked" and left it: the note that run goes by had no
+  date, and one without a date is never opened. It takes the date of the file
+  now. And when Canvas refused to give the file at all, the line said "Canvas
+  would not unlock it", which nobody had asked of it. It says "Canvas would not
+  say whether it is still locked" now, and that no later run opens the file,
+  because none can tell whose lock it would find. See
+  [Troubleshooting](docs/troubleshooting.md#file-locked-under-skipped).
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,
