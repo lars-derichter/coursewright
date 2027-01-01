@@ -2025,6 +2025,17 @@ or a player has to have an extension and to be outside backticks, which is where
 tags, and of a block of HTML, such as a table kept as HTML or a `<summary>`,
 `lib/export/page-content.lua` keeps the text.
 
+**Images behind a reference**: Docusaurus bundles the file of an inline image
+alone, and writes `![plan][p]` with `[p]: _files/plan.png` into the page with
+the path as it was typed. `remark-reference-images.js` makes the inline image of
+each that it stands for, so everything after it, Docusaurus included, knows one
+kind of image. It runs right behind the course boundary, which reads the
+definition and would otherwise name its address twice, and ahead of the other
+two that guard a build. A link behind a reference stays as it is, and so does a
+definition. `validate` reads such an image as an inline one for the same reason
+(`addressProblems` in `cli/validate.js`); a push does not: it uploads no file
+for one, and sends the address as typed unless that file is on Canvas already.
+
 Three more plugins guard a build, and all run before the four above.
 
 **The course boundary**: Docusaurus bundles the file behind any link or image it
@@ -2038,11 +2049,11 @@ site's root may not climb out of it. Both forms are read in
 `lib/paths/site-address.js`, which `validate` asks too, so a check and a build
 agree on them. `siteLinksAmong` in `lib/convert/site-links.js` finds those of a
 page for `validate` and for a push, which warns about them; `validate` also
-knows there what Docusaurus does with one in an HTML tag or behind a reference,
-which it does not bundle. Only markdown nodes are read, which a relative
-`<a href>`, `<img src>`, `srcset` or `poster` in HTML, or the `src` of a player,
-is by then as well: any other attribute in HTML, whose file no build takes
-along, and an `import` in an MDX page are not checked.
+knows there what Docusaurus does with one in an HTML tag, or with a link behind
+a reference, which it does not bundle. Only markdown nodes are read, which a
+relative `<a href>`, `<img src>`, `srcset` or `poster` in HTML, or the `src` of
+a player, is by then as well: any other attribute in HTML, whose file no build
+takes along, and an `import` in an MDX page are not checked.
 
 **Addresses that do not decode**: `![Results](_files/100%.png)` stops Docusaurus
 with "URI malformed" and no name of a page. `remark-malformed-address.js` stops

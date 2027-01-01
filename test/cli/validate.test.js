@@ -1088,6 +1088,12 @@ describe('validateModules — reference-style file references', () => {
     );
     assert.match(warnings[0], /!\[alt\]\(_files\/diagram\.png\)/);
     assert.match(warnings[0], /\[text\]\(_files\/diagram\.png\)/);
+    // Read off a push to the fake Canvas: nothing is uploaded for it, and it
+    // gets the address of a file that is there for an inline one.
+    assert.match(
+      warnings[0],
+      /Push uploads the file of an inline image or link only, so this one reaches Canvas as a dead relative path, unless its file is there already for another one\./,
+    );
   });
 
   it('warns once per definition, not once per reference to it', () => {

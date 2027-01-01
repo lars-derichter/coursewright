@@ -71,17 +71,12 @@ describe('a link with a comment for an address', () => {
     ]);
   });
 
-  it('is a warning of an image behind a reference, which stops no build', () => {
-    const { errors: none, warnings } = found(
-      '![plan][r]\n\n[r]: <!-- todo -->',
-      { onCanvas: false },
-    );
-    assert.deepEqual(none, []);
-    assert.deepEqual(warnings, [
-      `${PAGE}: the address of an image is a comment, <!-- todo -->, and the ` +
-        'website shows no image for it. Write the address where the comment ' +
-        'stands, or take the brackets away.',
-    ]);
+  it('is one error of an image behind a reference, and names it so', () => {
+    const both = found('![plan][r]\n\n[r]: <!-- todo -->', {
+      onCanvas: false,
+    });
+    assert.deepEqual(both.errors, [message('<!-- todo -->', 'an image')]);
+    assert.deepEqual(both.warnings, []);
   });
 
   it('is an error for each link', () => {

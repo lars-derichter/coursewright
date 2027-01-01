@@ -999,12 +999,16 @@ to merge against even in principle.
   frames a page of Canvas and not one of the website; the same address in a
   `<video>` or an `<audio>` stays as you typed it.
 - **A file referenced through a link definition is not uploaded either.**
-  `![diagram][d]` with `[d]: _files/diagram.png` further down the page renders
-  locally, but push reads inline destinations only, so the file is never
-  uploaded and the image reaches Canvas pointing at the relative path. Write the
-  destination inline (`![diagram](_files/diagram.png)`); in a course that uses
-  Canvas `npx coursewright validate` warns about a definition whose destination
-  points into `_files/`. A link written that way, `[handout][h]` with
+  `![diagram][d]` with `[d]: _files/diagram.png` further down the page shows on
+  the website and in the exports, but push reads inline destinations only when
+  it looks for the files of a page. Such an image uploads nothing, and reaches
+  Canvas pointing at the relative path, which shows nothing there. It does show
+  when its file is on Canvas already for another reason, an image or a link
+  written inline on the same page or on one pushed before it, and that is
+  nothing to count on. Write the destination inline
+  (`![diagram](_files/diagram.png)`); in a course that uses Canvas
+  `npx coursewright validate` warns about a definition whose destination points
+  into `_files/`. A link written that way, `[handout][h]` with
   `[h]: _files/handout.pdf`, does not reach the website either: its build stops
   on it as on a broken link, so `validate` makes it an error. A link to a page
   behind a definition (`[h]: 02-setup.md`) works everywhere. A definition that

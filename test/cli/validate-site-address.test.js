@@ -201,8 +201,9 @@ describe('validateModules: an address from the root of the site', () => {
 /**
  * The same address in an HTML tag and behind a reference (defect g of the
  * review of phase 6). Docusaurus bundles neither: it stops the build on such a
- * link to a file, and writes an image as it is. Read off builds with `/` and
- * with `/cursus/` as the base address.
+ * link to a file, and writes an image in a tag as it is. An image behind a
+ * reference is an inline one by then (src/plugins/remark-reference-images.js).
+ * Read off builds with `/` and with `/cursus/` as the base address.
  */
 describe('validateModules: a site address in HTML or in a reference', () => {
   const reference = (address) => `[l][r]\n\n[r]: ${address}`;
@@ -213,6 +214,11 @@ describe('validateModules: a site address in HTML or in a reference', () => {
     [
       'a page through @site/ in a reference',
       reference('@site/course/01-intro/02-other.md'),
+    ],
+    ['an image in a reference', image('/img/logo.png')],
+    [
+      'an image through @site/ in a reference',
+      image('@site/static/img/logo.png'),
     ],
     [
       'a file in HTML that opens in a new tab',
@@ -241,7 +247,6 @@ describe('validateModules: a site address in HTML or in a reference', () => {
 
   for (const [what, body, options] of [
     ['an image in HTML', '<img src="/img/logo.png">'],
-    ['an image in a reference', image('/img/logo.png')],
     [
       'a link in the HTML of an .mdx page',
       '<a href="/plan.pdf">l</a>',
@@ -310,6 +315,7 @@ describe('validateModules: a site address in HTML or in a reference', () => {
     ],
     ['a file nothing has, in HTML', '<a href="/none.pdf">l</a>', /has no none/],
     ['an image nothing has, in HTML', '<img src="/none.png">', /has no none/],
+    ['an image nothing has, in a reference', image('/no.png'), /has no no/],
     ['a page nothing has, in a reference', reference('/09.md'), /no page 09/],
     ['a route in HTML', '<a href="/intro/other">l</a>', /the page's file/],
     [

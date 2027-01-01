@@ -81,14 +81,18 @@ for (const [form, write] of Object.entries(FORMS)) {
 }
 
 describe('validate: the other ways to name a folder', () => {
-  it('is an error for an inline image', (t) => {
-    const errors = validate(t, '![s](../02-next/)');
-    assert.equal(errors.length, 1, errors.join('\n'));
-    assert.match(errors[0], /"\.\.\/02-next\/" is a folder and no image/);
-  });
+  for (const [what, body] of [
+    ['an inline image', '![s](../02-next/)'],
+    ['an image behind a reference', '![s][r]\n\n[r]: ../02-next/'],
+  ]) {
+    it(`is an error for ${what}`, (t) => {
+      const errors = validate(t, body);
+      assert.equal(errors.length, 1, errors.join('\n'));
+      assert.match(errors[0], /"\.\.\/02-next\/" is a folder and no image/);
+    });
+  }
 
   for (const [what, body, file] of [
-    ['an image behind a reference', '![s][r]\n\n[r]: ../02-next/'],
     ['an image in a tag', '<img src="../02-next/">'],
     ['a new tab', '<a href="../02-next/" target="_blank">s</a>'],
     ['a definition nothing uses', 'Hi\n\n[r]: ../02-next/'],

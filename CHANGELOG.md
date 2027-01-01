@@ -429,8 +429,8 @@ migration, which `npx coursewright migrate` carries out and
   `[text](/plan.pdf)`: the website build stops on such a link even when the file
   is in `static/`. A route of the website written that way, such as
   `<a href="/intro/welcome">`, is an error as it is in a markdown link: link to
-  the page's file. An image written that way gets a warning, since it shows only
-  on a website at the root of its address.
+  the page's file. An image in such a tag gets a warning, since it shows only on
+  a website at the root of its address.
 - **For a course whose `theme` or `export.style` is a path out of the project:**
   such a path, through a link as well, is refused by name, in
   `course.config.yml` and in the answers of `npx coursewright setup`, and stops
@@ -963,18 +963,24 @@ migration, which `npx coursewright migrate` carries out and
   of the link is a comment, and what to do about it. It said "referenced file
   not found: !-- todo --", and nothing at all when the comment stood in a
   definition that the link uses, `[plan][p]` with `[p]: <!-- todo -->`. The
-  build of the website stops on both. An image that uses such a definition,
-  which the build lets pass and no reader sees, gets a warning. The same text in
-  a comment or in an indented block of code is no longer reported.
+  build of the website stops on both. The same text in a comment or in an
+  indented block of code is no longer reported.
 - `npx coursewright check-links` says the same of such a link, inline or behind
   a definition: "a comment where the address belongs", with what to write. It
   reported `!-- todo --` as a file that is not there, and did so for a link in a
   comment as well, where it now says nothing.
-- `npx coursewright validate` warns about an image that takes its address from a
-  definition, `![plan][p]` with `[p]: _files/plan.png`, when that file is not
-  there. The build of the website passes such an image, where it stops on
-  `![plan](_files/plan.png)`, and the page showed no image without a word from
-  `validate`.
+- The website shows an image that takes its address from a definition,
+  `![plan][p]` with `[p]: _files/plan.png`. It wrote the path into the page as
+  typed and left the file out, so the image was broken on the published site.
+  Such an image is now what the same image written inline is, in an `.mdx` page
+  too, and that goes for one that is wrong as well: where the file is not there,
+  is a folder, or has an address that does not decode, the build of the website
+  stops and `npx coursewright validate` has an error, so `npm run check` and a
+  deploy stop too. All of them passed with a broken image before. Run
+  `npm run check` after the update, and correct the address in each definition
+  it names or take the image away. A push still uploads no file for such an
+  image, so Canvas shows it only when the file is there already for an inline
+  one: write it inline if the page goes there.
 - `npx coursewright validate` warns about a comment that ends before its `-->`
   with text below it. In a block of HTML an empty line ends a comment: of
   `<div>`, `<!-- solution`, an empty line, `42` and `-->` the website, Canvas

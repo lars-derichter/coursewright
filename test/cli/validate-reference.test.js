@@ -11,8 +11,9 @@ const { _validateModules: validateModules } = require('../../cli/validate');
  * A link that takes its address from a definition, `[plan][r]` with
  * `[r]: _files/plan.pdf`, when that address starts from the page. What each
  * comes to was read off builds with Docusaurus 3.10: the website follows such a
- * link to a page, stops as on a broken link when it leads to any other file,
- * the file being there or not, and shows an image written that way.
+ * link to a page, and stops as on a broken link when it leads to any other file,
+ * the file being there or not. An image written that way is to the website the
+ * same image written inline (`src/plugins/remark-reference-images.js`).
  */
 
 const FILES = {
@@ -53,89 +54,83 @@ function validate(t, body, file = '01-one.md', { onCanvas = true } = {}) {
 }
 
 /**
- * An image written that way whose file is not there. The build of the website
- * passes, where it stops on `![a](_files/no.png)`, and the page has no image.
+ * An image written that way is the inline one to the website, so each has the
+ * errors of the other: the build stops on both where it stops on one.
  */
-describe('validateModules: an image behind a reference, without its file', () => {
-  const NOT_THERE = /names a file that is not there/;
-  const said = (address, resolved) =>
-    `01-intro/01-one.md: the image "${address}" behind a reference names a ` +
-    `file that is not there (${resolved}), so the website shows no image for ` +
-    'it. Its build does not stop on an image behind a reference.';
-
-  for (const [what, body, address, resolved] of [
+describe('validateModules: an image behind a reference', () => {
+  for (const [what, address, message] of [
+    ['a missing file in _files/', '_files/no.png', 'referenced file not found'],
+    ['a missing file beside the page', 'no.png', 'referenced file not found'],
     [
-      'in _files/',
-      '![a][r]\n\n[r]: _files/no.png',
-      '_files/no.png',
-      '01-intro/_files/no.png',
-    ],
-    ['beside the page', '![a][r]\n\n[r]: no.png', 'no.png', '01-intro/no.png'],
-    [
-      'in another module',
-      '![a][r]\n\n[r]: ../02-next/_files/no.png',
+      'a missing file of another module',
       '../02-next/_files/no.png',
-      '02-next/_files/no.png',
+      'referenced file not found',
     ],
     [
-      'with an escaped space and a title',
-      '![a][r]\n\n[r]: <_files/no%20pic.png> "Title"',
-      '_files/no%20pic.png',
-      '01-intro/_files/no pic.png',
+      'a missing file with an escaped space',
+      '<_files/no%20pic.png>',
+      'referenced file not found',
     ],
-    ['in the short form', '![r]\n\n[r]: no.png', 'no.png', '01-intro/no.png'],
+    ['a missing file without an extension', 'no', 'referenced file not found'],
+    ['a file in other capitals', '_files/PIC.png', 'has other capitals'],
+    ['a % that does not decode', '_files/100%.png', 'malformed link'],
+    ['a missing page', '09-gone.md', 'broken link to "09-gone.md"'],
+    ['a missing file in static/', '/img/no.png', 'static/ has no img/no.png'],
+    ['a folder', '../02-next/', 'is a folder and no image'],
   ]) {
-    for (const onCanvas of [true, false]) {
-      it(`is a warning ${what}, ${onCanvas ? 'with' : 'without'} Canvas`, (t) => {
-        const found = validate(t, body, '01-one.md', { onCanvas });
-        assert.deepEqual(found.errors, []);
-        assert.deepEqual(
-          found.warnings.filter((line) => NOT_THERE.test(line)),
-          [said(address, resolved)],
-        );
-      });
+    for (const file of ['01-one.md', '05-more.mdx']) {
+      for (const onCanvas of [true, false]) {
+        it(`is the error of an inline one for ${what}, in ${file}, ${onCanvas ? 'with' : 'without'} Canvas`, (t) => {
+          const { errors } = validate(t, `![a][R]\n\n[r]: ${address}`, file, {
+            onCanvas,
+          });
+          assert.equal(errors.length, 1, errors.join('\n'));
+          assert.ok(errors[0].includes(message), errors[0]);
+          const inline = validate(t, `![a](${address})`, file, { onCanvas });
+          assert.deepEqual(errors, inline.errors);
+        });
+      }
     }
   }
 
-  it('is one warning for a definition two images use', (t) => {
-    const { warnings } = validate(t, '![a][r] ![b][r]\n\n[r]: no.png');
-    assert.equal(warnings.filter((line) => NOT_THERE.test(line)).length, 1);
-  });
+  for (const [what, body] of [
+    ['in the short form', '![r]\n\n[r]: no.png'],
+    ['in the collapsed form', '![r][]\n\n[r]: no.png'],
+    ['with a title', '![a][r]\n\n[r]: no.png "Title"'],
+    ['in a quote', '> ![a][r]\n\n[r]: no.png'],
+    ['in a list item', '- ![a][r]\n\n  [r]: no.png'],
+    ['for a definition two images use', '![a][r] ![b][r]\n\n[r]: no.png'],
+    ['beside the same image inline', '![a][r] ![b](no.png)\n\n[r]: no.png'],
+  ]) {
+    it(`is one error ${what}`, (t) => {
+      assert.deepEqual(validate(t, body).errors, [
+        '01-intro/01-one.md: referenced file not found: 01-intro/no.png',
+      ]);
+    });
+  }
 
   it('stands beside the error of a link that shares the definition', (t) => {
     const found = validate(t, '[a][r] and ![b][r]\n\n[r]: _files/no.png');
-    assert.equal(found.errors.length, 1, found.errors.join('\n'));
+    assert.equal(found.errors.length, 2, found.errors.join('\n'));
     assert.match(found.errors[0], /does not follow a link to a file behind/);
-    assert.equal(
-      found.warnings.filter((line) => NOT_THERE.test(line)).length,
-      1,
-    );
+    assert.match(found.errors[1], /referenced file not found/);
   });
 
   for (const [what, body] of [
     ['a file that is there', '![a][r]\n\n[r]: _files/pic.png'],
     ['a web address', '![a][r]\n\n[r]: https://example.org/no.png'],
-    ['an address from the root of the website', '![a][r]\n\n[r]: /img/no.png'],
     ['a definition no image uses', 'Hi\n\n[r]: _files/no.png'],
     ['an image in a code span', '`![a][r]`\n\n[r]: _files/no.png'],
-    ['an address that is a comment', '![a][r]\n\n[r]: <!-- todo -->'],
   ]) {
-    it(`says nothing of ${what}`, (t) => {
-      const { warnings } = validate(t, body);
-      assert.deepEqual(
-        warnings.filter((line) => NOT_THERE.test(line)),
-        [],
-      );
+    it(`has no error for ${what}`, (t) => {
+      assert.deepEqual(validate(t, body).errors, []);
     });
   }
 
-  it('leaves an image out of course/ to the error it has', (t) => {
-    const found = validate(t, '![a][r]\n\n[r]: ../../key.png');
-    assert.equal(found.errors.length, 1, found.errors.join('\n'));
-    assert.deepEqual(
-      found.warnings.filter((line) => NOT_THERE.test(line)),
-      [],
-    );
+  it('leaves one out of course/ to the error its definition has', (t) => {
+    const { errors } = validate(t, '![a][r]\n\n[r]: ../../key.png');
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /reference-style definition .* outside course\//);
   });
 });
 

@@ -216,8 +216,8 @@ const typedFrom = (itemDir, onDisk) =>
  * What is wrong with the links and the images of a page that lead to a folder
  * of the course. Read off builds with Docusaurus 3.10: a link to one is an
  * address of the website, so the build stops on it unless a page has that very
- * address, as the page of a folder without a number does. An inline image that
- * is a folder stops it always, and one in a tag or behind a reference never.
+ * address, as the page of a folder without a number does. A markdown image that
+ * is a folder stops it always, and one in a tag never.
  * Nor does a link in a tag with a `target`, or in any tag of a page read as MDX.
  *
  * @param {string} relativePath - Of the page, under `course/`.
@@ -395,17 +395,21 @@ function addressProblems(
   const unsure = [];
   const itemDir = path.posix.dirname(relativePath);
   const commented = commentAddresses(body, mdx);
-  for (const { address, image, form } of commented.links) {
-    // The build lets an image behind a reference pass, whatever its address.
-    const passes = image && form === 'reference';
-    (passes ? unsure : errors).push(
-      `${relativePath}: the address of ${image ? 'an image' : 'a link'} is a comment, <${address}>, and the website ${passes ? 'shows no image for it' : 'build stops on it'}. Write the address where the comment stands, or take the brackets away.`,
+  for (const { address, image } of commented.links) {
+    errors.push(
+      `${relativePath}: the address of ${image ? 'an image' : 'a link'} is a comment, <${address}>, and the website build stops on it. Write the address where the comment stands, or take the brackets away.`,
     );
   }
   // One of those is reported, and one in code or in a comment is no link.
   const isDone = ({ address }) =>
     isComment(address) && !commented.others.has(address);
-  const all = linksIn(raw, { mdx, tokens });
+  // An image behind a reference is to the website the same image written inline
+  // (src/plugins/remark-reference-images.js), so it is that here from now on.
+  const all = linksIn(raw, { mdx, tokens }).map((link) => ({
+    ...link,
+    defined: link.form === 'reference',
+    form: link.image && link.form === 'reference' ? 'inline' : link.form,
+  }));
   const links = all.filter((link) => !isDone(link));
   /** The paths no more is to be said of. */
   const done = new Set(
@@ -431,12 +435,10 @@ function addressProblems(
   // To any other file it does not: an inline link to `_files/plan.pdf` is
   // turned into the file's address on the website, and this one is left as
   // written, a path the build then finds no page at and stops on, the file
-  // being there or not. An image behind a reference is shown, so it passes,
-  // and the build passes one without its file too, where it stops on such an
-  // image written inline: the page then has no image, which is said here.
+  // being there or not. An image that takes its address from one is shown, and
+  // the build stops when its file is not there, as on any other image.
   const behindReference = new Set();
   const shown = new Set();
-  const notThere = new Map();
   const definedOutside = definitionsOutside(tokens, itemDir, {
     courseDir,
     projectRoot,
@@ -446,17 +448,14 @@ function addressProblems(
       `${relativePath}: reference-style definition ${outsideMessage(address)}`,
     );
   }
-  for (const { address, image, form } of links) {
-    if (form !== 'reference') continue;
-    if (image) shown.add(address);
-    if (!isRelativeAddress(address) || isMalformed(address)) continue;
-    if (definedOutside.has(address)) continue;
+  for (const { address, image, defined } of links) {
+    if (!defined) continue;
+    if (!isRelativeAddress(address) || definedOutside.has(address)) continue;
     if (image) {
-      const file = path.posix.join(itemDir, diskPathOf(address));
-      const status = assetStatus(courseDir, path.resolve(courseDir, file));
-      if (status === 'missing') notThere.set(address, file);
+      shown.add(address);
       continue;
     }
+    if (isMalformed(address)) continue;
     const pathPart = pathOf(address);
     if (/\.mdx?$/.test(pathPart)) {
       hrefs.push(address);
@@ -467,11 +466,7 @@ function addressProblems(
       behindReference.add(address);
     }
   }
-  for (const [address, file] of notThere) {
-    unsure.push(
-      `${relativePath}: the image "${address}" behind a reference names a file that is not there (${file}), so the website shows no image for it. Its build does not stop on an image behind a reference.`,
-    );
-  }
+  hrefs.push(...shown);
   for (const address of behindReference) {
     errors.push(
       `${relativePath}: broken link to "${address}": the website does not follow a link to a file behind a reference, and its build stops on one. Write the link inline: [text](${address})`,
@@ -507,8 +502,8 @@ function addressProblems(
   const withScheme = [];
   const atRoot = new Set();
   const siteErrors = new Set();
-  for (const { address, image, form } of siteLinksAmong(links)) {
-    if (form === 'reference' && definedOutside.has(address)) continue;
+  for (const { address, image, form, defined } of siteLinksAmong(links)) {
+    if (defined && definedOutside.has(address)) continue;
     if (!image && leadsToPage(address)) continue;
     const problem = isMalformed(address)
       ? malformedMessage(address)
@@ -614,10 +609,16 @@ function addressProblems(
   // Check file references exist on disk
   try {
     const refs = new Set(extractFileReferences(raw, relativePath));
-    // And what the website takes along beside those, and a push does not.
+    // And what the website takes along beside those, and a push does not: what
+    // is beside an image in HTML, and an image that has a definition.
     for (const { address } of carried) {
       const file = diskPathOf(address);
       if (!isRelativeAddress(address) || !path.posix.extname(file)) continue;
+      refs.add(path.posix.join(itemDir, file));
+    }
+    for (const address of shown) {
+      const file = diskPathOf(address);
+      if (/\.mdx?$/.test(file)) continue;
       refs.add(path.posix.join(itemDir, file));
     }
     for (const ref of refs) {
@@ -667,7 +668,7 @@ function addressProblems(
 function rootSiteWarnings(relativePath, atRoot) {
   if (atRoot.length === 0) return [];
   return [
-    `${relativePath}: an address in an HTML tag or a reference works only while the website is at the root of its address (${atRoot.join(', ')}), as on https://example.org/ and not on https://example.org/course/. Write it inline, as ![alt](${atRoot[0]}) or [text](${atRoot[0]}), and it works on both.`,
+    `${relativePath}: an address in an HTML tag works only while the website is at the root of its address (${atRoot.join(', ')}), as on https://example.org/ and not on https://example.org/course/. Write it inline, as ![alt](${atRoot[0]}) or [text](${atRoot[0]}), and it works on both.`,
   ];
 }
 
@@ -1174,7 +1175,8 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
       // syntax over: `![diagram][d]` with `[d]: _files/diagram.png` at the
       // bottom renders fine locally, but the extractor only ever sees inline
       // `(...)` destinations, so the file is never uploaded and the `<img>`
-      // marked renders keeps the relative path. The definition is what is
+      // marked renders keeps the relative path, unless the file is in the sync
+      // state already for an inline one. The definition is what is
       // warned about rather than each reference to it, because it is the one
       // line to fix however many times it is used. A definition nothing
       // references yet is warned about too: it is one reference away from
@@ -1202,7 +1204,7 @@ function validateModules(modules, courseDir, projectRoot = PROJECT_ROOT) {
         seenDefs.add(key);
 
         warnings.push(
-          `${item.relativePath}: reference-style definition [${label}]: ${dest} will not sync. Push uploads and rewrites inline markdown references only, so this one reaches Canvas as a dead relative path. Write the reference inline as ![alt](${dest}) or [text](${dest}) instead.`,
+          `${item.relativePath}: reference-style definition [${label}]: ${dest} will not sync. Push uploads the file of an inline image or link only, so this one reaches Canvas as a dead relative path, unless its file is there already for another one. Write the reference inline as ![alt](${dest}) or [text](${dest}) instead.`,
         );
       }
     }

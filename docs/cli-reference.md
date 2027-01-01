@@ -284,24 +284,22 @@ and an export need the path from the page. An address with `pathname:` gets the
 same warning, and is not looked up. Write such an address inline, as
 `[text](/plan.pdf)` or `![alt](/img/logo.png)`. In an HTML tag
 (`<a href="/plan.pdf">`) or behind a reference (`[r]: /plan.pdf`) the website
-build stops on a link to a file, so that is an error too; an image written so
-shows only while the website is at the root of its address, which gets a
+build stops on a link to a file, so that is an error too; an image in an HTML
+tag shows only while the website is at the root of its address, which gets a
 warning.
 
 A link to a file behind a reference that starts from the page, `[plan][r]` with
 `[r]: _files/plan.pdf`, is an error as well, with the inline form that works:
 the website follows such a link to a page (`[r]: 02-setup.md`) and to nothing
-else, and its build stops on it. An image written that way is shown on the
-website, and in a course that uses Canvas it gets the warning that it does not
-get there. One whose file is not there gets a warning in any course: the build
-passes it, where it stops on such an image written inline, and the page has no
-image.
+else, and its build stops on it. An image written that way is to the website the
+same image written inline, so it is shown, and one whose file is not there is an
+error, because the build stops on it. In a course that uses Canvas it gets the
+warning that it does not get there.
 
 A link or an image with a comment for an address, `[plan](<!-- todo -->)` or
 `[plan][p]` with `[p]: <!-- todo -->`, is an error: the website reads the
 comment's angle brackets as those around an address, and its build stops on the
-file it does not find. Write the address there, or take the brackets away. An
-image that takes it from a definition stops no build and gets a warning. A
+file it does not find. Write the address there, or take the brackets away. A
 comment behind a definition that no link uses gets no error.
 
 A comment that ends before its `-->` gets a warning when something below it
@@ -320,7 +318,7 @@ page of that folder to link to instead: the website has no page at the name of a
 numbered folder, and its build stops on the link. One that leads to the page of
 a folder without a number (`../extra/` with an `extra/index.md`) or to the home
 page (`../`) gets a warning: it works on the website only, and Canvas has no
-page for a folder. An inline image that names a folder is an error too. In a
+page for a folder. A markdown image that names a folder is an error too. In a
 project with a `docusaurus.config.js` of its own or a `src/pages` folder the
 link is a warning: `validate` does not read the pages those add, and one of them
 may have that address.
