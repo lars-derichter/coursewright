@@ -573,9 +573,11 @@ settings only.
   anywhere in its path, such as `R&D\loops`: npm's own launcher fails there, and
   after an `&` it runs what follows as a command. The extension says so there
   too and types nothing, so rename or move the folder; what the Course Manager
-  does without a terminal works in it. Stopping a command with **Ctrl+C** asks
-  `Terminate batch job (Y/N)?`: answer `Y`. In Git Bash and WSL, and on macOS
-  and Linux, the line says `npx`.
+  does without a terminal works in it. Both hold for `npx coursewright` typed by
+  hand as well: see
+  [Troubleshooting](troubleshooting.md#is-not-recognized-as-an-internal-or-external-command).
+  Stopping a command with **Ctrl+C** asks `Terminate batch job (Y/N)?`: answer
+  `Y`. In Git Bash and WSL, and on macOS and Linux, the line says `npx`.
 - The background runner needs one of those two in the open folder, and says what
   to do when there is neither. A project whose `package.json` lists
   `coursewright` but has not installed it is told to run `npm install` in the

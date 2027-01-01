@@ -210,6 +210,42 @@ the course to one without those three characters; `npx coursewright new` refuses
 to make a course in such a folder for that reason. The Course Manager panel says
 the same when it would have to type a command there.
 
+### "is not recognized as an internal or external command"
+
+On Windows, `npx coursewright` in a project folder named `R&D course` answers
+with this, then with an `Error: Cannot find module` from Node, and Coursewright
+does not run:
+
+```text
+'D' is not recognized as an internal or external command,
+operable program or batch file.
+```
+
+The word in front is a piece of the folder's name. npm starts Coursewright
+through a launcher of its own, `node_modules\.bin\coursewright.cmd`, which reads
+the folder it is in without quotes. Three characters stop it, in the name of the
+project folder or of any folder above it, in PowerShell and the Command Prompt
+alike:
+
+- An `&` ends the name there, and Windows runs what follows as a command. That
+  is the message above, and with the name of a program behind the `&` that
+  program runs.
+- A `^` is dropped, so the message is `Cannot find module`, with a path your
+  project is not in.
+- A `;` ends the folder on npm's search path. Then it is `coursewright` that is
+  not recognized, and npm warns that the path contains a delimiter.
+
+Rename the folder or move the project to one without these characters. Spaces,
+parentheses and accented letters are fine.
+
+The way npm starts it changes one kind of argument too. A text between two `%`
+signs with a `:` and a `=` in it, such as `%OS:W=w%`, is how Windows writes a
+variable with a part replaced, and where a variable of that name exists it fills
+that in on the way: a search for `%OS:W=w%` looks for `windows_NT`. There is no
+way to pass such a text, so search for a part of it, without the `%` signs.
+
+The Course Manager types nothing in either case and says why.
+
 ### "got no answer"
 
 An interactive command asked a question and the input stream ended before an
