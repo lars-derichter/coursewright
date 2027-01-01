@@ -2094,7 +2094,16 @@ quizzes in `.canvas-sync.json`, and `markdown.mdx`, which Docusaurus has as a
 setting of the site. A plugin that comes to read another file or setting for a
 page gets a key there too. No other setting of `course.config.yml` needs one:
 the labels, and with them the `language`, are options of the plugins that write
-them, and the rest is in no compiled page.
+them, and the rest is in no compiled page. Two things a page is made from have
+no key, in Docusaurus's own reading of a link as much as in the plugins here:
+whether the file a link leads to is there, and the `slug` of the page it leads
+to. A page compiled with a link to a missing file, or to a page at its old
+address, stays that way in a kept cache until its own file changes, and the
+build stops on the broken link;
+[Troubleshooting](troubleshooting.md#build-fails-with-broken-links) tells an
+author to clear the cache. A key over the names of all files under `course/`
+would cover the first, at the price of compiling every page again whenever a
+file is added.
 
 **What the site's JavaScript names**: Docusaurus writes the site's configuration
 into the bundle every visitor loads, plugin options included, and with it the
