@@ -38,8 +38,8 @@ installing it by clicking works without it.
 ## Node.js
 
 Node.js is the engine this tool runs on. You will never use it directly.
-Download the **LTS** version from [nodejs.org](https://nodejs.org/), as long as
-it is 24 or higher, and accept the installer’s defaults.
+Download the **LTS** version from [nodejs.org](https://nodejs.org/) and accept
+the installer’s defaults. Any version from 24 on works.
 
 ## Git
 

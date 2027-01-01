@@ -129,8 +129,10 @@ root refuses, because the root is no project; `npx coursewright --help`,
 dependency is not installed there, so npx would offer to download the published
 package from the registry and run that release against the starter instead of
 this checkout. Never write `npx course` anywhere: before `npm install`, or
-outside a project, it offers to download an unrelated npm package named
-`course`.
+outside a project, npx asks the registry for an unrelated npm package named
+`course` and would run the command that package has. It has none today, so npx
+stops with "could not determine executable to run" and fetches only the
+package's description; its owner can change that with any release.
 
 `npx coursewright sync` is the primary command: two-way, newest wins. `push`,
 `pull` and `status` are the same engine with one policy pinned: push writes only

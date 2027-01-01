@@ -26,7 +26,10 @@ The package also installs the same command under the shorter name `course`,
 which the scripts in an existing course's `package.json` may call. Use it in
 scripts if you like, never with `npx`: the npm name `course` belongs to an
 unrelated package, so `npx course` in the wrong folder, or before `npm install`,
-offers to download that package instead.
+asks the registry for that package instead and runs nothing of Coursewright's.
+Today that package holds no command, and npx stops with
+`could not determine executable to run`. Should a later release of it hold one,
+npx would offer to download and run it.
 
 To type less in your own terminal, add a shell alias. For zsh or bash, put this
 line in `~/.zshrc` or `~/.bashrc`:

@@ -21,6 +21,34 @@ It is a proven base that never becomes a straitjacket: every structure is a
 default your own conventions override. The reasoning is in
 [didactic foundations](docs/didactics.md).
 
+## Requirements
+
+- **[Node.js](https://nodejs.org/) 24 or later**, for everything. Take the
+  version the site marks LTS, which is 26 at the start of 2027.
+- **[git](https://git-scm.com/downloads)**, any version, for the history of the
+  course and for GitHub. Without git you can still write, preview, export and
+  `push` to Canvas, but a `sync` or a `pull` then writes nothing into the
+  course.
+- **[pandoc](https://pandoc.org/installing.html) 3.8 or later**, only for an
+  export to PDF or Word, and
+  **[Typst](https://github.com/typst/typst#installation)** only for a PDF. The
+  exports are tested with Typst 0.15; an older one is not refused.
+- **[VS Code](https://code.visualstudio.com/) 1.93 or later**, only for the
+  Course Manager panel. Any editor and a terminal do the same work.
+
+A course takes about 300 MB, nearly all of it in `node_modules/`, and installing
+one needs the network. Canvas and GitHub accounts are only for publishing there.
+
+**Windows and Linux** are tested on every change, on the newest Windows and
+Ubuntu that GitHub Actions offers: the commands, the website, the VS Code
+extension, the PDF and Word exports, and a course made from the packed release.
+Those runs use Node 26, and Node 24 once more on Linux. **macOS** has no such
+run: Coursewright is written on a Mac, and the checks before a release are run
+there by hand. Nothing else is tested. On Windows, PowerShell may refuse the
+first command you type;
+[Troubleshooting](docs/troubleshooting.md#running-scripts-is-disabled-on-this-system)
+has the way round it.
+
 ## What You Get
 
 - **Your own tools.** Write in VS Code or any editor, keep everything in git,
@@ -133,8 +161,8 @@ experience with VS Code, the terminal, or git.
 
 The short version, if you have done this sort of thing before:
 
-1. With Node.js 24+ and git installed, go to the folder where you keep your work
-   and make the course:
+1. With [Node.js and git](#requirements) installed, go to the folder where you
+   keep your work and make the course:
 
    ```bash
    npx coursewright@beta new my-course

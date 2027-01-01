@@ -26,6 +26,13 @@ Go on to [The Course Manager](03-course-manager.md).
 4. The first time, `npx` names what it is about to download and asks
    `Ok to proceed? (y)`. Press Enter.
 
+> [!WARNING]
+>
+> On Windows, the terminal may answer that running scripts is disabled. Type
+> `npx.cmd` instead of `npx`, and the command works.
+> [Troubleshooting](https://github.com/lars-derichter/coursewright/blob/main/docs/troubleshooting.md)
+> shows how to solve it for good.
+
 `@beta` is the version to type during the 2.0 beta. Once 2.0.0 is out, it is
 `@latest`.
 

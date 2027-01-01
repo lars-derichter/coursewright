@@ -1,7 +1,138 @@
 # Troubleshooting
 
-Common issues and how to resolve them, grouped by where they bite: the commands
-themselves, the website, the exports, the Canvas sync, and the AI assistants.
+Common issues and how to resolve them, grouped by where they bite: the first
+steps, the commands themselves, the website, the exports, the Canvas sync, and
+the AI assistants.
+
+## Getting Started
+
+### The Wrong Version of Node.js
+
+Coursewright needs Node.js 24 or later, and `node --version` says which one
+answers in your terminal. With an older one, `npm` warns and installs all the
+same:
+
+```text
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'coursewright@2.0.0-beta.1',
+npm warn EBADENGINE   required: { node: '>=24.0.0' },
+npm warn EBADENGINE   current: { node: 'v22.24.0', npm: '10.9.11' }
+npm warn EBADENGINE }
+```
+
+What happens after that depends on how old it is. On Node 18 every command stops
+before it starts, with a stack trace that says
+`Error [ERR_REQUIRE_ESM]: require() of ES Module` and nothing about the version.
+On Node 22 commands run, but nobody tests them there.
+
+Install the LTS version from [nodejs.org](https://nodejs.org/), open a new
+terminal, and check `node --version` again. When it still names the old one, two
+copies are installed and the old one comes first on the PATH: `where.exe node`
+on Windows, or `which -a node` on macOS and Linux, lists them in order. Then run
+`npm install` in the course folder once more.
+
+### "Running Scripts Is Disabled on This System"
+
+PowerShell on a fresh Windows refuses `npx` and `npm`, the first command of a
+new course included, and no command runs:
+
+```text
+npx : File C:\Program Files\nodejs\npx.ps1 cannot be loaded because running scripts is disabled on this system.
+```
+
+Node.js installs each of the two in several forms, and PowerShell picks the
+script, `npx.ps1`, while its execution policy on a fresh Windows allows no
+scripts at all. Nothing is wrong with the installation. Three ways round it:
+
+- **Type `npx.cmd` and `npm.cmd`** instead of `npx` and `npm`:
+  `npx.cmd coursewright validate`, `npm.cmd install`. It is the same program
+  without the script, and it is what the Course Manager types. That changes
+  nothing on your computer, and you do it for every command.
+- **Use a Command Prompt or a Git Bash terminal**, where `npx` works as it is.
+- **Allow scripts for your own account**, once:
+
+  ```powershell
+  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+  ```
+
+  It needs no administrator. From then on PowerShell runs scripts that are on
+  your computer, and a script downloaded from the internet only when it carries
+  a trusted signature. That goes for every script, not for `npm` alone, so it is
+  your call. On a computer your institution manages, its own policy can win from
+  yours; use the `.cmd` names there.
+
+### "Could Not Determine Executable to Run"
+
+```text
+npm error could not determine executable to run
+```
+
+That is the answer to `npx course` outside a course, and in a course before
+`npm install`. The command is `npx coursewright`: the name `course` on npm is
+somebody else's package, which has no command in it today. If `npx course` ever
+asks to install a package named `course` instead, answer `n`.
+
+### `npx coursewright` Asks to Install a Package
+
+```text
+Need to install the following packages:
+coursewright@2.0.0-beta.1
+Ok to proceed? (y)
+```
+
+With `npx coursewright@beta new` that is how it goes the first time, and the
+answer is yes. In the folder of a course it means that `npm install` has not run
+there yet, or that the terminal is in another folder. Answer `n`, go to the
+course folder, and run `npm install`.
+
+### "No Coursewright Project Here"
+
+```text
+No Coursewright project here: no course.config.yml in C:\Users\you\Documents or any folder above it. Run the command from inside your course project, the folder that holds course.config.yml and course/.
+```
+
+The terminal is not in the course. In VS Code, choose **File > Open Folder...**
+and open the course folder itself, not the one above it; a new terminal then
+starts there. In a terminal of your own, `cd` to it. Only `new`, `migrate` and
+`paths` run outside a course.
+
+### "Something Is Already Running on Port 3000"
+
+Usually that something is a preview you started earlier, in another terminal or
+from the Course Manager panel: go there and press **Ctrl+C**, or use the one
+that is running. In a terminal, `npm start` names the program that has the port
+and asks:
+
+```text
+[WARNING] Something is already running on port 3000. Probably:
+```
+
+Answer `y` and the preview takes the next free port. To choose one yourself, run
+`npm start -- --port 3001`; for the panel, set `coursewright.previewPort` in VS
+Code's settings.
+
+### `npm install` Reports Vulnerabilities
+
+`npm install` ends with a count of vulnerabilities, some of them marked
+critical, and suggests `npm audit fix --force`. The count is expected. Do not
+run that command.
+
+The advisories are in the tools that build the website and run the live preview
+on your own computer: Docusaurus and what it depends on. The site your students
+read is static files and runs none of that code. Every Coursewright release
+checks the list, and
+[Known Dependency Advisories](contributing.md#known-dependency-advisories) says
+what each entry reaches.
+
+`npm audit fix --force` cannot fix them without replacing or downgrading the
+packages the course runs on, and that leaves the course without a working
+`coursewright` command or website build. If it has already run, put
+`package.json` back and install again:
+
+```bash
+git restore package.json
+npm install
+```
 
 ## Running the Commands
 
@@ -30,21 +161,6 @@ only in Canvas and only refuse a name neither side answers to. Push writes from
 the tree alone, so a folder is all it will take. The item and module commands
 never read Canvas either. All of them exit non-zero rather than reporting a
 clean course. Run `ls course/` for the names.
-
-### "running scripts is disabled on this system"
-
-PowerShell on Windows said this about `npx.ps1`, and no command ran. Windows
-PowerShell does not run scripts until you allow it, and there `npx` is one. Any
-of these gets you going:
-
-- Type `npx.cmd` instead of `npx`: `npx.cmd coursewright validate`. It is the
-  same program without the script, and it is what the Course Manager types.
-- Use a Command Prompt or a Git Bash terminal, where `npx` works as it is.
-- Allow scripts for your own account, once, in PowerShell:
-  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. On a computer your
-  school manages this may not be yours to change.
-
-`npm` has the same problem and the same answers: `npm.cmd install`.
 
 ### A Command in a Folder with `&` in Its Name Does Not Start
 
@@ -100,29 +216,6 @@ Until it is fixed, `validate` and `check` fail on the file, and `sync`, `push`,
 `pull`, `status`, `build`, `preview` and the exports stop before they do
 anything, naming every such file at once. A sync limited to other modules with
 `-m` goes on and warns. Correct the line, then run `npx coursewright validate`.
-
-### `npm install` Reports Vulnerabilities
-
-`npm install` ends with a count of vulnerabilities, some of them marked
-critical, and suggests `npm audit fix --force`. The count is expected. Do not
-run that command.
-
-The advisories are in the tools that build the website and run the live preview
-on your own computer: Docusaurus and what it depends on. The site your students
-read is static files and runs none of that code. Every Coursewright release
-checks the list, and
-[Known Dependency Advisories](contributing.md#known-dependency-advisories) says
-what each entry reaches.
-
-`npm audit fix --force` cannot fix them without replacing or downgrading the
-packages the course runs on, and that leaves the course without a working
-`coursewright` command or website build. If it has already run, put
-`package.json` back and install again:
-
-```bash
-git restore package.json
-npm install
-```
 
 ### "Is Installed, and This Course Asks For"
 

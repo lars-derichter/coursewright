@@ -11,10 +11,10 @@ command named alongside for anyone who would rather type.
 Set aside about an hour for the first run. You do most of it once and never
 again.
 
-If a step fails, [Troubleshooting](troubleshooting.md) covers the common
-failures. If you would rather read what the tool does before installing it, the
-[user guide](user-guide.md) is the reference and [limitations](limitations.md)
-is the honest list of what it will not do.
+If a step fails, [Troubleshooting](troubleshooting.md#getting-started) opens
+with what goes wrong before the first preview. If you would rather read what the
+tool does before installing it, the [user guide](user-guide.md) is the reference
+and [limitations](limitations.md) is the honest list of what it will not do.
 
 ## What You Will Install
 
@@ -24,6 +24,10 @@ Three programs, all free, all standard:
 - **[Node.js](https://nodejs.org/)**: the engine the tool runs on. You will
   never use it directly.
 - **[Git](https://git-scm.com/downloads)**: keeps the history of your course.
+
+The versions they need, and the systems Coursewright is tested on, are under
+[Requirements](../README.md#requirements). Two more programs come into it at the
+first PDF or Word handout, in step 11.
 
 You need no account to write a course, preview it and export it. Putting it
 online, as a backup or as a website, takes a free
@@ -49,8 +53,9 @@ That step lets you install the Coursewright extension from the terminal in step
 
 ## 2. Install Node.js
 
-Go to [nodejs.org](https://nodejs.org/) and download the **LTS** version, as
-long as it is 24 or higher. Run the installer and accept the defaults.
+Go to [nodejs.org](https://nodejs.org/) and download the **LTS** version, which
+is 26 at the start of 2027. Anything from 24 on works. Run the installer and
+accept the defaults.
 
 ## 3. Install Git
 
@@ -98,6 +103,11 @@ of them.
 ```bash
 npx coursewright@beta new course-databases
 ```
+
+On Windows, the terminal may answer with red text that ends in "running scripts
+is disabled on this system". Type `npx.cmd` instead of `npx` and it works;
+[Troubleshooting](troubleshooting.md#running-scripts-is-disabled-on-this-system)
+has the remedy that lasts.
 
 `@beta` is for now: during the 2.0 beta it picks the newest beta. From 2.0.0 on,
 type `npx coursewright@latest new course-databases`.

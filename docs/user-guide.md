@@ -20,11 +20,12 @@ is there, installed, and open in VS Code.
 The **Course Manager** panel, which the extension adds behind a book icon in the
 activity bar, shows your modules and items as a tree. It is the shorter route to
 everything below. Each section names the button or menu entry first and the
-command second, because the panel runs the same CLI underneath. Node.js 24+ is
-the only requirement, and `npx` runs the `coursewright` command `npm install`
-put in `node_modules/`, so there is nothing else to install. The panel runs that
-same `node`, so it has to be on the PATH VS Code starts with;
-[VS Code Integration](vscode.md#installation) says what to do when it is not.
+command second, because the panel runs the same CLI underneath. `npx` runs the
+`coursewright` command that `npm install` put in `node_modules/`, on the Node.js
+you installed; [Requirements](../README.md#requirements) lists that and what
+else a course can use. The panel runs that same `node`, so it has to be on the
+PATH VS Code starts with; [VS Code Integration](vscode.md#installation) says
+what to do when it is not.
 
 > [!WARNING]
 >

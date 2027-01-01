@@ -635,6 +635,12 @@ carries out and
   [Git and GitHub](docs/git-and-github.md#putting-the-course-on-github) has the
   step that puts an existing course there, and the route from the template
   repository.
+- The README says what Coursewright needs, with the version of each program and
+  what works without it, and which systems it is tested on:
+  [Requirements](README.md#requirements).
+  [Troubleshooting](docs/troubleshooting.md#getting-started) opens with what
+  goes wrong before the first preview, PowerShell refusing `npx` on a fresh
+  Windows included.
 - The starter is what a new course starts from, in the package and as the
   template repository `lars-derichter/coursewright-starter`, built from
   `starter/` by the same code at each release. It holds the tutorial module, the
@@ -1629,11 +1635,12 @@ carries out and
   skills, the starter, the CLI's own messages and help, and the lines the VS
   Code extension types into a terminal. The npm name `course` belongs to an
   unrelated package, so `npx course` in the wrong folder, or before
-  `npm install`, offers to download that package, and npx downloads it without
-  asking where there is no terminal. The `course` command still works inside a
-  project, and the scripts in `package.json` may keep calling it; only never put
-  `npx` in front of it. For a shorter form in your own terminal, the docs give a
-  `cw` shell alias. See
+  `npm install`, asks the registry for that package: it holds no command today,
+  so npx stops with "could not determine executable to run", and what a later
+  release of it holds is its owner's to decide. The `course` command still works
+  inside a project, and the scripts in `package.json` may keep calling it; only
+  never put `npx` in front of it. For a shorter form in your own terminal, the
+  docs give a `cw` shell alias. See
   [The Command and Its Shorter Forms](docs/cli-reference.md#the-command-and-its-shorter-forms).
 - **For the VS Code extension:** its version is now Coursewright's, so the
   number in the Extensions view is the one `npx coursewright --version` prints
