@@ -99,6 +99,16 @@ function registerCanvasCommands({
       return;
     }
 
+    // A web address only, as for a link item below: `.env` comes with the
+    // folder, and the system's handler opens a file: or vscode: address, a
+    // program in the folder included, as readily as a site.
+    if (!isWebUrl(normaliseCanvasBaseUrl(apiUrl))) {
+      vscode.window.showWarningMessage(
+        `Coursewright: CANVAS_API_URL in .env is "${apiUrl}", which is not a web address, so nothing was opened. Only an http:// or https:// address is opened.`,
+      );
+      return;
+    }
+
     // The ids come from the sync state and the host and course from .env. If
     // the two name different courses, every URL built here points an id at a
     // course it does not belong to, which is the check the CLI makes before

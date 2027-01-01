@@ -952,6 +952,35 @@ describe('VS Code extension: activated, and run', () => {
       assert.deepEqual(error.items, ['Open Guide']);
     });
 
+    it('opens a web address only, whatever .env names as the Canvas', async () => {
+      // `.env` comes with the folder, and the system's handler opens a file:
+      // address, a program in the folder included, as readily as a site.
+      fs.rmSync(path.join(workspace, '.canvas-sync.json'));
+      for (const address of [
+        'file:///Applications/Calculator.app',
+        `file://${workspace}/run-me.command?`,
+        'vscode://some.extension/do',
+        'javascript:alert(1)//',
+        'https://',
+        'school.instructure.com',
+      ]) {
+        events = [];
+        write('.env', `CANVAS_API_URL=${address}\nCANVAS_COURSE_ID=42\n`);
+        for (const row of [
+          { contextValue: 'module', moduleFolderName: '08-links' },
+          { contextValue: 'page', filePath: page() },
+        ]) {
+          await registered['coursewright.openInCanvas'](row);
+        }
+        assert.deepEqual(of('open'), [], address);
+        const warnings = of('warning').map((warning) => warning.text);
+        assert.equal(warnings.length, 2, address);
+        assert.match(warnings[0], /CANVAS_API_URL in \.env/);
+        assert.match(warnings[0], /is not a web address/);
+        assert.ok(warnings[0].includes(address), warnings[0]);
+      }
+    });
+
     it('opens a link row as its Canvas module item', async () => {
       await registered['coursewright.openInCanvas']({
         contextValue: 'external_url',

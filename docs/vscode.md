@@ -221,13 +221,14 @@ no page of their own, so they open as the module item they are, and a module row
 opens the course's modules page anchored at that module. A subheader row has no
 button: the Canvas text header it becomes has no URL of its own. An item with no
 row yet is reported as not pushed rather than guessed at; a module with no id
-yet opens the modules page unanchored, and says so. When `.env` and
-`.canvas-sync.json` name different Canvas courses, the button opens nothing and
-explains the mismatch instead, pointing at
-[New Academic Year](new-academic-year.md): the ids in the state belong to the
-course they came from, so every CLI command makes the same check before it uses
-them. To open the URL an external URL item points at, use **Open External Link**
-in its right-click menu.
+yet opens the modules page unanchored, and says so. A `CANVAS_API_URL` that is
+no web address, one that does not start with `http://` or `https://`, is not
+opened, and a message says so. When `.env` and `.canvas-sync.json` name
+different Canvas courses, the button opens nothing and explains the mismatch
+instead, pointing at [New Academic Year](new-academic-year.md): the ids in the
+state belong to the course they came from, so every CLI command makes the same
+check before it uses them. To open the URL an external URL item points at, use
+**Open External Link** in its right-click menu.
 
 The sidebar's **Coursewright: New Item** creates pages, assignments,
 discussions, external URLs, subsections and file items. A quiz or an LTI link is
