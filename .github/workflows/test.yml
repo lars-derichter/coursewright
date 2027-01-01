@@ -59,7 +59,7 @@ jobs:
           - os: ubuntu-latest
             node: 24
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       # The 1.x release tags, which the checkout leaves out:
@@ -77,7 +77,7 @@ jobs:
           git fetch --no-tags --depth=1
           https://github.com/lars-derichter/coursewright.git
           "+refs/tags/v1.*:refs/tags/v1.*"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci
@@ -91,7 +91,7 @@ jobs:
       # download when they do, so a version bump costs one fetch rather than
       # every run until the cache is warm again.
       - name: Cache the VS Code the smoke test boots
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .vscode-test
           key: vscode-${{ runner.os }}-${{ hashFiles('test/vscode/host/*.js') }}
@@ -146,7 +146,7 @@ jobs:
           - os: ubuntu-latest
             install: nested
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       # The migration of a real 1.10.0 course runs from the tree of the tag
@@ -159,7 +159,7 @@ jobs:
           git fetch --no-tags --depth=1
           https://github.com/lars-derichter/coursewright.git
           "+refs/tags/v1.10.0:refs/tags/v1.10.0"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
           cache: npm
@@ -185,10 +185,10 @@ jobs:
     if: endsWith(github.repository, '/coursewright')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
       - run: npm ci
@@ -230,10 +230,10 @@ jobs:
             pandoc: "3.8.3"
             pandoc-sha256: c224fab89f827d3623380ecb7c1078c163c769c849a14ac27e8d3bfbb914c9b4
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
       - run: npm ci

@@ -273,6 +273,25 @@ does a tag cut before the script existed. A release the audit stopped stays
 unpublished on a re-run, because the workflow reads the tag's own allowlist:
 record the advisory on `develop` and cut a patch release.
 
+### Pinned Actions and Dependabot
+
+Every action in `.github/workflows/` is named by the full commit of its release,
+with the version in a comment behind it (`actions/checkout@11d5960… # v4.4.0`).
+A tag can be moved by whoever holds the action's repository, and an action runs
+with the token of its job; in `deploy.yml` that is a token of every course.
+`npm test` refuses an action named by a tag, and one that two workflows name at
+different versions. `git ls-remote https://github.com/actions/checkout 'v4*'`
+lists the commits; of an annotated tag, take the line that ends in `^{}`.
+
+`.github/dependabot.yml` moves the pins and the npm packages: once a month,
+grouped into few pull requests, against `develop`. Two things it cannot do from
+there. GitHub reads the file from `main`, so a change to it takes effect with
+the next stable release. And a security update always opens against `main`,
+whatever the file says: change its base branch to `develop` before anything
+else, because `main` holds released states only. A pull request that moves an
+action in `deploy.yml` or `course-checks.yml` reaches every course when `v2`
+next moves, so read that action's release notes before merging it.
+
 ## Documentation Style
 
 Everything in this project is written in English, and every heading takes its
@@ -587,8 +606,8 @@ tree. `main` is not touched.
   through `scripts/release-plan.js`, which has tests of its own: the npm
   dist-tag, whether the release is a prerelease, and whether `v2` should follow.
   It fails when the tag names another version than `package.json` at that
-  commit, when a stable tag is not on `main`, and when a prerelease name would
-  make a dist-tag npm refuses.
+  commit, when a stable tag is not on `main`, when a prerelease name would make
+  a dist-tag npm refuses, and when a manual run was not started from the tag.
 - **`release`** runs [the release audit](#the-release-audit) and creates the
   GitHub release, titled with the version. A stable release's notes are its
   `CHANGELOG.md` section; a prerelease's are `## Unreleased`, and the release is
@@ -672,13 +691,20 @@ tagged commit and holds nothing up.
   `npm view coursewright@2.1.0 version`. Empty means nothing went out. A cause
   outside the repository (the trusted publisher not set up, a registry outage)
   is fixed where it is, and **Re-run failed jobs** on the failed run then tries
-  `publish` again on the same tag. **Run workflow** with the tag as its input
-  runs all of it again, the release job finding its release and refreshing the
-  notes, but choose the tag under **Use workflow from** first: the default there
-  is `main`, whose `release.yml` is the last stable release's, and until 2.0.0
-  that one has no `publish` job. A cause in the repository is handled as in the
-  point above. Once the registry has the version, the tag stays where it is, for
-  good.
+  `publish` again on the same tag. A manual run with the tag as its input runs
+  all of it again, the release job finding its release and refreshing the notes.
+  Start it from the tag, by choosing the tag under **Use workflow from** as well
+  as typing it, or from a terminal:
+
+  ```bash
+  gh workflow run release.yml --ref v2.1.0 -f tag=v2.1.0
+  ```
+
+  A run started from a branch, which is what the button offers first, is
+  refused: its `release.yml` belongs to another release, and the environment
+  lets in no branch. A cause in the repository is handled as in the point above.
+  Once the registry has the version, the tag stays where it is, for good.
+
 - **`publish` passed and the `starter` job failed**: the package is out and
   stays out, and the run is red because the starter is not. The job's error says
   what is missing: the deploy key, the starter repository, a first commit in it,
@@ -698,33 +724,92 @@ package:
 
 1. Open the package's **Settings**, find **Trusted Publisher**, and choose
    **GitHub Actions**. Fill in the organisation or user `lars-derichter`, the
-   repository `coursewright` and the workflow filename `release.yml`. Leave the
-   environment empty: the workflow uses none. npm does not check any of it when
+   repository `coursewright`, the workflow filename `release.yml` and the
+   environment name `npm`, which is
+   [the environment](#the-publishing-environments) the `publish` job runs in.
+   npm compares each of them to the letter, and does not check any of it when
    you save, so a typo shows only when the publish fails.
-2. Under the configuration's allowed actions, allow `npm publish`. A
-   configuration made after 3 September 2026 allows only `npm stage publish` by
-   default, and the workflow publishes directly. Leave **Allow npm dist-tag**
-   off: the workflow sets the dist-tag as it publishes. npm documents that
-   switch for the `npm dist-tag` command and does not say whether
-   `npm publish --tag` needs it, so if the first publish is refused over the
-   dist-tag, switch it on and re-run the failed job.
-3. Push the first release tag within two days. A configuration that has not
-   published within two days of being made expires and has to be made again.
+2. Under the configuration's allowed actions, allow `npm publish`. npm makes
+   every new configuration allow `npm stage publish` and leaves direct
+   publishing for you to choose, and the workflow publishes directly. Leave
+   **Allow npm dist-tag** off: the workflow sets the dist-tag as it publishes.
+   npm documents that switch for the `npm dist-tag` command and does not say
+   whether `npm publish --tag` needs it, so if the first publish is refused over
+   the dist-tag, switch it on and re-run the failed job.
+3. Push the first release tag within two days. npm's documentation gives a new
+   configuration two days for its first publish, after which it expires and has
+   to be made again.
 4. Once that release is on npm, set **Publishing access** to require two-factor
    authentication and disallow tokens, so the workflow is the only way a version
    gets out.
 
+The publisher that 2.0.0-beta.1 went out through was made without an
+environment, as this section said to while the workflow named none. **Before the
+first tag whose `release.yml` names the environment, the publisher has to name
+it too.** npm's documentation does not say whether a publisher without an
+environment takes a run that has one, so do not find out with a release: with
+`npm` filled in on both sides the question does not come up. How to get there
+depends on which of two settings pages npm shows for the package. Its
+documentation describes both and does not say which an account gets:
+
+- **The page offers to add a trusted publisher beside the one that is there.** A
+  package can then have up to ten, and one cannot be changed once it is made.
+  Add a second one as in steps 1 and 2, no more than two days before the tag,
+  and leave the first in place. Once that release is on npm, delete the first:
+  while it is there, a run of any branch's copy of `release.yml` can still
+  publish through it.
+- **The page shows one publisher, to edit or to delete.** A package then has
+  one. Edit it and fill in the environment `npm`, also no more than two days
+  before the tag. The change holds from the next publish on, so from then on
+  only a tag whose `release.yml` names the environment can publish, which is
+  every tag from this one on.
+
+A tag pushed before this is not lost. If npm refuses it, the `publish` job
+fails, nothing is on the registry, and the job's error says what npm compares:
+do the step above, then **Re-run failed jobs** on that run.
+
 `repository.url` in `package.json` has to name this repository, which it does;
 npm compares the two before it accepts a provenance statement.
+
+### The Publishing Environments
+
+A registry recognises a release by the repository and the name of the workflow
+file, and a copy of that file on any branch has the same name. So each of the
+two jobs that publish runs in a GitHub environment, which only a run of a
+release tag can enter, and each registry is told the environment's name. There
+is one per workflow, because one for both would let an extension tag into the
+npm publish.
+
+Once, under **Settings**, **Environments**, **New environment**:
+
+1. Name it `npm`. Under **Deployment branches and tags**, choose **Selected
+   branches and tags**, then **Add deployment branch or tag rule**, set the ref
+   type to **Tag** and the name pattern to `v*.*.*`. Add no branch. Untick
+   **Allow administrators to bypass configured protection rules**.
+2. Make a second one, `extension`, in the same way, with the tag pattern
+   `extension-v*`. Under **Environment secrets**, add `OVSX_PAT`, which
+   [Releasing the Extension](#releasing-the-extension) describes.
+3. Give each name to its registry: `npm` in
+   [npm's trusted publisher](#setting-up-the-npm-publish), `extension` in
+   [the Marketplace's policy](#releasing-the-extension). Open VSX takes a token
+   and compares no environment.
+
+GitHub makes an environment that a workflow names and nobody has created,
+without any rule. So a release before this setup is not held up by GitHub, and
+is not protected by it either. The job's token names the environment all the
+same, which is why [npm's publisher](#setting-up-the-npm-publish) has to name it
+before the first tag whose `release.yml` does. An environment is no protection
+without [the tag rulesets](#protecting-the-tags): whoever can push a version tag
+can enter.
 
 ### Protecting the Tags
 
 Two tag rulesets, under **Settings**, **Rules**, **Rulesets**, **New tag
 ruleset**, keep a pushed release from changing under the courses that use it:
 
-1. **Release tags**: target `v*.*.*`; restrict creations, updates and deletions;
-   bypass for the **Repository admin** role. A version tag then never moves, and
-   only the owner can push one.
+1. **Release tags**: target `v*.*.*` and `extension-v*`; restrict creations,
+   updates and deletions; bypass for the **Repository admin** role. A version
+   tag then never moves, and only the owner can push one.
 2. **Major tags**: target `v2`, and each later `vN` as its major arrives;
    restrict creations, updates and deletions; bypass for **Repository admin**.
    The owner moves it in step 7, and nobody else can.
@@ -818,8 +903,8 @@ finishes the release once this is set up. Once:
    `STARTER_DEPLOY_KEY` of this repository, then delete both files.
 
 A release whose run is too old to re-run, which GitHub allows for thirty days,
-gets its starter from a manual run of the release workflow on its tag, from the
-Actions tab.
+gets its starter from a manual run of the release workflow, started from its tag
+as [When a Release Goes Wrong](#when-a-release-goes-wrong) shows.
 
 ### The Extension's Version
 
@@ -882,13 +967,14 @@ Before the first one, the owner sets up the two ways the workflow publishes:
   [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage),
   open the `lars-derichter` publisher, choose **Trusted Publishing** and create
   a policy with the repository owner `lars-derichter`, the repository
-  `coursewright`, the workflow `release-extension.yml` and no environment. The
-  publish step exchanges the job's GitHub identity for a credential that lasts
-  fifteen minutes. Azure DevOps retired the global personal access tokens a
-  Marketplace publish used to need on 1 December 2026.
-- **Open VSX takes a token**: the repository secret `OVSX_PAT`, under
-  **Settings**, **Secrets and variables**, **Actions**, an access token for the
-  `lars-derichter` namespace.
+  `coursewright`, the workflow `release-extension.yml` and the environment
+  `extension`. The publish step exchanges the job's GitHub identity for a
+  credential that lasts fifteen minutes. Azure DevOps retired the global
+  personal access tokens a Marketplace publish used to need on 1 December 2026.
+- **Open VSX takes a token**: the secret `OVSX_PAT` of the environment
+  `extension`, an access token for the `lars-derichter` namespace.
+  [The Publishing Environments](#the-publishing-environments) says where it
+  goes.
 
 Until both exist, push no `extension-v` tag: the workflow fails in its first
 step when the secret is missing, and in its publish step when the policy is, and

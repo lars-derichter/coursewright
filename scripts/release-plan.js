@@ -13,6 +13,9 @@ const path = require('path');
  * - The tag is `v` and the version in `package.json` at that tag, nothing
  *   else: a tag on the wrong commit would publish one version under the name
  *   of another.
+ * - The run that publishes a tag was started from it. A manual run takes the
+ *   tag as an input and its workflow file from wherever it was started, so one
+ *   started from a branch would publish the tag with another release's steps.
  * - A stable version (`2.1.0`) is published under `latest`, and its tag has
  *   to be on `main`: that is the branch a release is cut from, and a stable
  *   version published from `develop` would reach every `npm install`.
@@ -35,7 +38,9 @@ const path = require('path');
  *
  * It prints `key=value` lines for `$GITHUB_OUTPUT`: `version`, `prerelease`,
  * `dist_tag` and `major_tag`, which is empty when the major tag stays where
- * it is. Refusals go to stderr with exit status 1.
+ * it is. Refusals go to stderr with exit status 1. The workflow also passes
+ * `--tag-commit` and `--run-commit`, the commit the tag names and the one the
+ * run was started from; without the two, as above, there is no run to check.
  *
  *     node scripts/release-plan.js --npm-version 11.6.0
  *
@@ -162,15 +167,39 @@ function majorTagFor(version, tags) {
  * @param {string} input.packageVersion - `version` in `package.json` at it.
  * @param {string[]} input.tags - Every tag in the repository.
  * @param {boolean} input.onMain - Whether the tag's commit is on `main`.
+ * @param {string} [input.tagCommit] - The commit the tag names.
+ * @param {string} [input.runCommit] - The commit the run was started from,
+ *   empty when git does not know it. Both are left out outside a workflow.
  * @returns {{version: string, prerelease: boolean, distTag: string,
  *   majorTag: string|null}}
  * @throws {PlanError} for a release the workflow must not publish.
  */
-function planRelease({ tag, packageVersion, tags, onMain }) {
+function planRelease({
+  tag,
+  packageVersion,
+  tags,
+  onMain,
+  tagCommit,
+  runCommit,
+}) {
   if (!/^v\d/.test(tag || '')) {
     throw new PlanError(
       `${JSON.stringify(tag)} is not a release tag. Release tags are ` +
         'v<version>, as in v2.1.0 or v2.0.0-beta.1.',
+    );
+  }
+  // Before the version: a run started from elsewhere says so, whatever else
+  // is wrong with it.
+  if (
+    (tagCommit !== undefined || runCommit !== undefined) &&
+    (!tagCommit || tagCommit !== runCommit)
+  ) {
+    throw new PlanError(
+      `this run was started from ${runCommit || 'an unknown commit'}, and ` +
+        `${tag} is ${tagCommit || 'an unknown commit'}. A release runs the ` +
+        'workflow of its own tag: choose the tag under "Use workflow from" ' +
+        'as well as typing it, or run ' +
+        `\`gh workflow run release.yml --ref ${tag} -f tag=${tag}\`.`,
     );
   }
   const version = tag.slice(1);
@@ -244,8 +273,17 @@ function main(argv) {
     return;
   }
 
-  const [tag, flag, value] = argv;
-  if (!tag || flag !== '--on-main' || !['true', 'false'].includes(value)) {
+  const [tag, ...rest] = argv;
+  const flags = {};
+  for (let i = 0; i < rest.length; i += 2) flags[rest[i]] = rest[i + 1];
+  const known = ['--on-main', '--tag-commit', '--run-commit'];
+  if (
+    !tag ||
+    !['true', 'false'].includes(flags['--on-main']) ||
+    Object.entries(flags).some(
+      ([flag, value]) => !known.includes(flag) || value === undefined,
+    )
+  ) {
     fail(
       'call this as `git tag --list | node scripts/release-plan.js <tag> ' +
         '--on-main true|false`, or with `--npm-version <version>`.',
@@ -264,7 +302,9 @@ function main(argv) {
       tag,
       packageVersion,
       tags,
-      onMain: value === 'true',
+      onMain: flags['--on-main'] === 'true',
+      tagCommit: flags['--tag-commit'],
+      runCommit: flags['--run-commit'],
     });
     process.stdout.write(`${outputLines(plan)}\n`);
   } catch (error) {

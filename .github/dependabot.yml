@@ -1,0 +1,54 @@
+# Keeps the actions the workflows run and the npm packages current: once a
+# month, as few pull requests as the grouping below allows, against `develop`,
+# where the work goes.
+#
+# GitHub reads this file from the default branch, `main`, so a change to it
+# takes effect with the release that carries it. Security updates are switched
+# on in the repository's settings and always target the default branch: move
+# such a pull request to `develop` by hand.
+#
+# The starter has a file of its own, starter/.github/dependabot.yml, which is
+# a course's.
+version: 2
+updates:
+  # The pins in .github/workflows are commits with the version in a comment;
+  # Dependabot moves both. All of them in one pull request, a new major
+  # included: deploy.yml and course-checks.yml run in every course, so it is
+  # read before it is merged either way.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # A range in package.json that already allows the new version stays as it is,
+  # and the lockfile moves: a course resolves the ranges for itself.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    versioning-strategy: increase-if-necessary
+    open-pull-requests-limit: 3
+    groups:
+      # Docusaurus moves as one, and React with its MDX bindings: one version
+      # of each is installed, or the site does not build.
+      docusaurus:
+        patterns:
+          - "@docusaurus/*"
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@mdx-js/react"
+      # Everything else in one pull request, except a new major, which gets
+      # one of its own.
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch

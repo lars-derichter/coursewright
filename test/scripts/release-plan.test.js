@@ -186,6 +186,39 @@ describe('the release plan', () => {
     );
   });
 
+  it('refuses a run that was not started from the tag', () => {
+    const [a, b] = ['a'.repeat(40), 'b'.repeat(40)];
+    const from = (tagCommit, runCommit) =>
+      planRelease({
+        tag: 'v2.1.0',
+        packageVersion: '2.1.0',
+        tags: [],
+        onMain: true,
+        tagCommit,
+        runCommit,
+      });
+    assert.equal(from(a, a).version, '2.1.0');
+    // Left out altogether, by hand: there is no run to check.
+    assert.equal(from(undefined, undefined).version, '2.1.0');
+    for (const [tagCommit, runCommit] of [
+      [a, b],
+      [a, ''],
+      [a, undefined],
+      ['', ''],
+      [undefined, a],
+    ]) {
+      assert.throws(
+        () => from(tagCommit, runCommit),
+        (error) =>
+          error instanceof PlanError &&
+          /gh workflow run release\.yml --ref v2\.1\.0 -f tag=v2\.1\.0/.test(
+            error.message,
+          ),
+        `${tagCommit} ${runCommit}`,
+      );
+    }
+  });
+
   it('refuses what is not a release tag', () => {
     for (const tag of ['2.0.0', 'extension-v1.10.0', 'v2', '']) {
       assert.throws(() => plan({ tag }), PlanError, tag);

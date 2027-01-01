@@ -3834,10 +3834,20 @@ migration, which `npx coursewright migrate` carries out and
 - The extension's release workflow publishes to the Visual Studio Marketplace
   through trusted publishing, with no stored token: Azure DevOps retired the
   global personal access token it used on 1 December 2026. The Marketplace
-  publisher holds a policy naming the workflow; Open VSX still takes the
-  `OVSX_PAT` secret. The job installs without running install scripts, since any
-  step in it could ask for the publishing credential. See
+  publisher holds a policy naming the workflow and its environment; Open VSX
+  still takes the `OVSX_PAT` secret. The job installs without running install
+  scripts, since any step in it could ask for the publishing credential. See
   [Releasing the Extension](docs/contributing.md#releasing-the-extension).
+- The two jobs that publish run in an environment each, `npm` and `extension`,
+  which the owner limits to release tags and names at each registry, so a run of
+  an edited workflow from a branch cannot publish. A release checks out
+  `refs/tags/<tag>`, which no branch can stand in for, and refuses a manual run
+  that was not started from the tag. See
+  [The Publishing Environments](docs/contributing.md#the-publishing-environments).
+- Every action in this repository's workflows is pinned to a commit, the two
+  workflows every course calls included, and Dependabot proposes updates of the
+  actions and the npm packages once a month. See
+  [Pinned Actions and Dependabot](docs/contributing.md#pinned-actions-and-dependabot).
 - The two checks that need the tag `v1.10.0`, the regeneration of the record of
   what 1.10.0 shipped in `npm test` and the migration of a real 1.10.0 course in
   `npm run test:pack`, now run in CI: the test workflow fetches the 1.x release

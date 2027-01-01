@@ -12,7 +12,8 @@ name: Release
 #              version, through scripts/release-plan.js: the npm dist-tag,
 #              whether this is a prerelease, and whether the moving major tag
 #              should follow. It refuses a tag that is not the version in
-#              package.json, and a stable release whose commit is not on main.
+#              package.json, a stable release whose commit is not on main, and
+#              a manual run started from anything but the tag.
 #   release    creates the GitHub release, after a dependency audit.
 #   publish    publishes the package to npm through trusted publishing.
 #   starter    rebuilds the starter template repository: its default branch for
@@ -89,12 +90,12 @@ jobs:
       dist_tag: ${{ steps.plan.outputs.dist_tag }}
       major_tag: ${{ steps.plan.outputs.major_tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
       - id: plan
@@ -106,8 +107,13 @@ jobs:
           if git merge-base --is-ancestor "refs/tags/$TAG" refs/remotes/origin/main; then
             ON_MAIN=true
           fi
+          # What the tag holds, and what this run was started from. They differ
+          # for a manual run started from a branch, whose copy of this file
+          # would publish a tag it does not belong to.
+          TAG_COMMIT="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          RUN_COMMIT="$(git rev-parse --verify --quiet "$GITHUB_SHA^{commit}" || true)"
           git tag --list 'v*' > "$RUNNER_TEMP/tags.txt"
-          node scripts/release-plan.js "$TAG" --on-main "$ON_MAIN" < "$RUNNER_TEMP/tags.txt" > "$RUNNER_TEMP/plan.txt"
+          node scripts/release-plan.js "$TAG" --on-main "$ON_MAIN" --tag-commit "$TAG_COMMIT" --run-commit "$RUN_COMMIT" < "$RUNNER_TEMP/tags.txt" > "$RUNNER_TEMP/plan.txt"
           cat "$RUNNER_TEMP/plan.txt"
           cat "$RUNNER_TEMP/plan.txt" >> "$GITHUB_OUTPUT"
 
@@ -121,11 +127,11 @@ jobs:
     steps:
       # `gh` below authenticates with GH_TOKEN, not with the checkout, so the
       # token need not be left in .git/config.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
 
@@ -206,10 +212,21 @@ jobs:
   # After the release job, so the audit gates it, and gated to this one
   # repository by name rather than by suffix: a fork named coursewright would
   # fail at npm anyway, without the trusted publisher, but should not try.
+  #
+  # The environment is the gate on the credential. A run of this file from a
+  # branch, with an edited copy of it, would be this workflow to npm as much as
+  # a release is. The environment `npm` lets in a run of a `v*.*.*` tag alone,
+  # and once npm's trusted publisher names it, no job without it can publish.
+  # GitHub makes an environment nobody has created, without any rule, so the
+  # gate is there once the owner has set up both
+  # (docs/contributing.md#the-publishing-environments). The job's token names
+  # the environment from the first run on, rules or none, so npm's publisher
+  # has to name it before the first tag that carries this file.
   publish:
     if: github.repository == 'lars-derichter/coursewright'
     needs: [plan, release]
     runs-on: ubuntu-latest
+    environment: npm
     timeout-minutes: 15
     # `id-token: write` is what lets npm exchange the job's identity for a
     # publish token; nothing here writes to this repository.
@@ -222,14 +239,14 @@ jobs:
       MAJOR_TAG: ${{ needs.plan.outputs.major_tag }}
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
       # No `cache: npm`: a cache another run could have written has no place
       # in a job that can publish. `registry-url` points npm at the registry
       # the trusted publisher is on.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
           registry-url: https://registry.npmjs.org
@@ -256,9 +273,17 @@ jobs:
       # dependency's install scripts in a job that can publish.
       - if: steps.registry.outputs.published == 'no'
         run: npm ci --ignore-scripts
-      - name: Publish to npm
+      - id: npm
+        name: Publish to npm
         if: steps.registry.outputs.published == 'no'
         run: npm publish --provenance --tag "$DIST_TAG"
+      # npm names no field when a publisher does not match: its documentation
+      # gives "Unable to authenticate" (ENEEDAUTH) as what the publish then
+      # says.
+      - name: Say what npm compares when it refuses
+        if: failure() && steps.npm.outcome == 'failure'
+        run: |
+          echo "::error title=npm did not take the package::If the log above says that npm could not authenticate (ENEEDAUTH), that the package was not found or that access was refused, npm's trusted publisher does not match this run. It compares the repository, the workflow file release.yml and the environment npm, each to the letter, and its allowed actions have to include publishing directly; one that did not publish within two days of being made has expired. Set it right as docs/contributing.md#setting-up-the-npm-publish says, then re-run the failed jobs. The tag stays where it is."
 
       # What to do with the moving major tag, which this workflow cannot move
       # (see the top of this file). scripts/release-plan.js decided it.
@@ -299,11 +324,11 @@ jobs:
       TAG: ${{ inputs.tag || github.ref_name }}
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
 
@@ -424,12 +449,12 @@ jobs:
       TAG: ${{ inputs.tag || github.ref_name }}
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
       # No `cache: npm`, as in the other jobs that write.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
 

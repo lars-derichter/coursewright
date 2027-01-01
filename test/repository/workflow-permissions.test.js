@@ -21,6 +21,12 @@ function workflowNames(dir) {
   return fs.readdirSync(dir).filter((f) => f.endsWith('.yml'));
 }
 
+/**
+ * The tag a release workflow checks out: the one typed for a manual run, the
+ * pushed one otherwise. Under its full name, which a branch cannot have.
+ */
+const TAG_REF = 'refs/tags/${{ inputs.tag || github.ref_name }}';
+
 /** Every `actions/checkout` step in a job. */
 function checkouts(job) {
   return (job.steps || []).filter(
@@ -436,6 +442,115 @@ describe('the starter publish', () => {
  * write a package every course installs, so what it may do, where it runs and
  * what it runs are pinned here; docs/contributing.md#releasing describes it.
  */
+describe('the credentials of a release', () => {
+  const release = workflow('release.yml').jobs;
+  const extension = workflow('release-extension.yml').jobs;
+
+  it('are minted in an environment wherever a job can ask for one', () => {
+    // A run of an edited copy of the workflow is the same workflow to a
+    // registry; the environment's rule on tags is what keeps it out.
+    const gated = [];
+    for (const name of workflowNames(WORKFLOWS)) {
+      for (const [jobName, job] of Object.entries(workflow(name).jobs)) {
+        const scopes = job.permissions || {};
+        // A job that calls another workflow cannot name one; the called job
+        // does.
+        if (scopes['id-token'] !== 'write' || job.uses) continue;
+        const { environment } = job;
+        gated.push([
+          name,
+          jobName,
+          typeof environment === 'object' ? environment.name : environment,
+        ]);
+      }
+    }
+    assert.deepEqual(gated.sort(), [
+      ['deploy.yml', 'deploy', 'github-pages'],
+      ['release-extension.yml', 'release', 'extension'],
+      ['release.yml', 'publish', 'npm'],
+    ]);
+  });
+
+  it('are used on the tree of the tag, under its full name', () => {
+    for (const step of [
+      ...checkouts(extension.release),
+      ...Object.values(release).flatMap(checkouts),
+    ]) {
+      assert.equal(step.with.ref, TAG_REF);
+    }
+  });
+});
+
+/**
+ * An action runs with its job's token, and the tag it is called by can be
+ * moved by whoever holds its repository, so every one is named by commit. The
+ * text is read, not the parsed file: the version is a comment.
+ */
+describe('the actions of every workflow', () => {
+  const PINNED =
+    /^([\w.-]+\/[\w./-]+)@([0-9a-f]{40}) # (v(?:0|[1-9]\d*)(?:\.\d+){2})$/;
+  /** Every `uses:` of this repository's workflows, as it is written. */
+  const uses = workflowNames(WORKFLOWS).flatMap((name) =>
+    fs
+      .readFileSync(path.join(WORKFLOWS, name), 'utf8')
+      .split(/\r?\n/)
+      .map((line) => /^\s*(?:- )?uses:\s*(.+?)\s*$/.exec(line))
+      .filter(Boolean)
+      .map(([, value]) => ({ name, value })),
+  );
+
+  it('are named by a full commit, with the version beside it', () => {
+    assert.ok(uses.length > 20, 'the workflows are read');
+    assert.deepEqual(
+      uses
+        .filter(({ value }) => !value.startsWith('./'))
+        .filter(({ value }) => !PINNED.test(value))
+        .map(({ name, value }) => `${name}: ${value}`),
+      [],
+    );
+    // What the form refuses.
+    for (const bad of [
+      'actions/checkout@v4',
+      'actions/checkout@v4.4.0',
+      'actions/checkout@11d5960',
+      `actions/checkout@${'a'.repeat(40)}`,
+      `actions/checkout@${'a'.repeat(40)} # v4`,
+    ]) {
+      assert.doesNotMatch(bad, PINNED);
+    }
+  });
+
+  it('are one version of each, so an update moves them together', () => {
+    const versions = {};
+    for (const { value } of uses) {
+      const match = PINNED.exec(value);
+      if (!match) continue;
+      (versions[match[1]] ||= new Set()).add(`${match[2]} ${match[3]}`);
+    }
+    for (const [action, found] of Object.entries(versions)) {
+      assert.equal(found.size, 1, `${action}: ${[...found].join(', ')}`);
+    }
+  });
+
+  it('and the packages are kept current by Dependabot, on develop', () => {
+    const { version, updates } = yaml.load(
+      fs.readFileSync(path.join(ROOT, '.github', 'dependabot.yml'), 'utf8'),
+    );
+    assert.equal(version, 2);
+    assert.deepEqual(
+      updates.map((update) => update['package-ecosystem']).sort(),
+      ['github-actions', 'npm'],
+    );
+    for (const update of updates) {
+      assert.equal(update.directory, '/');
+      // `main` holds released states only, and is the default branch.
+      assert.equal(update['target-branch'], 'develop');
+      assert.equal(update.schedule.interval, 'monthly');
+      assert.ok(update['open-pull-requests-limit'] <= 3);
+    }
+  });
+});
+
 describe('the Marketplace publish', () => {
   const job = workflow('release-extension.yml').jobs.release;
   const runs = job.steps.filter((step) => typeof step.run === 'string');
@@ -536,7 +651,7 @@ describe('the npm publish', () => {
       'fi',
     ]);
     assert.equal(lines.filter((line) => /ON_MAIN=/.test(line)).length, 2);
-    assert.match(plan.run, /--on-main "\$ON_MAIN" </);
+    assert.match(plan.run, /--on-main "\$ON_MAIN" /);
     assert.deepEqual(Object.keys(jobs.plan.outputs).sort(), [
       'dist_tag',
       'major_tag',
@@ -558,9 +673,38 @@ describe('the npm publish', () => {
       const steps = checkouts(job);
       assert.ok(steps.length > 0, `${name} checks nothing out`);
       for (const step of steps) {
-        assert.equal(step.with.ref, '${{ inputs.tag || github.ref }}', name);
+        // The full name: a branch called like the tag wins over a bare one.
+        // `github.ref_name` is the tag's own name on a push.
+        assert.equal(step.with.ref, TAG_REF, name);
       }
     }
+  });
+
+  it('publishes from the environment npm names, and says so on a refusal', () => {
+    // npm compares the name to the letter with its trusted publisher's, and
+    // docs/contributing.md says what to type there.
+    assert.equal(jobs.publish.environment, 'npm');
+    const publish = jobs.publish.steps.findIndex((step) => step.id === 'npm');
+    assert.match(jobs.publish.steps[publish].run, /^npm publish /);
+    const after = jobs.publish.steps[publish + 1];
+    assert.equal(after.if, "failure() && steps.npm.outcome == 'failure'");
+    assert.match(after.run, /^echo "::error .*the environment npm/);
+  });
+
+  it('hands the plan the commit of the tag and the one the run is from', () => {
+    const plan = jobs.plan.steps.find((step) => step.id === 'plan');
+    assert.match(
+      plan.run,
+      /TAG_COMMIT="\$\(git rev-parse --verify "refs\/tags\/\$TAG\^\{commit\}"\)"/,
+    );
+    assert.match(
+      plan.run,
+      /RUN_COMMIT="\$\(git rev-parse --verify --quiet "\$GITHUB_SHA\^\{commit\}" \|\| true\)"/,
+    );
+    assert.match(
+      plan.run,
+      /--tag-commit "\$TAG_COMMIT" --run-commit "\$RUN_COMMIT"/,
+    );
   });
 
   it('runs in this repository alone, after the release job and its audit', () => {

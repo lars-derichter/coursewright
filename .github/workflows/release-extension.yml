@@ -26,8 +26,15 @@ name: Release Extension
 # Azure DevOps retired the global personal access tokens a Marketplace publish
 # needed on 1 December 2026.
 #
-# One repository secret, required:
-#   OVSX_PAT  an Open VSX access token for the `lars-derichter` namespace.
+# The job runs in the environment `extension`, which lets in a run of an
+# `extension-v*` tag alone: without it, a run of an edited copy of this file
+# from any branch could publish. The policy names it, and it holds the one
+# secret (docs/contributing.md#the-publishing-environments).
+#
+# One secret, required:
+#   OVSX_PAT  an Open VSX access token for the `lars-derichter` namespace, in
+#             the environment `extension`. A repository secret of that name
+#             works too, but every workflow of the repository can read one.
 
 on:
   push:
@@ -55,6 +62,7 @@ jobs:
     # with. A course made from the starter has no copy.
     if: endsWith(github.repository, '/coursewright')
     runs-on: ubuntu-latest
+    environment: extension
     timeout-minutes: 15
     permissions:
       contents: write
@@ -75,20 +83,20 @@ jobs:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
           if [ -z "$OVSX_PAT" ]; then
-            echo "::error::Missing repository secret OVSX_PAT. Add it under Settings > Secrets and variables > Actions; see the comment at the top of release-extension.yml for what it is."
+            echo "::error::Missing secret OVSX_PAT. Add it under Settings > Environments > extension > Environment secrets; see the comment at the top of release-extension.yml for what it is."
             exit 1
           fi
 
       # `gh` below authenticates with GH_TOKEN, and the two publishers with
       # their own tokens, so the checkout's token need not stay in .git/config.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
       # No `cache: npm`, unlike the workflows that only build: a cache another
       # run could have written has no place in a job that holds publishing
       # tokens.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 26
 
