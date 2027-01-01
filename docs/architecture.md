@@ -370,21 +370,23 @@ which replaces the file and moves both rows to the replacement
 row, not the plan, which file that is (`fileIdFor`), finds that this run already
 sent these bytes there (`sentAlready`) and uploads nothing. The same goes where
 the row of a page still names a file that somebody renamed in Canvas, beside
-which the bytes went up. A second upload would be no harmless repeat. The same
-bytes sent again keep the id of the file, but Canvas moves its `modified_at`,
-which reads as a change somebody made to the file item, and unlocks the file,
-which publishes an unpublished file item. The same goes for a page that comes to
-link the binary of a file item from an earlier run, for which `state.files` has
-no row: the page takes the file the item is on (`heldByAnItem`), without an
-upload. And it goes for a page on a file that somebody replaced in Canvas: a
-`pull` writes the new bytes and the new id into the row of the file item alone,
-and Canvas answers the id in the row of the page with that same file
-(`readPrevious`). The row of the item proves the bytes on both sides. Its
-`local_hash` holds the hash of the binary, so the bytes here are the ones it
-sent when the hash still comes out the same, and the `modified_at` of the file
-on Canvas, which was read for where an upload would go, is the one in the row
-unless something else went up there since. Where one of the two differs the page
-uploads.
+which the bytes went up, and where Canvas will not return the file: the answer
+to the upload says what it is. A second upload would be no harmless repeat. The
+same bytes sent again keep the id of the file, but Canvas moves its
+`modified_at`, which reads as a change somebody made to the file item, and
+unlocks the file, which publishes an unpublished file item. The same goes for a
+page that comes to link the binary of a file item from an earlier run, for which
+`state.files` has no row: the page takes the file the item is on
+(`heldByAnItem`), without an upload. And it goes for a page on a file that
+somebody replaced in Canvas: a `pull` of 2.0.0-beta.1 wrote the new bytes and
+the new id into the row of the file item alone, and Canvas answers the id in the
+row of the page with that same file (`readPrevious`). Now the row of the page
+takes both with it (`settlePageHere`), and the page is not sent at all. The row
+of the item proves the bytes on both sides. Its `local_hash` holds the hash of
+the binary, so the bytes here are the ones it sent when the hash still comes out
+the same, and the `modified_at` of the file on Canvas, which was read for where
+an upload would go, is the one in the row unless something else went up there
+since. Where one of the two differs the page uploads.
 
 A file item that comes to a binary Canvas has already takes the file as it is in
 the same way, so a file somebody locked is not open for a request
@@ -1693,9 +1695,11 @@ leaves out, is not waited for.
 The run that makes that item later is no run of the page, which did not change.
 So an item that gets its address on Canvas has `relink` put on the row of every
 page, assignment and discussion here that links to it (`markLinkers`), in the
-save that records the address. One the run is still to write loses the mark with
-that write, and one it wrote before loses it in the second pass. What keeps it
-was no part of the run: the run names it, and the next `push` or `sync` sends
+save that records the address. A definition that nothing uses is no link, and a
+link to another file than a markdown one has the address of that file, which its
+page sent itself (`linkedItems`). One the run is still to write loses the mark
+with that write, and one it wrote before loses it in the second pass. What keeps
+it was no part of the run: the run names it, and the next `push` or `sync` sends
 it, as the planner decides. The same holds for an item that a push found gone on
 Canvas and made again, which has another address there than the pages that link
 to it were written with.

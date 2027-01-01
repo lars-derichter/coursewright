@@ -3613,6 +3613,17 @@ migration, which `npx coursewright migrate` carries out and
   behind a reference is still no link the website or Canvas follows. See
   [Limitations](docs/limitations.md#push-and-pull-are-not-a-merge).
 
+- A second `push` or `sync` right after the first sends nothing, where it sent
+  one page once more. That page had a link to a file that is an item of its
+  module (`[plan](03-plan.pdf)`), or a definition of a later page that nothing
+  used (`[later]: 04-later.md`), and the first run said that "the next push or
+  sync sends it", though the page on Canvas was right. So it was after a `pull`
+  of a file that somebody replaced in Canvas, for each page that shows the file.
+  And a run in which Canvas would not return a file it had just been sent for a
+  page no longer sends it a second time for an unpublished file item, which had
+  it open for a moment and had the next `status` report a change that nobody
+  made.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

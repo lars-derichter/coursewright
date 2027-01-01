@@ -198,14 +198,19 @@ describe('a file item that comes to a file with other bytes, perhaps', () => {
 });
 
 describe('a page on a file that a pull took from Canvas', () => {
-  /** The file of the page and an item on it, replaced in Canvas and pulled. */
-  async function replaced(t, command, published) {
+  /**
+   * The file of the page and an item on it, replaced in Canvas and pulled. With
+   * `behind`, the row of the page is as a pull of an earlier version left it: on
+   * the file and the bytes there were.
+   */
+  async function replaced(t, command, published, { behind = false } = {}) {
     const course = filesCourse(t, {
       ...tree(),
       [ITEM]: wrapper('b', published),
     });
     await course.run('push');
-    const { canvas_file_id: id } = course.state().files[B];
+    const before = course.state().files[B];
+    const { canvas_file_id: id } = before;
     const old = course.canvas.file(id);
     const now = course.canvas.addFile({
       name: old.name,
@@ -218,6 +223,11 @@ describe('a page on a file that a pull took from Canvas', () => {
     await course.run(command);
     assert.equal(course.read(B), 'replaced');
     assert.deepEqual(written(course), []);
+    if (behind) {
+      const state = course.state();
+      state.files[B] = before;
+      course.setState(state);
+    }
     return { course, id, now };
   }
 
@@ -229,10 +239,22 @@ describe('a page on a file that a pull took from Canvas', () => {
   ]) {
     it(`sends nothing on a ${next} after a ${command}, with \`published: ${published}\``, async (t) => {
       const { course, now } = await replaced(t, command, published);
+      await course.run(next);
+      assert.equal(process.exitCode, 0);
+      // Canvas had the page name the replacement when it came.
+      assert.deepEqual(written(course), []);
+      assert.deepEqual(course.shown('page'), ['replaced']);
+      assert.equal(course.state().files[B].canvas_file_id, now.id);
+      assert.match(await course.run('status'), /Nothing to do/);
+    });
+
+    it(`sends the page alone on a ${next} after a ${command}, with \`published: ${published}\` and its row behind`, async (t) => {
+      const { course, now } = await replaced(t, command, published, {
+        behind: true,
+      });
       const locked = watchLock(course, now.id);
       await course.run(next);
       assert.equal(process.exitCode, 0);
-      // The page alone, which names the replacement from now on.
       assert.equal(written(course).length, 1);
       assert.match(written(course)[0], /^PUT \/pages\//);
       assert.deepEqual(course.shown('page'), ['replaced']);
@@ -257,7 +279,7 @@ describe('a page on a file that a pull took from Canvas', () => {
   });
 
   it('sends them when somebody uploaded the file once more', async (t) => {
-    const { course, now } = await replaced(t, 'pull', false);
+    const { course, now } = await replaced(t, 'pull', false, { behind: true });
     course.canvas.file(now.id).modified_at = '2030-01-01T00:00:00Z';
     course.canvas.refuseDownloads();
     await course.run('push');
