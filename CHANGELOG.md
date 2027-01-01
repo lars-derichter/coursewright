@@ -975,6 +975,10 @@ migration, which `npx coursewright migrate` carries out and
   Canvas of a kind Coursewright does not have. Only HTML edited by hand there
   has one, and a class of `markdown-alert-constructor` came back as a marker
   with JavaScript in it.
+- A pull reads the kind of an alert from the first of its classes that names
+  one. With another class before it, `markdown-alert-icon markdown-alert-tip`,
+  which only HTML edited by hand on Canvas has, the alert came back as a quote
+  that starts with `[!ICON]`.
 - A pull writes a footnote as it was typed. After an edit on Canvas, `Text[^1].`
   and its `[^1]: A longer note.` came back as `Text\[^1\].` and
   `\[^1\]: A longer note.`: the website and the exports then showed the

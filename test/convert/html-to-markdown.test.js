@@ -206,6 +206,33 @@ describe('htmlToMarkdown alerts', () => {
     });
   }
 
+  // Only HTML made by hand on Canvas has a class like that of a kind before
+  // the kind. The alert came back as a quote that starts with `[!ICON]`.
+  for (const [what, classes, marker] of [
+    [
+      'another class before it',
+      'markdown-alert-icon markdown-alert-tip',
+      'TIP',
+    ],
+    [
+      'a kind there is none of before it',
+      'markdown-alert-hint markdown-alert-Check',
+      'CHECK',
+    ],
+    [
+      'two of them, the first',
+      'markdown-alert-warning markdown-alert-note',
+      'WARNING',
+    ],
+  ]) {
+    it(`finds the kind of an alert with ${what}`, () => {
+      const html =
+        `<div class="markdown-alert ${classes}">` +
+        '<p class="markdown-alert-title">Title</p><p>Text.</p></div>';
+      assert.equal(htmlToMarkdown(html), `> [!${marker}]\n>\n> Text.`);
+    });
+  }
+
   it('preserves plain text nodes inside alerts', () => {
     const html = `<div class="markdown-alert markdown-alert-note" style="border-left: .25em solid #ccc; padding-left: 1em;">
       <p class="markdown-alert-title" style="font-size: 1.2em;">Info</p>
