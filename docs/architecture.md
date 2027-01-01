@@ -1377,6 +1377,15 @@ itself is refused there is no date to go by: the mark goes, and the line under
 "Skipped" says that Canvas would not say whether the file is still locked and
 that no later run opens it.
 
+Where the author publishes one file item on a file in the run that prunes
+another from it, the one that goes is taken off first and the publish follows
+(`rankIn` in `lib/sync/plan.js`), although deletes come last otherwise. Canvas
+publishes every item on a file that opens, so the other order showed students
+the item that was on its way out until its delete. In between, the file is
+closed and the row of the published item still says unpublished, so a run that
+is cut off there leaves the publish to the next one. An item that goes with its
+whole module goes with the module, at the end: its file opens before that.
+
 The report lists what was unlocked under "Unlocked on Canvas". When Canvas
 refuses, or would not list a module that may hold a file item, the file is under
 "Skipped" as `file-locked`, the run exits non-zero and the next one tries again,

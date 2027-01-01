@@ -3691,6 +3691,12 @@ migration, which `npx coursewright migrate` carries out and
   as if somebody had locked it, and no later run opened it. A date that moved
   within thirty seconds of the upload no longer counts.
 
+- **A file item that a prune takes away is gone before its file opens.** When
+  you published one file item and deleted another for the same file, a `push` or
+  `sync` with `--prune-canvas` published the file first. Canvas then showed
+  students the other item as well, for the second or two until its delete. The
+  delete now goes first, and the file opens after it.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,
