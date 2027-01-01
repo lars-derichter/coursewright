@@ -1254,6 +1254,20 @@ state from Canvas is written only at the end of the run (`takePublishState`),
 when it is known what the item ended as. Either way the file is named with the
 item under "Locked on Canvas, and left locked with a file item on it".
 
+The locked file need not be there any more when the item comes to its binary.
+Two file items that trade their binaries are each on the file the other one
+comes to, so the locked one is moved aside (`clearPlace`), or left where it is
+when the bytes go up in another folder, and it is deleted once its own item is
+on another file. The same goes for an item of another module that takes the
+binary of an item the author deleted, in a run that prunes. What goes up for
+that binary is then a file Canvas never had, which it opens. The lock somebody
+set is kept for the binary all the same (`lockOfPlace`, asked before the
+upload): the new file is locked in the request after the upload (`lockForPlace`)
+and named under the same title, with the item that is on it. Where the locked
+file outlasts the run, because it got the name of the binary its own item goes
+to and that item sends its bytes over it, the lock stays on that file and on no
+other.
+
 A new published file item opens a file of the course and not one of somebody
 else (`newItemLeavesLock` in `lib/sync/apply.js`). The two are told apart by the
 sync state as the run found it. A file that a row of an embedded file or of a

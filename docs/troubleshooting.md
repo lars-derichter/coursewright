@@ -673,10 +673,14 @@ A `push` leaves what the item says here, and the next `sync` writes
 `published: false` into it; a `sync` has done so in the same run. The line also
 names the file an item is on already, when the run sent it new contents or a
 binary of the same name from another folder and somebody had locked it since the
-last sync. If students should have the file, publish it in **Files** in the
-Canvas course: the next `sync` writes `published: true` back where it said
-otherwise. A dry run and `status` name such a file under "Locked on Canvas, and
-would be left locked with a file item on it".
+last sync. And it names the file of an item that took over the binary of another
+one, when somebody had locked the file that binary had: the two items traded
+their files, or the other item is gone from `course/`, the run deleted the
+locked file with the item that left it, and the file that went up in its place
+is locked as that one was. If students should have the file, publish it in
+**Files** in the Canvas course: the next `sync` writes `published: true` back
+where it said otherwise. A dry run and `status` name such a file under "Locked
+on Canvas, and would be left locked with a file item on it".
 
 It also names a new file item that says `published: true`, when somebody had
 uploaded a file by that name to that folder in Canvas and locked it. The line

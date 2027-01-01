@@ -1641,6 +1641,8 @@ describe('rows that name a file an upload replaced', () => {
       replacedFiles: new Set(),
       closedByItems: new Map(),
       closersBefore: new Map(),
+      lockedPlaces: new Map(),
+      lockedForPlace: new Set(),
       hashFile: hashAssetFile,
     };
   }

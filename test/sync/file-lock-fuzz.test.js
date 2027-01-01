@@ -509,17 +509,7 @@ function leaveOpen(r, world, course) {
   const holds = (itemPath) => world.hasNext || !itemPath.startsWith('02-next');
   if (r.chance(0.3)) {
     const [one, two] = r.shuffle(WRAPPERS.filter((w) => world.wrappers[w]));
-    // Not where somebody locked the file of a published one: the other item goes
-    // up as a new file there, which is open.
-    const rows = new Map(fileRows(course));
-    const isTheirs = (each) =>
-      rows.get(each)?.published !== false &&
-      course.canvas.file(rows.get(each)?.canvas_id)?.published === false;
-    if (
-      two &&
-      ![one, two].some(isTheirs) &&
-      world.wrappers[one].ref !== world.wrappers[two].ref
-    ) {
+    if (two && world.wrappers[one].ref !== world.wrappers[two].ref) {
       const [first, second] = [one, two].map((each) => world.wrappers[each]);
       [first.ref, second.ref] = [second.ref, first.ref];
       return `${one} and ${two} trade their binaries`;
@@ -847,6 +837,25 @@ async function runAndCheck(
     ) {
       continue;
     }
+    // What goes up for a binary whose file somebody had locked is locked in its
+    // stead when the run deleted that file, in whichever folder it goes up: two
+    // file items that trade their binaries, or one that takes the binary of an
+    // item that is gone here. The run says so, which can be the one that died
+    // before this one, whose report nothing here read.
+    const isHeir = [...rows].some(([itemPath, row]) => {
+      const before = closed.get(wrappedBy(course, itemPath));
+      return (
+        String(row.canvas_id) === String(file.id) &&
+        before !== undefined &&
+        !course.canvas.file(before.id)
+      );
+    });
+    if (
+      isHeir &&
+      (die || told.some((line) => line.includes(`(Canvas file ${file.id})`)))
+    ) {
+      continue;
+    }
     assert.notDeepEqual(
       closers,
       [],
@@ -859,10 +868,6 @@ async function runAndCheck(
     // Moved out of the way, still locked, for the one that is there now.
     const moved = course.canvas.file(closedId);
     if (moved && moved !== file && !isOpen(moved)) continue;
-    // Two published items traded their binaries: the locked file went with the
-    // one that left it, and was deleted, and the other is on a new file here. A
-    // `push` leaves the lock of a colleague on the file it was set on.
-    if (leaving && !moved) continue;
     // Canvas refused the lock, which the next run sets.
     if (failed && course.state().pending_locks?.[file.id]) continue;
     const says = fileRows(course).some(

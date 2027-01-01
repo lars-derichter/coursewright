@@ -3567,6 +3567,18 @@ migration, which `npx coursewright migrate` carries out and
   folder in which such a file may be, and none in a course without one. See
   [Troubleshooting](docs/troubleshooting.md#a-file-of-that-name-was-on-canvas-already-in-the-report).
 
+- A file that somebody locked in Canvas stays locked when two file items trade
+  their binaries, and when a file item of another module takes the binary of one
+  that is gone here. The item on the locked file left it, the run deleted that
+  file, and the binary it held went up for the other item as a new file, which
+  Canvas opens: students could open what a colleague had locked, and no line
+  said so. That new file is now locked in the request after its upload and named
+  under "Locked on Canvas, and left locked with a file item on it", in a dry run
+  and `status` as well. The item on it is unpublished on Canvas with that; a
+  `push` leaves what it says here and a `sync` writes `published: false`.
+  Publish the file in **Files** in the Canvas course when students should have
+  it.
+
 - Two file items that trade their binaries leave no third file on Canvas. Each
   of them has the file that the other one comes to, so the run gives the first a
   name with a number there (`plan-1.docx`) until its new file is up, and then

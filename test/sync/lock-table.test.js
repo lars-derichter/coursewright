@@ -168,3 +168,113 @@ describe('a file item that goes to another file', () => {
     });
   }
 });
+
+/**
+ * The same for two file items that trade their binaries, which a cell above has
+ * no column for: each comes to the file the other one leaves. What the first
+ * says and how its file is on Canvas as above, what the other one says, whose
+ * file is as it says, and the command. A cell is a pair: the file of the other
+ * item after the run, which has the binary the first one had, and the file of
+ * the first.
+ *
+ * The rows that say `true` and `flipped` are the ones somebody locked a file
+ * for: the binary of that file is locked after a `push` and a `sync`, on the
+ * item that comes to it, whatever becomes of the item that leaves.
+ */
+const TRADES = [
+  ['true', 'agrees', 'true', 'push', 'Ot. Ot.'],
+  ['true', 'agrees', 'true', 'sync', 'Ot. Ot.'],
+  ['true', 'agrees', 'true', 'pull', 'Ot. Ot.'],
+  ['true', 'agrees', 'false', 'push', 'cf. Ot.'],
+  ['true', 'agrees', 'false', 'sync', 'cf. Ot.'],
+  ['true', 'agrees', 'false', 'pull', 'cf. Ot.'],
+  ['true', 'flipped', 'true', 'push', 'ctl Ot.'],
+  ['true', 'flipped', 'true', 'sync', 'cfl cfi'],
+  ['true', 'flipped', 'true', 'pull', 'Ot. cf.'],
+  ['true', 'flipped', 'false', 'push', 'cf. Ot.'],
+  ['true', 'flipped', 'false', 'sync', 'cf. cfi'],
+  ['true', 'flipped', 'false', 'pull', 'cf. cf.'],
+  ['false', 'agrees', 'true', 'push', 'Ot. cf.'],
+  ['false', 'agrees', 'true', 'sync', 'Ot. cf.'],
+  ['false', 'agrees', 'true', 'pull', 'Ot. cf.'],
+  ['false', 'agrees', 'false', 'push', 'cf. cf.'],
+  ['false', 'agrees', 'false', 'sync', 'cf. cf.'],
+  ['false', 'agrees', 'false', 'pull', 'cf. cf.'],
+  ['false', 'flipped', 'true', 'push', 'Ot. cf.'],
+  ['false', 'flipped', 'true', 'sync', 'Ot. Ot.'],
+  ['false', 'flipped', 'true', 'pull', 'Ot. Ot.'],
+  ['false', 'flipped', 'false', 'push', 'cf. cf.'],
+  ['false', 'flipped', 'false', 'sync', 'cf. Ot.'],
+  ['false', 'flipped', 'false', 'pull', 'cf. Ot.'],
+];
+
+/** The cell of one of the two: its file, its wrapper, and the line with its binary. */
+function tradeCellOf(course, out, itemPath, ref) {
+  const row = course.state().modules['01-start'].items[itemPath];
+  const file = course.canvas.file(row.canvas_id);
+  const said = /^published: (\w+)$/m.exec(course.read(itemPath))?.[1];
+  const lines = out.split('\n');
+  const names = (title) => {
+    const rest = lines.slice(lines.indexOf(title) + 1);
+    const end = rest.findIndex((line) => !line.startsWith('  '));
+    return (
+      lines.includes(title) &&
+      rest
+        .slice(0, end < 0 ? undefined : end)
+        .some((line) => line.startsWith(`  - 01-start/_files/${ref}.docx`))
+    );
+  };
+  const named = [
+    ['p', 'Closed with another file item on the same file'],
+    ['i', 'Locked on Canvas for an unpublished file item here'],
+    ['l', 'Locked on Canvas, and left locked with a file item on it'],
+  ].filter(([, title]) => names(title));
+  return (
+    (file.published === false ? 'c' : 'O') +
+    { true: 't', false: 'f' }[said] +
+    (named.map(([letter]) => letter).join('') || '.')
+  );
+}
+
+describe('two file items that trade their binaries', () => {
+  for (const [says, old, other, command, cells] of TRADES) {
+    it(`the first says ${says}, its file ${old}, the other says ${other}, ${command}`, async (t) => {
+      const course = filesCourse(t, {
+        '01-start/_category_.json':
+          '{ "label": "Start", "position": 1, "customProps": { "published": true } }\n',
+        [ITEM]: wrapper('first', says),
+        [OTHER]: wrapper('second', other, 'Other'),
+        [FIRST]: 'first',
+        [SECOND]: 'second',
+      });
+      await course.run('push');
+      if (old === 'flipped') {
+        course.canvas.file(rowOf(course).canvas_id).published = says !== 'true';
+      }
+      course.write(ITEM, wrapper('second', says));
+      course.write(OTHER, wrapper('first', other, 'Other'));
+      const out = await course.run(command);
+      const cellsOf = (text) =>
+        [
+          tradeCellOf(course, text, OTHER, 'first'),
+          tradeCellOf(course, text, ITEM, 'second'),
+        ].join(' ');
+      assert.equal(cellsOf(out), cells);
+      assert.equal(process.exitCode, 0);
+
+      // The two sides end alike, with each file as it was left: what is closed
+      // says so here, and nothing is opened on the way.
+      await course.run('sync');
+      assert.deepEqual(command === 'pull' ? [] : course.canvas.writes(), []);
+      await course.run('sync');
+      assert.deepEqual(course.canvas.writes(), []);
+      assert.match(await course.run('status'), /Nothing to do/);
+      if (command === 'pull') return;
+      const settled = cellsOf('').split(' ');
+      for (const [i, cell] of cells.split(' ').entries()) {
+        assert.equal(settled[i][0], cell[0]);
+        assert.equal(settled[i][1] === 't', settled[i][0] === 'O');
+      }
+    });
+  }
+});
