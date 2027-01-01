@@ -801,7 +801,8 @@ A file that is in the right folder already and only has the wrong name there is
 under "Given another name on Canvas" instead, and "Would be given another name
 on Canvas" beforehand. That happens when two file items trade their files in one
 run. Canvas adds a number when the name is taken as well (`plan-1.docx`), which
-does no harm: the links, and the name of the file here, stay what they are.
+does no harm: the links, and the name of the file here, stay what they are. Here
+too a preview that has not read the folder says that it can happen.
 
 A run with `-m` moves such a file also when it is of a module the run leaves
 out, because the file of your module has nowhere else to go. The line says which

@@ -872,9 +872,9 @@ function madePlaceLines(files, { ahead = false, renamed = false } = {}) {
     ),
     '  Two files of one name do not fit in one folder on Canvas, so the file ' +
       (renamed ? 'gets another there. ' : 'goes to the folder it has here. ') +
-      (!renamed && listed.some(({ isUnseen }) => isUnseen)
-        ? 'Where a file of its name is in that folder already, it gets a ' +
-          'number behind its name. '
+      (listed.some(({ isUnseen }) => isUnseen)
+        ? `Where a file of ${renamed ? 'that' : 'its'} name is in that folder ` +
+          'already, it gets a number behind its name. '
         : '') +
       'The links to it keep working.',
   ];

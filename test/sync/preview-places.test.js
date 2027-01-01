@@ -253,6 +253,84 @@ describe('a file that goes to a folder where its name is taken', () => {
   });
 });
 
+describe('a file that gets another name in the folder it is in', () => {
+  const closed = (title, ref) =>
+    wrapper(title, ref).replace('published: true', 'published: false');
+  const FIRST = '01-start/02-first.md';
+  const WORD = '01-start/03-word.md';
+  const A = '01-start/_files/a.docx';
+  const B = '01-start/_files/b.docx';
+  const theirs = (name) => ({
+    folder: '01-start/_files',
+    name,
+    bytes: 'theirs',
+    published: false,
+  });
+
+  it('may get a number where the preview has not read the folder', async (t) => {
+    const course = filesCourse(t, {
+      ...MODULES,
+      [FIRST]: closed('First', '_files/b.docx'),
+      [WORD]: closed('Word', '_files/b.docx'),
+      [A]: 'a',
+      [B]: 'b',
+    });
+    await course.run('push');
+    course.canvas.addFile(theirs('a.docx'));
+    course.write(WORD, closed('Word', '_files/a.docx'));
+    course.write(B, 'new b');
+    const { dry, status, out } = await threeOf(course, 'sync');
+    assert.match(
+      section(out, 'Given another name on Canvas')[0],
+      /a\.docx: went from the name b\.docx to a-1\.docx there/,
+    );
+    for (const preview of [dry, status]) {
+      assert.match(
+        section(preview, 'Would be given another name on Canvas').join('\n'),
+        /a\.docx: would go from the name b\.docx to a\.docx there.*\n.*Where a file of that name is in that folder already, it gets a number behind its name\./,
+      );
+    }
+  });
+
+  it('goes up under that name in the preview as well, over no file of somebody', async (t) => {
+    const course = filesCourse(t, {
+      ...MODULES,
+      [WORD]: closed('Word', '_files/a.docx'),
+      [A]: 'a',
+      [B]: 'b',
+    });
+    await course.run('push');
+    const { id } = course.canvas.addFile(theirs('b.docx'));
+    course.write(WORD, closed('Word', '_files/b.docx'));
+    course.write(FIRST, wrapper('First', '_files/a.docx'));
+    const { dry, status, out } = await threeOf(course, 'sync');
+    assert.match(out, /went from the name a\.docx to b-1\.docx there/);
+    assert.equal(course.canvas.file(id).bytes.toString(), 'theirs');
+    for (const preview of [dry, status]) {
+      assert.match(preview, /would go from the name a\.docx to b-1\.docx/);
+      assert.doesNotMatch(preview, /A file of that name is on Canvas already/);
+    }
+  });
+
+  it('keeps the name it got when the file that was in its way leaves after it', async (t) => {
+    const C = '02-two/_files/c.docx';
+    const course = filesCourse(t, {
+      ...MODULES,
+      [FIRST]: closed('First', '../02-two/_files/c.docx'),
+      [WORD]: wrapper('Word', '_files/b.docx'),
+      '02-two/02-own.md': closed('Own', '_files/c.docx'),
+      '01-start/01-basics.md': page('Basics', `[C](../${C})`),
+      [B]: 'b',
+      [C]: 'c',
+    });
+    await course.run('push');
+    course.write(FIRST, closed('First', '_files/b.docx'));
+    course.write(WORD, wrapper('Word', '../02-two/_files/c.docx'));
+    course.write(B, 'new b');
+    await threeOf(course, 'push');
+  });
+});
+
 describe('a file item that goes to a file of its name in another module', () => {
   const ITEM = '01-start/10-doc.md';
   const NEW = '02-two/_files/doc.docx';

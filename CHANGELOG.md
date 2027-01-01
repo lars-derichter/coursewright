@@ -3584,10 +3584,10 @@ migration, which `npx coursewright migrate` carries out and
     name". Neither said so: the report named the file item and not its file. The
     name that such a file then gets on Canvas is in the preview as well, under
     "Would be given another name on Canvas".
-  - A file that moves to a folder on Canvas where its name is taken has the name
-    that Canvas will give it (`map-1.png`) in the preview. Where no list that
-    the run reads says what is in that folder, the preview says that it gets a
-    number if so.
+  - A file that moves to a folder on Canvas where its name is taken, or that
+    comes to a taken name in the folder it is in, has the name that Canvas will
+    give it (`map-1.png`) in the preview. Where no list that the run reads says
+    what is in that folder, the preview says that it gets a number if so.
   - "Would be in another folder on Canvas than here" names a file that would
     stay in the folder of another module. It does not ask Canvas which folder
     that is, which the run does, and names a file of yours that is in it.

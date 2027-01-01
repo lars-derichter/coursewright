@@ -115,7 +115,7 @@ function placeLines(output) {
         );
       const plain = said
         .replace('would go from', 'went from')
-        .replace(/ goes up where it (is|was)$/, ' goes up there')
+        .replace(/ goes up where it (is|was)(?=$|\. )/, ' goes up there')
         // The run has the id of the upload, and asks where the file is.
         .replace(
           /(?: \(Canvas file \d+\))?: (?:would stay )?in .*, for /,
@@ -139,7 +139,13 @@ function placeLines(output) {
 function placesApart(preview, output) {
   const ahead = placeLines(preview);
   const done = placeLines(output).map(({ said }) => said);
-  const unnamed = (said) => said.replace(/, as [^,]+(?=, because)/, '');
+  const unnamed = (said) =>
+    said
+      .replace(/, as [^,]+(?=, because)/, '')
+      .replace(
+        /(?<= to \S+)-\d+(?=\.\w+ there, because .* under that name$)/,
+        '',
+      );
   const isOne =
     ({ said, isUnnamed }) =>
     (each) =>
