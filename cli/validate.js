@@ -374,20 +374,6 @@ function definitionLines(links, raw) {
 }
 
 /**
- * A message of `lib/paths/` about an address, for one that is an image's. Those
- * say "link" of any address, since most of who asks them has no more than that.
- */
-function aboutImage(message) {
-  return message
-    .replace(/^broken link to /, 'broken image ')
-    .replace(/^malformed link /, 'malformed image address ')
-    .replace(
-      /the address would still lead nowhere on Canvas and in an export$/,
-      'the image would still not show on Canvas and in an export',
-    );
-}
-
-/**
  * What is wrong with the links and the images of a page, an `.mdx` page of the
  * website alike.
  *
@@ -505,9 +491,6 @@ function addressProblems(
     const uses = links.filter((link) => link.address === address);
     return uses.length > 0 && uses.every(({ image }) => image);
   };
-  /** `message` in words for an image, if no link on the page has the address. */
-  const about = (address, message) =>
-    isOfImages(address) ? aboutImage(message) : message;
   /** The paths no more is to be said of. */
   const done = new Set(
     all
@@ -618,10 +601,12 @@ function addressProblems(
   for (const { address, image, form, defined } of siteLinksAmong(links)) {
     if (defined && definedOutside.has(address)) continue;
     if (!image && leadsToPage(address)) continue;
+    const ofImages = isOfImages(address);
     const problem = isMalformed(address)
-      ? malformedMessage(address)
+      ? malformedMessage(address, { ofImages })
       : siteAddressProblem(address, {
           image,
+          ofImages,
           form,
           courseDir,
           projectDir: projectRoot,
@@ -648,7 +633,7 @@ function addressProblems(
         address.startsWith('/') &&
         problem !== outsideMessage(address);
       if (route && mayLeadToPage(address)) continue;
-      siteErrors.add(`${at(address)}: ${about(address, problem)}`);
+      siteErrors.add(`${at(address)}: ${problem}`);
     } else if (pathOf(address) === '/') {
       if (!image) toSite.home.add(address);
     } else {
@@ -699,7 +684,9 @@ function addressProblems(
     const resolved = path.posix.normalize(path.posix.join(itemDir, pathPart));
     if (isMalformed(href)) {
       done.add(resolved);
-      errors.push(`${at(href)}: ${about(href, malformedMessage(href))}`);
+      errors.push(
+        `${at(href)}: ${malformedMessage(href, { ofImages: isOfImages(href) })}`,
+      );
       continue;
     }
     if (!/\.mdx?$/.test(pathPart)) continue;
@@ -720,8 +707,8 @@ function addressProblems(
       // on the other form of an accented letter on every system.
       const problem =
         misspelt(resolved, { address: href }) ??
-        `broken link to "${href}" (resolved: ${resolved})${backslashNote(pathPart)}`;
-      errors.push(`${at(href)}: ${about(href, problem)}`);
+        `${isOfImages(href) ? 'broken image' : 'broken link to'} "${href}" (resolved: ${resolved})${backslashNote(pathPart)}`;
+      errors.push(`${at(href)}: ${problem}`);
     } else if (/[^\0-\x7f]/.test(resolved)) {
       // The page is there by this name, and git may commit it under another.
       const problem = misspelt(resolved, { address: href });
