@@ -20,8 +20,9 @@ const {
  * (`lib/site/page-inputs.js`). The build takes a compiled page from its cache
  * while the file and the options of the docs plugin are what they were, so
  * these are among the options: without them a page kept the alert an older
- * engine made of it, the icon of a colour the theme no longer has, and a quiz
- * card without the link its first push gave it, until the cache was cleared.
+ * engine made of it, the icon of a colour the theme no longer has, a quiz card
+ * without the link its first push gave it, and the reading as MDX that
+ * `markdown.mdx` had turned off, until the cache was cleared.
  */
 
 const REPO = path.resolve(__dirname, '../..');
@@ -165,6 +166,32 @@ describe('what a page is made from', () => {
     assert.deepEqual(pageInputs(dir), before);
   });
 
+  it('has whether a `.md` page is read as MDX', () => {
+    const keys = (settings) => {
+      write('course.config.yml', `title: Small\n${settings}`);
+      forget();
+      return pageInputs(dir);
+    };
+    const off = keys('');
+    const on = keys('markdown:\n  mdx: true\n');
+    assert.notEqual(on.markdown, off.markdown);
+    assert.deepEqual({ ...on, markdown: off.markdown }, off);
+    // What the configuration reads as one answer is one key.
+    assert.deepEqual(keys('markdown:\n  mdx: false\n'), off);
+  });
+
+  it('is the same after a change that no page is compiled with', () => {
+    write('course.config.yml', 'title: Small\n');
+    const before = pageInputs(dir);
+    write(
+      'course.config.yml',
+      'title: Other\ntagline: A line\nfooter:\n  text: Mine\n' +
+        'export:\n  number_headings: true\n',
+    );
+    forget();
+    assert.deepEqual(pageInputs(dir), before);
+  });
+
   it('holds no address and no name, only keys', () => {
     write('course.config.yml', 'title: Small\n');
     write(
@@ -172,7 +199,12 @@ describe('what a page is made from', () => {
       state(COURSE, { 'm/01-quiz.md': { canvas_type: 'quiz', canvas_id: 12 } }),
     );
     const inputs = pageInputs(dir);
-    assert.deepEqual(Object.keys(inputs), ['engine', 'theme', 'canvas']);
+    assert.deepEqual(Object.keys(inputs), [
+      'engine',
+      'theme',
+      'canvas',
+      'markdown',
+    ]);
     for (const key of Object.values(inputs))
       assert.match(key, /^[0-9a-f]{64}$/);
   });

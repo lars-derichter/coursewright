@@ -2085,11 +2085,13 @@ or the page stays as it was until `npx coursewright clear`.
 `lib/site/page-inputs.js` holds a key of each such thing, handed over as the
 options of a plugin that does nothing else: the engine's own code (webpack knows
 an installed engine by its version alone, so one replaced at the same version
-went unnoticed), the colours the theme gives the icons of the alerts, and what
-the card of a quiz takes its link from, the course's address and the ids of its
-quizzes in `.canvas-sync.json`. A plugin that comes to read another file for a
-page gets a key there too. A change of `markdown.mdx` is not among them and
-still needs the `clear`.
+went unnoticed), the colours the theme gives the icons of the alerts, what the
+card of a quiz takes its link from, the course's address and the ids of its
+quizzes in `.canvas-sync.json`, and `markdown.mdx`, which Docusaurus has as a
+setting of the site. A plugin that comes to read another file or setting for a
+page gets a key there too. No other setting of `course.config.yml` needs one:
+the labels, and with them the `language`, are options of the plugins that write
+them, and the rest is in no compiled page.
 
 **What the site's JavaScript names**: Docusaurus writes the site's configuration
 into the bundle every visitor loads, plugin options included, and with it the

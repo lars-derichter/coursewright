@@ -1082,6 +1082,10 @@ migration, which `npx coursewright migrate` carries out and
   every page after the engine was replaced by another of the same version, a
   checkout or an install from a branch: a page nobody had edited stayed as the
   engine before had made it.
+- The website reads every page again after a change of `markdown.mdx` in
+  `course.config.yml`, at the next build or the next start of the preview. Your
+  own machine kept the pages it had read the other way until
+  `npx coursewright clear`, so the setting seemed to do nothing.
 - `npx coursewright validate` says of a footnote in a quote or in a list item
   what it says of one at the margin, in a course that uses Canvas: the website
   shows the note, and Canvas gets the marker and the note as text. It said

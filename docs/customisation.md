@@ -461,9 +461,9 @@ covers what a pull writes, not what you type, and braces only: inside a table or
 a `<details>` block that comes back as HTML, MDX still reads an asterisk or an
 underscore as markup, and a code block in such a table loses its indentation on
 the website. The key is optional and `false` by default; a value other than
-`true` or `false` is [an error](#mistakes-in-the-settings). Run
-`npx coursewright clear` after you change it, since the site's cache keeps pages
-compiled the old way.
+`true` or `false` is [an error](#mistakes-in-the-settings). After a change to
+it, the next build reads every page again, and a preview that is open does so
+once you restart it.
 
 With either value, the website reads an HTML comment with Docusaurus's
 `markdown.mdx1Compat.comments` on. The site configuration sets it, so
