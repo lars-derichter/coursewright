@@ -834,13 +834,17 @@ describe('buildPlainMarkdown', () => {
   });
 
   it('renders a file item as its attachment label plus the basename', () => {
-    const md = render(
-      bodyless('file', '01-a/03-diagram.md', 'Diagram', {
-        file_ref: '_files/workflow.svg',
-      }),
-      { lang: 'en' },
-    );
-    assert.equal(md, '# Diagram\n\nAttachment: workflow.svg\n');
+    for (const [ref, name] of [
+      ['_files/workflow.svg', 'workflow.svg'],
+      ['_files\\workflow.svg', 'workflow.svg'],
+      [2024, '2024'],
+    ]) {
+      const md = render(
+        bodyless('file', '01-a/03-diagram.md', 'Diagram', { file_ref: ref }),
+        { lang: 'en' },
+      );
+      assert.equal(md, `# Diagram\n\nAttachment: ${name}\n`);
+    }
   });
 
   it('falls back to the item file when there is no file_ref', () => {

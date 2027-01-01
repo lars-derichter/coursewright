@@ -144,8 +144,15 @@ describe('the project source', () => {
  */
 describe('a `file_ref`', () => {
   const READER = 'lib/paths/file-ref.js';
-  /** Code that takes the key from a frontmatter, not a sentence about it. */
-  const READS = /\.file_ref\b|\bfile_ref:\s*\w+\s*[,}]/;
+  /**
+   * Code that takes the key from a frontmatter, `.file_ref` or a destructuring
+   * wherever one stands (a declaration, a parameter, the head of a loop), not a
+   * sentence about it.
+   */
+  const READS = /\.file_ref\b|\bfile_ref:\s*\w+\s*[,}=]/;
+  /** An object that is written with one: the frontmatter, and the key anew. */
+  const WRITES = /\{\s*\.\.\.\w+,\s*file_ref:\s*\w+\s*,?\s*\}/g;
+  const reads = (text) => READS.test(text.replace(WRITES, ''));
   const REQUIRES =
     /require\(\s*['"](?:\.\.?\/)+(?:lib\/)?paths\/file-ref['"]\s*\)/;
   const NAMED = /\b(?:file_ref|fileRef)\b/;
@@ -186,21 +193,10 @@ describe('a `file_ref`', () => {
 
   it('is read through one module by every file that takes one', () => {
     const own = sources()
-      .filter(({ text }) => READS.test(text) && !REQUIRES.test(text))
+      .filter(({ text }) => reads(text) && !REQUIRES.test(text))
       .map(({ name }) => name)
       .sort();
-    // Each of these is to leave the list, and none is to join it. The two of
-    // the relinker spell one anew as they do a link, from the folder the
-    // wrapper was in to the one it is in. The two exports take the name of the
-    // file for a label. The plugin makes the card of a file item in the
-    // preview, and opens the file on its own.
-    assert.deepEqual(own, [
-      'lib/convert/relink-files.js',
-      'lib/convert/relink.js',
-      'lib/export/assemble.js',
-      'lib/export/plain-markdown.js',
-      'src/plugins/remark-file-item.js',
-    ]);
+    assert.deepEqual(own, []);
   });
 
   it('is joined to a folder in no file that reads it through that module', () => {
@@ -235,9 +231,25 @@ describe('a `file_ref`', () => {
       passed.filter((line) => isByHand(line)),
       [],
     );
-    assert.match('const { file_ref: ref } = data;', READS);
-    assert.match('if (!frontMatter.file_ref) return;', READS);
-    assert.doesNotMatch("'names no file_ref, so'", READS);
+    for (const taken of [
+      'const { file_ref: ref } = data;',
+      "const { file_ref: ref = '' } = data;",
+      'const { file_ref: ref, meta: { a } } = data;',
+      '({ file_ref: ref }) => ref',
+      '({ file_ref: ref }, index) => ref',
+      'function name({ file_ref: ref }, options) {',
+      'for (const { file_ref: ref } of wrappers) {',
+      'if (!frontMatter.file_ref) return;',
+      'write({ ...data, file_ref: next }, body); data.file_ref',
+    ]) {
+      assert.ok(reads(taken), taken);
+    }
+    for (const other of [
+      'write({ ...data, file_ref: next }, body)',
+      "'names no file_ref, so'",
+    ]) {
+      assert.ok(!reads(other), other);
+    }
     assert.match("require('../lib/paths/file-ref')", REQUIRES);
     assert.match("require('../paths/file-ref')", REQUIRES);
   });

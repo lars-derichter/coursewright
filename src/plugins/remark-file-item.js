@@ -6,7 +6,10 @@ const { getFileLoaderUtils, escapePath } = require('@docusaurus/utils');
 const { LABEL_SETS } = require('../../lib/config/labels');
 const { mediaKind } = require('../../lib/convert/media-types');
 const { assetStatus, outsideMessage } = require('../../lib/paths/contain');
-const { toPosixPath } = require('../../lib/paths/posix');
+const {
+  fileRefOnDisk,
+  fileRefUnderCourse,
+} = require('../../lib/paths/file-ref');
 const { requireAttributeValue } = require('./require-attribute');
 
 /**
@@ -39,20 +42,20 @@ function remarkFileItem(options = {}) {
     if (frontMatter.canvas_type !== 'file') return;
     if (!frontMatter.file_ref) return;
 
-    // A path and no address: a backslash in it stands between two folders.
-    const fileRef = toPosixPath(frontMatter.file_ref);
-    const fileName = fileRef.split('/').pop();
+    // From the folder of the wrapper, which the page itself is in.
+    const binary = fileRefUnderCourse('', frontMatter.file_ref);
+    const fileName = path.posix.basename(binary);
 
     // Emit a `@site/`-aliased URL when we know the site root. Docusaurus's
     // transformLinks plugin treats any `@site/` link as an asset to require()
     // through webpack — bypassing its extension heuristic, which otherwise
     // skips (and breaks) links to .html, .md, or extension-less files. The
-    // bare relative fileRef is a fallback for when siteDir isn't configured
+    // bare relative path is a fallback for when siteDir isn't configured
     // (e.g. unit tests); transformLinks resolves it relative to this .md file.
-    let url = fileRef;
+    let url = binary;
     let absPath = null;
     if (vfile.path) {
-      absPath = path.resolve(path.dirname(vfile.path), fileRef);
+      absPath = fileRefOnDisk(vfile.path, frontMatter.file_ref);
       if (courseDir && assetStatus(courseDir, absPath) === 'outside') {
         throw new Error(
           `${path.relative(courseDir, vfile.path)}: file_ref ` +
@@ -65,13 +68,13 @@ function remarkFileItem(options = {}) {
       }
     }
 
-    const embed = buildEmbed(fileRef, fileName, url, absPath, vfile);
+    const embed = buildEmbed(binary, fileName, url, absPath, vfile);
 
     // Build: <div class="file-item-card">
     //          <p class="file-item-label">File</p>
     //          <p class="file-item-link">[fileName](url)</p>
     //        </div>
-    const linkNode = buildCardLink(fileRef, fileName, url, absPath, vfile);
+    const linkNode = buildCardLink(binary, fileName, url, absPath, vfile);
 
     const label = {
       type: 'mdxJsxFlowElement',

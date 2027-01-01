@@ -330,13 +330,24 @@ describe('buildCombinedMarkdown', () => {
     }
 
     /** Render one file item with the fixture course dir. */
-    function render(name) {
+    function render(name, ref = `_files/${name}`) {
+      const item = { ...fileItem(name), frontmatter: { file_ref: ref } };
       return buildCombinedMarkdown(
-        [{ moduleTitle: 'A', moduleFolder: '01-a', items: [fileItem(name)] }],
+        [{ moduleTitle: 'A', moduleFolder: '01-a', items: [item] }],
         { regime: 'flat' },
         { courseDir: fixtureCourseDir, includedPaths: new Set() },
       );
     }
+
+    it('reads a backslash as the / between two folders, as a sync does', () => {
+      for (const ref of ['_files\\pic.png', '..\\01-a/_files\\pic.png']) {
+        assert.equal(render('pic.png', ref), render('pic.png'));
+      }
+    });
+
+    it('names the file of a file_ref that YAML reads as a number', () => {
+      assert.match(render('2024', 2024), /\.attachment name="2024"/);
+    });
 
     it('embeds an existing image above the attachment block', () => {
       const md = render('pic.png');

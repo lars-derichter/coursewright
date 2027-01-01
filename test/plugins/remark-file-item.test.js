@@ -131,6 +131,19 @@ describe('remarkFileItem', () => {
     assert.equal(link.children[0].value, 'annual-report.pdf');
   });
 
+  it('makes the same card of a file_ref with backslashes', () => {
+    const options = { siteDir: path.dirname(fixtureDir) };
+    for (const name of ['report.pdf', 'pic.png', 'clip.mp4', 'pack.md']) {
+      const card = (ref) =>
+        transformAt(
+          makeTree(),
+          { canvas_type: 'file', file_ref: ref },
+          options,
+        );
+      assert.deepEqual(card(`_files\\${name}`), card(`_files/${name}`));
+    }
+  });
+
   it('emits a @site/-aliased url when siteDir and vfile.path are available', () => {
     const tree = makeTree([]);
     const plugin = remarkFileItem({ siteDir: '/site' });

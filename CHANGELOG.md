@@ -774,6 +774,10 @@ migration, which `npx coursewright migrate` carries out and
   an `<img src>` or an `<a href>` such an address stopped the build as well. A
   page that shows or links a file of the course that way is sent once by the
   next sync, with the file. No other page is sent again.
+- A command that renames or moves an item keeps the backslashes of a `file_ref`
+  typed with them: `_files\plan.pdf` follows a renamed file as
+  `_files\plan-b.pdf`, where it became `_files/plan-b.pdf`. An export no longer
+  stops on a `file_ref` that is a number, `file_ref: 2024`.
 - A command that renames or moves an item reads and writes the address of a link
   definition as it does that of a link. `[r]: week\(1\).md` and
   `[r]: a&amp;b.md` kept the old name, and a new name with half a pair of

@@ -524,15 +524,25 @@ describe('a backslash in a rename', () => {
     ]);
   });
 
-  it('parts folders in a file_ref, as a sync reads one', () => {
-    const { lookup } = buildRenameMap([
-      [{ from: '01-a/_files/a.pdf', to: '01-a/_files/b.pdf' }],
-    ]);
-    assert.equal(
-      relinkFileRef({ file_ref: '_files\\a.pdf' }, PAGE, PAGE, lookup),
-      '_files/b.pdf',
-    );
-  });
+  for (const [typed, renamed, moved] of [
+    ['_files\\a.pdf', '_files\\b.pdf', '..\\01-a\\_files\\a.pdf'],
+    ['.\\_files\\a.pdf', '.\\_files\\b.pdf', '..\\01-a\\_files\\a.pdf'],
+    ['..\\01-a/_files\\a.pdf', '_files/b.pdf', '../01-a/_files/a.pdf'],
+  ]) {
+    it(`parts folders in file_ref: ${typed}, and stays as typed`, () => {
+      const follow = (from, to, page) =>
+        relinkFileRef(
+          { file_ref: typed },
+          PAGE,
+          page,
+          buildRenameMap([[{ from, to }]]).lookup,
+        );
+      const file = '01-a/_files/a.pdf';
+      assert.equal(follow(file, '01-a/_files/b.pdf', PAGE), renamed);
+      assert.equal(follow(PAGE, '02-b/01-x.md', '02-b/01-x.md'), moved);
+      assert.equal(follow('02-c', '03-c', PAGE), null);
+    });
+  }
 });
 
 describe('relinkFileRef', () => {
