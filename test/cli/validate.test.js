@@ -191,7 +191,27 @@ describe('validateModules — file items', () => {
       assert.equal(errors.length, 1);
       assert.match(
         errors[0],
-        /^01-module\/01-page\.md: referenced file \.\.\/sources\/plan\.png resolves outside course\//,
+        /^01-module\/01-page\.md: referenced file \.\.\/\.\.\/sources\/plan\.png resolves outside course\//,
+      );
+    });
+
+    // A push names it so (`The file ../../sources/plan.pdf resolves outside
+    // course/`), and the author looks for what the page says.
+    it('names an address that walks out of the course as the page has it', () => {
+      writeItem(
+        '01-page.md',
+        '---\ntitle: Page\n---\n\n[plan](../../sources/my%20plan.pdf?v=2) and\n' +
+          '<a href="../.././sources/a.pdf">a</a> and <img src="../../b.png" alt="">\n',
+      );
+
+      const { errors } = run();
+      assert.deepEqual(
+        errors.map((line) => line.replace(/ resolves outside.*$/, '')),
+        [
+          '01-module/01-page.md: referenced file ../../sources/my%20plan.pdf?v=2',
+          '01-module/01-page.md: referenced file ../.././sources/a.pdf',
+          '01-module/01-page.md: referenced file ../../b.png',
+        ],
       );
     });
   });
@@ -992,7 +1012,7 @@ describe('validateModules — raw HTML file references', () => {
         'malformed link "_files/100%.png" (a % escape that does not decode; write the sign % itself as %25)',
         'referenced file not found: 01-module/_files/wide.png',
         'referenced file not found: 01-module/_files/still one.png',
-        "referenced file ../../sources/a.png resolves outside course/, and only files under course/ are published. Move the file under course/_files/ (shared) or the module's own _files/ folder and point the reference there.",
+        "referenced file ../../../sources/a.png resolves outside course/, and only files under course/ are published. Move the file under course/_files/ (shared) or the module's own _files/ folder and point the reference there.",
       ],
     );
   });

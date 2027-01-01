@@ -3634,6 +3634,11 @@ migration, which `npx coursewright migrate` carries out and
   write the link inline. Sending the file of such a link as well would take more
   than a push: the website does not follow it either.
 
+- `npx coursewright validate` names a link or an image that leaves `course/` as
+  the page has it (`../../outside.pdf`), as a push does since this release. It
+  printed the path from `course/` (`../outside.pdf`), which stands nowhere on
+  the page.
+
 - A second `push` or `sync` right after the first sends nothing, where it sent
   one page once more. That page had a link to a file that is an item of its
   module (`[plan](03-plan.pdf)`), or a definition of a later page that nothing

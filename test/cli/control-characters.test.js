@@ -57,6 +57,7 @@ describe('a control character in an address', () => {
           '![b](/img/no%0A.png)',
           '[c](../../secret%1B.pdf)',
           '[d][r]',
+          '<a href="../../raw\u0002.pdf">e</a>',
           '<video src="_files/film\u0001.mp4"></video>',
           '[r]: _files/ref%07.pdf',
         ].join('\n\n'),
@@ -70,7 +71,9 @@ describe('a control character in an address', () => {
     for (const shown of [
       'resolved: 01-a/gone\\u0000.md',
       'static/ has no img/no\\u000a.png',
-      'secret\\u001b.pdf resolves outside course/',
+      // As the page has it, which is with the escape the author typed.
+      'referenced file ../../secret%1B.pdf resolves outside course/',
+      'referenced file ../../raw\\u0002.pdf resolves outside course/',
       '_files/film\\u0001.mp4',
       'file_ref not found: _files/ref\\u0000.pdf',
       'quiz_ref not found: evaluations/quiz\\u001b.zip',

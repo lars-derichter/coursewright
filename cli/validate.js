@@ -768,13 +768,23 @@ function addressProblems(
       if (/\.mdx?$/.test(file)) continue;
       refs.add(path.posix.join(itemDir, file));
     }
+    // The address that leads to a file as the page has it, which is what a
+    // push prints of one outside course/ and what the author looks for.
+    const typedFor = (ref) =>
+      [...hrefs, ...shown].find(
+        (address) =>
+          isRelativeAddress(address) &&
+          path.posix.join(itemDir, diskPathOf(address)) === ref,
+      ) ?? ref;
     for (const ref of refs) {
       const file = path.resolve(courseDir, ref);
       const status = assetStatus(courseDir, file);
       const isFolder = folderAt(courseDir, ref, names) !== null;
       if (isFolder && (status !== 'outside' || /^\.\/?$/.test(ref))) continue;
       if (status === 'outside') {
-        errors.push(`${relativePath}: referenced file ${outsideMessage(ref)}`);
+        errors.push(
+          `${relativePath}: referenced file ${outsideMessage(typedFor(ref))}`,
+        );
         continue;
       }
       if (done.has(ref)) continue;
