@@ -3501,9 +3501,10 @@ migration, which `npx coursewright migrate` carries out and
 - **The Course Manager says where a newer extension is.** The warning that a
   project's Coursewright is newer than the extension supports sent everybody to
   the `coursewright.vsix` on the site. A stable extension now says to choose
-  Update in the Extensions view, and only a prerelease, which VS Code does not
-  update, names the file to download. For a prerelease of Coursewright it names
-  the file on that prerelease's release.
+  Update in the Extensions view first, and names that file for when the view
+  offers no update, as it does for an extension installed from the file. A
+  prerelease, which VS Code does not update, names the file alone. For a
+  prerelease of Coursewright each names the file on that prerelease's release.
 - **Preview in the Course Manager knows its own site by a title written in any
   form.** Before it opens the browser on a port that is taken, the extension
   checks that the site there is this course's, by the `title` in
