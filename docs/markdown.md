@@ -152,11 +152,8 @@ export the link leads there without it. The place behind a `#`, as in
 `_files/plan.pdf#page=3`, goes to Canvas along with the link. Parentheses that
 come in pairs need nothing, as in `_files/plan(1).pdf`, the name a browser gives
 a second download, and an entity is the character it stands for:
-`_files/a&amp;b.png` names `a&b.png`, in a definition (`[plan]: …`) as well.
-That goes for `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` and a numbered one
-such as `&#38;`. Any other, `&eacute;` for one, is its character on the website
-alone: `validate` looks for a file with the entity in its name. Write the
-character itself.
+`_files/a&amp;b.png` names `a&b.png` and `_files/caf&eacute;.png` names
+`café.png`, in a definition (`[plan]: …`) as well.
 
 An address from the root of the website (`/img/logo.png`, for a file in the
 project's `static/` folder) or through `@site/` works on the website alone. A

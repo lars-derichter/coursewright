@@ -27,8 +27,24 @@ describe('linksIn, on the address of a definition', () => {
     ['a&b.md', 'a&b.md'],
     ['a\\&amp;b.md', 'a&amp;b.md'],
     ['a\\_b.md', 'a_b.md'],
+    ['a&quot;b.md', 'a"b.md'],
+    ['a&nbsp;b.md', 'a\u00a0b.md'],
+    ['a&copy;b.md', 'a©b.md'],
+    ['a&AMP;b.md', 'a&b.md'],
+    ['caf&eacute;.md', 'café.md'],
+    ['a&amp;eacute;b.md', 'a&eacute;b.md'],
+    ['a\\&eacute;b.md', 'a&eacute;b.md'],
+    ['a&foo;b.md', 'a&foo;b.md'],
+    ['a&eacuteb.md', 'a&eacuteb.md'],
+    ['a&#0;b.md', 'a\ufffdb.md'],
+    ['a&#xD800;b.md', 'a\ufffdb.md'],
+    ['a&#9999999;b.md', 'a\ufffdb.md'],
+    ['a&#150;b.md', 'a\ufffdb.md'],
+    ['a&#x1F600;.md', 'a😀.md'],
+    ['a&Tab;b.md', 'a\tb.md'],
+    ['a&NewLine;b.md', 'a\nb.md'],
   ]) {
-    it(`reads ${written} as ${address}`, () => {
+    it(`reads ${written} as ${JSON.stringify(address)}`, () => {
       assert.deepEqual(linksIn(`[a](${written})`), [inline(address, false)]);
       const defined = { address, form: 'reference' };
       assert.deepEqual(linksIn(`[a][b] ![c][b]\n\n> [B]: ${written} "T"`), [

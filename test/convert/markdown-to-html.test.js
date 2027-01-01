@@ -554,24 +554,45 @@ describe('markdownToHtml source text already carrying entities', () => {
     assert.equal(hex, decimal);
   });
 
-  it('leaves a code point that is not one as literal text', () => {
-    // A lone surrogate and `&#0;` are not decoded: the range check refuses
-    // both, since neither belongs in a URL.
-    for (const ref of ['&#xD800;', '&#0;', '&#99999999;']) {
+  it('reads a number that is no character as the website does', () => {
+    for (const ref of ['&#xD800;', '&#0;', '&#9999999;']) {
       const html = markdownToHtml(`[S](https://example.com/s?a=${ref})`, {
         linkResolver: () => null,
       });
-      assert.match(html, new RegExp(`\\?a=&amp;${ref.slice(1)}"`));
+      assert.match(html, /\?a=\uFFFD"/);
     }
   });
 
-  it('leaves a named entity outside the escaper set as literal text', () => {
-    // The deliberate gap: decoding the full HTML5 table needs a dependency, so
-    // `&copy;` stays the six characters the author typed rather than becoming
-    // ©. Harmless direction, and stable across a round trip.
-    const md = '[S](https://example.com/s?a=&copy;b)';
+  it('reads any name of HTML in an address, and leaves another', () => {
+    const md = '[S](https://example.com/caf&eacute;?a=&copy;b&foo;)';
     const html = markdownToHtml(md, { linkResolver: () => null });
-    assert.match(html, /href="https:\/\/example\.com\/s\?a=&amp;copy;b"/);
+    assert.match(html, /href="https:\/\/example\.com\/café\?a=©b&amp;foo;"/);
+  });
+
+  it('asks for a file by the name the website reads', () => {
+    const asked = [];
+    const fileResolver = (address) => void asked.push(address);
+    const typed = ['caf&eacute;.png', 'a\\&eacute;b.png', 'a\\&amp;b\\_c.png'];
+    const body = typed.map((each) => `![a \\& b](${each}) [c](${each} "d")`);
+    markdownToHtml(
+      `${body.join(' ')} [e][r] <img src="caf&eacute;.png">\n\n[r]: caf&eacute;.png`,
+      { fileResolver },
+    );
+    const read = ['café.png', 'a&eacute;b.png', 'a&amp;b_c.png'];
+    assert.deepEqual(asked, [
+      ...read.flatMap((each) => [each, each]),
+      'café.png',
+      'café.png',
+    ]);
+  });
+
+  it('sends an alt text, a title and a bare address as it always did', () => {
+    const html = markdownToHtml(
+      '![a&eacute;](x.png "b&eacute;") <https://e.com/?a&amp;b&copy;c>',
+      { fileResolver: () => null },
+    );
+    assert.match(html, /alt="a&amp;eacute;" title="b&amp;eacute;"/);
+    assert.match(html, /href="https:\/\/e\.com\/\?a&amp;b&amp;copy;c"/);
   });
 
   it('escapes what a resolver hands back without decoding it', () => {

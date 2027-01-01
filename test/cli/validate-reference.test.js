@@ -28,6 +28,7 @@ const FILES = {
   'course/01-intro/_files/my plan.pdf': 'pdf',
   'course/01-intro/_files/pic.png': 'png',
   'course/01-intro/_files/r&d.png': 'png',
+  'course/01-intro/_files/café.png': 'png',
   'course/02-next/01-three.md': '---\ntitle: Three\n---\n\nHi\n',
 };
 
@@ -281,6 +282,19 @@ describe('validateModules: a link behind a reference, from the page', () => {
     for (const body of [
       '[a](05-r&amp;d.md) ![b](_files/r&amp;d.png)',
       '[a][r] ![b][s]\n\n[r]: 05-r&amp;d.md\n[s]: <_files/r&#38;d.png>',
+    ]) {
+      assert.deepEqual(validate(t, body, '01-one.md', WEBSITE), {
+        errors: [],
+        warnings: [],
+      });
+    }
+  });
+
+  it('passes with a letter typed by its name in HTML, as inline', (t) => {
+    const at = '_files/caf&eacute;.png';
+    for (const body of [
+      `![a](${at}) [b](${at}) <img src="${at}" alt="c">`,
+      `![a][r]\n\n[r]: ${at}`,
     ]) {
       assert.deepEqual(validate(t, body, '01-one.md', WEBSITE), {
         errors: [],

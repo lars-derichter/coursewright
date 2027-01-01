@@ -366,6 +366,8 @@ describe('relinkMarkdown', () => {
       'a&#38;b.md "T"',
       'a\\&amp;b.md',
       '_files/a&amp;b.png',
+      'caf&eacute;.md',
+      '_files/a&copy;&#0;b.png',
     ]) {
       const page = `[a][r] ![a][r] [o](02-old.md)\n\n[r]: ${address}\n`;
       const { text } = relinkMarkdown(page, '01-a/x.md', '01-a/x.md', lookup);

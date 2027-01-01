@@ -14,3 +14,21 @@ describe('filesShownOn, on the address of a definition', () => {
     });
   }
 });
+
+describe('filesShownOn, on an address with a named character reference', () => {
+  const at = '_files/caf&eacute;.png';
+  for (const body of [
+    `![plan](${at})`,
+    `[plan](${at})`,
+    `![plan][p]\n\n[p]: ${at}`,
+    `<img src="${at}">`,
+    `<a href='${at}'>plan</a>`,
+    `<video src="${at}"></video>`,
+  ]) {
+    it(`reads the file in ${body.replace(/\n+/g, ' ')}`, () => {
+      assert.deepEqual(filesShownOn(`${body}\n`, '01-a/01-one.md'), [
+        '01-a/_files/café.png',
+      ]);
+    });
+  }
+});

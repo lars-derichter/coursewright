@@ -1869,9 +1869,12 @@ out of the sync state) is for a file that is there.
   alt text and either one's title as raw source text: `?a=1&b=2` and
   `?a=1&amp;b=2` are the same URL to CommonMark, and both reach Canvas as the
   one attribute value that resolves back to `?a=1&b=2`. Without the decode,
-  Canvas would serve a query parameter named `amp;b`. Only the five entities the
-  escaper produces and numeric references are decoded; `&copy;` stays literal. A
-  resolver's output is not decoded: it is assembled from ids in
+  Canvas would serve a query parameter named `amp;b`. The address of a link or
+  an image is decoded as the website's parser reads one, with every name HTML
+  has (`addressAsRead`): `caf&eacute;.png` is `café.png`. An alt text, a title
+  and a bare address (`<https://…>`) are decoded for the five entities the
+  escaper produces and for numeric references only; `&copy;` stays literal
+  there. A resolver's output is not decoded: it is assembled from ids in
   `.canvas-sync.json`, so there is no encoding to undo
 - A pull reads the value back off the attribute with a real HTML parser, so the
   markdown it writes holds the decoded spelling, which pushes to the HTML that

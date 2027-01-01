@@ -797,11 +797,12 @@ describe('rewriteCrossLinks', () => {
     const ctx = { includedPaths: new Set(['01-mod/02-other.md']), anchorFor };
     assert.equal(
       rewriteCrossLinks(
-        '[a](02-other&#46;md) [b](02&#45;other.md "T")',
+        '[a](02-other&#46;md) [b](02&#45;other.md "T") [c](02-other&period;md)',
         '01-mod/01-page.md',
         ctx,
       ),
-      '[a](#item-01-mod-02-other-md) [b](#item-01-mod-02-other-md)',
+      '[a](#item-01-mod-02-other-md) [b](#item-01-mod-02-other-md) ' +
+        '[c](#item-01-mod-02-other-md)',
     );
   });
 

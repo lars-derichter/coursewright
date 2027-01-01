@@ -765,6 +765,15 @@ migration, which `npx coursewright migrate` carries out and
   nothing when the file was missing, and a push did not upload it. They may name
   a broken link they passed over before. `\![text](_files/plan.pdf)` is a link
   to them and no image, as on the website.
+- An address is read with every entity HTML has, as the website reads it, and no
+  longer with `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;` and the numbered ones
+  alone: `![c](_files/caf&eacute;.png)` shows `café.png`, inline and behind a
+  definition. `validate` and `check-links` reported the file as missing, an
+  export left the picture out, a push sent the page with a dead address, and a
+  prune deleted the file, on Canvas or here, since no page seemed to show it. In
+  an `<img src>` or an `<a href>` such an address stopped the build as well. A
+  page that shows or links a file of the course that way is sent once by the
+  next sync, with the file. No other page is sent again.
 - A command that renames or moves an item reads and writes the address of a link
   definition as it does that of a link. `[r]: week\(1\).md` and
   `[r]: a&amp;b.md` kept the old name, and a new name with half a pair of
