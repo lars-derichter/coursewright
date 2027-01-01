@@ -485,6 +485,38 @@ describe('the script as the workflow runs it', () => {
     assert.equal(run([`v${version}`]).status, 1);
   });
 
+  it('holds the run of another workflow to its tag, and names that file', () => {
+    const [a, b] = ['a'.repeat(40), 'b'.repeat(40)];
+    const held = (tagCommit, runCommit) =>
+      run(
+        ['--run-of', 'extension-v2.1.0', '--workflow', 'release-extension.yml']
+          .concat(['--tag-commit', tagCommit])
+          .concat(['--run-commit', runCommit]),
+      );
+    assert.deepEqual(
+      [held(a, a).status, held(a, a).stdout, held(a, a).stderr],
+      [0, '', ''],
+    );
+    for (const [tagCommit, runCommit] of [
+      [a, b],
+      [a, ''],
+      ['', ''],
+    ]) {
+      const refused = held(tagCommit, runCommit);
+      assert.equal(refused.status, 1, `${tagCommit} ${runCommit}`);
+      assert.match(
+        refused.stderr,
+        /gh workflow run release-extension\.yml --ref extension-v2\.1\.0 -f tag=extension-v2\.1\.0/,
+      );
+    }
+    // Every fact, or no answer: a flag left out holds nothing.
+    assert.equal(run(['--run-of', 'extension-v2.1.0']).status, 1);
+    assert.equal(
+      run(['--run-of', 'extension-v2.1.0', '--tag-commit', a]).status,
+      1,
+    );
+  });
+
   it('checks the npm version on its own', () => {
     assert.equal(run(['--npm-version', '11.6.0']).status, 0);
     const old = run(['--npm-version', '10.9.2']);

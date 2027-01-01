@@ -35,7 +35,9 @@ const fs = require('fs');
  * exits 0 when the release may go on, 75 when it is worth asking again, and 1
  * when it is refused, with an `::error` line that GitHub shows on the run.
  * `--waited` is in seconds. Nothing on stdin is an answer GitHub did not give,
- * which is asked for again.
+ * which is asked for again. The extension's release workflow asks the same of
+ * its tag, and adds `--workflow release-extension.yml`, the file a refusal
+ * tells the owner to run again.
  */
 
 /** The workflows that are the checks of a commit, by file. */
@@ -92,14 +94,21 @@ function describeRun(check, run) {
  * @param {object[]|null} input.runs - The workflow runs GitHub lists for the
  *   commit, or null when it gave no answer.
  * @param {number} input.waited - Seconds since the first time it was asked.
+ * @param {string} [input.workflow] - The release workflow that asks, by file.
  * @returns {{go: boolean, says: string[]}} `go` is false when it is worth
  *   asking again; `says` has a line for each workflow.
  * @throws {ChecksError} for a commit that must not be released as it is.
  */
-function checksVerdict({ tag, commit, runs, waited }) {
+function checksVerdict({
+  tag,
+  commit,
+  runs,
+  waited,
+  workflow = 'release.yml',
+}) {
   const again =
     'Nothing was published. Release the same tag again with ' +
-    `\`gh workflow run release.yml --ref ${tag} -f tag=${tag}\` once every ` +
+    `\`gh workflow run ${workflow} --ref ${tag} -f tag=${tag}\` once every ` +
     'check of the commit is green.';
   const over = waited >= BOUND_MINUTES * 60;
 
@@ -209,10 +218,13 @@ function main(argv) {
     !flags['--tag'] ||
     !/^[0-9a-f]{40,64}$/.test(flags['--commit'] || '') ||
     !flags['--waited'] ||
-    !Number.isFinite(waited)
+    !Number.isFinite(waited) ||
+    ('--workflow' in flags &&
+      !/^[\w.-]+\.ya?ml$/.test(flags['--workflow'] || ''))
   ) {
     throw new Error(
-      'call this with --tag <tag> --commit <full hash> --waited <seconds>',
+      'call this with --tag <tag> --commit <full hash> --waited <seconds>, ' +
+        'and --workflow <file> for another workflow than release.yml',
     );
   }
   const { go, says } = checksVerdict({
@@ -220,6 +232,7 @@ function main(argv) {
     commit: flags['--commit'],
     runs: readRuns(fs.readFileSync(0, 'utf8')),
     waited,
+    workflow: flags['--workflow'],
   });
   process.stdout.write(`After ${waited}s: ${says.join(' ')}\n`);
   if (!go) process.exitCode = AGAIN;

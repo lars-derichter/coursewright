@@ -60,6 +60,13 @@ const path = require('path');
  *
  * exits 1, saying why, when that npm cannot publish through trusted
  * publishing.
+ *
+ *     node scripts/release-plan.js --run-of extension-v2.1.0 \
+ *       --workflow release-extension.yml --tag-commit <sha> --run-commit <sha>
+ *
+ * is the second rule alone, for the extension's release workflow, whose tag
+ * this plan does not read: it exits 1 when the run was not started from the
+ * tag.
  */
 
 const ROOT = path.join(__dirname, '..');
@@ -286,6 +293,29 @@ function latestNotice({ version, prerelease, distTag, latest, tags }) {
 }
 
 /**
+ * Holds a run to the tag it publishes: the commit it was started from is the
+ * one the tag names. Both are empty when git does not know them, which is
+ * refused as well.
+ *
+ * @param {object} input
+ * @param {string} input.tag
+ * @param {string} input.tagCommit
+ * @param {string} input.runCommit
+ * @param {string} [input.workflow] - The workflow file, for the way on.
+ * @throws {PlanError} for a run started from anything else.
+ */
+function holdToTag({ tag, tagCommit, runCommit, workflow = 'release.yml' }) {
+  if (tagCommit && tagCommit === runCommit) return;
+  throw new PlanError(
+    `this run was started from ${runCommit || 'an unknown commit'}, and ` +
+      `${tag} is ${tagCommit || 'an unknown commit'}. A release runs the ` +
+      'workflow of its own tag: choose the tag under "Use workflow from" ' +
+      'as well as typing it, or run ' +
+      `\`gh workflow run ${workflow} --ref ${tag} -f tag=${tag}\`.`,
+  );
+}
+
+/**
  * The whole plan for a release tag.
  *
  * @param {object} input
@@ -320,17 +350,8 @@ function planRelease({
   }
   // Before the version: a run started from elsewhere says so, whatever else
   // is wrong with it.
-  if (
-    (tagCommit !== undefined || runCommit !== undefined) &&
-    (!tagCommit || tagCommit !== runCommit)
-  ) {
-    throw new PlanError(
-      `this run was started from ${runCommit || 'an unknown commit'}, and ` +
-        `${tag} is ${tagCommit || 'an unknown commit'}. A release runs the ` +
-        'workflow of its own tag: choose the tag under "Use workflow from" ' +
-        'as well as typing it, or run ' +
-        `\`gh workflow run release.yml --ref ${tag} -f tag=${tag}\`.`,
-    );
+  if (tagCommit !== undefined || runCommit !== undefined) {
+    holdToTag({ tag, tagCommit, runCommit });
   }
   // In a run the list is the repository's own, so it names the tag. One that
   // does not was cut off or never read, and it would say that no version is
@@ -398,6 +419,7 @@ module.exports = {
   TRUSTED_PUBLISHING_NPM,
   compareVersions,
   distTagFor,
+  holdToTag,
   majorTagFor,
   npmCanPublishTrusted,
   outputLines,
@@ -418,6 +440,35 @@ function main(argv) {
           `publisher, which takes npm ${TRUSTED_PUBLISHING_NPM} or later. ` +
           'Raise the Node.js version the release workflow sets up.',
       );
+    }
+    return;
+  }
+
+  if (argv[0] === '--run-of') {
+    const flags = {};
+    for (let i = 2; i < argv.length; i += 2) flags[argv[i]] = argv[i + 1];
+    const names = ['--workflow', '--tag-commit', '--run-commit'];
+    if (
+      !argv[1] ||
+      !/^[\w.-]+\.ya?ml$/.test(flags['--workflow'] || '') ||
+      names.some((name) => flags[name] === undefined) ||
+      Object.keys(flags).some((flag) => !names.includes(flag))
+    ) {
+      fail(
+        'call this as `node scripts/release-plan.js --run-of <tag> ' +
+          '--workflow <file> --tag-commit <sha> --run-commit <sha>`.',
+      );
+    }
+    try {
+      holdToTag({
+        tag: argv[1],
+        tagCommit: flags['--tag-commit'],
+        runCommit: flags['--run-commit'],
+        workflow: flags['--workflow'],
+      });
+    } catch (error) {
+      if (error instanceof PlanError) fail(error.message);
+      throw error;
     }
     return;
   }

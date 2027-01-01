@@ -3903,6 +3903,11 @@ migration, which `npx coursewright migrate` carries out and
   `scripts/release-wording.js`, which prints the same list for a version that is
   not set yet. It replaces a check that read `docs/` and the README for a stable
   version only. See [A Stable Release](docs/contributing.md#a-stable-release).
+- The extension's release workflow publishes nothing until the checks of its
+  commit are green, and refuses a manual run that was not started from the tag,
+  as the engine's release does and with the same scripts. Both questions are
+  asked in a `plan` job that holds no secret and no publishing identity. See
+  [Releasing the Extension](docs/contributing.md#releasing-the-extension).
 - A re-run of the release workflow's `publish` job minutes after a publish no
   longer fails on a version npm already has. npm serves a version some minutes
   after it took it, so a re-run inside that time found nothing on the registry,

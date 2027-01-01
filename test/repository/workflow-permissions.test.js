@@ -237,6 +237,7 @@ describe('the two release workflows', () => {
       'extension',
     ]);
     assert.deepEqual(Object.keys(workflow('release-extension.yml').jobs), [
+      'plan',
       'release',
     ]);
     assert.deepEqual(workflow('release.yml').jobs.release.permissions, {
@@ -275,10 +276,13 @@ describe('the two release workflows', () => {
         name,
       );
     }
-    assert.equal(
-      workflow('release.yml').jobs.plan.if,
-      "endsWith(github.repository, '/coursewright')",
-    );
+    for (const name of ['release.yml', 'release-extension.yml']) {
+      assert.equal(
+        workflow(name).jobs.plan.if,
+        "endsWith(github.repository, '/coursewright')",
+        name,
+      );
+    }
   });
 
   it('hold one release of a tag at a time, and cancel none', () => {
@@ -564,8 +568,46 @@ describe('the actions of every workflow', () => {
 });
 
 describe('the Marketplace publish', () => {
-  const job = workflow('release-extension.yml').jobs.release;
+  const { plan, release: job } = workflow('release-extension.yml').jobs;
   const runs = job.steps.filter((step) => typeof step.run === 'string');
+
+  it('waits for the checks of the commit, in a job that can publish nothing', () => {
+    // The same two questions as the engine's release, with the same scripts.
+    assert.deepEqual(job.needs, 'plan');
+    assert.deepEqual(plan.permissions, { actions: 'read', contents: 'read' });
+    assert.equal(plan.environment, undefined);
+    assert.doesNotMatch(JSON.stringify(plan), /secrets\./);
+    assert.ok(plan['timeout-minutes'] >= BOUND_MINUTES + 5);
+    const checkout = plan.steps[stepUsing(plan.steps, 'actions/checkout')];
+    assert.equal(checkout.with.ref, TAG_REF);
+    const [held, checks] = plan.steps.filter((step) => step.run);
+    assert.match(
+      held.run,
+      /TAG_COMMIT="\$\(git rev-parse --verify "refs\/tags\/\$TAG\^\{commit\}"\)"/,
+    );
+    assert.match(
+      held.run,
+      /RUN_COMMIT="\$\(git rev-parse --verify --quiet "\$GITHUB_SHA\^\{commit\}" \|\| true\)"/,
+    );
+    assert.match(
+      held.run,
+      /release-plan\.js --run-of "\$TAG" --workflow release-extension\.yml --tag-commit "\$TAG_COMMIT" --run-commit "\$RUN_COMMIT"$/m,
+    );
+    // The loop is the engine's, to the letter, but for the file it names.
+    const engine = workflow('release.yml').jobs.plan.steps.find((step) =>
+      /release-checks\.js/.test(step.run || ''),
+    );
+    assert.equal(
+      checks.run,
+      engine.run.replace(
+        '--waited "$SECONDS"',
+        '--waited "$SECONDS" --workflow release-extension.yml',
+      ),
+    );
+    assert.notEqual(checks.run, engine.run);
+    assert.equal(checks.if, undefined);
+    assert.equal(checks['continue-on-error'], undefined);
+  });
 
   it('publishes through trusted publishing, with no Marketplace secret', () => {
     // Azure DevOps set 27 January 2027 as the last day of the global token a

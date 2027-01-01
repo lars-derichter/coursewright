@@ -236,6 +236,36 @@ describe('the script as the plan job runs it', () => {
     );
   });
 
+  it('names the workflow to run again, the release one unless told', () => {
+    const red = answer(run(TESTS, ended('failure')), run(COURSE));
+    assert.match(
+      script(red).stdout,
+      /gh workflow run release\.yml --ref v2\.0\.0-rc\.1 -f tag=v2\.0\.0-rc\.1/,
+    );
+    const extension = cp.spawnSync(
+      process.execPath,
+      [SCRIPT, '--tag', 'extension-v2.1.0', '--commit', COMMIT]
+        .concat(['--waited', '0'])
+        .concat(['--workflow', 'release-extension.yml']),
+      { input: red, encoding: 'utf8' },
+    );
+    assert.equal(extension.status, 1);
+    assert.match(
+      extension.stdout,
+      /gh workflow run release-extension\.yml --ref extension-v2\.1\.0 -f tag=extension-v2\.1\.0/,
+    );
+    const odd = cp.spawnSync(
+      process.execPath,
+      [SCRIPT, '--tag', TAG, '--commit', COMMIT, '--waited', '0'].concat([
+        '--workflow',
+        'a b; rm',
+      ]),
+      { input: red, encoding: 'utf8' },
+    );
+    assert.equal(odd.status, 1);
+    assert.match(odd.stderr, /--workflow/);
+  });
+
   it('takes nothing but the three facts', () => {
     const bare = cp.spawnSync(process.execPath, [SCRIPT, '--tag', TAG], {
       input: '',

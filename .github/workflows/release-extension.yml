@@ -15,9 +15,14 @@ name: Release Extension
 #
 # Like `release.yml` it runs no tests. The tag is cut from a commit on `main`
 # that passed the full suite, the extension-host smoke test included, before it
-# was pushed. What it does check is that the tag names the version in
-# vscode/package.json, since the two are typed by hand in different places,
-# and that the version is not a prerelease, which the Marketplace refuses.
+# was pushed, and the plan job holds the tag to that as `release.yml` does: it
+# asks GitHub how `Checks` and `Course checks` ended on the tagged commit,
+# waits for a run that is still going, and refuses a commit whose checks failed
+# or never ran. It also refuses a manual run that was not started from the tag,
+# whose copy of this file would belong to another commit. What the release job
+# checks is that the tag names the version in vscode/package.json, since the
+# two are typed by hand in different places, and that the version is not a
+# prerelease, which the Marketplace refuses.
 #
 # The Visual Studio Marketplace takes no token: the publish step exchanges
 # this job's GitHub OIDC identity for a short-lived credential, through a
@@ -55,12 +60,60 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The two questions release.yml's plan job asks, with the same scripts, in a
+  # job that holds no secret and no publishing identity: was this run started
+  # from the tag, and are the checks of the tagged commit green. The release
+  # job needs it, so a refusal here publishes nothing.
+  plan:
+    if: endsWith(github.repository, '/coursewright')
+    runs-on: ubuntu-latest
+    # Sixty minutes of it are the longest wait for the checks.
+    timeout-minutes: 70
+    # `actions: read` is for the list of workflow runs.
+    permissions:
+      actions: read
+      contents: read
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+      # What the tag holds, and what this run was started from. They differ
+      # for a manual run started from a branch.
+      - name: Hold the run to the tag
+        run: |
+          TAG_COMMIT="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          RUN_COMMIT="$(git rev-parse --verify --quiet "$GITHUB_SHA^{commit}" || true)"
+          node scripts/release-plan.js --run-of "$TAG" --workflow release-extension.yml --tag-commit "$TAG_COMMIT" --run-commit "$RUN_COMMIT"
+      # scripts/release-checks.js says whether to go on (0), to ask again (75)
+      # or to refuse, as in release.yml.
+      - name: Wait for the checks of the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          COMMIT="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          RUNS="$RUNNER_TEMP/runs.json"
+          while :; do
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$COMMIT&per_page=100" > "$RUNS" || : > "$RUNS"
+            STATUS=0
+            node scripts/release-checks.js --tag "$TAG" --commit "$COMMIT" --waited "$SECONDS" --workflow release-extension.yml < "$RUNS" || STATUS=$?
+            [ "$STATUS" -eq 75 ] || exit "$STATUS"
+            sleep 30
+          done
+
   release:
     # Only where this tooling lives, for the reason `test.yml` gives at
     # length: a course made from the 1.x template carries a copy of this file,
     # and a course has no extension to publish and no secrets to publish it
     # with. A course made from the starter has no copy.
     if: endsWith(github.repository, '/coursewright')
+    needs: plan
     runs-on: ubuntu-latest
     environment: extension
     timeout-minutes: 15

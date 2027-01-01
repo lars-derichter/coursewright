@@ -1023,10 +1023,10 @@ Before the first one, the owner sets up the two ways the workflow publishes:
   [The Publishing Environments](#the-publishing-environments) says where it
   goes.
 
-Until both exist, push no `extension-v` tag: the workflow fails in its first
-step when the secret is missing, and in its publish step when the policy is, and
-the version's release waits on a re-run. The extension's number moves with every
-release in the meantime; only the tag waits.
+Until both exist, push no `extension-v` tag: the `release` job fails in its
+first step when the secret is missing, and in its publish step when the policy
+is, and the version's release waits on a re-run. The extension's number moves
+with every release in the meantime; only the tag waits.
 
 An extension release is a stable engine release with a second tag. The release
 commit already carries the extension's version and its changelog section,
@@ -1046,15 +1046,22 @@ because [A Stable Release](#a-stable-release) bumps and renames both, so:
    straight to the next one. An `extension-v` tag naming a prerelease is refused
    by the workflow.
 
-2. Nothing. `.github/workflows/release-extension.yml` runs on the pushed tag. It
-   checks that the tag names the version in `vscode/package.json`, takes the
-   notes from `vscode/CHANGELOG.md`, packages the extension, publishes it to the
-   Visual Studio Marketplace and to Open VSX, and creates the GitHub release
-   with the package attached as `coursewright.vsix`, through the policy and the
-   secret above. Re-running the workflow on the same tag is safe: both
-   publishers skip a version they already have, and an existing GitHub release
-   has its notes and package replaced. The release is not marked Latest, so the
-   repository page keeps pointing at the engine.
+2. Nothing. `.github/workflows/release-extension.yml` runs on the pushed tag.
+   Its `plan` job asks what the engine's asks, with the same scripts: it refuses
+   a manual run that was not started from the tag, waits up to sixty minutes for
+   `Checks` and `Course checks` on the tagged commit, and refuses a commit whose
+   checks failed or never ran. A commit that passed on `develop` does not wait.
+   After a refusal, release the same tag with
+   `gh workflow run release-extension.yml --ref extension-v2.1.0 -f tag=extension-v2.1.0`
+   once the checks are green. The `release` job then checks that the tag names
+   the version in `vscode/package.json`, takes the notes from
+   `vscode/CHANGELOG.md`, packages the extension, publishes it to the Visual
+   Studio Marketplace and to Open VSX, and creates the GitHub release with the
+   package attached as `coursewright.vsix`, through the policy and the secret
+   above. Re-running the workflow on the same tag is safe: both publishers skip
+   a version they already have, and an existing GitHub release has its notes and
+   package replaced. The release is not marked Latest, so the repository page
+   keeps pointing at the engine.
 
 The site serves the extension too, at
 [coursewright.md/download/coursewright.vsix](https://coursewright.md/download/coursewright.vsix),
