@@ -11,7 +11,9 @@ const {
   AGAIN,
   REGISTRY_MINUTES,
   REPOSITORY,
+  REPUBLISH_MINUTES,
   StarterError,
+  publishVerdict,
   readRefs,
   registryVerdict,
   starterBranch,
@@ -151,6 +153,45 @@ describe('the wait for npm', () => {
   });
 });
 
+describe('whether the publish job still has to publish', () => {
+  const bound = REPUBLISH_MINUTES * 60;
+  const ask = (found, waited, event = 'push', attempt = '1') =>
+    publishVerdict({ version: '2.0.0-rc.1', found, waited, event, attempt });
+
+  it('is no for a version npm serves, whatever the run', () => {
+    assert.equal(ask('2.0.0-rc.1\n', 0), 'published');
+    assert.equal(ask('2.0.0-rc.1', 0, 'push', '2'), 'published');
+    assert.equal(ask('2.0.0-rc.1', bound, 'workflow_dispatch'), 'published');
+  });
+
+  it('is yes at once in the first attempt of the run a tag started', () => {
+    for (const found of ['', '2.0.0-beta.1']) {
+      assert.equal(ask(found, 0), 'publish');
+    }
+  });
+
+  it('waits in a later attempt, which may come minutes after a publish', () => {
+    // npm took 2.0.0-beta.1 and served it 159 seconds later: a second
+    // attempt inside that time found nothing and published again, which npm
+    // refuses.
+    assert.ok(bound > 159);
+    assert.ok(bound < REGISTRY_MINUTES * 60);
+    for (const [event, attempt] of [
+      ['push', '2'],
+      ['push', '10'],
+      ['workflow_dispatch', '1'],
+      // Nothing said which attempt this is: not the first, then.
+      ['push', ''],
+      ['', '1'],
+    ]) {
+      assert.equal(ask('', 0, event, attempt), 'wait', `${event} ${attempt}`);
+      assert.equal(ask('', bound - 1, event, attempt), 'wait');
+      assert.equal(ask('', bound, event, attempt), 'publish');
+      assert.equal(ask('2.0.0-rc.1', 40, event, attempt), 'published');
+    }
+  });
+});
+
 describe('the script as the workflow runs it', () => {
   const run = (args, input = '') =>
     cp.spawnSync(process.execPath, [SCRIPT, ...args], {
@@ -201,6 +242,36 @@ describe('the script as the workflow runs it', () => {
     assert.equal(over.status, 1);
     assert.match(over.stdout, /^::error title=Package not on npm::/);
   });
+
+  it('answers the publish job with a line for $GITHUB_OUTPUT, or again', () => {
+    const published = (found, waited, attempt) =>
+      run(
+        ['published', '--version', '2.0.0', '--found', found].concat([
+          '--waited',
+          waited,
+          '--event',
+          'push',
+          '--attempt',
+          attempt,
+        ]),
+      );
+    const there = published('2.0.0', '0', '1');
+    assert.equal(there.status, 0);
+    assert.match(
+      there.stdout,
+      /^::notice title=Already on npm::coursewright@2\.0\.0 [^\n]+\npublished=yes\n$/,
+    );
+    assert.deepEqual(
+      [published('', '0', '1').status, published('', '0', '1').stdout],
+      [0, 'published=no\n'],
+    );
+    const again = published('', '20', '2');
+    assert.equal(again.status, AGAIN);
+    assert.doesNotMatch(again.stdout, /^published=/m);
+    assert.match(again.stdout, /attempt 2/);
+    const over = published('', String(REPUBLISH_MINUTES * 60), '2');
+    assert.deepEqual([over.status, over.stdout], [0, 'published=no\n']);
+  });
 });
 
 /**
@@ -215,7 +286,7 @@ describe(
     const { jobs } = yaml.load(
       fs.readFileSync(path.join(ROOT, '.github/workflows/release.yml'), 'utf8'),
     );
-    const { starter } = jobs;
+    const { starter, publish } = jobs;
 
     /** A starter repository with these branches, each holding one file. */
     function fixture(branches) {
@@ -271,8 +342,8 @@ describe(
     }
 
     /** Run a step of the job, and read the outputs it wrote. */
-    function runStep(id, { root, temp }, env) {
-      const step = starter.steps.find((s) => s.id === id || s.name === id);
+    function runStep(id, { root, temp }, env, job = starter) {
+      const step = job.steps.find((s) => s.id === id || s.name === id);
       const script = path.join(root, 'step.sh');
       fs.writeFileSync(script, step.run);
       const output = path.join(root, `output-${id}`);
@@ -419,6 +490,54 @@ describe(
       const over = wait({ SECONDS: String(REGISTRY_MINUTES * 60) });
       assert.equal(over.status, 1);
       assert.match(over.stdout, /^::error title=Package not on npm::/m);
+    });
+
+    it('publish once: a later attempt waits for what an earlier one sent', () => {
+      const { root, temp } = fixture({});
+      const bin = path.join(root, 'bin');
+      fs.mkdirSync(bin);
+      const fake = (name, body) =>
+        fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, {
+          mode: 0o755,
+        });
+      const count = path.join(root, 'count');
+      const servedAtThird = `echo x >> "${count}"\n[ "$(wc -l < "${count}")" -lt 3 ] || echo 2.0.0-rc.1`;
+      fake('sleep', 'exit 0');
+      const PATH = [bin, process.env.PATH].join(path.delimiter);
+      const check = (env) => {
+        fs.writeFileSync(count, '');
+        return runStep(
+          'registry',
+          { root, temp },
+          { PATH, GITHUB_EVENT_NAME: 'push', GITHUB_RUN_ATTEMPT: '1', ...env },
+          publish,
+        );
+      };
+      // The first attempt asks once and publishes.
+      fake('npm', servedAtThird);
+      const first = check({});
+      assert.equal(first.status, 0, first.stdout + first.stderr);
+      assert.equal(first.outputs, 'published=no\n');
+      assert.equal(fs.readFileSync(count, 'utf8'), 'x\n');
+      // A second one asks until npm serves the version, and publishes nothing.
+      for (const env of [
+        { GITHUB_RUN_ATTEMPT: '2' },
+        { GITHUB_EVENT_NAME: 'workflow_dispatch' },
+      ]) {
+        const later = check(env);
+        assert.equal(later.status, 0, later.stdout + later.stderr);
+        assert.equal(later.outputs, 'published=yes\n');
+        assert.match(later.stdout, /^::notice title=Already on npm::/m);
+        assert.equal(fs.readFileSync(count, 'utf8'), 'x\nx\nx\n');
+      }
+      // One that npm never answers publishes when the wait is over.
+      fake('npm', 'exit 1');
+      const never = check({
+        GITHUB_RUN_ATTEMPT: '2',
+        SECONDS: String(REPUBLISH_MINUTES * 60),
+      });
+      assert.equal(never.status, 0, never.stdout + never.stderr);
+      assert.equal(never.outputs, 'published=no\n');
     });
   },
 );

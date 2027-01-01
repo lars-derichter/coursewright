@@ -3903,6 +3903,12 @@ migration, which `npx coursewright migrate` carries out and
   `scripts/release-wording.js`, which prints the same list for a version that is
   not set yet. It replaces a check that read `docs/` and the README for a stable
   version only. See [A Stable Release](docs/contributing.md#a-stable-release).
+- A re-run of the release workflow's `publish` job minutes after a publish no
+  longer fails on a version npm already has. npm serves a version some minutes
+  after it took it, so a re-run inside that time found nothing on the registry,
+  published again and was refused. A later attempt of a run, and a manual run
+  for the tag, now ask npm for up to five minutes before they publish; the first
+  attempt of the tag's own run publishes at once, as before.
 
 ## 1.10.0 (2026-12-09)
 

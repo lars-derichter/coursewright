@@ -269,7 +269,8 @@ jobs:
     needs: [plan, release]
     runs-on: ubuntu-latest
     environment: npm
-    timeout-minutes: 15
+    # Five minutes of it are the longest wait for npm in a later attempt.
+    timeout-minutes: 20
     # `id-token: write` is what lets npm exchange the job's identity for a
     # publish token; nothing here writes to this repository.
     permissions:
@@ -299,17 +300,25 @@ jobs:
       # Publishing a version twice is refused by the registry for good, so a
       # re-run after a later failure, or after the version went out by hand,
       # ends here with a notice rather than an error. A version that is not
-      # there yet, or a package that is not there at all, reads as empty.
+      # there yet, or a package that is not there at all, reads as empty. npm
+      # serves a version some minutes after it took it, so only the first
+      # attempt of the tag's own run takes empty for "not published": a later
+      # one asks again for some minutes first. scripts/release-starter.js
+      # decides, and says go on (0) or ask again (75).
       - id: registry
         name: Check whether the version is already on npm
         run: |
-          PUBLISHED="$(npm view "coursewright@$VERSION" version 2> /dev/null || true)"
-          if [ "$PUBLISHED" = "$VERSION" ]; then
-            echo "::notice title=Already on npm::coursewright@$VERSION is already on the npm registry; nothing was published."
-            echo "published=yes" >> "$GITHUB_OUTPUT"
-          else
-            echo "published=no" >> "$GITHUB_OUTPUT"
-          fi
+          ANSWER="$RUNNER_TEMP/published.txt"
+          while :; do
+            FOUND="$(npm view "coursewright@$VERSION" version 2> /dev/null || true)"
+            STATUS=0
+            node scripts/release-starter.js published --version "$VERSION" --found "$FOUND" --waited "$SECONDS" --event "$GITHUB_EVENT_NAME" --attempt "$GITHUB_RUN_ATTEMPT" > "$ANSWER" || STATUS=$?
+            cat "$ANSWER"
+            [ "$STATUS" -eq 75 ] || break
+            sleep 20
+          done
+          [ "$STATUS" -eq 0 ] || exit "$STATUS"
+          grep '^published=' "$ANSWER" >> "$GITHUB_OUTPUT"
 
       # The package has no build step: it ships its sources as they are. The
       # install checks that the lockfile matches package.json, and runs no

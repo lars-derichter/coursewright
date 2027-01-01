@@ -791,7 +791,13 @@ describe('the npm publish', () => {
     const steps = runs(jobs.publish);
     const check = steps.find((step) => step.id === 'registry');
     assert.match(check.run, /npm view "coursewright@\$VERSION" version/);
-    assert.match(check.run, /::notice /);
+    // scripts/release-starter.js says whether it is there, and writes the
+    // notice: a later attempt of the run waits for what an earlier one sent.
+    assert.match(
+      check.run,
+      /release-starter\.js published --version "\$VERSION" --found "\$FOUND" --waited "\$SECONDS" --event "\$GITHUB_EVENT_NAME" --attempt "\$GITHUB_RUN_ATTEMPT"/,
+    );
+    assert.match(check.run, /grep '\^published=' [^\n]+ >> "\$GITHUB_OUTPUT"/);
     const install = steps.find((step) => /npm ci/.test(step.run));
     assert.equal(install.run, 'npm ci --ignore-scripts');
     for (const step of [

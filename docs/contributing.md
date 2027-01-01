@@ -639,7 +639,10 @@ tree. `main` is not touched.
   [trusted publisher](#setting-up-the-npm-publish), with provenance, under the
   dist-tag the plan named. It holds no npm token: npm takes the job's OIDC
   identity instead. A version that is already on the registry ends the job with
-  a notice, so a re-run is safe. It closes with two notices, one saying where
+  a notice, so a re-run is safe. npm serves a version some minutes after it took
+  it, so a re-run, and a manual run for the tag, ask for up to five minutes
+  before they take the version for unpublished; the first attempt of the tag's
+  own run publishes at once. It closes with two notices, one saying where
   `latest` is and whether to move it, one saying whether to move `v2`.
 - **`starter`** waits until npm serves the version, rebuilds the starter and
   pushes it to the starter repository: to the default branch for a stable

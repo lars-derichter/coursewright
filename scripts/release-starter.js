@@ -22,6 +22,11 @@ const fs = require('fs');
  * there 2 minutes and 39 seconds after `npm publish` was done. So the job asks
  * again, up to `REGISTRY_MINUTES`.
  *
+ * The `publish` job asks the same question before it publishes, and the answer
+ * is decided here as well: a run's first attempt publishes what npm does not
+ * serve, and a later one waits first, up to `REPUBLISH_MINUTES`, because an
+ * earlier attempt may have published minutes ago.
+ *
  * Node built-ins only: the job runs this before anything is installed.
  *
  *     git ls-remote --symref <url> |
@@ -37,6 +42,13 @@ const fs = require('fs');
  *
  * exits 0 when the version is there, 75 when it is worth asking again, and 1,
  * with an `::error` line, when the wait is over. `--waited` is in seconds.
+ *
+ *     node scripts/release-starter.js published --version 2.0.0 \
+ *       --found "$(npm view coursewright@2.0.0 version)" --waited 0 \
+ *       --event "$GITHUB_EVENT_NAME" --attempt "$GITHUB_RUN_ATTEMPT"
+ *
+ * prints `published=yes`, under a `::notice` line, or `published=no`, for
+ * `$GITHUB_OUTPUT`, and exits 75 when it is worth asking again.
  */
 
 /** The repository the job pushes to. */
@@ -50,6 +62,12 @@ const FIRST_BRANCH = 'main';
 
 /** How long the job waits for npm to serve the version. */
 const REGISTRY_MINUTES = 15;
+
+/**
+ * How long a later attempt of the `publish` job waits for a version an earlier
+ * one may have sent. npm served 2.0.0-beta.1 after 2 minutes and 39 seconds.
+ */
+const REPUBLISH_MINUTES = 5;
 
 /** The exit status for "not yet": EX_TEMPFAIL of sysexits.h. */
 const AGAIN = 75;
@@ -166,12 +184,39 @@ function registryVerdict({ version, found, waited }) {
   );
 }
 
+/**
+ * Whether the `publish` job still has to publish: 'published' when npm serves
+ * the version, 'publish' when it does not, 'wait' to ask again.
+ *
+ * npm refuses a version it has, for good, and it has a version some minutes
+ * before it serves it. So "npm does not serve it" means "nobody published it"
+ * only in the first attempt of the run the tag's push started. A re-run, or a
+ * manual run for the tag, may come right after an attempt that published and
+ * then failed or was cancelled: it asks until the version shows or the bound
+ * is reached, and publishes then, which is the case in which the earlier
+ * attempt never got that far.
+ *
+ * @param {object} input
+ * @param {string} input.version
+ * @param {string} input.found - What `npm view` printed, empty for none.
+ * @param {number} input.waited - Seconds since the job first asked.
+ * @param {string} input.event - `GITHUB_EVENT_NAME`: `push` for a tag.
+ * @param {string} input.attempt - `GITHUB_RUN_ATTEMPT`: `1` for the first.
+ */
+function publishVerdict({ version, found, waited, event, attempt }) {
+  if (found.trim() === version) return 'published';
+  if (event === 'push' && attempt === '1') return 'publish';
+  return waited < REPUBLISH_MINUTES * 60 ? 'wait' : 'publish';
+}
+
 module.exports = {
   AGAIN,
   NEXT,
   REGISTRY_MINUTES,
   REPOSITORY,
+  REPUBLISH_MINUTES,
   StarterError,
+  publishVerdict,
   readRefs,
   registryVerdict,
   starterBranch,
@@ -213,8 +258,30 @@ function main([command, ...argv]) {
       );
       process.exitCode = AGAIN;
     }
+  } else if (command === 'published') {
+    const names = ['version', 'found', 'waited', 'event', 'attempt'];
+    const { version, found, event, attempt, ...flags } = readFlags(argv, names);
+    const waited = Number(flags.waited);
+    if (!Number.isFinite(waited)) throw new Error('--waited takes seconds');
+    const verdict = publishVerdict({ version, found, waited, event, attempt });
+    if (verdict === 'wait') {
+      process.stdout.write(
+        `npm does not serve coursewright@${version} (${waited}s). This is ` +
+          `${event === 'push' ? `attempt ${attempt}` : 'a manual run'}, so ` +
+          'an earlier one may have published it: asking again, for up to ' +
+          `${REPUBLISH_MINUTES} minutes, before publishing.\n`,
+      );
+      process.exitCode = AGAIN;
+    } else if (verdict === 'published') {
+      process.stdout.write(
+        `::notice title=Already on npm::coursewright@${version} is already ` +
+          'on the npm registry; nothing was published.\npublished=yes\n',
+      );
+    } else {
+      process.stdout.write('published=no\n');
+    }
   } else {
-    throw new Error('call this with `target` or `registry`');
+    throw new Error('call this with `target`, `registry` or `published`');
   }
 }
 
