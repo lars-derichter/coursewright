@@ -88,6 +88,7 @@ function warnIfEngineOutOfRange(workspaceRoot, log) {
     warning = engineVersionWarning(
       workspaceRoot,
       manifest.coursewright && manifest.coursewright.engine,
+      manifest.version,
     );
   } catch (error) {
     if (log) log.appendLine(`Engine version check skipped: ${error.message}`);

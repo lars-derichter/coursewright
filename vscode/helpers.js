@@ -2333,6 +2333,47 @@ const ENGINE_UPDATE_HINT = {
 };
 
 /**
+ * Where the author gets the extension for an engine newer than this one knows.
+ *
+ * A marketplace refuses a prerelease, so the extension for one is a file on the
+ * release of that engine, whichever extension asks. For a stable engine a
+ * prerelease, which was installed from a file, is updated by the next file. A
+ * stable extension came from a marketplace, where VS Code has the update, or
+ * from the file on the site. It cannot tell which, and whether a listing is
+ * open is the owner's step and nothing here knows: its text names both ways,
+ * the view first and the file for when the view has nothing.
+ *
+ * @param {string} own - This extension's version.
+ * @param {string} engine - The version of the project's engine.
+ * @returns {string}
+ */
+function extensionUpdateHint(own, engine) {
+  const isPrerelease = (version) => version.includes('-');
+  if (isPrerelease(engine)) {
+    return (
+      `Coursewright ${engine} is a prerelease, and the extension for it is ` +
+      'the coursewright.vsix on its release, https://github.com/lars-derichter/' +
+      `coursewright/releases/tag/v${engine}. Install that file over this one`
+    );
+  }
+  if (isPrerelease(own)) {
+    return (
+      `this one is a prerelease (${own}), which VS Code does not update. ` +
+      'Download the latest coursewright.vsix from ' +
+      'https://coursewright.md/download/coursewright.vsix and install it over ' +
+      'this one'
+    );
+  }
+  return (
+    'choose Update for Coursewright in the Extensions view, which VS Code ' +
+    'does by itself for an extension from a marketplace unless automatic ' +
+    'updates are off. If the view offers no update, download the latest ' +
+    'coursewright.vsix from https://coursewright.md/download/coursewright.vsix ' +
+    'and install it over this one'
+  );
+}
+
+/**
  * The warning the extension shows at activation when the project's engine is
  * outside the range the extension declares, without the `Coursewright: `
  * prefix, or null when there is nothing to warn about.
@@ -2345,9 +2386,11 @@ const ENGINE_UPDATE_HINT = {
  *
  * @param {string} workspaceRoot
  * @param {string} range - The manifest's `coursewright.engine`.
+ * @param {string} version - The manifest's `version`, which says where an
+ *   update of the extension comes from.
  * @returns {string|null}
  */
-function engineVersionWarning(workspaceRoot, range) {
+function engineVersionWarning(workspaceRoot, range, version) {
   const found = installedEngineVersion(workspaceRoot);
   if (!found) return null;
   const { min, max } = parseEngineRange(range);
@@ -2363,9 +2406,7 @@ function engineVersionWarning(workspaceRoot, range) {
     return (
       `This project's Coursewright engine is ${found.version}, newer than ` +
       `this version of the extension supports (below ${max.join('.')}). ` +
-      'Update the extension: download the latest coursewright.vsix from ' +
-      'https://coursewright.md/download/coursewright.vsix and install it ' +
-      'over this one.'
+      `Update the extension: ${extensionUpdateHint(version, found.version)}.`
     );
   }
   return null;

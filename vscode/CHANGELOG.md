@@ -79,9 +79,11 @@ that range.
   describes, and not to run that script: from 2.0 it would merge the layout of
   Coursewright's own repository into the course.
 - The warning that a project's Coursewright is newer than the extension supports
-  names the download to install over it. It used to say to update from the
-  Extensions view, which has no update to offer for an extension that is on no
-  marketplace.
+  says where the newer extension is. A stable version says to choose Update in
+  the Extensions view, and names the `coursewright.vsix` on the site for when
+  the view offers none, as it does for an extension installed from that file. A
+  prerelease, which VS Code does not update, names the file alone, and for a
+  prerelease of Coursewright the file on that prerelease's release.
 - **Open External Link** opens a web address only. An `external_url` that does
   not start with `http://` or `https://`, or that holds a space or a backslash,
   is not opened, and a message says so; any value used to go to the system's

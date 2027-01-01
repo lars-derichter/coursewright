@@ -3498,6 +3498,12 @@ migration, which `npx coursewright migrate` carries out and
   the preview for example, asks `Terminate batch job (Y/N)?` first. A folder
   name or a search term with a curly apostrophe (`Lina’s page`) also broke the
   line in PowerShell, and no longer does.
+- **The Course Manager says where a newer extension is.** The warning that a
+  project's Coursewright is newer than the extension supports sent everybody to
+  the `coursewright.vsix` on the site. A stable extension now says to choose
+  Update in the Extensions view, and only a prerelease, which VS Code does not
+  update, names the file to download. For a prerelease of Coursewright it names
+  the file on that prerelease's release.
 
 ### For Work on Coursewright Itself
 

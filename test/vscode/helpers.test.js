@@ -4639,18 +4639,47 @@ describe('helpers: installedEngineVersion and engineVersionWarning', () => {
 
   it('tells a project at or above the upper bound to update the extension', () => {
     installed({ name: 'coursewright', version: '2.0.0' });
-    const warning = engineVersionWarning(root, range);
+    const warning = engineVersionWarning(root, range, '1.10.0');
+    assert.match(warning, /Update the extension: /);
     assert.match(
       warning,
       /engine is 2\.0\.0, newer than this version of the extension supports \(below 2\.0\.0\)/,
     );
-    // The download is the one place the extension comes from: it is on no
-    // marketplace, so the Extensions view has no update to offer.
-    assert.match(
-      warning,
-      /Update the extension: download the latest coursewright\.vsix from https:\/\/coursewright\.md\/download\/coursewright\.vsix /,
-    );
     assert.doesNotMatch(warning, /Update the project/);
+  });
+
+  it('names the place the newer extension is in', () => {
+    const hint = (own, engine) => {
+      installed({ name: 'coursewright', version: engine });
+      return engineVersionWarning(root, range, own);
+    };
+    // A stable one came from a marketplace, which has the update, or from the
+    // file on the site, which is then where the next one is. The extension
+    // cannot tell which, and a listing is not the repository's to promise, so
+    // the one text has to be true of both.
+    const stable = hint('1.10.0', '2.0.0');
+    assert.match(
+      stable,
+      /choose Update for Coursewright in the Extensions view, which VS Code does by itself for an extension from a marketplace unless/,
+    );
+    assert.match(
+      stable,
+      /If the view offers no update, download the latest coursewright\.vsix from https:\/\/coursewright\.md\/download\/coursewright\.vsix and install it over this one\.$/,
+    );
+    // A prerelease, which no marketplace takes.
+    const prerelease = hint('1.10.0-beta.1', '2.0.0');
+    assert.match(prerelease, /this one is a prerelease \(1\.10\.0-beta\.1\)/);
+    assert.match(
+      prerelease,
+      /https:\/\/coursewright\.md\/download\/coursewright\.vsix /,
+    );
+    assert.doesNotMatch(prerelease, /Extensions view/);
+    // A prerelease of the engine: its extension is on its release alone.
+    for (const own of ['1.10.0', '1.10.0-beta.1']) {
+      const beta = hint(own, '2.0.0-beta.1');
+      assert.match(beta, /coursewright\/releases\/tag\/v2\.0\.0-beta\.1\./);
+      assert.doesNotMatch(beta, /Extensions view|coursewright\.md/);
+    }
   });
 
   it('says nothing inside the range or when the version is unreadable', () => {

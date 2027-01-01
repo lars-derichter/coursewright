@@ -11,16 +11,16 @@ on a Coursewright course without the terminal.
 The extension drives the Coursewright CLI installed in the course project you
 open, and does nothing without it. Open the course project folder itself, the
 one that holds `course.config.yml`. The extension runs the CLI the project
-installed in `node_modules/coursewright`, or the `cli/index.js` a project made
-from the Coursewright template carries. If the project lists `coursewright` in
-its `package.json` but has not installed it, run `npm install` there first.
+installed in `node_modules/coursewright`, or the `cli/index.js` a course made
+from the 1.x template carries. If the project lists `coursewright` in its
+`package.json` but has not installed it, run `npm install` there first.
 
 The CLI runs on your own Node.js, version 24 or later, found on the PATH VS Code
 starts with; the `coursewright.nodePath` setting points it elsewhere.
 
 No course yet?
 [Your First Course](https://github.com/lars-derichter/coursewright/blob/main/docs/first-course.md)
-walks through creating one from the template.
+walks through creating one from the Coursewright starter.
 
 ## What It Does
 
@@ -30,19 +30,29 @@ to and pull from Canvas, publish items and hide them from students, create,
 move, rename and delete items, search course content, and export to PDF or DOCX,
 all without leaving VS Code.
 
-The command palette reaches the same actions: type "Course" there to list them.
-The two commands that delete on a large scale, resetting the sync state and
-emptying the Canvas course, exist in the palette only: no button, menu entry or
-tree row starts one, so a stray click cannot.
+The command palette reaches the same actions: type "Coursewright" there to list
+them. The two commands that delete on a large scale, resetting the sync state
+and emptying the Canvas course, exist in the palette only: no button, menu entry
+or tree row starts one, so a stray click cannot.
 
 ## Versions
 
-The extension and Coursewright itself are released separately, each with version
-numbers of its own. The extension states which versions of Coursewright it
-supports, and when the project you open has one outside that range it warns once
-per session and tells you what to update: the project, when its Coursewright is
+The extension has the version number of the Coursewright release it was built
+with, and works with a range of Coursewright versions, older ones included. When
+the project you open has one outside that range, the extension warns once per
+session and tells you what to update: the project, when its Coursewright is
 older than the extension needs, or the extension, when the project's is newer
 than the extension knows.
+
+How the extension is updated goes by where you installed it from. From the
+Visual Studio Marketplace or Open VSX, VS Code updates it unless you turned
+automatic updates off. From a file, `coursewright.vsix`, it does not update
+itself: download the next one and install it over this one with **Install from
+VSIX...** in the Extensions view. The latest stable version is
+[coursewright.vsix](https://coursewright.md/download/coursewright.vsix) on the
+Coursewright site. A prerelease, with a hyphen in its number such as
+`2.0.0-beta.1`, is published to neither marketplace: its file is on
+[the release of that version](https://github.com/lars-derichter/coursewright/releases).
 
 ## Documentation
 
