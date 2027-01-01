@@ -1046,6 +1046,12 @@ migration, which `npx coursewright migrate` carries out and
   as one of the course is. The build of the website stops on each. Of
   `![plan](/)` `validate` said nothing, and of a folder of `static/` that it has
   other capitals than the file, or that `static/` has no such file.
+- `npx coursewright validate` warns about an image whose address is a page,
+  `![plan](02-setup.md)` or the same in an `<img>`. The build of the website
+  takes the file of the page for the image and passes, with a warning in its log
+  that names no page: the website has the source of that page where the image
+  should be and shows none, Canvas gets the address as typed, and a PDF export
+  stops on it. `validate` said nothing.
 - `npx coursewright validate` calls the address of an image an image.
   `![logo](/img/logo.png)` without that file was a "broken link", and so was an
   image with the address of a page that is not there, one on your own computer

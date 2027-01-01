@@ -344,10 +344,12 @@ page for a folder. A markdown image that names a folder is an error too, one of
 the course or of the website (`![plan](/)`, `![plan](/img/)`), and so is one
 without an address, `![plan]()` or `![plan][p]` with `[p]: <>`, on which the
 build stops where it passes a link written so, and one with only a fragment or a
-query for its address, `![plan](#top)` or `![plan](?x=1)`. In a project with a
-`docusaurus.config.js` of its own or a `src/pages` folder the link is a warning:
-`validate` does not read the pages those add, and one of them may have that
-address.
+query for its address, `![plan](#top)` or `![plan](?x=1)`. An image whose
+address is a page, `![plan](02-setup.md)`, is a warning: the build passes, the
+website and Canvas show no image there, and a PDF export stops on it. In a
+project with a `docusaurus.config.js` of its own or a `src/pages` folder the
+link is a warning: `validate` does not read the pages those add, and one of them
+may have that address.
 
 A link to a page that says `draft: true` is an error. That is a key of
 Docusaurus's own: the website leaves the page out when it is built, and that

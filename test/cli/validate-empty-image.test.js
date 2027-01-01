@@ -195,3 +195,72 @@ describe('an image whose address is a folder of the website', () => {
     });
   }
 });
+
+/**
+ * `![plan](02-two.md)`: the build takes the page's file for the image and
+ * passes, with a warning in its log that names no page. The website has the
+ * source of the page where the image should be and shows none, Canvas gets the
+ * address as typed, and a PDF export stops. Read off builds, for an `<img>` too.
+ */
+describe('an image whose address is a page', () => {
+  const TWO = { 'course/01-a/02-two.md': '---\ntitle: Two\n---\n\nTwo.\n' };
+  const isPage = (address, page = '01-a/01-one.md') =>
+    `${page}: the address of an image, "${address}", is a page and no ` +
+    'image: the website and Canvas show no image there, and a PDF export ' +
+    `stops on it. Write the address of the image's file, or link to the ` +
+    `page, as in [text](${address}).`;
+  const ofImages = (body, others = TWO) => {
+    const { errors, warnings } = found(body, undefined, others);
+    return {
+      errors,
+      warnings: warnings.filter((line) => line.includes('no image')),
+    };
+  };
+
+  for (const [what, body, address, line = ''] of [
+    ['inline', 'See ![plan](02-two.md).', '02-two.md'],
+    ['with a fragment', 'See ![plan](02-two.md#part).', '02-two.md#part'],
+    ['twice', '![a](02-two.md) and ![b](02-two.md)', '02-two.md'],
+    ['behind a reference', '![plan][p]\n\n[p]: 02-two.md', '02-two.md', ':7'],
+    ['in an `<img>`', '<img src="02-two.md" alt="a">', '02-two.md'],
+  ]) {
+    it(`is one warning and no error ${what}`, () => {
+      assert.deepEqual(ofImages(body), {
+        errors: [],
+        warnings: [isPage(address, `01-a/01-one.md${line}`)],
+      });
+    });
+  }
+
+  it('is a warning for a page of the website alone as well', () => {
+    const others = { 'course/01-a/02-two.mdx': TWO['course/01-a/02-two.md'] };
+    assert.deepEqual(ofImages('![plan](02-two.mdx)', others).warnings, [
+      isPage('02-two.mdx'),
+    ]);
+  });
+
+  it('stays an error for a page that is not there', () => {
+    assert.deepEqual(ofImages('![plan](03-gone.md)'), {
+      errors: [
+        '01-a/01-one.md: broken image "03-gone.md" (resolved: 01-a/03-gone.md)',
+      ],
+      warnings: [],
+    });
+  });
+
+  it('is the warning beside a link to the same page, which is right', () => {
+    assert.deepEqual(ofImages('[a](02-two.md) ![b](02-two.md)'), {
+      errors: [],
+      warnings: [isPage('02-two.md')],
+    });
+  });
+
+  for (const [what, body] of [
+    ['for a link to the page', '[two](02-two.md)'],
+    ['in code', '`![plan](02-two.md)`'],
+  ]) {
+    it(`is nothing ${what}`, () => {
+      assert.deepEqual(ofImages(body), { errors: [], warnings: [] });
+    });
+  }
+});

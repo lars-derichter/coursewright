@@ -684,6 +684,10 @@ function addressProblems(
         isRelativeAddress(address) &&
         path.posix.join(itemDir, pathOf(address)) === target,
     );
+  /** The addresses of the images that name a page. */
+  const ofPages = new Set();
+  const isOfAnImage = (address) =>
+    links.some((link) => link.address === address && link.image);
   for (const href of hrefs) {
     if (NOT_LOCAL.test(href)) continue;
     // As the site build reads it: the query and the fragment off, and `%20` a
@@ -696,6 +700,13 @@ function addressProblems(
       continue;
     }
     if (!/\.mdx?$/.test(pathPart)) continue;
+
+    // An image of a page: the build takes the page's file for the image and
+    // passes, so this is a warning. A link to it on the same page is read on.
+    if (pages.has(resolved) || sitePages.has(resolved)) {
+      if (isOfAnImage(href)) ofPages.add(href);
+      if (isOfImages(href)) continue;
+    }
 
     if (sitePages.has(resolved)) {
       toSite[pathPart.endsWith('.mdx') ? 'mdx' : 'page'].add(href);
@@ -713,6 +724,12 @@ function addressProblems(
       const problem = misspelt(resolved, { address: href });
       if (problem) errors.push(`${at(href)}: ${problem}`);
     }
+  }
+
+  for (const address of ofPages) {
+    unsure.push(
+      `${at(address)}: the address of an image, "${address}", is a page and no image: the website and Canvas show no image there, and a PDF export stops on it. Write the address of the image's file, or link to the page, as in [text](${address}).`,
+    );
   }
 
   errors.push(
