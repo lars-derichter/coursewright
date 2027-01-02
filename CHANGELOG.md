@@ -3898,6 +3898,11 @@ carries out and
   heading no longer says "here", in the report of a run either, and the line
   says that the item is unpublished on Canvas, and published here.
 
+- A dry run and `status` say the number that a moved file gets on Canvas where a
+  page of the same run sends a file of that name to the folder first. They named
+  the move, and the run added "as a-1.docx". The links to the file held either
+  way.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

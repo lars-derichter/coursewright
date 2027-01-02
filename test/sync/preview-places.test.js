@@ -253,6 +253,46 @@ describe('a file that goes to a folder where its name is taken', () => {
   });
 });
 
+describe('a file that goes where a page sent one of its name before', () => {
+  // Seed 3339 of the lock fuzz. The page goes first and sends a.docx to a folder
+  // it names by its path, and the item that comes from c.docx has that file go to
+  // the same folder, which the run asks for then.
+  const A = '01-start/_files/a.docx';
+  const C = '02-two/_files/c.docx';
+  const ITEM = '01-start/02-word.md';
+
+  it('has the number in the preview that Canvas gives it', async (t) => {
+    const course = filesCourse(t, {
+      ...MODULES,
+      [ITEM]: wrapper('Word', '../02-two/_files/c.docx'),
+      '02-two/02-word.md': wrapper('Two', '_files/c.docx'),
+      // The folder is there, so it has an id that the preview learns later.
+      '02-two/01-more.md': page('More', '[b](../01-start/_files/b.docx)'),
+      '01-start/_files/b.docx': 'b',
+      [A]: 'a',
+      [C]: 'c',
+    });
+    await course.run('push');
+    course.write(
+      '01-start/01-basics.md',
+      page('Basics', '[a](_files/a.docx) [c](../02-two/_files/c.docx)'),
+    );
+    course.write(ITEM, wrapper('Word', '_files/a.docx'));
+    const { dry, status, out } = await threeOf(course, 'push');
+    const said = `as a-1.docx, because ${C} goes up`;
+    assert.match(
+      section(out, 'Moved to another folder on Canvas')[0],
+      new RegExp(`- ${A}: went from 02-two/_files to .* there, ${said}`),
+    );
+    for (const preview of [dry, status]) {
+      assert.match(
+        section(preview, 'Would be moved to another folder on Canvas')[0],
+        new RegExp(`- ${A}: would go from .* there, ${said}`),
+      );
+    }
+  });
+});
+
 describe('a file that gets another name in the folder it is in', () => {
   const closed = (title, ref) =>
     wrapper(title, ref).replace('published: true', 'published: false');
