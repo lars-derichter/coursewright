@@ -856,10 +856,10 @@ function otherFolderLines(files, { ahead = false } = {}) {
           : '') +
         onlyIf(file.maybe),
     ),
-    '  A file item that goes to a file of the same name in another module keeps ' +
-      'the file it has on Canvas, in the folder that one is in, with the links ' +
-      'to it and a lock somebody set there. A later run moves it when that ' +
-      'place is needed.',
+    '  A file item that goes to a file in another module has it in the folder ' +
+      'on Canvas that its old file was in. Where the two have one name, it is ' +
+      'the same file there, with the links to it and a lock somebody set. A ' +
+      'later run moves it when that place is needed.',
   ];
 }
 

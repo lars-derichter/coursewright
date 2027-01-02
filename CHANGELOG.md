@@ -3925,6 +3925,11 @@ carries out and
   inline one. The image stayed in the module the item left, and the page showed
   it from there. An image that another page shows as well still stays.
 
+- "In another folder on Canvas than here" tells a file that has the name of the
+  old one from one that has another. It said of both that the item keeps the
+  file it has, with its links and its lock, and under another name the run sends
+  a new file to the folder of the old one.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

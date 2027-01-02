@@ -1021,14 +1021,15 @@ here went over it.
 
 ### "In Another Folder on Canvas than Here" in the Report
 
-You pointed the `file_ref` of a file item at a file of the same name in another
-module. The run sent that file over the one the item had on Canvas, which is in
-the folder of the old module there. Links to it go on working, and it keeps a
-lock that somebody set in Canvas. The line names the folder it is in, for when
-you look for it in **Files**. Nothing needs doing: the run that needs that place
-for another file moves this one to its own folder, and moving it there in Canvas
-does no harm. When a page or another file item here still uses the old file, the
-new one goes to its own folder at once.
+You pointed the `file_ref` of a file item at a file in another module. The run
+sent that file to the folder that the item's old one is in on Canvas, which is
+that of the old module. Where the two have one name, it went over the old file:
+links to it go on working, and it keeps a lock that somebody set in Canvas.
+Under another name it is a new file there. The line names the folder it is in,
+for when you look for it in **Files**. Nothing needs doing: the run that needs
+that place for another file moves this one to its own folder, and moving it
+there in Canvas does no harm. When a page or another file item here still uses
+the old file, the new one goes to its own folder at once.
 
 A dry run and `status` say it beforehand, under "Would be in another folder on
 Canvas than here". They do not ask Canvas for the name of the folder, so the

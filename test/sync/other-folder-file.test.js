@@ -129,6 +129,29 @@ describe('a file item that goes to a file of its name in another module', () => 
     assert.notEqual(own.published, false, 'the new one is open');
   });
 
+  it('is a new file there where its name is another, and the report says which', async (t) => {
+    const other = '03-two/_files/other.docx';
+    for (const ref of [NEW, other]) {
+      const { course, id } = await pointed(t, { more: { [other]: 'two' } });
+      course.write(ITEM, wrapper('Doc', `../${ref}`));
+      const dry = await course.run('push', { dryRun: true });
+      const out = await course.run('push');
+      const now = itemRow(course).canvas_id;
+      const isSame = ref === NEW;
+      // The id a file had answers with the one that went over it.
+      assert.equal(course.canvas.file(id)?.id === now, isSame);
+      assert.deepEqual(files(course), [
+        isSame ? OLD : '08-locks/_files/other.docx',
+      ]);
+      for (const text of [dry, out]) {
+        assert.match(
+          text,
+          /A file item that goes to a file in another module has it in the folder on Canvas that its old file was in\. Where the two have one name, it is the same file there/,
+        );
+      }
+    }
+  });
+
   it('is not named when the same run moved it there', async (t) => {
     const { course } = await pointed(t, {
       more: { '08-locks/11-page.md': page('Page', 'Text') },
