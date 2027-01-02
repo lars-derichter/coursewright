@@ -583,7 +583,8 @@ would find a course here. The thin project also brings a `.vscode/settings.json`
 that names a `node` of its own choosing, which the extension must not use. The
 third run opens the same project as a workspace VS Code does not trust, and
 asserts that the tree is there while the background runner, a terminal command
-and Preview start nothing. What happens once the workspace is trusted is checked
+and Preview start nothing. It runs New Module there as well, which has to refuse
+before it asks for a name. What happens once the workspace is trusted is checked
 against the stub alone, because in the editor only a click gives that trust. The
 last opens a folder that holds no course, with a `cli/index.js` of its own that
 makes it none either, and asserts that the extension stays asleep there until

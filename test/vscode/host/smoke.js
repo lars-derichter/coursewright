@@ -16,7 +16,7 @@ const path = require('path');
  * repository folder — so the artifact under test is the one `vscode:install`
  * puts in a user's editor.
  *
- * Seven things, and deliberately no more:
+ * Eight things, and deliberately no more:
  *
  * 1. the extension is awake in a folder that holds a course before anything was
  *    clicked, and asleep in any other until a command asks for it;
@@ -66,10 +66,13 @@ const path = require('path');
  * Canvas or to `course/`; case 8 writes an empty `.canvas-sync.json` into the
  * throwaway workspace and removes it again. The workspace is a throwaway copy, but a case that
  * executed a sync would still sync whatever course the shell's environment
- * names. Keep it that way:
- * `coursewright.refreshTree` is the only command invoked, because re-reading the
- * `course/` folder is the only thing any of the commands does that is safe
- * to do unasked, and `--version` is the only CLI run.
+ * names. Keep it that way: in a workspace that is trusted
+ * `coursewright.refreshTree` is the only command of the extension invoked,
+ * because re-reading the `course/` folder is the only thing any of the
+ * commands does that is safe to do unasked, and `--version` is the only CLI
+ * run. The `untrusted` run invokes three more, Validate, Preview and New
+ * Module, and only there: each has to refuse before it starts or asks
+ * anything, and the case fails on a process or a terminal that was started.
  */
 
 /** Which workspace this run opened: see the comment at the top. */
