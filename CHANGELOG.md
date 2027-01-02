@@ -579,6 +579,13 @@ carries out and
   starter has one. In a project with a `docusaurus.config.js` of its own or a
   `src/pages` folder it is a warning. See
   [`validate`](docs/cli-reference.md#validate).
+- **For a course with a tab in front of a key in the frontmatter, or an empty
+  place between two commas in a list there:** that is an error of
+  `npx coursewright validate` now, so `npm run check` fails on it and the shared
+  deploy workflow stops there. The website build stopped on such a page already,
+  because the website reads frontmatter with a stricter reader than the
+  commands. The error names the page and the line: put spaces in front of the
+  key, or take the extra comma out.
 - **For a course with two pages whose names differ in the number alone:** that
   is an error of `npx coursewright validate` now, so `npm run check` fails on it
   and the shared deploy workflow stops there. The website knows a page by its
@@ -761,6 +768,13 @@ carries out and
   about a published page that shows, as an image, a file without a wrapper that
   its folder lists under `unpublished_files`. See
   [Published or Not](docs/frontmatter.md#published-or-not).
+- `npx coursewright validate`, and `npx coursewright check` with it, warns about
+  a value in the frontmatter that the website reads in another way than a sync,
+  an export and every other command. Without quotes, `title: 1:30` is the text
+  "1:30" on the website and the number 90 on Canvas and in an export, and
+  `title: 010` is 10 and 8. The warning gives the page, the line, both readings
+  and the value in quotes, which is the same text everywhere. Nothing is read
+  differently than before. See [`validate`](docs/cli-reference.md#validate).
 - VS Code checks `course.config.yml` while you type and completes its keys, with
   the YAML extension by Red Hat and one line at the top of the file. A new
   course has the line; an existing one adds it by hand:

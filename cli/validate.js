@@ -66,6 +66,7 @@ const { createVisibility } = require('../lib/project/visibility');
 const { homeProblems } = require('./validate-home');
 const { sameIdProblems } = require('./validate-ids');
 const { publishWarnings } = require('./validate-published');
+const { siteValueProblems } = require('./validate-site-values');
 const { svgWarnings } = require('./validate-svg');
 const { sameTitleWarnings } = require('./validate-titles');
 const { canvasInUse } = require('../lib/project/canvas-in-use');
@@ -1713,6 +1714,7 @@ async function validate() {
   for (const found of [
     homeProblems(COURSE_DIR, PROJECT_ROOT),
     sameIdProblems(COURSE_DIR, PROJECT_ROOT),
+    await siteValueProblems(COURSE_DIR),
   ]) {
     errors.push(...found.errors.map(visible));
     warnings.push(...found.warnings.map(visible));

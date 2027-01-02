@@ -447,6 +447,17 @@ them another name in the part after the number. Canvas and an export have no
 such rule, and a project with a `docusaurus.config.js` of its own, which can
 keep the numbers, gets a warning.
 
+A value in the frontmatter that the website reads in another way than the
+commands is a warning, with its line, both readings and the value in quotes. The
+website reads frontmatter as YAML 1.2, and a sync, an export and every other
+command as YAML 1.1, where `1:30` is ninety and `010` is eight: a page with
+`title: 1:30` is called "1:30" on the website and 90 on Canvas. In quotes,
+`title: "1:30"`, it is the same text everywhere. A few forms the website does
+not read at all, such as a tab in front of a key, and its build stops on that
+page, so they are an error. Only a page the website has is read this way. Should
+the reader of the website not load, one warning says that none of this was
+checked.
+
 An address in other capitals than its file (`_files/Photo.JPG` for `photo.jpg`)
 is an error with both spellings, and so is a `file_ref` or a `quiz_ref`. The
 error ends with the address as you have to type it, `%20` for a space included.
