@@ -128,7 +128,7 @@ describe('a run that dies while a file item goes to another binary', () => {
     while (!/\/items$/.test(await course.die('push', at))) at += 1;
     course.write(ITEM, wrapper('first', true));
     const out = await course.run('push');
-    assert.match(out, /Locally: 1 item created/);
+    assert.match(out, /Locally: 1 item not created/);
     assert.equal(fileItems(course).length, 2);
   });
 });

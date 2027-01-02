@@ -345,7 +345,7 @@ describe('a push of a file item whose file was locked in Canvas', () => {
     course.write(FIRST, 'first, changed');
     const out = await course.run('push');
     assert.ok(!isOpen(course, rowOf(course).canvas_id));
-    assert.match(out, /1 item marked unpublished/);
+    assert.match(out, /1 item unpublished on Canvas and published here/);
     assert.match(
       out,
       /left locked with a file item on it\n[^\n]*02-word\.md is on it now/,

@@ -70,12 +70,51 @@ const VERB_LABELS = {
   drop: 'dropped',
 };
 
-/** The verb of an action in a summary line. */
-function verbLabel(action, { verb, side }) {
-  if (verb !== 'publish') return VERB_LABELS[verb] || verb;
+/**
+ * The verb of an action in a summary line. One that a `push` or a `pull` held
+ * back was not done, and a publish state says what each side has: `published` is
+ * what the other command would write.
+ */
+function verbLabel(action, { verb, side }, held) {
+  const isOfASide = side === 'local' || side === 'canvas';
+  if (verb !== 'publish') {
+    const label = VERB_LABELS[verb] || verb;
+    return held && isOfASide ? `not ${label}` : label;
+  }
   const state = stateLabel(action.published);
+  if (held) {
+    const other = stateLabel(!action.published);
+    return side === 'local'
+      ? `${state} on Canvas and ${other} here`
+      : `${other} on Canvas and ${state} here`;
+  }
   // A file is not published by its key; the item is, on Canvas.
   return side === 'local' ? `marked ${state}` : state;
+}
+
+/**
+ * What takes over the publish states that a `push` or a `pull` held back, for the
+ * end of its "Left alone" section.
+ */
+function otherCommandLines(actions, writes) {
+  const states = new Set(
+    actions
+      .filter(({ type }) =>
+        type.startsWith(writes.canvas ? 'publish-local-' : 'publish-canvas-'),
+      )
+      .map(({ published }) => published),
+  );
+  if (states.size === 0) return [];
+  const [published] = states;
+  const key = (value) => `\`published: ${value}\``;
+  if (writes.canvas) {
+    return [
+      '  A `sync` or a `pull` would write ' +
+        `${states.size > 1 ? `${key(true)} or ${key(false)}` : key(published)} ` +
+        'here, as it is on Canvas.',
+    ];
+  }
+  return ['  Only a `sync` or a `push` changes that on Canvas.'];
 }
 
 /** An update from Canvas that changes no file here, only the sync state. */
@@ -141,9 +180,11 @@ const madeName = ({ canvasType }) =>
  * @param {object} run - `lookup` as in `pathsAfter`, `executed`, `verbose`, and
  *   `orphans` of the plan. `hidesRows` for what a push holds back: a change in
  *   Canvas that has no place in a file here (`sameHere`) leaves it nothing.
+ *   `held` for what a push or a pull holds back.
  */
-function summariseActions(actions, { orphans, hidesRows, ...run }) {
+function summariseActions(actions, { orphans, hidesRows, held, ...run }) {
   const sides = new Map(['canvas', 'local', 'base'].map((side) => [side, []]));
+  const ifHeld = (label) => (held ? `not ${label}` : label);
   for (const action of actions) {
     if (UNREPORTED_ACTIONS.has(action.type)) continue;
     if (action.sameHere) {
@@ -159,14 +200,14 @@ function summariseActions(actions, { orphans, hidesRows, ...run }) {
     // The module item and the file behind it go, and the page here stays:
     // "1 item deleted" would say less than that and more.
     const kind = action.sitePage
-      ? { label: 'removed', object: 'old upload' }
+      ? { label: ifHeld('removed'), object: 'old upload' }
       : action.type === 'remove-canvas-item'
         ? // Of an item that is in the module still, on another file.
-          { label: 'removed', object: 'old module item' }
+          { label: ifHeld('removed'), object: 'old module item' }
         : action.takesUp
           ? // The page is there, and gets what the file here says.
-            { label: 'updated', object: 'item' }
-          : { label: verbLabel(action, parts), object: parts.object };
+            { label: ifHeld('updated'), object: 'item' }
+          : { label: verbLabel(action, parts, held), object: parts.object };
     sides.get(parts.side)?.push({ action, ...kind });
   }
 
@@ -1768,6 +1809,7 @@ function buildReport(report, options = {}) {
     }),
   );
 
+  const isOneWay = Boolean(writes.canvas) !== Boolean(writes.local);
   // Under `status`, and under a pinned-direction run, the plan records what the
   // policy forbade rather than losing it — so it can still be named.
   section(
@@ -1776,12 +1818,16 @@ function buildReport(report, options = {}) {
       : writes.local
         ? LEFT_THERE_TITLE
         : A_SYNC_TITLE,
-    summariseActions(report.withheld || [], {
-      ...run,
-      ...named,
-      executed: false,
-      hidesRows: writes.canvas,
-    }),
+    [
+      ...summariseActions(report.withheld || [], {
+        ...run,
+        ...named,
+        executed: false,
+        hidesRows: writes.canvas,
+        held: isOneWay,
+      }),
+      ...(isOneWay ? otherCommandLines(report.withheld || [], writes) : []),
+    ],
   );
 
   // --- Left out by the conversion -------------------------------------------

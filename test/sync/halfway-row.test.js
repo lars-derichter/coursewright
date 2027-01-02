@@ -137,7 +137,10 @@ describe('the row of a published file item that a push closes with another one',
     course.write(A, 'a2');
     const out = await course.run('push');
     assert.match(out, /Closed with another file item on the same file/);
-    assert.match(out, /Locally: 1 item marked unpublished/);
+    assert.match(
+      out,
+      /Locally: 1 item unpublished on Canvas and published here/,
+    );
     assert.ok(!isOpen(course, FIRST));
     assert.equal(says(course, FIRST), true, 'a push writes no file here');
     return course;

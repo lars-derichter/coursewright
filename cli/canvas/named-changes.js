@@ -87,9 +87,11 @@ function wordFor(action, { label, object }) {
   }
   if (action.type === 'move-canvas-item') {
     // Back to the module of its folder here, when it was moved in Canvas alone.
+    // One that a `pull` held back is there still ("not moved").
     const from = action.fromFolder;
+    const not = label.startsWith('not ') ? 'not ' : '';
     return from && from !== action.toFolder
-      ? { word: `moved from ${from}`, telling: true }
+      ? { word: `${not}moved from ${from}`, telling: true }
       : { word: label };
   }
   return { word: object === 'item' ? label : `${object} ${label}` };

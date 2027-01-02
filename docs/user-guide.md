@@ -630,10 +630,12 @@ in what they may then do about it.
 A write a command may not make is still worked out, and still reported: a push
 lists what waits here under **Left alone in course/**, a pull lists what waits
 in Canvas under **Left alone on Canvas**, and `status` lists both sides under
-**A sync would apply**. A change in Canvas that no file here has a place for,
-such as another name for a file in **Files**, is under **Sync state** and not
-counted as a file here. A push that finds a page edited in the Canvas web editor
-says so rather than losing the fact.
+**A sync would apply**. Of an item that one side has published and the other has
+not, a push and a pull say which is which, and which commands change that. A
+change in Canvas that no file here has a place for, such as another name for a
+file in **Files**, is under **Sync state** and not counted as a file here. A
+push that finds a page edited in the Canvas web editor says so rather than
+losing the fact.
 
 The **Writes to** column has one exception, and only one. When a run creates a
 Canvas object from a file whose frontmatter declares no `title:`, it writes the

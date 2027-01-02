@@ -123,11 +123,11 @@ describe('a module with a recorded publish state', () => {
     const state = course.state();
     assert.match(
       await course.run('push', { dryRun: true }),
-      /Left alone[^]*Locally: 1 module marked unpublished/,
+      /Left alone[^]*Locally: 1 module unpublished on Canvas and published here/,
     );
     assert.match(
       await course.run('pull', { dryRun: true }),
-      /Left alone[^]*Canvas: 1 module unpublished/,
+      /Left alone[^]*Canvas: 1 module published on Canvas and unpublished here/,
     );
     await course.run('status');
     assert.deepEqual(course.files(), files);

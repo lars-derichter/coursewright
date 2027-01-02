@@ -262,7 +262,10 @@ describe('two file items on one file, one of them unpublished', () => {
     course.write(FIRST, wrapper('Word', true));
     course.write(SECOND, wrapper('Again', true));
     const out = await course.run('pull');
-    assert.match(out, /Canvas: 2 items published/);
+    assert.match(
+      out,
+      /Canvas: 2 items unpublished on Canvas and published here/,
+    );
     assert.ok(!out.includes(SECTION), out);
     assert.equal(says(course, FIRST), true);
     assert.equal(says(course, SECOND), true);

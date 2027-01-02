@@ -3867,6 +3867,14 @@ carries out and
   So it is after a run that was cut off in between. Publish either file in
   **Files** in the Canvas course when students should have it.
 
+- **What a `push` or a `pull` leaves alone is no longer told as done.** Under
+  "Left alone in course/ (this command writes to Canvas only)", a push said "1
+  item marked unpublished" of a file item that still says `published: true`. It
+  now says "1 item unpublished on Canvas and published here", and that a `sync`
+  or a `pull` would write `published: false` here. A pull says the same of what
+  waits on Canvas, and any other change that waits is "not updated", "not
+  created" or "not moved".
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

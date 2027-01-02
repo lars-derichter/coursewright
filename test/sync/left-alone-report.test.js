@@ -1,5 +1,6 @@
 const { describe, it, mock, afterEach, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
 
 const { filesCourse } = require('../helpers/files-course');
 
@@ -78,6 +79,64 @@ describe('what a command does not write', () => {
     assert.deepEqual(titles(await course.run('pull', { dryRun })), [
       'Would apply',
       'Left alone on Canvas (this command writes to course/ only)',
+    ]);
+  });
+});
+
+describe('what a push or a pull leaves alone', () => {
+  const said = (output) =>
+    /^Left alone [^]*?(?=\n\n|\n?$(?![^]))/m
+      .exec(output)?.[0]
+      .split('\n')
+      .slice(1);
+
+  /** A page unpublished on one side, and here a new one beside it. */
+  async function waiting(t, side) {
+    const course = await pushed(t);
+    if (side === 'canvas') {
+      const { module_item_id: id } = rowOf(course, '01-a/01-one.md');
+      course.canvas.publishItem(id, false);
+      return course;
+    }
+    course.write('01-a/01-one.md', page('One', 'Text.', false));
+    course.write('01-a/04-new.md', page('New'));
+    return course;
+  }
+
+  for (const dryRun of [true, false]) {
+    it(`is said as it is on each side by a ${dryRun ? 'dry run' : 'run'}`, async (t) => {
+      const there = await waiting(t, 'canvas');
+      assert.deepEqual(said(await there.run('push', { dryRun })), [
+        '  Locally: 1 item unpublished on Canvas and published here',
+        '    - 01-a/01-one.md',
+        '  A `sync` or a `pull` would write `published: false` here, as it is ' +
+          'on Canvas.',
+      ]);
+      const here = await waiting(t, 'here');
+      assert.deepEqual(said(await here.run('pull', { dryRun })), [
+        '  Canvas: 1 item not created, 1 item published on Canvas and ' +
+          'unpublished here',
+        '    - 01-a/01-one.md: published on Canvas and unpublished here',
+        '    - 01-a/04-new.md: not created',
+        '  Only a `sync` or a `push` changes that on Canvas.',
+      ]);
+    });
+  }
+
+  it('says of an item moved here that a pull did not move it on Canvas', async (t) => {
+    const course = filesCourse(t, {
+      ...TREE,
+      '02-b/_category_.json': JSON.stringify({
+        label: 'B',
+        customProps: { published: true },
+      }),
+      '02-b/01-two.md': page('Two'),
+    });
+    await course.run('push');
+    fs.renameSync(course.path('02-b/01-two.md'), course.path('01-a/05-two.md'));
+    assert.deepEqual(said(await course.run('pull')), [
+      '  Canvas: 1 item not moved',
+      '    - 01-a/05-two.md: not moved from 02-b',
     ]);
   });
 });

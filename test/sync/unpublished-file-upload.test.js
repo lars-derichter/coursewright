@@ -419,7 +419,7 @@ describe('a file that somebody opened under an unpublished file item', () => {
       // As a state set in Canvas is reported for every item.
       assert.match(
         out,
-        /Left alone[^\n]*\n {2}Locally: 1 item marked published/,
+        /Left alone[^\n]*\n {2}Locally: 1 item published on Canvas and unpublished here/,
       );
       assert.equal(process.exitCode, 0);
     }

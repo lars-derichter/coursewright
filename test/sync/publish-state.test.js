@@ -466,9 +466,15 @@ describe('a pair with a recorded publish state', () => {
     const before = course.files();
     const state = course.state();
     const pushed = await course.run('push', { dryRun: true });
-    assert.match(pushed, /Left alone[^]*Locally: 1 item marked unpublished/);
+    assert.match(
+      pushed,
+      /Left alone[^]*Locally: 1 item unpublished on Canvas and published here/,
+    );
     const pulled = await course.run('pull', { dryRun: true });
-    assert.match(pulled, /Left alone[^]*Canvas: 1 item published/);
+    assert.match(
+      pulled,
+      /Left alone[^]*Canvas: 1 item unpublished on Canvas and published here/,
+    );
     const status = await course.run('status');
     assert.match(status, /Canvas: 1 item published/);
     assert.match(status, /Locally: 1 item marked unpublished/);
@@ -669,7 +675,10 @@ describe('a pair with a recorded publish state', () => {
     process.exitCode = 0;
     const pulled = await course.run('pull');
     assert.doesNotMatch(pulled, /cannot-unpublish/);
-    assert.match(pulled, /Left alone[^]*Canvas: 1 item unpublished/);
+    assert.match(
+      pulled,
+      /Left alone[^]*Canvas: 1 item published on Canvas and unpublished here/,
+    );
     assert.equal(process.exitCode, 0);
 
     // Publishing is never held back by it.
