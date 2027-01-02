@@ -839,7 +839,11 @@ async function runAndCheck(
     const isTold = told.some((line) =>
       line.includes(`(Canvas file ${file.id})`),
     );
-    if ((renaming || leaving || forbidden || afterRefusal) && isTold) continue;
+    // So it does after a run that died: an item that had not left its file by then
+    // takes along the lock that somebody set on it since.
+    if ((renaming || leaving || forbidden || afterRefusal || die) && isTold) {
+      continue;
+    }
     // An unpublished item that is gone on Canvas closes the file of the binary it
     // wraps here, a colleague's open one of that name included, while its row has
     // the file it was on. The report names that file.
@@ -1252,4 +1256,31 @@ describe('the locks of the files of a random course', () => {
       mock.reset();
     }
   });
+});
+
+// Seeds from beyond the range, each with the variants that failed once.
+describe('the locks of the files of one random course', () => {
+  for (const [seed, variants, what] of [
+    [
+      3339,
+      [{}, { renaming: true }, { meddling: true }],
+      'the number a moved file gets beside one that a page sent',
+    ],
+    [
+      3393,
+      [{}, { dying: true }, { losing: true }],
+      'the file closed for an item that is gone on Canvas',
+    ],
+    [3679, [{ showing: true }], 'no other name for a file the run deletes'],
+    [3708, [{ cutting: true }], 'the lock on a file that a cut run sent'],
+    [3991, [{ dying: true }], 'the lock an item takes along after a cut run'],
+  ]) {
+    for (const variant of variants) {
+      const how = Object.keys(variant)[0] ?? 'plain';
+      it(`seed ${seed}, ${how}: ${what}`, async (t) => {
+        await runSeed(t, seed, variant);
+        mock.reset();
+      });
+    }
+  }
 });

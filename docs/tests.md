@@ -323,6 +323,9 @@ read or ask. Three changes to a preview passed 500 seeds before these were
 drawn: no section for a file left open, a condition turned round, and a lock
 that an upload took off.
 
+Five seeds from beyond the range that failed once run as tests of their own,
+each in the variants that it failed in, so a failure names the seed at once.
+
 `test/sync/hand-move-fuzz.test.js` covers what neither of the two moves: a page
 and its image, carried to another module in the editor or with `git mv`. A seed
 is three modules whose pages show images of two names and four contents, so a
