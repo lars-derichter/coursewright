@@ -293,6 +293,45 @@ describe('a file that goes where a page sent one of its name before', () => {
   });
 });
 
+describe('a file that every item on it leaves, under the name of another', () => {
+  // Seed 3679 of the lock fuzz. The first item sends own.docx to a folder that it
+  // names by its path, and the last one to leave a.docx finds it there and has the
+  // run delete what it leaves.
+  const FIRST = '01-start/00-first.md';
+  const NEXT = '02-two/02-next.md';
+
+  it('is no file that stays on Canvas, in the preview either', async (t) => {
+    for (const command of ['push', 'sync']) {
+      const course = filesCourse(t, {
+        ...MODULES,
+        [FIRST]: wrapper('First', '_files/a.docx'),
+        '01-start/02-word.md': wrapper('Word', '_files/a.docx'),
+        [NEXT]: wrapper('Next', '../01-start/_files/a.docx'),
+        // The folder is there, so it has an id that the preview learns later.
+        '02-two/01-more.md': page('More', '[b](../01-start/_files/b.docx)'),
+        '01-start/_files/a.docx': 'a',
+        '01-start/_files/b.docx': 'b',
+        '01-start/_files/own.docx': 'own',
+      });
+      await course.run('push');
+      const row = course.state().modules['01-start'].items[FIRST];
+      const old = row.canvas_id;
+      course.write(
+        FIRST,
+        wrapper('First', '_files/own.docx').replace(': true', ': false'),
+      );
+      course.write(NEXT, wrapper('Next', '../01-start/_files/own.docx'));
+      course.write('01-start/_files/a.docx', 'v2');
+      const { dry, status, out } = await threeOf(course, command);
+      assert.notEqual(String(course.canvas.file(old)?.id), String(old));
+      for (const text of [dry, status, out]) {
+        assert.doesNotMatch(text, /nother (folder|name) on Canvas/);
+        assert.doesNotMatch(text, /eft on Canvas/);
+      }
+    }
+  });
+});
+
 describe('a file that gets another name in the folder it is in', () => {
   const closed = (title, ref) =>
     wrapper(title, ref).replace('published: true', 'published: false');

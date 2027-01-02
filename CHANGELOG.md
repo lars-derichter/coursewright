@@ -3903,6 +3903,10 @@ carries out and
   the move, and the run added "as a-1.docx". The links to the file held either
   way.
 
+- A dry run and `status` no longer announce another name, another folder or a
+  file left on Canvas for a file that the run deletes, where the last file item
+  on it goes to a file that another item sends first.
+
 - A `push` and a `sync` name the file they sent and locked for an unpublished
   file item that is gone on Canvas where only a page that no student can see
   shows it. Until now they said nothing, and the page that was published later
