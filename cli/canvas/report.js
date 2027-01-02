@@ -1501,6 +1501,39 @@ function adoptionLanded(entry, run) {
   return run.landed.has(`${type}|${entry.itemPath}`);
 }
 
+/**
+ * What is true of every page, assignment and discussion taken for one that an
+ * earlier run made without getting an answer. That run kept the ids of what had
+ * the title before its request, and nothing tells its own page from one that
+ * somebody made under the title after that, when the request never arrived.
+ *
+ * @param {object[]} entries - Those of `adopted` that the run takes up.
+ */
+function takenUpLines(entries, { ahead }) {
+  if (entries.length === 0) return [];
+  const isPage = ({ canvasType }) => canvasType === 'page';
+  const one = entries.length === 1;
+  const same =
+    `  ${one ? withArticle(entries[0].canvasType).replace(/^a/, 'A') : 'One'} ` +
+    'that somebody else made in Canvas under that title after that run would ' +
+    'look the same.';
+  if (ahead) {
+    return [
+      `${same} Open ${one ? 'it' : 'each'} before the run, which writes the ` +
+        `file here over it: if it is somebody else's, give it another title in ` +
+        'Canvas first.',
+    ];
+  }
+  const kept = entries.some(isPage)
+    ? ' The history of a page in Canvas keeps the text it had before.'
+    : '';
+  const lost = entries.every(isPage)
+    ? ''
+    : ' Canvas shows no earlier text of an assignment or a discussion, so ask ' +
+      'the colleagues who work in the course.';
+  return [`${same} The file here was written over it.${kept}${lost}`];
+}
+
 /** What the menu of a course in Canvas calls where the objects of a type are. */
 const MENU_OF = {
   page: 'Pages',
@@ -2074,10 +2107,10 @@ function buildReport(report, options = {}) {
   // section the author reads "1 item updated" and never learns that the item
   // in question was an object already sitting in Canvas, now claimed by a
   // local file. That is the whole fact worth telling them.
-  section(
-    run.executed ? ADOPTED_TITLE : WOULD_ADOPT_TITLE,
-    (report.adopted || []).map((entry) => {
-      const claimed = isStatus || adoptionLanded(entry, run);
+  const isClaimed = (entry) => isStatus || adoptionLanded(entry, run);
+  section(run.executed ? ADOPTED_TITLE : WOULD_ADOPT_TITLE, [
+    ...(report.adopted || []).map((entry) => {
+      const claimed = isClaimed(entry);
       const why = claimed
         ? ''
         : entry.applied === true
@@ -2092,7 +2125,13 @@ function buildReport(report, options = {}) {
         why
       );
     }),
-  );
+    ...takenUpLines(
+      (report.adopted || []).filter(
+        (entry) => entry.takesUp && isClaimed(entry),
+      ),
+      { ahead: !run.executed },
+    ),
+  ]);
 
   // --- Made after a create without an answer -------------------------------
   section(

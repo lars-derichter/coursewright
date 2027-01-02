@@ -656,9 +656,13 @@ of that title that came to Canvas since that run sent its request.
 The run writes what the file here says over the item it adopts, as it does for
 any item of that file. So look at a "Would be adopted" line before the run. The
 item is nearly always the one it is taken for, but a run cannot tell the page an
-earlier request made from one that a colleague made under the same title in the
-meantime, when that request never arrived. Where the match is wrong, give one of
-the two another title before the run; otherwise there is nothing to do.
+earlier request made from one that a colleague made under the same title after
+it, when that request never arrived. The line under the names says so, in the
+preview and in the run. Where the match is wrong, give one of the two another
+title before the run. When the run has been, the text a colleague's page had is
+in the history of that page: open the page in Canvas, choose **View Page
+History** in its options menu, and restore the version you want. Canvas shows no
+earlier text of an assignment or a discussion.
 
 ### "Made after an Earlier Run Got No Answer" in the Report
 

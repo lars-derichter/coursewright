@@ -377,6 +377,57 @@ describe('the create of a page, an assignment or a discussion', () => {
       );
     });
 
+    it(`may be a colleague's, and it says so: ${type}`, async (t) => {
+      // The request never arrived, and somebody made one of that title since.
+      const { course } = await ready(t, type);
+      const live = global.fetch;
+      global.fetch = (url, init) => {
+        if (init?.method !== 'POST') return live(url, init);
+        throw Object.assign(new TypeError('fetch failed'), {
+          cause: Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
+        });
+      };
+      await course.run('push');
+      global.fetch = live;
+      process.exitCode = 0;
+      const theirs = await byHand(type);
+
+      const same =
+        ` {2}An? ${type} that somebody else made in Canvas under that title ` +
+        'after that run would look the same\\.';
+      for (const preview of [
+        await course.run('status'),
+        await course.run('push', { dryRun: true }),
+      ]) {
+        assert.match(
+          preview,
+          new RegExp(
+            `taken for the one [^\\n]*\\n${same} Open it before the run, ` +
+              "which writes the file here over it: if it is somebody else's, " +
+              'give it another title in Canvas first\\.',
+          ),
+        );
+      }
+      const output = await course.run('push');
+      assert.match(
+        output,
+        new RegExp(
+          `taken for the one [^\\n]*\\n${same} The file here was written over ` +
+            `it\\. ${
+              type === 'page'
+                ? 'The history of a page in Canvas keeps the text it had before'
+                : 'Canvas shows no earlier text of an assignment or a discussion'
+            }`,
+        ),
+      );
+      const all = await there(course, type);
+      assert.deepEqual(
+        all.map(({ id }) => id),
+        [theirs],
+      );
+      assert.doesNotMatch(all[0].text, /Theirs/);
+    });
+
     it(`is made again where two came since, which it names: ${type}`, async (t) => {
       const { course } = await sent(t, type);
       const { list } = KINDS[type];

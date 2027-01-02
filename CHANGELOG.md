@@ -3884,6 +3884,14 @@ carries out and
   `published: false` for … here". A connection that is lost during the upload
   itself says so as well, instead of "fetch failed".
 
+- **The line about a page an earlier run may have made says that it can be a
+  colleague's.** Under "Adopted", a page, an assignment or a discussion "taken
+  for the one an earlier run made without getting an answer" can be one that
+  somebody else made under that title after that run, because Canvas gives a run
+  nothing to tell the two apart by. The report says so now. A dry run and
+  `status` say to open it first, and what to do when it is not yours; the run
+  says where the text it had can be found.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,
