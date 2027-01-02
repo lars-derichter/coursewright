@@ -15,6 +15,12 @@ const {
   replaceBody,
   withTitle,
 } = require('../lib/convert/frontmatter');
+const {
+  footnoteDefinitions,
+  linkDefinitions,
+  usedDefinitions,
+  usedFootnotes,
+} = require('../lib/convert/definitions');
 const { withoutMark } = require('../lib/text-form');
 const { applyRenames } = require('./course-changes');
 const { visible } = require('../lib/visible-text');
@@ -42,6 +48,62 @@ function _bodyOf(raw) {
     frontmatter,
     before: frontmatter + blank,
   };
+}
+
+/**
+ * One half of a split page with the definitions it uses from the other half,
+ * and the labels of those, for the line that says so.
+ *
+ * A definition stands once in a page, mostly at its end: the address of
+ * `![p][r]` in `[r]: _files/p.png`, and the text of a footnote. Cut off from
+ * it, the image is the text `![p][r]` and the note a bare `[^1]`. So each half
+ * gets a copy of what it uses, at its end. The notes first: the text of one can
+ * use a definition too.
+ *
+ * In a page with two definitions for one label the first wins. The second half
+ * may hold the one that lost, so a definition from the first half that it uses
+ * goes before its text there (`isSecond`), and wins as it did.
+ *
+ * @param {string} half - Its lines, as the split cut them.
+ * @param {string} other - Those of the other half.
+ * @returns {{text: string, labels: string[]}}
+ */
+function _withDefinitions(half, other, { isSecond = false } = {}) {
+  const notes = usedFootnotes(half, footnoteDefinitions(other));
+  const under = (text, blocks, gap) =>
+    blocks.length === 0
+      ? text
+      : `${text.replace(/\s+$/, '')}\n\n${blocks.join(gap)}\n`;
+  let text = under(
+    half,
+    notes.map(({ raw }) => raw),
+    '\n\n',
+  );
+  const used = usedDefinitions(text, linkDefinitions(other), {
+    first: isSecond,
+  });
+  const own = new Set(linkDefinitions(text).map(({ label }) => label));
+  const above = used.filter(({ label }) => isSecond && own.has(label));
+  if (above.length > 0) {
+    text = `${above.map(({ raw }) => raw).join('\n')}\n\n${text.replace(/^\n+/, '')}`;
+  }
+  text = under(
+    text,
+    used.filter((each) => !above.includes(each)).map(({ raw }) => raw),
+    '\n',
+  );
+  const typed = ({ raw }) => /^ {0,3}(\[(?:\\.|[^[\]\\])+\])/.exec(raw)[1];
+  return { text, labels: [...notes, ...used].map(typed) };
+}
+
+/** Say which definitions a half of the split got a copy of. */
+function reportDefinitions(name, labels) {
+  if (labels.length === 0) return;
+  console.log(
+    `[split-item] ${visible(name)} uses ${labels.map(visible).join(', ')}, ` +
+      'defined in the other half, and has a copy of ' +
+      `${labels.length === 1 ? 'that definition' : 'those definitions'}.`,
+  );
 }
 
 /**
@@ -80,8 +142,15 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   const items = getItems(targetDir);
   refuseMakingRoom(targetDir, items, newPosition, newFileName);
 
-  const firstPart = bodyLines.slice(0, bodyLine).join('\n');
-  const secondPart = bodyLines.slice(bodyLine).join('\n');
+  // Each half with the definitions it uses from the other one.
+  const halves = [
+    bodyLines.slice(0, bodyLine).join('\n'),
+    bodyLines.slice(bodyLine).join('\n'),
+  ];
+  const first = _withDefinitions(halves[0], halves[1]);
+  const second = _withDefinitions(halves[1], halves[0], { isSecond: true });
+  const firstPart = first.text;
+  const secondPart = second.text;
 
   // Write first part back to original file
   const firstResult = replaceBody(raw, '\n' + firstPart + '\n');
@@ -89,6 +158,7 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
   console.log(
     `[split-item] Updated ${visible(path.basename(filePath))} (lines 1-${bodyLine})`,
   );
+  reportDefinitions(path.basename(filePath), first.labels);
 
   // Renumber items at newPosition and above to make room
   let renames = [];
@@ -124,6 +194,7 @@ async function _splitFile(filePath, bodyLine, newTitle, targetDir) {
     console.log(
       `[split-item] Created ${visible(newFileName)} (remaining lines)`,
     );
+    reportDefinitions(newFileName, second.labels);
   } finally {
     await applyRenames([{ fromDir: targetDir, renames }]);
   }

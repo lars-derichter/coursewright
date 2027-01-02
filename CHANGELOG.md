@@ -2538,6 +2538,12 @@ carries out and
   and the other has a definition for is refused the same way, since it would be
   a link in the merged page. Two pages that give a label the same address merge
   as before.
+- `npx coursewright split-item` and **Split Item at Cursor** give each half the
+  definitions it uses from the other half: the address of an image or a link
+  behind a label (`![plan][p]` with `[p]: _files/plan.png` at the end of the
+  page) and the text of a footnote. The half without the definition showed
+  `![plan][p]` and `[^1]` as text, with no image, no link and no note, and
+  `validate` passed. The command says which labels a half got a copy of.
 - `npx coursewright setup` lists the theme or the export style a course has as a
   choice when it is one of the course's own, a path such as
   `sources/school/theme.css`, so Enter keeps it. The question took the built-in

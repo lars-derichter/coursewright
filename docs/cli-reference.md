@@ -766,6 +766,15 @@ The line `--line` names is the last one of the first half, counted as an editor
 counts it: from the top of the file, frontmatter included. Both halves keep the
 line endings the file has.
 
+A definition stands once in a page, mostly at its end: the address behind a
+label (`[plan]: _files/plan.png` for `![The plan][plan]`) and the text of a
+footnote. A half that uses one from the other half gets a copy of it, and the
+command says so:
+
+```
+[split-item] 02-page.md uses [plan], defined in the other half, and has a copy of that definition.
+```
+
 None of the item commands touch Canvas either; see the note under
 [Modules](#modules).
 
