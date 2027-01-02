@@ -60,3 +60,68 @@ describe('the sentence under files that a run sent elsewhere and locked', () => 
     );
   });
 });
+
+describe('the sentence under files that were locked before the run', () => {
+  const two = [1, 2].map((n) => file(n));
+
+  it('speaks of one file item under one file', () => {
+    const out = said({ leftLocked: two.slice(0, 1) });
+    assert.match(
+      out,
+      /So the file item is unpublished on Canvas, whatever it says here\./,
+    );
+    assert.match(
+      said({ wouldLeaveLocked: two.slice(0, 1) }),
+      /So the file item would be unpublished on Canvas, and a `sync`/,
+    );
+  });
+
+  it('speaks of the file items under two', () => {
+    assert.match(
+      said({ leftLocked: two }),
+      /They were locked before this run[^]*So the file items are unpublished on Canvas, whatever they say here\./,
+    );
+    assert.match(
+      said({ leftLocked: two.map((each) => ({ ...each, marked: true })) }),
+      /So the file items are unpublished on Canvas, and here as well\./,
+    );
+  });
+
+  it('and of what would be, in a preview', () => {
+    assert.match(
+      said({ wouldLeaveLocked: two }),
+      /The run would leave them locked[^]*So the file items would be unpublished on Canvas, and a `sync` writes that here\./,
+    );
+  });
+});
+
+describe('the sentence under files that an unpublished file item closed', () => {
+  for (const [what, more] of [
+    ['that is on them still', { closers: ['01-a/09-closer.md'] }],
+    ['that the run took off', { closerOff: 'came' }],
+  ]) {
+    const two = [1, 2].map((n) => file(n, more));
+
+    it(`speaks of one file item under one file ${what}`, () => {
+      assert.match(
+        said({ leftLocked: two.slice(0, 1) }),
+        /So the file item is unpublished on Canvas, whatever it says here\./,
+      );
+    });
+
+    it(`speaks of the file items under two ${what}`, () => {
+      assert.match(
+        said({ leftLocked: two }),
+        /So the file items are unpublished on Canvas, whatever they say here\. If students should have them, let a `sync` write `published: false` here and publish the file items again/,
+      );
+      assert.match(
+        said({ leftLocked: two.map((each) => ({ ...each, marked: true })) }),
+        /So the file items are unpublished on Canvas, and say `published: false` here now\. If students should have them, publish the file items again/,
+      );
+      assert.match(
+        said({ wouldLeaveLocked: two }),
+        /So the file items would be unpublished on Canvas, whatever they say here\./,
+      );
+    });
+  }
+});

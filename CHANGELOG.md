@@ -3928,6 +3928,11 @@ carries out and
   heading no longer says "here", in the report of a run either, and the line
   says that the item is unpublished on Canvas, and published here.
 
+- Under "Locked on Canvas, and left locked with a file item on it", in a run, a
+  dry run and `status`, the sentence below several files speaks of their file
+  items: "So the file items are unpublished on Canvas, whatever they say here".
+  It said "the file item is" under two files as under one.
+
 - A dry run and `status` say the number that a moved file gets on Canvas where a
   page of the same run sends a file of that name to the folder first. They named
   the move, and the run added "as a-1.docx". The links to the file held either

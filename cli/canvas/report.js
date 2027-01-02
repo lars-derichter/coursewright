@@ -1239,8 +1239,11 @@ function foundLocked(files) {
     ),
     `  ${one ? 'It was' : 'They were'} locked before this run, which left ` +
       `${it} locked: somebody may have locked ${it} in Canvas on purpose. ` +
-      `So the file item is unpublished on Canvas, ` +
-      `${files[0].marked ? 'and here as well' : 'whatever it says here'}. If ` +
+      itemsAre(one) +
+      (files[0].marked
+        ? 'and here as well'
+        : `whatever ${one ? 'it says' : 'they say'} here`) +
+      '. If ' +
       `students should have ${it}, publish ${it} in the Files area of the ` +
       'course.',
   ];
@@ -1334,16 +1337,20 @@ function foundClosed(files, { ahead = false } = {}) {
           `there opens ${it}: add \`--prune-canvas\` when it is gone here.`
         : `A later run that takes that item off leaves ${it} locked.`);
   const state =
-    `So the file item ${ahead ? 'would be' : 'is'} unpublished on Canvas, ` +
-    `${marked ? 'and says `published: false` here now' : 'whatever it says here'}.`;
+    itemsAre(one, { ahead }) +
+    (marked
+      ? `and ${one ? 'says' : 'say'} \`published: false\` here now`
+      : `whatever ${one ? 'it says' : 'they say'} here`) +
+    '.';
+  const again = `publish the file ${one ? 'item' : 'items'} again`;
   const publish = `\`npx coursewright publish ${itemPath}\`, then sync`;
   return [
     ...files.map(lineOf),
     `  ${why} ${state} If students should have ${it}, ` +
       (marked
-        ? `publish the file item again: ${publish}.`
-        : 'let a `sync` write `published: false` here and publish the file ' +
-          `item again: ${publish}.`),
+        ? `${again}: ${publish}.`
+        : `let a \`sync\` write \`published: false\` here and ${again}: ` +
+          `${publish}.`),
   ];
 }
 
@@ -1397,7 +1404,7 @@ function wouldLeaveFoundLines(files) {
         (wentOver === 'maybe' ? '' : onlyIf(maybe)),
     ),
     `  The run would leave ${it} locked: somebody may have locked ${it} in ` +
-      'Canvas on purpose. So the file item would be unpublished on Canvas, ' +
+      `Canvas on purpose. ${itemsAre(one, { ahead: true })}` +
       `and a \`sync\` writes that here. If students should have ${it}, publish ${it} in ` +
       'the Files area of the course.',
   ];
