@@ -4014,9 +4014,10 @@ carries out and
   `vscode/CHANGELOG.md`, and `npm test` fails when the extension's version
   differs from the engine's. An extension release is a stable engine release
   with a second tag, `extension-v<version>` on the same commit, and the release
-  workflow refuses one that names a prerelease. For a prerelease, `release.yml`
-  packages the extension and attaches it to the GitHub release instead, and the
-  notes say so under their first line.
+  workflow refuses one that names a prerelease, another version than
+  `vscode/package.json` has, or a commit that is not on `main`. For a
+  prerelease, `release.yml` packages the extension and attaches it to the GitHub
+  release instead, and the notes say so under their first line.
 - The release and test workflows start on version-shaped tags only (`v1.10.0`,
   `v2.0.0-rc.1`), so moving the `v2` tag that courses call the workflows at
   publishes nothing. coursewright.md is published by `site.yml`, which packages

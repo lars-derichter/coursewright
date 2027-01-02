@@ -603,6 +603,7 @@ describe('the Marketplace publish', () => {
     assert.ok(plan['timeout-minutes'] >= BOUND_MINUTES + 5);
     const checkout = plan.steps[stepUsing(plan.steps, 'actions/checkout')];
     assert.equal(checkout.with.ref, TAG_REF);
+    assert.equal(checkout.with['fetch-depth'], 0, 'main, to ask about it');
     const [held, checks] = plan.steps.filter((step) => step.run);
     assert.match(
       held.run,
@@ -612,10 +613,25 @@ describe('the Marketplace publish', () => {
       held.run,
       /RUN_COMMIT="\$\(git rev-parse --verify --quiet "\$GITHUB_SHA\^\{commit\}" \|\| true\)"/,
     );
+    // What the version decides is the script's, as in the engine's release.
+    assert.equal(held.id, 'plan');
     assert.match(
       held.run,
-      /release-plan\.js --run-of "\$TAG" --workflow release-extension\.yml --tag-commit "\$TAG_COMMIT" --run-commit "\$RUN_COMMIT"$/m,
+      /release-plan\.js --extension "\$TAG" --on-main "\$ON_MAIN" --tag-commit "\$TAG_COMMIT" --run-commit "\$RUN_COMMIT" > /,
     );
+    const onMain = (step) =>
+      step.run
+        .split('\n')
+        .slice(0, 4)
+        .map((line) => line.trim());
+    const engineJobs = workflow('release.yml').jobs;
+    assert.deepEqual(
+      onMain(held),
+      onMain(engineJobs.plan.steps.find((step) => step.id === 'plan')),
+    );
+    assert.deepEqual(plan.outputs, {
+      version: '${{ steps.plan.outputs.version }}',
+    });
     // The loop is the engine's, to the letter, but for the file it names.
     const engine = workflow('release.yml').jobs.plan.steps.find((step) =>
       /release-checks\.js/.test(step.run || ''),
@@ -655,11 +671,15 @@ describe('the Marketplace publish', () => {
     );
   });
 
-  it('refuses an extension tag that names a prerelease', () => {
-    // vsce would refuse the publish anyway, after the GitHub release step
-    // had a chance to run; the check stops the job at the start.
-    const check = runs.find((step) => step.id === 'version');
-    assert.match(check.run, /case "\$VERSION" in\s+\*-\*\)[\s\S]*?exit 1/);
+  it('takes the version from the plan, and decides nothing from the tag', () => {
+    // scripts/release-plan.js refuses a prerelease, another version than
+    // vscode/package.json has and a commit that is not on main, in the job
+    // this one needs.
+    const create = runs.find((step) => /gh release create/.test(step.run));
+    assert.equal(create.env.VERSION, '${{ needs.plan.outputs.version }}');
+    for (const step of runs) {
+      assert.doesNotMatch(step.run, /case "|TAG#|package\.json/, step.name);
+    }
   });
 });
 

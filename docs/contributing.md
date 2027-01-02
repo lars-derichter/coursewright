@@ -1084,13 +1084,14 @@ because [A Stable Release](#a-stable-release) bumps and renames both, so:
 
 2. Nothing. `.github/workflows/release-extension.yml` runs on the pushed tag.
    Its `plan` job asks what the engine's asks, with the same scripts: it refuses
-   a manual run that was not started from the tag, waits up to sixty minutes for
-   `Checks` and `Course checks` on the tagged commit, and refuses a commit whose
-   checks failed or never ran. A commit that passed on `develop` does not wait.
-   After a refusal, release the same tag with
+   a tag that names another version than `vscode/package.json` has, a
+   prerelease, a commit that is not on `main` and a manual run that was not
+   started from the tag, waits up to sixty minutes for `Checks` and
+   `Course checks` on the tagged commit, and refuses a commit whose checks
+   failed or never ran. A commit that passed on `develop` does not wait. After a
+   refusal over the checks, release the same tag with
    `gh workflow run release-extension.yml --ref extension-v2.1.0 -f tag=extension-v2.1.0`
-   once the checks are green. The `release` job then checks that the tag names
-   the version in `vscode/package.json`, takes the notes from
+   once the checks are green. The `release` job then takes the notes from
    `vscode/CHANGELOG.md`, packages the extension, publishes it to the Visual
    Studio Marketplace and to Open VSX, and creates the GitHub release with the
    package attached as `coursewright.vsix`, through the policy and the secret

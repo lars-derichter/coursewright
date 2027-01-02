@@ -18,11 +18,12 @@ name: Release Extension
 # was pushed, and the plan job holds the tag to that as `release.yml` does: it
 # asks GitHub how `Checks` and `Course checks` ended on the tagged commit,
 # waits for a run that is still going, and refuses a commit whose checks failed
-# or never ran. It also refuses a manual run that was not started from the tag,
-# whose copy of this file would belong to another commit. What the release job
-# checks is that the tag names the version in vscode/package.json, since the
-# two are typed by hand in different places, and that the version is not a
-# prerelease, which the Marketplace refuses.
+# or never ran. Before that, scripts/release-plan.js decides what the tag says,
+# as it does for the engine: the tag names the version in vscode/package.json,
+# since the two are typed by hand in different places; the version is not a
+# prerelease, which the Marketplace refuses; the commit is on `main`; and a
+# manual run was started from the tag, because the copy of this file on a branch
+# would belong to another commit.
 #
 # The Visual Studio Marketplace takes no token: the publish step exchanges
 # this job's GitHub OIDC identity for a short-lived credential, through a
@@ -61,9 +62,10 @@ concurrency:
 
 jobs:
   # The two questions release.yml's plan job asks, with the same scripts, in a
-  # job that holds no secret and no publishing identity: was this run started
-  # from the tag, and are the checks of the tagged commit green. The release
-  # job needs it, so a refusal here publishes nothing.
+  # job that holds no secret and no publishing identity: may this tag be
+  # released, by this run, and are the checks of the tagged commit green. The
+  # release job needs it, so a refusal here publishes nothing. The checkout
+  # fetches the whole history, which says whether the tag is on main.
   plan:
     if: endsWith(github.repository, '/coursewright')
     runs-on: ubuntu-latest
@@ -73,6 +75,8 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
@@ -86,11 +90,18 @@ jobs:
           node-version: 26
       # What the tag holds, and what this run was started from. They differ
       # for a manual run started from a branch.
-      - name: Hold the run to the tag
+      - id: plan
+        name: Plan the release
         run: |
+          ON_MAIN=false
+          if git merge-base --is-ancestor "refs/tags/$TAG" refs/remotes/origin/main; then
+            ON_MAIN=true
+          fi
           TAG_COMMIT="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
           RUN_COMMIT="$(git rev-parse --verify --quiet "$GITHUB_SHA^{commit}" || true)"
-          node scripts/release-plan.js --run-of "$TAG" --workflow release-extension.yml --tag-commit "$TAG_COMMIT" --run-commit "$RUN_COMMIT"
+          node scripts/release-plan.js --extension "$TAG" --on-main "$ON_MAIN" --tag-commit "$TAG_COMMIT" --run-commit "$RUN_COMMIT" > "$RUNNER_TEMP/plan.txt"
+          cat "$RUNNER_TEMP/plan.txt"
+          cat "$RUNNER_TEMP/plan.txt" >> "$GITHUB_OUTPUT"
       # scripts/release-checks.js says whether to go on (0), to ask again (75)
       # or to refuse, as in release.yml.
       - name: Wait for the checks of the commit
@@ -153,30 +164,6 @@ jobs:
         with:
           node-version: 26
 
-      - id: version
-        name: Check the tag against vscode/package.json
-        run: |
-          case "$TAG" in
-            extension-v*) ;;
-            *)
-              echo "::error::$TAG is not an extension tag. Extension tags are extension-v<version>, as in extension-v1.10.0."
-              exit 1
-              ;;
-          esac
-          VERSION="${TAG#extension-v}"
-          case "$VERSION" in
-            *-*)
-              echo "::error::$TAG is a prerelease. The Visual Studio Marketplace refuses prerelease versions, so a prerelease of the extension is never published there: release.yml attaches it to the prerelease's GitHub release instead."
-              exit 1
-              ;;
-          esac
-          MANIFEST="$(node -p "require('./vscode/package.json').version")"
-          if [ "$VERSION" != "$MANIFEST" ]; then
-            echo "::error::$TAG names version $VERSION, but vscode/package.json at that tag says $MANIFEST. Tag the commit that bumped the extension, or bump it and tag again."
-            exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
       # Before packaging, so a release with no notes stops before anything is
       # published. scripts/changelog-section.js reads vscode/CHANGELOG.md for
       # an `extension-v` tag.
@@ -217,7 +204,7 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
           NOTES: ${{ steps.notes.outputs.path }}
         run: |
           TITLE="Extension $VERSION"

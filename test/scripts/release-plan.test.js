@@ -11,6 +11,7 @@ const {
   npmCanPublishTrusted,
   outputLines,
   parseVersion,
+  planExtension,
   planRelease,
 } = require('../../scripts/release-plan.js');
 
@@ -526,6 +527,90 @@ describe('the release plan', () => {
   });
 });
 
+describe('the plan of an extension tag', () => {
+  const [a, b] = ['a'.repeat(40), 'b'.repeat(40)];
+  const plan = (overrides) =>
+    planExtension({
+      tag: 'extension-v2.1.0',
+      extensionVersion: '2.1.0',
+      onMain: true,
+      tagCommit: a,
+      runCommit: a,
+      ...overrides,
+    });
+  const refuses = (overrides, message) =>
+    assert.throws(
+      () => plan(overrides),
+      (error) => error instanceof PlanError && message.test(error.message),
+      JSON.stringify(overrides),
+    );
+
+  it('is the version the tag names', () => {
+    assert.deepEqual(plan(), { version: '2.1.0' });
+    assert.deepEqual(
+      plan({ tag: 'extension-v1.10.0', extensionVersion: '1.10.0' }),
+      { version: '1.10.0' },
+    );
+  });
+
+  it('refuses a stable tag whose commit is not on main', () => {
+    refuses({ onMain: false }, /^extension-v2\.1\.0 .* not on main\. /);
+  });
+
+  it('refuses what is not an extension tag', () => {
+    for (const tag of [
+      'v2.1.0',
+      '2.1.0',
+      'vscode-v2.1.0',
+      'extension-2.1.0',
+      'extension-v2.1',
+      'extension-v2.1.0+5',
+      'extension-v2.1.0-beta.01',
+      'extension-v',
+      'extension-v2.1.0\n',
+      '',
+      undefined,
+    ]) {
+      refuses(
+        { tag },
+        /is not an extension tag\. Extension tags are extension-v<version>, as in extension-v1\.10\.0\.$/,
+      );
+    }
+  });
+
+  it('refuses a prerelease, which the Marketplace would', () => {
+    for (const version of ['2.1.0-rc.1', '2.1.0-0', '3.0.0-vx']) {
+      refuses(
+        { tag: `extension-v${version}`, extensionVersion: version },
+        /is a prerelease\. The Visual Studio Marketplace refuses prerelease versions/,
+      );
+    }
+  });
+
+  it('refuses a version vscode/package.json does not have', () => {
+    refuses(
+      { extensionVersion: '2.0.9' },
+      /names version 2\.1\.0, but vscode\/package\.json at that tag says 2\.0\.9\. /,
+    );
+  });
+
+  it('refuses a run that was not started from the tag', () => {
+    for (const [tagCommit, runCommit] of [
+      [a, b],
+      [a, ''],
+      ['', ''],
+      [undefined, undefined],
+    ]) {
+      refuses(
+        { tagCommit, runCommit },
+        /gh workflow run release-extension\.yml --ref extension-v2\.1\.0 -f tag=extension-v2\.1\.0/,
+      );
+    }
+    // Said first: the way on is another run, whatever else is wrong.
+    refuses({ runCommit: b, onMain: false }, /was started from/);
+  });
+});
+
 describe('the npm that publishes', () => {
   it('has to be one that knows trusted publishing', () => {
     assert.equal(npmCanPublishTrusted('11.5.1'), true);
@@ -570,36 +655,59 @@ describe('the script as the workflow runs it', () => {
     assert.equal(run([`v${version}`]).status, 1);
   });
 
-  it('holds the run of another workflow to its tag, and names that file', () => {
-    const [a, b] = ['a'.repeat(40), 'b'.repeat(40)];
-    const held = (tagCommit, runCommit) =>
+  it('prints the plan of an extension tag, and refuses as an error line', () => {
+    const extension = require('../../vscode/package.json').version;
+    const a = 'a'.repeat(40);
+    const planned = (tag, { onMain = 'true', runCommit = a } = {}) =>
       run(
-        ['--run-of', 'extension-v2.1.0', '--workflow', 'release-extension.yml']
-          .concat(['--tag-commit', tagCommit])
+        ['--extension', tag, '--on-main', onMain]
+          .concat(['--tag-commit', a])
           .concat(['--run-commit', runCommit]),
       );
-    assert.deepEqual(
-      [held(a, a).status, held(a, a).stdout, held(a, a).stderr],
-      [0, '', ''],
-    );
-    for (const [tagCommit, runCommit] of [
-      [a, b],
-      [a, ''],
-      ['', ''],
-    ]) {
-      const refused = held(tagCommit, runCommit);
-      assert.equal(refused.status, 1, `${tagCommit} ${runCommit}`);
-      assert.match(
-        refused.stderr,
-        /gh workflow run release-extension\.yml --ref extension-v2\.1\.0 -f tag=extension-v2\.1\.0/,
-      );
+    // The version this tree carries is a prerelease until the release commit,
+    // and the workflow publishes no such extension.
+    const own = planned(`extension-v${extension}`);
+    if (extension.includes('-')) {
+      assert.equal(own.status, 1);
+      assert.match(own.stderr, /^::error::extension-v\S+ is a prerelease\. /);
+    } else {
+      assert.equal(own.status, 0, own.stderr);
+      assert.equal(own.stdout, `version=${extension}\n`);
     }
-    // Every fact, or no answer: a flag left out holds nothing.
-    assert.equal(run(['--run-of', 'extension-v2.1.0']).status, 1);
-    assert.equal(
-      run(['--run-of', 'extension-v2.1.0', '--tag-commit', a]).status,
-      1,
+    const other = planned('extension-v0.0.1');
+    assert.equal(other.status, 1);
+    assert.equal(other.stdout, '');
+    assert.match(
+      other.stderr,
+      /^::error::extension-v0\.0\.1 names version 0\.0\.1, but vscode\/package\.json /,
     );
+    const branch = planned('extension-v0.0.1', { runCommit: 'b'.repeat(40) });
+    assert.match(branch.stderr, /gh workflow run release-extension\.yml /);
+  });
+
+  it('takes every fact of an extension tag, or gives no answer', () => {
+    // A flag left out holds nothing.
+    const a = 'a'.repeat(40);
+    const facts = ['--on-main', 'true', '--tag-commit', a, '--run-commit', a];
+    for (const args of [
+      ['--extension'],
+      ['--extension', 'extension-v2.1.0'],
+      ['--extension', 'extension-v2.1.0', ...facts.slice(2)],
+      ['--extension', 'extension-v2.1.0', ...facts.slice(0, 4)],
+      ['--extension', 'extension-v2.1.0', ...facts.slice(0, 5)],
+      [
+        '--extension',
+        'extension-v2.1.0',
+        '--on-main',
+        'yes',
+        ...facts.slice(2),
+      ],
+      ['--extension', 'extension-v2.1.0', ...facts, '--other', 'x'],
+    ]) {
+      const result = run(args);
+      assert.equal(result.status, 1, args.join(' '));
+      assert.match(result.stderr, /call this as /, args.join(' '));
+    }
   });
 
   it('checks the npm version on its own', () => {

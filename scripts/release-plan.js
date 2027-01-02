@@ -5,9 +5,9 @@ const path = require('path');
  * What a release tag asks the release workflow to do: which npm dist-tag the
  * version is published under, whether its GitHub release is a prerelease or the
  * Latest one, whether the starter follows, and whether the moving major tag
- * (`v2`) should. Every decision of
- * `.github/workflows/release.yml` that depends on the version is made here, so
- * it is tested here rather than written as shell in the workflow.
+ * (`v2`) should. Every decision of `.github/workflows/release.yml` and of
+ * `release-extension.yml` that depends on the version is made here, so it is
+ * tested here rather than written as shell in the workflow.
  *
  * The rules, which docs/contributing.md#releasing describes for the owner:
  *
@@ -65,12 +65,16 @@ const path = require('path');
  * exits 1, saying why, when that npm cannot publish through trusted
  * publishing.
  *
- *     node scripts/release-plan.js --run-of extension-v2.1.0 \
- *       --workflow release-extension.yml --tag-commit <sha> --run-commit <sha>
+ *     node scripts/release-plan.js --extension extension-v2.1.0 \
+ *       --on-main true --tag-commit <sha> --run-commit <sha>
  *
- * is the second rule alone, for the extension's release workflow, whose tag
- * this plan does not read: it exits 1 when the run was not started from the
- * tag.
+ * is the plan of a tag of the VS Code extension, for `release-extension.yml`.
+ * It is a mode here because the rules are the ones above: the tag names the
+ * version in `vscode/package.json`, its run was started from it, and its
+ * commit is on `main`. What is the extension's own is that a prerelease is
+ * refused, because the Visual Studio Marketplace takes none. It prints
+ * `version=`, and a refusal is an `::error` line, which GitHub shows on the
+ * run.
  */
 
 const ROOT = path.join(__dirname, '..');
@@ -431,6 +435,61 @@ function planRelease({
   };
 }
 
+/**
+ * The plan for a tag of the VS Code extension.
+ *
+ * @param {object} input
+ * @param {string} input.tag - The tag being released, `extension-v2.1.0`.
+ * @param {string} input.extensionVersion - `version` in `vscode/package.json`
+ *   at it.
+ * @param {boolean} input.onMain - Whether the tag's commit is on `main`.
+ * @param {string} input.tagCommit - The commit the tag names.
+ * @param {string} input.runCommit - The commit the run was started from, empty
+ *   when git does not know it.
+ * @returns {{version: string}}
+ * @throws {PlanError} for a release the workflow must not publish.
+ */
+function planExtension({
+  tag,
+  extensionVersion,
+  onMain,
+  tagCommit,
+  runCommit,
+}) {
+  const [, version] = /^extension-v([^]*)$/.exec(tag || '') || [];
+  const parsed = parseVersion(version);
+  if (!parsed) {
+    throw new PlanError(
+      `${tag} is not an extension tag. Extension tags are ` +
+        'extension-v<version>, as in extension-v1.10.0.',
+    );
+  }
+  holdToTag({ tag, tagCommit, runCommit, workflow: 'release-extension.yml' });
+  if (parsed.prerelease.length > 0) {
+    throw new PlanError(
+      `${tag} is a prerelease. The Visual Studio Marketplace refuses ` +
+        'prerelease versions, so a prerelease of the extension is never ' +
+        "published there: release.yml attaches it to the prerelease's GitHub " +
+        'release instead.',
+    );
+  }
+  if (version !== extensionVersion) {
+    throw new PlanError(
+      `${tag} names version ${version}, but vscode/package.json at that tag ` +
+        `says ${extensionVersion}. Tag the commit that bumped the extension, ` +
+        'or bump it and tag again.',
+    );
+  }
+  if (!onMain) {
+    throw new PlanError(
+      `${tag} names a commit that is not on main. The extension is released ` +
+        'from main, on the commit of a stable release. See ' +
+        'docs/contributing.md#releasing-the-extension.',
+    );
+  }
+  return { version };
+}
+
 /** Whether this npm can publish through an OIDC trusted publisher. */
 function npmCanPublishTrusted(npmVersion) {
   const found = parseVersion(String(npmVersion || '').trim());
@@ -461,6 +520,7 @@ module.exports = {
   npmCanPublishTrusted,
   outputLines,
   parseVersion,
+  planExtension,
   planRelease,
 };
 
@@ -481,30 +541,38 @@ function main(argv) {
     return;
   }
 
-  if (argv[0] === '--run-of') {
+  if (argv[0] === '--extension') {
+    const refuse = (message) => {
+      process.stderr.write(`::error::${message}\n`);
+      process.exit(1);
+    };
     const flags = {};
     for (let i = 2; i < argv.length; i += 2) flags[argv[i]] = argv[i + 1];
-    const names = ['--workflow', '--tag-commit', '--run-commit'];
+    const names = ['--on-main', '--tag-commit', '--run-commit'];
     if (
-      !argv[1] ||
-      !/^[\w.-]+\.ya?ml$/.test(flags['--workflow'] || '') ||
+      argv[1] === undefined ||
+      !['true', 'false'].includes(flags['--on-main']) ||
       names.some((name) => flags[name] === undefined) ||
       Object.keys(flags).some((flag) => !names.includes(flag))
     ) {
-      fail(
-        'call this as `node scripts/release-plan.js --run-of <tag> ' +
-          '--workflow <file> --tag-commit <sha> --run-commit <sha>`.',
+      refuse(
+        'call this as `node scripts/release-plan.js --extension <tag> ' +
+          '--on-main true|false --tag-commit <sha> --run-commit <sha>`.',
       );
     }
     try {
-      holdToTag({
+      const { version } = planExtension({
         tag: argv[1],
+        extensionVersion: JSON.parse(
+          fs.readFileSync(path.join(ROOT, 'vscode', 'package.json'), 'utf8'),
+        ).version,
+        onMain: flags['--on-main'] === 'true',
         tagCommit: flags['--tag-commit'],
         runCommit: flags['--run-commit'],
-        workflow: flags['--workflow'],
       });
+      process.stdout.write(`version=${version}\n`);
     } catch (error) {
-      if (error instanceof PlanError) fail(error.message);
+      if (error instanceof PlanError) refuse(error.message);
       throw error;
     }
     return;
