@@ -550,7 +550,7 @@ const WOULD_LEAVE_LOCKED_ITEM_TITLE = `${WOULD_LEAVE_LOCKED_TITLE} with a file i
 const OPENED_TITLE = 'Opened on Canvas for a published file item here';
 const WOULD_OPEN_TITLE =
   'Would be opened on Canvas for a published file item here';
-const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item here';
+const CLOSED_TITLE = 'Locked on Canvas for an unpublished file item';
 
 const WOULD_LEAVE_RENAMED_TITLE =
   'Would be left on Canvas (renamed there while a file item is on it)';
@@ -604,7 +604,7 @@ const OUTSIDE_TITLE = 'Still on Canvas, in no module';
 const RENAMES_TITLE = 'Possible renames awaiting an answer';
 // The same two in a preview.
 const WOULD_CLOSE_TITLE =
-  'Would be locked on Canvas for an unpublished file item here';
+  'Would be locked on Canvas for an unpublished file item';
 const WOULD_LEAVE_OPEN_TITLE =
   'Open on Canvas, and would be left open, with an unpublished file item here';
 const WOULD_BE_BESIDE_TITLE =
@@ -1182,7 +1182,8 @@ function closedForItemLines(files, { ahead = false } = {}) {
 const onPages = (pages) => (pages.length > 0 ? `, on ${pages.join(', ')}` : '');
 
 /**
- * The ones a file item closed by a lock from the file it was on before. A sync
+ * The ones a file item closed by a lock from the file it was on before. The
+ * author reads `published: true` in that item, so its line says where it is not. A sync
  * writes that lock here. With `kept` it was a push, which does not, and which
  * could not tell that the item goes to another file.
  */
@@ -1190,14 +1191,17 @@ function movedLocks(files, { kept = false, ahead = false } = {}) {
   if (files.length === 0) return [];
   const one = files.length === 1;
   const lock =
-    `  ${one ? 'That item was' : 'Those items were'} on another file, which ` +
-    'was locked in Canvas since the last sync. On Canvas that unpublishes ' +
-    'the item, so ';
+    `  ${one ? 'It was' : 'Those items were'} on another file, which was ` +
+    'locked in Canvas since the last sync. On Canvas that unpublishes the ' +
+    'item, so ';
   return [
     ...files.map(
       ({ ref, fileId, pages, closedBy, maybe }) =>
         `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closedBy[0]} ` +
-        `${ahead ? 'would close' : 'closes'} it${onlyIf(maybe)}`,
+        `${ahead ? 'would close' : 'closes'} it${onlyIf(maybe)}. That item ` +
+        // A sync has written it here by now.
+        `${ahead || kept ? 'is' : 'was'} unpublished on Canvas, and ` +
+        'published here.',
     ),
     kept
       ? `${lock}${one ? 'its new file' : 'their new files'} ` +

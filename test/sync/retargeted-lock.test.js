@@ -145,9 +145,10 @@ describe('a push of a file item whose file was locked in Canvas', () => {
     assert.match(
       out,
       new RegExp(
-        'Locked on Canvas for an unpublished file item here\\n {2}- ' +
+        'Locked on Canvas for an unpublished file item\\n {2}- ' +
           `01-start/_files/second\\.docx \\(Canvas file ${second}\\); ` +
-          '01-start/02-word\\.md closes it\\n.*so its new file is closed as well',
+          '01-start/02-word\\.md closes it\\. That item is unpublished on Canvas, and ' +
+          'published here\\.\\n.*so its new file is closed as well',
       ),
     );
     assert.equal(rowOf(course).published, true);

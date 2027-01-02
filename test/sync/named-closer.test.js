@@ -41,7 +41,7 @@ function courseWith(t, states) {
 }
 
 const LINE =
-  /ocked on Canvas for an unpublished file item here\n {2}- [^;\n]*, on 01-start\/09-page\.md; (.*) closes? it\n(.*)/;
+  /ocked on Canvas for an unpublished file item\n {2}- [^;\n]*, on 01-start\/09-page\.md; (.*) closes? it\n(.*)/;
 const namedIn = (out) => {
   const [, items] = LINE.exec(out) ?? [];
   assert.ok(items, out);

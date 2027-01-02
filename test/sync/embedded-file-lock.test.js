@@ -2198,7 +2198,7 @@ describe('new bytes for a page whose file item went to another file', () => {
 
 describe('the heading over a locked file', () => {
   const BEFORE = 'Locked on Canvas, and left locked\n';
-  const FOR_ITEM = 'Locked on Canvas for an unpublished file item here\n';
+  const FOR_ITEM = 'Locked on Canvas for an unpublished file item\n';
 
   it('says so of one the run locked for an unpublished file item', async (t) => {
     // `p4f-g1b-push` and `p4f-g1c-push`: the file is new in that run.
@@ -2433,10 +2433,7 @@ describe('a new unpublished file item whose upload fails', () => {
     const out = await course.run('push');
     assert.equal(process.exitCode, 1);
     assert.ok(!isOpen(course), 'the run of the page locked it for the item');
-    assert.match(
-      out,
-      /on Canvas for an unpublished file item here\n.*closes it/,
-    );
+    assert.match(out, /on Canvas for an unpublished file item\n.*closes it/);
     assert.doesNotMatch(out, /somebody may have locked it/);
   });
 

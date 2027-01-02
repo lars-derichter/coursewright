@@ -578,6 +578,17 @@ describe('two file items that trade their binaries, one on a file somebody locke
   it('leave both closed in a sync, which takes the lock along as well', async (t) => {
     const course = await lockedAndTraded(t);
     const preview = await course.run('sync', { dryRun: true });
+    // The item reads `published: true` here, and the line says where it is not.
+    for (const ahead of [preview, await course.run('status')]) {
+      assert.match(
+        ahead,
+        new RegExp(
+          'Would be locked on Canvas for an unpublished file item\\n' +
+            ` {2}- ${TB}; ${T1} would close it\\. That item is unpublished on ` +
+            'Canvas, and published here\\.\\n',
+        ),
+      );
+    }
     const out = await course.run('sync');
     assert.equal(process.exitCode, 0);
     assert.equal(fileOf(course, T2).published, false);
@@ -589,7 +600,7 @@ describe('two file items that trade their binaries, one on a file somebody locke
     assert.match(
       out,
       new RegExp(
-        'Locked on Canvas for an unpublished file item here\\n' +
+        'Locked on Canvas for an unpublished file item\\n' +
           ` {2}- ${TB} \\(Canvas file \\d+\\); ${T1} closes it`,
       ),
     );

@@ -1972,10 +1972,10 @@ carries out and
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - A `push` or a `sync` that uploads a file an unpublished file item closes,
   while a page students can see shows it, names the file, the page and the item
-  under "Locked on Canvas for an unpublished file item here". A file the run
-  found locked is under "Locked on Canvas, and left locked". The report only
-  counted the items it updated, and only `npx coursewright validate` said that
-  students could not open the file. See
+  under "Locked on Canvas for an unpublished file item". A file the run found
+  locked is under "Locked on Canvas, and left locked". The report only counted
+  the items it updated, and only `npx coursewright validate` said that students
+  could not open the file. See
   [Troubleshooting](docs/troubleshooting.md#locked-on-canvas-in-the-report).
 - An upload that fails no longer leaves an unpublished file item marked as
   published in `.canvas-sync.json` while its file is still locked on Canvas. A
@@ -2129,7 +2129,7 @@ carries out and
   locked and renamed in Canvas. Nothing tells such a run that the item goes to
   another file, so it keeps the item closed, and it said only "1 item marked
   unpublished" under "Left alone". The file is under "Locked on Canvas for an
-  unpublished file item here" now, with the way to open it.
+  unpublished file item" now, with the way to open it.
 - A `push` names the file of a published file item that it closes for an
   unpublished one. That happened when somebody had opened the file of the
   unpublished item in Canvas and its `file_ref` then went to the file of the
@@ -2203,13 +2203,12 @@ carries out and
   a binary no other Canvas file has is kept as before, also when two items share
   one file, and when an upload in Canvas gave the file a new id.
 - The report no longer says to publish a file item that is gone on Canvas. Under
-  "Locked on Canvas for an unpublished file item here", the run that uploads a
-  file names the file item that closes it and said to publish that item and
-  sync. When somebody deleted the item in Canvas, that opens nothing: the file
-  keeps its lock, and the item stands under "Needs a decision" or "Orphaned
-  locally" until you say what becomes of it. The line now says so, and what does
-  open the file: deleting the file item here as well, or having a push make it
-  anew.
+  "Locked on Canvas for an unpublished file item", the run that uploads a file
+  names the file item that closes it and said to publish that item and sync.
+  When somebody deleted the item in Canvas, that opens nothing: the file keeps
+  its lock, and the item stands under "Needs a decision" or "Orphaned locally"
+  until you say what becomes of it. The line now says so, and what does open the
+  file: deleting the file item here as well, or having a push make it anew.
 - A file that stays locked for an unpublished page is named by the run that
   removes the unpublished file item on it. The lock was that of the item, Canvas
   keeps it, and no run opens a file for a page students cannot see. Nothing said
@@ -3006,10 +3005,10 @@ carries out and
   here closes it or somebody locked it in Canvas, nothing of one that somebody
   opened under an unpublished file item, and nothing of one that only an
   unpublished page shows. They do now, under "Would be locked on Canvas for an
-  unpublished file item here", "Locked on Canvas, and would be left locked" and
-  "Open on Canvas, and would be left open". A preview asks Canvas for a file
-  that a published page sends, as the run does: one request for each changed
-  file, and the list of the course's files once when one is new.
+  unpublished file item", "Locked on Canvas, and would be left locked" and "Open
+  on Canvas, and would be left open". A preview asks Canvas for a file that a
+  published page sends, as the run does: one request for each changed file, and
+  the list of the course's files once when one is new.
 - A run with `-m` keeps a file closed for a file item in a module outside the
   run that is still to be made and does not say `published: true`. It opened the
   file for the items it had, and the next run without `-m` closed it again and
@@ -3136,11 +3135,11 @@ carries out and
   question, a dry run of the prune and `status` now have "it is locked in
   Canvas" beside it, at a request a file at most. A prune that you confirm still
   deletes it.
-- "Locked on Canvas for an unpublished file item here" names the file items that
-  say `published: false` as what closes a file. Where several file items are on
-  one file it could name one that says `published: true`, and publishing that
-  one opened nothing. It names all of them when more than one says so, because
-  the file opens once each is published.
+- "Locked on Canvas for an unpublished file item" names the file items that say
+  `published: false` as what closes a file. Where several file items are on one
+  file it could name one that says `published: true`, and publishing that one
+  opened nothing. It names all of them when more than one says so, because the
+  file opens once each is published.
 - A `pull` writes `published: false` into a file item whose file another file
   item here closes, as a `sync` does. After a push it said "Canvas: 1 item
   published" under "Left alone" for such an item, on every run, although no push
@@ -3891,6 +3890,13 @@ carries out and
   nothing to tell the two apart by. The report says so now. A dry run and
   `status` say to open it first, and what to do when it is not yours; the run
   says where the text it had can be found.
+
+- **The preview of a lock names the item that closes the file as it is.** A
+  `status` or a dry run could say "Would be locked on Canvas for an unpublished
+  file item here" of a file whose item says `published: true` here: somebody had
+  locked the file it was on before, which unpublishes the item on Canvas. The
+  heading no longer says "here", in the report of a run either, and the line
+  says that the item is unpublished on Canvas, and published here.
 
 ### For Work on Coursewright Itself
 

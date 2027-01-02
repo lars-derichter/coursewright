@@ -130,7 +130,7 @@ function cellOf(course, out) {
   const file = course.canvas.file(rowOf(course).canvas_id);
   const named = [
     ['p', 'Closed with another file item on the same file'],
-    ['i', 'Locked on Canvas for an unpublished file item here'],
+    ['i', 'Locked on Canvas for an unpublished file item'],
     ['l', 'Locked on Canvas, and left locked with a file item on it'],
   ].filter(([, title]) => out.split('\n').includes(title));
   return (
@@ -242,7 +242,7 @@ function tradeCellOf(course, out, itemPath, ref) {
   };
   const named = [
     ['p', 'Closed with another file item on the same file'],
-    ['i', 'Locked on Canvas for an unpublished file item here'],
+    ['i', 'Locked on Canvas for an unpublished file item'],
     ['l', 'Locked on Canvas, and left locked with a file item on it'],
   ].filter(([, title]) => names(title));
   return (

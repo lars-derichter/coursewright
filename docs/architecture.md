@@ -1521,9 +1521,9 @@ run uploads is not found. An upload of a file that an unpublished file item here
 closes is named too, with each item that says `published: false`
 (`nameClosedUploads`), and not with one that is closed along with those: the
 counts of the report read as contents that students have. It has a heading of
-its own, "Locked on Canvas for an unpublished file item here", because the run
-stands behind that lock and only found the other. A file that is open under such
-a file item is named under "Open on Canvas with an unpublished file item here"
+its own, "Locked on Canvas for an unpublished file item", because the run stands
+behind that lock and only found the other. A file that is open under such a file
+item is named under "Open on Canvas with an unpublished file item here"
 (`leftOpen`), on a page or not. Somebody opened it in Canvas, and that state is
 weighed as that of any item: a `push` leaves it and says so, a `sync` and a
 `pull` write `published: true` here. A run that makes the module item of such a

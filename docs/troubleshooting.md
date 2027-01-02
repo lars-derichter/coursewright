@@ -834,17 +834,17 @@ file item. [The Lock of a File](architecture.md#the-lock-of-a-file) has the
 rules a run goes by. The report has four headings that start with these words. A
 dry run and `status` name the same files under "Locked on Canvas, and would be
 left locked", the same "with a file item on it", "Would lock on Canvas after
-all" and "Would be locked on Canvas for an unpublished file item here". What
-only an answer to the run can tell is in the report of the run alone: Canvas
-refuses a lock, or an upload gets no answer. A line that ends in "if that file
-has other contents than here" or "if that file has the contents of here already"
-is one that the run prints in that case alone. The run downloads the file to
-compare the two, and a preview does not.
+all" and "Would be locked on Canvas for an unpublished file item". What only an
+answer to the run can tell is in the report of the run alone: Canvas refuses a
+lock, or an upload gets no answer. A line that ends in "if that file has other
+contents than here" or "if that file has the contents of here already" is one
+that the run prints in that case alone. The run downloads the file to compare
+the two, and a preview does not.
 
-**"Locked on Canvas for an unpublished file item here".** The line ends in the
-name of the file item that closes the file. That item says `published: false`
-here, which closes the file for the page as well. The run that uploads the file
-says so, a first time or with new contents. Publish the item with
+**"Locked on Canvas for an unpublished file item".** The line names the file
+item that closes the file. That item says `published: false` here, which closes
+the file for the page as well. The run that uploads the file says so, a first
+time or with new contents. Publish the item with
 `npx coursewright publish <path>` and sync, or take the link off the page. When
 more file items on that file say `published: false`, the line names each, and
 the file opens once all of them are published: the command takes several paths.
@@ -857,14 +857,14 @@ that is gone. The same report names the item under "Needs a decision" or
 or have a push make the item anew, as that part of the report says, and the file
 takes the state the item has here.
 
-The report can add that this item was on another file, which was locked in
-Canvas since the last sync. Canvas shows that lock as the item being
-unpublished, so a `sync` that finds the item on a new file closes that one and
-writes `published: false` into the item. To open the file, publish the item as
-above. A `push` opens the new file, unless somebody renamed the old one in
-Canvas as well: then it cannot tell the two apart, and closes the new one. The
-next `sync` writes that here. To open the file, publish it in **Files** in the
-Canvas course.
+The line can say that this item is unpublished on Canvas, and published here. It
+was on another file then, which was locked in Canvas since the last sync. Canvas
+shows that lock as the item being unpublished, so a `sync` that finds the item
+on a new file closes that one and writes `published: false` into the item. To
+open the file, publish the item as above. A `push` opens the new file, unless
+somebody renamed the old one in Canvas as well: then it cannot tell the two
+apart, and closes the new one. The next `sync` writes that here. To open the
+file, publish it in **Files** in the Canvas course.
 
 **"Locked on Canvas, and left locked".** A page shows the file. The run found
 the lock and did not take it off. A `push` or a `sync` takes a lock off only
