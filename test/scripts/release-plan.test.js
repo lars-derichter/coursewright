@@ -146,14 +146,37 @@ describe('the npm dist-tag', () => {
     }
   });
 
+  it('is one of its own for a prerelease a newer version has overtaken', () => {
+    for (const [version, tags, distTag] of [
+      // By a later candidate, by another word, by its own stable version, by a
+      // later one, and by a prerelease of a later version.
+      ['2.0.0-rc.1', ['v2.0.0-rc.1', 'v2.0.0-rc.2'], 'release-2.0.0-rc.1'],
+      ['2.0.0-beta.2', ['v2.0.0-rc.1'], 'release-2.0.0-beta.2'],
+      ['2.0.0-rc.3', ['v2.0.0'], 'release-2.0.0-rc.3'],
+      ['2.0.5-rc.1', ['v2.0.4', 'v2.1.0'], 'release-2.0.5-rc.1'],
+      ['2.1.0-rc.1', ['v2.0.0', 'v3.0.0-beta.1'], 'release-2.1.0-rc.1'],
+      // Overtaken by nothing: its own tag, older ones and tags that are no
+      // version.
+      ['2.0.0-rc.2', ['v2.0.0-rc.1', 'v2.0.0-rc.2'], 'rc'],
+      ['2.0.0-rc.1', ['v1.10.0', 'v2.0.0-beta.9'], 'rc'],
+      ['2.1.0-rc.1', ['v2.0.0', 'v2.1.0-beta.1'], 'rc'],
+      ['2.0.0-rc.1', ['v2', 'v9', 'extension-v3.0.0'], 'rc'],
+    ]) {
+      assert.equal(distTagFor(version, tags), distTag, version);
+    }
+    // Its word has to be one npm takes all the same.
+    assert.throws(() => distTagFor('2.0.0-1', ['v2.0.0']), PlanError);
+  });
+
   it('never reads as a version or a range, which npm refuses', () => {
     // npm asks semver, which takes `v2-old` and refuses `v2.0` and `x`. A name
     // that opens with two letters and is no number is never a range.
     for (const tag of [
       distTagFor('2.0.5', ['v2.1.0']),
       distTagFor('10.20.30', ['v11.0.0']),
+      distTagFor('2.0.0-rc.1', ['v2.0.0-rc.2']),
     ]) {
-      assert.match(tag, /^release-\d+\.\d+\.\d+$/);
+      assert.match(tag, /^release-\d+\.\d+\.\d+(?:-rc\.1)?$/);
     }
   });
 
@@ -300,14 +323,35 @@ describe('the release plan', () => {
     );
     const behind = candidate(['v2.0.0-rc.1', 'v2.0.0-rc.2']);
     assert.equal(behind.starter, false);
+    assert.equal(behind.latest, false);
+    assert.equal(behind.prerelease, true);
+    assert.equal(behind.distTag, 'release-2.0.0-rc.1');
+    assert.equal(behind.majorTag, null);
     assert.equal(behind.notice.title, 'Leave latest alone');
+    assert.equal(
+      behind.notice.text,
+      '2.0.0-rc.2 is tagged, which is newer than 2.0.0-rc.1. So 2.0.0-rc.1 ' +
+        'takes the dist-tag release-2.0.0-rc.1, rc stays where it is, and ' +
+        'the starter is left alone. If npm had the version before this run, ' +
+        'its dist-tags are what they were. npm install ' +
+        'coursewright@2.0.0-rc.1 installs it.',
+    );
     const after = candidate(['v2.0.0', 'v2.1.0-rc.1'], '2.1.0-rc.1');
     assert.equal(after.starter, true);
     assert.equal(after.notice.title, 'latest stays on 2.0.0');
     assert.doesNotMatch(after.notice.text, /npm dist-tag/);
+    assert.match(after.notice.text, /under the dist-tag rc\.$/);
     const patch = candidate(['v2.0.4', 'v2.1.0'], '2.0.5-rc.1');
     assert.equal(patch.starter, false);
     assert.equal(patch.notice.title, 'latest stays on 2.1.0');
+    assert.match(
+      patch.notice.text,
+      /takes the dist-tag release-2\.0\.5-rc\.1,/,
+    );
+    // Overtaken by a prerelease while `latest` is on a stable version.
+    const older = candidate(['v2.0.0', 'v2.1.0-rc.2'], '2.1.0-rc.1');
+    assert.equal(older.notice.title, 'latest stays on 2.0.0');
+    assert.match(older.notice.text, /^2\.1\.0-rc\.2 is tagged/);
   });
 
   it('publishes a prerelease under its identifier, from any branch', () => {

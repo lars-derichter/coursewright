@@ -136,6 +136,18 @@ describe('the changelog a release argument names', () => {
     assert.match(preface, /npm install coursewright@2\.0\.0-rc\.2/);
   });
 
+  it('names no dist-tag that holds another version', () => {
+    // release.yml hands over the one the plan gave. A candidate that a newer
+    // one has overtaken is not what `rc` installs.
+    assert.match(prereleasePreface('2.0.0-rc.1', 'rc'), /`rc` dist-tag/);
+    const preface = prereleasePreface('2.0.0-rc.1', 'release-2.0.0-rc.1');
+    assert.doesNotMatch(preface, /dist-tag/);
+    assert.match(
+      preface,
+      /^A prerelease of Coursewright, published on npm: `npm install coursewright@2\.0\.0-rc\.1`\. These/,
+    );
+  });
+
   it('says where the prerelease of the extension is', () => {
     // release.yml's `extension` job attaches it under this name.
     const preface = prereleasePreface('2.0.0-rc.2');
@@ -148,8 +160,8 @@ describe('the changelog a release argument names', () => {
 });
 
 describe('the notes the release workflow publishes', () => {
-  const run = (argument) =>
-    cp.spawnSync(process.execPath, [SCRIPT, argument], { encoding: 'utf8' });
+  const run = (...args) =>
+    cp.spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 
   it('are the Unreleased section, prefaced, for a prerelease tag', () => {
     const changelog = require('fs').readFileSync(
@@ -168,6 +180,22 @@ describe('the notes the release workflow publishes', () => {
     const preface = `${prereleasePreface('99.0.0-beta.1')}\n\n`;
     assert.ok(result.stdout.startsWith(preface), result.stdout.slice(0, 400));
     assert.equal(result.stdout.slice(preface.length).trim(), unreleased);
+    const given = (distTag) =>
+      run('v99.0.0-beta.1', '--dist-tag', distTag).stdout.split('\n')[0];
+    assert.equal(given('beta'), preface.split('\n')[0]);
+    assert.doesNotMatch(given('release-99.0.0-beta.1'), /dist-tag/);
+  });
+
+  it('refuse a flag they do not know, and one without its value', () => {
+    for (const args of [
+      ['--dist-tag'],
+      ['--dist-tag', ''],
+      ['--other', 'beta'],
+    ]) {
+      const result = run('v99.0.0-beta.1', ...args);
+      assert.equal(result.status, 1, args.join(' '));
+      assert.match(result.stderr, /^changelog-section: call this /);
+    }
   });
 
   it('refuse a stable tag with no section of its own', () => {

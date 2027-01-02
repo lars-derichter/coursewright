@@ -744,6 +744,13 @@ describe('the npm publish', () => {
       jobs.publish.env.DIST_TAG,
       '${{ needs.plan.outputs.dist_tag }}',
     );
+    // The notes name it, so they get it from the plan as well.
+    const notes = jobs.release.steps.find((step) => step.id === 'notes');
+    assert.equal(notes.env.DIST_TAG, '${{ needs.plan.outputs.dist_tag }}');
+    assert.match(
+      notes.run,
+      /changelog-section\.js "\$TAG" --dist-tag "\$DIST_TAG" > /,
+    );
   });
 
   it('checks out the tag in every job, never the branch a manual run names', () => {

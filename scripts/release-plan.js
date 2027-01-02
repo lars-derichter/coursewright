@@ -29,12 +29,15 @@ const path = require('path');
  *   Its GitHub release is not the Latest one and the starter is left alone. The
  *   whole version is in the name, so no later patch moves it. npm refuses a
  *   dist-tag that reads as a version range, which is why it opens with a word.
- * - The starter follows a prerelease too, on a branch of its own, but not one
- *   with a newer version already tagged.
  * - A prerelease (`2.0.0-beta.1`) is published under its first identifier
  *   (`beta`), and is cut from `develop` or anywhere else. The identifier has
  *   to be letters, and not `latest`: npm refuses a dist-tag that reads as a
  *   version range, and `2.0.0-1` would offer it `1`.
+ * - A prerelease with a newer version of any kind already tagged, 2.0.0-rc.1
+ *   after 2.0.0-rc.2, is published under `release-2.0.0-rc.1` for the same
+ *   reason as an older stable version: `rc` would go back to it.
+ * - The starter follows a prerelease too, on a branch of its own, but not one
+ *   that has been overtaken like that.
  * - The major tag moves to a stable version of that major unless a newer
  *   stable version of it is already tagged (a patch to an older minor would
  *   otherwise pull every course back), and to a prerelease only while that
@@ -181,9 +184,22 @@ function isOlder(a, b) {
 }
 
 /**
- * The dist-tag a version is published under: `latest` for a stable version
- * that no newer stable one among `tags` has overtaken, one of its own for a
- * stable version that has been, and the first prerelease identifier otherwise.
+ * The newest version among `tags` that has overtaken this one, as text, or
+ * null. For a stable version only a stable one counts, since a prerelease of
+ * the next takes nothing from it; for a prerelease any newer version does.
+ */
+function overtakenBy(version, tags) {
+  const newest =
+    parseVersion(version).prerelease.length === 0
+      ? newestStable(tags)
+      : (versionsOf(tags).at(-1)?.version ?? null);
+  return newest && isOlder(version, newest) ? newest : null;
+}
+
+/**
+ * The dist-tag a version is published under: `latest` for a stable version and
+ * the first prerelease identifier for a prerelease, or one of its own,
+ * `release-<version>`, when a newer version among `tags` has overtaken it.
  *
  * @throws {PlanError} for a prerelease identifier npm would refuse or that
  *   would overwrite `latest`.
@@ -196,10 +212,8 @@ function distTagFor(version, tags = []) {
         'prerelease, as in 2.1.0 or 2.0.0-beta.1',
     );
   }
-  if (parsed.prerelease.length === 0) {
-    const newest = newestStable(tags);
-    return newest && isOlder(version, newest) ? `release-${version}` : 'latest';
-  }
+  const ownTag = overtakenBy(version, tags) && `release-${version}`;
+  if (parsed.prerelease.length === 0) return ownTag || 'latest';
   const [identifier] = parsed.prerelease;
   if (!/^[a-z]{2,}$/.test(identifier) || identifier === 'latest') {
     throw new PlanError(
@@ -209,7 +223,7 @@ function distTagFor(version, tags = []) {
         '2.0.0-beta.1 or 2.0.0-rc.1.',
     );
   }
-  return identifier;
+  return ownTag || identifier;
 }
 
 /**
@@ -266,22 +280,26 @@ function latestNotice({ version, prerelease, distTag, latest, tags }) {
         `is left alone. npm install coursewright@${version} installs it.`,
     };
   }
+  const newer = overtakenBy(version, tags);
+  const overtaken =
+    newer &&
+    `${newer} is tagged, which is newer than ${version}. So ${version} takes ` +
+      `the dist-tag ${distTag}, ${parseVersion(version).prerelease[0]} stays ` +
+      'where it is, and the starter is left alone. If npm had the version ' +
+      'before this run, its dist-tags are what they were. ' +
+      `npm install coursewright@${version} installs it.`;
   const published = tags.filter(
     (tag) => (parseVersion(tag.slice(1)) || {}).major >= FIRST_PUBLISHED_MAJOR,
   );
   if (newestStable(published)) {
     return {
       title: `latest stays on ${stable}`,
-      text: `${version} is a prerelease, under the dist-tag ${distTag}.`,
+      text:
+        overtaken ||
+        `${version} is a prerelease, under the dist-tag ${distTag}.`,
     };
   }
-  const newest = versionsOf(tags).at(-1);
-  if (newest && isOlder(version, newest.version)) {
-    return {
-      title: 'Leave latest alone',
-      text: `${newest.version} is tagged, which is newer than ${version}.`,
-    };
-  }
+  if (overtaken) return { title: 'Leave latest alone', text: overtaken };
   return {
     title: `Move latest to ${version}`,
     text:
@@ -381,14 +399,13 @@ function planRelease({
         'prerelease is cut from develop. See docs/contributing.md#releasing.',
     );
   }
-  const newest = versionsOf(tags).at(-1);
   return {
     version,
     prerelease,
     distTag,
     latest,
     // `next` would go back for a prerelease that a later version has passed.
-    starter: prerelease ? !newest || !isOlder(version, newest.version) : latest,
+    starter: !overtakenBy(version, tags),
     majorTag: majorTagFor(version, tags),
     notice: latestNotice({ version, prerelease, distTag, latest, tags }),
   };

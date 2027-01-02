@@ -213,8 +213,9 @@ jobs:
       - id: notes
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
+          DIST_TAG: ${{ needs.plan.outputs.dist_tag }}
         run: |
-          node scripts/changelog-section.js "$TAG" > "$RUNNER_TEMP/notes.md"
+          node scripts/changelog-section.js "$TAG" --dist-tag "$DIST_TAG" > "$RUNNER_TEMP/notes.md"
           echo "path=$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
 
       # Re-running this workflow on a tag that already has its release is a

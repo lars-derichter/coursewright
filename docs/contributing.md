@@ -668,6 +668,12 @@ branch of its own, 2.0.5 cut from `v2.0.4` when `main` is at 2.1.0, is refused:
 there is no maintenance release. Such a fix goes out in the next version of the
 newest line.
 
+A prerelease with a newer version of any kind already tagged, 2.0.0-rc.1 run
+late or once more when 2.0.0-rc.2 is out, moves as little: npm gets it under
+`release-2.0.0-rc.1`, `rc` stays on the newer candidate, and the starter and
+`v2` stay. A version npm already has keeps the dist-tags it has, whatever a
+later run says.
+
 The workflow does not move `v2`. The token a workflow gets cannot move a tag
 onto a commit that changes a file under `.github/workflows/`, which most
 releases do, so step 7 is yours.

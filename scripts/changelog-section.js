@@ -81,13 +81,19 @@ function releaseFor(argument) {
  * section still being written: what it is, how to install it, and where its
  * VS Code extension is, which the release workflow's `extension` job attaches
  * to the release. The dist-tag comes from `release-plan.js`, which the publish
- * job takes it from too.
+ * job takes it from too. The workflow passes the one the plan gave it, and a
+ * version that a newer one has overtaken, which does not get its word's
+ * dist-tag, has none in its notes: `npm install coursewright@<version>` is
+ * what installs it.
  */
-function prereleasePreface(version) {
+function prereleasePreface(version, distTag) {
   const { distTagFor } = require('./release-plan.js');
+  const own = distTagFor(version);
+  const under =
+    (distTag || own) === own ? ` under the \`${own}\` dist-tag` : '';
   return (
-    `A prerelease of Coursewright, published on npm under the ` +
-    `\`${distTagFor(version)}\` dist-tag: \`npm install coursewright@${version}\`. ` +
+    `A prerelease of Coursewright, published on npm${under}: ` +
+    `\`npm install coursewright@${version}\`. ` +
     'These notes are the changes made so far towards the next release.\n\n' +
     `The VS Code extension for this prerelease, version ${version}, is ` +
     'attached below as `coursewright.vsix`: install it with ' +
@@ -102,7 +108,16 @@ module.exports = { sectionFor, releaseFor, prereleasePreface };
 // Run directly, this prints the section to stdout so a workflow can redirect
 // it into a notes file. Required as a module, it exports the parser alone.
 if (require.main === module) {
-  const argument = process.argv[2];
+  const [argument, ...flags] = process.argv.slice(2);
+  if (
+    flags.length > 0 &&
+    (flags.length !== 2 || flags[0] !== '--dist-tag' || !flags[1])
+  ) {
+    fail(
+      'call this as `node scripts/changelog-section.js <tag>`, with ' +
+        '`--dist-tag <dist-tag>` for the one a prerelease goes out under.',
+    );
+  }
   if (!argument) {
     fail(
       'no version given. Call this with the release version or its tag, ' +
@@ -133,6 +148,8 @@ if (require.main === module) {
   }
 
   process.stdout.write(
-    prerelease ? `${prereleasePreface(version)}\n\n${body}\n` : `${body}\n`,
+    prerelease
+      ? `${prereleasePreface(version, flags[1])}\n\n${body}\n`
+      : `${body}\n`,
   );
 }
