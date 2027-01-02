@@ -572,6 +572,35 @@ describe('VS Code extension: activated, and run', () => {
       ]);
     });
 
+    it('refuses to merge the source into itself, before the confirmation', async () => {
+      // The menu offers Merge with Source on the source's own row too, and the
+      // CLI refuses such a merge, which used to come after the confirmation.
+      await registered['coursewright.mergeSetSource']({ filePath: source() });
+      events = [];
+      answers.warning = 'Merge';
+      await registered['coursewright.mergeWithSource']({ filePath: source() });
+      assert.deepEqual(of('warning'), [], 'nothing to confirm');
+      assert.deepEqual(spawns, []);
+      assert.deepEqual(
+        of('error').map(({ text }) => text),
+        [
+          'Coursewright: "Source Page" is the merge source itself. Right-click another item to merge it into, or run "Coursewright: Clear Merge Source" to cancel.',
+        ],
+      );
+      // The source stays set, for the item it was meant for.
+      assert.deepEqual(contextKeys(), []);
+      await registered['coursewright.mergeWithSource']({ filePath: target() });
+      assert.equal(of('warning').length, 1);
+      assert.deepEqual(spawns[0].args.slice(1), [
+        'merge-items',
+        '--source',
+        source(),
+        '--target',
+        target(),
+        '--yes',
+      ]);
+    });
+
     it('drops a source that was deleted, on the next tree refresh', async () => {
       await registered['coursewright.mergeSetSource']({ filePath: source() });
       fs.rmSync(source());

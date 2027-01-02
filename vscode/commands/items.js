@@ -288,6 +288,17 @@ function registerItemCommands({
     const sourcePath = mergeSource.filePath;
     const targetPath = treeItem.filePath;
 
+    // The menu offers this entry on every page and assignment while a source
+    // is set, the source's own row included: a `when` clause knows a row by
+    // its kind, not by its path. The CLI refuses to merge an item into itself,
+    // so say it here, before the confirmation, and leave the source set.
+    if (sourcePath === targetPath) {
+      vscode.window.showErrorMessage(
+        `Coursewright: "${itemDisplayName(sourcePath)}" is the merge source itself. Right-click another item to merge it into, or run "Coursewright: Clear Merge Source" to cancel.`,
+      );
+      return;
+    }
+
     // Before the source is dropped: a cancelled merge leaves it armed, so the
     // author can go straight to another target instead of setting it again.
     if (!(await confirmMerge(sourcePath, targetPath))) return;

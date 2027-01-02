@@ -3613,6 +3613,10 @@ carries out and
   source for the target as well.** Choosing it again ended in "Source and target
   must be different files", after the confirmation. Where it is the only item in
   the folder you pick, a message says that there is nothing to merge it with.
+- **Merge with Source on the source's own row says at once that it is the
+  source.** The menu offers the entry on that row too, and it asked you to
+  confirm a merge of the item into itself before Coursewright refused it. The
+  source stays set for the row you meant.
 - **Open in Canvas opens a web address only.** The address comes from
   `CANVAS_API_URL` in `.env`, a file that comes with the folder, and whatever
   stood there went to the system's handler, which opens a `file:` address as

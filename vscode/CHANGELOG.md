@@ -131,6 +131,9 @@ that range.
   Preview its own: the port in its line is a number.
 - **Merge Items** in the palette no longer offers the item picked as the source
   for the target as well, and says so when a folder holds no other.
+- **Merge with Source** on the row that is the source itself says so before it
+  asks for a confirmation, and leaves the source set. It used to ask first and
+  fail after.
 - **Open in Canvas** opens a web address only, as **Open External Link** does. A
   `CANVAS_API_URL` in `.env` that does not start with `http://` or `https://` is
   not opened, and a message says so.

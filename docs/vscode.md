@@ -265,7 +265,8 @@ output in the shared terminal instead:
   removed. **Coursewright: Clear Merge Source**, in the same menu and the title
   bar's dropdown while a source is set, cancels the first step. A source that is
   moved, renamed or deleted before the second step is cleared, with a message
-  saying so.
+  saying so. **Merge with Source** on the source's own row says that the item is
+  the source and merges nothing; the source stays set.
 - **Publish** and **Unpublish**: see
   [Published and Unpublished Rows](#published-and-unpublished-rows)
 - **Coursewright: Export Item to PDF/DOCX...**: export the item, or
