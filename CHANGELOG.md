@@ -3972,6 +3972,10 @@ carries out and
   `course/`, `[key]: ../../sources/key.pdf`, where a link uses it, as it did for
   an image.
 
+- It names that line where nothing on the page uses the definition as well: the
+  website build stops on such a definition all the same, and the message had the
+  page alone.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

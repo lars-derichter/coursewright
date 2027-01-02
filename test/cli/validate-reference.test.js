@@ -236,11 +236,10 @@ describe('validateModules: a link behind a reference, from the page', () => {
       it(`is one error when it leads out of course/ to ${what}, in ${file}`, (t) => {
         const { errors } = validate(t, body, file);
         assert.equal(errors.length, 1, errors.join('\n'));
-        // The line of the definition, where anything on the page uses it.
-        const line = body.startsWith('Hi') ? '' : ':7';
+        // The line of the definition, whether anything on the page uses it.
         assert.ok(
           errors[0].startsWith(
-            `01-intro/${file}${line}: reference-style definition ${address} resolves ` +
+            `01-intro/${file}:7: reference-style definition ${address} resolves ` +
               'outside course/',
           ),
           errors[0],
@@ -253,6 +252,33 @@ describe('validateModules: a link behind a reference, from the page', () => {
     const body = '[a][r] ![b](../../key.png)\n\nMore.\n\n[r]: ../../key.png';
     const { errors } = validate(t, body);
     assert.match(errors.join('\n'), /01-one\.md:9: reference-style definition/);
+  });
+
+  it('names the line of one that nothing uses, each its own', (t) => {
+    const body =
+      'A paragraph\nof two lines, with [a][r].\n\n' +
+      '[r]: ../../key.png\n[s]: ../../sources/key.pdf\n\n' +
+      '> [t]: ../../secret.md';
+    for (const text of [body, body.replaceAll('\n', '\r\n')]) {
+      const { errors } = validate(t, text);
+      assert.deepEqual(
+        errors.map(
+          (line) => /^[^ ]+ reference-style definition [^ ]+/.exec(line)[0],
+        ),
+        [
+          '01-intro/01-one.md:8: reference-style definition ../../key.png',
+          '01-intro/01-one.md:9: reference-style definition ../../sources/key.pdf',
+          '01-intro/01-one.md:11: reference-style definition ../../secret.md',
+        ],
+      );
+    }
+  });
+
+  it('names the first line of an address that two definitions have', (t) => {
+    const body = 'Hi\n\n[r]: ../../key.png\n\n[s]: ../../key.png';
+    const { errors } = validate(t, body);
+    assert.equal(errors.length, 1, errors.join('\n'));
+    assert.match(errors[0], /01-one\.md:7: reference-style definition/);
   });
 
   it('says nothing of a definition in an .mdx page the build takes', (t) => {

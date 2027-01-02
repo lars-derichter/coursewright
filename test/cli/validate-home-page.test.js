@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe('validate: a page beside the modules', () => {
-  for (const [what, body, message] of [
+  for (const [what, body, message, line] of [
     [
       'a page that is not there',
       '[x](01-a/09-gone.md)',
@@ -53,7 +53,8 @@ describe('validate: a page beside the modules', () => {
     ['an image that is not there', '![x](_files/no.png)', /not found: _files/],
     ['an address from the root', '[x](/no.pdf)', /static\/ has no no\.pdf$/],
     ['a file behind a reference', '[x][r]\n\n[r]: _files/plan.pdf', /inline/],
-    ['a definition out of the course', '[r]: ../a.pdf', /resolves outside/],
+    // With its line, which a definition has whether anything uses it.
+    ['a definition out of the course', '[r]: ../a.pdf', /resolves outside/, 6],
     ['a file out of the course', '[x](../a.pdf)', /resolves outside/],
     ['a file on this computer', '[x](file:///a.pdf)', /your own computer/],
     ['a malformed address', '[x](50%.md)', /malformed link/],
@@ -67,7 +68,8 @@ describe('validate: a page beside the modules', () => {
         });
         assert.equal(status, 1);
         assert.equal(found.length, 1, found.join('\n'));
-        assert.ok(found[0].startsWith(`✗ ${file}: `), found[0]);
+        const at = line ? `${file}:${line}` : file;
+        assert.ok(found[0].startsWith(`✗ ${at}: `), found[0]);
         assert.match(found[0], message);
       });
     }

@@ -76,6 +76,7 @@ const {
   isComment,
 } = require('../lib/convert/comment-addresses');
 const { definedTargets } = require('../lib/convert/defined-targets');
+const { linkDefinitions } = require('../lib/convert/definitions');
 const { inlineAddresses } = require('../lib/convert/link-target');
 const { commentsMdxStopsOn } = require('../lib/convert/mdx-comments');
 const {
@@ -525,11 +526,18 @@ function addressProblems(
     courseDir,
     projectRoot,
   });
-  // About the definition and no link, so its own line, whatever uses it.
+  // About the definition and no link, so its own line, whatever uses it, and
+  // where nothing does: `definedTargets` leaves those out, so each definition
+  // of the page is asked first, the first of an address last.
   const linesOutside = new Map(
     definedOutside.size === 0
       ? []
-      : definedTargets(raw).map(({ target, line }) => [target, `:${line}`]),
+      : [
+          ...linkDefinitions(body)
+            .map(({ href, line }) => [href, linesBefore(raw, body) + line])
+            .reverse(),
+          ...definedTargets(raw).map(({ target, line }) => [target, line]),
+        ].map(([address, line]) => [address, `:${line}`]),
   );
   for (const address of definedOutside) {
     errors.push(
