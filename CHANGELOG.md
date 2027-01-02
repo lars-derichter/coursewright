@@ -4049,11 +4049,12 @@ carries out and
   goes out under `release-2.0.5`, and a prerelease that a newer version has
   overtaken under `release-2.0.0-rc.1`, so its word's dist-tag stays on the
   newer one. The job refuses a tag that is not the version in `package.json`, a
-  version npm would rewrite, such as `2.0.0-beta.01`, and a stable tag that is
-  not on `main`. A prerelease is cut from `develop`, its GitHub release is
-  marked as one with `## Unreleased` as its notes, and it does not publish the
-  site. `v2` is moved by hand, when the run's notice says to: the workflow's
-  token cannot move a tag onto a commit that changes a workflow. See
+  version npm would rewrite, such as `2.0.0-beta.01`, a prerelease word npm
+  reads as a version range, such as `vx`, and a stable tag that is not on
+  `main`. A prerelease is cut from `develop`, its GitHub release is marked as
+  one with `## Unreleased` as its notes, and it does not publish the site. `v2`
+  is moved by hand, when the run's notice says to: the workflow's token cannot
+  move a tag onto a commit that changes a workflow. See
   [Releasing](docs/contributing.md#releasing).
 - The Canvas code has a boundary inside the package. Its seven commands and
   their helpers moved to `cli/canvas/`, which registers them through

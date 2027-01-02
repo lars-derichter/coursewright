@@ -200,6 +200,47 @@ describe('the npm dist-tag', () => {
       assert.throws(() => distTagFor(version), PlanError, version);
     }
   });
+
+  it('refuses a word npm reads as a range, and says what to use', () => {
+    // `npm publish` (lib/commands/publish.js) refuses a tag for which
+    // semver.validRange gives an answer, and the publish comes after the
+    // GitHub release. Docusaurus depends on the same semver.
+    const semver = require(
+      require.resolve('semver', {
+        paths: [path.dirname(require.resolve('@docusaurus/core/package.json'))],
+      }),
+    );
+    const letters = [...'abcdefghijklmnopqrstuvwxyz'];
+    const two = letters.flatMap((a) => letters.map((b) => a + b));
+    const words = [
+      ...two,
+      ...two.flatMap((word) => letters.map((c) => word + c)),
+      ...['vvvx', 'vvvvx', 'vxv', 'xxvx', 'vvxx', 'next', 'canary', 'dev'],
+    ];
+    const ranges = [];
+    for (const word of words) {
+      if (semver.validRange(word)) {
+        ranges.push(word);
+        assert.throws(
+          () => distTagFor(`2.0.0-${word}.1`),
+          (error) =>
+            error instanceof PlanError &&
+            error.message.includes(`npm reads "${word}" as a version range`) &&
+            /Use alpha, beta or rc, as in 2\.0\.0-beta\.1 or 2\.0\.0-rc\.1\.$/.test(
+              error.message,
+            ),
+          word,
+        );
+      } else {
+        assert.equal(distTagFor(`2.0.0-${word}.1`), word);
+      }
+    }
+    assert.deepEqual(ranges, ['vx', 'vvx', 'vvvx', 'vvvvx']);
+    // The dist-tags an overtaken version gets are none.
+    for (const own of ['release-2.0.5', 'release-2.0.0-rc.1']) {
+      assert.equal(semver.validRange(own), null, own);
+    }
+  });
 });
 
 describe('the moving major tag', () => {

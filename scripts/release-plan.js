@@ -32,7 +32,8 @@ const path = require('path');
  * - A prerelease (`2.0.0-beta.1`) is published under its first identifier
  *   (`beta`), and is cut from `develop` or anywhere else. The identifier has
  *   to be letters, and not `latest`: npm refuses a dist-tag that reads as a
- *   version range, and `2.0.0-1` would offer it `1`.
+ *   version range, and `2.0.0-1` would offer it `1`. `vx` is letters and a
+ *   range all the same, and refused here too.
  * - A prerelease with a newer version of any kind already tagged, 2.0.0-rc.1
  *   after 2.0.0-rc.2, is published under `release-2.0.0-rc.1` for the same
  *   reason as an older stable version: `rc` would go back to it.
@@ -99,6 +100,16 @@ const FIRST_MOVING_MAJOR = 2;
 
 /** The first major that is an npm package: 1.x was a repository to copy. */
 const FIRST_PUBLISHED_MAJOR = 2;
+
+/**
+ * The words that npm reads as a version range: `x`, which stands for any
+ * number, and the `v`s a range may have in front of it. `npm publish` and `npm
+ * dist-tag add` refuse a dist-tag for which `semver.validRange` has an answer
+ * (`lib/commands/publish.js` and `dist-tag.js` of npm 11), and the GitHub
+ * release would be out by then. The test asks semver about every word of two
+ * and three letters.
+ */
+const RANGE_WORD = /^v*x$/;
 
 class PlanError extends Error {}
 
@@ -215,6 +226,15 @@ function distTagFor(version, tags = []) {
   const ownTag = overtakenBy(version, tags) && `release-${version}`;
   if (parsed.prerelease.length === 0) return ownTag || 'latest';
   const [identifier] = parsed.prerelease;
+  if (RANGE_WORD.test(identifier)) {
+    throw new PlanError(
+      `${version} would be published under the dist-tag ` +
+        `${JSON.stringify(identifier)}, and npm reads ` +
+        `${JSON.stringify(identifier)} as a version range, which it refuses ` +
+        'as a dist-tag. Use alpha, beta or rc, as in 2.0.0-beta.1 or ' +
+        '2.0.0-rc.1.',
+    );
+  }
   if (!/^[a-z]{2,}$/.test(identifier) || identifier === 'latest') {
     throw new PlanError(
       `${version} would be published under the dist-tag ` +
