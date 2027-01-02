@@ -385,7 +385,25 @@ describe('coursewright new', () => {
       run.stderr,
       /No git repository was made: git is not installed/,
     );
-    assert.match(run.stderr, /git init --initial-branch=main/);
+    // What `new` runs itself: git before 2.28 knows no --initial-branch.
+    const hint =
+      /run these in the course folder:\n {2}(git init)\n {2}(git symbolic-ref HEAD refs\/heads\/main)\n/.exec(
+        run.stderr,
+      );
+    assert.ok(hint, run.stderr);
+    assert.doesNotMatch(run.stderr, /initial-branch/);
+    // They give the repository `new` would have made.
+    for (const command of hint.slice(1)) {
+      const [program, ...args] = command.split(' ');
+      assert.equal(
+        spawnSync(program, args, { cwd: path.join(dir, 'web') }).status,
+        0,
+      );
+    }
+    assert.equal(
+      fs.readFileSync(path.join(dir, 'web', '.git', 'HEAD'), 'utf8').trim(),
+      'ref: refs/heads/main',
+    );
     assert.ok(npm.called(), 'npm did not run');
     assert.doesNotMatch(run.stdout, /git commit/);
   });

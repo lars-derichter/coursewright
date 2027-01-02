@@ -65,21 +65,24 @@ const BANNER =
   'tools that build the website on this computer, not in the pages your ' +
   'students read. Never run `npm audit fix --force`: it can break the course.';
 
-/** What `git init` is called with: the branch the course's workflows run on. */
-const GIT_INIT = ['init', '--initial-branch=main'];
-
-/** That branch. */
+/** The branch the course's workflows run on. */
 const BRANCH = 'main';
 
 /**
- * What this command runs in place of `GIT_INIT`, which is what the author is
- * told to type and needs git 2.28: a repository, and then its first branch by
- * name, since no commit is on the other one yet. Every git knows both.
+ * What git is called with, here and by an author who has to do it by hand: a
+ * repository, and then its first branch by name, since no commit is on the
+ * other one yet. Every git knows both; `git init --initial-branch` needs 2.28.
  */
 const GIT_STEPS = [
   ['init', '--quiet'],
   ['symbolic-ref', 'HEAD', `refs/heads/${BRANCH}`],
 ];
+
+/** Those as the author types them: `--quiet` is for what this command reads. */
+const gitByHand = () =>
+  GIT_STEPS.map(
+    (step) => `\n  git ${step.filter((arg) => arg !== '--quiet').join(' ')}`,
+  ).join('');
 
 /**
  * What a folder may hold and still be empty to whoever made it: a file the
@@ -272,7 +275,7 @@ function startHistory(target) {
     line:
       `No git repository was made: ${why}. The course works without one. ` +
       'To keep its history, install git (https://git-scm.com/downloads), ' +
-      `then run this in the course folder: git ${GIT_INIT.join(' ')}`,
+      `then run these in the course folder:${gitByHand()}`,
   };
 }
 
