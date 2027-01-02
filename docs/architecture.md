@@ -2319,7 +2319,9 @@ hidden.
   and what to do next. `explained` in `cli/canvas/explain.js` wraps every Canvas
   command, so an error no command caught still ends in those words. The request,
   Canvas's answer and the stack show with `--verbose`. The client takes the
-  token out of an answer before it goes into an error.
+  token out of an answer before it goes into an error. What an action of a run
+  could not do is in `lib/sync/failures.js`, which has words for every action
+  there is and names the file whose upload failed.
 - **Rate limiting**: pauses 1 second when `x-rate-limit-remaining` drops
   below 50.
 - **File transfers**: the bytes of an upload or a download stream between disk

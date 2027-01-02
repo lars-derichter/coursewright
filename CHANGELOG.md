@@ -3875,6 +3875,15 @@ carries out and
   waits on Canvas, and any other change that waits is "not updated", "not
   created" or "not moved".
 
+- **A run says what it could not do in words an author knows.** A push whose
+  connection was lost said "update-canvas-item failed for 01-intro/02-word.md",
+  which names a step of the program and not the upload that failed. It now says
+  "could not upload 01-intro/\_files/word.docx to Canvas for
+  01-intro/02-word.md", and what else can fail has words of its own: "could not
+  update the page …", "could not unpublish the file item …", "could not write
+  `published: false` for … here". A connection that is lost during the upload
+  itself says so as well, instead of "fetch failed".
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

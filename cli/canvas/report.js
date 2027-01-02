@@ -2471,10 +2471,12 @@ function printErrors(errors, { tag, renames, metBy }) {
     `\n[${tag}] ${count}${metBy ? ` that a ${metBy} would meet` : ''}:`,
   );
   for (const failure of errors) {
+    const { itemPath, folder } = failure.action;
+    const name = itemPath ? at(itemPath) : folder;
     log.error(
-      // A run-wide failure — the icon upload — names no path and no folder,
-      // so it falls back to its own name rather than printing "undefined".
-      `  - ${visible(failure.action.itemPath ? at(failure.action.itemPath) : failure.action.folder || failure.action.type)}: ${failure.error}` +
+      // A failure of the whole run, the upload of the icons, is about no path
+      // and no folder, and says itself what it is about.
+      `  - ${name ? `${visible(name)}: ` : ''}${failure.error}` +
         `${failure.maybe ? `${/[.!?]$/.test(failure.error) ? '' : '.'} ${failure.maybe}` : ''}`,
     );
   }
