@@ -319,7 +319,16 @@ describe('coursewright new', () => {
       'scripts/own.js':
         "require('fs').writeFileSync(require('path').join(__dirname, 'ran'), '');\nexports.register = () => {};\n",
     });
-    const named = (output) => assert.ok(output.includes(project.dir), output);
+    // Found from the target, the project is named by its path on disk, which
+    // on Windows spells out a folder the temp directory gives in its short
+    // form (`RUNNER~1` on a CI runner); found from where the run is, by the
+    // spelling of that. Either names the folder.
+    const spellings = [project.dir, fs.realpathSync.native(project.dir)];
+    const named = (output) =>
+      assert.ok(
+        spellings.some((spelling) => output.includes(spelling)),
+        output,
+      );
     for (const [cwd, folder] of [
       [project.dir, 'web'],
       [path.join(project.dir, 'course'), path.join('..', '..', 'web')],
