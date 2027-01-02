@@ -12,8 +12,8 @@ const WINDOWS = process.platform === 'win32';
 /** The line for a folder with this login shell, on a system that has it. */
 const inShell = (folder, shell) =>
   cdLine(folder, { platform: 'darwin', env: { SHELL: shell } });
-const onWindows = (folder, env = {}) =>
-  cdLine(folder, { platform: 'win32', env });
+const onWindows = (folder, env = {}, cwd = 'C:\\Users\\sam') =>
+  cdLine(folder, { platform: 'win32', env, cwd });
 
 describe('the line that goes to a folder', () => {
   it('is bare for a plain name, and quoted for one a shell would split', () => {
@@ -91,6 +91,43 @@ describe('the line that goes to a folder', () => {
     assert.equal(onWindows('C:\\up\\web', env), 'cd C:/up/web');
     assert.equal(onWindows('-a b', env), 'cd "./-a b"');
     assert.equal(onWindows('a[1]', { SHELL: '/usr/bin/bash' }), 'cd "a[1]"');
+  });
+
+  it('is none on Windows for a folder on another drive or on a share', () => {
+    // cmd keeps a folder for each drive: `cd D:\web` from C: sets the one of
+    // D: and stays where it is. It takes no share for a folder at all.
+    // PowerShell goes to both, so no `cd` is right in the two.
+    assert.equal(onWindows('D:\\courses\\web'), null);
+    assert.equal(onWindows('D:\\courses\\my web'), null);
+    assert.equal(onWindows('\\\\server\\share\\web'), null);
+    assert.equal(onWindows('C:\\courses\\web', {}, 'D:\\'), null);
+    // The same drive under another case, and a folder from where the shell is.
+    assert.equal(onWindows('c:\\courses\\web'), 'cd c:\\courses\\web');
+    assert.equal(
+      onWindows('C:\\courses\\web', {}, 'c:\\'),
+      'cd C:\\courses\\web',
+    );
+    assert.equal(onWindows('web', {}, 'D:\\courses'), 'cd web');
+    assert.equal(onWindows('sub\\my web', {}, 'D:\\'), 'cd "sub\\my web"');
+    // A share from a folder on that share: only PowerShell can be there.
+    assert.equal(
+      onWindows('\\\\server\\share\\web', {}, '\\\\SERVER\\share\\a'),
+      'cd \\\\server\\share\\web',
+    );
+    // Git Bash goes to another drive with `cd`.
+    const env = { SHELL: 'C:\\Program Files\\Git\\usr\\bin\\bash.exe' };
+    assert.equal(onWindows('D:\\courses\\web', env), 'cd D:/courses/web');
+    // Elsewhere there are no drives, whatever the folder looks like.
+    for (const cwd of ['/home/sam', 'C:\\Users\\sam']) {
+      assert.equal(
+        cdLine('/mnt/d/web', {
+          platform: 'linux',
+          env: { SHELL: '/bin/bash' },
+          cwd,
+        }),
+        'cd /mnt/d/web',
+      );
+    }
   });
 
   it('is none for a name with a character that is shown as an escape', () => {

@@ -83,7 +83,9 @@ In order, it:
 5. lists what comes next. The `cd` line there is quoted for your shell, by the
    `SHELL` of a Mac, Linux or Git Bash, and on Windows so that PowerShell and
    the command prompt read it alike. For a name no such line is safe for, one
-   with a `$` in it on Windows for example, it gives the folder's path instead.
+   with a `$` in it on Windows for example, it gives the folder's path instead,
+   and so it does on Windows for a folder on another drive or on a share, where
+   `cd` in the command prompt does not go.
 
 It refuses a folder that holds anything, hidden files included, and names what
 is in it; a file; and a folder inside a course, also when the command is run in

@@ -648,13 +648,15 @@ carries out and
   GitHub account: it writes the starter into a folder that is new or empty, with
   the skills and the records `npx coursewright upgrade` keeps, runs `git init`
   and `npm install`, offers on a terminal to run `npx coursewright setup`, and
-  lists what comes next, with a `cd` line that is quoted for your shell. It
-  makes no commit. It refuses a folder that holds anything but the `.git` of a
-  repository without files or a file the system left there, a folder inside a
-  course, and on Windows a folder with an `&`, a `^` or a `;` in its path, where
-  npm starts no command. When a step fails it says what was made and what
-  finishes it. After the install it says what npm's count of vulnerabilities
-  means, and never to run the `npm audit fix --force` npm suggests;
+  lists what comes next, with a `cd` line that is quoted for your shell, or the
+  folder's path where no line is safe: a name with a `$` on Windows, or a folder
+  on another drive there. It makes no commit. It refuses a folder that holds
+  anything but the `.git` of a repository without files or a file the system
+  left there, a folder inside a course, and on Windows a folder with an `&`, a
+  `^` or a `;` in its path, where npm starts no command. When a step fails it
+  says what was made and what finishes it. After the install it says what npm's
+  count of vulnerabilities means, and never to run the `npm audit fix --force`
+  npm suggests;
   [Troubleshooting](docs/troubleshooting.md#npm-install-reports-vulnerabilities)
   has the whole of it, and what npm's warning about install scripts is.
   `--no-install` leaves the install for later. The package carries the starter
