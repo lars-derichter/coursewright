@@ -922,6 +922,15 @@ carries out and
   the form Prettier gives the page. Each wrote the block anew, which dropped
   every comment in it and spelled a date another way. A split changes the title
   of the second half, and a rename the title, and nothing else.
+- A title, or another text in the frontmatter, that looks like a number comes
+  back as the text it was. A pull wrote a Canvas page titled `1_e1` as
+  `title: 1_e1`, which every command read back as the number 10, and one titled
+  `1e400` as Infinity; `title: +0o7` stayed a text for the commands and was the
+  number 7 on the website. A pull, `new-item`, `rename-item` and every other
+  command that writes a value now put such a text in single quotes,
+  `title: '1_e1'`, which both read as the text. A value that is in a file
+  already stays as it is written, and `npx coursewright validate` names one the
+  website reads in another way.
 - A page whose frontmatter cannot be read is named by its path in the project
   when `rename-item`, `split-item` or `merge-items` stops on it, as in every
   other message. A `[` or a `{` that does not close, there or in
