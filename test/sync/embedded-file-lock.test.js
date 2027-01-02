@@ -2321,6 +2321,10 @@ describe('new contents for a file that an unpublished file item closes', () => {
         course.write(DOCX, 'v2');
         const out = await course.run(command);
         assert.match(out, GONE);
+        assert.match(
+          out,
+          /This one is gone on Canvas, so publishing it here opens nothing\. To open the file, delete the item here and sync, or put the item back on Canvas with `published: true` in it \(/,
+        );
         assert.match(out, /Needs a decision/);
         assert.doesNotMatch(out, /publish <path>/);
         assert.ok(!isOpen(course));
@@ -2341,6 +2345,102 @@ describe('new contents for a file that an unpublished file item closes', () => {
         assert.match(out, GONE);
         assert.match(out, /Orphaned locally/);
         assert.doesNotMatch(out, /publish <path>/);
+      }
+    });
+
+    const named = (ref, rest) =>
+      new RegExp(
+        `ocked on Canvas for an unpublished file item\\n {2}- ${ref}[^;\\n]*, on ` +
+          `01-start/01-basics\\.md; 01-start/02-word\\.md closes it\\n {2}${rest}`,
+      );
+    const OUT_OF_SIGHT =
+      'No student can see that page now, and the file stays closed when you ' +
+      'publish it\\. [^\\n]*This one is gone on Canvas';
+    /** What the previews of a command and the command print. */
+    const printed = async (course, command) => {
+      const texts = [await course.run(command, { dryRun: true })];
+      assert.deepEqual(course.canvas.writes(), []);
+      if (command === 'sync') texts.push(await course.run('status'));
+      return [...texts, await course.run(command)];
+    };
+
+    it('name the file for a page that no student can see', async (t) => {
+      const text = '[The course](_files/course.docx).';
+      for (const command of ['push', 'sync']) {
+        for (const pageFirst of [true, false]) {
+          const { course } = await dropped(t, {
+            ...SHARED,
+            [BASICS]: page('Basics', text, false),
+          });
+          course.write(DOCX, 'v2');
+          for (const out of await printed(course, command)) {
+            assert.match(out, named(DOCX, OUT_OF_SIGHT));
+            assert.equal(out.split(`- ${DOCX}`).length, 2, 'named once');
+            assert.match(
+              out,
+              /so publishing it here opens nothing\. To open the file, delete the item here, publish the page and sync, or put the item back on Canvas with `published: true` in it \(the report says how, under "Needs a decision" or "Orphaned locally"\)\. If students should not have it, take the link off the page\.\n/,
+            );
+            assert.doesNotMatch(out, /publish <path>/);
+          }
+
+          // What the line says: the page alone opens nothing.
+          course.write(BASICS, page('Basics', text));
+          if (pageFirst) {
+            await course.run(command);
+            assert.ok(!isOpen(course));
+          }
+          course.remove(ITEM);
+          await course.run(command);
+          assert.ok(isOpen(course));
+        }
+      }
+    });
+
+    // Seed 3393 of the lock fuzz: the item comes to another binary here, which
+    // the run sends for a page, and nothing of the item is sent.
+    it('name the file that the item came to since', async (t) => {
+      const other = '01-start/_files/other.docx';
+      for (const command of ['push', 'sync']) {
+        for (const published of [true, false]) {
+          const { course } = await dropped(t, {
+            ...SHARED,
+            [BASICS]: page('Basics', 'No link.', published),
+          });
+          const opened = () =>
+            isOpen(course, course.state().files[other].canvas_file_id);
+          const text = '[Other](_files/other.docx).';
+          course.write(other, 'other');
+          course.write(ITEM, wrapper({ ref: '_files/other.docx' }));
+          course.write(BASICS, page('Basics', text, published));
+          for (const out of await printed(course, command)) {
+            assert.match(
+              out,
+              named(
+                other,
+                published ? 'Students cannot open it' : OUT_OF_SIGHT,
+              ),
+            );
+            assert.match(
+              out,
+              /so publishing it here opens nothing\. To open the file, put the item back on Canvas with `published: true` in it \([^)\n]*\)\. Deleting the item here does not open it, because the item was on another file when it went from Canvas: publish the file in the Files area of the course as well then\. If students/,
+            );
+            assert.equal(out.split(`- ${other}`).length, 2, 'named once');
+            assert.doesNotMatch(out, /publish <path>/);
+          }
+          assert.ok(!opened());
+
+          // What the line says: the item made anew opens it, and not without.
+          course.write(BASICS, page('Basics', text));
+          course.remove(ITEM);
+          await course.run(command);
+          assert.ok(!opened());
+          course.write(
+            ITEM,
+            wrapper({ ref: '_files/other.docx', published: true }),
+          );
+          await course.run('push');
+          assert.ok(opened());
+        }
       }
     });
 

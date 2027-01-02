@@ -855,7 +855,12 @@ publish the item here opens nothing then, because no run writes into an item
 that is gone. The same report names the item under "Needs a decision" or
 "Orphaned locally". Delete the file item here as well and a sync opens the file,
 or have a push make the item anew, as that part of the report says, and the file
-takes the state the item has here.
+takes the state the item has here. Two cases differ. Where only pages that no
+student can see show the file, publish the page as well: the file is named there
+because the page alone opens nothing. And where the item here was pointed at the
+file after it went from Canvas, a sync that finds it deleted opens nothing:
+publish the file in the Files area of the course too, or have the item made
+anew.
 
 The line can say that this item is unpublished on Canvas, and published here. It
 was on another file then, which was locked in Canvas since the last sync. Canvas

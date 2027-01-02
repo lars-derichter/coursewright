@@ -830,20 +830,26 @@ async function runAndCheck(
     // id until Canvas answers; the report names the item. And after a
     // run that was refused the read of a file, a new item on it sent the same
     // bytes again, and an item that leaves that file reads as closed by somebody
-    // in Canvas: in doubt its next file is closed, and the report names it. And an
-    // unpublished item that is gone on Canvas closes the file of its binary here,
-    // a colleague's open one of that name included, while its row has the old one.
+    // in Canvas: in doubt its next file is closed, and the report names it.
     const told = [
       ', and left locked',
       ', and left locked with a file item on it',
       ' for',
     ].flatMap((title) => listedUnder(`Locked on Canvas${title}`, output));
-    if (
-      (renaming || leaving || forbidden || afterRefusal) &&
-      told.some((line) => line.includes(`(Canvas file ${file.id})`))
-    ) {
-      continue;
-    }
+    const isTold = told.some((line) =>
+      line.includes(`(Canvas file ${file.id})`),
+    );
+    if ((renaming || leaving || forbidden || afterRefusal) && isTold) continue;
+    // An unpublished item that is gone on Canvas closes the file of the binary it
+    // wraps here, a colleague's open one of that name included, while its row has
+    // the file it was on. The report names that file.
+    const hasGoneCloser = [...rows].some(
+      ([itemPath, row]) =>
+        wrappedBy(course, itemPath) === place &&
+        publishedIn(course, itemPath) === false &&
+        !isListed(course, row),
+    );
+    if (hasGoneCloser && isTold) continue;
     // What goes up for a binary whose file somebody had locked is locked in its
     // stead when the run deleted that file, or sent the contents of another
     // binary over it, in whichever folder it goes up: two file items that trade
@@ -857,12 +863,7 @@ async function runAndCheck(
       const there = course.canvas.file(before.id);
       return !there || String(there.bytes) !== heldBefore.get(ref);
     });
-    if (
-      isHeir &&
-      (die || told.some((line) => line.includes(`(Canvas file ${file.id})`)))
-    ) {
-      continue;
-    }
+    if (isHeir && (die || isTold)) continue;
     assert.notDeepEqual(
       closers,
       [],

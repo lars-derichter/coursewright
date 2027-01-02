@@ -1101,7 +1101,9 @@ function leftLockedLines(files) {
       ),
     ),
     ...leftLockedGroup(files.filter(({ itemGone }) => itemGone)),
-    ...hiddenLocked(files.filter(({ hidden }) => hidden)),
+    ...hiddenLocked(
+      files.filter(({ hidden, closedBy }) => hidden && !closedBy),
+    ),
   ];
 }
 
@@ -1410,30 +1412,33 @@ const thosePages = (files) =>
  * The ones this run uploaded, closed by the author's own word. Those whose file
  * item is gone on Canvas (`closerGone`) stand apart: to publish that item here
  * opens nothing, because no run writes into it before the author has said what
- * becomes of it.
+ * becomes of it. Of those, the ones that no student can see a page with
+ * (`hidden`) and the ones the item came to after it was gone (`closerCame`),
+ * which a run opens by other steps, each have their own words.
  */
 function closedUploads(files, { ahead = false } = {}) {
-  return [false, true].flatMap((isGone) =>
-    closedUploadGroup(
-      files.filter(({ closerGone }) => (closerGone === true) === isGone),
-      { ahead },
-    ),
-  );
+  const groups = new Map();
+  for (const file of files) {
+    const { closerGone, closerCame, hidden } = file;
+    const key = closerGone ? (hidden ? 2 : 0) + (closerCame ? 1 : 0) + 1 : 0;
+    groups.set(key, [...(groups.get(key) ?? []), file]);
+  }
+  return [...groups.keys()]
+    .sort((a, b) => a - b)
+    .flatMap((key) => closedUploadGroup(groups.get(key), { ahead }));
 }
 
 function closedUploadGroup(files, { ahead }) {
-  if (files.length === 0) return [];
   const one = files.length === 1;
   const it = one ? 'it' : 'them';
-  const what = files[0].closerGone
-    ? `${one ? 'This one is' : 'These are'} gone on Canvas, which keeps the ` +
-      `lock ${one ? 'it' : 'they'} set, and publishing ` +
-      `${one ? 'the item' : 'one'} here opens nothing as long as it is. This ` +
-      `report says what can be done about ${one ? 'the item' : 'each'}: a ` +
-      `sync opens the file once ${one ? 'the item' : 'its item'} is deleted ` +
-      'here as well, and a push that makes the item anew gives the file the ' +
-      'state the item has here. If students should not have ' +
-      `${it}, take the link off the page.`
+  const { closerGone, hidden } = files[0];
+  const pages = thosePages(files);
+  const shown = hidden
+    ? `No student can see ${pages} now, and ${one ? 'the file stays' : 'the files stay'} ` +
+      `closed when you publish ${pages === 'that page' ? 'it' : 'one'}.`
+    : `Students cannot open ${it} from ${pages}, new contents and all.`;
+  const what = closerGone
+    ? whatOpensForGoneItem(files)
     : `If students should have ${it}, publish ` +
       (files.some(({ closedBy }) => closedBy.length > 1)
         ? `each file item named with ${it}: ` +
@@ -1442,16 +1447,44 @@ function closedUploadGroup(files, { ahead }) {
       ', then sync. If not, take the link off the page.';
   return [
     ...files.map(
-      ({ ref, fileId, pages, closedBy, maybe, ...over }) =>
-        `  - ${ref}${idOf(fileId)}, on ${pages.join(', ')}; ` +
+      ({ ref, fileId, pages: on, closedBy, maybe, ...over }) =>
+        `  - ${ref}${idOf(fileId)}, on ${on.join(', ')}; ` +
         `${[...closedBy].sort().join(' and ')} ` +
         `${closedBy.length === 1 ? 'closes' : 'close'} it` +
         `${goesOverIt(over, { ahead })}${onlyIf(maybe)}`,
     ),
-    `  Students cannot open ${it} from ${thosePages(files)}, new contents and ` +
-      'all. A file item that says `published: false` closes its file wherever ' +
-      `it is shown. ${what}`,
+    `  ${shown} A file item that says \`published: false\` closes its file ` +
+      `wherever it is shown. ${what}`,
   ];
+}
+
+/**
+ * What opens a file that an item closed which is gone on Canvas. To delete the
+ * item here does, where a page that students can see shows the file by then; not
+ * where the item was on another file when Canvas lost it (`closerCame`), as the
+ * lock it takes along is that one's. To publish the item here never does, while
+ * it is gone. Said as what to do, in as few sentences as that takes: an author
+ * reads this under a file that students cannot open.
+ */
+function whatOpensForGoneItem(files) {
+  const one = files.length === 1;
+  const { hidden, closerCame } = files[0];
+  const [item, file] = one ? ['the item', 'the file'] : ['its item', 'a file'];
+  const back =
+    `put ${item} back on Canvas with \`published: true\` in it (the report ` +
+    'says how, under "Needs a decision" or "Orphaned locally")';
+  return (
+    `${one ? 'This one is' : 'These are'} gone on Canvas, so publishing ` +
+    `${one ? 'it' : 'one'} here opens nothing. To open ${file}, ` +
+    (closerCame
+      ? `${back}. Deleting ${item} here does not open it, because the item ` +
+        'was on another file when it went from Canvas: publish the file in ' +
+        'the Files area of the course as well then. '
+      : `delete ${item} here${hidden ? ', publish the page' : ''} and sync, ` +
+        `or ${back}. `) +
+    `If students should not have ${one ? 'it' : 'them'}, take the link off ` +
+    'the page.'
+  );
 }
 
 function leftLockedGroup(files, { ahead = false } = {}) {

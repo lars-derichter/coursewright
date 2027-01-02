@@ -3903,6 +3903,14 @@ carries out and
   the move, and the run added "as a-1.docx". The links to the file held either
   way.
 
+- A `push` and a `sync` name the file they sent and locked for an unpublished
+  file item that is gone on Canvas where only a page that no student can see
+  shows it. Until now they said nothing, and the page that was published later
+  had a link that did not open. The line also says what opens the file when the
+  item here was pointed at it after the item went from Canvas: a push that makes
+  the item anew, not deleting the item here. A dry run and `status` say the
+  same.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,
