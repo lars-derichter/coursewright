@@ -486,6 +486,16 @@ span newlines: use `[\s\S]*?` rather than `.*` or `[^\n]*`, and allow for a
 trailing comma inside a wrapped call. Assert on what the extension does, never
 on how it is laid out.
 
+`test/vscode/process-starts.test.js` holds which files of the extension may
+start a process. It reads every source for a `require` of `child_process`, for
+the functions of that module by name, for a terminal the editor creates or
+writes to, for the tasks and the debugger, and for an address handed to the
+system to open (`openExternal`), and compares what it finds with `MAY_START` at
+the top of the file, which gives a reason for each: `runner.js`, `helpers.js`,
+`terminal.js`, `commands/preview.js` and `commands/canvas.js`. A command of
+yours goes through `runCli` or `runInTerminal` and needs no entry. It reads the
+syntax, so a name put together at run time is past it.
+
 ## The Extension and CLI Contract Test
 
 `test/vscode/cli-contract.test.js` is the guard between the two halves of this
