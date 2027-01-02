@@ -22,6 +22,7 @@ const {
   childEnv,
   npmInvocation,
 } = require('../lib/project/npm');
+const { cdLine } = require('../lib/project/cd-line');
 const { layOutCourse, shippedFiles } = require('../lib/project/starter');
 const { messageOf, visible } = require('../lib/visible-text');
 
@@ -89,20 +90,12 @@ const GIT_STEPS = [
 const DROPPED = /^(?:\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
 const REPOSITORY = '.git';
 
-/** A command the author types, quoted where a shell would split it. */
-const shownCommand = (args) =>
-  args
-    .map((arg) =>
-      /^[\p{L}\p{M}\p{N}@%+=:,./\\_-]+$/u.test(arg) ? arg : `"${arg}"`,
-    )
-    .join(' ');
-
 /** The folder as the author may type it from where they are. */
-function shownFolder(target) {
+function folderFromHere(target) {
   const relative = path.relative(process.cwd(), target);
-  return visible(
-    relative.startsWith('..') || path.isAbsolute(relative) ? target : relative,
-  );
+  return relative.startsWith('..') || path.isAbsolute(relative)
+    ? target
+    : relative;
 }
 
 // --- Before the first write ----------------------------------------------------
@@ -377,7 +370,7 @@ async function newCommand(folder, options = {}) {
   refuseTaken(target);
 
   const here = target === process.cwd();
-  const shown = here ? 'this folder' : shownFolder(target);
+  const shown = here ? 'this folder' : visible(folderFromHere(target));
 
   const { link } = writeCourse(target);
   log.info(
@@ -419,10 +412,15 @@ async function newCommand(folder, options = {}) {
   }
 
   log.info(`\n[new] The course is in ${shown}. Next:`);
+  const line = here ? null : cdLine(folderFromHere(target));
   const steps = [
     ...(here
       ? []
-      : [`${shownCommand(['cd', shown])}: go to the course folder`]),
+      : [
+          line
+            ? `${line}: go to the course folder`
+            : `Go to the course folder first: ${visible(target)}`,
+        ]),
     ...(install ? [] : ['npm install: install Coursewright in the course']),
     ...(setup === 'done'
       ? []
@@ -438,4 +436,4 @@ async function newCommand(folder, options = {}) {
   for (const step of steps) log.info(`  ${step}`);
 }
 
-module.exports = { ENGINE_VARIABLE, newCommand, shownCommand };
+module.exports = { ENGINE_VARIABLE, newCommand };

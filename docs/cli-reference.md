@@ -80,7 +80,10 @@ In order, it:
    vulnerabilities npm ends it with
    [means](troubleshooting.md#npm-install-reports-vulnerabilities);
 4. asks, on a terminal, whether to run [`setup`](#setup) now;
-5. lists what comes next.
+5. lists what comes next. The `cd` line there is quoted for your shell, by the
+   `SHELL` of a Mac, Linux or Git Bash, and on Windows so that PowerShell and
+   the command prompt read it alike. For a name no such line is safe for, one
+   with a `$` in it on Windows for example, it gives the folder's path instead.
 
 It refuses a folder that holds anything, hidden files included, and names what
 is in it; a file; and a folder inside a course, also when the command is run in

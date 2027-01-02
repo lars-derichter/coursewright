@@ -4,7 +4,6 @@ const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const { shownCommand } = require('../../cli/new');
 const { upgradeLag } = require('../../cli/upgrade');
 const { cannotStartIn } = require('../../lib/project/npm');
 const { listTree } = require('../../lib/project/starter');
@@ -594,11 +593,42 @@ describe('coursewright new', () => {
   });
 });
 
-describe('a command in the closing list', () => {
-  it('is quoted where a shell would split it', () => {
-    assert.equal(shownCommand(['cd', 'web']), 'cd web');
-    assert.equal(shownCommand(['cd', 'één']), 'cd één');
-    assert.equal(shownCommand(['cd', 'my course']), 'cd "my course"');
-    assert.equal(shownCommand(['cd', "l'algèbre"]), 'cd "l\'algèbre"');
+describe('the first line of the closing list', () => {
+  it(
+    'goes to a folder whose name a shell would act on',
+    { skip: WINDOWS },
+    () => {
+      const dir = parent();
+      const name = '-a$(touch ran) `touch ran` "b"';
+      const { status, stdout, output } = runNew(dir, ['--', name], {
+        env: { SHELL: '/bin/sh' },
+      });
+      assert.equal(status, 0, output);
+      const [, line] = /\n {2}(cd .*): go to the course folder\n/.exec(stdout);
+      const there = spawnSync('sh', ['-c', `${line} && pwd -P`], {
+        cwd: dir,
+        encoding: 'utf8',
+      });
+      assert.equal(there.stdout, `${path.join(dir, name)}\n`, there.stderr);
+      assert.ok(!fs.existsSync(path.join(dir, 'ran')));
+    },
+  );
+
+  it('gives the path, and no cd, where no line is safe', () => {
+    const dir = parent();
+    // On Windows nothing says whether it is cmd or PowerShell; elsewhere this
+    // is a shell nobody wrote the rules of down here.
+    const { status, stdout, output } = runNew(dir, ['a$b'], {
+      env: { SHELL: '/opt/bin/other' },
+    });
+    assert.equal(status, 0, output);
+    assert.ok(
+      stdout.includes(
+        `Next:\n  Go to the course folder first: ${path.join(dir, 'a$b')}\n` +
+          '  npx coursewright setup: ',
+      ),
+      stdout,
+    );
+    assert.doesNotMatch(stdout, /\bcd /);
   });
 });
