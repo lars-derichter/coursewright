@@ -239,7 +239,10 @@ describe('validateModules: a site address that names a folder', () => {
   it('still names the capitals of a folder written in others', (t) => {
     const { errors } = validate(t, '[l](/IMG/)');
     assert.equal(errors.length, 1);
-    assert.match(errors[0], /"\/IMG\/" has other capitals than the file/);
+    assert.match(
+      errors[0],
+      /"\/IMG\/" has other capitals than the name on disk, /,
+    );
   });
 
   it('says nothing of a file in the folder', (t) => {

@@ -76,7 +76,7 @@ for (const [form, write] of Object.entries(FORMS)) {
       assert.equal(errors.length, 1, errors.join('\n'));
       assert.match(
         errors[0],
-        /"\.\.\/02-Next\/" has other capitals.* Write it as \.\.\/02-next\/$/,
+        /"\.\.\/02-Next\/" has other capitals than the name on disk, 02-next\. .* Write it as \.\.\/02-next\/$/,
       );
     });
   });

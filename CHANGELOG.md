@@ -3930,6 +3930,9 @@ carries out and
   file it has, with its links and its lock, and under another name the run sends
   a new file to the folder of the old one.
 
+- The message about an address in other capitals names "the name on disk", where
+  it said "the file", also of a folder.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

@@ -95,7 +95,7 @@ describe('validate: the case of an address', () => {
       assert.equal(said.length, 1, output);
       assert.ok(
         said[0].includes(
-          `"${written}" has other capitals than the file, which is ${onDisk}. `,
+          `"${written}" has other capitals than the name on disk, ${onDisk}. `,
         ),
         said[0],
       );
