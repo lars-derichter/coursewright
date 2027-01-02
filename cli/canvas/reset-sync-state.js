@@ -267,6 +267,23 @@ function rowLines() {
       ],
     ),
     ...block(
+      [
+        ...Object.keys(asObject(state.locked_places)),
+        ...rows
+          .filter(([, row]) => typeof row.locked_place === 'string')
+          .map(([itemPath, row]) => `${row.locked_place}, for ${itemPath}`),
+      ],
+      (one) => [
+        'An earlier run was cut off before it sent ' +
+          `${one ? 'a file' : 'files'} to the place of ${one ? 'one' : 'ones'} ` +
+          'that somebody had locked in Canvas:',
+        'The sync state is what makes the next push or sync lock what goes ' +
+          'up there, and this deletes it: students could open it then. Run a ' +
+          `sync first, or lock ${one ? 'that file' : 'those files'} in the ` +
+          'Files area of the course after the next push.',
+      ],
+    ),
+    ...block(
       named
         // Not one that made way in a trade: nobody else has its name.
         .filter(([, row]) => row.canvas_name != null && !row.aside)

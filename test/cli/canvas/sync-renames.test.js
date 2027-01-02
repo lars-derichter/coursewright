@@ -318,6 +318,20 @@ describe('recordRenames', () => {
       });
     });
 
+    // `locked_places`: what goes up at that path is to be locked.
+    it('carries the place of a file somebody locked the same way', () => {
+      const state = writeState(TWO);
+      state.locked_places = { '01-intro/_files/key.pdf': 'key.pdf' };
+      fs.writeFileSync(file, JSON.stringify(state));
+      recordRenames(
+        [{ fromDir: courseDir, renames: [{ from: '01-intro', to: '01-in' }] }],
+        opts(),
+      );
+      assert.deepEqual(readState().locked_places, {
+        '01-in/_files/key.pdf': 'key.pdf',
+      });
+    });
+
     it('carries it past the one of a module that changes places with it', () => {
       const other = place('key.pdf', '02-setup/_files');
       withMarks(TWO, {

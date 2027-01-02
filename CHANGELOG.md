@@ -3896,6 +3896,17 @@ carries out and
   both under "Unpublished", where it named the one of them that it knew before
   it went through the run.
 
+- What a colleague had closed also stays closed when the item that takes the
+  place of their locked file is a new one, and the run is cut off between the
+  move of the locked file and the lock of what goes up in its place. The next
+  `push` or `sync` sent those contents as a file students could open, for a new
+  file item that says `published: true`. The sync state now says by the path of
+  the binary that what goes up there is to be locked (`locked_places`), the next
+  run locks it and names it under "Locked on Canvas, and left locked with a file
+  item on it", and its dry run and `status` say so first.
+  `npx coursewright reset-sync-state` names such a place before it asks, and one
+  that the row of an item has.
+
 - **What a `push` or a `pull` leaves alone is no longer told as done.** Under
   "Left alone in course/ (this command writes to Canvas only)", a push said "1
   item marked unpublished" of a file item that still says `published: true`. It

@@ -303,6 +303,11 @@ Key properties:
   lock is going up: the path of the binary, with the name and the folder it was
   sent to and the hash of its bytes. It stays when the answer to the upload
   never came. See [The Lock of a File](#the-lock-of-a-file).
+- **`locked_places`** is only there while a run moves a file that somebody had
+  locked in Canvas out of the place of a binary that a new file item is to send:
+  the path of the binary, with its name. It stays when the run is cut off before
+  the file that goes up there is locked, and the next `push` or `sync` locks
+  that one. See [The Lock of a File](#the-lock-of-a-file).
 - **`unanswered_creates`** is only there after the create of a module, or of the
   place of an item in one, got no answer: the folder of the module or the path
   of the item, with `true`. Canvas may have made it, and nothing here has its
@@ -1307,7 +1312,9 @@ locked file, and what has its old name now is another one, told by the size
 A run that is cut off between the move of the locked file and the upload leaves
 the next one nothing to tell this by. So the row of the item that is to come to
 the place says it from before the move until the item is written
-(`locked_place`).
+(`locked_place`). A file item that no run has made yet has no row, so for such a
+place the state says it by the path of the binary (`locked_places`), until what
+goes up there is locked.
 
 A new published file item opens a file of the course and not one of somebody
 else (`newItemLeavesLock` in `lib/sync/apply.js`). The two are told apart by the

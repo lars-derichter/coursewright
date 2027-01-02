@@ -82,6 +82,9 @@ push could not find out from Canvas:
 - A file that Canvas has under another name, such as `plan-1.docx`, because
   somebody else's file has its own. The next push sends it under its own name,
   over that other file.
+- A file that is still to go to the place of one somebody had locked in Canvas,
+  after a run that moved the locked file away and was cut off. The next push
+  sends it, and without the state nothing says that it is to be locked.
 
 It does not name the following, because forgetting them costs nothing beyond the
 reset itself:

@@ -720,6 +720,7 @@ describe('npx coursewright init round-tripping .env', () => {
         },
       },
       unanswered_creates: { '01-intro/03-link.md': true },
+      locked_places: { '01-intro/_files/key.docx': 'key.docx' },
     };
     fs.writeFileSync(
       path.join(dir, '.canvas-sync.json'),
@@ -738,6 +739,7 @@ describe('npx coursewright init round-tripping .env', () => {
     assert.deepEqual(state.left_files, left.left_files);
     assert.deepEqual(state.unanswered_uploads, left.unanswered_uploads);
     assert.deepEqual(state.unanswered_creates, left.unanswered_creates);
+    assert.deepEqual(state.locked_places, left.locked_places);
   });
 
   it('finds the values behind an export prefix rather than offering a blank', async () => {

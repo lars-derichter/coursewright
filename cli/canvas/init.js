@@ -898,6 +898,9 @@ async function init() {
     if (existing.unanswered_creates) {
       syncData.unanswered_creates = existing.unanswered_creates;
     }
+    if (existing.locked_places) {
+      syncData.locked_places = existing.locked_places;
+    }
   }
 
   saveState(syncData);

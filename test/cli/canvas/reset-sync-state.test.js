@@ -323,6 +323,30 @@ describe('npx coursewright reset-sync-state', () => {
       assert.doesNotMatch(all, /e\.docx/);
     });
 
+    it('names the place of a file somebody locked that a run is to lock', async () => {
+      const out = noWrites();
+      withState({
+        schema_version: 4,
+        modules: {
+          '01-a': {
+            items: {
+              '01-a/02-hand.md': on('file', { locked_place: 'g.docx' }),
+              '01-a/03-own.md': on('file'),
+            },
+          },
+        },
+        locked_places: { '01-a/_files/new.docx': 'new.docx' },
+      });
+      assert.equal(await reset('n\n'), 'settled');
+      assert.equal(out.unlink.mock.callCount(), 0);
+      const all = said(out);
+      assert.match(
+        all,
+        /had locked in Canvas:\n {2}- 01-a\/_files\/new\.docx\n {2}- g\.docx, for 01-a\/02-hand\.md\n {2}The sync state is what makes the next push or sync lock what goes up there, and this deletes it: students could open it then\. Run a sync first, or lock those files in the Files area of the course after the next push\./,
+      );
+      assert.doesNotMatch(all, /03-own/);
+    });
+
     it('says nothing of a mark that costs nothing', async () => {
       const all = await ofRows({
         '01-a/01-one.md': on('page', {

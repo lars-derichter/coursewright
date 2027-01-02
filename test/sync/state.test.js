@@ -1564,6 +1564,20 @@ describe('loadState and the shape of the sync state', () => {
     }
   });
 
+  it('holds the places of files somebody locked to their shape', () => {
+    const ref = '01-intro/_files/key.docx';
+    write({ locked_places: { [ref]: 'key.docx' } });
+    assert.deepEqual(loadState({ file, env: ENV }).locked_places, {
+      [ref]: 'key.docx',
+    });
+    write({ locked_places: [] });
+    refused('locked_places is not an object');
+    for (const wrong of [true, 3, {}, null]) {
+      write({ locked_places: { [ref]: wrong } });
+      refused('locked_places', 'not the name of a file');
+    }
+  });
+
   it('holds the creates that got no answer to their shape', () => {
     const marks = {
       '01-intro': true,
