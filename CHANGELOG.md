@@ -3933,6 +3933,10 @@ carries out and
 - The message about an address in other capitals names "the name on disk", where
   it said "the file", also of a folder.
 
+- `npx coursewright validate` names the line of a definition that leads out of
+  `course/`, `[key]: ../../sources/key.pdf`, where a link uses it, as it did for
+  an image.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

@@ -1101,7 +1101,7 @@ describe('validateModules — reference-style file references', () => {
     assert.equal(errors.length, 1);
     assert.match(
       errors[0],
-      /^01-module\/01-page\.md: reference-style definition \.\.\/\.\.\/evaluations\/key\.pdf resolves outside course\//,
+      /^01-module\/01-page\.md:7: reference-style definition \.\.\/\.\.\/evaluations\/key\.pdf resolves outside course\//,
     );
   });
 

@@ -525,9 +525,15 @@ function addressProblems(
     courseDir,
     projectRoot,
   });
+  // About the definition and no link, so its own line, whatever uses it.
+  const linesOutside = new Map(
+    definedOutside.size === 0
+      ? []
+      : definedTargets(raw).map(({ target, line }) => [target, `:${line}`]),
+  );
   for (const address of definedOutside) {
     errors.push(
-      `${at(address)}: reference-style definition ${outsideMessage(address)}`,
+      `${relativePath}${linesOutside.get(address) ?? ''}: reference-style definition ${outsideMessage(address)}`,
     );
   }
   for (const { address, image, defined } of links) {

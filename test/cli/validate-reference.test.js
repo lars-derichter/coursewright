@@ -236,8 +236,8 @@ describe('validateModules: a link behind a reference, from the page', () => {
       it(`is one error when it leads out of course/ to ${what}, in ${file}`, (t) => {
         const { errors } = validate(t, body, file);
         assert.equal(errors.length, 1, errors.join('\n'));
-        // The line is named for an image.
-        const line = body.startsWith('!') ? ':7' : '';
+        // The line of the definition, where anything on the page uses it.
+        const line = body.startsWith('Hi') ? '' : ':7';
         assert.ok(
           errors[0].startsWith(
             `01-intro/${file}${line}: reference-style definition ${address} resolves ` +
@@ -248,6 +248,12 @@ describe('validateModules: a link behind a reference, from the page', () => {
       });
     }
   }
+
+  it('names the line of the definition beside a link with that address', (t) => {
+    const body = '[a][r] ![b](../../key.png)\n\nMore.\n\n[r]: ../../key.png';
+    const { errors } = validate(t, body);
+    assert.match(errors.join('\n'), /01-one\.md:9: reference-style definition/);
+  });
 
   it('says nothing of a definition in an .mdx page the build takes', (t) => {
     const body =
