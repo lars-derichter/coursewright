@@ -317,7 +317,75 @@ describe('the release plan', () => {
           '2.0.0 is the newest stable version, so it takes latest on npm, ' +
           'the Latest mark on GitHub and the default branch of the starter.',
       },
+      noticeOnNpm: {
+        title: 'Check that latest is on 2.0.0',
+        text:
+          'npm already had 2.0.0, so nothing was published and its ' +
+          'dist-tags are what they were. 2.0.0 is the newest stable ' +
+          'version: npm view coursewright dist-tags shows whether latest ' +
+          'is on it, and if it is not, run: npm dist-tag add ' +
+          'coursewright@2.0.0 latest. The Latest mark on GitHub and the ' +
+          'default branch of the starter go to it as in any run.',
+      },
     });
+  });
+
+  it('says of a version npm already had that nothing was published', () => {
+    // A re-run after a later job failed, a manual run for an old tag, a
+    // version that went out by hand: the publish job finds the version on npm
+    // and publishes nothing, so no sentence may say under which dist-tag it
+    // goes out. What the other jobs do stays said.
+    const had = (version) =>
+      `npm already had ${version}, so nothing was published and its ` +
+      'dist-tags are what they were. ';
+    const of = (version, tags, onMain = false) =>
+      plan({ tag: `v${version}`, packageVersion: version, tags, onMain });
+    for (const [found, title, rest] of [
+      [
+        of('2.0.5', ['v2.0.4', 'v2.0.5', 'v2.1.0'], true),
+        'latest stays on 2.1.0',
+        '2.0.5 is older than 2.1.0: its GitHub release is not marked ' +
+          'Latest, and the starter is left alone. npm install ' +
+          'coursewright@2.0.5 installs it.',
+      ],
+      [
+        of('2.0.0-rc.1', ['v2.0.0-rc.1', 'v2.0.0-rc.2']),
+        'Leave latest alone',
+        '2.0.0-rc.2 is tagged, which is newer than 2.0.0-rc.1, so the ' +
+          'starter is left alone. npm install coursewright@2.0.0-rc.1 ' +
+          'installs it.',
+      ],
+      [
+        of('2.1.0-rc.1', ['v2.0.0', 'v2.1.0-rc.2']),
+        'latest stays on 2.0.0',
+        '2.1.0-rc.2 is tagged, which is newer than 2.1.0-rc.1, so the ' +
+          'starter is left alone. npm install coursewright@2.1.0-rc.1 ' +
+          'installs it.',
+      ],
+      [
+        of('2.1.0-rc.1', ['v2.0.0', 'v2.1.0-rc.1']),
+        'latest stays on 2.0.0',
+        '2.1.0-rc.1 is a prerelease: npm view coursewright dist-tags shows ' +
+          'whether rc is on it.',
+      ],
+      [
+        of('2.0.0-rc.1', ['v1.10.0', 'v2.0.0-beta.1', 'v2.0.0-rc.1']),
+        'Check that latest is on 2.0.0-rc.1',
+        'No stable version is on npm yet, so latest is on a prerelease: ' +
+          'npm view coursewright dist-tags shows which. If it is not ' +
+          '2.0.0-rc.1, run: npm dist-tag add coursewright@2.0.0-rc.1 ' +
+          'latest. See docs/contributing.md#a-prerelease.',
+      ],
+    ]) {
+      assert.equal(found.noticeOnNpm.title, title);
+      assert.equal(found.noticeOnNpm.text, had(found.version) + rest);
+      assert.doesNotMatch(
+        found.noticeOnNpm.text,
+        /goes out under|takes the dist-tag|takes latest/,
+      );
+      // The run that does publish says what it publishes, and hedges nothing.
+      assert.doesNotMatch(found.notice.text, /npm already had|If npm had/);
+    }
   });
 
   it('leaves latest, the Latest mark and the starter to a newer one', () => {
@@ -374,9 +442,8 @@ describe('the release plan', () => {
       behind.notice.text,
       '2.0.0-rc.2 is tagged, which is newer than 2.0.0-rc.1. So 2.0.0-rc.1 ' +
         'takes the dist-tag release-2.0.0-rc.1, rc stays where it is, and ' +
-        'the starter is left alone. If npm had the version before this run, ' +
-        'its dist-tags are what they were. npm install ' +
-        'coursewright@2.0.0-rc.1 installs it.',
+        'the starter is left alone. npm install coursewright@2.0.0-rc.1 ' +
+        'installs it.',
     );
     const after = candidate(['v2.0.0', 'v2.1.0-rc.1'], '2.1.0-rc.1');
     assert.equal(after.starter, true);
@@ -397,7 +464,7 @@ describe('the release plan', () => {
   });
 
   it('publishes a prerelease under its identifier, from any branch', () => {
-    const { notice, ...beta } = plan({
+    const { notice, noticeOnNpm, ...beta } = plan({
       tag: 'v2.0.0-beta.1',
       packageVersion: '2.0.0-beta.1',
       onMain: false,
@@ -411,6 +478,7 @@ describe('the release plan', () => {
       majorTag: 'v2',
     });
     assert.equal(notice.title, 'Move latest to 2.0.0-beta.1');
+    assert.equal(noticeOnNpm.title, 'Check that latest is on 2.0.0-beta.1');
   });
 
   it('refuses a tag that names another version than package.json', () => {
@@ -507,6 +575,7 @@ describe('the release plan', () => {
         starter: true,
         majorTag: null,
         notice: { title: 'A title', text: 'And a sentence.' },
+        noticeOnNpm: { title: 'Another', text: 'And one more.' },
       }),
       [
         'version=2.1.4',
@@ -515,14 +584,16 @@ describe('the release plan', () => {
         'latest=true',
         'starter=true',
         'latest_notice=title=A title::And a sentence.',
+        'latest_notice_on_npm=title=Another::And one more.',
         'major_tag=',
       ].join('\n'),
     );
     // One line each, and nothing that ends a notice's title early.
     for (const tags of [[], ['v2.1.0'], ['v2.0.0-rc.1']]) {
       const lines = outputLines(plan({ tags })).split('\n');
-      assert.equal(lines.length, 7);
+      assert.equal(lines.length, 8);
       assert.match(lines[5], /^latest_notice=title=[^:,%]+::[^%]+$/);
+      assert.match(lines[6], /^latest_notice_on_npm=title=[^:,%]+::[^%]+$/);
     }
   });
 });

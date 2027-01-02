@@ -4074,19 +4074,20 @@ carries out and
   release workflow publishes through an npm trusted publisher, with provenance
   and no stored token, under `latest` for a stable release and under the
   prerelease's first word for a prerelease (`2.0.0-beta.1` under `beta`), and
-  skips a version the registry already has. A `plan` job decides the dist-tag,
-  whether the release is a prerelease and whether `v2` should follow, in
-  `scripts/release-plan.js`. Only the newest stable version takes `latest` on
-  npm, the Latest mark on GitHub and the starter: 2.0.5 released after 2.1.0
-  goes out under `release-2.0.5`, and a prerelease that a newer version has
-  overtaken under `release-2.0.0-rc.1`, so its word's dist-tag stays on the
-  newer one. The job refuses a tag that is not the version in `package.json`, a
-  version npm would rewrite, such as `2.0.0-beta.01`, a prerelease word npm
-  reads as a version range, such as `vx`, and a stable tag that is not on
-  `main`. A prerelease is cut from `develop`, its GitHub release is marked as
-  one with `## Unreleased` as its notes, and it does not publish the site. `v2`
-  is moved by hand, when the run's notice says to: the workflow's token cannot
-  move a tag onto a commit that changes a workflow. See
+  skips a version the registry already has, which the notice at its end then
+  says, with the command that shows where that version's dist-tags are. A `plan`
+  job decides the dist-tag, whether the release is a prerelease and whether `v2`
+  should follow, in `scripts/release-plan.js`. Only the newest stable version
+  takes `latest` on npm, the Latest mark on GitHub and the starter: 2.0.5
+  released after 2.1.0 goes out under `release-2.0.5`, and a prerelease that a
+  newer version has overtaken under `release-2.0.0-rc.1`, so its word's dist-tag
+  stays on the newer one. The job refuses a tag that is not the version in
+  `package.json`, a version npm would rewrite, such as `2.0.0-beta.01`, a
+  prerelease word npm reads as a version range, such as `vx`, and a stable tag
+  that is not on `main`. A prerelease is cut from `develop`, its GitHub release
+  is marked as one with `## Unreleased` as its notes, and it does not publish
+  the site. `v2` is moved by hand, when the run's notice says to: the workflow's
+  token cannot move a tag onto a commit that changes a workflow. See
   [Releasing](docs/contributing.md#releasing).
 - The Canvas code has a boundary inside the package. Its seven commands and
   their helpers moved to `cli/canvas/`, which registers them through

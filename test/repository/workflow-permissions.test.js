@@ -790,6 +790,7 @@ describe('the npm publish', () => {
       'dist_tag',
       'latest',
       'latest_notice',
+      'latest_notice_on_npm',
       'major_tag',
       'prerelease',
       'starter',
@@ -994,11 +995,36 @@ describe('the npm publish', () => {
     const says = runs(jobs.publish).find((step) =>
       /LATEST_NOTICE/.test(step.run),
     );
-    assert.equal(says.run, 'echo "::notice $LATEST_NOTICE"');
+    // One of two, by whether this run published: for a version npm already
+    // had, "it goes out under the dist-tag" would be said of nothing.
+    assert.deepEqual(
+      says.run
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+      [
+        'if [ "$PUBLISHED" = yes ]; then',
+        'echo "::notice $LATEST_NOTICE_ON_NPM"',
+        'else',
+        'echo "::notice $LATEST_NOTICE"',
+        'fi',
+      ],
+    );
     assert.equal(says.if, undefined, 'on a re-run as well');
+    assert.deepEqual(says.env, {
+      PUBLISHED: '${{ steps.registry.outputs.published }}',
+    });
     assert.equal(
       jobs.publish.env.LATEST_NOTICE,
       '${{ needs.plan.outputs.latest_notice }}',
+    );
+    assert.equal(
+      jobs.publish.env.LATEST_NOTICE_ON_NPM,
+      '${{ needs.plan.outputs.latest_notice_on_npm }}',
+    );
+    assert.equal(
+      jobs.plan.outputs.latest_notice_on_npm,
+      '${{ steps.plan.outputs.latest_notice_on_npm }}',
     );
     // The workflow holds no permission to move a dist-tag, and does not try.
     for (const job of Object.values(jobs)) {

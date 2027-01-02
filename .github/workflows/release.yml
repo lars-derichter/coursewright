@@ -104,6 +104,7 @@ jobs:
       dist_tag: ${{ steps.plan.outputs.dist_tag }}
       latest: ${{ steps.plan.outputs.latest }}
       latest_notice: ${{ steps.plan.outputs.latest_notice }}
+      latest_notice_on_npm: ${{ steps.plan.outputs.latest_notice_on_npm }}
       starter: ${{ steps.plan.outputs.starter }}
       major_tag: ${{ steps.plan.outputs.major_tag }}
     steps:
@@ -281,6 +282,7 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       DIST_TAG: ${{ needs.plan.outputs.dist_tag }}
       LATEST_NOTICE: ${{ needs.plan.outputs.latest_notice }}
+      LATEST_NOTICE_ON_NPM: ${{ needs.plan.outputs.latest_notice_on_npm }}
       MAJOR_TAG: ${{ needs.plan.outputs.major_tag }}
       TAG: ${{ inputs.tag || github.ref_name }}
     steps:
@@ -339,9 +341,18 @@ jobs:
           echo "::error title=npm did not take the package::If the log above says that npm could not authenticate (ENEEDAUTH), that the package was not found or that access was refused, npm's trusted publisher does not match this run. It compares the repository, the workflow file release.yml and the environment npm, each to the letter, and its allowed actions have to include publishing directly; one that did not publish within two days of being made has expired. Set it right as docs/contributing.md#setting-up-the-npm-publish says, then re-run the failed jobs. The tag stays where it is."
 
       # Where `latest` is after this release, and the line to run when the owner
-      # has to move it. scripts/release-plan.js wrote the sentence.
+      # has to move it. scripts/release-plan.js wrote the sentence, and one
+      # more for a run that found the version on npm and published nothing:
+      # that version keeps the dist-tags it has, whatever this run planned.
       - name: Say what happens to latest
-        run: echo "::notice $LATEST_NOTICE"
+        env:
+          PUBLISHED: ${{ steps.registry.outputs.published }}
+        run: |
+          if [ "$PUBLISHED" = yes ]; then
+            echo "::notice $LATEST_NOTICE_ON_NPM"
+          else
+            echo "::notice $LATEST_NOTICE"
+          fi
 
       # What to do with the moving major tag, which this workflow cannot move
       # (see the top of this file). scripts/release-plan.js decided it.

@@ -600,10 +600,12 @@ tree. `main` is not touched.
    moves it only while 2.x has no stable release, so the first beta creates `v2`
    and every later one moves it, until 2.0.0.
 
-8. Move `latest` if the run's notice says "Move latest". npm publishes a
-   prerelease under its own word and leaves `latest` where it is, so while npm
-   holds no stable version, a plain `npm install coursewright` keeps installing
-   an older prerelease. Signed in to npm as an owner of the package, once
+8. Move `latest` if the run's notice says "Move latest", or "Check that latest
+   is on" after a re-run and `npm view coursewright dist-tags` shows it
+   elsewhere. npm publishes a prerelease under its own word and leaves `latest`
+   where it is, so while npm holds no stable version, a plain
+   `npm install coursewright` keeps installing an older prerelease. Signed in to
+   npm as an owner of the package, once
    `npm view coursewright@2.0.0-beta.1 version` answers:
 
    ```bash
@@ -643,7 +645,9 @@ tree. `main` is not touched.
   it, so a re-run, and a manual run for the tag, ask for up to five minutes
   before they take the version for unpublished; the first attempt of the tag's
   own run publishes at once. It closes with two notices, one saying where
-  `latest` is and whether to move it, one saying whether to move `v2`.
+  `latest` is and whether to move it, one saying whether to move `v2`. For a
+  version npm already had, the first says that nothing was published and that
+  its dist-tags are what they were, and gives the command that shows them.
 - **`starter`** waits until npm serves the version, rebuilds the starter and
   pushes it to the starter repository: to the default branch for a stable
   release, to the branch `next` for a prerelease. It fails when the key it
@@ -671,8 +675,8 @@ newest line.
 A prerelease with a newer version of any kind already tagged, 2.0.0-rc.1 run
 late or once more when 2.0.0-rc.2 is out, moves as little: npm gets it under
 `release-2.0.0-rc.1`, `rc` stays on the newer candidate, and the starter and
-`v2` stay. A version npm already has keeps the dist-tags it has, whatever a
-later run says.
+`v2` stay. A version npm already has keeps the dist-tags it has, and a later run
+says so where it would have named the one it publishes under.
 
 The workflow does not move `v2`. The token a workflow gets cannot move a tag
 onto a commit that changes a file under `.github/workflows/`, which most

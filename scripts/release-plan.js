@@ -53,12 +53,13 @@ const path = require('path');
  *     git tag --list 'v*' | node scripts/release-plan.js v2.0.0 --on-main true
  *
  * It prints `key=value` lines for `$GITHUB_OUTPUT`: `version`, `prerelease`,
- * `dist_tag`, `latest`, `starter`, `latest_notice`, which is what the run says
- * about `latest` at its end, and `major_tag`, which is empty when the major tag
- * stays where it is. Refusals go to stderr with exit status 1. The workflow
- * also passes `--tag-commit` and `--run-commit`, the commit the tag names and
- * the one the run was started from; without the two, as above, there is no run
- * to check.
+ * `dist_tag`, `latest`, `starter`, `latest_notice` and `latest_notice_on_npm`,
+ * which are what the run says about `latest` at its end, the second when it
+ * found the version on npm and published nothing, and `major_tag`, which is
+ * empty when the major tag stays where it is. Refusals go to stderr with exit
+ * status 1. The workflow also passes `--tag-commit` and `--run-commit`, the
+ * commit the tag names and the one the run was started from; without the two,
+ * as above, there is no run to check.
  *
  *     node scripts/release-plan.js --npm-version 11.6.0
  *
@@ -284,10 +285,38 @@ function majorTagFor(version, tags) {
  * installs whatever prerelease `latest` is on, and the publish cannot move it:
  * `npm publish` sets one dist-tag, and setting a second one from the workflow
  * takes a permission its trusted publisher is not given.
+ *
+ * There are two of each, and the `publish` job says one: `onNpm` is for a run
+ * that found the version on npm and published nothing, a re-run after a later
+ * job failed or a manual run for an old tag. Such a version keeps the
+ * dist-tags it has, so that notice names none it "goes out under", and says
+ * how to see where they are.
  */
-function latestNotice({ version, prerelease, distTag, latest, tags }) {
+function latestNotice({
+  version,
+  prerelease,
+  distTag,
+  latest,
+  tags,
+  onNpm = false,
+}) {
   const stable = newestStable(tags);
+  const had =
+    `npm already had ${version}, so nothing was published and its dist-tags ` +
+    'are what they were. ';
+  const installs = `npm install coursewright@${version} installs it.`;
   if (latest) {
+    if (onNpm) {
+      return {
+        title: `Check that latest is on ${version}`,
+        text:
+          `${had}${version} is the newest stable version: npm view ` +
+          'coursewright dist-tags shows whether latest is on it, and if it ' +
+          `is not, run: npm dist-tag add coursewright@${version} latest. The ` +
+          'Latest mark on GitHub and the default branch of the starter go to ' +
+          'it as in any run.',
+      };
+    }
     return {
       title: `latest goes to ${version}`,
       text:
@@ -298,20 +327,24 @@ function latestNotice({ version, prerelease, distTag, latest, tags }) {
   if (!prerelease) {
     return {
       title: `latest stays on ${stable}`,
-      text:
-        `${version} is older than ${stable}: it goes out under the dist-tag ` +
-        `${distTag}, its GitHub release is not marked Latest, and the starter ` +
-        `is left alone. npm install coursewright@${version} installs it.`,
+      text: onNpm
+        ? `${had}${version} is older than ${stable}: its GitHub release is ` +
+          `not marked Latest, and the starter is left alone. ${installs}`
+        : `${version} is older than ${stable}: it goes out under the ` +
+          `dist-tag ${distTag}, its GitHub release is not marked Latest, and ` +
+          `the starter is left alone. ${installs}`,
     };
   }
   const newer = overtakenBy(version, tags);
   const overtaken =
     newer &&
-    `${newer} is tagged, which is newer than ${version}. So ${version} takes ` +
-      `the dist-tag ${distTag}, ${parseVersion(version).prerelease[0]} stays ` +
-      'where it is, and the starter is left alone. If npm had the version ' +
-      'before this run, its dist-tags are what they were. ' +
-      `npm install coursewright@${version} installs it.`;
+    (onNpm
+      ? `${had}${newer} is tagged, which is newer than ${version}, so the ` +
+        `starter is left alone. ${installs}`
+      : `${newer} is tagged, which is newer than ${version}. So ${version} ` +
+        `takes the dist-tag ${distTag}, ` +
+        `${parseVersion(version).prerelease[0]} stays where it is, and the ` +
+        `starter is left alone. ${installs}`);
   const published = tags.filter(
     (tag) => (parseVersion(tag.slice(1)) || {}).major >= FIRST_PUBLISHED_MAJOR,
   );
@@ -320,10 +353,23 @@ function latestNotice({ version, prerelease, distTag, latest, tags }) {
       title: `latest stays on ${stable}`,
       text:
         overtaken ||
-        `${version} is a prerelease, under the dist-tag ${distTag}.`,
+        (onNpm
+          ? `${had}${version} is a prerelease: npm view coursewright ` +
+            `dist-tags shows whether ${distTag} is on it.`
+          : `${version} is a prerelease, under the dist-tag ${distTag}.`),
     };
   }
   if (overtaken) return { title: 'Leave latest alone', text: overtaken };
+  if (onNpm) {
+    return {
+      title: `Check that latest is on ${version}`,
+      text:
+        `${had}No stable version is on npm yet, so latest is on a ` +
+        'prerelease: npm view coursewright dist-tags shows which. If it is ' +
+        `not ${version}, run: npm dist-tag add coursewright@${version} ` +
+        'latest. See docs/contributing.md#a-prerelease.',
+    };
+  }
   return {
     title: `Move latest to ${version}`,
     text:
@@ -432,6 +478,14 @@ function planRelease({
     starter: !overtakenBy(version, tags),
     majorTag: majorTagFor(version, tags),
     notice: latestNotice({ version, prerelease, distTag, latest, tags }),
+    noticeOnNpm: latestNotice({
+      version,
+      prerelease,
+      distTag,
+      latest,
+      tags,
+      onNpm: true,
+    }),
   };
 }
 
@@ -506,6 +560,7 @@ function outputLines(plan) {
     `latest=${plan.latest}`,
     `starter=${plan.starter}`,
     `latest_notice=title=${plan.notice.title}::${plan.notice.text}`,
+    `latest_notice_on_npm=title=${plan.noticeOnNpm.title}::${plan.noticeOnNpm.text}`,
     `major_tag=${plan.majorTag || ''}`,
   ].join('\n');
 }
