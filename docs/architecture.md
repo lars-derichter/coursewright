@@ -2164,12 +2164,14 @@ the same reason (`addressProblems` in `cli/validate.js`), and so does a push: it
 uploads the file and sends its Canvas address (`references` of
 `extractFileReferences`). Up to 2.0.0-beta.1 it sent the address as typed, and
 so it did for an address with a named character reference, `caf&eacute;.png`,
-which it read for another file than the website does. A page that was sent so is
-not sent again for it: the gather leaves the file out of what the page embeds
-while the page is as it was at the last sync and no row is for the file
-(`unreadWhenSent` in `lib/sync/gather.js`, which asks `extractFileReferences`
-for what was read then with `named: false`), and a prune keeps the file all the
-same, as one the page shows (`filesShownOn`).
+which it read for another file than the website does, and for each address in
+the `srcset` of an `<img>`, which it did not read and Canvas drops with the
+attribute. A page that was sent so is not sent again for it: the gather leaves
+the file out of what the page embeds while the page is as it was at the last
+sync and no row is for the file (`unreadWhenSent` in `lib/sync/gather.js`, which
+asks `extractFileReferences` for what was read then with `named: false` and
+`imageSets: false`), and a prune keeps the file all the same, as one the page
+shows (`filesShownOn`).
 
 Three more plugins guard a build, and all run before the four above.
 

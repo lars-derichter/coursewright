@@ -2798,12 +2798,13 @@ carries out and
   address on Canvas, a pull downloads it and writes the path here, the website
   bundles it, a rename follows it, and `validate` and `check-links` report one
   that is not there. A push used to send the path as written, and a pull left a
-  `srcset` with a full web address out of the page. A page that is on Canvas
-  already is pushed once more at the next sync where a file in the `srcset` is
-  not there yet, and left alone where each of them is. Canvas itself drops the
+  `srcset` with a full web address out of the page. Canvas itself drops the
   attribute from an `<img>`, so students there see the image in its `src` alone,
   and in a course that uses Canvas `validate` now warns about such a page, with
-  the line and the `<picture>` to write instead. See
+  the line and the `<picture>` to write instead. So a page that is on Canvas
+  already is not pushed for its `srcset`: it would be the same there afterwards.
+  A file that the `srcset` alone names goes up when you change that page, with
+  the page, and a prune keeps the file in the meantime. See
   [Push and Pull Are Not a Merge](docs/limitations.md#push-and-pull-are-not-a-merge).
 - **A `<source srcset>` in a `<picture>` reaches Canvas.** A push sent
   `<source srcset="_files/wide.png 2x">` as written, and Canvas drops a relative
