@@ -116,6 +116,8 @@ class CourseTreeProvider {
    *   corresponding `npx coursewright` command (single source of truth for
    *   renumbering and sync-state handling).
    * @param {Function} [actions.runCli] - (argsArray) => Promise
+   * @param {Function} [actions.runRefusal] - () => why no run can start in
+   *   this workspace, or null; asked once by a drop that makes several runs.
    */
   constructor(workspaceRoot, actions = {}) {
     this._workspaceRoot = workspaceRoot;
@@ -905,6 +907,16 @@ class CourseTreeProvider {
       vscode.window.showWarningMessage(
         'Coursewright: Drop files onto a module or item.',
       );
+      return;
+    }
+
+    // One run for each file, so what stops every one of them (a workspace that
+    // is not trusted, a project without its CLI) is said here, once for the
+    // drop, and not by each run in turn.
+    const { runRefusal } = this._actions;
+    const refusal = runRefusal ? runRefusal() : null;
+    if (refusal !== null) {
+      vscode.window.showErrorMessage(`Coursewright: ${refusal}`);
       return;
     }
 

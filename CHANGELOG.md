@@ -3562,6 +3562,10 @@ carries out and
   running the project's code. It says so before it asks for a name, a choice or
   a confirmation. Once you trust the workspace the commands work, without a
   reload.
+- **Several files dropped on the Course Manager get one message where none of
+  them can be added.** In a project whose Coursewright is not installed yet, and
+  in a workspace you have not trusted, every file of the drop said so in a
+  notification of its own.
 - **The Course Manager's terminal commands work in PowerShell on a new
   Windows.** It typed `npx`, which is a script there, and Windows PowerShell
   refuses scripts until you allow them: "running scripts is disabled on this

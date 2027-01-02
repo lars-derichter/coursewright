@@ -184,14 +184,25 @@ async function ensureCliNode(env) {
 }
 
 /**
+ * Why no run can start in this workspace at all, or null: VS Code does not
+ * trust it, or it holds no CLI to run. Every run asks, and so does a caller
+ * with several runs to make for one action of the author's, which says it once
+ * and makes none of them.
+ */
+function runRefusal() {
+  return (
+    untrustedMessage() ??
+    (cliEntryPoint(workspaceRoot) ? null : missingCliMessage(workspaceRoot))
+  );
+}
+
+/**
  * One run of the CLI, once the queue has given it its turn. Resolves to
  * whether it succeeded; what it printed and the line it failed with go into
  * `outcome`, for `runCliResult`.
  */
 async function execCli(args, outcome) {
-  const cliPath = cliEntryPoint(workspaceRoot);
-  const message =
-    untrustedMessage() ?? (cliPath ? null : missingCliMessage(workspaceRoot));
+  const message = runRefusal();
   if (message !== null) {
     outcome.error = message;
     if (outcome.reportFailure) {
@@ -200,6 +211,7 @@ async function execCli(args, outcome) {
     return false;
   }
 
+  const cliPath = cliEntryPoint(workspaceRoot);
   outputChannel.appendLine(`$ coursewright ${args.join(' ')}`);
   const options = {
     cwd: workspaceRoot,
@@ -328,6 +340,7 @@ module.exports = {
   initRunner,
   runCli,
   runCliResult,
+  runRefusal,
   showLog,
   _forgetCliNode,
 };

@@ -110,6 +110,8 @@ that range.
 - The extension works in a workspace that is not trusted, where VS Code used to
   switch it off. It shows the tree and starts nothing; a command says how to
   trust the workspace, before it asks you anything, and works once you have.
+- Several files dropped on the tree say once that the workspace is not trusted,
+  or that the project has no Coursewright installed, where each file said it.
 - On Windows a command typed into a PowerShell or Command Prompt terminal starts
   with `npx.cmd`. `npx` is a script in PowerShell, which Windows PowerShell
   refuses to run until you allow scripts. Ctrl+C asks

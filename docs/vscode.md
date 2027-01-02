@@ -331,7 +331,9 @@ Drag tree items to reorder them:
   root. Subsections are never nested, so dropping one onto an item that lives
   inside a subsection is ignored.
 - **External files**: drag files from Finder or Explorer onto a module,
-  subheader, or item to add them as file items at that location.
+  subheader, or item to add them as file items at that location. Each file is
+  added by a run of its own; what stops all of them, a workspace that is not
+  trusted or a project without its Coursewright installed, is said once.
 - **Several rows at once**: select rows with Ctrl/Cmd-click or Shift-click and
   drag the selection onto a module or subheader to append the batch there, or
   onto an item to give the batch that item's slot. The whole batch is checked

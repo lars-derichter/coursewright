@@ -2078,6 +2078,79 @@ describe('VS Code extension: activated, and run', () => {
     });
   });
 
+  describe('several files dropped on the tree at once', () => {
+    const mod = () => path.join(workspace, 'course', '12-drop');
+    const dropped = () =>
+      ['a.pdf', 'b.pdf', 'c.pdf'].map((name) => path.join(mod(), name));
+    const dropFiles = () =>
+      treeProvider.handleDrop(
+        {
+          contextValue: 'module',
+          moduleFolderName: '12-drop',
+          folderPath: mod(),
+        },
+        {
+          get: (mime) =>
+            // The stub's `Uri.parse` takes a path for the address it stands for.
+            mime === 'text/uri-list'
+              ? { asString: async () => dropped().join('\r\n') }
+              : undefined,
+        },
+      );
+
+    beforeEach(() => {
+      fs.mkdirSync(mod(), { recursive: true });
+      for (const file of dropped()) fs.writeFileSync(file, 'pdf');
+    });
+
+    afterEach(() => {
+      fs.rmSync(mod(), { recursive: true, force: true });
+    });
+
+    it('adds each of them with a run of its own', async () => {
+      await dropFiles();
+      assert.deepEqual(
+        spawns.map(({ args }) => args.slice(1)),
+        dropped().map((file) => [
+          'new-item',
+          '--module',
+          '12-drop',
+          '--type',
+          'file',
+          '--file',
+          file,
+        ]),
+      );
+      assert.deepEqual(of('error'), []);
+    });
+
+    it('says once that the workspace is not trusted, and adds none', async () => {
+      // What stops one run stops them all, so the drop has one thing to say.
+      vscodeStub.workspace.isTrusted = false;
+      try {
+        await dropFiles();
+        assert.deepEqual(spawns, []);
+        assert.equal(of('error').length, 1, 'one sentence for one drop');
+        assert.match(of('error')[0].text, /does not trust this workspace/);
+      } finally {
+        vscodeStub.workspace.isTrusted = true;
+      }
+    });
+
+    it('says once that the project has no CLI installed', async () => {
+      fs.rmSync(path.join(workspace, 'cli'), { recursive: true });
+      try {
+        await dropFiles();
+        assert.deepEqual(spawns, []);
+        assert.equal(of('error').length, 1, 'one sentence for one drop');
+        assert.match(of('error')[0].text, /No course CLI in this workspace/);
+      } finally {
+        fs.mkdirSync(path.join(workspace, 'cli'));
+        fs.writeFileSync(path.join(workspace, 'cli', 'index.js'), '', 'utf8');
+      }
+    });
+  });
+
   it('still says that no folder is open in a window without one', async () => {
     // An empty window can be one VS Code does not trust either, and then there
     // is no Coursewright in it to warn about.
