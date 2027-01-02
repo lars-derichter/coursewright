@@ -131,6 +131,9 @@ that range.
   Preview its own: the port in its line is a number.
 - **Merge Items** in the palette no longer offers the item picked as the source
   for the target as well, and says so when a folder holds no other.
+- **Merge Items** lists markdown files only, in both of its picks. A file of
+  another kind, and a subsection as an item of its own, were offered too and
+  refused after the confirmation.
 - **Merge with Source** on the row that is the source itself says so before it
   asks for a confirmation, and leaves the source set. It used to ask first and
   fail after.

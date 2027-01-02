@@ -303,7 +303,10 @@ The two merge halves are narrower still: pages and assignments only, since a
 merge deletes the source item, and on a discussion that takes the Canvas topic
 and its replies with it. The palette reaches all of them: its pickers list a
 module's entries by title, with the file name beside it, whatever type each one
-declares, and typing either filters the list.
+declares, and typing either filters the list. **Coursewright: Merge Items**
+lists the markdown files alone, in both of its picks, since a merge takes
+nothing else: a PDF is left out, and a subsection is a folder to look into,
+never an item to merge.
 
 One command sits in the editor's right-click menu instead of the tree's:
 **Coursewright: Split Item at Cursor**, offered on any markdown file inside
@@ -408,7 +411,7 @@ confirm.
 | Coursewright: Move Item to Module   | Move an item to a different module                                    |
 | Coursewright: Rename Item           | Rename an item                                                        |
 | Coursewright: Delete Item           | Delete an item and renumber remaining                                 |
-| Coursewright: Merge Items           | Merge two items into one (asks for the source, then for another item) |
+| Coursewright: Merge Items           | Merge two markdown items into one (asks for the source, then another) |
 | Coursewright: Clear Merge Source    | Forget the item Merge: Set as Source chose                            |
 | Coursewright: Split Item at Cursor  | Split the active file at the cursor into two files                    |
 | Coursewright: Publish Everything... | Mark every module and item in the course as published                 |

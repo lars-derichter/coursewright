@@ -700,13 +700,75 @@ describe('VS Code extension: activated, and run', () => {
       pickInTurn('09-merge', '03-sub', '01-source.md', '09-merge', '03-sub');
       await registered['coursewright.mergeItems']();
       const picks = offered();
-      assert.deepEqual(picks[2], ['03-sub', '01-source.md', '02-target.md']);
+      assert.deepEqual(picks[2], ['01-source.md', '02-target.md']);
       assert.deepEqual(picks[4], [
         '01-source.md',
         '02-target.md',
         '03-sub · subsection',
       ]);
-      assert.deepEqual(picks[5], ['03-sub', '02-target.md']);
+      assert.deepEqual(picks[5], ['02-target.md']);
+    });
+
+    it('offers markdown files alone to merge, which is all the CLI merges', async () => {
+      // A file that is not markdown and a subsection as an item both ended in
+      // "Both files must be markdown (.md) files", after the confirmation.
+      const sub = path.join(dir(), '03-sub');
+      const files = path.join(dir(), '05-files');
+      fs.mkdirSync(sub);
+      fs.mkdirSync(files);
+      fs.writeFileSync(path.join(sub, '01-in.md'), '---\ntitle: In Sub\n---\n');
+      fs.writeFileSync(path.join(sub, '02-handout.pdf'), '');
+      fs.writeFileSync(path.join(dir(), '04-slides.pdf'), '');
+      fs.writeFileSync(path.join(files, '01-sheet.pdf'), '');
+      const inModule = [
+        '01-source.md',
+        '02-target.md',
+        '03-sub · subsection',
+        '05-files · subsection',
+      ];
+
+      // The source from a subsection, then a folder without markdown for the
+      // target.
+      pickInTurn('09-merge', '03-sub', '01-in.md', '09-merge', '05-files');
+      await registered['coursewright.mergeItems']();
+      let picks = offered();
+      assert.deepEqual(picks[1], inModule);
+      assert.deepEqual(picks[2], ['01-in.md']);
+      assert.deepEqual(picks[4], inModule);
+      assert.equal(picks.length, 5);
+      assert.deepEqual(
+        of('error').map(({ text }) => text),
+        [
+          'Coursewright: There is nothing to merge "In Sub" with there: that folder holds no other markdown file.',
+        ],
+      );
+
+      // The same folder for the source.
+      events = [];
+      pickInTurn('09-merge', '05-files');
+      await registered['coursewright.mergeItems']();
+      assert.equal(offered().length, 2);
+      assert.deepEqual(
+        of('error').map(({ text }) => text),
+        ['Coursewright: There is no markdown file to merge in that folder.'],
+      );
+      assert.deepEqual(of('warning'), [], 'no confirmation');
+      assert.deepEqual(spawns, []);
+
+      // Every other command still lists all of it, the subsection as an item
+      // included.
+      events = [];
+      pickInTurn('09-merge', '03-sub');
+      await registered['coursewright.renameItem']();
+      picks = offered();
+      assert.deepEqual(picks[1], [
+        '01-source.md',
+        '02-target.md',
+        '03-sub · subsection',
+        '04-slides.pdf',
+        '05-files · subsection',
+      ]);
+      assert.deepEqual(picks[2], ['03-sub', '01-in.md', '02-handout.pdf']);
     });
 
     it('says so when the source is the only item there, and asks no more', async () => {
@@ -731,7 +793,7 @@ describe('VS Code extension: activated, and run', () => {
           assert.deepEqual(
             of('error').map(({ text }) => text),
             [
-              'Coursewright: There is nothing to merge "Only" with there: it is the only item in that folder.',
+              'Coursewright: There is nothing to merge "Only" with there: that folder holds no other markdown file.',
             ],
           );
           assert.deepEqual(of('warning'), [], 'no confirmation');

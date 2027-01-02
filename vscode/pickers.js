@@ -93,21 +93,29 @@ function listEntries(dir, { filesOnly = false } = {}) {
  * active editor: its module first, then the file itself (or the subsection
  * on its path), each marked and confirmed with a plain Enter.
  *
- * With `mergeSource`, the item a merge takes its content from, the pick is for
- * the other one: the source is left out of every list, and a folder that holds
- * nothing else is the end of it.
+ * `forMerge` makes it one of the two picks of a merge, which offer what the
+ * CLI merges and nothing else: a markdown file. A file of another kind is left
+ * out, a subsection is a folder to look into and no item itself, and a folder
+ * without a markdown file to offer is the end of it. With `mergeSource`, the
+ * item the merge takes its content from, the pick is for the other one, and
+ * the source is left out of every list as well.
  */
 async function pickItemPath(
   placeHolder,
-  { preselect = true, mergeSource = null } = {},
+  { preselect = true, forMerge = false, mergeSource = null } = {},
 ) {
-  const withoutSource = (dir, entries) => {
+  const offered = (dir, entries) => {
+    if (!forMerge) return entries;
     const others = entries.filter(
-      (entry) => path.join(dir, entry.name) !== mergeSource,
+      (entry) =>
+        (entry.isDirectory || path.extname(entry.name) === '.md') &&
+        path.join(dir, entry.name) !== mergeSource,
     );
-    if (others.length > 0 || entries.length === 0) return others;
+    if (others.length > 0) return others;
     vscode.window.showErrorMessage(
-      `Coursewright: There is nothing to merge "${itemDisplayName(mergeSource)}" with there: it is the only item in that folder.`,
+      mergeSource
+        ? `Coursewright: There is nothing to merge "${itemDisplayName(mergeSource)}" with there: that folder holds no other markdown file.`
+        : 'Coursewright: There is no markdown file to merge in that folder.',
     );
     return null;
   };
@@ -129,7 +137,7 @@ async function pickItemPath(
     vscode.window.showErrorMessage('Coursewright: No items in this module.');
     return null;
   }
-  const choices = withoutSource(moduleDir, entries);
+  const choices = offered(moduleDir, entries);
   if (!choices) return null;
   const items = promoteActive(
     choices.map((e) => itemPickEntry(moduleDir, e)),
@@ -146,19 +154,20 @@ async function pickItemPath(
 
   if (picked.entry.isDirectory) {
     const subDir = path.join(moduleDir, picked.entry.name);
-    const subEntries = withoutSource(
+    const subEntries = offered(
       subDir,
       listEntries(subDir, { filesOnly: true }),
     );
     if (!subEntries) return null;
+    const itself = {
+      label: `(the subsection ${itemDisplayName(subDir)} itself)`,
+      description: picked.entry.name,
+      entry: null,
+    };
     const subItems = promoteActive(
-      [
-        {
-          label: `(the subsection ${itemDisplayName(subDir)} itself)`,
-          description: picked.entry.name,
-          entry: null,
-        },
-      ].concat(subEntries.map((e) => itemPickEntry(subDir, e))),
+      (forMerge ? [] : [itself]).concat(
+        subEntries.map((e) => itemPickEntry(subDir, e)),
+      ),
       (item) =>
         segments.length === 2 &&
         segments[0] === picked.entry.name &&

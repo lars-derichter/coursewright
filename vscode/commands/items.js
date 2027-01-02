@@ -317,15 +317,17 @@ function registerItemCommands({
 
   register('coursewright.mergeItems', async () => {
     if (!validateWorkspace()) return;
+    // Both picks offer markdown files only: the CLI merges nothing else.
     const sourcePath = await pickItemPath(
       'Source item (appended under its title, then deleted)',
+      { forMerge: true },
     );
     if (!sourcePath) return;
     // No seed for the target: the active file is the natural source, which the
     // pick leaves out because the CLI refuses to merge an item into itself.
     const targetPath = await pickItemPath(
       'Target item (keeps frontmatter, receives content)',
-      { preselect: false, mergeSource: sourcePath },
+      { preselect: false, forMerge: true, mergeSource: sourcePath },
     );
     if (!targetPath) return;
     if (!(await confirmMerge(sourcePath, targetPath))) return;

@@ -3613,6 +3613,11 @@ carries out and
   source for the target as well.** Choosing it again ended in "Source and target
   must be different files", after the confirmation. Where it is the only item in
   the folder you pick, a message says that there is nothing to merge it with.
+- **Merge Items in the palette lists markdown files only.** It also offered a
+  PDF or another file of a module, and a subsection as an item of its own, and
+  choosing one ended in "Both files must be markdown (.md) files", after the
+  confirmation. A subsection is still listed as a folder to look into, and a
+  folder without a markdown file to offer says so.
 - **Merge with Source on the source's own row says at once that it is the
   source.** The menu offers the entry on that row too, and it asked you to
   confirm a merge of the item into itself before Coursewright refused it. The

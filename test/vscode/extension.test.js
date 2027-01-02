@@ -1424,7 +1424,8 @@ describe('VS Code extension: active-editor preselection', () => {
 
   it('leaves the merge target unseeded, and only the merge target', () => {
     // The active file is the natural merge source, which the target pick is
-    // told of, so that it is not offered again.
+    // told of, so that it is not offered again. Both picks are a merge's, so
+    // both offer what the CLI merges and nothing else.
     const start = allSource.indexOf("register('coursewright.mergeItems'");
     assert.ok(start !== -1);
     const next = allSource.indexOf("\n  register('", start);
@@ -1433,7 +1434,11 @@ describe('VS Code extension: active-editor preselection', () => {
     assert.equal(optOuts.length, 1, 'exactly one pick opts out of the seed');
     assert.match(
       handler,
-      /Target item \(keeps frontmatter, receives content\)',\s*\{ preselect: false, mergeSource: sourcePath \}/,
+      /Target item \(keeps frontmatter, receives content\)',\s*\{ preselect: false, forMerge: true, mergeSource: sourcePath \}/,
+    );
+    assert.match(
+      handler,
+      /Source item \(appended under its title, then deleted\)',\s*\{ forMerge: true \}/,
     );
   });
 
