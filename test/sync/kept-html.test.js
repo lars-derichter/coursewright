@@ -87,6 +87,36 @@ describe('an image with a srcset', () => {
   });
 });
 
+// What 2.0.0-beta.1 left: it sent the addresses in a `srcset` as typed and no
+// file for them, so a file that the page shows nowhere else has no row.
+describe('a page with a srcset that an earlier release sent', () => {
+  const body = (more) =>
+    '---\ntitle: Page\npublished: true\n---\n\n' +
+    `<img src="https://a.b/a.png" srcset="_files/b.png 2x" alt="A"> ${more}\n`;
+  const FILE = '01-intro/_files/b.png';
+
+  for (const [what, more, isSent] of [
+    ['goes up once more with a file that is not on Canvas', 'Text.', true],
+    ['is left alone where the file is there', '![b](_files/b.png)', false],
+  ]) {
+    it(what, async (t) => {
+      const course = filesCourse(t, { [PAGE]: body(more), [FILE]: 'b' });
+      await course.run('push');
+      if (isSent) {
+        const state = course.state();
+        delete state.files[FILE];
+        course.setState(state);
+      }
+      await course.run('sync');
+      const pages = course.canvas.count('PUT', /\/pages\//);
+      assert.equal(pages, isSent ? 1 : 0);
+      assert.ok(course.state().files[FILE]);
+      await course.run('sync');
+      assert.deepEqual(course.canvas.writes(), []);
+    });
+  }
+});
+
 describe('a video added to a page on Canvas', () => {
   it('is in the page after a pull, and still on Canvas after the next push', async (t) => {
     const { course, clip } = await withVideos(t);
