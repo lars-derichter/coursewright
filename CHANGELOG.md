@@ -2527,6 +2527,17 @@ carries out and
   own module does not have, and `validate` reported a missing file. A binary
   that another page uses, or whose name is taken in the target's module, stays
   where it is, and the merged page names it there.
+- `npx coursewright merge-items`, **Merge Items** and **Merge with Source**
+  refuse two pages that each define one label for another address, such as
+  `[1]: https://example.org/a` in one and `[1]: https://example.org/b` in the
+  other, or one footnote label for two notes. A page uses the first definition
+  of a label, so every link, image and footnote of the second page under that
+  label showed what the first page gave it, and nothing said so. The refusal
+  names both lines and changes nothing; give the label another name in one of
+  the two pages and merge again. Text in brackets that one page leaves as text
+  and the other has a definition for is refused the same way, since it would be
+  a link in the merged page. Two pages that give a label the same address merge
+  as before.
 - `npx coursewright setup` lists the theme or the export style a course has as a
   choice when it is one of the course's own, a path such as
   `sources/school/theme.css`, so Enter keeps it. The question took the built-in

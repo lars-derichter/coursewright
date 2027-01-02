@@ -740,6 +740,14 @@ to the `_files/` folder of the target's module, by the rules the user guide
 gives under [Links Follow a Rename](user-guide.md#links-follow-a-rename), each
 with a line that starts with `[merge-items] Moved`.
 
+A page has one definition for a label (`[plan]: _files/plan.png`) and one text
+for a footnote (`[^1]: …`), and uses the first of two. So two pages that define
+one label for two addresses, or one footnote for two notes, are not merged: the
+command names both lines and changes nothing. Give the label another name in one
+of the two pages, where it is defined and in each place that uses it, and merge
+again. The same holds for text in brackets in one page that the other page has a
+definition for, which would be a link in the merged page.
+
 ### `split-item`
 
 Split an item at a given line into two files.

@@ -14,8 +14,14 @@ const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { replaceBody } = require('../lib/convert/frontmatter');
 const { displayTitle } = require('../lib/convert/course-scanner');
 const { moveAssets, planAssetCarry } = require('../lib/convert/carry-assets');
+const {
+  footnoteDefinitions,
+  linkDefinitions,
+  usedDefinitions,
+} = require('../lib/convert/definitions');
 const { relinkMarkdown } = require('../lib/convert/relink');
 const { insideCourse } = require('../lib/convert/relink-files');
+const { RefusalError } = require('../lib/errors');
 const { posixFromDisk } = require('../lib/paths/posix');
 const { applyRenames } = require('./course-changes');
 const { COURSE_DIR } = require('./module-utils');
@@ -48,6 +54,93 @@ function bodyFrom(source, sourcePath, targetPath, courseDir) {
     return source.content;
   }
   return relinkMarkdown(source.content, from, to, (at) => at).text;
+}
+
+/** The lines of a file before its body, which a line of the body comes after. */
+const linesAbove = ({ raw, content }) =>
+  raw.slice(0, raw.length - content.length).split('\n').length - 1;
+
+/**
+ * Refuse two pages that cannot be one: a page has one definition for a label,
+ * `[r]: _files/p.png`, and one text for a footnote, and the first of two wins.
+ * Merged all the same, every image of the second page behind `[r]` showed the
+ * file of the first, and nothing said so.
+ *
+ * So does text in brackets in one page that the other has a definition for,
+ * which would be a link in the merged page.
+ *
+ * The labels could be given new names instead. That rewrites what the author
+ * typed in every place that uses one, also where only the parser of the website
+ * can say whether it is a use, and a place missed is the same silent mistake
+ * again. A refusal changes nothing, and names the lines to change.
+ *
+ * @param {object} target - As `readPage` gives it, with its `file` for a line.
+ * @param {object} source - The same, and its `body` as it reads in the target.
+ */
+function refuseClashingLabels(target, source) {
+  const at = (page, { line, raw }) =>
+    `  ${page.file}:${linesAbove(page) + line}: ${visible(raw.split('\n')[0])}`;
+  const typed = ({ raw }) =>
+    visible(/^ {0,3}(\[(?:\\.|[^[\]\\])+\])/.exec(raw)[1]);
+  const problems = [];
+
+  const ours = linkDefinitions(target.content);
+  const theirs = linkDefinitions(source.body);
+  // As they are typed in the source, for the line that names one.
+  const written = linkDefinitions(source.content);
+  const firstOf = (definitions) =>
+    new Map([...definitions].reverse().map((each) => [each.label, each]));
+  const [mine, yours] = [firstOf(ours), firstOf(theirs)];
+  for (const [label, theirOwn] of yours) {
+    const own = mine.get(label);
+    if (!own) continue;
+    if (own.href === theirOwn.href && own.title === theirOwn.title) continue;
+    const shown = written[theirs.indexOf(theirOwn)] ?? theirOwn;
+    problems.push(
+      `the two pages both define the label ${typed(own)}, each for another ` +
+        'address, and a page uses the first definition of a label for every ' +
+        'link and image under it:\n' +
+        `${at(target, own)}\n${at(source, shown)}`,
+    );
+  }
+
+  const notes = firstOf(footnoteDefinitions(target.content));
+  for (const [label, theirOwn] of firstOf(
+    footnoteDefinitions(source.content),
+  )) {
+    const own = notes.get(label);
+    if (!own || own.raw === theirOwn.raw) continue;
+    problems.push(
+      `the two pages both define the footnote [${visible(label)}], and a page ` +
+        'shows the first note of a label in every place that refers to it:\n' +
+        `${at(target, own)}\n${at(source, theirOwn)}`,
+    );
+  }
+
+  const newTo = (definitions, known) =>
+    definitions.filter(({ label }) => !known.has(label));
+  for (const [page, body, other, definitions] of [
+    [target, target.content, source, newTo(theirs, mine)],
+    [source, source.body, target, newTo(ours, yours)],
+  ]) {
+    for (const used of usedDefinitions(body, definitions)) {
+      const shown =
+        other === source ? (written[theirs.indexOf(used)] ?? used) : used;
+      problems.push(
+        `${typed(used)} is text in ${page.file}, which has no definition for ` +
+          'it, and would be a link in the merged page, which has this one:\n' +
+          at(other, shown),
+      );
+    }
+  }
+
+  if (problems.length === 0) return;
+  throw new RefusalError(
+    `[merge-items] Error: ${problems.join('\n')}\n` +
+      'Give the label another name in one of the two files, where it is ' +
+      'defined and in each place that uses it, then merge again. Nothing was ' +
+      'changed.',
+  );
 }
 
 /**
@@ -85,6 +178,9 @@ function bodyFrom(source, sourcePath, targetPath, courseDir) {
  * (`planAssetCarry`): a wrapper's own binary is not among them, since a merge
  * leaves its `file_ref` behind.
  *
+ * Two pages with one label for two addresses are refused before anything is
+ * written (`refuseClashingLabels`).
+ *
  * @param {string} targetPath - Absolute path to the target file (keeps frontmatter).
  * @param {string} sourcePath - Absolute path to the source file (appended under its title, then deleted).
  * @param {object} [options]
@@ -98,7 +194,11 @@ async function _mergeFiles(targetPath, sourcePath, options = {}) {
   refuseClosingGap(sourceDir, getItems(sourceDir), path.basename(sourcePath));
   const target = readPage(targetPath, 'merge-items');
   const source = readPage(sourcePath, 'merge-items');
+  const named = (at) => `course/${posixFromDisk(path.relative(course, at))}`;
+  target.file = named(targetPath);
+  source.file = named(sourcePath);
   source.body = bodyFrom(source, sourcePath, targetPath, course);
+  refuseClashingLabels(target, source);
   // Before anything moves: the plan reads every path as it is now.
   const assets = planAssetCarry(sourcePath, path.dirname(targetPath), {
     courseDir: course,
