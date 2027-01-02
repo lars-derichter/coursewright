@@ -705,28 +705,176 @@ describe('two file items that trade their binaries, one on a file somebody locke
     assert.equal(sent[at - 1], 'POST /upload');
   });
 
-  it('leave the lock on the file it was set on where that one stays', async (t) => {
-    // The file of the second is the locked one: it gets the name of the first,
-    // the second sends its bytes over it, and the lock is still on that file.
+  // The file of the second is the locked one: it gets the name of the first, the
+  // second sends its contents over it, and it stays locked. What it had held goes
+  // up with the first, as a file Canvas opens, and is locked for that.
+  const BOTH = (out) =>
+    [T1, T2].map((itemPath, i) =>
+      new RegExp(
+        ` {2}- ${[TB, TA][i]} \\(Canvas file \\d+\\); ${itemPath} is on it now`,
+      ).test(out),
+    );
+  const WITH_CONTENTS = new RegExp(
+    ` {2}- ${TB} \\(Canvas file \\d+\\); ${T1} is on it now\\n` +
+      ' {2}Somebody had locked this file in Canvas\\. The run sent it to ' +
+      'another place there, and locked it in the request after that\\.',
+  );
+  async function secondLocked(t, [one, two] = [true, true]) {
     const course = filesCourse(t, {
       '01-start/_category_.json': category('Start', 1),
-      [T1]: wrapper('T1', '_files/ta.docx', true),
-      [T2]: wrapper('T2', '_files/tb.docx', true),
+      [T1]: wrapper('T1', '_files/ta.docx', one),
+      [T2]: wrapper('T2', '_files/tb.docx', two),
       [TA]: 'the first',
       [TB]: 'second',
     });
     await course.run('push');
-    fileOf(course, T2).published = false;
-    course.write(T1, wrapper('T1', '_files/tb.docx', true));
-    course.write(T2, wrapper('T2', '_files/ta.docx', true));
+    if (two) fileOf(course, T2).published = false;
+    course.write(T1, wrapper('T1', '_files/tb.docx', one));
+    course.write(T2, wrapper('T2', '_files/ta.docx', two));
+    return course;
+  }
+
+  for (const command of ['push', 'sync']) {
+    for (const options of [{}, { pruneCanvas: true }]) {
+      const flag = options.pruneCanvas ? ' that prunes' : '';
+      it(`close both where the locked file stays, in a ${command}${flag}`, async (t) => {
+        const course = await secondLocked(t);
+        const preview = await course.run(command, { ...options, dryRun: true });
+        assert.deepEqual(course.canvas.writes(), []);
+        const out = await course.run(command, options);
+        assert.equal(process.exitCode, 0);
+
+        assert.equal(String(fileOf(course, T1).bytes), 'second');
+        assert.equal(String(fileOf(course, T2).bytes), 'the first');
+        for (const itemPath of [T1, T2]) {
+          assert.equal(fileOf(course, itemPath).published, false);
+        }
+        // The one that is new on Canvas in the request after its upload, and the
+        // other one is locked already.
+        const sent = requests(course);
+        const at = sent.indexOf(`PUT /files/${fileOf(course, T1).id}`);
+        assert.equal(sent[at - 1], 'POST /upload');
+        assert.equal(sent.length, 10);
+
+        assert.match(out, LEFT_LOCKED);
+        assert.match(out, WITH_CONTENTS);
+        assert.deepEqual(BOTH(out), [true, true]);
+        assert.deepEqual(lockLines(preview), lockLines(out));
+        const marked = (text) => /^ {2}Locally: .*$/m.exec(text)?.[0];
+        assert.equal(
+          marked(out),
+          command === 'sync'
+            ? '  Locally: 2 items marked unpublished'
+            : undefined,
+        );
+        assert.equal(marked(preview), marked(out));
+        assert.match(
+          preview,
+          new RegExp(
+            ` {2}- ${TB}; ${T1} would be on it\\n {2}Somebody had locked this ` +
+              'file in Canvas\\. The run would send it to another place there',
+          ),
+        );
+        const here = command === 'push';
+        for (const itemPath of [T1, T2]) {
+          assert.match(
+            course.read(itemPath),
+            new RegExp(`^published: ${here}$`, 'm'),
+          );
+        }
+        assert.match(
+          out,
+          here ? /whatever it says here/ : /on Canvas, and here as well/,
+        );
+
+        // A push leaves it so, and a sync takes both.
+        await course.run('push');
+        assert.deepEqual(course.canvas.writes(), []);
+        await course.run('sync');
+        assert.deepEqual(course.canvas.writes(), []);
+        for (const itemPath of [T1, T2]) {
+          assert.match(course.read(itemPath), /^published: false$/m);
+          assert.equal(rowOf(course, itemPath).locked_place, undefined);
+        }
+        assert.match(await course.run('status'), /Nothing to do/);
+      });
+    }
+  }
+
+  it('open the contents that an unpublished item had closed for a published one', async (t) => {
+    // No lock of somebody's: the second item is unpublished here, and its file
+    // stays closed for it. The first is published, and so is what it sends.
+    const course = await secondLocked(t, [true, false]);
     const out = await course.run('push');
     assert.equal(process.exitCode, 0);
     assert.equal(fileOf(course, T2).published, false);
-    assert.match(out, LEFT_LOCKED);
     assert.notEqual(fileOf(course, T1).published, false);
-    assert.equal(
-      requests(course).filter((each) => /^PUT \/files\/\d+$/.test(each)).length,
-      2,
-    );
+    assert.doesNotMatch(out, /left locked/);
   });
+
+  it('leave what is new at the old path of a renamed file open', async (t) => {
+    // The second binary got another name here, and another one has its name.
+    const TC = '01-start/_files/tc.docx';
+    const course = await secondLocked(t);
+    course.move(TB, TC);
+    course.write(TB, 'a third one');
+    course.write(T2, wrapper('T2', '_files/tc.docx', true));
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0);
+    assert.equal(fileOf(course, T2).published, false);
+    assert.equal(String(fileOf(course, T2).bytes), 'second');
+    assert.notEqual(fileOf(course, T1).published, false);
+    assert.doesNotMatch(out, /Somebody had locked this file/);
+  });
+
+  // The contents go over the file of the other item in both modules, so neither
+  // file gets another name, and the locked one is the first or the second.
+  for (const locked of [0, 1]) {
+    it(`close both where the two have one name in two modules: file ${locked + 1}`, async (t) => {
+      const items = ['01-start/02-word.md', '02-next/02-word.md'];
+      const binaries = ['01-start/_files/n.docx', '02-next/_files/n.docx'];
+      const course = filesCourse(t, {
+        '01-start/_category_.json': category('Start', 1),
+        '02-next/_category_.json': category('Next', 2),
+        [items[0]]: wrapper('One', '_files/n.docx', true),
+        [items[1]]: wrapper('Two', '_files/n.docx', true),
+        [binaries[0]]: 'the first',
+        [binaries[1]]: 'second',
+      });
+      await course.run('push');
+      fileOf(course, items[locked]).published = false;
+      course.write(items[0], wrapper('One', `../${binaries[1]}`, true));
+      course.write(items[1], wrapper('Two', `../${binaries[0]}`, true));
+      const preview = await course.run('push', { dryRun: true });
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0);
+      for (const itemPath of items) {
+        assert.equal(fileOf(course, itemPath).published, false);
+        assert.match(out, new RegExp(`\\); ${itemPath} is on it now`));
+      }
+      assert.deepEqual(lockLines(preview), lockLines(out));
+    });
+  }
+
+  // A run that is cut off leaves the contents closed that somebody had closed,
+  // or sends them closed in the next run, whichever file the lock was on.
+  for (const [which, start, holds] of [
+    ['first', lockedAndTraded, T2],
+    ['second', secondLocked, T1],
+  ]) {
+    for (let at = 1; at <= 11; at += 1) {
+      it(`keep what the ${which} had closed after a run that was cut at write ${at}`, async (t) => {
+        const course = await start(t);
+        if ((await course.die('push', at)) === null) return;
+        const out = await course.run('push');
+        assert.equal(process.exitCode, 0);
+        const file = fileOf(course, holds);
+        assert.equal(file.published, false, out);
+        assert.equal(
+          String(file.bytes),
+          which === 'first' ? 'the first' : 'second',
+        );
+      });
+    }
+  }
 });

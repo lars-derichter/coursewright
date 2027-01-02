@@ -3850,6 +3850,23 @@ carries out and
   renames it. Rename it in **Files** in the Canvas course. See
   ["Left under a Number on Canvas" in the Report](docs/troubleshooting.md#left-under-a-number-on-canvas-in-the-report).
 
+- **What a colleague had closed stays closed when two file items trade their
+  files, whichever of the two was locked.** Where the locked file was that of
+  the item that comes first in the module, the run deletes it and locks the new
+  file that its contents go to, as it did. A `push` leaves the other item's file
+  open there, which holds what students could open before, and a `sync` closes
+  that one too: Canvas shows an item on a locked file as unpublished, and a sync
+  takes that on to the file the item goes to. Where the locked file was that of
+  the item that comes second in the module, the lock stayed on that file, which
+  got the contents of the other, and the contents it had held went up with the
+  first item as a file students could open. A `push` or a `sync` now locks that
+  file as well, in the request after its upload: one request more. Both are
+  named under "Locked on Canvas, and left locked with a file item on it", in a
+  dry run and `status` too. Both items are unpublished on Canvas; a `push`
+  leaves what they say here, and a `sync` writes `published: false` into both.
+  So it is after a run that was cut off in between. Publish either file in
+  **Files** in the Canvas course when students should have it.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

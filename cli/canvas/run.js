@@ -1001,6 +1001,7 @@ async function runCommand(command, options = {}) {
           ),
       );
     }
+    (isStatus ? report.withheld : report.actions).push(...ahead.marked);
   }
 
   // `-m` holds for what is written, and a file in the way of one of this run is

@@ -179,7 +179,8 @@ describe('a file item that goes to another file', () => {
  *
  * The rows that say `true` and `flipped` are the ones somebody locked a file
  * for: the binary of that file is locked after a `push` and a `sync`, on the
- * item that comes to it, whatever becomes of the item that leaves.
+ * item that comes to it, whatever becomes of the item that leaves. So they are
+ * where it is the file of the other one (`other flipped`).
  */
 const TRADES = [
   ['true', 'agrees', 'true', 'push', 'Ot. Ot.'],
@@ -206,6 +207,21 @@ const TRADES = [
   ['false', 'flipped', 'false', 'push', 'cf. cf.'],
   ['false', 'flipped', 'false', 'sync', 'cf. Ot.'],
   ['false', 'flipped', 'false', 'pull', 'cf. Ot.'],
+  // The file of the other one is the flipped one, and that of the first agrees.
+  // Where somebody locked it and both say `true`, both are closed: the locked
+  // file stays and gets other contents, and the ones it had go up with the first.
+  ['true', 'other flipped', 'true', 'push', 'ctl ctl'],
+  ['true', 'other flipped', 'true', 'sync', 'cfl cfl'],
+  ['true', 'other flipped', 'true', 'pull', 'cf. Ot.'],
+  ['true', 'other flipped', 'false', 'push', 'cf. Ot.'],
+  ['true', 'other flipped', 'false', 'sync', 'Ot. Ot.'],
+  ['true', 'other flipped', 'false', 'pull', 'Ot. Ot.'],
+  ['false', 'other flipped', 'true', 'push', 'ctl cf.'],
+  ['false', 'other flipped', 'true', 'sync', 'cfl cf.'],
+  ['false', 'other flipped', 'true', 'pull', 'cf. cf.'],
+  ['false', 'other flipped', 'false', 'push', 'cf. cf.'],
+  ['false', 'other flipped', 'false', 'sync', 'Ot. cf.'],
+  ['false', 'other flipped', 'false', 'pull', 'Ot. cf.'],
 ];
 
 /** The cell of one of the two: its file, its wrapper, and the line with its binary. */
@@ -251,6 +267,22 @@ describe('two file items that trade their binaries', () => {
       if (old === 'flipped') {
         course.canvas.file(rowOf(course).canvas_id).published = says !== 'true';
       }
+      if (old === 'other flipped') {
+        const { items } = course.state().modules['01-start'];
+        course.canvas.file(items[OTHER].canvas_id).published = other !== 'true';
+      }
+      // By the bytes, whichever of the two somebody locked: what that file
+      // held is in no file of the course that a student can open, under any
+      // name. A cell alone does not say so, since `ctl Ot.` has a file open.
+      const theirs =
+        (old === 'flipped' && says === 'true' && 'first') ||
+        (old === 'other flipped' && other === 'true' && 'second');
+      const openWith = (bytes) =>
+        course.canvas.uploads
+          .map(({ id }) => course.canvas.file(id))
+          .filter((file) => file && file.published !== false)
+          .filter((file) => String(file.bytes) === bytes)
+          .map((file) => file.name);
       course.write(ITEM, wrapper('second', says));
       course.write(OTHER, wrapper('first', other, 'Other'));
       const out = await course.run(command);
@@ -261,6 +293,7 @@ describe('two file items that trade their binaries', () => {
         ].join(' ');
       assert.equal(cellsOf(out), cells);
       assert.equal(process.exitCode, 0);
+      assert.deepEqual(openWith(theirs), []);
 
       // The two sides end alike, with each file as it was left: what is closed
       // says so here, and nothing is opened on the way.
@@ -269,6 +302,7 @@ describe('two file items that trade their binaries', () => {
       await course.run('sync');
       assert.deepEqual(course.canvas.writes(), []);
       assert.match(await course.run('status'), /Nothing to do/);
+      assert.deepEqual(openWith(theirs), []);
       if (command === 'pull') return;
       const settled = cellsOf('').split(' ');
       for (const [i, cell] of cells.split(' ').entries()) {

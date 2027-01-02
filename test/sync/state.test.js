@@ -1698,6 +1698,8 @@ describe('loadState and the shape of the sync state', () => {
     refused(`items["${at}"].aside is "yes"`);
     write({ files: { 'a/_files/b.png': { aside: 1 } } });
     refused('files["a/_files/b.png"].aside is 1');
+    write(oneRow(at, { canvas_type: 'file', locked_place: true }));
+    refused(`items["${at}"].locked_place is true`);
   });
 
   it('refuses a broken files or icons row', () => {

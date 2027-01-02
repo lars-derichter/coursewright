@@ -891,14 +891,32 @@ A `push` leaves what the item says here, and the next `sync` writes
 `published: false` into it; a `sync` has done so in the same run. The line also
 names the file an item is on already, when the run sent it new contents or a
 binary of the same name from another folder and somebody had locked it since the
-last sync. And it names the file of an item that took over the binary of another
-one, when somebody had locked the file that binary had: the two items traded
-their files, or the other item is gone from `course/`, the run deleted the
-locked file with the item that left it, and the file that went up in its place
-is locked as that one was. If students should have the file, publish it in
-**Files** in the Canvas course: the next `sync` writes `published: true` back
-where it said otherwise. A dry run and `status` name such a file under "Locked
-on Canvas, and would be left locked with a file item on it".
+last sync.
+
+And it names the file of an item that took over the binary of another one, when
+somebody had locked the file that binary had: the two items traded their files,
+or the other item is gone from `course/`. The line then says that somebody had
+locked this file, and that the run sent it to another place and locked it there:
+what they had closed is closed in the file it is in now. Where two items traded
+their files, one file ends closed or both do, and the run names each. A lock
+that somebody set stays on the file it was set on for as long as that file is in
+Canvas, and it goes along with the contents it closed. The locked file can stay
+through the trade, under the name of the other binary and with its contents:
+that of the second of two items in a module does, and so does either of two
+files of one name in two modules. It keeps its lock, and the file that its own
+contents went to is locked as well, so both files are named and both items are
+unpublished on Canvas: in doubt a file stays closed. Where the run deletes the
+locked file, as it does with that of the first of two items in a module, a
+`push` locks the one file its contents went to and leaves the other open, which
+holds what students could open before. A `sync` closes that one as well: Canvas
+shows the item on a locked file as unpublished, and a sync takes that state on
+to the file the item goes to. A file that an unpublished file item of your
+course had closed is none of these. Its lock goes where that item goes.
+
+If students should have the file, publish it in **Files** in the Canvas course:
+the next `sync` writes `published: true` back where it said otherwise. A dry run
+and `status` name such a file under "Locked on Canvas, and would be left locked
+with a file item on it".
 
 It also names a new file item that says `published: true`, when somebody had
 uploaded a file by that name to that folder in Canvas and locked it. The line

@@ -259,6 +259,11 @@ Key properties:
   `published: false`, when the file was locked on Canvas before the item took
   that state. The lock is somebody's in Canvas and not the item's, so it stays
   when the item goes. See [The Lock of a File](#the-lock-of-a-file).
+- **`locked_place`** on the row of a file item is only there from before a run
+  moves a file that somebody had locked in Canvas out of the place the item's
+  binary goes up in, until the item is written: the name of that binary. A run
+  that is cut off in between leaves it, and the next one locks what goes up
+  there. See [The Lock of a File](#the-lock-of-a-file).
 - **`next_file`** on the row of a file item is only there from the answer to the
   upload of its binary until the item is recorded: the id of the file the bytes
   are in, with their hash in `next_sha256`. See
@@ -1280,10 +1285,29 @@ binary of an item the author deleted, in a run that prunes. What goes up for
 that binary is then a file Canvas never had, which it opens. The lock somebody
 set is kept for the binary all the same (`lockOfPlace`, asked before the
 upload): the new file is locked in the request after the upload (`lockForPlace`)
-and named under the same title, with the item that is on it. Where the locked
-file outlasts the run, because it got the name of the binary its own item goes
-to and that item sends its bytes over it, the lock stays on that file and on no
-other.
+and named under the same title, with the item that is on it.
+
+The locked file can outlast the run as well: it got the name of the binary its
+own item goes to, or had that name already in another module, and that item
+sends its bytes over it. Then the lock stays on that file, which has other
+contents, and the contents that somebody had closed go up in a file of their
+own, which is locked in the same way. So both are closed, and the two items on
+them unpublished. Where the locked file does not outlast the run, a `push`
+closes one file, the one its contents went to, and the other stays open with
+what was open before: the cell `ctl Ot.` of the lock table
+(`test/sync/lock-table.test.js`), which holds every trade to it by the bytes as
+well. A `sync` closes both there too, because Canvas shows the item on the
+locked file as unpublished and a sync takes that state on to the file the item
+goes to. Which binary a locked file held when the run began is asked before the
+first upload (`lockedBySomebody`), because nothing says it once its item is
+written. Not so for a binary that was renamed by hand: its contents stay in the
+locked file, and what has its old name now is another one, told by the size
+(`takesItsContents`).
+
+A run that is cut off between the move of the locked file and the upload leaves
+the next one nothing to tell this by. So the row of the item that is to come to
+the place says it from before the move until the item is written
+(`locked_place`).
 
 A new published file item opens a file of the course and not one of somebody
 else (`newItemLeavesLock` in `lib/sync/apply.js`). The two are told apart by the

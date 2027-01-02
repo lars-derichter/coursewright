@@ -32,6 +32,7 @@ const play = (lists = {}) => ({
   otherFolder: [],
   opened: [],
   hadLocked: new Map(),
+  marked: [],
   ...lists,
 });
 
@@ -66,6 +67,15 @@ describe('what the two plays of a preview say', () => {
     assert.deepEqual(both.leftLocked, [
       { ...left, fileId: null, wentOver: 'maybe' },
     ]);
+  });
+
+  it('counts a wrapper that either play marks only where both do', () => {
+    const marks = (itemPath) => ({ type: 'publish-local-item', itemPath });
+    const both = inEitherCase(
+      play({ marked: [marks(ITEM), marks('01-start/03-other.md')] }),
+      play({ marked: [marks(ITEM)] }),
+    );
+    assert.deepEqual(both.marked, [marks(ITEM)]);
   });
 
   it('keeps who had a file locked from both', () => {

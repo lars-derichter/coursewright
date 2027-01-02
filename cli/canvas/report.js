@@ -1074,7 +1074,12 @@ function leftLockedItemLines(files) {
       (file) => file.closes && (file.marked === true) === marked,
     );
     return [
-      ...foundLocked(found.filter((file) => !file.closers && !file.closerOff)),
+      ...foundLocked(
+        found.filter(
+          (file) => !file.closers && !file.closerOff && !file.forContents,
+        ),
+      ),
+      ...closedWithContents(found.filter((file) => file.forContents)),
       ...foundClosed(found.filter((file) => file.closers)),
       ...foundClosed(found.filter((file) => file.closerOff)),
     ];
@@ -1195,6 +1200,48 @@ function foundLocked(files) {
 }
 
 /**
+ * What became of the file items on the files a group names, each of which has
+ * one of its own: "the file item is", and "the file items are" for several.
+ */
+const itemsAre = (one, { ahead = false } = {}) =>
+  `So the file ${one ? 'item' : 'items'} ` +
+  `${ahead ? 'would be' : one ? 'is' : 'are'} unpublished on Canvas, `;
+
+/**
+ * The ones that the run locked itself: somebody had locked another file in
+ * Canvas with these contents in it, which the run deleted, or which has the
+ * contents of another binary since. The contents stay closed with the file they
+ * are in now (`lockForPlace` in `lib/sync/apply.js`).
+ */
+function closedWithContents(files, { ahead = false } = {}) {
+  if (files.length === 0) return [];
+  const one = files.length === 1;
+  const it = one ? 'it' : 'them';
+  const marked = files[0].marked && !ahead;
+  return [
+    ...files.map(
+      ({ ref, fileId, pages, closes, maybe }) =>
+        `  - ${ref}${idOf(fileId)}${onPages(pages)}; ${closes} ` +
+        `${ahead ? 'would be on it' : 'is on it now'}${onlyIf(maybe)}`,
+    ),
+    `  Somebody had locked ${one ? 'this file' : 'these files'} in Canvas. ` +
+      (ahead
+        ? `The run would send ${it} to another place there, and lock ${it} ` +
+          'in the request after that. '
+        : `The run sent ${it} to another place there, and locked ${it} in ` +
+          'the request after that. ') +
+      itemsAre(one, { ahead }) +
+      (ahead
+        ? 'and a `sync` writes that here'
+        : marked
+          ? 'and here as well'
+          : `whatever ${one ? 'it says' : 'they say'} here`) +
+      `. If students should have ${it}, publish ${it} in the Files area of ` +
+      'the course.',
+  ];
+}
+
+/**
  * The ones that another file item of the course, unpublished, had closed: it is
  * on the file in Canvas still (`closers`), or the run took it off (`closerOff`).
  * The file stays closed either way, so this says how it opens. With `ahead` in a
@@ -1272,8 +1319,13 @@ function wouldLeaveItemLockedLines(files) {
   return [
     ...wouldLeaveFoundLines(
       files.filter(
-        ({ closes, closers, closerOff }) => closes && !closers && !closerOff,
+        ({ closes, closers, closerOff, forContents }) =>
+          closes && !closers && !closerOff && !forContents,
       ),
+    ),
+    ...closedWithContents(
+      files.filter(({ forContents }) => forContents),
+      { ahead: true },
     ),
     ...foundClosed(
       files.filter(({ closers }) => closers),

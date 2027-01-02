@@ -39,7 +39,10 @@ const { hashText } = require('../../lib/project/hash');
  *   prune, or gone after the run.
  * - A run closes a file only for a file item here that does not say
  *   `published: true`: a lock set in Canvas closes the file it was set on and no
- *   other.
+ *   other. Unless the run sent what that file held to another one, because two
+ *   file items traded their binaries or the run deleted the locked file: the
+ *   contents that somebody had closed are closed after it, and the report names
+ *   the file they are in.
  * - A dry run writes nothing, asks Canvas nothing that the run after it does not,
  *   and has every line about a lock that the run prints and no other. A line that
  *   hangs on what is in a locked file is one of the run when the file has those
@@ -671,6 +674,10 @@ async function runAndCheck(
   const closed = new Map(
     [...filesOnCanvas(course)].filter(([, file]) => !isOpen(file)),
   );
+  // What a file held that somebody had locked: no unpublished item was on it.
+  const heldBefore = new Map(
+    [...closed].map(([place, file]) => [place, String(file.bytes)]),
+  );
   // By id as well, since a file can be moved and replaced.
   const closedFiles = [...filesOnCanvas(course).values()].filter(
     (file) => !isOpen(file),
@@ -838,17 +845,17 @@ async function runAndCheck(
       continue;
     }
     // What goes up for a binary whose file somebody had locked is locked in its
-    // stead when the run deleted that file, in whichever folder it goes up: two
-    // file items that trade their binaries, or one that takes the binary of an
-    // item that is gone here. The run says so, which can be the one that died
-    // before this one, whose report nothing here read.
+    // stead when the run deleted that file, or sent the contents of another
+    // binary over it, in whichever folder it goes up: two file items that trade
+    // their binaries, or one that takes the binary of an item that is gone here.
+    // The run says so, which can be the one that died before this one, whose
+    // report nothing here read.
     const isHeir = [...rows].some(([itemPath, row]) => {
-      const before = closed.get(wrappedBy(course, itemPath));
-      return (
-        String(row.canvas_id) === String(file.id) &&
-        before !== undefined &&
-        !course.canvas.file(before.id)
-      );
+      const ref = wrappedBy(course, itemPath);
+      const before = closed.get(ref);
+      if (String(row.canvas_id) !== String(file.id) || !before) return false;
+      const there = course.canvas.file(before.id);
+      return !there || String(there.bytes) !== heldBefore.get(ref);
     });
     if (
       isHeir &&
@@ -867,7 +874,26 @@ async function runAndCheck(
     if (!file || !isOpen(file)) continue;
     // Moved out of the way, still locked, for the one that is there now.
     const moved = course.canvas.file(closedId);
-    if (moved && moved !== file && !isOpen(moved)) continue;
+    if (moved && moved !== file && !isOpen(moved)) {
+      // Not with the contents it had: where it took those of another binary,
+      // they went up in its place again, and somebody had closed them.
+      const isTheirs =
+        !closing.has(place) &&
+        fileRows(course).some(
+          ([itemPath, row]) =>
+            String(row.canvas_id) === String(file.id) &&
+            wrappedBy(course, itemPath) === place &&
+            (publishedBefore.has(itemPath) || !saidBefore.has(itemPath)),
+        );
+      const held = heldBefore.get(place);
+      assert.ok(
+        !isTheirs ||
+          String(file.bytes) !== held ||
+          String(moved.bytes) === held,
+        `what somebody had closed at ${place} went up open`,
+      );
+      continue;
+    }
     // Canvas refused the lock, which the next run sets.
     if (failed && course.state().pending_locks?.[file.id]) continue;
     const says = fileRows(course).some(
