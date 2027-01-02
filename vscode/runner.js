@@ -126,9 +126,14 @@ function runCli(args) {
 
 /**
  * `runCli`, for a caller that needs more than whether the run succeeded:
- * resolves to `{ ok, stdout, error, result }`, with `error` the one line a
- * failure notification would show (null on success) and `result` what an item
- * command reported doing (see `splitCliResult`), or null.
+ * resolves to `{ ok, stdout, error, result, started }`, with `error` the one
+ * line a failure notification would show (null on success) and `result` what an
+ * item command reported doing (see `splitCliResult`), or null.
+ *
+ * `started` is false for a run that never began: a workspace that is not
+ * trusted, no CLI in it, no `node` to run it with. The next run would meet the
+ * same, so a caller with several to make for one action of the author's stops
+ * there, and the author reads the reason once.
  *
  * `reportFailure: false` leaves the notification to the caller, which has
  * something to add to it: a batch drop reports which of its rows moved, and
@@ -144,12 +149,19 @@ function runCliResult(args, options = {}) {
 
 /** The run both of the above make: queued, tracked, and reported on. */
 function queueRun(args, { reportFailure = true }) {
-  const outcome = { stdout: '', error: null, result: null, reportFailure };
+  const outcome = {
+    stdout: '',
+    error: null,
+    result: null,
+    started: false,
+    reportFailure,
+  };
   const run = cliQueue(() => execCli(args, outcome)).then((ok) => ({
     ok,
     stdout: outcome.stdout,
     error: outcome.error,
     result: outcome.result,
+    started: outcome.started,
   }));
   trackProgress(run, `Coursewright: course ${args[0]}`);
   return run;
@@ -184,25 +196,14 @@ async function ensureCliNode(env) {
 }
 
 /**
- * Why no run can start in this workspace at all, or null: VS Code does not
- * trust it, or it holds no CLI to run. Every run asks, and so does a caller
- * with several runs to make for one action of the author's, which says it once
- * and makes none of them.
- */
-function runRefusal() {
-  return (
-    untrustedMessage() ??
-    (cliEntryPoint(workspaceRoot) ? null : missingCliMessage(workspaceRoot))
-  );
-}
-
-/**
  * One run of the CLI, once the queue has given it its turn. Resolves to
  * whether it succeeded; what it printed and the line it failed with go into
  * `outcome`, for `runCliResult`.
  */
 async function execCli(args, outcome) {
-  const message = runRefusal();
+  const cliPath = cliEntryPoint(workspaceRoot);
+  const message =
+    untrustedMessage() ?? (cliPath ? null : missingCliMessage(workspaceRoot));
   if (message !== null) {
     outcome.error = message;
     if (outcome.reportFailure) {
@@ -211,7 +212,6 @@ async function execCli(args, outcome) {
     return false;
   }
 
-  const cliPath = cliEntryPoint(workspaceRoot);
   outputChannel.appendLine(`$ coursewright ${args.join(' ')}`);
   const options = {
     cwd: workspaceRoot,
@@ -237,6 +237,7 @@ async function execCli(args, outcome) {
     return false;
   }
 
+  outcome.started = true;
   return new Promise((resolve) => {
     cp.execFile(
       node.nodePath,
@@ -340,7 +341,6 @@ module.exports = {
   initRunner,
   runCli,
   runCliResult,
-  runRefusal,
   showLog,
   _forgetCliNode,
 };

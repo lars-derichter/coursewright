@@ -7,13 +7,7 @@ const {
   warnIfEngineOutOfRange,
 } = require('./workspace');
 const { initTerminals } = require('./terminal');
-const {
-  initRunner,
-  runCli,
-  runCliResult,
-  runRefusal,
-  showLog,
-} = require('./runner');
+const { initRunner, runCli, runCliResult, showLog } = require('./runner');
 const { initPickers } = require('./pickers');
 const { registerStreamingCommands } = require('./commands/streaming');
 const { registerModuleCommands } = require('./commands/modules');
@@ -48,7 +42,6 @@ function activate(context) {
   const courseTreeProvider = new CourseTreeProvider(workspaceRoot, {
     runCli,
     runCliResult,
-    runRefusal,
     showLog,
   });
   const treeView = vscode.window.createTreeView('coursewright.tree', {

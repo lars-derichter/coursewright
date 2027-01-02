@@ -3595,9 +3595,9 @@ carries out and
   a confirmation. Once you trust the workspace the commands work, without a
   reload.
 - **Several files dropped on the Course Manager get one message where none of
-  them can be added.** In a project whose Coursewright is not installed yet, and
-  in a workspace you have not trusted, every file of the drop said so in a
-  notification of its own.
+  them can be added.** In a project whose Coursewright is not installed yet, in
+  a workspace you have not trusted, and with a Node.js that is missing or too
+  old, every file of the drop said so in a notification of its own.
 - **The Course Manager's terminal commands work in PowerShell on a new
   Windows.** It typed `npx`, which is a script there, and Windows PowerShell
   refuses scripts until you allow them: "running scripts is disabled on this

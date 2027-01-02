@@ -2137,6 +2137,25 @@ describe('VS Code extension: activated, and run', () => {
       }
     });
 
+    it('says once that the `node` of the setting is not there', async () => {
+      settings['coursewright.nodePath'] = path.join(workspace, 'no-such-node');
+      await dropFiles();
+      assert.deepEqual(spawns, []);
+      assert.equal(of('error').length, 1, 'one sentence for one drop');
+      assert.match(of('error')[0].text, /coursewright\.nodePath is /);
+    });
+
+    it('goes on with the next file after a run that failed by itself', async () => {
+      // A name that is taken stops one file, and says nothing of the others.
+      plan = (args) =>
+        args.includes(dropped()[0])
+          ? { err: new Error('refused'), stderr: 'refused\n' }
+          : { stdout: 'ok\n' };
+      await dropFiles();
+      assert.equal(spawns.length, 3);
+      assert.equal(of('error').length, 1);
+    });
+
     it('says once that the project has no CLI installed', async () => {
       fs.rmSync(path.join(workspace, 'cli'), { recursive: true });
       try {

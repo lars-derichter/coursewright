@@ -116,8 +116,6 @@ class CourseTreeProvider {
    *   corresponding `npx coursewright` command (single source of truth for
    *   renumbering and sync-state handling).
    * @param {Function} [actions.runCli] - (argsArray) => Promise
-   * @param {Function} [actions.runRefusal] - () => why no run can start in
-   *   this workspace, or null; asked once by a drop that makes several runs.
    */
   constructor(workspaceRoot, actions = {}) {
     this._workspaceRoot = workspaceRoot;
@@ -910,16 +908,7 @@ class CourseTreeProvider {
       return;
     }
 
-    // One run for each file, so what stops every one of them (a workspace that
-    // is not trusted, a project without its CLI) is said here, once for the
-    // drop, and not by each run in turn.
-    const { runRefusal } = this._actions;
-    const refusal = runRefusal ? runRefusal() : null;
-    if (refusal !== null) {
-      vscode.window.showErrorMessage(`Coursewright: ${refusal}`);
-      return;
-    }
-
+    const { runCliResult } = this._actions;
     for (const uri of uris) {
       const sourcePath = uri.fsPath;
       if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile())
@@ -935,7 +924,13 @@ class CourseTreeProvider {
         sourcePath,
       ];
       if (subsection) args.push('--subsection', subsection);
-      await runCli(args);
+      // One run for each file, so what stops every one of them (a workspace
+      // that is not trusted, a project without its CLI, a `node` that is
+      // missing or too old) is said by the first and ends the drop.
+      const outcome = runCliResult
+        ? await runCliResult(args)
+        : { started: true, ok: await runCli(args) };
+      if (!outcome.started) return;
     }
   }
 }
