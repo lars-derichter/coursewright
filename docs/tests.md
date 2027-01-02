@@ -84,14 +84,16 @@ the `export` job of `test.yml` to a leg on the oldest pandoc an export accepts,
 and to running every test file that skips without pandoc.
 `starter-published.test.js` holds every module, subsection and item of
 `starter/course/` to a `published: true`, because the tutorial would otherwise
-reach Canvas hidden. `release-wording.test.js` holds the wording of every
-tracked file to the version in `package.json`, by the rules in
-`scripts/release-wording.js`: what is true of one prerelease alone passes until
-the commit that ends it. [Releasing](contributing.md#a-stable-release) says how
-that list is worked through. `github-links.test.js` holds every link to a file
-of this repository on GitHub, `…/blob/main/docs/first-course.md`, to a file in
-the tree: such a link is for a page that is read elsewhere, and lychee runs
-offline and passes it unread.
+reach Canvas hidden. `release-wording.test.js` holds the wording of the tracked
+files that end in `.md`, `.yml`, `.yaml`, `.js` or `.json`, the tests, generated
+records and the file of its own rules aside, to the version in `package.json`,
+by the rules in `scripts/release-wording.js`: what is true of one prerelease
+alone passes until the commit that ends it.
+[Releasing](contributing.md#a-stable-release) says how that list is worked
+through. `github-links.test.js` holds every link to a file of this repository on
+GitHub, `…/blob/main/docs/first-course.md`, to a file in the tree: such a link
+is for a page that is read elsewhere, and lychee runs offline and passes it
+unread.
 
 A new test that reads one of those files, rather than exercising code, goes
 here.

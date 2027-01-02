@@ -4135,11 +4135,13 @@ carries out and
 - `npm test` fails a release on wording that is no longer true of its version: a
   command that installs another prerelease, a passage on that one, and, in a
   stable release, a sentence that says no marketplace has the extension or what
-  holds until the stable release. It reads every tracked file and names the line
-  and what the passage has to say instead. The rules are in
-  `scripts/release-wording.js`, which prints the same list for a version that is
-  not set yet. It replaces a check that read `docs/` and the README for a stable
-  version only. See [A Stable Release](docs/contributing.md#a-stable-release).
+  holds until the stable release. It reads the tracked files that end in `.md`,
+  `.yml`, `.yaml`, `.js` or `.json`, the tests, generated records and the file
+  of its own rules aside, and names the line and what the passage has to say
+  instead. The rules are in `scripts/release-wording.js`, which prints the same
+  list for a version that is not set yet. It replaces a check that read `docs/`
+  and the README for a stable version only. See
+  [A Stable Release](docs/contributing.md#a-stable-release).
 - The extension's release workflow publishes nothing until the checks of its
   commit are green, and refuses a manual run that was not started from the tag,
   as the engine's release does and with the same scripts. Both questions are
