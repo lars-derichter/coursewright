@@ -68,14 +68,21 @@ finds nothing.
 
 Download
 [coursewright.vsix](https://coursewright.md/download/coursewright.vsix), the
-current release, and install it one of two ways: choose **Install from VSIX...**
-from the **...** menu at the top of the Extensions view, or run
+extension of the latest stable release, and install it one of two ways: choose
+**Install from VSIX...** from the **...** menu at the top of the Extensions
+view, or run
 
 ```bash
 code --install-extension coursewright.vsix
 ```
 
 in the folder you downloaded it to.
+
+A course on a prerelease of Coursewright needs the extension of that prerelease,
+which the site does not have: it is attached to the prerelease's own release on
+GitHub, as
+[The VS Code Extension During the Beta](migrating-to-2.md#the-vs-code-extension-during-the-beta)
+says.
 
 An extension installed from a `.vsix` does not update itself: install the new
 download over it when a release comes out. You will know when it matters,
