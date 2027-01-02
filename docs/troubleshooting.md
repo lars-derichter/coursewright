@@ -305,6 +305,15 @@ local build and in the deploy alike. Check that all relative `.md` links point
 to existing files. `npm run build` shows the exact error location and catches
 before a push what would otherwise stop the deploy.
 
+A link to a page that is there fails the same way when that page says
+`draft: true`. Docusaurus leaves a draft out of a built site, so the link leads
+nowhere there, while the preview shows the page and the link works.
+`npx coursewright validate` names such a link before the build does. Take
+`draft: true` out of the page, take the link away, or write `published: false`
+in its place: the page stays off the website and a link to it keeps its words
+and loses its address. See
+[What the Site Publishes](hosting.md#what-the-site-publishes).
+
 A link that you put right builds the next time: add the file it leads to, or
 correct the address, and run `npm run build` again. An open preview reads which
 files are there when it starts, so a page that links to a file you added since,
