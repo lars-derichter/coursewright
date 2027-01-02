@@ -1253,6 +1253,14 @@ request too many to open it and lists it under "Unlocked on Canvas" all the
 same. Nothing changes by that request. Asking again first would cost one for
 every file a run opens.
 
+A dry run and `status` name a file that the run would leave locked with a file
+item on it, with one exception. When an earlier run was cut off right after it
+sent a file, and the sync state knows no other file from the same folder of
+`course/`, the preview cannot tell which folder on Canvas that file is in, and
+says nothing of it. The run finds it locked, leaves it locked and says so under
+"Locked on Canvas, and left locked with a file item on it". Asking Canvas for
+the folder would cost a request in every preview with a new file.
+
 Of an assignment, push sends `points_possible`, `submission_types`, `due_at`,
 `unlock_at` and `lock_at`. Everything else in an assignment's frontmatter is
 ignored: group assignments, peer review, allowed attempts, grading type,

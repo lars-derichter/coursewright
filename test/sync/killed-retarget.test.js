@@ -292,3 +292,61 @@ describe('the module item a run left on a file, in a preview of the next one', (
     });
   }
 });
+
+describe('the lock of a file that a run sent and did not live to record', () => {
+  // Seed 3708 of the lock fuzz. No row names the file for the binary: the page
+  // that another row is for went first, and the run died on the upload after it.
+  const FIRST = '01-start/00-first.md';
+  const OWN = '01-start/_files/own.docx';
+  const NEXT = '02-next/02-next.md';
+  const item = (ref, said = true) =>
+    `---\ntitle: Word\ncanvas_type: file\nfile_ref: ${ref}\n` +
+    `published: ${said}\n---\n`;
+  const linking = (name) =>
+    page('Basics').replace('Text.', `[x](_files/${name}.docx)`);
+
+  for (const command of ['push', 'sync']) {
+    it(`is in the preview of the next ${command} as in the run`, async (t) => {
+      const course = filesCourse(t, {
+        ...tree(true),
+        [PAGE]: linking('first'),
+        [FIRST]: item('_files/first.docx', false),
+        [ITEM]: item('_files/second.docx'),
+        [OWN]: 'own',
+        '02-next/_category_.json': tree(true)[
+          '01-start/_category_.json'
+        ].replace('Start', 'Next'),
+        [NEXT]: item('../01-start/_files/second.docx'),
+      });
+      await course.run('push');
+      course.write(FIRST, item('_files/own.docx', false));
+      await course.die('push', 1, {}, { upload: true });
+      await course.run('push');
+      course.write(PAGE, linking('second'));
+      course.write(OWN, 'new contents');
+      course.remove(FIRST);
+      course.write(NEXT, item('../01-start/_files/own.docx'));
+      assert.ok(await course.die(command, 2, {}, { upload: true }));
+
+      const previews = [await course.run(command, { dryRun: true })];
+      const asked = course.canvas.requests().length;
+      if (command === 'sync') previews.push(await course.run('status'));
+      const out = await course.run(command);
+      assert.match(
+        out,
+        /\nLocked on Canvas, and left locked with a file item on it\n {2}- 01-start\/_files\/own\.docx \(Canvas file \d+\); 02-next\/02-next\.md is on it now\n/,
+      );
+      for (const text of previews) {
+        assert.match(
+          text,
+          /\nLocked on Canvas, and would be left locked with a file item on it\n {2}- 01-start\/_files\/own\.docx \(Canvas file \d+\); 02-next\/02-next\.md would be on it/,
+        );
+      }
+      assert.equal(asked, 6, 'the preview asks for nothing more');
+      if (command === 'push') return;
+      for (const text of [...previews, out]) {
+        assert.match(text, /1 item marked unpublished\n {4}- 02-next/);
+      }
+    });
+  }
+});

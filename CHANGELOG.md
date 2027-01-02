@@ -3915,6 +3915,11 @@ carries out and
   the item anew, not deleting the item here. A dry run and `status` say the
   same.
 
+- A dry run and `status` say that a file would be left locked with a file item
+  on it after a run that was cut off right after it sent that file. The next run
+  said so, and its preview did not. The preview knows the folder on Canvas by
+  the other files of the same folder in `course/`, and asks for nothing more.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,
