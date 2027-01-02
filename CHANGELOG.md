@@ -3920,6 +3920,11 @@ carries out and
   said so, and its preview did not. The preview knows the folder on Canvas by
   the other files of the same folder in `course/`, and asks for nothing more.
 
+- Moving an item to another module takes along an image that the page shows
+  behind a reference (`![plan][p]` with `[p]: _files/plan.png`), as it does an
+  inline one. The image stayed in the module the item left, and the page showed
+  it from there. An image that another page shows as well still stays.
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

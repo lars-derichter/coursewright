@@ -377,15 +377,15 @@ they relink nothing either.
 
 Moving an item into another module, with **Coursewright: Move Item to Module**
 or by dragging it there, also takes along the binaries it uses from its module's
-`_files/` folder: the images it embeds, the files it links to, and the binary
-behind a file item's `file_ref`. A binary goes only when nothing else in
-`course/` links to it and its name is free in the destination module's
-`_files/`; otherwise it stays where it is and the moved item's link is repointed
-at it, and a name clash is reported as a warning. The shared `course/_files/`
-never moves. A carried binary keeps its path below `_files/` and its sync-state
-row, so the next sync knows it as the file Canvas already holds and uploads
-nothing; on Canvas it stays in the old module's folder. Each one gets a line in
-the output:
+`_files/` folder: the images it embeds, also behind a reference (`![plan][p]`),
+the files it links to, and the binary behind a file item's `file_ref`. A binary
+goes only when nothing else in `course/` links to it and its name is free in the
+destination module's `_files/`; otherwise it stays where it is and the moved
+item's link is repointed at it, and a name clash is reported as a warning. The
+shared `course/_files/` never moves. A carried binary keeps its path below
+`_files/` and its sync-state row, so the next sync knows it as the file Canvas
+already holds and uploads nothing; on Canvas it stays in the old module's
+folder. Each one gets a line in the output:
 
 ```
 [movetomodule] Moved _files/diagram.png along to 02-basics/_files/

@@ -158,6 +158,43 @@ describe('movetomodule-item carries the item’s own assets', () => {
     );
   });
 
+  it('moves an image behind a reference, in each form, and no other page’s', () => {
+    const text = page(
+      'Page',
+      '![One][a] ![b][] ![c] ![Shared][d]\n\n[a]: _files/a.png\n' +
+        '[b]: <_files/b b.png>\n[c]: _files/c.png\n' +
+        '[d]: _files/shared.png',
+    );
+    const dir = project({
+      'course/01-old/02-page.md': text,
+      'course/01-old/03-other.md': page(
+        'Other',
+        '![Also][x]\n\n[x]: _files/shared.png',
+      ),
+      'course/01-old/_files/a.png': 'PNG-a',
+      'course/01-old/_files/b b.png': 'PNG-b',
+      'course/01-old/_files/c.png': 'PNG-c',
+      'course/01-old/_files/shared.png': 'PNG',
+    });
+
+    const result = move(dir, '01-old/02-page.md');
+
+    assert.equal(result.status, 0, result.stderr);
+    for (const name of ['a.png', 'b b.png', 'c.png']) {
+      assert.equal(exists(dir, `course/01-old/_files/${name}`), false, name);
+      assert.equal(exists(dir, `course/02-new/_files/${name}`), true, name);
+      assert.ok(
+        result.stdout.includes(`Moved _files/${name} along to 02-new/_files/`),
+      );
+    }
+    // Another page of the module it left shows this one, behind a reference too.
+    assert.equal(exists(dir, 'course/01-old/_files/shared.png'), true);
+    assert.equal(
+      read(dir, 'course/02-new/02-page.md'),
+      text.replace('_files/shared.png', '../01-old/_files/shared.png'),
+    );
+  });
+
   it('moves a file wrapper’s binary, so its fingerprint does not change', () => {
     const text = wrapper('Handout', '_files/handout.pdf');
     const dir = project({
