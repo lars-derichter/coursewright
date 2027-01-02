@@ -608,13 +608,20 @@ When somebody renamed or locked it in Canvas, one run says so and leaves it, and
 after that no run lists or deletes it: delete it in the Files area if nobody
 wants it.
 
-A run can take a name of its own for somebody's. Where two file items trade
-their binaries, it first moves one of the two files on Canvas aside under a
-numbered name (`notes-1.docx`) and deletes it at the end. Cut off before the
-upload that follows is in the sync state, it has no record of the move, so the
-next run reads the numbered file as one that was renamed in Canvas: it names it
-once under ["Left on Canvas"](troubleshooting.md#left-on-canvas-in-the-report)
-and leaves it. That file is yours to delete.
+Where two file items trade their binaries, a run first moves one of the two
+files on Canvas aside under a numbered name (`notes-1.docx`) and deletes it at
+the end. A run that fails or is cut off in between leaves the trade half done:
+students can find a file under that number, and one item still on its old file.
+The next `push` or `sync` finishes it, and gives the file its own name back
+where it still uses it; the report says so under
+["Given its own name back on Canvas"](troubleshooting.md#left-under-a-number-on-canvas-in-the-report).
+Two leftovers stay. A run that was cut off after the item had its new file
+leaves the old one under the number, listed under `Orphaned on Canvas` until a
+prune. And a run that was cut off before Canvas had answered the move has no
+record of it, so the next run reads the numbered file as one that somebody
+renamed in Canvas: it names it once under
+["Left on Canvas"](troubleshooting.md#left-on-canvas-in-the-report) and leaves
+it. That file is yours to delete.
 
 A prune leaves an embedded file that somebody renamed in Canvas, or uploaded
 other bytes over in the Files area. Those bytes are nowhere in your course, so

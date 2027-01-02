@@ -301,7 +301,14 @@ describe('npx coursewright reset-sync-state', () => {
 
     it('names a file that has another name on Canvas', async () => {
       const all = await ofRows(
-        { '01-a/02-hand.md': on('file', { canvas_name: 'g-1.docx' }) },
+        {
+          '01-a/02-hand.md': on('file', { canvas_name: 'g-1.docx' }),
+          // Under that number because two files of the course traded places.
+          '01-a/03-own.md': on('file', {
+            canvas_name: 'h-1.docx',
+            aside: true,
+          }),
+        },
         {
           '01-a/_files/d.docx': { canvas_file_id: 1, canvas_name: 'd-1.docx' },
           '01-a/_files/e.docx': { canvas_file_id: 2 },
@@ -312,6 +319,7 @@ describe('npx coursewright reset-sync-state', () => {
         /somebody else has their own:\n {2}- 01-a\/_files\/d\.docx: "d-1\.docx" on Canvas\n {2}- 01-a\/02-hand\.md: "g-1\.docx" on Canvas\n/,
       );
       assert.match(all, /over the file of somebody else/);
+      assert.doesNotMatch(all, /h-1\.docx/);
       assert.doesNotMatch(all, /e\.docx/);
     });
 

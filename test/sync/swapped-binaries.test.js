@@ -227,9 +227,10 @@ describe('two file items that trade their binaries, with no page on them', () =>
   }
 
   // Both moves, the first upload in its two requests, the new module item, the
-  // delete of the old one and of the file, the second upload. Before the upload
-  // is recorded nothing says that the name was this course's to give, so the
-  // file could be anybody's: it is named and stays.
+  // delete of the old one and of the file, the second upload. Before the answer
+  // to the first move nothing says that the name was this course's to give, so
+  // the file could be anybody's: it is named and stays. So is one that the run
+  // was to delete.
   for (let at = 1; at <= 9; at += 1) {
     it(`are followed by a run that leaves none or names it: cut at write ${at}`, async (t) => {
       const course = await pushed(t, true, true);
@@ -237,19 +238,199 @@ describe('two file items that trade their binaries, with no page on them', () =>
       assert.notEqual(await course.die('sync', at), null);
       const out = await course.run('sync');
       assert.equal(process.exitCode, 0);
-      if (course.canvas.file(old)) {
+      // No more in all than the nine writes of a trade that was not cut, but
+      // for the second upload, which goes again when it was cut itself.
+      if (at > 1 && at < 8) assert.ok(at + course.canvas.writes().length <= 9);
+      // An id answers with the file that replaced it.
+      const isThere = String(course.canvas.file(old)?.id) === String(old);
+      assert.equal(isThere, at === 1 || at === 6);
+      if (isThere) {
         assert.match(
           out,
           new RegExp(
             `tb-1\\.docx" \\(Canvas file ${old}\\)|Canvas file ${old}: "tb-1\\.docx"`,
           ),
         );
-        assert.ok(at <= 4 || course.state().left_files[old]);
-        if (at > 4) await course.run('sync', { pruneCanvas: true });
+        assert.ok(at === 1 || course.state().left_files[old]);
+        if (at > 1) await course.run('sync', { pruneCanvas: true });
       }
-      if (at > 4) await isSettled(course);
+      if (at > 1) await isSettled(course);
     });
   }
+
+  /** Have write number `at` of a run fail: a move refused, or no answer. */
+  async function failAt(course, at, command, { arrives = false } = {}) {
+    const live = global.fetch;
+    let writes = 0;
+    let failing = null;
+    global.fetch = async (url, init = {}) => {
+      const { method = 'GET' } = init;
+      const asked = `${method} ${url}`;
+      if (method !== 'GET' && asked !== failing && (writes += 1) === at) {
+        failing = asked;
+        if (arrives) await live(url, init);
+      }
+      if (asked !== failing) return live(url, init);
+      if (method === 'PUT') {
+        return new Response('{"message":"not allowed"}', { status: 403 });
+      }
+      failing = null;
+      throw new TypeError('fetch failed', {
+        cause: Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
+      });
+    };
+    try {
+      return await course.run(command);
+    } finally {
+      global.fetch = live;
+      assert.equal(process.exitCode, 1);
+      process.exitCode = 0;
+    }
+  }
+  const sent = (course) =>
+    course.canvas
+      .writes()
+      .map(({ method, url }) => `${method} ${new URL(url).pathname}`);
+
+  // The run goes on after the request that failed, so the second item has its new
+  // file, and the first is on the one that made way, under a number.
+  for (const command of ['push', 'sync']) {
+    for (const at of [3, 4]) {
+      it(`give the file its own name back after a ${command} in which write ${at} failed`, async (t) => {
+        const course = await pushed(t, true, true);
+        const old = course.state().modules['01-start'].items[T1].canvas_id;
+        const cut = await failAt(course, at, command);
+        assert.deepEqual(documents(course), [TA, '01-start/_files/tb-1.docx']);
+        assert.match(
+          cut,
+          new RegExp(
+            'Left under a number on Canvas\\n' +
+              ` {2}- ${T1}: its file is called "tb-1\\.docx" there \\(Canvas file ${old}\\)`,
+          ),
+        );
+        for (const preview of [
+          await course.run(command, { dryRun: true }),
+          await course.run('status'),
+        ]) {
+          assert.match(
+            preview,
+            new RegExp(
+              'Would be given its own name back on Canvas\\n' +
+                ` {2}- ${TB}: would go from the name tb-1\\.docx to tb\\.docx there`,
+            ),
+          );
+          assert.doesNotMatch(preview, /left under a number/);
+          assert.deepEqual(course.canvas.writes(), []);
+        }
+        const out = await course.run(command);
+        assert.equal(process.exitCode, 0);
+        assert.match(
+          out,
+          new RegExp(
+            'Given its own name back on Canvas\\n' +
+              ` {2}- ${TB}: went from the name tb-1\\.docx to tb\\.docx there`,
+          ),
+        );
+        // One move and the upload: the item keeps its place and its id.
+        assert.deepEqual(sent(course), [
+          `PUT /api/v1/files/${old}`,
+          'POST /api/v1/courses/4242/files',
+          'POST /upload',
+        ]);
+        await isSettled(course);
+        const { items } = course.state().modules['01-start'];
+        for (const row of Object.values(items)) {
+          assert.equal(row.canvas_name, undefined);
+          assert.equal(row.aside, undefined);
+        }
+      });
+    }
+  }
+
+  for (const at of [1, 2]) {
+    it(`give the file its own name back where Canvas refused move ${at}`, async (t) => {
+      const course = await pushed(t, true, true);
+      await failAt(course, at, 'push');
+      const out = await course.run('push');
+      assert.equal(process.exitCode, 0);
+      assert.match(out, /Given its own name back on Canvas/);
+      await isSettled(course);
+    });
+  }
+
+  it('take the new file that Canvas has without its answer', async (t) => {
+    const course = await pushed(t, true, true);
+    await failAt(course, 4, 'push', { arrives: true });
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0);
+    assert.doesNotMatch(out, /number/);
+    assert.deepEqual(
+      sent(course).map((each) => each.replace(/\d+$/, '')),
+      [
+        'POST /api/v1/courses/4242/modules/1000/items',
+        'DELETE /api/v1/courses/4242/modules/1000/items/',
+        'DELETE /api/v1/files/',
+      ],
+    );
+    await isSettled(course);
+  });
+
+  it('leave a file that somebody put under that name since, and say so', async (t) => {
+    const course = await pushed(t, true, true);
+    await failAt(course, 3, 'push');
+    const theirs = course.canvas.addFile({
+      folder: '01-start/_files',
+      name: 'tb.docx',
+      bytes: 'theirs',
+    });
+    // Not under "Given its own name back": it did not get it.
+    for (const preview of [
+      await course.run('push', { dryRun: true }),
+      await course.run('status'),
+    ]) {
+      assert.match(
+        preview,
+        new RegExp(
+          'Would be kept under a number on Canvas \\(another file has its name\\)\\n' +
+            ` {2}- ${TB}: would be called tb-\\d\\.docx there, because another ` +
+            'file has the name tb\\.docx, if that file has other contents than ' +
+            'here\\. To give it its own, rename',
+        ),
+      );
+      assert.doesNotMatch(preview, /given its own name back/i);
+    }
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0);
+    assert.doesNotMatch(out, /Given its own name back/);
+    assert.match(
+      out,
+      new RegExp(
+        'Kept under a number on Canvas \\(another file has its name\\)\\n' +
+          ` {2}- ${TB}: is called tb-\\d\\.docx there, because another file has ` +
+          'the name tb\\.docx\\. To give it its own, rename or delete the other ' +
+          'one in the Files area of the course, then rename this one',
+      ),
+    );
+    assert.equal(String(course.canvas.file(theirs.id).bytes), 'theirs');
+    assert.equal(bytesOf(course, T1), 'second');
+    assert.doesNotMatch(await course.run('push'), /number/);
+    assert.deepEqual(course.canvas.writes(), []);
+  });
+
+  it('name the file of a trade that was cut and then taken back', async (t) => {
+    const course = await pushed(t, true, true);
+    await failAt(course, 3, 'push');
+    course.write(T1, wrapper('T1', '_files/ta.docx', true));
+    course.write(T2, wrapper('T2', '_files/tb.docx', true));
+    const preview = await course.run('push', { dryRun: true });
+    const out = await course.run('push');
+    assert.equal(process.exitCode, 0);
+    const named = new RegExp(`- ${T1}: its file is called "tb-1\\.docx" there`);
+    assert.match(preview, /Would be left under a number on Canvas/);
+    assert.match(preview, named);
+    assert.match(out, /Left under a number on Canvas/);
+    assert.match(out, named);
+  });
 
   it('name the file by the name it has when Canvas refuses the delete', async (t) => {
     const course = await pushed(t, true, true);

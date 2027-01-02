@@ -538,6 +538,15 @@ const WOULD_LOSE_COMMENTS_TITLE =
   'Comments that would not come back (Canvas keeps none)';
 const RENAMED_THERE_TITLE = 'Given another name on Canvas';
 const WOULD_RENAME_THERE_TITLE = 'Would be given another name on Canvas';
+const NAMED_BACK_TITLE = 'Given its own name back on Canvas';
+const WOULD_NAME_BACK_TITLE = 'Would be given its own name back on Canvas';
+// One that did not get it, because a file of somebody else has the name by now.
+const KEPT_NUMBER_TITLE =
+  'Kept under a number on Canvas (another file has its name)';
+const WOULD_KEEP_NUMBER_TITLE =
+  'Would be kept under a number on Canvas (another file has its name)';
+const ASIDE_TITLE = 'Left under a number on Canvas';
+const WOULD_STAY_ASIDE_TITLE = 'Would be left under a number on Canvas';
 const BESIDE_RENAMED_TITLE =
   'Open on Canvas beside a file somebody renamed and locked there';
 const LEFT_OPEN_TITLE = 'Open on Canvas with an unpublished file item here';
@@ -877,6 +886,56 @@ function madePlaceLines(files, { ahead = false, renamed = false } = {}) {
           'already, it gets a number behind its name. '
         : '') +
       'The links to it keep working.',
+  ];
+}
+
+/**
+ * The files that an earlier run left under a number, because it stopped while two
+ * files changed places, and that this one gives the name they have here
+ * (`nameBack` in `lib/sync/apply.js`). Canvas gives another number where somebody
+ * has put a file of that name there since, and such a file is under a heading
+ * of its own (`kept`): it did not get its name back.
+ */
+function namedBackLines(all = [], { ahead = false, kept = false } = {}) {
+  const isOwn = ({ ref, to }) => to === baseName(ref);
+  const files = all.filter((file) => isOwn(file) !== kept);
+  if (files.length === 0) return [];
+  return [
+    ...files.map((file) => {
+      const { ref, from, to } = file;
+      const own = baseName(ref);
+      return (
+        `  - ${ref}: ` +
+        (isOwn(file)
+          ? `${ahead ? 'would go' : 'went'} from the name ${from} to ${to} ` +
+            `there${onlyIf(file.maybe)}`
+          : `${ahead ? 'would be' : 'is'} called ${to} there, because another ` +
+            `file has the name ${own}${onlyIf(file.maybe)}. To give it its own, ` +
+            'rename or delete the other one in the Files area of the course, ' +
+            'then rename this one')
+      );
+    }),
+    '  An earlier run stopped while two files changed places, and left a number ' +
+      'behind the name. The links to the file keep working.' +
+      (ahead && !kept
+        ? ' If another file has the name there by then, it keeps a number.'
+        : ''),
+  ];
+}
+
+/** The files still under such a number once a run is through (`filesAside`). */
+function asideLines(files = [], run) {
+  if (files.length === 0) return [];
+  return [
+    ...files.map(
+      ({ path: at, fileId, name }) =>
+        `  - ${run.executed ? at : run.at(at)}: its file is called "${name}" ` +
+        `there${idOf(fileId)}`,
+    ),
+    '  A run stopped while two files changed places, and students download the ' +
+      'file under that name. The next `npx coursewright push` or ' +
+      '`npx coursewright sync` that uploads it gives it the name it has here. ' +
+      'Or rename it in the Files area of the course.',
   ];
 }
 
@@ -1787,6 +1846,20 @@ function buildReport(report, options = {}) {
     RENAMED_THERE_TITLE,
     madePlaceLines(options.madePlace || [], { renamed: true }),
   );
+  section(
+    run.executed ? NAMED_BACK_TITLE : WOULD_NAME_BACK_TITLE,
+    namedBackLines(options.namedBack, { ahead: !run.executed }),
+  );
+  section(
+    run.executed ? KEPT_NUMBER_TITLE : WOULD_KEEP_NUMBER_TITLE,
+    namedBackLines(options.namedBack, { ahead: !run.executed, kept: true }),
+  );
+  if (options.sendsToCanvas !== false) {
+    section(
+      run.executed ? ASIDE_TITLE : WOULD_STAY_ASIDE_TITLE,
+      asideLines(options.aside, run),
+    );
+  }
 
   const locked = (files = []) =>
     files.map((file) => ({

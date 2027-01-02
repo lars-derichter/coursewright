@@ -283,6 +283,13 @@ Key properties:
   file name and another title, is the row's file. It goes with the answer, and
   in the run that finds that file gone or with a row of its own. See
   [Prune Semantics](#prune-semantics).
+- **`canvas_name`** on the row of a file item or of an embedded file is only
+  there while the file has another name on Canvas than here: the one Canvas gave
+  it when a run moved it and a file that no row knows had its name. With
+  `aside: true` beside it the name is the number a file got while two file items
+  traded their binaries in a run that did not get to the end, and the next
+  upload of the file gives it its own name back first. See
+  [Where a File Goes on Canvas](#where-a-file-goes-on-canvas).
 - **`left_files`** is only there while a Canvas file that a file item went away
   from is still to be deleted: its id, with its name, its folder, and whether an
   unpublished file item had locked it. See
@@ -442,6 +449,16 @@ made place in the same run, as when two file items trade their binaries, is
 asked after by the name and the folder it has by then (`asItIsNow`): by the ones
 it was read with, the file of the other item would be taken for it, and it would
 stay.
+
+Until then its rows have the number under `canvas_name` with `aside: true`,
+saved with the answer to the move. A run that stops before the item has its new
+file leaves them, and the next upload for that item renames the file back before
+the bytes go over it (`nameBack` in `lib/sync/apply.js`): one request where a
+second file took three more. Canvas is asked for the name and not told to
+replace what has it, so a file somebody put there since stays. The hash of the
+new bytes goes on the row before their upload (`noteSending`), so that an upload
+whose answer was lost is found by its name, its size and its contents, and is
+not sent again (`hasNextFile`).
 
 By the time the old file goes no row names it. The state therefore has it under
 `left_files`, from the save that puts the new file on the row until the old one

@@ -16,6 +16,7 @@ const {
   shownToStudents,
 } = require('../../lib/sync/gather');
 const { commentsToLose } = require('../../lib/sync/lost-comments');
+const { filesAside } = require('../../lib/sync/moved-name');
 const { loadState, saveState } = require('../../lib/sync/state');
 const { loadTheme } = require('../../lib/config/theme');
 const { unreadableRefusal } = require('../../lib/convert/frontmatter');
@@ -916,6 +917,8 @@ async function runCommand(command, options = {}) {
     besideRenamed: [],
     wentOver: [],
     madePlace: [],
+    namedBack: [],
+    aside: [],
     keptBeside: [],
     writtenOver: [],
     otherFolder: [],
@@ -1038,6 +1041,11 @@ async function runCommand(command, options = {}) {
     oldFiles: writes ? outcome.oldFiles : ahead.oldFiles,
     otherFolder: outcome.otherFolder,
     madePlace: (outcome.madePlace ?? []).map(withModule),
+    namedBack: writes ? outcome.namedBack : ahead.namedBack,
+    // What a run leaves under a number, and what a preview says it would.
+    aside: writes
+      ? filesAside(state, nameOnCanvas(canvas.content))
+      : ahead.aside,
     besideRenamed: outcome.besideRenamed,
     wouldGoOver: ahead.wentOver,
     wentOver: outcome.wentOver,
@@ -1111,6 +1119,16 @@ async function runCommand(command, options = {}) {
   ) {
     fail();
   }
+}
+
+/** The name of a file as the run knows it, by its id, from the file items. */
+function nameOnCanvas(content) {
+  const names = new Map(
+    [...content.values()]
+      .filter(({ item, content: file }) => item?.type === 'File' && file)
+      .map(({ content: file }) => [String(file.id), file.display_name]),
+  );
+  return (fileId) => names.get(String(fileId));
 }
 
 module.exports = { emptySide, runCommand };

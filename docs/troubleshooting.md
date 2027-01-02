@@ -1032,6 +1032,27 @@ A run with `-m` moves such a file also when it is of a module the run leaves
 out, because the file of your module has nowhere else to go. The line says which
 module that is. Nothing else of it changes.
 
+### "Left under a Number on Canvas" in the Report
+
+Two file items traded their files, and the run that did it failed or was cut off
+before it was through. One of the two files has a number behind its name on
+Canvas (`plan-1.docx`), and students who download it get it under that name. The
+next `push` or `sync` that uploads the file gives it its own name first, and
+says so under "Given its own name back on Canvas"; a dry run and `status` say
+beforehand that it would. Nothing needs doing but that run. If you have put the
+two items back as they were in the meantime, no run uploads the file: rename it
+yourself in **Files** in the Canvas course.
+
+Somebody can have put a file under the old name since. That one stays as it is
+and yours keeps a number, which the run says under "Kept under a number on
+Canvas (another file has its name)": rename or delete the other file in
+**Files**, then rename yours.
+
+A run of an earlier version of Coursewright did not record that a number came
+from a trade. A file that such a run left under one is named by no `push`,
+`sync` or `status`, and no run renames it: rename it yourself in **Files** as
+well. The runs after that leave it alone.
+
 ### "Kept Here beside Another File of That Name" in the Report
 
 Somebody made a file item in Canvas, and the file it is for has the name of a
@@ -1162,10 +1183,11 @@ Canvas since, so the run names it once more and then forgets it.
 
 The name can be one that a run of your own gave the file. Where two file items
 trade their files, the run moves one of the two aside under a numbered name
-(`notes-1.docx`) and deletes it at the end; a run that was cut off right after
-the move leaves it, and the next run cannot tell it from a file a colleague
-renamed. [Limitations](limitations.md#destructive-operations-and-student-work)
-has the case.
+(`notes-1.docx`) and deletes it at the end; a run that was cut off before Canvas
+had answered the move leaves it, and the next run cannot tell it from a file a
+colleague renamed.
+[Limitations](limitations.md#destructive-operations-and-student-work) has the
+case.
 
 ### "Once after an Update of Coursewright" in the Report
 

@@ -1694,6 +1694,10 @@ describe('loadState and the shape of the sync state', () => {
     refused(`items["${at}"].canvas_name is 1`);
     write({ files: { 'a/_files/b.png': { canvas_name: [] } } });
     refused('files["a/_files/b.png"].canvas_name');
+    write(oneRow(at, { canvas_type: 'file', aside: 'yes' }));
+    refused(`items["${at}"].aside is "yes"`);
+    write({ files: { 'a/_files/b.png': { aside: 1 } } });
+    refused('files["a/_files/b.png"].aside is 1');
   });
 
   it('refuses a broken files or icons row', () => {

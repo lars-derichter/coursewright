@@ -3835,6 +3835,21 @@ carries out and
   students the other item as well, for the second or two until its delete. The
   delete now goes first, and the file opens after it.
 
+- **A file gets its own name back after a push that stopped in a trade.** When
+  two file items trade their files in one run, one of the two goes under a
+  number on Canvas until the run is through (`notes-1.docx`). A run that failed
+  or was cut off in between left it there, and the next one sent the new
+  contents under that name and said nothing: students downloaded `notes-1.docx`
+  from then on. The next `push` or `sync` now gives the file its own name first,
+  under "Given its own name back on Canvas", with no request more in all than a
+  trade that was not stopped. "Left under a number on Canvas" names a file that
+  still waits for that, and "Kept under a number on Canvas (another file has its
+  name)" one whose name somebody else's file has taken since. A file that a run
+  of an earlier version left under a number stays there: that version did not
+  record where the number came from, so no report names the file and no run
+  renames it. Rename it in **Files** in the Canvas course. See
+  ["Left under a Number on Canvas" in the Report](docs/troubleshooting.md#left-under-a-number-on-canvas-in-the-report).
+
 ### For Work on Coursewright Itself
 
 - `sync`, `push`, `pull` and `status` run through one runner,

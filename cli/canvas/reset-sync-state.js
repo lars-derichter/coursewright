@@ -268,7 +268,8 @@ function rowLines() {
     ),
     ...block(
       named
-        .filter(([, row]) => row.canvas_name != null)
+        // Not one that made way in a trade: nobody else has its name.
+        .filter(([, row]) => row.canvas_name != null && !row.aside)
         .map(([at, row]) => `${at}: "${row.canvas_name}" on Canvas`),
       (one) => [
         `Canvas has ${one ? 'a file' : 'files'} of the course under another ` +
