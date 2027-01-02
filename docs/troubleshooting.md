@@ -311,6 +311,17 @@ files are there when it starts, so a page that links to a file you added since,
 or to a page whose `slug` you changed, can show the old address until you
 restart the preview or edit that page.
 
+### Node.js Warns About `localStorage`
+
+```text
+(node:80069) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+```
+
+Node.js 26 prints this line in every build, in one that passes as well, and it
+changes nothing in the website. Docusaurus sets it off while it renders the
+pages. When the build stops, the cause is in the lines that start with `[ERROR]`
+and not in this one.
+
 ### "Gives Away What Should Not Be on It"
 
 `npx coursewright build` searches the website it built, and stops when it finds
