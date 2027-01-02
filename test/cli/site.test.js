@@ -8,7 +8,10 @@ const {
   PACKAGED_CONFIG,
   docusaurusArgs,
   docusaurusBin,
+  leaksLetThrough,
+  takeAllowLeaks,
 } = require('../../cli/site');
+const { RefusalError } = require('../../lib/errors');
 const { LAST_RESORT_MS, runFor, spawnFor } = require('../helpers/process-tree');
 
 const REPO = path.resolve(__dirname, '../..');
@@ -115,6 +118,72 @@ describe('docusaurusArgs', () => {
   });
 });
 
+describe('what a build with --allow-leaks says', () => {
+  const find = (whole) => (_, at) => ({
+    file: `a${at}.js`,
+    kind: 'page',
+    item: `01-a/${at}-x.md`,
+    whole,
+  });
+
+  it('lists what is there whole by itself, and never cuts that list', () => {
+    const texts = leaksLetThrough([
+      ...Array.from({ length: 12 }, find(true)),
+      ...Array.from({ length: 30 }, find(false)),
+    ]);
+    assert.equal(texts.length, 2);
+    const [whole, named] = texts;
+    assert.match(whole, /^\[build\] Warning: every visitor can read /);
+    assert.equal(whole.match(/ holds the contents of /g).length, 12);
+    assert.doesNotMatch(whole, / names | more$/m);
+    assert.match(named, /^\[build\] Warning: the website names /);
+    assert.equal(named.match(/^ {2}a\d+\.js names /gm).length, 10);
+    assert.match(named, /^ {2}and 20 more$/m);
+    for (const text of texts) assert.match(text, /--allow-leaks/);
+  });
+
+  it('says only what there is', () => {
+    assert.deepEqual(leaksLetThrough([]), []);
+    for (const whole of [true, false]) {
+      const texts = leaksLetThrough([find(whole)(null, 0)]);
+      assert.equal(texts.length, 1);
+      assert.match(texts[0], whole ? /every visitor/ : /the website names/);
+      assert.match(texts[0], /gives-away-what-should-not-be-on-it$/);
+    }
+  });
+});
+
+describe('--allow-leaks among the arguments for Docusaurus', () => {
+  it('is taken out wherever it stands, and as often as it stands there', () => {
+    for (const [extra, given, rest] of [
+      [[], false, []],
+      [['--no-minify'], false, ['--no-minify']],
+      // Behind a `--`, where commander leaves it among the arguments.
+      [['--allow-leaks'], true, []],
+      [['--no-minify', '--allow-leaks'], true, ['--no-minify']],
+      [['--allow-leaks', '--out-dir', 'public'], true, ['--out-dir', 'public']],
+      [['--allow-leaks', '--allow-leaks'], true, []],
+      // Another option that starts with the same letters is Docusaurus's.
+      [['--allow-leaks-not'], false, ['--allow-leaks-not']],
+    ]) {
+      assert.deepEqual(takeAllowLeaks(extra), { given, rest }, extra.join(' '));
+    }
+  });
+
+  it('is refused with a value, which reads as a switch and is none', () => {
+    for (const valued of ['--allow-leaks=false', '--allow-leaks=1']) {
+      assert.throws(
+        () => takeAllowLeaks(['--no-minify', valued]),
+        (err) =>
+          err instanceof RefusalError &&
+          err.message.startsWith(
+            `[build] Error: --allow-leaks takes no value, and this run has ${valued}.`,
+          ),
+      );
+    }
+  });
+});
+
 describe('npx coursewright build, preview and serve', () => {
   // In starter/, the course project this repository builds its demo site
   // from: the repository root is the package and no project.
@@ -139,6 +208,58 @@ describe('npx coursewright build, preview and serve', () => {
     assert.notEqual(run.status, 0);
     assert.match(run.stdout + run.stderr, /Config file at ".*" not found/);
   });
+
+  it('keeps --allow-leaks from Docusaurus behind a -- as well', async (t) => {
+    // Docusaurus reads its options before its config, so "unknown option" is
+    // what a flag that got there ends in, and the missing config what a run
+    // without it does.
+    const missing = path.join(os.tmpdir(), 'cw-no-such-config.js');
+    for (const args of [
+      ['--', '--allow-leaks', '--config', missing],
+      ['--config', missing, '--', '--allow-leaks'],
+      ['--allow-leaks', '--config', missing, '--allow-leaks'],
+    ]) {
+      const run = await course(t, 'build', ...args);
+      const said = run.stdout + run.stderr;
+      assert.notEqual(run.status, 0, args.join(' '));
+      assert.doesNotMatch(said, /unknown option/, args.join(' '));
+      assert.match(said, /Config file at ".*" not found/, args.join(' '));
+    }
+  });
+
+  it('refuses --allow-leaks with a value before anything is built', async (t) => {
+    const missing = path.join(os.tmpdir(), 'cw-no-such-config.js');
+    const run = await course(
+      t,
+      'build',
+      '--allow-leaks=false',
+      '--config',
+      missing,
+    );
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(
+      run.stderr,
+      /^\[build\] Error: --allow-leaks takes no value, and this run has --allow-leaks=false\./m,
+    );
+    assert.doesNotMatch(run.stdout + run.stderr, /unknown option|Config file/);
+  });
+
+  for (const name of ['preview', 'serve', 'clear']) {
+    it(`refuses --allow-leaks on ${name}, which searches nothing`, async (t) => {
+      for (const args of [['--allow-leaks'], ['--', '--allow-leaks=1']]) {
+        const run = await course(t, name, ...args);
+        assert.equal(run.status, 1, run.stdout);
+        assert.match(
+          run.stderr,
+          new RegExp(
+            `^\\[${name}\\] Error: --allow-leaks is a flag of npx coursewright build,`,
+            'm',
+          ),
+        );
+        assert.doesNotMatch(run.stdout + run.stderr, /unknown option/);
+      }
+    });
+  }
 
   it('leaves -h to docusaurus start, where it is the host', async (t) => {
     // `npm start -- -h 0.0.0.0` set the host while the script ran Docusaurus

@@ -473,6 +473,10 @@ program
   .description(
     'Build the course website into build/; extra arguments go to docusaurus build',
   )
+  .option(
+    '--allow-leaks',
+    'Warn of hidden pages and folders found in the built site, and do not stop',
+  )
   .allowUnknownOption()
   .allowExcessArguments()
   .action(require('./site').buildCommand);

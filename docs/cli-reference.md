@@ -881,6 +881,10 @@ Then it fails when `theme:` or `export.style:` in `course.config.yml` names
 neither a built-in nor a file or folder in the project that exists, which a
 build, an export and a push would otherwise each stop on.
 
+It warns while a script in `package.json` has `--allow-leaks`, and names the
+script. In the `build` script, or in one that script runs, a deploy then
+publishes the site whatever [`build`](#build) finds in it.
+
 It warns when nothing in `.gitattributes` keeps the line endings of the course
 the same on every platform, and names the line to add (`* text=auto eol=lf`,
 which the starter ships). Git is asked, so any rule that comes to the same
@@ -1093,16 +1097,26 @@ Docusaurus.
 Build the course website into `build/`, the same build publishing runs.
 
 ```bash
-npx coursewright build [docusaurus options]
+npx coursewright build [options] [docusaurus options]
 ```
 
-No flags of its own. Every argument after `build` goes to `docusaurus build`
-unchanged, and so does the environment, which is how the deploy workflow passes
-the site address in through `CW_SITE_URL` and `CW_BASE_URL`. A broken internal
-link fails it, so run it before you push.
+| Flag            | Description                                                               |
+| --------------- | ------------------------------------------------------------------------- |
+| `--allow-leaks` | Warn of hidden pages and folders found in the built site, and do not stop |
+
+Every other argument after `build` goes to `docusaurus build` unchanged, and so
+does the environment, which is how the deploy workflow passes the site address
+in through `CW_SITE_URL` and `CW_BASE_URL`. A broken internal link fails it, so
+run it before you push.
 
 Once the site is built, the command searches it for what the course hides and
-for the folders of your machine, and exits 1 when it finds one; see
+for the folders of your machine, and exits 1 when it finds one. With
+`--allow-leaks` it lists what it finds as warnings, `--quiet` or not, and exits
+as the build did. The flag is for a find you have read and may publish; it
+belongs in the `build` script of `package.json`, which a deploy runs, and
+[`check`](#check) warns while it is there. It takes no value
+(`--allow-leaks=false` is refused), it counts wherever it stands among the
+arguments, and `preview`, `serve` and `clear` refuse it. See
 [Troubleshooting](troubleshooting.md#gives-away-what-should-not-be-on-it).
 
 ### `serve`

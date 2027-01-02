@@ -342,10 +342,27 @@ What to do depends on your course:
   [report it](https://github.com/lars-derichter/coursewright/issues) with the
   lines above.
 - **The page may be seen.** Publish it, and the build goes through.
+- **You read every line, and all of it may be seen.** A path that gives nothing
+  away, for one, in a site whose configuration you cannot change. Add
+  `--allow-leaks` to the `build` script in `package.json`:
 
-A build with `--dev` always stops here: Docusaurus puts the folder of your
-project in such a build, and the drafts. It is made to find a fault in, not to
-publish.
+  ```json
+  "build": "coursewright build --allow-leaks"
+  ```
+
+  The build then searches the same way, warns of what it finds and goes through,
+  and so do the deploy and the course checks, which run that script. The flag
+  lets every later find through as well, not only the ones you read. So the
+  warning comes in two parts. "Every visitor can read what the course hides
+  here" lists the pages and files that are in the site whole, all of them: read
+  that part after every build, because what it names is open to everybody. "The
+  website names what should not be on it" lists paths and folders.
+  `npx coursewright check` warns while the flag is there; take it out once the
+  build passes without it.
+
+A build with `--dev` always stops here, unless it has `--allow-leaks` as well:
+Docusaurus puts the folder of your project in such a build, and the drafts. It
+is made to find a fault in, not to publish.
 
 The warning "A navbar item leads to the unpublished page" does not stop the
 build. The navbar needs the name of the page it leads to, so the name is in the

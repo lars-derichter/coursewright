@@ -6,7 +6,11 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const { gitInit } = require('../helpers/git-init');
-const { checkLineEndings, resolveChecks } = require('../../cli/check');
+const {
+  checkBuildScript,
+  checkLineEndings,
+  resolveChecks,
+} = require('../../cli/check');
 const { _clearCache } = require('../../lib/config/course-config');
 
 /** Run `fn` against a fresh project root, with the config cache clear. */
@@ -367,5 +371,139 @@ describe('check: line endings', () => {
 
   it('skips a folder that is no git repository', () => {
     assert.equal(warned(null, { git: false }), '');
+  });
+});
+
+describe('check: the flag that lets a leak through', () => {
+  afterEach(() => mock.restoreAll());
+
+  /** What the check prints for a project with this `package.json`. */
+  function warned(packageJson) {
+    return withRoot((root) => {
+      if (packageJson != null) {
+        fs.writeFileSync(path.join(root, 'package.json'), packageJson);
+      }
+      const print = ['log', 'warn'].map((name) =>
+        mock.method(console, name, () => {}),
+      );
+      checkBuildScript(root);
+      return print
+        .flatMap(({ mock: { calls } }) => calls)
+        .map((call) => call.arguments.join(' '))
+        .join('\n');
+    });
+  }
+  const building = (build) => JSON.stringify({ scripts: { build } });
+
+  it('warns while the build script has it, and names it', () => {
+    for (const script of [
+      'coursewright build --allow-leaks',
+      'coursewright build --allow-leaks --out-dir public',
+      'coursewright build --allow-leaks&& node after.js',
+      'sh -c "coursewright build --allow-leaks"',
+    ]) {
+      const output = warned(building(script));
+      assert.match(
+        output,
+        /\[check\] build script: .*package\.json.* --allow-leaks/,
+        script,
+      );
+    }
+    // A byte order mark, which npm reads past.
+    assert.match(
+      warned(`\uFEFF${building('coursewright build --allow-leaks')}`),
+      /--allow-leaks/,
+    );
+  });
+
+  it('names every script that has it, whichever script runs which', () => {
+    // `build` can run another script, npm runs `prebuild` with it, and a
+    // script the workflows never run still builds a website to publish.
+    for (const [scripts, names] of [
+      [
+        { build: 'npm run site', site: 'coursewright build --allow-leaks' },
+        ['site'],
+      ],
+      [
+        { prebuild: 'coursewright build --allow-leaks', build: 'x' },
+        ['prebuild'],
+      ],
+      [{ deploy: 'coursewright build --allow-leaks && ./send.sh' }, ['deploy']],
+      [
+        {
+          build: 'coursewright build --allow-leaks',
+          check: 'coursewright check',
+          'build:en': 'coursewright build --out-dir en --allow-leaks',
+        },
+        ['build', 'build:en'],
+      ],
+    ]) {
+      const output = warned(JSON.stringify({ scripts }));
+      const lines = output
+        .split('\n')
+        .filter((line) => / has --allow-leaks/.test(line));
+      assert.deepEqual(
+        lines.map(
+          (line) => /the "([^"]+)" script in package\.json/.exec(line)?.[1],
+        ),
+        names,
+        output,
+      );
+      for (const line of lines) {
+        assert.match(
+          line,
+          /"build" script/.test(line)
+            ? /so a deploy publishes the website even when/
+            : /so a build it runs goes through even when .* a deploy that runs it publishes that\./,
+        );
+      }
+      assert.equal(output.match(/^\n?\[check\] build script$/gm).length, 1);
+    }
+  });
+
+  it('says nothing without the flag, or of a file it cannot read', () => {
+    for (const text of [
+      building('coursewright build'),
+      building('coursewright build --allow-leaks-not'),
+      building('coursewright build --allow-leaks=1'),
+      JSON.stringify({ scripts: { build: 3, site: ['--allow-leaks'] } }),
+      JSON.stringify({ scripts: '--allow-leaks' }),
+      JSON.stringify({ scripts: null }),
+      JSON.stringify({ name: 'x', description: 'has --allow-leaks' }),
+      'null',
+      '[]',
+      'not JSON',
+      null,
+    ]) {
+      assert.equal(warned(text), '', String(text));
+    }
+  });
+
+  it('does not fail the run', () => {
+    withRoot((root) => {
+      fs.writeFileSync(path.join(root, 'course.config.yml'), 'title: A\n');
+      fs.mkdirSync(path.join(root, 'course'));
+      fs.writeFileSync(
+        path.join(root, 'course', 'index.md'),
+        '---\ntitle: Home\npublished: true\n---\n\nHello.\n',
+      );
+      fs.writeFileSync(
+        path.join(root, 'package.json'),
+        building('coursewright build --allow-leaks'),
+      );
+      const result = spawnSync(
+        process.execPath,
+        [path.resolve(__dirname, '..', '..', 'cli', 'index.js'), 'check'],
+        {
+          cwd: root,
+          env: { ...process.env, CW_PROJECT_ROOT: root },
+          encoding: 'utf8',
+          timeout: 120000,
+        },
+      );
+      const output = result.stdout + result.stderr;
+      assert.equal(result.status, 0, output);
+      assert.match(result.stderr, /\[check\] build script: /);
+    });
   });
 });

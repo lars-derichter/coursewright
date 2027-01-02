@@ -122,10 +122,15 @@ they name and the list of unpublished pages are then in the site.
 Whatever the configuration, `npx coursewright build` searches what it built, and
 `npm run build` and the deploy with it. It stops when a file in there names an
 unpublished page, file or module, holds the contents of one, or names a folder
-of the machine that built it, so the deploy publishes nothing. A navbar item
-that leads to an unpublished page is a warning.
+of the machine that built it, and when the site has a page at the address of an
+unpublished one, so the deploy publishes nothing. A navbar item that leads to an
+unpublished page is a warning. What the search does not notice, text you pasted
+into a published page above all, is under
+[Limitations](limitations.md#the-website-and-the-exports-have-less-small-print).
 [Troubleshooting](troubleshooting.md#gives-away-what-should-not-be-on-it) says
-what to do.
+what to do when it stops, and how to let a build past finds you have looked at:
+`--allow-leaks` in the `build` script of `package.json`. The deploy and the
+course checks run that script, so the flag in it holds for them as well.
 
 What counts as unpublished depends on whether the course uses Canvas:
 

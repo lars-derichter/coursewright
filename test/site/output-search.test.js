@@ -566,22 +566,21 @@ describe('npx coursewright build', () => {
     return { ...run, dir, all: run.stdout + run.stderr };
   }
 
+  // What a later Docusaurus that writes its files another way would do: the
+  // classic preset as it comes, and the links to the page kept.
+  const GUARDS_OFF = `const config = require(${CREATE}).createConfig(__dirname);
+     const [, options] = config.presets[0];
+     options.docs.beforeDefaultRemarkPlugins =
+       options.docs.beforeDefaultRemarkPlugins.filter(
+         (plugin) => !/UnpublishedLinks/.test((plugin[0] ?? plugin).name),
+       );
+     config.presets = [['@docusaurus/preset-classic', options]];
+     module.exports = config;\n`;
+
   describe('of a site whose guards are off', () => {
     let run;
     before(() => {
-      // What a later Docusaurus that writes its files another way would do:
-      // the classic preset as it comes, and the links to the page kept.
-      run = build(
-        `const config = require(${CREATE}).createConfig(__dirname);
-         const [, options] = config.presets[0];
-         options.docs.beforeDefaultRemarkPlugins =
-           options.docs.beforeDefaultRemarkPlugins.filter(
-             (plugin) => !/UnpublishedLinks/.test((plugin[0] ?? plugin).name),
-           );
-         config.presets = [['@docusaurus/preset-classic', options]];
-         module.exports = config;\n`,
-        ['--out-dir', 'public'],
-      );
+      run = build(GUARDS_OFF, ['--out-dir', 'public']);
     });
 
     it('stops, and keeps what was built', () => {
@@ -610,6 +609,39 @@ describe('npx coursewright build', () => {
         /^ {2}assets\/js\/main\.\w+\.js names the folder of this machine .+$/m,
       );
     });
+
+    it('says to read them, and then names the flag that lets them through', () => {
+      const refusal = run.stderr.slice(run.stderr.indexOf('[build] Error'));
+      assert.match(
+        refusal,
+        /\nWhat to do: .*\nRead every line above first\. .*--allow-leaks.*"build" script.*package\.json/,
+      );
+    });
+  });
+
+  it('warns of the same and ends as the build did with --allow-leaks', () => {
+    // The flag after another one, and quiet: both lists are said all the same.
+    const run = build(GUARDS_OFF, [
+      '--out-dir',
+      'public',
+      '--allow-leaks',
+      '--quiet',
+    ]);
+    assert.equal(run.status, 0, run.all);
+    assert.ok(fs.existsSync(path.join(run.dir, 'public', 'index.html')));
+    assert.doesNotMatch(run.stderr, /\[build\] Error/);
+    const whole = run.stderr.indexOf('[build] Warning: every visitor can read');
+    const named = run.stderr.indexOf('[build] Warning: the website names');
+    assert.ok(whole >= 0 && named > whole, run.stderr);
+    assert.match(
+      run.stderr.slice(whole, named),
+      /^ {2}index\.html holds the contents of the unpublished page 01-a\/02-secret\.md$/m,
+    );
+    assert.doesNotMatch(run.stderr.slice(whole, named), / names /);
+    assert.match(
+      run.stderr.slice(named),
+      /^ {2}assets\/js\/main\.\w+\.js names the unpublished page 01-a\/02-secret\.md$/m,
+    );
   });
 
   it('warns of a navbar item that leads to an unpublished page', () => {

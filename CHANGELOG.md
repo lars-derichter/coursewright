@@ -341,7 +341,12 @@ carries out and
   with `--dev`, which has the drafts and the project's folder in it, now exits 1
   in any course. Otherwise a course without any of the three gets the same
   search and it finds nothing today: it is there for a later version of
-  Docusaurus that writes its files another way. See
+  Docusaurus that writes its files another way. For a find you have read and may
+  publish there is a way past the stop: `--allow-leaks` in the `build` script of
+  `package.json`, `coursewright build --allow-leaks`, makes it a warning in your
+  own build and in the deploy. Pages and files that are in the site whole are
+  listed first and apart, and `npx coursewright check` warns while a script
+  there has the flag. See
   [Troubleshooting](docs/troubleshooting.md#gives-away-what-should-not-be-on-it).
 
 - **For a course that exports to PDF or Word:** a page is read as GitHub

@@ -216,10 +216,10 @@ Two files in `npm test` build a site with Docusaurus, at about 20 seconds a
 build. `test/site/bundle-secrets.test.js` builds a small project with an
 unpublished page, file and module, after which it searches every file under
 `build/` for their names and for the folders of the machine.
-`test/site/output-search.test.js` builds two: one with the guards of the site
+`test/site/output-search.test.js` builds three: two with the guards of the site
 configuration switched off on purpose, which the search after the build has to
-stop, and one with a navbar item that leads to an unpublished page, which it has
-to warn about.
+stop, or with `--allow-leaks` to warn about, and one with a navbar item that
+leads to an unpublished page, which it has to warn about.
 
 Coverage spans the config layer (`lib/config/`), the conversion layer
 (`lib/convert/`), the export layer (`lib/export/`), the reconcile engine

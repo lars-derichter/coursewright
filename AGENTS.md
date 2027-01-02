@@ -157,11 +157,13 @@ sync carries the change.
 `npx coursewright preview` and `npx coursewright build` wrap the Docusaurus
 binary the package resolves, with the project as site dir and every extra
 argument passed through; `npm start` and `npm run build` call them
-(`cli/site.js`). Docusaurus gets the shell's environment without what the CLI
-loaded from `.env` (`cli/project-env.js`): never hand it the Canvas credentials.
-A project without its own `docusaurus.config.js` gets
-`lib/site/docusaurus.config.js`. `npx coursewright paths` prints the package's
-own asset folders.
+(`cli/site.js`). `build` searches what it built and stops when it gives away a
+hidden page or a folder of the machine; its one flag, `--allow-leaks`, makes
+that a warning, and `check` warns while a script in the course's `package.json`
+has it. Docusaurus gets the shell's environment without what the CLI loaded from
+`.env` (`cli/project-env.js`): never hand it the Canvas credentials. A project
+without its own `docusaurus.config.js` gets `lib/site/docusaurus.config.js`.
+`npx coursewright paths` prints the package's own asset folders.
 
 `npx coursewright skills install` (alias `update`) copies the skills the package
 ships into the project's `.agents/skills/` and keeps them current;

@@ -11,6 +11,7 @@ const {
   silenceConfigWarnings,
 } = require('../lib/config/course-config');
 const { loadTheme } = require('../lib/config/theme');
+const { visible } = require('../lib/visible-text');
 const { resolveStyle } = require('../lib/export/style-resolver');
 const { DEFAULT_GLOSSARY_PATH } = require('./build-glossary');
 
@@ -130,6 +131,7 @@ async function checkCommand() {
   }
 
   failed.push(...checkThemeAndStyle());
+  checkBuildScript();
   checkLineEndings();
   checkManagedFiles();
 
@@ -163,6 +165,54 @@ function checkThemeAndStyle() {
     }
   }
   return failed;
+}
+
+/** `--allow-leaks` as a word of a command line of its own. */
+const ALLOWS_LEAKS = /(?:^|[\s"'])--allow-leaks(?![\w=-])/;
+
+/**
+ * Warn while a script of the course's `package.json` carries `--allow-leaks`,
+ * under which a build that gives away a hidden page is published
+ * (`cli/site.js`). The shared workflows run the `build` script, so the flag in
+ * it holds for every deploy, long after the find it was added for. Every
+ * script is read and each one with the flag is named: `build` may be
+ * `npm run build:site`, npm runs a `prebuild` with it, and which script runs
+ * which is not to be read off the file. A warning and never a failure: the
+ * author put it there. Nothing at all without the flag, or for a file npm
+ * could not read either.
+ *
+ * @param {string} [root] - Project root (default: PROJECT_ROOT).
+ */
+function checkBuildScript(root = PROJECT_ROOT) {
+  let scripts;
+  try {
+    const text = fs.readFileSync(path.join(root, 'package.json'), 'utf8');
+    scripts = JSON.parse(text.replace(/^\uFEFF/, ''))?.scripts;
+  } catch {
+    return;
+  }
+  if (scripts === null || typeof scripts !== 'object') return;
+  const names = Object.keys(scripts).filter(
+    (name) =>
+      typeof scripts[name] === 'string' && ALLOWS_LEAKS.test(scripts[name]),
+  );
+  if (names.length === 0) return;
+  log.info('\n[check] build script');
+  for (const name of names) {
+    const script = `the ${JSON.stringify(visible(name))} script in package.json`;
+    log.warn(
+      name === 'build'
+        ? `[check] build script: ${script} has --allow-leaks, so a deploy ` +
+            'publishes the website even when it gives away an unpublished ' +
+            'page. Read what `npm run build` lists, and take the flag out ' +
+            'once the build passes without it.'
+        : `[check] build script: ${script} has --allow-leaks, so a build it ` +
+            'runs goes through even when the website gives away an ' +
+            'unpublished page, and a deploy that runs it publishes that. ' +
+            'Read what the build lists, and take the flag out once it ' +
+            'passes without it.',
+    );
+  }
 }
 
 /** The rule `starter/.gitattributes` gives a course. */
@@ -246,6 +296,7 @@ function checkManagedFiles(where) {
 }
 
 module.exports = checkCommand;
+module.exports.checkBuildScript = checkBuildScript;
 module.exports.checkLineEndings = checkLineEndings;
 module.exports.checkManagedFiles = checkManagedFiles;
 module.exports.resolveChecks = resolveChecks;
