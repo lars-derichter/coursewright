@@ -13,7 +13,13 @@ const { refuseClosingGap, renumberSequential } = require('./renumber');
 const { writeMarkdown } = require('../lib/convert/format-markdown');
 const { replaceBody } = require('../lib/convert/frontmatter');
 const { displayTitle } = require('../lib/convert/course-scanner');
+const { moveAssets, planAssetCarry } = require('../lib/convert/carry-assets');
+const { relinkMarkdown } = require('../lib/convert/relink');
+const { insideCourse } = require('../lib/convert/relink-files');
+const { posixFromDisk } = require('../lib/paths/posix');
 const { applyRenames } = require('./course-changes');
+const { COURSE_DIR } = require('./module-utils');
+const { _reportAssets: reportAssets } = require('./movetomodule-item');
 const { visible } = require('../lib/visible-text');
 
 /**
@@ -24,6 +30,24 @@ const { visible } = require('../lib/visible-text');
  */
 function trimBlankLines(body) {
   return body.replace(/^(?:[ \t]*\n)+/, '').replace(/\s+$/, '');
+}
+
+/**
+ * The body of the source as it reads from the folder of the target: every
+ * relative address in it starts from the folder the page is in, so a body that
+ * goes to another folder has each written anew (`relinkMarkdown`, as for a page
+ * that moves). Nothing changes for two pages of one folder, or outside
+ * `course/`.
+ */
+function bodyFrom(source, sourcePath, targetPath, courseDir) {
+  const [from, to] = [sourcePath, targetPath].map((file) =>
+    posixFromDisk(path.relative(courseDir, file)),
+  );
+  if (!insideCourse(from) || !insideCourse(to)) return source.content;
+  if (path.posix.dirname(from) === path.posix.dirname(to)) {
+    return source.content;
+  }
+  return relinkMarkdown(source.content, from, to, (at) => at).text;
 }
 
 /**
@@ -54,7 +78,12 @@ function trimBlankLines(body) {
  * The two need not share a folder: with `--source` and `--target`, and from
  * the Course Manager, any two pages can be merged. The gap is the source's, so
  * its folder is the one that is checked and renumbered, and the target's own is
- * left as it is.
+ * left as it is. The addresses in the body of the source are written from
+ * the folder of the target (`bodyFrom`), and from another module the binaries
+ * that only the source shows come along to the `_files/` of the target's, as
+ * they do with a page that `movetomodule-item` moves, by the same plan
+ * (`planAssetCarry`): a wrapper's own binary is not among them, since a merge
+ * leaves its `file_ref` behind.
  *
  * @param {string} targetPath - Absolute path to the target file (keeps frontmatter).
  * @param {string} sourcePath - Absolute path to the source file (appended under its title, then deleted).
@@ -64,10 +93,18 @@ function trimBlankLines(body) {
  */
 async function _mergeFiles(targetPath, sourcePath, options = {}) {
   const { courseDir, file } = options;
+  const course = courseDir ?? COURSE_DIR;
   const sourceDir = path.dirname(sourcePath);
   refuseClosingGap(sourceDir, getItems(sourceDir), path.basename(sourcePath));
   const target = readPage(targetPath, 'merge-items');
   const source = readPage(sourcePath, 'merge-items');
+  source.body = bodyFrom(source, sourcePath, targetPath, course);
+  // Before anything moves: the plan reads every path as it is now.
+  const assets = planAssetCarry(sourcePath, path.dirname(targetPath), {
+    courseDir: course,
+  });
+  assets.moves = assets.moves.filter(({ fileRef }) => !fileRef);
+  assets.collisions = assets.collisions.filter(({ fileRef }) => !fileRef);
 
   const sourceTitle =
     source.data.title || displayTitle(path.basename(sourcePath, '.md'));
@@ -79,7 +116,7 @@ async function _mergeFiles(targetPath, sourcePath, options = {}) {
   const merged = [
     trimBlankLines(target.content),
     sourceTitle ? `## ${sourceTitle}` : '',
-    trimBlankLines(source.content),
+    trimBlankLines(source.body),
   ]
     .filter((section) => section !== '')
     .join('\n\n');
@@ -112,6 +149,10 @@ async function _mergeFiles(targetPath, sourcePath, options = {}) {
   const batches = [
     { fromDir: sourceDir, deleted: path.basename(sourcePath), renames },
   ];
+  // The binaries last, as `movetomodule-item` has them: the relink below then
+  // writes each address in the target for the place its file has now.
+  const carried = moveAssets(assets, { courseDir: course });
+  if (carried.batch) batches.push(carried.batch);
   // A link at the source has nothing left to point at: its content is now a
   // section of the target, and which heading a link should land on is the
   // author's call, so the linking files are named rather than rewritten
@@ -131,6 +172,7 @@ async function _mergeFiles(targetPath, sourcePath, options = {}) {
       console.log(`  ${visible(r.from)} -> ${visible(r.to)}`);
     }
   }
+  reportAssets(assets, carried, [], 'merge-items');
 }
 
 async function mergeItems(options) {

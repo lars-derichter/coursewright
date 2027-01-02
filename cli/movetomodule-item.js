@@ -180,28 +180,30 @@ async function moveEntry(sourceDir, entryName, destDir, position) {
 
 /**
  * Say which binaries went along, which stayed and why, and what the next push
- * does for a moved wrapper that names its binary from another place now.
+ * does for a moved wrapper that names its binary from another place now. With
+ * the `tag` of the command that moved them: `merge-items` takes along what a
+ * page from another module shows, and says it in these words.
  */
-function reportAssets(assets, carried, rewritten) {
+function reportAssets(assets, carried, rewritten, tag = 'movetomodule') {
   const { sourceModule, destModule } = assets;
   const failed = new Set(carried.failed.map((f) => f.asset));
   for (const { asset } of assets.moves) {
     if (failed.has(asset)) continue;
     const dir = path.posix.dirname(asset);
     console.log(
-      `[movetomodule] Moved ${visible(asset)} along to ${visible(destModule)}/${visible(dir)}/`,
+      `[${tag}] Moved ${visible(asset)} along to ${visible(destModule)}/${visible(dir)}/`,
     );
   }
   for (const { asset, error } of carried.failed) {
     log.warn(
-      `[movetomodule] Could not move ${visible(sourceModule)}/${visible(asset)} along ` +
+      `[${tag}] Could not move ${visible(sourceModule)}/${visible(asset)} along ` +
         `(${visible(error.message)}); it stays where it is and the links to it are ` +
         'repointed.',
     );
   }
   for (const { asset } of assets.collisions) {
     log.warn(
-      `[movetomodule] ${visible(destModule)}/${visible(asset)} already exists, so ` +
+      `[${tag}] ${visible(destModule)}/${visible(asset)} already exists, so ` +
         `${visible(sourceModule)}/${visible(asset)} stays where it is and the links to it are ` +
         'repointed.',
     );
@@ -214,7 +216,7 @@ function reportAssets(assets, carried, rewritten) {
   // bytes under the same name. Which it is takes the sync state and Canvas.
   for (const { wrapper, from, to } of rewritten) {
     console.log(
-      `[movetomodule] ${visible(wrapper)}: file_ref changes from ${visible(from)} to ${visible(to)}, ` +
+      `[${tag}] ${visible(wrapper)}: file_ref changes from ${visible(from)} to ${visible(to)}, ` +
         'which is the same file here. An item that is on Canvas keeps the ' +
         'file it has there, so the links to it keep working. The next push ' +
         'moves the item, and may send the file once more, which changes ' +
@@ -373,3 +375,4 @@ async function moveToModule(options = {}) {
 
 module.exports = moveToModule;
 module.exports._moveEntry = moveEntry;
+module.exports._reportAssets = reportAssets;

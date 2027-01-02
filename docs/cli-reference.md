@@ -734,7 +734,11 @@ npx coursewright merge-items [options]
 The prompts take both items from one folder. With `--source` and `--target` the
 two may be in different folders, as they may in the Course Manager: the items
 left in the source's folder are renumbered to close the gap, and the target's
-folder is left as it is.
+folder is left as it is. The addresses in the source's text are written from the
+target's folder. From another module the binaries only the source uses go along
+to the `_files/` folder of the target's module, by the rules the user guide
+gives under [Links Follow a Rename](user-guide.md#links-follow-a-rename), each
+with a line that starts with `[merge-items] Moved`.
 
 ### `split-item`
 

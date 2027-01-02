@@ -2518,6 +2518,15 @@ carries out and
   stayed as they were, and the target's folder was renumbered in its place. A
   name in the source's folder that a command does not number, a link for one, is
   now seen before anything is written.
+- `npx coursewright merge-items --source … --target …`, and **Merge with
+  Source** in the Course Manager, write the addresses in the source's text from
+  the folder of the target when the two pages are in different folders, and take
+  along the binaries only the source uses when they are in different modules, as
+  moving an item to another module does. An image written as `_files/plan.png`
+  in the source stayed as it was written, so the merged page named a file its
+  own module does not have, and `validate` reported a missing file. A binary
+  that another page uses, or whose name is taken in the target's module, stays
+  where it is, and the merged page names it there.
 - `npx coursewright setup` lists the theme or the export style a course has as a
   choice when it is one of the course's own, a path such as
   `sources/school/theme.css`, so Enter keeps it. The question took the built-in

@@ -391,6 +391,12 @@ folder. Each one gets a line in the output:
 [movetomodule] Moved _files/diagram.png along to 02-basics/_files/
 ```
 
+Merging an item into one of another module, with **Merge with Source** or
+`merge-items --source … --target …`, takes the source's binaries along by the
+same rules, with `[merge-items]` in front of each line. The binary behind a
+`file_ref` is the exception: a merge keeps the source's text and not its
+frontmatter, so that binary stays where it is.
+
 A file item is the one case where the move shows on Canvas at all. Its
 fingerprint covers the text of the wrapper, so when its `file_ref` has to be
 respelt, because the binary stayed behind or because the item moved in or out of
