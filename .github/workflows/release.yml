@@ -477,7 +477,8 @@ jobs:
 
       # The one step that holds the key. A plain push: a starter repository
       # that moved since the clone refuses it, and nothing here forces.
-      - name: Push the starter
+      - id: push
+        name: Push the starter
         if: steps.commit.outputs.push == 'true'
         env:
           DEPLOY_KEY: ${{ secrets.STARTER_DEPLOY_KEY }}
@@ -494,6 +495,12 @@ jobs:
           cd "$RUNNER_TEMP/target"
           git push "git@github.com:$STARTER_REPOSITORY.git" "HEAD:refs/heads/$BRANCH"
           echo "::notice title=Starter published::Coursewright $VERSION is on the branch $BRANCH of $STARTER_REPOSITORY."
+      # git's own error is in the log alone, and names no setting to change.
+      # The likeliest cause first.
+      - name: Say what to check when the push fails
+        if: failure() && steps.push.outcome == 'failure'
+        run: |
+          echo "::error title=The starter was not pushed::git's own error is in the log above. Check in this order. First, the deploy key of $STARTER_REPOSITORY, which has to be there with Allow write access (step 2). Second, whether the branch moved since this job cloned it, as it does when somebody pushes to it by hand: a re-run clones it again. Third, whether the repository has no first commit (step 1). The steps are those of docs/contributing.md#publishing-the-starter. The package is on npm, so Re-run failed jobs finishes the release."
 
   # The VS Code extension of a prerelease, attached to its GitHub release as
   # `coursewright.vsix`. The extension carries the engine's version, and the

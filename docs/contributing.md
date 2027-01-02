@@ -760,7 +760,8 @@ for them.
 - **`publish` passed and the `starter` job failed**: the package is out and
   stays out, and the run is red because the starter is not. The job's error says
   what is missing: the deploy key, the starter repository, a first commit in it,
-  or a registry that did not serve the version in time. Set that up as
+  or a registry that did not serve the version in time. A push that git refused
+  names what to check, the key's **Allow write access** first. Set that up as
   [Publishing the Starter](#publishing-the-starter) says, then **Re-run failed
   jobs** on the same run finishes the release. Nothing else has to be done
   again.

@@ -4037,7 +4037,8 @@ carries out and
   release workflow pushes the tree as one commit per release, to the default
   branch for a stable release and to the branch `next` for a prerelease. It
   waits until npm serves the version, and fails until the starter repository and
-  its deploy key are set up. See
+  its deploy key are set up. A push that fails names what to check, the key's
+  write access first. See
   [Publishing the Starter](docs/contributing.md#publishing-the-starter).
 - A pushed release tag now publishes the npm package too. A `publish` job in the
   release workflow publishes through an npm trusted publisher, with provenance

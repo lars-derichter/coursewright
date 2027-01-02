@@ -376,15 +376,15 @@ describe('the starter publish', () => {
     );
     assert.match(target.run, /exit 1/);
     // Every step runs, or an earlier one has failed the job: a step that could
-    // be skipped over a missing key would end it green.
+    // be skipped over a missing key would end it green. The last one speaks
+    // after a failure alone.
+    const conditions = {
+      'Push the starter': "steps.commit.outputs.push == 'true'",
+      'Say what to check when the push fails':
+        "failure() && steps.push.outcome == 'failure'",
+    };
     for (const step of steps) {
-      assert.equal(
-        step.if,
-        step.name === 'Push the starter'
-          ? "steps.commit.outputs.push == 'true'"
-          : undefined,
-        step.name || step.uses,
-      );
+      assert.equal(step.if, conditions[step.name], step.name || step.uses);
       assert.equal(step['continue-on-error'], undefined);
     }
     for (const name of ['commit', 'push']) {
@@ -438,6 +438,42 @@ describe('the starter publish', () => {
         steps: steps.filter((s) => s !== holding[0]),
       }),
       KEY,
+    );
+  });
+
+  it('names what to check, in order, when the push fails', () => {
+    // git's own error says neither that the key may not write nor where that
+    // is set.
+    const { steps } = job();
+    const push = steps.findIndex((step) => step.id === 'push');
+    assert.match(steps[push].run, /git push /);
+    const says = steps[push + 1];
+    assert.equal(says.env, undefined, 'it needs no key');
+    const error = /^echo "::error title=[^:,%"]+::([^"%]+)"$/.exec(
+      says.run.trim(),
+    );
+    assert.ok(error, says.run);
+    const causes = [
+      /Allow write access \(step 2\)/,
+      /moved since this job cloned it/,
+      /no first commit \(step 1\)/,
+    ].map((cause) => error[1].search(cause));
+    assert.ok(causes[0] > 0, error[1]);
+    assert.deepEqual(
+      causes,
+      [...causes].sort((x, y) => x - y),
+    );
+    // The steps it names are the ones of the section it names.
+    assert.match(error[1], /docs\/contributing\.md#publishing-the-starter/);
+    const section = fs
+      .readFileSync(path.join(ROOT, 'docs', 'contributing.md'), 'utf8')
+      .split(/^### /m)
+      .find((text) => text.startsWith('Publishing the Starter'))
+      .replace(/\s+/g, ' ');
+    assert.match(section, / 1\. Create [^.]*\*\*with a first commit\*\*/);
+    assert.match(
+      section,
+      / 2\. Make a key pair .*?\*\*Allow write access\*\*\. 3\. /,
     );
   });
 
