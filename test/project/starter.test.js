@@ -121,6 +121,30 @@ describe('a course from the starter', () => {
   });
 });
 
+describe('the list of a tree', () => {
+  it('holds a folder with more files than one call takes arguments', (t) => {
+    // An installed course has a `node_modules` of well over a hundred thousand
+    // files, and a list built with `push(...files)` hands each of them to one
+    // call: "Maximum call stack size exceeded". No such folder is made here;
+    // the listing of one is answered in its place.
+    const dir = tempDir('cw-tree-');
+    const many = 300000;
+    const entry = (name, isDirectory) => ({
+      name,
+      isDirectory: () => isDirectory,
+    });
+    t.mock.method(fs, 'readdirSync', (folder) =>
+      folder === path.join(dir, '')
+        ? [entry('node_modules', true), entry('package.json', false)]
+        : Array.from({ length: many }, (_, index) => entry(`f${index}`, false)),
+    );
+    const files = starter.listTree(dir);
+    assert.equal(files.length, many + 1);
+    assert.equal(files.at(-1), 'package.json');
+    assert.equal(files[0], 'node_modules/f0');
+  });
+});
+
 describe('the modules the release script requires', () => {
   it('use Node built-ins only: the starter job installs nothing', () => {
     for (const name of ['starter.js', 'npm.js']) {
