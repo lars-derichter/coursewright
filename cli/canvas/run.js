@@ -1002,6 +1002,7 @@ async function runCommand(command, options = {}) {
       );
     }
     (isStatus ? report.withheld : report.actions).push(...ahead.marked);
+    report.unpublished = withMarked(report.unpublished, ahead.marked, local);
   }
 
   // `-m` holds for what is written, and a file in the way of one of this run is
@@ -1120,6 +1121,43 @@ async function runCommand(command, options = {}) {
   ) {
     fail();
   }
+}
+
+/**
+ * What `status` lists as unpublished, with the items that the run alone would
+ * mark so, each in its place in the course.
+ */
+function withMarked(unpublished, marked, local) {
+  const closed = new Set(
+    marked
+      .filter(({ published }) => published === false)
+      .map(({ itemPath }) => itemPath),
+  );
+  for (const { itemPath } of unpublished) closed.delete(itemPath);
+  if (closed.size === 0) return unpublished;
+  const list = [...unpublished];
+  for (const { folder, items } of local.modules) {
+    const order = items.map(({ itemPath }) => itemPath);
+    for (const [at, { itemPath, title }] of items.entries()) {
+      if (!closed.has(itemPath)) continue;
+      // Behind the last one listed that comes before it: of its own module, or
+      // else of one in front of that.
+      const before = list.findLastIndex(
+        (entry) =>
+          entry.moduleFolder < folder ||
+          (entry.moduleFolder === folder &&
+            (entry.kind === 'module' ||
+              order.slice(0, at).includes(entry.itemPath))),
+      );
+      list.splice(before + 1, 0, {
+        moduleFolder: folder,
+        kind: 'item',
+        itemPath,
+        title,
+      });
+    }
+  }
+  return list;
 }
 
 /** The name of a file as the run knows it, by its id, from the file items. */

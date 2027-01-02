@@ -3865,7 +3865,9 @@ carries out and
   dry run and `status` too. Both items are unpublished on Canvas; a `push`
   leaves what they say here, and a `sync` writes `published: false` into both.
   So it is after a run that was cut off in between. Publish either file in
-  **Files** in the Canvas course when students should have it.
+  **Files** in the Canvas course when students should have it. `status` lists
+  both under "Unpublished", where it named the one of them that it knew before
+  it went through the run.
 
 - **What a `push` or a `pull` leaves alone is no longer told as done.** Under
   "Left alone in course/ (this command writes to Canvas only)", a push said "1

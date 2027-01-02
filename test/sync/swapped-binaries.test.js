@@ -812,6 +812,19 @@ describe('two file items that trade their binaries, one on a file somebody locke
     }
   }
 
+  it('list both as unpublished under a status, in course order', async (t) => {
+    const course = await secondLocked(t);
+    const out = await course.run('status');
+    assert.match(out, / {2}Locally: 2 items marked unpublished/);
+    assert.match(
+      out,
+      new RegExp(
+        `Unpublished \\(2, hidden from students\\)\\n {2}- ${T1}\\n {2}- ${T2}$`,
+        'm',
+      ),
+    );
+  });
+
   it('open the contents that an unpublished item had closed for a published one', async (t) => {
     // No lock of somebody's: the second item is unpublished here, and its file
     // stays closed for it. The first is published, and so is what it sends.
